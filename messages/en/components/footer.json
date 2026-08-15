@@ -36,5 +36,9 @@
     "cookiesSettings": "Cookies Settings",
     "cookiesSettingsHref": "#"
   },
-  "copyright": "© All right reserved"
+  "license": {
+    "_comment": "Replaces Figma's '© All right reserved'. Covers user-facing content (guides, template copy, marketing) per README — not GPL-3.0 application source. Published user-authored rules are a separate grant.",
+    "label": "Content licensed under CC BY-SA 4.0",
+    "href": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
 }
