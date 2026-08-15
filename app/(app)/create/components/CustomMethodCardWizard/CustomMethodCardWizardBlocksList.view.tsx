@@ -40,19 +40,27 @@ function CustomMethodCardWizardBlocksListViewComponent({
   onDragEnd,
 }: CustomMethodCardWizardBlocksListViewProps) {
   return (
-    <ul className="flex list-none flex-col gap-2 p-0" aria-label={listLabel}>
+    <ul
+      className="flex list-none flex-col gap-2 p-0 pt-1"
+      aria-label={listLabel}
+    >
       {blocks.map((block, index) => {
         const kind = block.kind as AddCustomFieldType;
         const typeLabel = fieldTypeLabels[kind];
-        const isOver = overIndex === index && draggingIndex !== index;
+        const title = block.blockTitle.trim() || typeLabel;
+        const isDragging = draggingIndex === index;
+        const isDropTarget = overIndex === index && draggingIndex !== index;
         return (
           <li
             key={block.id}
-            className={`flex min-h-[52px] items-stretch gap-2 rounded-[var(--measures-radius-medium,8px)] border border-[var(--color-border-default-primary)] bg-[var(--color-surface-default-secondary)] pl-1 pr-3 py-2 transition-shadow ${
-              isOver
-                ? "ring-2 ring-[var(--color-border-invert-primary)] ring-offset-2 ring-offset-[var(--color-surface-default-primary)]"
-                : ""
-            } ${draggingIndex === index ? "opacity-60" : ""}`}
+            aria-grabbed={isDragging ? true : undefined}
+            className={`group flex min-h-[52px] items-stretch gap-2 rounded-[var(--measures-radius-medium,8px)] border-2 bg-[var(--color-surface-default-secondary)] py-2 pl-1 pr-3 transition-[border-color,box-shadow,opacity] ${
+              isDropTarget
+                ? "relative z-10 border-[var(--color-border-invert-primary)]"
+                : isDragging
+                  ? "relative z-20 border-[var(--color-border-default-primary)] opacity-60 shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
+                  : "border-[var(--color-border-default-primary)] hover:border-[var(--color-content-default-secondary)]"
+            }`}
             onDragOver={onDragOver(index)}
             onDrop={onDrop(index)}
           >
@@ -61,8 +69,8 @@ function CustomMethodCardWizardBlocksListViewComponent({
               draggable
               onDragStart={onDragStart(index)}
               onDragEnd={onDragEnd}
-              className="flex shrink-0 cursor-grab touch-manipulation items-center justify-center rounded-[var(--measures-radius-200,8px)] border-0 bg-transparent px-1 text-[var(--color-content-default-secondary)] active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
               aria-label={dragHandleAriaLabel}
+              className="flex shrink-0 cursor-grab touch-manipulation items-center self-stretch rounded-[var(--measures-radius-200,8px)] border-0 bg-transparent px-1 text-[var(--color-content-default-secondary)] transition-colors active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-border-invert-primary)] group-hover:text-[var(--color-content-default-primary)]"
             >
               <DragHandleGlyph />
             </button>
@@ -75,7 +83,7 @@ function CustomMethodCardWizardBlocksListViewComponent({
             </span>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
               <span className="truncate font-inter text-[14px] font-medium leading-[18px] text-[var(--color-content-default-primary)]">
-                {block.blockTitle.trim() || typeLabel}
+                {title}
               </span>
               <span className="font-inter text-[12px] leading-4 text-[var(--color-content-default-secondary)]">
                 {typeLabel}

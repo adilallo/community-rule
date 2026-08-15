@@ -90,7 +90,7 @@ const MenuItemContainer = memo<MenuItemProps>(
 
     // Interactive styles
     const interactiveStyles =
-      "hover:scale-[1.02] active:scale-[0.98] focus:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:active:scale-100";
+      "active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100";
 
     // Disabled styles
     const disabledStyles = disabled

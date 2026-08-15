@@ -61,6 +61,9 @@ describe("Button (behavioral tests)", () => {
     expect(button.className).toContain("duration-150");
     expect(button.className).not.toContain("duration-500");
     expect(button.className).toContain("active:scale-[0.98]");
+    expect(button.className).not.toContain("hover:scale-");
+    expect(button.className).not.toContain("focus-visible:scale-");
+    expect(button.className).not.toContain("hover:outline-");
   });
 
   it("renders as a link when href is provided", () => {

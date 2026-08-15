@@ -23,16 +23,14 @@ function LogoWallView({
             {displayLogos.map((logo, index) => (
               <div
                 key={index}
-                className={`flex items-center justify-center transition-opacity duration-500 hover:opacity-100 ${
+                className={`flex items-center justify-center ${
                   logo.order || ""
                 }`}
               >
                 <Image
                   src={logo.src}
                   alt={logo.alt}
-                  className={`${
-                    logo.size || "h-8"
-                  } w-auto object-contain transition-transform duration-500 hover:scale-105`}
+                  className={`${logo.size || "h-8"} w-auto object-contain`}
                   priority={index < 2} // Prioritize first 2 logos for above-the-fold loading
                   unoptimized // Skip optimization for local images
                   width={0}

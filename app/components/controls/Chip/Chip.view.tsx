@@ -109,7 +109,7 @@ function ChipView({
     focus-visible:ring-[var(--color-border-default-primary,#141414)]
     focus-visible:ring-offset-2
     focus-visible:ring-offset-transparent
-    transition-[background,border-color,color,box-shadow,transform]
+    transition-[background,border-color,color,box-shadow]
     duration-200
     ease-in-out
   `
@@ -118,7 +118,7 @@ function ChipView({
 
   const stateClasses = isDisabled
     ? "cursor-not-allowed opacity-60"
-    : "cursor-pointer hover:scale-[1.02]";
+    : "cursor-pointer";
 
   const combinedClasses = [
     baseClasses,
