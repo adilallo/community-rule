@@ -51,7 +51,7 @@ const MiniContainer = memo<MiniProps>(
             ...baseProps,
             href,
             className:
-              "block focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-default-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-measures-radius-xlarge)] transition-all duration-200 hover:scale-[1.02]",
+              "block focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-default-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-measures-radius-xlarge)]",
             tabIndex: 0,
           },
         };
@@ -64,7 +64,7 @@ const MiniContainer = memo<MiniProps>(
             ...baseProps,
             onClick,
             className:
-              "block w-full text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-default-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-measures-radius-xlarge)] transition-all duration-200 hover:scale-[1.02]",
+              "block w-full text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-default-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-measures-radius-xlarge)]",
             tabIndex: 0,
             onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
               if (e.key === "Enter" || e.key === " ") {

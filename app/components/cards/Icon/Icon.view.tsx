@@ -13,7 +13,7 @@ export function IconView({
   onKeyDown,
 }: IconViewProps) {
   const interactionClass = interactive
-    ? "cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-content-default-brand-primary)] focus:ring-offset-2"
+    ? "cursor-pointer transition-shadow duration-200 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-content-default-brand-primary)] focus:ring-offset-2"
     : "cursor-default";
 
   return (

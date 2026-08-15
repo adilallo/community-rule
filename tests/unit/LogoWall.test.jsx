@@ -92,13 +92,15 @@ describe("LogoWall Component", () => {
     expect(screen.getByAltText("Food Not Bombs")).toBeInTheDocument();
   });
 
-  test("applies hover effects", () => {
+  test("does not apply hover effects on partner logos", () => {
     render(<LogoWall />);
 
-    const logoContainers = document.querySelectorAll(
-      '[class*="hover:opacity-100"]',
-    );
-    expect(logoContainers.length).toBeGreaterThan(0);
+    expect(
+      document.querySelectorAll('[class*="hover:opacity"]').length,
+    ).toBe(0);
+    expect(
+      document.querySelectorAll('[class*="hover:scale"]').length,
+    ).toBe(0);
   });
 
   test("renders with proper semantic structure", () => {
@@ -141,14 +143,5 @@ describe("LogoWall Component", () => {
     // Just verify the logos are present
     expect(foodNotBombsLogo).toBeInTheDocument();
     expect(startCoopLogo).toBeInTheDocument();
-  });
-
-  test("applies scale effect on hover", () => {
-    render(<LogoWall />);
-
-    const logos = screen.getAllByRole("img");
-    logos.forEach((logo) => {
-      expect(logo).toHaveClass("hover:scale-105");
-    });
   });
 });

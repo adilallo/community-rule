@@ -102,15 +102,15 @@ const Logo = memo<LogoProps>(
           : "hidden";
 
     return (
-      <Link href="/" className="block" aria-label={t("logoAlt")}>
+      <Link href="/" className="group block" aria-label={t("logoAlt")}>
         <div
           className={`flex items-center ${config.containerHeight} ${
             wordmark ? config.gap : ""
-          } transition-all duration-200 ease-in-out hover:scale-[1.02] cursor-pointer`}
+          } cursor-pointer`}
         >
           {/* Logo Text - responsive visibility for topNav sizes */}
           <div
-            className={`font-bricolage-grotesque ${textColorClass} ${config.textSize} ${config.lineHeight} font-normal tracking-[0px] transition-colors duration-200 ${wordmarkVisibilityClass}`}
+            className={`font-bricolage-grotesque ${textColorClass} ${config.textSize} ${config.lineHeight} font-normal tracking-[0px] transition-opacity duration-200 ease-out group-hover:opacity-80 ${wordmarkVisibilityClass}`}
             aria-label={t("logoText")}
           >
             {t("logoText")}
@@ -123,7 +123,7 @@ const Logo = memo<LogoProps>(
             alt={t("logoAlt")}
             width={27.05}
             height={27.05}
-            className={`flex-shrink-0 ${config.iconSize} transition-all duration-200 ${
+            className={`flex-shrink-0 ${config.iconSize} origin-center transition-transform duration-200 ease-out group-hover:scale-110 ${
               isInverse ? "brightness-0" : ""
             }`}
             aria-hidden="true"

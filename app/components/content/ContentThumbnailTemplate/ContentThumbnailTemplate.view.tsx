@@ -17,7 +17,7 @@ function ContentThumbnailTemplateView({
     return (
       <Link
         href={`/blog/${post.slug}`}
-        className={`group block w-full transition-transform duration-200 hover:scale-[1.02] ${className}`}
+        className={`group block w-full ${className}`}
       >
         <div className="relative aspect-[320/225.5] w-full overflow-hidden smd:aspect-[260/390]">
           <div className="absolute inset-0 z-0">
@@ -49,7 +49,7 @@ function ContentThumbnailTemplateView({
       return (
         <Link
           href={`/blog/${post.slug}`}
-          className={`group block transition-transform duration-200 hover:scale-[1.02] ${className}`}
+          className={`group block ${className}`}
         >
           <div className="relative h-[390px] w-[260px] overflow-hidden">
             <div className="absolute inset-0 z-0">
@@ -71,7 +71,7 @@ function ContentThumbnailTemplateView({
     return (
       <Link
         href={`/blog/${post.slug}`}
-        className={`group block w-full transition-transform duration-200 hover:scale-[1.02] ${className}`}
+        className={`group block w-full ${className}`}
       >
         <div className="relative aspect-[260/390] w-full overflow-hidden">
           <div className="absolute inset-0 z-0">
@@ -92,10 +92,7 @@ function ContentThumbnailTemplateView({
 
   if (sizing === "fixed") {
     return (
-      <Link
-        href={`/blog/${post.slug}`}
-        className={`group block transition-transform duration-200 hover:scale-[1.02] ${className}`}
-      >
+      <Link href={`/blog/${post.slug}`} className={`group block ${className}`}>
         <div className="relative h-[225.5px] w-[320px] overflow-hidden">
           <div className="absolute inset-0 z-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -116,7 +113,7 @@ function ContentThumbnailTemplateView({
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className={`group block w-full transition-transform duration-200 hover:scale-[1.02] ${className}`}
+      className={`group block w-full ${className}`}
     >
       <div className="relative aspect-[320/225.5] w-full overflow-hidden">
         <div className="absolute inset-0 z-0">
