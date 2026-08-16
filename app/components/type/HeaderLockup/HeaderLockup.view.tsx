@@ -36,8 +36,8 @@ function HeaderLockupView({
             isLeft ? "text-left" : "text-center"
           } ${
             isL
-              ? "font-bricolage-grotesque font-extrabold text-[36px] leading-[44px]"
-              : "font-bricolage-grotesque font-bold text-[28px] leading-[36px]"
+              ? "font-bricolage-grotesque text-x-large-heading"
+              : "font-bricolage-grotesque text-medium-heading"
           }`}
         >
           {title}
@@ -49,20 +49,20 @@ function HeaderLockupView({
         !(typeof description === "string" && description.length === 0) &&
         (typeof description === "string" ? (
           <p
-            className={`font-inter font-normal max-w-[640px] overflow-visible relative shrink-0 ${descriptionColorClass} w-full whitespace-pre-wrap ${
+            className={`max-w-[640px] overflow-visible relative shrink-0 ${descriptionColorClass} w-full whitespace-pre-wrap ${
               isLeft ? "" : "text-center"
             } ${
-              isL ? "text-[18px] leading-[1.3]" : "text-[14px] leading-[20px]"
+              isL ? "text-large-paragraph" : "text-small-paragraph"
             }`}
           >
             {description}
           </p>
         ) : (
           <div
-            className={`font-inter font-normal max-w-[640px] overflow-visible relative shrink-0 ${descriptionColorClass} w-full whitespace-pre-wrap ${
+            className={`max-w-[640px] overflow-visible relative shrink-0 ${descriptionColorClass} w-full whitespace-pre-wrap ${
               isLeft ? "" : "text-center"
             } ${
-              isL ? "text-[18px] leading-[1.3]" : "text-[14px] leading-[20px]"
+              isL ? "text-large-paragraph" : "text-small-paragraph"
             }`}
           >
             {description}

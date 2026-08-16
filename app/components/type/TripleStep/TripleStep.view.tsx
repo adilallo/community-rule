@@ -34,7 +34,7 @@ function TripleStepView({
         <div className="flex w-full min-w-0 flex-col gap-[var(--spacing-scale-040)] break-words md:self-start lg:self-center">
           <h2
             id={headingId}
-            className="font-bricolage-grotesque text-[length:var(--text-medium-heading)] font-bold leading-[length:var(--text-medium-heading--line-height)] text-[var(--color-content-default-primary)] md:text-[length:var(--text-large-heading)] md:leading-[length:var(--text-large-heading--line-height)]"
+            className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading"
           >
             {heading}
           </h2>
@@ -54,7 +54,7 @@ function TripleStepView({
                 <p className="font-bricolage-grotesque text-[18px] font-medium leading-[22px]">
                   {step.title}
                 </p>
-                <p className="font-inter text-[length:var(--text-small-paragraph)] font-normal leading-[length:var(--text-small-paragraph--line-height)]">
+                <p className="text-small-paragraph">
                   {step.body}
                 </p>
               </div>
