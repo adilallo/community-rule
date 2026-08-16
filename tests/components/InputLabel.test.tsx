@@ -70,13 +70,13 @@ describe("InputLabel – behaviour specifics", () => {
   it("applies size s styling", () => {
     render(<InputLabel label="Test Label" size="s" />);
     const label = screen.getByText("Test Label");
-    expect(label).toHaveClass("text-[length:var(--sizing-350,14px)]");
+    expect(label).toHaveClass("text-small-paragraph");
   });
 
   it("applies size m styling", () => {
     render(<InputLabel label="Test Label" size="m" />);
     const label = screen.getByText("Test Label");
-    expect(label).toHaveClass("text-[length:var(--sizing-400,16px)]");
+    expect(label).toHaveClass("text-medium-paragraph");
   });
 
   it("applies default palette styling", () => {

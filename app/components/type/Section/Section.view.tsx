@@ -11,7 +11,7 @@ import type { SectionProps } from "./Section.types";
 const SECTION_LINE_COLOR = "var(--color-border-default-tertiary, #464646)";
 
 const CATEGORY_CLASS =
-  "font-inter font-medium text-[16px] leading-[20px] text-[var(--color-content-invert-secondary,#1f1f1f)] shrink-0 w-full min-w-0";
+  "text-medium-label text-[var(--color-content-invert-secondary,#1f1f1f)] shrink-0 w-full min-w-0";
 
 function SectionView({
   categoryName,

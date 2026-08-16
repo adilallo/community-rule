@@ -22,8 +22,8 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
             <div
               className={`flex flex-col justify-center leading-[0] overflow-hidden relative shrink-0 text-[var(--color-content-inverse-primary,black)] text-ellipsis whitespace-nowrap ${
                 isM
-                  ? "font-inter font-bold text-[20px] leading-[28px]"
-                  : "font-bricolage-grotesque font-bold text-[16px] leading-[22px]"
+                  ? "text-x-small-heading"
+                  : "font-bricolage-grotesque text-xx-small-heading"
               }`}
             >
               <span>{index + 1}</span>
@@ -37,8 +37,8 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
               <h3
                 className={`flex-[1_0_0] min-h-px min-w-px overflow-hidden relative text-[var(--color-content-default-primary,white)] text-ellipsis whitespace-pre-wrap ${
                   isM
-                    ? "font-inter font-bold text-[20px] leading-[28px]"
-                    : "font-bricolage-grotesque font-bold text-[16px] leading-[22px]"
+                    ? "text-x-small-heading"
+                    : "font-bricolage-grotesque text-xx-small-heading"
                 }`}
               >
                 {item.title}
@@ -47,10 +47,10 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
 
             {/* Description */}
             <p
-              className={`font-inter font-normal max-w-[640px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
+              className={`max-w-[640px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
                 isM
-                  ? "text-[14px] leading-[20px]"
-                  : "text-[12px] leading-[16px]"
+                  ? "text-small-paragraph"
+                  : "text-x-small-paragraph"
               }`}
             >
               {item.description}

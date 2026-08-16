@@ -11,13 +11,13 @@ type TextRow = NonNullable<TextBlockProps["rows"]>[number];
  */
 
 const ENTRY_TITLE_CLASS =
-  "font-inter font-bold text-[20px] leading-[28px] text-[var(--color-content-invert-primary)] shrink-0";
+  "text-x-small-heading text-[var(--color-content-invert-primary)] shrink-0";
 
 const ROW_LABEL_CLASS =
-  "font-inter font-medium text-[14px] leading-[18px] text-[var(--color-content-invert-primary)] shrink-0";
+  "font-medium text-[14px] leading-[18px] text-[var(--color-content-invert-primary)] shrink-0";
 
 const PARAGRAPH_CLASS =
-  "font-inter font-normal text-[14px] leading-[20px] text-[var(--color-content-invert-primary)] shrink-0";
+  "text-small-paragraph text-[var(--color-content-invert-primary)] shrink-0";
 
 function bodyToParagraphs(body: string): string[] {
   return body

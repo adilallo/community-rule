@@ -112,8 +112,7 @@ describe("FeatureGrid (behavioral tests)", () => {
     expect(title.className).toMatch(/text-\[18px\]/);
     expect(title.className).toMatch(/md:text-\[length:var\(--sizing-600,24px\)\]/);
     const subtitle = screen.getByRole("heading", { name: "Test Subtitle" });
-    expect(subtitle.className).toMatch(/text-\[length:var\(--sizing-350,14px\)\]/);
-    expect(subtitle.className).toMatch(/md:text-\[length:var\(--sizing-400,16px\)\]/);
+    expect(subtitle).toHaveClass("text-small-paragraph", "md:text-medium-paragraph");
   });
 
   it("applies grain texture to feature grid icons", () => {

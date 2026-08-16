@@ -32,8 +32,8 @@ function PageHeaderView({
     : "py-[var(--spacing-scale-032)] md:py-[var(--spacing-scale-032)]";
 
   const titleTypeClasses = sectionMinimal
-    ? "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-[52px] md:leading-[1.1] lg:text-[52px] lg:leading-[1.1] xl:text-[length:var(--sizing-1600)] xl:leading-[1.1]"
-    : "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-[44px] md:leading-[110%] lg:text-[52px]";
+    ? "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-large-display xl:text-x-large-display"
+    : "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-medium-display lg:text-large-display";
 
   const sectionFigmaNode =
     sectionMinimal && collapseTitleAtLg
@@ -77,7 +77,7 @@ function PageHeaderView({
             )}
           </h1>
           {hasDescription ? (
-            <p className="font-inter text-[18px] font-normal leading-[28px] text-[var(--color-content-default-primary)] lg:text-[24px] lg:leading-[28px]">
+            <p className="text-[18px] font-normal leading-[28px] text-[var(--color-content-default-primary)] lg:text-x-large-label">
               {description}
             </p>
           ) : null}

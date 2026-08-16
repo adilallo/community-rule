@@ -20,16 +20,16 @@ function InputLabelView({
 
   // Size-based typography
   const labelTextSize = isSmall
-    ? "text-[length:var(--sizing-350,14px)] leading-[20px]"
-    : "text-[length:var(--sizing-400,16px)] leading-[24px]";
+    ? "text-small-paragraph"
+    : "text-medium-paragraph";
 
   const helperTextSize = isSmall
-    ? "text-[length:var(--measures-sizing-250,10px)] leading-[var(--measures-spacing-350,14px)]"
-    : "text-[length:var(--sizing-300,12px)] leading-[16px]";
+    ? "text-xx-small-paragraph"
+    : "text-x-small-paragraph";
 
   const asteriskSize = isSmall
-    ? "text-[length:var(--measures-sizing-250,10px)] leading-[var(--measures-spacing-300,12px)]"
-    : "text-[length:var(--measures-spacing-300,12px)] leading-[var(--measures-spacing-300,12px)]";
+    ? "text-xx-small-label"
+    : "font-medium text-[length:var(--measures-spacing-300,12px)] leading-[var(--measures-spacing-300,12px)]";
 
   // Palette-based colors
   const labelColor = isInverse
@@ -64,13 +64,13 @@ function InputLabelView({
       <div className={labelContainerClass}>
         <div className="flex gap-px items-start relative shrink-0">
           <p
-            className={`font-inter font-normal ${labelTextSize} ${labelColor} relative shrink-0`}
+            className={`${labelTextSize} ${labelColor} relative shrink-0`}
           >
             {label}
           </p>
           {asterisk && (
             <p
-              className={`font-inter font-medium ${asteriskSize} relative shrink-0 text-[color:var(--color-content-default-negative-primary,#ea4845)]`}
+              className={`${asteriskSize} relative shrink-0 text-[color:var(--color-content-default-negative-primary,#ea4845)]`}
             >
               *
             </p>
@@ -96,7 +96,7 @@ function InputLabelView({
       </div>
       {helperText && (
         <p
-          className={`flex-[1_0_0] font-inter font-normal ${helperTextSize} min-h-px min-w-px relative ${helperTextColor} text-right`}
+          className={`flex-[1_0_0] ${helperTextSize} min-h-px min-w-px relative ${helperTextColor} text-right`}
         >
           {typeof helperText === "string" ? helperText : helperTextDefault}
         </p>
