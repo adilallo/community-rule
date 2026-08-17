@@ -14,6 +14,7 @@ const Avatar = memo<AvatarProps>(
     const size = sizeProp;
     const sizeStyles: Record<string, string> = {
       small:
+        // White 30% border: no DS token (opacity scale is black-alpha; inverse border tokens don't cover this).
         "w-[var(--spacing-scale-016)] h-[var(--spacing-scale-016)] border-[1.5px] border-[#FFFFFF4D] border-solid",
       medium: "w-[var(--spacing-scale-018)] h-[var(--spacing-scale-018)]",
       large: "w-[var(--spacing-scale-024)] h-[var(--spacing-scale-024)]",

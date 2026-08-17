@@ -149,13 +149,7 @@ export default function LoginForm({
   return (
     <div className="flex flex-col gap-6 pt-2">
       <div className="flex flex-col gap-3">
-        <div
-          className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
-            isSaveProgress
-              ? "bg-[#fefcc9]"
-              : "bg-[var(--color-surface-inverse-brand-primary)]"
-          }`}
-        >
+        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-inverse-brand-primary)]">
           <MailIconInline />
         </div>
         <ContentLockup
