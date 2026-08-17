@@ -76,6 +76,16 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("links terms and privacy to the legal pages", () => {
+    renderLoginForm();
+    expect(
+      screen.getByRole("link", { name: "Terms of Service" }),
+    ).toHaveAttribute("href", "/terms");
+    expect(
+      screen.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
+  });
+
   it("shows validation error when email is invalid", async () => {
     const user = userEvent.setup();
     renderLoginForm();
