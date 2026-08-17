@@ -33,7 +33,7 @@ export const ListItemView = memo(function ListItemView({
         <Icon name={leadingIcon} size={24} />
       </span>
       <span
-        className={`min-w-0 flex-1 text-left font-inter text-[12px] font-normal leading-4 whitespace-normal ${contentTone}`}
+        className={`min-w-0 flex-1 text-left text-x-small-paragraph whitespace-normal ${contentTone}`}
       >
         {label}
       </span>

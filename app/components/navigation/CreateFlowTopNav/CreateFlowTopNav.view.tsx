@@ -7,10 +7,10 @@ import Popover from "../../modals/Popover";
 import type { CreateFlowTopNavViewProps } from "./CreateFlowTopNav.types";
 
 const outlineButtonClass =
-  "md:!text-[12px] md:!leading-[14px] !text-[10px] !leading-[12px] !px-[var(--spacing-scale-006,6px)] md:!px-[var(--spacing-scale-008,8px)] !py-[6px] md:!py-[8px] !border md:!border-[1.5px]";
+  "md:!text-x-small-label !text-xx-small-label !px-[var(--spacing-scale-006,6px)] md:!px-[var(--spacing-scale-008,8px)] !py-[6px] md:!py-[8px] !border md:!border-[1.5px]";
 
 const exitButtonFigmaClass =
-  "!rounded-[var(--radius-measures-radius-full,9999px)] !border-[1.25px] !px-[var(--spacing-measures-spacing-250,10px)] !py-[var(--spacing-measures-spacing-200,8px)] md:!text-[12px] md:!leading-[14px]";
+  "!rounded-[var(--radius-measures-radius-full,9999px)] !border-[1.25px] !px-[var(--spacing-measures-spacing-250,10px)] !py-[var(--spacing-measures-spacing-200,8px)] md:!text-x-small-label";
 
 function KebabIcon({ className = "" }: { className?: string }) {
   return (
@@ -215,7 +215,7 @@ export function CreateFlowTopNavView({
         type="button"
         onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
         ariaLabel={exitButtonText}
-        className={`shrink-0 ${exitButtonFigmaClass} !text-[10px] !leading-[12px] !py-[6px] md:!py-[8px]`}
+        className={`shrink-0 ${exitButtonFigmaClass} !text-xx-small-label !py-[6px] md:!py-[8px]`}
       >
         {exitButtonText}
       </Button>
@@ -281,7 +281,7 @@ export function CreateFlowTopNavView({
               type="button"
               onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
               ariaLabel={exitButtonText}
-              className={`shrink-0 ${exitButtonFigmaClass} !text-[10px] !leading-[12px] !py-[6px] md:!py-[8px]`}
+              className={`shrink-0 ${exitButtonFigmaClass} !text-xx-small-label !py-[6px] md:!py-[8px]`}
             >
               {exitButtonText}
             </Button>

@@ -109,7 +109,7 @@ export function PublishedStakeholdersManagePanel({
     <section className="flex w-full flex-col gap-4 pt-1 pb-2">
       {bannerError ? (
         <p
-          className="font-inter text-sm text-[var(--color-border-default-utility-negative)]"
+          className="text-small-paragraph text-[var(--color-border-default-utility-negative)]"
           role="alert"
         >
           {bannerError}
@@ -117,15 +117,15 @@ export function PublishedStakeholdersManagePanel({
       ) : null}
 
       {loadError ? (
-        <p className="font-inter text-sm text-[var(--color-border-default-utility-negative)]">
+        <p className="text-small-paragraph text-[var(--color-border-default-utility-negative)]">
           {t("managePublished.loadFailed")}
         </p>
       ) : items === null ? (
-        <p className="font-inter text-sm text-[var(--color-content-default-secondary)]">
+        <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
           {t("managePublished.loading")}
         </p>
       ) : items.length === 0 ? (
-        <p className="font-inter text-sm text-[var(--color-content-default-tertiary)]">
+        <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
           {t("managePublished.empty")}
         </p>
       ) : (
@@ -136,10 +136,10 @@ export function PublishedStakeholdersManagePanel({
               className="flex flex-col gap-2 rounded-lg bg-black/5 px-3 py-3 md:flex-row md:items-center md:justify-between"
             >
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="truncate font-inter text-sm font-medium text-[var(--color-content-default-primary)] md:text-base">
+                <span className="truncate text-sm font-medium text-[var(--color-content-default-primary)] md:text-base">
                   {row.email}
                 </span>
-                <span className="font-inter text-xs text-[var(--color-content-default-tertiary)] md:text-sm">
+                <span className="text-x-small-paragraph text-[var(--color-content-default-tertiary)] md:text-sm">
                   {row.status === "pending"
                     ? t("managePublished.pending")
                     : t("managePublished.accepted")}

@@ -51,12 +51,12 @@ const MenuItemContainer = memo<MenuItemProps>(
       string
     > = {
       "X Small":
-        "font-inter text-[10px] leading-[12px] font-medium tracking-[0%]",
-      Small: "font-inter text-[12px] leading-[14px] font-medium tracking-[0%]",
-      Medium: "font-inter text-[12px] leading-[14px] font-medium tracking-[0%]",
-      Large: "font-inter text-[16px] leading-[20px] font-medium tracking-[0%]",
+        "text-xx-small-label",
+      Small: "text-x-small-label",
+      Medium: "text-x-small-label",
+      Large: "text-medium-label",
       "X Large":
-        "font-inter text-[24px] leading-[28px] font-normal tracking-[0%]",
+        "text-x-large-label",
     };
 
     // State styles for Default mode (yellow text on dark background)

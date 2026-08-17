@@ -74,8 +74,7 @@ describe("ContentContainer", () => {
     expect(title).toHaveClass(
       "font-bricolage",
       "font-medium",
-      "text-[18px]",
-      "leading-[120%]",
+      "text-xx-small-display",
       "text-[var(--color-content-inverse-brand-royal)]",
     );
   });
@@ -86,10 +85,7 @@ describe("ContentContainer", () => {
     const description = screen.getByText(/This is a test article description/);
     expect(description).toBeInTheDocument();
     expect(description).toHaveClass(
-      "font-inter",
-      "font-normal",
-      "text-[12px]",
-      "leading-[16px]",
+      "text-x-small-paragraph",
       "text-[var(--color-content-inverse-brand-royal)]",
     );
   });
@@ -148,19 +144,13 @@ describe("ContentContainer", () => {
 
     const author = screen.getByText("Test Author");
     expect(author).toHaveClass(
-      "font-inter",
-      "font-normal",
-      "text-[10px]",
-      "leading-[14px]",
+      "text-xx-small-paragraph",
       "text-[var(--color-content-inverse-brand-royal)]",
     );
 
     const date = screen.getByText("April 2025");
     expect(date).toHaveClass(
-      "font-inter",
-      "font-normal",
-      "text-[10px]",
-      "leading-[14px]",
+      "text-xx-small-paragraph",
       "text-[var(--color-content-inverse-brand-royal)]",
     );
   });
@@ -217,7 +207,7 @@ describe("ContentContainer", () => {
     expect(title).toHaveClass("text-[18px]", "leading-[22px]");
 
     const description = screen.getByText(/This is a test article description/);
-    expect(description).toHaveClass("text-[12px]", "leading-[16px]");
+    expect(description).toHaveClass("text-x-small-paragraph");
   });
 
   it("applies correct responsive sizing for responsive breakpoint", () => {
@@ -227,10 +217,10 @@ describe("ContentContainer", () => {
     expect(icon).toHaveClass("w-[60px]", "h-[30px]");
 
     const title = screen.getByText("Test Article Title");
-    expect(title).toHaveClass("text-[18px]", "leading-[120%]");
+    expect(title).toHaveClass("text-xx-small-display");
 
     const description = screen.getByText(/This is a test article description/);
-    expect(description).toHaveClass("text-[12px]", "leading-[16px]");
+    expect(description).toHaveClass("text-x-small-paragraph");
   });
 
   it("has proper accessibility attributes", () => {

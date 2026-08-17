@@ -65,7 +65,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         belowCard={
           <Link
             href="/"
-            className="font-inter font-normal text-[14px] leading-[20px] text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
+            className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
             onClick={() => closeLogin()}
           >
             {t("backToHome")}

@@ -108,27 +108,27 @@ export function RuleView({
   const showRecommendedTag = recommended && !expanded;
   const titleClass = templateGridFigmaShell
     ? `
-    max-[639px]:font-inter max-[639px]:font-bold max-[639px]:text-[20px] max-[639px]:leading-[28px]
-    min-[640px]:max-[1023px]:font-bricolage-grotesque min-[640px]:max-[1023px]:font-bold min-[640px]:max-[1023px]:text-[28px] min-[640px]:max-[1023px]:leading-[36px]
-    min-[1024px]:max-[1439px]:font-bricolage-grotesque min-[1024px]:max-[1439px]:font-extrabold min-[1024px]:max-[1439px]:text-[36px] min-[1024px]:max-[1439px]:leading-[44px]
-    min-[1440px]:font-bricolage-grotesque min-[1440px]:font-extrabold min-[1440px]:text-[36px] min-[1440px]:leading-[44px]
+    max-[639px]:text-x-small-heading
+    min-[640px]:max-[1023px]:font-bricolage-grotesque min-[640px]:max-[1023px]:text-medium-heading
+    min-[1024px]:max-[1439px]:font-bricolage-grotesque min-[1024px]:max-[1439px]:text-x-large-heading
+    min-[1440px]:font-bricolage-grotesque min-[1440px]:text-x-large-heading
   `
     : `
-    max-[639px]:font-inter max-[639px]:font-bold max-[639px]:text-[20px] max-[639px]:leading-[28px]
-    min-[640px]:max-[1023px]:font-bricolage-grotesque min-[640px]:max-[1023px]:font-bold min-[640px]:max-[1023px]:text-[28px] min-[640px]:max-[1023px]:leading-[36px]
-    min-[1024px]:max-[1439px]:font-bricolage-grotesque min-[1024px]:max-[1439px]:font-bold min-[1024px]:max-[1439px]:text-[24px] min-[1024px]:max-[1439px]:leading-[32px]
-    min-[1440px]:font-bricolage-grotesque min-[1440px]:font-extrabold min-[1440px]:text-[36px] min-[1440px]:leading-[44px]
+    max-[639px]:text-x-small-heading
+    min-[640px]:max-[1023px]:font-bricolage-grotesque min-[640px]:max-[1023px]:text-medium-heading
+    min-[1024px]:max-[1439px]:font-bricolage-grotesque min-[1024px]:max-[1439px]:text-small-heading
+    min-[1440px]:font-bricolage-grotesque min-[1440px]:text-x-large-heading
   `;
 
   const descriptionClass = isLarge
-    ? "font-inter font-medium text-[18px] leading-[24px]"
+    ? "text-large-label"
     : isMedium
       ? templateGridFigmaShell
-        ? "font-inter font-medium text-[14px] leading-[16px] min-[1024px]:max-[1439px]:text-[18px] min-[1024px]:max-[1439px]:leading-[24px]"
-        : "font-inter font-medium text-[14px] leading-[16px]"
+        ? "text-small-label min-[1024px]:max-[1439px]:text-large-label"
+        : "text-small-label"
       : isSmall
-        ? "font-inter font-medium text-[14px] leading-[16px]" // S: 14px, medium, Inter
-        : "font-inter font-medium text-[12px] leading-[14px]"; // XS: 12px, medium, Inter
+        ? "text-small-label" // S: 14px, medium, Inter
+        : "text-x-small-label"; // XS: 12px, medium, Inter
 
   const headerIconCellClass = templateGridFigmaShell
     ? `
@@ -355,7 +355,7 @@ export function RuleView({
               data-figma-node="21867:47400"
             >
               {bottomStatusLabel ? (
-                <span className="shrink-0 rounded-[2px] bg-[var(--color-surface-default-tertiary)] px-1 py-0.5 font-inter text-[10px] font-medium uppercase leading-3 text-[var(--color-surface-invert-brand-teal)]">
+                <span className="shrink-0 rounded-[2px] bg-[var(--color-surface-default-tertiary)] px-1 py-0.5 text-xx-small-label uppercase text-[var(--color-surface-invert-brand-teal)]">
                   {bottomStatusLabel}
                 </span>
               ) : null}

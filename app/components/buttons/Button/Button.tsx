@@ -106,11 +106,11 @@ const Button = memo<ButtonProps>(
     };
 
     const fontStyles: Record<string, string> = {
-      xsmall: "font-inter text-[10px] leading-[12px] font-medium tracking-[0%]",
-      small: "font-inter text-[12px] leading-[14px] font-medium tracking-[0%]",
-      medium: "font-inter text-[14px] leading-[16px] font-medium tracking-[0%]",
-      large: "font-inter text-[16px] leading-[20px] font-medium tracking-[0%]",
-      xlarge: "font-inter text-[24px] leading-[28px] font-normal tracking-[0%]",
+      xsmall: "text-xx-small-label",
+      small: "text-x-small-label",
+      medium: "text-small-label",
+      large: "text-medium-label",
+      xlarge: "text-x-large-label",
     };
 
     const variantStyles: Record<string, string> = {

@@ -253,8 +253,7 @@ describe("BlogPostPage", () => {
     expect(contentDiv).toHaveClass(
       "text-[var(--color-content-inverse-primary)]",
     );
-    expect(contentDiv).toHaveClass("text-[16px]");
-    expect(contentDiv).toHaveClass("leading-[24px]");
+    expect(contentDiv).toHaveClass("text-medium-paragraph");
 
     const article = contentDiv?.closest("article");
     expect(article).toHaveClass("p-[var(--spacing-scale-024)]");
@@ -271,12 +270,9 @@ describe("BlogPostPage", () => {
     const contentDiv = screen
       .getByText(/This is the article content/)
       .closest("div.post-body");
-    expect(contentDiv).toHaveClass("sm:text-[18px]");
-    expect(contentDiv).toHaveClass("sm:leading-[130%]");
-    expect(contentDiv).toHaveClass("lg:text-[24px]");
-    expect(contentDiv).toHaveClass("lg:leading-[32px]");
-    expect(contentDiv).toHaveClass("xl:text-[32px]");
-    expect(contentDiv).toHaveClass("xl:leading-[40px]");
+    expect(contentDiv).toHaveClass("sm:text-large-paragraph");
+    expect(contentDiv).toHaveClass("lg:text-x-large-paragraph");
+    expect(contentDiv).toHaveClass("xl:text-xx-large-paragraph");
   });
 
   it("applies responsive max-width constraints", async () => {

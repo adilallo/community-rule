@@ -11,7 +11,7 @@
  * exposes a native size that matches, this module should collapse.
  */
 export const CREATE_FLOW_FOOTER_BUTTON_CLASS =
-  "md:!text-[14px] md:!leading-[16px] !text-[12px] !leading-[14px] " +
+  "!text-x-small-label md:!text-small-label " +
   "!px-[var(--spacing-measures-spacing-200,8px)] md:!px-[var(--spacing-measures-spacing-250,10px)] " +
   "!py-[var(--spacing-measures-spacing-200,8px)] md:!py-[var(--spacing-measures-spacing-250,10px)]";
 

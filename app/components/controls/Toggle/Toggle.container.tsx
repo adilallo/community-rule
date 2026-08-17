@@ -101,16 +101,13 @@ const ToggleContainer = forwardRef<HTMLButtonElement, ToggleProps>(
     // Container classes
     const containerClasses = "flex flex-col gap-[4px]";
 
-    const labelClasses = `${currentSize.label} font-inter font-medium`;
+    const labelClasses = `${currentSize.label} font-medium`;
 
     const toggleClasses = `
       ${currentSize.toggle}
       ${stateStyles.toggle}
       rounded-full
-      font-inter
-      font-normal
-      text-[12px]
-      leading-[16px]
+      text-x-small-paragraph
       cursor-pointer
       transition-all
       duration-200

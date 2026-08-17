@@ -63,12 +63,12 @@ export default function NotFound() {
                   />
                   <h1
                     id="not-found-heading"
-                    className="mt-[var(--spacing-scale-032)] max-w-full text-center font-bricolage-grotesque text-[2.5rem] font-medium leading-[1.1] text-[var(--color-content-default-primary)] min-[400px]:text-[44px] min-[400px]:leading-[1.1]"
+                    className="mt-[var(--spacing-scale-032)] max-w-full text-center font-bricolage-grotesque font-medium leading-[1.1] text-[40px] text-[var(--color-content-default-primary)] min-[400px]:text-medium-display"
                   >
                     {t("pages.notFoundPage.heading")}
                   </h1>
                 </div>
-                <p className="mt-[var(--spacing-scale-016)] w-full max-w-[443px] text-center font-inter text-lg font-normal leading-[1.3] text-[var(--color-content-default-secondary)]">
+                <p className="mt-[var(--spacing-scale-016)] w-full max-w-[443px] text-center text-large-paragraph text-[var(--color-content-default-secondary)]">
                   {t("pages.notFoundPage.description")}
                 </p>
 
@@ -119,7 +119,7 @@ export default function NotFound() {
                       </Link>
                     ))}
                   </div>
-                  <p className="w-full text-center font-inter text-[13px] font-normal leading-[1.2] text-[var(--color-gray-500)]">
+                  <p className="w-full text-center text-[13px] font-normal leading-[1.2] text-[var(--color-gray-500)]">
                     {t("pages.notFoundPage.templateHint")}
                   </p>
                 </div>

@@ -48,7 +48,7 @@ function CardStackAddCardButton({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className="flex min-h-[88px] w-full shrink-0 items-center justify-center rounded-[var(--measures-radius-medium,8px)] bg-[var(--color-surface-default-secondary)] font-inter text-base font-medium text-[var(--color-content-default-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
+      className="flex min-h-[88px] w-full shrink-0 items-center justify-center rounded-[var(--measures-radius-medium,8px)] bg-[var(--color-surface-default-secondary)] text-medium-label text-[var(--color-content-default-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
     >
       <span className="flex items-center gap-2">
         <svg
@@ -154,7 +154,7 @@ export function CardStackView({
           <button
             type="button"
             onClick={onToggleExpand}
-            className={`font-inter text-base font-normal leading-6 text-[var(--color-gray-000)] underline hover:opacity-90 focus:outline-none cursor-pointer ${
+            className={`text-medium-paragraph text-[var(--color-gray-000)] underline hover:opacity-90 focus:outline-none cursor-pointer ${
               toggleAlignment === "end" ? "self-end" : "self-center"
             }`}
           >
@@ -474,7 +474,7 @@ export function CardStackView({
         <button
           type="button"
           onClick={onToggleExpand}
-          className="font-inter text-base font-normal leading-6 text-[var(--color-gray-000)] underline hover:opacity-90 focus:outline-none self-center cursor-pointer"
+          className="text-medium-paragraph text-[var(--color-gray-000)] underline hover:opacity-90 focus:outline-none self-center cursor-pointer"
         >
           {expanded ? showLessLabel : toggleLabel}
         </button>

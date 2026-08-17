@@ -64,7 +64,7 @@ function MiniView({
         {children}
       </div>
 
-      <div className="text-center font-inter text-[12px] font-medium leading-[14px] text-[var(--color-content-default-primary)]">
+      <div className="text-center text-x-small-label text-[var(--color-content-default-primary)]">
         {labelLine1 && labelLine2 ? (
           <>
             <div>{labelLine1}</div>

@@ -98,7 +98,7 @@ function UploadView({
           </div>
           {/* Button text */}
           <div
-            className={`flex flex-col font-inter font-medium justify-center leading-[0] relative shrink-0 text-[length:var(--sizing-400,16px)] whitespace-nowrap ${buttonTextColor}`}
+            className={`flex flex-col font-medium justify-center leading-[0] relative shrink-0 text-[length:var(--sizing-400,16px)] whitespace-nowrap ${buttonTextColor}`}
           >
             <p className="leading-[20px]">{uploadButtonLabel}</p>
           </div>
@@ -106,7 +106,7 @@ function UploadView({
 
         {/* Description text */}
         <div
-          className={`flex flex-[1_0_0] flex-col font-inter font-normal h-[32px] justify-center leading-[0] min-h-px min-w-px relative text-[length:var(--sizing-350,14px)] ${descriptionTextColor}`}
+          className={`flex flex-[1_0_0] flex-col font-normal h-[32px] justify-center leading-[0] min-h-px min-w-px relative text-[length:var(--sizing-350,14px)] ${descriptionTextColor}`}
         >
           <p className="leading-[20px] whitespace-pre-wrap">{hintText}</p>
         </div>

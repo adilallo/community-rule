@@ -21,7 +21,7 @@ export function TagView({ variant, children, className }: TagViewProps) {
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-[2px] px-1 py-0.5 font-inter text-[10px] font-medium uppercase leading-3 ${bgClass} ${textClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[2px] px-1 py-0.5 text-xx-small-label uppercase ${bgClass} ${textClass} ${className}`}
       role="status"
     >
       {children}

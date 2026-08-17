@@ -24,16 +24,16 @@ function StatView({
             variant={shapeVariant}
             className="absolute -left-[11px] -top-[21px] size-[80px] rotate-[15deg] opacity-90"
           />
-          <p className="relative font-bricolage-grotesque text-[40px] font-bold leading-[52px] text-[var(--color-content-invert-primary,black)]">
+          <p className="relative font-bricolage-grotesque text-xx-large-heading text-[var(--color-content-invert-primary,black)]">
             {value}
           </p>
         </div>
-        <p className="font-inter text-[14px] font-normal leading-5 text-[var(--color-content-invert-primary,black)]">
+        <p className="text-small-paragraph text-[var(--color-content-invert-primary,black)]">
           {label}
         </p>
       </div>
       {asOf ? (
-        <p className="w-full font-inter text-[10px] font-normal leading-[14px] text-[var(--color-content-invert-tertiary,#2d2d2d)]">
+        <p className="w-full text-xx-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)]">
           {asOf}
         </p>
       ) : null}

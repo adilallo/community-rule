@@ -42,7 +42,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
               <label
                 id={labelId}
                 htmlFor={inputId}
-                className={`${labelClasses} font-inter font-medium text-[var(--color-content-default-primary)]`}
+                className={`${labelClasses} font-medium text-[var(--color-content-default-primary)]`}
               >
                 {label}
               </label>
@@ -84,7 +84,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
         </div>
         {textHint && (
           <div className="flex items-start relative shrink-0 w-full">
-            <p className="flex-[1_0_0] font-inter font-normal leading-[16px] min-h-px min-w-px relative text-[color:var(--color-content-default-tertiary,#b4b4b4)] text-[length:var(--sizing-300,12px)]">
+            <p className="flex-[1_0_0] text-x-small-paragraph min-h-px min-w-px relative text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
               {typeof textHint === "string" ? textHint : hintDefault}
             </p>
           </div>

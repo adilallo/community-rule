@@ -46,7 +46,7 @@ function InlineTextButtonComponent({
   const baseClasses = [
     "cursor-pointer border-none bg-transparent p-0",
     underline
-      ? "font-inter font-normal text-[length:inherit] leading-[inherit] text-[color:var(--color-content-default-tertiary,#b4b4b4)] underline decoration-solid underline-offset-[3px]"
+      ? " font-normal text-[length:inherit] leading-[inherit] text-[color:var(--color-content-default-tertiary,#b4b4b4)] underline decoration-solid underline-offset-[3px]"
       : "text-[length:inherit] leading-[inherit] text-[color:inherit] no-underline",
     "hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] disabled:cursor-not-allowed disabled:opacity-60",
   ].join(" ");

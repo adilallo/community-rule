@@ -28,17 +28,17 @@ function layoutFor(
       return {
         containerClasses,
         titleClasses:
-          "font-inter text-[14px] leading-[18px] font-medium tracking-[0%]",
+          "text-[14px] leading-[18px] font-medium tracking-[0%]",
         descriptionClasses:
-          "font-inter text-[14px] leading-[20px] font-normal tracking-[0%] mt-[var(--spacing-scale-004)]",
+          "text-small-paragraph mt-[var(--spacing-scale-004)]",
       };
     }
     return {
       containerClasses,
       titleClasses:
-        "font-inter text-[18px] leading-[24px] font-medium tracking-[0%]",
+        "text-large-label",
       descriptionClasses:
-        "font-inter text-[18px] leading-[1.3] font-normal tracking-[0%] mt-[var(--spacing-scale-004)]",
+        "text-large-paragraph mt-[var(--spacing-scale-004)]",
     };
   }
 
@@ -46,19 +46,19 @@ function layoutFor(
     return {
       containerClasses:
         "flex gap-[var(--space-300)] items-center p-[var(--space-300)] rounded-[var(--radius-200,8px)] border-solid",
-      titleClasses:
-        "font-inter text-[14px] leading-[18px] font-medium tracking-[0%]",
+        titleClasses:
+        "text-[14px] leading-[18px] font-medium tracking-[0%]",
       descriptionClasses:
-        "font-inter text-[14px] leading-[20px] font-normal tracking-[0%] mt-[var(--spacing-scale-004)]",
+        "text-small-paragraph mt-[var(--spacing-scale-004)]",
     };
   }
   return {
     containerClasses:
       "flex gap-[var(--space-300)] items-center px-[var(--space-600)] py-[var(--space-400)] rounded-[var(--radius-200,8px)] border-solid",
     titleClasses:
-      "font-inter text-[16px] leading-[20px] font-medium tracking-[0%]",
+      "text-medium-label",
     descriptionClasses:
-      "font-inter text-[16px] leading-[24px] font-normal tracking-[0%] mt-[var(--spacing-scale-004)]",
+      "text-medium-paragraph mt-[var(--spacing-scale-004)]",
   };
 }
 

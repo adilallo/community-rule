@@ -39,11 +39,11 @@ function ChipView({
   // Custom state has different padding
   const sizeClasses = isCustom
     ? isSmall
-      ? "px-[var(--measures-spacing-100,4px)] py-[3px] text-[length:var(--sizing-300,12px)] leading-[16px]"
-      : "px-[var(--measures-spacing-150,6px)] py-[10px] text-[length:var(--sizing-400,16px)] leading-[24px]"
+      ? "px-[var(--measures-spacing-100,4px)] py-[3px] text-x-small-paragraph"
+      : "px-[var(--measures-spacing-150,6px)] py-[10px] text-medium-paragraph"
     : isSmall
-      ? "h-[30px] px-[var(--measures-spacing-200,8px)] gap-[var(--measures-spacing-050,2px)] text-[length:var(--sizing-300,12px)] leading-[14px]"
-      : "px-[var(--measures-spacing-300,12px)] py-[var(--measures-spacing-300,12px)] gap-[var(--measures-spacing-150,6px)] text-[length:var(--sizing-400,16px)] leading-[20px]";
+      ? "h-[30px] px-[var(--measures-spacing-200,8px)] gap-[var(--measures-spacing-050,2px)] text-x-small-label"
+      : "px-[var(--measures-spacing-300,12px)] py-[var(--measures-spacing-300,12px)] gap-[var(--measures-spacing-150,6px)] text-medium-label";
 
   // Palette + state styling based on Figma examples
   // Use consistent border width to prevent layout shift
@@ -209,7 +209,7 @@ function ChipView({
               onChange={(e) => onInputChange?.(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={typeToAddPlaceholder}
-              className="bg-transparent border-none outline-none flex-1 min-w-0 font-inter font-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)] placeholder:text-[color:var(--color-content-default-tertiary,#b4b4b4)]"
+              className="bg-transparent border-none outline-none flex-1 min-w-0 font-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)] placeholder:text-[color:var(--color-content-default-tertiary,#b4b4b4)]"
               style={{
                 fontSize: isSmall
                   ? "var(--sizing-300,12px)"

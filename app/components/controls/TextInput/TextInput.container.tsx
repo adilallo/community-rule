@@ -160,7 +160,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
     // Container classes (default label variant only)
     const containerClasses = `flex flex-col ${sizeStyles.container}`;
 
-    const labelClasses = `${sizeStyles.label} font-inter`;
+    const labelClasses = `${sizeStyles.label} `;
 
     // Base classes without border (border is added in state styles)
     const inputClasses = `

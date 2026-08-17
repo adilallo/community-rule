@@ -57,24 +57,24 @@ const TextAreaContainer = forwardRef<HTMLTextAreaElement, TextAreaProps>(
       small: {
         textarea:
           labelVariant === "horizontal"
-            ? "h-[60px] px-[12px] py-[8px] text-[10px]"
-            : "h-[60px] px-[12px] py-[8px] text-[10px]",
-        label: "text-[12px] leading-[14px] font-medium",
+            ? "h-[60px] px-[12px] py-[8px] text-xx-small-paragraph"
+            : "h-[60px] px-[12px] py-[8px] text-xx-small-paragraph",
+        label: "text-x-small-label",
         container: "gap-[4px]",
         radius: "var(--measures-radius-xsmall)",
       },
       medium: {
         textarea:
           labelVariant === "horizontal"
-            ? "h-[110px] px-[12px] py-[8px] text-[14px] leading-[20px]"
-            : "h-[100px] px-[12px] py-[8px] text-[14px] leading-[20px]",
-        label: "text-[14px] leading-[16px] font-medium",
+            ? "h-[110px] px-[12px] py-[8px] text-small-paragraph"
+            : "h-[100px] px-[12px] py-[8px] text-small-paragraph",
+        label: "text-small-label",
         container: "gap-[8px]",
         radius: "var(--measures-radius-xsmall)",
       },
       large: {
-        textarea: "h-[150px] px-[12px] py-[8px] text-[16px] leading-[24px]",
-        label: "text-[16px] leading-[20px] font-medium",
+        textarea: "h-[150px] px-[12px] py-[8px] text-medium-paragraph",
+        label: "text-medium-label",
         container: "gap-[12px]",
         radius: "var(--measures-radius-small)",
       },
@@ -155,8 +155,8 @@ const TextAreaContainer = forwardRef<HTMLTextAreaElement, TextAreaProps>(
 
     const labelClasses =
       labelVariant === "horizontal"
-        ? `${currentSize.label} font-inter min-w-fit`
-        : `${currentSize.label} font-inter`;
+        ? `${currentSize.label}  min-w-fit`
+        : `${currentSize.label} `;
 
     const textareaClasses = `
        scrollbar-design w-full transition-all duration-200 ease-in-out resize-none

@@ -51,7 +51,7 @@ export function CheckboxView({
       {label && (
         <span
           id={labelId}
-          className="font-inter text-[14px] leading-[18px]"
+          className="text-[14px] leading-[18px]"
           style={{ color: labelColor }}
         >
           {label}

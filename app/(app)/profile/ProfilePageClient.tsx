@@ -303,7 +303,7 @@ export default function ProfilePageClient() {
   if (!sessionLoaded) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
-        <p className="font-inter text-sm text-[var(--color-content-default-secondary)]">
+        <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
           {t("loading")}
         </p>
       </div>

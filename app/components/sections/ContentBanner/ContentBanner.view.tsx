@@ -37,12 +37,12 @@ function ContentBannerGuideView({
             <div className="flex w-full flex-col items-start gap-[var(--measures-spacing-004)] text-left text-[var(--color-content-default-primary)]">
               <h1
                 id="content-banner-title"
-                className="w-full font-bricolage font-medium text-[32px] leading-[110%] sm:text-[40px] lg:text-[44px]"
+                className="w-full font-bricolage font-medium text-[32px] leading-[110%] sm:text-[40px] lg:text-medium-display"
               >
                 {title}
               </h1>
               {description ? (
-                <p className="w-full font-inter font-normal text-[16px] leading-[130%] sm:text-[18px]">
+                <p className="w-full font-normal text-[16px] leading-[130%] sm:text-large-paragraph">
                   {description}
                 </p>
               ) : null}

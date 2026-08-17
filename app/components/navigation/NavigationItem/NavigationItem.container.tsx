@@ -38,8 +38,8 @@ const NavigationItemContainer = memo<NavigationItemProps>(
     // Text styles based on size
     const textStyles: Record<string, string> = {
       default:
-        "font-inter text-[10px] leading-[12px] font-medium tracking-[0%]",
-      xsmall: "font-inter text-[10px] leading-[12px] font-medium tracking-[0%]",
+        "text-xx-small-label",
+      xsmall: "text-xx-small-label",
     };
 
     const baseStyles = `inline-flex items-center ${sizeStyles[size]} rounded-[var(--radius-measures-radius-full)] ${textStyles[size]} transition-all duration-200 cursor-pointer`;
