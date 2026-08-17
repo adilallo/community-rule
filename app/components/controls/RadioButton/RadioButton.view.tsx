@@ -49,7 +49,7 @@ export function RadioButtonView({
       {label && (
         <span
           id={`${radioId}-label`}
-          className="font-inter text-[14px] leading-[18px]"
+          className="text-[14px] leading-[18px]"
           style={{ color: labelColor }}
         >
           {label}

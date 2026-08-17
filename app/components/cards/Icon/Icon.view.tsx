@@ -35,13 +35,13 @@ export function IconView({
       {/* Title — Figma XX Large / Label (32 / 36) */}
       <h3
         id={interactive ? undefined : layoutTitleId}
-        className="w-full text-left font-inter text-[32px] font-normal leading-[36px] text-[var(--color-content-default-primary)]"
+        className="w-full text-left text-xx-large-label text-[var(--color-content-default-primary)]"
       >
         {title}
       </h3>
 
       {/* Body: X Small / Paragraph (12/16) per Figma; 14/20 on md–<lg only (Section 22084-859062) */}
-      <p className="w-full text-left font-inter font-normal text-[length:var(--text-x-small-paragraph)] leading-[length:var(--text-x-small-paragraph--line-height)] text-[var(--color-content-default-primary)] md:text-[length:var(--text-small-paragraph)] md:leading-[length:var(--text-small-paragraph--line-height)] lg:text-[length:var(--text-x-small-paragraph)] lg:leading-[length:var(--text-x-small-paragraph--line-height)]">
+      <p className="w-full text-left text-x-small-paragraph text-[var(--color-content-default-primary)] md:text-small-paragraph lg:text-x-small-paragraph">
         {description}
       </p>
     </div>

@@ -252,7 +252,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             sm:px-0 sm:py-[var(--spacing-scale-032)]
           "
         >
-          <div className="post-body w-full text-[var(--color-content-inverse-primary)] text-[16px] leading-[24px] sm:text-[18px] sm:leading-[130%] lg:text-[24px] lg:leading-[32px] xl:text-[32px] xl:leading-[40px] sm:max-w-[390px] md:max-w-[472px] lg:max-w-[700px] xl:max-w-[904px]">
+          <div className="post-body w-full text-[var(--color-content-inverse-primary)] text-medium-paragraph sm:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph sm:max-w-[390px] md:max-w-[472px] lg:max-w-[700px] xl:max-w-[904px]">
             <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
           </div>
         </article>

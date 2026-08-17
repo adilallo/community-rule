@@ -122,7 +122,7 @@ function MultiSelectView({
             </svg>
             {addButtonText && (
               <span
-                className={`font-inter font-medium ${isSmall ? "text-[length:var(--sizing-300,12px)] leading-[14px]" : "text-[length:var(--sizing-400,16px)] leading-[20px]"} ${
+                className={`font-medium ${isSmall ? "text-[length:var(--sizing-300,12px)] leading-[14px]" : "text-medium-label"} ${
                   isInverse
                     ? "text-[color:var(--color-content-inverse-primary,black)]"
                     : "text-[color:var(--color-content-default-primary,white)]"

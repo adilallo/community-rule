@@ -9,7 +9,7 @@ const FIGMA_ROOT = "21861:21428";
 
 /** Profile & card small viewports: Figma Sizing/300 + label line (350). ≥640px: 18px / 1.3. */
 const LINK_TYPOGRAPHY =
-  "font-inter font-normal text-[length:var(--sizing-300)] leading-[var(--sizing-350)] min-[640px]:text-[18px] min-[640px]:leading-[1.3]";
+  "font-normal text-[length:var(--sizing-300)] leading-[var(--sizing-350)] min-[640px]:text-large-paragraph";
 
 function linkFocusRing(theme: LinkThemeValue) {
   return theme === "light"

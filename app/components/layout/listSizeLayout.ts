@@ -42,18 +42,18 @@ export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
     shell: `${rowShellBase} min-h-0 gap-1.5 py-[var(--spacing-scale-012)]`,
     textCol: "flex min-w-0 flex-1 flex-col items-start justify-center",
     title:
-      "min-w-0 flex-1 font-inter text-sm font-medium leading-[18px] text-[var(--color-content-default-primary)]",
+      "min-w-0 flex-1 text-sm font-medium leading-[18px] text-[var(--color-content-default-primary)]",
     description:
-      "w-full font-inter text-xs font-normal leading-4 text-[var(--color-content-default-secondary)]",
+      "w-full text-x-small-paragraph text-[var(--color-content-default-secondary)]",
     rowFigma: FIGMA_LIST_ENTRY_ROW.s,
   },
   m: {
     shell: `${rowShellBase} min-h-16 gap-[var(--spacing-scale-008)] py-[var(--spacing-scale-012)]`,
     textCol: "flex min-w-0 flex-1 flex-col items-start justify-center",
     title:
-      "min-w-0 flex-1 font-inter text-lg font-medium leading-6 text-[var(--color-content-default-primary)]",
+      "min-w-0 flex-1 text-large-label text-[var(--color-content-default-primary)]",
     description:
-      "w-full font-inter text-base font-normal leading-6 text-[var(--color-content-default-secondary)]",
+      "w-full text-medium-paragraph text-[var(--color-content-default-secondary)]",
     rowFigma: FIGMA_LIST_ENTRY_ROW.m,
   },
   l: {
@@ -61,9 +61,9 @@ export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
     textCol:
       "flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--spacing-scale-004)]",
     title:
-      "min-w-0 flex-1 font-inter text-2xl font-normal leading-7 text-[var(--color-content-default-primary)]",
+      "min-w-0 flex-1 text-x-large-label text-[var(--color-content-default-primary)]",
     description:
-      "w-full font-inter text-lg font-normal leading-[1.3] text-[var(--color-content-default-secondary)]",
+      "w-full text-large-paragraph text-[var(--color-content-default-secondary)]",
     rowFigma: FIGMA_LIST_ENTRY_ROW.l,
   },
 };

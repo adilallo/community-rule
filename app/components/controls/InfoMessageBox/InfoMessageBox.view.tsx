@@ -56,11 +56,11 @@ function InfoMessageBoxView({
         >
           {icon ?? <ExclamationIconInline />}
         </div>
-        <p className="font-inter font-medium text-[14px] leading-[16px] text-[var(--color-content-default-primary,white)] min-w-0">
+        <p className="text-small-label text-[var(--color-content-default-primary,white)] min-w-0">
           {title}
         </p>
       </div>
-      <div className="flex flex-col gap-[12px] [&_label]:gap-[6px] [&_label_span]:text-[12px] [&_label_span]:leading-[16px] [&_label_span]:opacity-80 pl-8">
+      <div className="flex flex-col gap-[12px] [&_label]:gap-[6px] [&_label_span]:text-x-small-paragraph [&_label_span]:opacity-80 pl-8">
         <CheckboxGroup
           mode="standard"
           value={checkedIds}

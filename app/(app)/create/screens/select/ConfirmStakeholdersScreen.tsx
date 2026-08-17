@@ -169,7 +169,7 @@ export function ConfirmStakeholdersScreen() {
           </div>
           {chipError ? (
             <p
-              className="font-inter text-sm text-[var(--color-border-default-utility-negative)]"
+              className="text-small-paragraph text-[var(--color-border-default-utility-negative)]"
               role="alert"
             >
               {chipError}

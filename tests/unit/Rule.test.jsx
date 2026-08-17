@@ -188,11 +188,11 @@ describe("Rule Component", () => {
     render(<Rule {...defaultProps} size="L" />);
 
     const heading = screen.getByRole("heading", { level: 3 });
-    // Check for responsive font classes - at 1440px+ it should have font-bricolage-grotesque and font-extrabold
+    // Check for responsive font classes - at 1440px+ it should have font-bricolage-grotesque and X Large Heading
     expect(heading?.className).toMatch(
       /min-\[1440px\]:font-bricolage-grotesque/,
     );
-    expect(heading?.className).toMatch(/min-\[1440px\]:font-extrabold/);
+    expect(heading?.className).toMatch(/min-\[1440px\]:text-x-large-heading/);
   });
 
   it("renders expanded state with categories", () => {

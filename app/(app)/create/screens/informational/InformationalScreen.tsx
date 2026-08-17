@@ -36,7 +36,7 @@ export function InformationalScreen() {
       {copy.descriptionLead}{" "}
       <a
         href="#"
-        className="font-inter font-normal text-[var(--color-content-default-tertiary,#b4b4b4)] underline decoration-solid underline-offset-[3px] cursor-pointer"
+        className="font-normal text-[var(--color-content-default-tertiary,#b4b4b4)] underline decoration-solid underline-offset-[3px] cursor-pointer"
         onClick={(e) => {
           e.preventDefault();
         }}

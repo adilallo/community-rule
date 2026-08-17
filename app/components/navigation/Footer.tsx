@@ -20,15 +20,15 @@ const Footer = memo(() => {
     "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 focus:opacity-80 focus:outline-none focus:ring-2 focus:ring-[var(--color-content-default-primary)] focus:ring-offset-2 focus:ring-offset-[var(--color-surface-default-primary)] transition-opacity duration-150 ease-out";
 
   const bodyTextClass =
-    "text-[var(--color-content-default-primary)] font-inter text-base font-medium leading-5 tracking-[0%] lg:text-2xl lg:font-normal lg:leading-7";
+    "text-[var(--color-content-default-primary)] text-medium-label lg:text-x-large-label";
 
   /** Figma 18411:62925 (1024+): org name is one line, `w-full whitespace-nowrap`. */
   const orgNameClass = `${bodyTextClass} lg:whitespace-nowrap`;
 
-  const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] font-inter text-base font-medium leading-5 tracking-[0%] ${linkFocusClass} p-2 -m-2 cursor-pointer lg:text-2xl lg:font-normal lg:leading-7`;
+  const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-2 -m-2 cursor-pointer lg:text-x-large-label`;
 
   /** Figma 18411:62944: 40px gaps, w-[396px] link block; `p-2` on links overruns 396px—tighten x at `md+` row. */
-  const legalLinkClass = `inline-flex w-fit max-w-full self-start text-[var(--color-content-default-secondary)] font-inter text-sm font-normal leading-5 tracking-[0%] ${linkFocusClass} p-2 -m-2 cursor-pointer underline decoration-solid [text-decoration-skip-ink:none] md:self-auto md:px-0 md:py-1 md:mx-0 md:text-xs md:leading-4 md:whitespace-nowrap md:no-underline md:text-[var(--color-content-default-primary)] lg:text-sm lg:leading-5 lg:text-[var(--color-content-default-primary)]`;
+  const legalLinkClass = `inline-flex w-fit max-w-full self-start text-[var(--color-content-default-secondary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer underline decoration-solid [text-decoration-skip-ink:none] md:self-auto md:px-0 md:py-1 md:mx-0 md:text-x-small-paragraph md:whitespace-nowrap md:no-underline md:text-[var(--color-content-default-primary)] lg:text-small-paragraph lg:text-[var(--color-content-default-primary)]`;
 
   // Schema markup for organization information
   const schemaData = {
@@ -178,15 +178,15 @@ const Footer = memo(() => {
             text-[var(--color-content-default-primary)]
             md:flex-row md:items-start md:justify-between md:gap-[var(--spacing-scale-040)]
             md:whitespace-nowrap
-            md:text-xs md:leading-4
-            lg:text-sm lg:leading-5"
+            md:text-x-small-paragraph
+            lg:text-small-paragraph"
           >
             <p
-              className="w-full font-inter text-sm font-normal leading-5 tracking-[0%]
+              className="w-full text-small-paragraph
               text-[var(--color-content-default-secondary)]
               md:w-auto
-              md:text-xs md:leading-4
-              lg:text-sm lg:leading-5"
+              md:text-x-small-paragraph
+              lg:text-small-paragraph"
             >
               <a
                 href={t("license.href")}
@@ -199,15 +199,15 @@ const Footer = memo(() => {
             <div
               className="flex w-full min-w-0 flex-col flex-wrap
               gap-[var(--spacing-scale-032)]
-              font-inter text-sm
+              text-small-paragraph
               text-[var(--color-content-default-primary)]
               md:max-w-[min(100%,396px)]
               md:flex-row md:flex-nowrap md:content-center md:items-center md:justify-end
               md:gap-[var(--spacing-scale-040)]
-              md:text-xs md:leading-4
+              md:text-x-small-paragraph
               lg:max-w-none
               lg:gap-10
-              lg:text-sm lg:leading-5"
+              lg:text-small-paragraph"
             >
               <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
                 {t("legal.privacyPolicy")}

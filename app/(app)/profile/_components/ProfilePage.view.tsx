@@ -81,7 +81,7 @@ export type ProfilePageViewProps = {
  * mobile: smaller Bricolage.
  */
 const profileSectionHeadingClass =
-  "font-bricolage text-base font-bold leading-[22px] text-[var(--color-content-default-primary)] md:font-inter md:text-xl md:font-bold md:leading-7 xl:font-bricolage-grotesque xl:font-bold xl:text-[28px] xl:leading-9";
+  "font-bricolage text-xx-small-heading text-[var(--color-content-default-primary)] md:font-sans md:text-x-small-heading xl:font-bricolage-grotesque xl:text-medium-heading";
 
 export type ProfilePageSignedOutViewProps = {
   onSignIn: () => void;
@@ -122,11 +122,11 @@ export function ProfilePageSignedOutView({
             <>
               <h1
                 id={titleId}
-                className="font-inter text-xl font-bold leading-7 text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-[28px] md:font-bold md:leading-[36px]"
+                className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading"
               >
                 {t("pageTitle")}
               </h1>
-              <p className="max-w-[640px] font-inter text-sm font-normal leading-5 text-[var(--color-content-default-tertiary)] md:text-base md:leading-6">
+              <p className="max-w-[640px] text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-medium-paragraph">
                 {t("signInPrompt")}
               </p>
             </>
@@ -275,11 +275,11 @@ export function ProfilePageView({
               <>
                 <h1
                   id={titleId}
-                  className="font-inter text-xl font-bold leading-7 text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-[28px] md:font-bold md:leading-[36px]"
+                  className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading"
                 >
                   {welcomeTitle}
                 </h1>
-                <p className="max-w-[640px] font-inter text-sm font-normal leading-5 text-[var(--color-content-default-tertiary)] md:text-base md:leading-6">
+                <p className="max-w-[640px] text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-medium-paragraph">
                   {welcomeBody}
                 </p>
               </>
@@ -381,7 +381,7 @@ export function ProfilePageView({
                 ))}
               </div>
               {rules.length === 0 && !rulesError && !showDraftCard ? (
-                <p className="font-inter text-sm text-[var(--color-content-default-tertiary)]">
+                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                   {t("yourRulesEmpty")}
                 </p>
               ) : null}

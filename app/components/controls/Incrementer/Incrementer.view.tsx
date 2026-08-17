@@ -75,7 +75,7 @@ function IncrementerView({
       </button>
       <span
         aria-live="polite"
-        className={`shrink-0 whitespace-nowrap font-inter text-[length:var(--sizing-350,14px)] font-medium leading-[18px] ${valueColor}`}
+        className={`shrink-0 whitespace-nowrap text-[length:var(--sizing-350,14px)] font-medium leading-[18px] ${valueColor}`}
       >
         {displayValue}
       </span>

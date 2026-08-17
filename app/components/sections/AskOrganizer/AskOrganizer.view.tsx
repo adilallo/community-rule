@@ -53,7 +53,7 @@ function AskOrganizerView({
             size="small"
             buttonType="filled"
             palette={buttonPalette}
-            className="!px-[var(--spacing-scale-010)] md:!px-[var(--spacing-scale-016)] md:!py-[var(--spacing-scale-012)] md:!text-[16px] md:!leading-[20px]"
+            className="!px-[var(--spacing-scale-010)] md:!px-[var(--spacing-scale-016)] md:!py-[var(--spacing-scale-012)] md:!text-medium-label"
             onClick={onContactClick}
             ariaLabel={ctaAriaLabel}
             data-testid="ask-organizer-cta"

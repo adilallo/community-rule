@@ -82,10 +82,10 @@ function CustomMethodCardWizardBlocksListViewComponent({
               />
             </span>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-              <span className="truncate font-inter text-[14px] font-medium leading-[18px] text-[var(--color-content-default-primary)]">
+              <span className="truncate text-[14px] font-medium leading-[18px] text-[var(--color-content-default-primary)]">
                 {title}
               </span>
-              <span className="font-inter text-[12px] leading-4 text-[var(--color-content-default-secondary)]">
+              <span className="text-x-small-paragraph text-[var(--color-content-default-secondary)]">
                 {typeLabel}
               </span>
             </div>

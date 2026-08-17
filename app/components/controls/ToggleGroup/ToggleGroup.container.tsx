@@ -107,7 +107,6 @@ const ToggleGroupContainer = memo(
       py-[var(--measures-spacing-008)]
       px-[var(--measures-spacing-008)]
       gap-[var(--measures-spacing-008)]
-      font-inter
       font-medium
       text-[12px]
       leading-[12px]

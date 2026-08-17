@@ -135,10 +135,7 @@ const SwitchContainer = memo(
 
     const labelClasses = `
       ml-[var(--measures-spacing-008)]
-      font-inter
-      font-normal
-      text-[14px]
-      leading-[20px]
+      text-small-paragraph
       text-[var(--color-content-default-primary)]
     `
       .trim()

@@ -25,13 +25,13 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
     const getTextSize = (): string => {
       switch (size) {
         case "small":
-          return "text-[10px] leading-[14px]";
+          return "text-xx-small-paragraph";
         case "medium":
-          return "text-[14px] leading-[20px]";
+          return "text-small-paragraph";
         case "large":
-          return "text-[16px] leading-[24px]";
+          return "text-medium-paragraph";
         default:
-          return "text-[14px] leading-[20px]";
+          return "text-small-paragraph";
       }
     };
 

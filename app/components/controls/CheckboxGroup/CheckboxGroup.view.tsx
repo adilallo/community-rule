@@ -37,7 +37,7 @@ export function CheckboxGroupView({
               />
               <div className="flex flex-col gap-[4px] flex-1">
                 <span
-                  className={`font-inter text-[14px] leading-[20px] ${
+                  className={`text-small-paragraph ${
                     mode === "inverse"
                       ? "text-[var(--color-content-inverse-primary)]"
                       : "text-[var(--color-content-default-primary)]"
@@ -46,7 +46,7 @@ export function CheckboxGroupView({
                   {option.label}
                 </span>
                 <span
-                  className={`font-inter text-[14px] leading-[20px] ${
+                  className={`text-small-paragraph ${
                     mode === "inverse"
                       ? "text-[var(--color-content-inverse-secondary,#1f1f1f)]"
                       : "text-[var(--color-content-default-tertiary,#b4b4b4)]"

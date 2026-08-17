@@ -13,28 +13,28 @@ const SIZE_CLASSES: Record<
     header:
       "gap-[var(--spacing-scale-016)] px-[var(--spacing-scale-016)] py-[var(--spacing-scale-020)] items-center",
     title: "text-[14px] font-medium leading-[18px]",
-    subhead: "text-[12px] leading-[14px]",
+    subhead: "text-x-small-label",
   },
   /** Figma: Layout / Accordion — Medium (22135-890258; header gap/px/py + Large/Label 18/24). */
   m: {
     header:
       "gap-[var(--spacing-scale-024)] px-[var(--spacing-scale-016)] py-[var(--spacing-scale-024)] items-center",
-    title: "text-[18px] font-medium leading-6",
-    subhead: "text-[14px] leading-[18px]",
+    title: "text-large-label",
+    subhead: "text-[14px] leading-[18px] font-medium",
   },
   l: {
     header:
       "gap-[var(--spacing-scale-048)] px-[var(--spacing-scale-016)] py-[var(--spacing-scale-032)] items-center",
     /** Figma Large: X Large Label 24 Regular, lh 28 (21842-2869). */
-    title: "text-[24px] font-normal leading-7",
-    subhead: "text-[18px] leading-6",
+    title: "text-x-large-label",
+    subhead: "text-large-label",
   },
 };
 
 const PANEL_CLASSES: Record<AccordionSizeValue, string> = {
-  s: "px-[var(--spacing-scale-016)] pb-[var(--spacing-scale-020)] font-inter text-[14px] font-normal leading-5 text-[var(--color-content-default-secondary,#d2d2d2)]",
-  m: "px-[var(--spacing-scale-016)] pb-[var(--spacing-scale-024)] font-inter text-[16px] font-normal leading-6 text-[var(--color-content-default-secondary,#d2d2d2)]",
-  l: "px-[var(--spacing-scale-016)] pb-[var(--spacing-scale-032)] font-inter text-[18px] font-normal leading-[26px] text-[var(--color-content-default-secondary,#d2d2d2)]",
+  s: "px-[var(--spacing-scale-016)] pb-[var(--spacing-scale-020)] text-small-paragraph text-[var(--color-content-default-secondary,#d2d2d2)]",
+  m: "px-[var(--spacing-scale-016)] pb-[var(--spacing-scale-024)] text-medium-paragraph text-[var(--color-content-default-secondary,#d2d2d2)]",
+  l: "px-[var(--spacing-scale-016)] pb-[var(--spacing-scale-032)] text-[18px] font-normal leading-[26px] text-[var(--color-content-default-secondary,#d2d2d2)]",
 };
 
 function withLgClasses(base: string, lg: string): string {
@@ -124,13 +124,13 @@ function AccordionView({
         >
           <span className="flex min-w-0 flex-1 flex-col gap-[var(--spacing-scale-004)]">
             <span
-              className={`font-inter text-[var(--color-content-default-primary,white)] ${sizeClass.title}`}
+              className={`text-[var(--color-content-default-primary,white)] ${sizeClass.title}`}
             >
               {title}
             </span>
             {subhead ? (
               <span
-                className={`font-inter font-medium text-[var(--color-content-default-tertiary,#b4b4b4)] ${sizeClass.subhead}`}
+                className={`font-medium text-[var(--color-content-default-tertiary,#b4b4b4)] ${sizeClass.subhead}`}
               >
                 {subhead}
               </span>

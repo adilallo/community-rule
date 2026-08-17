@@ -15,7 +15,7 @@ export function InputWithCounterView({
       {/* Label with help icon */}
       {label && (
         <div className="flex items-center gap-[var(--spacing-scale-002)]">
-          <label className="font-inter text-[14px] leading-[20px] font-medium text-[var(--color-content-default-primary)]">
+          <label className="text-[14px] leading-[20px] font-medium text-[var(--color-content-default-primary)]">
             {label}
           </label>
           {showHelpIcon && (
@@ -61,12 +61,12 @@ export function InputWithCounterView({
             }
           }}
           maxLength={maxLength}
-          className={`w-full h-[36px] px-[12px] py-[8px] bg-[var(--color-surface-default-primary)] border-2 border-[var(--color-border-default-tertiary)] rounded-[var(--measures-radius-medium,8px)] text-[16px] leading-[24px] text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] focus:outline-none ${inputClassName}`}
+          className={`w-full h-[36px] px-[12px] py-[8px] bg-[var(--color-surface-default-primary)] border-2 border-[var(--color-border-default-tertiary)] rounded-[var(--measures-radius-medium,8px)] text-medium-paragraph text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] focus:outline-none ${inputClassName}`}
         />
       </div>
 
       {/* Character counter */}
-      <p className="font-inter text-[12px] leading-[16px] text-[var(--color-content-default-tertiary)]">
+      <p className="text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
         {value.length}/{maxLength}
       </p>
     </div>
