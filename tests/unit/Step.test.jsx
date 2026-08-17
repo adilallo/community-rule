@@ -150,7 +150,7 @@ describe("Step Component", () => {
     render(<Step {...defaultProps} />);
 
     const textElement = screen.getByText("Test Card Text");
-    expect(textElement).toHaveClass("text-[#141414]");
+    expect(textElement).toHaveClass("text-[var(--color-gray-900)]");
   });
 
   it("handles long text content gracefully", () => {

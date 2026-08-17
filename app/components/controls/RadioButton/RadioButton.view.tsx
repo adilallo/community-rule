@@ -35,11 +35,11 @@ export function RadioButtonView({
         id={radioId}
       >
         {/* Radio dot - 16px size per Figma */}
-        {/* Selected hover state: darker dot color (#333000) per Figma */}
+        {/* Selected hover: --color-surface-default-brand-primary (#333000 / yellow-1000) per Figma */}
         <div
           className={`w-[16px] h-[16px] rounded-full transition-all duration-200 ${
             checked && mode === "standard"
-              ? "bg-[var(--color-content-default-brand-primary,#fefcc9)] group-hover:!bg-[#333000]"
+              ? "bg-[var(--color-content-default-brand-primary,#fefcc9)] group-hover:!bg-[var(--color-surface-default-brand-primary)]"
               : checked && mode === "inverse"
                 ? "bg-[var(--color-content-default-primary,#000000)]"
                 : "bg-transparent"

@@ -19,7 +19,7 @@ function HeaderLockupView({
     ? "text-[var(--color-content-invert-primary)]"
     : "text-[var(--color-content-default-primary,white)]";
   const descriptionColorClass = isInverse
-    ? "text-[#2d2d2d]"
+    ? "text-[var(--color-content-invert-tertiary)]"
     : "text-[var(--color-content-default-tertiary,#b4b4b4)]";
 
   return (
