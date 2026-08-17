@@ -1,0 +1,43 @@
+{
+  "_comment": "Privacy policy. Owns personal data, hosting, and how ranking works. API usage and licenses live on Terms. Grounded in MEDLab Cloudron + SES mail relay + facet-matrix recommendations. Not a substitute for university counsel review.",
+  "banner": {
+    "title": "Privacy Policy",
+    "description": "What we collect, where it is stored, and how template recommendations work.",
+    "author": "Media Economies Design Lab",
+    "date": "2026-08-15"
+  },
+  "updated": "Last updated August 15, 2026.",
+  "intro": [
+    "This page is about CommunityRule. The campus [Privacy Statement](https://www.colorado.edu/compliance/policies/privacy-statement) also applies. CommunityRule is a project of the [Media Economies Design Lab](https://www.colorado.edu/lab/medlab/) at the University of Colorado Boulder."
+  ],
+  "sections": [
+    {
+      "heading": "What we collect",
+      "paragraphs": [
+        "Your email, to sign you in, change your email, or invite a stakeholder. In-progress drafts in your browser and, after you save, on our servers. Files you attach to a Rule. Messages you send through the organizer form, which go to MEDLab by email. Page performance metrics (URL, timing, and browser), which are written to our server logs and are not tied to your account.",
+        "We do not sell this information or use it for advertising. As a public university project, some records may be subject to the Colorado Open Records Act."
+      ]
+    },
+    {
+      "heading": "Where it is stored",
+      "paragraphs": [
+        "Accounts, drafts, published Rules, uploads, and the recommendation table live on servers MEDLab operates. The app is not hosted on a third-party cloud app platform.",
+        "Sign-in and invite emails are sent through MEDLab’s mail system, which relays through Amazon SES to deliver them. Ordinary server logs may include the request URL and IP address."
+      ]
+    },
+    {
+      "heading": "Recommendations",
+      "paragraphs": [
+        "When you choose community details in the wizard (such as size or organization type), we use those answers to reorder templates and methods. The same ranking is available when those filters are sent to the templates API.",
+        "Ranking is a matching table we maintain. It is not an AI or machine-learning model, it does not train on your drafts, and we do not send your data to an AI service."
+      ]
+    },
+    {
+      "heading": "Your account",
+      "paragraphs": [
+        "You can sign out, delete a Rule you published, or delete your account from your profile. Deleting your account removes your login and draft. Published Rules are public and stay public unless you delete them first.",
+        "Questions: [medlab@colorado.edu](mailto:medlab@colorado.edu)."
+      ]
+    }
+  ]
+}
