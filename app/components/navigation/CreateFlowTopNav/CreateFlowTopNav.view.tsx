@@ -1,6 +1,6 @@
 "use client";
 
-import Logo from "../../asset/Logo";
+import Logo from "../../asset/logo";
 import Button from "../../buttons/Button";
 import ListItem from "../../layout/ListItem";
 import Popover from "../../modals/Popover";

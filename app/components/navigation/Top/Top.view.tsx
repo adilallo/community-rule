@@ -7,7 +7,7 @@ import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import Menu from "../Menu";
 import type { TopViewProps } from "./Top.types";
 
-import Logo from "../../asset/Logo";
+import Logo from "../../asset/logo";
 
 function TopView({
   folderTop,
