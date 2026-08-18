@@ -44,43 +44,46 @@ const Template = (args) => {
 };
 
 // Default story
-export const Default = Template.bind({});
-Default.args = {
-  label: "Default Select Input",
-  placeholder: "Choose an option",
-  state: "default",
+export const Default = {
+  args: {
+    label: "Default Select Input",
+    placeholder: "Choose an option",
+    state: "default",
+  },
+  render: Template,
+}; // States
+export const Active = {
+  args: {
+    label: "Active State",
+    placeholder: "Choose an option",
+    state: "active",
+  },
+  render: Template,
 };
-
-// States
-export const Active = Template.bind({});
-Active.args = {
-  label: "Active State",
-  placeholder: "Choose an option",
-  state: "active",
+export const Focus = {
+  args: {
+    label: "Focus State",
+    placeholder: "Choose an option",
+    state: "focus",
+  },
+  render: Template,
 };
-
-export const Focus = Template.bind({});
-Focus.args = {
-  label: "Focus State",
-  placeholder: "Choose an option",
-  state: "focus",
+export const Error = {
+  args: {
+    label: "Error State",
+    placeholder: "Choose an option",
+    error: true,
+  },
+  render: Template,
 };
-
-export const Error = Template.bind({});
-Error.args = {
-  label: "Error State",
-  placeholder: "Choose an option",
-  error: true,
-};
-
-export const Disabled = Template.bind({});
-Disabled.args = {
-  label: "Disabled State",
-  placeholder: "Choose an option",
-  disabled: true,
-};
-
-// Interactive example
+export const Disabled = {
+  args: {
+    label: "Disabled State",
+    placeholder: "Choose an option",
+    disabled: true,
+  },
+  render: Template,
+}; // Interactive example
 export const Interactive = (args) => {
   const [value, setValue] = useState("");
 

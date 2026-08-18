@@ -1,19 +1,16 @@
 import NumberedList from "../../app/components/type/NumberedList";
+import { NUMBERED_LIST_SIZE_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Type/NumberedList",
   component: NumberedList,
   parameters: {
     layout: "centered",
-    backgrounds: {
-      default: "dark",
-      values: [{ name: "dark", value: "#000000" }],
-    },
   },
   argTypes: {
     size: {
       control: { type: "select" },
-      options: ["M", "S", "m", "s"],
+      options: [...NUMBERED_LIST_SIZE_OPTIONS],
     },
   },
 };

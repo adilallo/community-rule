@@ -1,7 +1,7 @@
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
 
 export default {
-  title: "Pages/Create/CommunityName",
+  title: "Pages/Create Flow/Community name",
   component: CreateFlowTextFieldScreen,
   parameters: { layout: "fullscreen" },
 };

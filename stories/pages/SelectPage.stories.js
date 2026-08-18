@@ -1,7 +1,7 @@
 import { CommunitySizeSelectScreen } from "../../app/(app)/create/screens/select/CommunitySizeSelectScreen";
 
 export default {
-  title: "Pages/Create/CommunitySize",
+  title: "Pages/Create Flow/Community size",
   component: CommunitySizeSelectScreen,
   parameters: { layout: "fullscreen" },
 };

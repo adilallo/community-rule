@@ -37,10 +37,10 @@ export const Default = {
         <Icon
           name="number"
           size={32}
-          className="text-[var(--color-content-default-brand-primary,#fefcc9)]"
+          className="text-[var(--color-content-default-brand-primary)]"
         />
       </span>
-      <span className="w-full text-center font-inter text-[14px] font-medium leading-[18px] text-[var(--color-content-default-brand-primary,#fefcc9)]">
+      <span className="w-full text-center text-small-paragraph font-medium text-[var(--color-content-default-brand-primary)]">
         Number
       </span>
     </Vertical>
@@ -54,10 +54,10 @@ export const Disabled = {
         <Icon
           name="number"
           size={32}
-          className="text-[var(--color-content-default-brand-primary,#fefcc9)]"
+          className="text-[var(--color-content-default-brand-primary)]"
         />
       </span>
-      <span className="w-full text-center font-inter text-[14px] font-medium leading-[18px] text-[var(--color-content-default-brand-primary,#fefcc9)]">
+      <span className="w-full text-center text-small-paragraph font-medium text-[var(--color-content-default-brand-primary)]">
         Number
       </span>
     </Vertical>

@@ -1,16 +1,19 @@
 import React from "react";
 import HeaderLockup from "../../app/components/type/HeaderLockup";
 import InfoMessageBox from "../../app/components/controls/InfoMessageBox";
+import {
+  HEADER_LOCKUP_JUSTIFICATION_OPTIONS,
+  HEADER_LOCKUP_SIZE_OPTIONS,
+} from "../../lib/propNormalization";
 
 /**
  * Compose pattern used by create-flow “decision approaches” rail: headline lockup
  * plus bordered checklist — no standalone wrapper component.
  */
 export default {
-  title: "Components/Controls/Rail header (lockup + info box)",
+  title: "Create Flow/Rail header (lockup + info box)",
   parameters: {
     layout: "centered",
-    backgrounds: { default: "dark" },
     docs: {
       description: {
         component:
@@ -18,14 +21,23 @@ export default {
       },
     },
   },
+  argTypes: {
+    size: {
+      control: { type: "select" },
+      options: [...HEADER_LOCKUP_SIZE_OPTIONS],
+    },
+    justification: {
+      control: { type: "select" },
+      options: [...HEADER_LOCKUP_JUSTIFICATION_OPTIONS],
+    },
+  },
   decorators: [
     (Story) => (
-      <div className="bg-black p-8 max-w-lg w-full">
+      <div className="w-full max-w-lg bg-[var(--color-surface-default-primary)] p-8">
         <Story />
       </div>
     ),
   ],
-  tags: ["autodocs"],
 };
 
 const messageItems = [
