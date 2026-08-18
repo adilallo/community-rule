@@ -1,23 +1,23 @@
 import HeaderLockup from "../../app/components/type/HeaderLockup";
+import {
+  HEADER_LOCKUP_JUSTIFICATION_OPTIONS,
+  HEADER_LOCKUP_SIZE_OPTIONS,
+} from "../../lib/propNormalization";
 
 export default {
   title: "Components/Type/HeaderLockup",
   component: HeaderLockup,
   parameters: {
     layout: "centered",
-    backgrounds: {
-      default: "dark",
-      values: [{ name: "dark", value: "#000000" }],
-    },
   },
   argTypes: {
     justification: {
       control: { type: "select" },
-      options: ["left", "center", "Left", "Center"],
+      options: [...HEADER_LOCKUP_JUSTIFICATION_OPTIONS],
     },
     size: {
       control: { type: "select" },
-      options: ["L", "M", "l", "m"],
+      options: [...HEADER_LOCKUP_SIZE_OPTIONS],
     },
   },
 };

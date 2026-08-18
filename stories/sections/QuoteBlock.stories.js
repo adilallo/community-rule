@@ -1,4 +1,5 @@
 import QuoteBlock from "../../app/components/sections/QuoteBlock";
+import { QUOTE_BLOCK_VARIANT_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Sections/QuoteBlock",
@@ -34,7 +35,7 @@ A responsive quote section component that displays inspirational governance quot
   argTypes: {
     variant: {
       control: { type: "select" },
-      options: ["compact", "standard", "extended", "statement"],
+      options: [...QUOTE_BLOCK_VARIANT_OPTIONS],
       description: "Layout variant for different use cases",
     },
     quote: {
