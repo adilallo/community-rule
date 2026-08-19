@@ -28,5 +28,11 @@ describe("TripleStep", () => {
       "href",
       "/create",
     );
+
+    const artImg = document.querySelector(
+      '[data-figma-node="22084-859405"] img',
+    );
+    expect(artImg).toBeTruthy();
+    expect(artImg?.parentElement).toHaveClass("aspect-[1/2]");
   });
 });
