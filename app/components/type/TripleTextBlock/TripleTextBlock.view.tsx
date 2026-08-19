@@ -142,7 +142,7 @@ function TripleTextBlockView({
         className={
           isUseCases
             ? "mx-auto flex w-full flex-col items-start gap-[var(--spacing-scale-032)] md:gap-[var(--spacing-scale-048)] lg:items-center lg:gap-[var(--spacing-scale-064)]"
-            : "mx-auto flex w-full max-w-[1440px] flex-col items-start gap-[var(--spacing-scale-032)]"
+            : "mx-auto flex w-full flex-col items-start gap-[var(--spacing-scale-032)]"
         }
       >
         {hasSectionTitle ? (

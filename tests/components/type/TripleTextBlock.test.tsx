@@ -78,6 +78,7 @@ describe("TripleTextBlock", () => {
     expect(section).not.toHaveClass(
       "xl:px-[calc(var(--spacing-scale-160)+var(--spacing-scale-096))]",
     );
+    expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
   });
 
   it("useCases preset renders persistent section heading, column h3 titles, dual paragraphs, outline CTA", () => {
