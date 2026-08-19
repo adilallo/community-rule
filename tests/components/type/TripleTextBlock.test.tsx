@@ -54,7 +54,7 @@ describe("TripleTextBlock", () => {
     expect(screen.getAllByText("Only body.")).toHaveLength(2);
   });
 
-  it("default preset uses use-cases-matched baseline horizontal padding", () => {
+  it("default preset uses Figma frame horizontal padding", () => {
     const { container } = render(
       <TripleTextBlock
         columns={[
@@ -69,7 +69,15 @@ describe("TripleTextBlock", () => {
     const section = container.querySelector("section");
     expect(section).toBeTruthy();
     expect(section).toHaveClass("px-[var(--spacing-scale-032)]");
-    expect(section).not.toHaveClass("px-[calc(var(--spacing-scale-032)+var(--spacing-scale-096))]");
+    expect(section).toHaveClass("md:px-[var(--spacing-scale-096)]");
+    expect(section).toHaveClass("lg:px-[var(--spacing-scale-096)]");
+    expect(section).toHaveClass("xl:px-[var(--spacing-scale-160)]");
+    expect(section).not.toHaveClass(
+      "md:px-[calc(var(--spacing-scale-096)+var(--spacing-scale-096))]",
+    );
+    expect(section).not.toHaveClass(
+      "xl:px-[calc(var(--spacing-scale-160)+var(--spacing-scale-096))]",
+    );
   });
 
   it("useCases preset renders persistent section heading, column h3 titles, dual paragraphs, outline CTA", () => {
@@ -92,14 +100,19 @@ describe("TripleTextBlock", () => {
     const section = container.querySelector('[data-figma-node="22085-860414"]');
     expect(section).toBeTruthy();
     expect(section).toHaveClass("px-[var(--spacing-scale-032)]");
-    expect(section).not.toHaveClass("px-[calc(var(--spacing-scale-032)+var(--spacing-scale-096))]");
+    expect(section).toHaveClass("lg:px-[var(--spacing-scale-096)]");
+    expect(section).toHaveClass("xl:px-[var(--spacing-scale-160)]");
+    expect(section).not.toHaveClass(
+      "lg:px-[calc(var(--spacing-scale-096)+var(--spacing-scale-096))]",
+    );
+    expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
 
     expect(
       screen.getByRole("heading", {
         level: 2,
         name: "Why Horizontal groups need CommunityRule",
       }),
-    ).toBeInTheDocument();
+    ).toHaveClass("xl:max-w-none");
     expect(
       screen.getByRole("heading", {
         level: 3,
