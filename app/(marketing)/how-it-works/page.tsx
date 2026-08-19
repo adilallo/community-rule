@@ -11,7 +11,7 @@ import {
   HOW_IT_WORKS_SENTINEL_SLUG,
 } from "../../../lib/howItWorksSyntheticPost";
 import ContentBanner from "../../components/sections/ContentBanner";
-import HowItWorksDecorativeShapes from "./_components/HowItWorksDecorativeShapes";
+import ContentTemplateDecorativeShapes from "../_components/ContentTemplateDecorativeShapes";
 import AskOrganizer from "../../components/sections/AskOrganizer";
 import "../blog/blog.css";
 
@@ -103,11 +103,11 @@ export default function HowItWorksPage() {
         }}
       />
 
-      <div className="relative min-h-screen overflow-x-hidden bg-transparent">
+      <div className="relative min-h-screen overflow-x-clip bg-transparent">
         <ContentBanner post={syntheticPost} variant="guide" />
 
-        <div className="relative w-full">
-          <HowItWorksDecorativeShapes />
+        <div className="relative w-full overflow-x-clip">
+          <ContentTemplateDecorativeShapes variant="guide" />
 
           <article className="relative z-10 p-[var(--spacing-scale-024)] sm:py-[var(--spacing-scale-032)]">
             <div
