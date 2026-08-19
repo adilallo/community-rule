@@ -72,6 +72,13 @@ describe("Logo (behavioral tests)", () => {
     expect(img).toHaveClass("brightness-0");
   });
 
+  it("uses the Figma 6px wordmark-to-mark gap at the default size", () => {
+    const { container } = render(<Logo />);
+    const row = container.querySelector("a > div");
+    expect(row?.className).toContain("gap-[var(--spacing-scale-006)]");
+    expect(row?.className).toContain("h-[var(--spacing-scale-040)]");
+  });
+
   it("renders with different size variants", () => {
     const { rerender } = render(<Logo size="default" />);
     expect(screen.getByRole("link")).toBeInTheDocument();

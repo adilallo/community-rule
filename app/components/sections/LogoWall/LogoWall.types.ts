@@ -11,7 +11,7 @@ export interface LogoWallProps {
 }
 
 export interface LogoWallViewProps {
-  isVisible: boolean;
+  heading: string;
   displayLogos: Array<{
     src: string;
     alt: string;
