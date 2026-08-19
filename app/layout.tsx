@@ -26,7 +26,8 @@ const inter = Inter({
 
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "700", "800"],
+  weight: "variable",
+  axes: ["opsz"],
   variable: "--font-bricolage-grotesque",
   display: "swap",
   preload: true,
