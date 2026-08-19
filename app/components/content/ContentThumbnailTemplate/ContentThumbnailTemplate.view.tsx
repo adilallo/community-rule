@@ -36,7 +36,7 @@ function ContentThumbnailTemplateView({
               />
             </picture>
           </div>
-          <div className="absolute left-[4.375%] top-[6.099%] z-20 w-[71.875%] smd:left-[6.923%] smd:top-[4.615%] smd:w-[76.923%]">
+          <div className="absolute left-[4.375%] top-[6.099%] z-20 w-[71.875%] max-h-[48%] overflow-hidden smd:left-[6.923%] smd:top-[4.615%] smd:w-[76.923%]">
             <ContentContainer post={post} size="xs" />
           </div>
         </div>
@@ -82,7 +82,7 @@ function ContentThumbnailTemplateView({
               className="pointer-events-none size-full object-cover"
             />
           </div>
-          <div className="absolute left-[6.923%] top-[4.615%] z-20 w-[76.923%]">
+          <div className="absolute left-[6.923%] top-[4.615%] z-20 w-[76.923%] max-h-[48%] overflow-hidden">
             <ContentContainer post={post} size="xs" />
           </div>
         </div>
@@ -124,7 +124,7 @@ function ContentThumbnailTemplateView({
             className="pointer-events-none size-full object-cover"
           />
         </div>
-        <div className="absolute left-[4.375%] top-[6.099%] z-20 w-[71.875%]">
+        <div className="absolute left-[4.375%] top-[6.099%] z-20 w-[71.875%] max-h-[48%] overflow-hidden">
           <ContentContainer post={post} size="xs" />
         </div>
       </div>
