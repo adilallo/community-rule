@@ -7,10 +7,16 @@ import CookiesPage from "../../app/(marketing)/cookies/page";
 import messages from "../../messages/en/index";
 
 vi.mock("../../app/components/sections/ContentBanner", () => ({
-  default: ({ post, variant }) => (
+  default: ({ post, variant, updatedLabel }) => (
     <section data-testid="content-banner" data-variant={variant}>
       <h1>{post.frontmatter.title}</h1>
       <p>{post.frontmatter.description}</p>
+      {updatedLabel ? (
+        <div>
+          <span>{post.frontmatter.author}</span>
+          <span>{updatedLabel}</span>
+        </div>
+      ) : null}
     </section>
   ),
 }));

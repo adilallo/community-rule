@@ -17,41 +17,49 @@ import type { ContentBannerViewProps } from "./ContentBanner.types";
  */
 function ContentBannerGuideView({
   post,
-}: Pick<ContentBannerViewProps, "post">) {
-  const { title, description } = post.frontmatter;
+  updatedLabel,
+}: Pick<ContentBannerViewProps, "post" | "updatedLabel">) {
+  const { title, description, author } = post.frontmatter;
 
   return (
     <section
-      className="relative w-full overflow-clip px-[var(--spacing-scale-020)] py-[var(--spacing-scale-024)] sm:px-[var(--spacing-scale-032)] sm:py-[var(--spacing-scale-032)] lg:px-[var(--spacing-scale-048)] lg:py-[var(--spacing-scale-040)]"
+      className="relative w-full overflow-clip px-[var(--spacing-scale-020)] py-[var(--spacing-scale-024)] sm:px-[var(--spacing-scale-032)] sm:py-[var(--spacing-scale-032)] lg:px-[var(--spacing-scale-048)] lg:py-[var(--spacing-scale-040)] xl:px-[var(--spacing-scale-064)] xl:py-[var(--spacing-scale-076)]"
       aria-labelledby="content-banner-title"
     >
       <div
-        className="mx-auto flex w-full max-w-[1024px] flex-col items-start gap-[var(--spacing-scale-024)] md:flex-row md:items-center md:gap-[var(--spacing-scale-032)]"
+        className="mx-auto flex w-full max-w-[1024px] flex-col items-start gap-[var(--spacing-scale-024)] md:flex-row md:items-start md:gap-[var(--spacing-scale-024)] lg:items-center lg:gap-[var(--spacing-scale-032)] xl:max-w-[1312px] xl:gap-[var(--spacing-scale-056)]"
         data-node-id="19189:9358"
       >
         <div
-          className="flex w-full max-w-[365px] shrink-0 flex-col items-start justify-center gap-[var(--spacing-scale-024)]"
+          className="flex w-full shrink-0 flex-col items-start justify-center gap-[var(--measures-spacing-016)] md:max-w-[280px] lg:max-w-[365px] xl:max-w-[623px]"
           data-node-id="19189:9171"
         >
-          <div className="flex w-full flex-col items-start gap-[var(--measures-spacing-016)]">
-            <div className="flex w-full flex-col items-start gap-[var(--measures-spacing-004)] text-left text-[var(--color-content-default-primary)]">
-              <h1
-                id="content-banner-title"
-                className="w-full font-bricolage font-medium text-[32px] leading-[110%] sm:text-[40px] lg:text-medium-display"
-              >
-                {title}
-              </h1>
-              {description ? (
-                <p className="w-full font-normal text-[16px] leading-[130%] sm:text-large-paragraph">
-                  {description}
-                </p>
-              ) : null}
-            </div>
+          <div className="flex w-full flex-col items-start gap-[var(--measures-spacing-004)] text-left text-[var(--color-content-default-primary)]">
+            <h1
+              id="content-banner-title"
+              className="w-full font-bricolage font-medium text-[32px] leading-[110%] sm:text-[40px] lg:text-medium-display"
+            >
+              {title}
+            </h1>
+            {description ? (
+              <p className="w-full font-normal text-[16px] leading-[130%] sm:text-large-paragraph">
+                {description}
+              </p>
+            ) : null}
           </div>
+          {updatedLabel ? (
+            <div
+              className="flex w-full flex-wrap items-end gap-[var(--measures-spacing-008,8px)] text-xx-small-paragraph text-[var(--color-content-default-secondary)] md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph"
+              data-name="Metadata Container"
+            >
+              <span>{author}</span>
+              <span>{updatedLabel}</span>
+            </div>
+          ) : null}
         </div>
 
         <div
-          className="flex w-full shrink-0 items-center justify-center md:flex-1"
+          className="flex w-full shrink-0 items-center justify-center max-sm:pb-[var(--spacing-scale-024)] md:flex-1 md:justify-end"
           data-node-id="22078:806960"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -253,7 +261,7 @@ function ContentBannerUseCaseView({
 
 function ContentBannerView(props: ContentBannerViewProps) {
   if (props.variant === "guide") {
-    return <ContentBannerGuideView post={props.post} />;
+    return <ContentBannerGuideView post={props.post} updatedLabel={props.updatedLabel} />;
   }
 
   if (props.variant === "useCase") {
