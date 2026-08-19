@@ -92,6 +92,7 @@ Each article uses SVGs in `public/content/blog/`. For a new article, duplicate a
    - `{slug}-vertical.svg` — 260px × 390px
    - `{slug}-horizontal.svg` — 320px × 225.5px (minimum width)
    - `{slug}-section.svg` — optional md+ banner (1920×672)
+   - `{slug}-ornament-right.png` / `{slug}-ornament-left.png` — body gutter shapes
    - `{slug}-tag.svg` — tag mark for content cards
 3. **Customize** the copied SVGs for your article
 4. **Add to frontmatter**:
