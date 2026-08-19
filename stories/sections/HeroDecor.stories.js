@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "A decorative SVG component that provides background visual elements for the HeroBanner. Features grain effects and organic shapes that enhance the visual appeal without interfering with content readability.",
+          "A decorative SVG component that provides background visual elements for the HeroBanner. Organic shapes sit behind content using the brand darker-accent fill.",
       },
     },
   },
