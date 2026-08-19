@@ -3,6 +3,7 @@ import path from "path";
 import matter from "gray-matter";
 import { validateBlogPost, sanitizeBlogPost } from "./validation";
 import type { BlogPostFrontmatter } from "./validation";
+import { resolveBlogPageBackgroundColor } from "./blogSectionBackground";
 import { logger } from "./logger";
 
 /**
@@ -104,6 +105,14 @@ export function parseBlogPost(filePath: string): BlogPost | null {
 
     const sanitizedFrontmatter = sanitizeBlogPost(data);
     const slug = generateSlug(filePath.replace(/\.mdx?$/, ""));
+    const pageBackground = resolveBlogPageBackgroundColor({
+      slug,
+      bannerFileName: sanitizedFrontmatter.banner?.horizontal,
+      frontmatterColor: sanitizedFrontmatter.background?.color,
+    });
+    if (pageBackground) {
+      sanitizedFrontmatter.background = { color: pageBackground };
+    }
 
     return {
       slug,
