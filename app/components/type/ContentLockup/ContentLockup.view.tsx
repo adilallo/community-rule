@@ -62,7 +62,7 @@ function ContentLockupView({
               {titleContent ? (
                 <h1
                   id={titleId}
-                  className={`${styles.title} flex flex-wrap items-center gap-[var(--spacing-scale-008)] md:gap-[var(--spacing-scale-010)]`}
+                  className={`${styles.title} flex flex-wrap items-center gap-[var(--spacing-scale-010)] xl:gap-[var(--spacing-scale-012)]`}
                 >
                   {titleContent}
                 </h1>
