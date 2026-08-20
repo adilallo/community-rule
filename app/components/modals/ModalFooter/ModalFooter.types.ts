@@ -23,3 +23,7 @@ export interface ModalFooterProps {
   footerContent?: React.ReactNode;
   className?: string;
 }
+
+/** Left footer slot for confirm-dialog cancel; matches Back (`left` / `top` 16 / 12). */
+export const MODAL_FOOTER_START_SLOT_CLASS =
+  "absolute left-[16px] top-[12px] flex min-h-[40px] items-center";

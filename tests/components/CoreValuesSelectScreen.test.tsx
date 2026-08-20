@@ -9,6 +9,10 @@ describe("CoreValuesSelectScreen", () => {
     vi.clearAllMocks();
   });
 
+  async function discardPendingValue() {
+    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+  }
+
   it("opens core value detail modal when a preset chip is clicked", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     fireEvent.click(screen.getByText("Accessibility"));
@@ -16,16 +20,39 @@ describe("CoreValuesSelectScreen", () => {
     expect(
       within(dialog).getByRole("button", { name: "Add Value" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Customize" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "More options" }));
+    expect(
+      screen.queryByRole("menuitem", { name: "Customize" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("closes modal and reverts pending selection when Escape is pressed", async () => {
+  it("asks to discard when closing a pending value, then unselects on Discard", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     fireEvent.click(screen.getByText("Accessibility"));
     await screen.findByRole("dialog");
     fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      await screen.findByRole("button", { name: "Keep editing" }),
+    ).toBeInTheDocument();
+    await discardPendingValue();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps the pending value modal open when Keep editing is chosen", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    fireEvent.click(screen.getByText("Accessibility"));
+    await screen.findByRole("dialog");
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("button", { name: "Add Value" }),
+    ).toBeInTheDocument();
   });
 
   it("saves details when Add Value is clicked", async () => {
@@ -38,6 +65,17 @@ describe("CoreValuesSelectScreen", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+
+  it("opens meaning and signals fields editable without Customize", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    fireEvent.click(screen.getByText("Accessibility"));
+    const dialog = await screen.findByRole("dialog");
+    const fields = within(dialog).getAllByRole("textbox");
+    expect(fields.length).toBeGreaterThanOrEqual(2);
+    for (const field of fields) {
+      expect(field).toBeEnabled();
+    }
   });
 
   // The "Add value" → custom-chip → modal flow uses a `customPending`
@@ -80,6 +118,7 @@ describe("CoreValuesSelectScreen", () => {
       expect(countCustomChips(CUSTOM_LABEL)).toBe(1);
 
       fireEvent.keyDown(document, { key: "Escape" });
+      fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
