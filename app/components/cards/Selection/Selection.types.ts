@@ -4,6 +4,7 @@ export interface SelectionProps {
   recommended?: boolean;
   selected?: boolean;
   orientation: "horizontal" | "vertical";
+  /** Off in product until tooltip behavior ships. */
   showInfoIcon?: boolean;
   /** Optional id for the root (e.g. `data-card-id` for focus after modal close). */
   id?: string;

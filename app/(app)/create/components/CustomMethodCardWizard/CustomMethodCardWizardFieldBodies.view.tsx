@@ -51,12 +51,10 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           value={textBlockTitle}
           onChange={onTextBlockTitleChange}
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
-          showHelpIcon
         />
         <div className="flex flex-col gap-2">
           <InputLabel
             label={copy.text.placeholderLabel}
-            helpIcon
             size="s"
             palette="default"
           />
@@ -82,7 +80,6 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
         <div className="flex flex-col gap-2">
           <InputLabel
             label={copy.badges.blockTitleLabel}
-            helpIcon
             helperText={copy.requiredHint}
             size="s"
             palette="default"
@@ -127,7 +124,6 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           value={uploadBlockTitle}
           onChange={onUploadBlockTitleChange}
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
-          showHelpIcon
         />
         {hasUploadPreview ? (
           <div className="relative inline-block max-w-full">
@@ -158,6 +154,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
         ) : (
           <Upload
             active={!uploadPersisting}
+            showHelpIcon={false}
             hintText={
               uploadPersisting && uploadBusyHint
                 ? uploadBusyHint
@@ -188,10 +185,10 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
         value={proportionBlockTitle}
         onChange={onProportionBlockTitleChange}
         maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
-        showHelpIcon
       />
       <IncrementerBlock
         label={copy.proportion.defaultLabel}
+        helpIcon={false}
         value={proportionDefault}
         min={1}
         max={100}

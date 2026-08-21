@@ -76,6 +76,7 @@ function DecisionApproachEditFieldsComponent({
       />
       <IncrementerBlock
         label={t.sectionHeadings.consensusLevel}
+        helpIcon={false}
         value={value.consensusLevel}
         min={CONSENSUS_LEVEL_MIN}
         max={CONSENSUS_LEVEL_MAX}

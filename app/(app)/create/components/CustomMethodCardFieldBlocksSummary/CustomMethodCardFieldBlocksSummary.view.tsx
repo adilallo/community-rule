@@ -60,7 +60,6 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
               <div key={block.id} className="flex flex-col gap-2">
                 <InputLabel
                   label={block.blockTitle}
-                  helpIcon
                   size="s"
                   palette="default"
                 />
@@ -123,7 +122,6 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                 <div className="flex flex-col gap-2">
                   <InputLabel
                     label={block.blockTitle}
-                    helpIcon
                     size="s"
                     palette="default"
                   />
@@ -169,6 +167,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
           <IncrementerBlock
             key={block.id}
             label={block.blockTitle}
+            helpIcon={false}
             value={block.defaultPercent}
             min={1}
             max={100}
