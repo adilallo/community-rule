@@ -20,7 +20,7 @@ export interface CardStackProps {
   showLessLabel?: string;
   title?: string;
   description?: ReactNode;
-  /** "default" = compact grid/column + expanded grid; "singleStack" = always one column, expand shows more in same stack */
+  /** "default" = compact grid/column + expanded 2-col 142px tiles; "singleStack" = always one column, expand shows more in same stack */
   layout?: "default" | "singleStack";
   /**
    * Max recommended cards in compact (non-expanded) mode. Default 5; Figma compact stack uses 3.
