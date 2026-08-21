@@ -25,6 +25,7 @@ const communityStructureChipSnapshotsSchema = z
 const coreValueDetailEntrySchema = z.object({
   meaning: z.string().max(8000),
   signals: z.string().max(8000),
+  supportText: z.string().max(2000).optional(),
 });
 
 /**

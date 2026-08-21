@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import type { AddCustomFieldType } from "../../../../components/controls/AddCustomField/AddCustomField.types";
 import type { ModalHeaderMenuItem } from "../../../../components/modals/ModalHeader/ModalHeader.types";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
+import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
 
 export interface CustomMethodCardWizardFieldBodiesCopy {
   requiredHint: string;
@@ -47,6 +48,7 @@ export interface CustomMethodCardWizardCopy {
   footerFinalize: string;
   fieldModals: {
     addField: string;
+    saveField: string;
     requiredHint: string;
     text: CustomMethodCardWizardFieldBodiesCopy["text"] & {
       title: string;
@@ -70,6 +72,8 @@ export interface CustomMethodCardWizardCopy {
 export interface CustomMethodCardWizardProps {
   isOpen: boolean;
   onClose: () => void;
+  /** When set, seeds title, description, and field blocks; wizard still starts at step 1. */
+  initialValues?: MethodCardWizardInitialValues | null;
   /** Called when the user completes step 3; parent assigns id and persists state. */
   onFinalize: (payload: {
     title: string;
@@ -123,7 +127,8 @@ export interface CustomMethodCardWizardViewProps {
   policyDescription: string;
   addFieldExpanded: boolean;
   copy: CustomMethodCardWizardCopy;
-  maxChars: number;
+  maxTitleChars: number;
+  maxDescriptionChars: number;
   onPolicyTitleChange: (v: string) => void;
   onPolicyDescriptionChange: (v: string) => void;
   onPressAddCustomField: () => void;
@@ -136,6 +141,7 @@ export interface CustomMethodCardWizardViewProps {
   >;
   draftFieldBlocks: CustomMethodCardFieldBlock[];
   onDraftFieldBlocksReorder: (_next: CustomMethodCardFieldBlock[]) => void;
+  onEditFieldBlock: (_block: CustomMethodCardFieldBlock) => void;
   nextDisabled: boolean;
   nextLabel: string;
   showBackButton: boolean;

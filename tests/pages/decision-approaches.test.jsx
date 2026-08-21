@@ -181,7 +181,7 @@ describe("Create flow decision-approaches page", () => {
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
   });
 
-  test("re-opening a selected approach shows no modal primary; Remove is in the kebab", async () => {
+  test("re-opening a selected approach shows Save; Remove is in the kebab", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
@@ -204,6 +204,9 @@ describe("Create flow decision-approaches page", () => {
     expect(
       within(dialogAgain).queryByRole("button", { name: "Add Approach" }),
     ).not.toBeInTheDocument();
+    expect(
+      within(dialogAgain).getByRole("button", { name: "Save" }),
+    ).toBeInTheDocument();
 
     await user.click(within(dialogAgain).getByRole("button", { name: "More options" }));
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();

@@ -214,4 +214,39 @@ describe("applyFinalReviewChipEditPatch", () => {
       "1": { meaning: "m2", signals: "s2" },
     });
   });
+
+  it("merges customMethodCardFieldBlocksById for a core values patch", () => {
+    const state: CreateFlowState = {
+      customMethodCardFieldBlocksById: {
+        other: [
+          {
+            kind: "text",
+            id: "x",
+            blockTitle: "T",
+            placeholderText: "keep",
+          },
+        ],
+      },
+    };
+    const patch: FinalReviewChipEditPatch = {
+      groupKey: "coreValues",
+      overrideKey: "1",
+      value: { meaning: "m", signals: "s" },
+      customMethodCardFieldBlocks: [
+        {
+          kind: "text",
+          id: "facet-meaning",
+          blockTitle: "Meaning",
+          placeholderText: "m",
+        },
+      ],
+    };
+
+    const result = applyFinalReviewChipEditPatch(state, patch);
+
+    expect(result.customMethodCardFieldBlocksById).toEqual({
+      other: state.customMethodCardFieldBlocksById?.other,
+      "1": patch.customMethodCardFieldBlocks,
+    });
+  });
 });

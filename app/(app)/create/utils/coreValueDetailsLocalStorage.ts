@@ -21,7 +21,13 @@ export function readCoreValueDetailsFromLocalStorage(): Record<
       if (typeof o.meaning !== "string" || typeof o.signals !== "string") {
         continue;
       }
-      out[k] = { meaning: o.meaning, signals: o.signals };
+      out[k] = {
+        meaning: o.meaning,
+        signals: o.signals,
+        ...(typeof o.supportText === "string"
+          ? { supportText: o.supportText }
+          : {}),
+      };
     }
     return out;
   } catch {

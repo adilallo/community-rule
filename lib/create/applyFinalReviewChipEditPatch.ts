@@ -69,7 +69,6 @@ export function applyFinalReviewChipEditPatch(
         }
       : {};
   if (
-    patch.groupKey !== "coreValues" &&
     "customMethodCardFieldBlocks" in patch &&
     patch.customMethodCardFieldBlocks !== undefined
   ) {

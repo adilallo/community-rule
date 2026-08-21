@@ -113,4 +113,16 @@ describe("usesWizardFieldBlocksModalBody", () => {
       }),
     ).toBe(true);
   });
+
+  it("is true for catalog ids when the wizard draft has blocks", () => {
+    expect(
+      usesWizardFieldBlocksModalBody({
+        methodId: "signal",
+        meta: {},
+        fieldBlocksById: {},
+        modalEditUnlocked: false,
+        draftFieldBlocks: blocks,
+      }),
+    ).toBe(true);
+  });
 });

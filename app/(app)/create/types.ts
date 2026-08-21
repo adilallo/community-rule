@@ -59,6 +59,7 @@ export type CommunityStructureChipSnapshotRow = {
 export type CoreValueDetailEntry = {
   meaning: string;
   signals: string;
+  supportText?: string;
 };
 
 /**

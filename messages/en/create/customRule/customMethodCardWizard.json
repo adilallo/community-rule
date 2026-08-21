@@ -46,6 +46,7 @@
   },
   "fieldModals": {
     "addField": "Add field",
+    "saveField": "Save field",
     "requiredHint": "Required",
     "text": {
       "title": "Add text block",
