@@ -214,6 +214,39 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
+  it("keeps catalog section editors when a title override exists and there are no custom fields", async () => {
+    render(
+      <FinalReviewWithStateProbe
+        onState={() => {
+          /* noop */
+        }}
+        initial={{
+          title: "Oak Park Commons",
+          selectedCommunicationMethodIds: ["video-meetings"],
+          customMethodCardMetaById: {
+            "video-meetings": {
+              label: "Video Meetings",
+              supportText:
+                "Synchronous video calls for remote face-to-face interaction.",
+            },
+          },
+        }}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Video Meetings" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByRole("textbox")).toHaveLength(3);
+    expect(
+      within(dialog).queryByText("No custom fields yet."),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/core principle/i),
+    ).toBeInTheDocument();
+  });
+
   it("method chip modal kebab offers Customize but not Duplicate", async () => {
     render(<FinalReviewWithCustomizeSelections />);
     fireEvent.click(await screen.findByRole("button", { name: "Signal" }));
