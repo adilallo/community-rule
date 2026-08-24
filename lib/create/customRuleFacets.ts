@@ -157,7 +157,10 @@ const decisionRow = {
   selectionIds: (s: CreateFlowState) => s.selectedDecisionApproachIds ?? [],
   selectedIdsStateKey: "selectedDecisionApproachIds",
   detailOverridesStateKey: "decisionApproachDetailsById",
-  stripSelectionKeys: ["selectedDecisionApproachIds"] as const,
+  stripSelectionKeys: [
+    "selectedDecisionApproachIds",
+    "selectedDecisionKeyResourceIds",
+  ] as const,
   apiMethodSectionId: "decisionApproaches",
 } satisfies CustomRuleFacetRow;
 

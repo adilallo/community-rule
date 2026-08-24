@@ -117,6 +117,7 @@ export const createFlowStateSchema = z
     selectedCommunicationMethodIds: z.array(z.string()).max(200).optional(),
     selectedMembershipMethodIds: z.array(z.string()).max(200).optional(),
     selectedDecisionApproachIds: z.array(z.string()).max(200).optional(),
+    selectedDecisionKeyResourceIds: z.array(z.string().max(80)).max(20).optional(),
     selectedConflictManagementIds: z.array(z.string()).max(200).optional(),
     communicationMethodDetailsById: z
       .record(communicationMethodDetailEntrySchema)

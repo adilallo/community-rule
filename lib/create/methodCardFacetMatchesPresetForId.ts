@@ -10,6 +10,7 @@ import {
   decisionApproachPresetFor,
   membershipPresetFor,
 } from "./finalReviewChipPresets";
+import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
 
 function stringArraysEqual(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
@@ -51,8 +52,14 @@ export function decisionApproachFacetMatchesPreset(
   const p = decisionApproachPresetFor(cardId);
   return (
     details.corePrinciple === p.corePrinciple &&
-    stringArraysEqual(details.applicableScope, p.applicableScope) &&
-    stringArraysEqual(details.selectedApplicableScope, p.selectedApplicableScope) &&
+    stringArraysEqual(
+      withoutDecisionApproachKeyResourceLabels(details.applicableScope),
+      withoutDecisionApproachKeyResourceLabels(p.applicableScope),
+    ) &&
+    stringArraysEqual(
+      withoutDecisionApproachKeyResourceLabels(details.selectedApplicableScope),
+      withoutDecisionApproachKeyResourceLabels(p.selectedApplicableScope),
+    ) &&
     details.stepByStepInstructions === p.stepByStepInstructions &&
     details.consensusLevel === p.consensusLevel &&
     details.objectionsDeadlocks === p.objectionsDeadlocks

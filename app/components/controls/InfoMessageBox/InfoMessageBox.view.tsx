@@ -45,30 +45,30 @@ function InfoMessageBoxView({
 
   return (
     <div
-      className={`flex flex-col gap-[12px] p-[var(--spacing-measures-spacing-500,20px)] rounded-[var(--measures-radius-300,12px)] border-l-2 border-solid border-[var(--color-border-default-secondary,#1f1f1f)] bg-[var(--color-content-inverse-secondary,#1f1f1f)] w-full min-w-0 ${className}`}
+      className={`flex w-full min-w-0 items-start gap-[var(--measures-spacing-200,8px)] p-[var(--spacing-measures-spacing-500,20px)] rounded-[var(--measures-radius-300,12px)] border-l-2 border-solid border-[var(--color-border-default-secondary,#1f1f1f)] bg-[var(--color-content-inverse-secondary,#1f1f1f)] ${className}`}
       role="region"
       aria-label={title}
     >
-      <div className="flex items-center gap-[var(--measures-spacing-200,8px)] min-w-0">
-        <div
-          className="relative shrink-0 size-6 flex items-center justify-center"
-          data-name="Asset / Icon / exclamation"
-        >
-          {icon ?? <ExclamationIconInline />}
-        </div>
-        <p className="text-small-label text-[var(--color-content-default-primary,white)] min-w-0">
+      <div
+        className="relative shrink-0 size-6 flex items-center justify-center"
+        data-name="Asset / Icon / exclamation"
+      >
+        {icon ?? <ExclamationIconInline />}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-[12px]">
+        <p className="text-small-label text-[var(--color-content-default-primary,white)] min-w-0 break-words">
           {title}
         </p>
-      </div>
-      <div className="flex flex-col gap-[12px] [&_label]:gap-[6px] [&_label_span]:text-x-small-paragraph [&_label_span]:opacity-80 pl-8">
-        <CheckboxGroup
-          mode="standard"
-          value={checkedIds}
-          onChange={handleChange}
-          options={options}
-          aria-label={title}
-          className="flex flex-col gap-[12px] !space-y-0"
-        />
+        <div className="flex min-w-0 w-full flex-col gap-[12px] [&_label]:w-full [&_label]:min-w-0 [&_label]:gap-[6px] [&_label_span]:text-x-small-paragraph [&_label_span]:opacity-80">
+          <CheckboxGroup
+            mode="standard"
+            value={checkedIds}
+            onChange={handleChange}
+            options={options}
+            aria-label={title}
+            className="flex w-full min-w-0 flex-col gap-[12px] !space-y-0"
+          />
+        </div>
       </div>
     </div>
   );
