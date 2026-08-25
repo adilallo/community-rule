@@ -388,6 +388,7 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
 
     const handleSelectFieldType = useCallback((ft: AddCustomFieldType) => {
       setEditingBlockId(null);
+      setAddFieldExpanded(false);
       resetFieldTypeDrafts();
       setFieldTypeModal(ft);
       fieldModalSnapshotRef.current = JSON.stringify({
@@ -531,6 +532,7 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       });
       setFieldTypeModal(null);
       setEditingBlockId(null);
+      setAddFieldExpanded(false);
       fieldModalSnapshotRef.current = null;
     }, [
       badgeBlockTitle,

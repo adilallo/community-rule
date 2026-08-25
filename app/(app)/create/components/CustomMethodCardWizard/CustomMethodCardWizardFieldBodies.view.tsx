@@ -53,11 +53,9 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
         />
         <div className="flex flex-col gap-2">
-          <InputLabel
-            label={copy.text.placeholderLabel}
-            size="s"
-            palette="default"
-          />
+          <label className="text-[14px] leading-[20px] font-medium text-[var(--color-content-default-primary)]">
+            {copy.text.placeholderLabel}
+          </label>
           <TextArea
             formHeader={false}
             appearance="embedded"

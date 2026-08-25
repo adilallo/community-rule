@@ -7,7 +7,7 @@ import type { AddCustomFieldProps, AddCustomFieldType } from "./AddCustomField.t
 
 /**
  * Figma: "Add Custom Field" control — Community Rule System (`20235:12994`).
- * Collapsed CTA expands to a 2×2 field-type picker (per-type modals deferred).
+ * Collapsed CTA expands to a four-tile field-type picker.
  */
 const AddCustomFieldContainer = memo<AddCustomFieldProps>(
   ({ active, onPressAdd, onSelectFieldType, className = "" }) => {

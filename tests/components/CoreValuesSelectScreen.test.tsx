@@ -235,7 +235,7 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[1], { dataTransfer });
 
-    fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
 
     await waitFor(() => {
       expect(
@@ -288,8 +288,52 @@ describe("CoreValuesSelectScreen", () => {
         target: { value: "A community-authored value." },
       });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Finalize" }));
+      expect(
+        await screen.findByText("Custom policy details"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Add Custom Field" }),
+      ).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole("button", { name: "Finalize policy" }));
     }
+
+    it("collapses the field-type picker after adding a custom field", async () => {
+      renderWithProviders(<CoreValuesSelectScreen />);
+      fireEvent.click(screen.getByRole("button", { name: "Add value" }));
+      fireEvent.change(await screen.findByPlaceholderText("Policy name"), {
+        target: { value: CUSTOM_LABEL },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      fireEvent.change(
+        await screen.findByPlaceholderText("Policy description"),
+        { target: { value: "A community-authored value." } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(
+        await screen.findByText("Custom policy details"),
+      ).toBeInTheDocument();
+
+      const wizard = screen.getByRole("dialog");
+      fireEvent.click(
+        within(wizard).getByRole("button", { name: "Add Custom Field" }),
+      );
+      fireEvent.click(within(wizard).getByRole("button", { name: "Text" }));
+      fireEvent.change(
+        await screen.findByPlaceholderText("Add your text block title"),
+        { target: { value: "Policy title" } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Add field" }));
+
+      expect(
+        await within(wizard).findByRole("button", { name: "Add Custom Field" }),
+      ).toBeInTheDocument();
+      expect(
+        within(wizard).queryByRole("button", { name: "Text" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(wizard).getByRole("button", { name: "Policy title" }),
+      ).toBeInTheDocument();
+    });
 
     it("opens the empty custom-policy wizard from Add value", async () => {
       renderWithProviders(<CoreValuesSelectScreen />);
