@@ -1,18 +1,21 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getAssetPath, governanceBookletPath } from "../../../lib/assetUtils";
+import {
+  governanceBookletPath,
+  structureBeforeCrisisPath,
+} from "../../../lib/assetUtils";
 
-describe("governance booklet", () => {
-  it("ships a PDF at the About Book download path", () => {
-    const relative = governanceBookletPath();
-    expect(relative).toBe("assets/marketing/governance-booklet.pdf");
-    expect(getAssetPath(relative)).toBe("/assets/marketing/governance-booklet.pdf");
+const publicRoot = join(process.cwd(), "public");
 
-    const abs = join(process.cwd(), "public", relative);
-    expect(existsSync(abs)).toBe(true);
+function assertPdf(relativePath: string) {
+  const bytes = readFileSync(join(publicRoot, relativePath));
+  expect(bytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+}
 
-    const header = readFileSync(abs).subarray(0, 5).toString("latin1");
-    expect(header).toBe("%PDF-");
+describe("marketing book PDFs", () => {
+  it("ships both About book downloads as PDFs", () => {
+    assertPdf(governanceBookletPath());
+    assertPdf(structureBeforeCrisisPath());
   });
 });

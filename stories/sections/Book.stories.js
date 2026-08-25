@@ -1,5 +1,10 @@
 import Book from "../../app/components/sections/Book";
-import { getAssetPath, governanceBookletPath } from "../../lib/assetUtils";
+import {
+  ASSETS,
+  getAssetPath,
+  governanceBookletPath,
+  structureBeforeCrisisPath,
+} from "../../lib/assetUtils";
 import messages from "../../messages/en/pages/about.json";
 
 export default {
@@ -11,12 +16,27 @@ export default {
   },
 };
 
+const structureBeforeCrisis = messages.structureBeforeCrisis;
+const communityRules = messages.communityRules;
+
 export const Default = {
   args: {
-    title: messages.book.title,
-    description: messages.book.description,
-    buttonText: messages.book.buttonText,
+    title: structureBeforeCrisis.title,
+    description: structureBeforeCrisis.description,
+    buttonText: structureBeforeCrisis.buttonText,
+    buttonHref: getAssetPath(structureBeforeCrisisPath()),
+    imageSrc: getAssetPath(ASSETS.STRUCTURE_BEFORE_CRISIS_COVER),
+    imageAlt: structureBeforeCrisis.imageAlt,
+  },
+};
+
+export const CommunityRules = {
+  args: {
+    title: communityRules.title,
+    description: communityRules.description,
+    buttonText: communityRules.buttonText,
     buttonHref: getAssetPath(governanceBookletPath()),
-    imageAlt: messages.book.imageAlt,
+    imageSrc: getAssetPath(ASSETS.COMMUNITY_RULES_COVER),
+    imageAlt: communityRules.imageAlt,
   },
 };
