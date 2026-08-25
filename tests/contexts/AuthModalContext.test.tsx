@@ -96,8 +96,8 @@ describe("AuthModalProvider (header overlay)", () => {
       screen.getByRole("heading", { name: /log in to communityrule/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /back to home/i }),
-    ).toBeInTheDocument();
+      screen.queryByRole("link", { name: /back to home/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("closes overlay when closeLogin is called", async () => {

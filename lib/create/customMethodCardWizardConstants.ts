@@ -2,7 +2,7 @@
 export const CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS = 48;
 
 /**
- * Max length for the policy description. Wider than the title so Customize can
- * seed existing card support text without blocking Next.
+ * Max length for persisted method-card `supportText`. Wider than the title so
+ * Customize can seed existing card copy and catalog blurbs without blocking Next.
  */
 export const CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS = 200;

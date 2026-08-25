@@ -95,7 +95,7 @@ export const HeaderOverlayBlurred = {
     docs: {
       description: {
         story:
-          'Same as **Log in** from the site header: `backdropVariant="blurredYellow"`, `usePortal`, card + “Back to home” below.',
+          'Same as **Log in** from the site header: `backdropVariant="blurredYellow"`, `usePortal`, no “Back to home” under the card.',
       },
     },
   },
@@ -107,14 +107,6 @@ export const HeaderOverlayBlurred = {
         backdropVariant="blurredYellow"
         usePortal
         ariaLabelledBy="login-modal-heading"
-        belowCard={
-          <a
-            href="/"
-            className="text-center text-small-paragraph text-[var(--color-content-invert-tertiary)] hover:opacity-90"
-          >
-            {backToHome}
-          </a>
-        }
       >
         <Suspense fallback={<p className="p-6 text-small-paragraph">Loading…</p>}>
           <LoginForm />
