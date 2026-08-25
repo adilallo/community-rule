@@ -35,10 +35,6 @@ import {
   decisionApproachPresetFor,
   membershipPresetFor,
 } from "../../../../lib/create/finalReviewChipPresets";
-import {
-  applyDecisionApproachKeyResources,
-  selectedKeyResourceLabelsFromCheckedIds,
-} from "../../../../lib/create/decisionApproachKeyResources";
 import { isCustomMethodCardId } from "../../../../lib/create/isCustomMethodCardId";
 import { usesWizardFieldBlocksModalBody } from "../../../../lib/create/usesWizardFieldBlocksModalBody";
 import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
@@ -1270,7 +1266,6 @@ function facetSeedSignature(
       return JSON.stringify({
         meta: state.customMethodCardMetaById?.[id] ?? null,
         details: state.decisionApproachDetailsById?.[id] ?? null,
-        keyResources: state.selectedDecisionKeyResourceIds ?? null,
         blocks: state.customMethodCardFieldBlocksById?.[id] ?? null,
       });
     case "conflictManagement":
@@ -1335,18 +1330,12 @@ function seedDraftForTarget(
       const saved =
         state.decisionApproachDetailsById?.[target.overrideKey] ??
         decisionApproachPresetFor(target.overrideKey);
-      const withKeys = applyDecisionApproachKeyResources(
-        saved,
-        selectedKeyResourceLabelsFromCheckedIds(
-          state.selectedDecisionKeyResourceIds ?? [],
-        ),
-      );
       return {
         groupKey: "decisionApproaches",
         value: {
-          ...withKeys,
-          applicableScope: [...withKeys.applicableScope],
-          selectedApplicableScope: [...withKeys.selectedApplicableScope],
+          ...saved,
+          applicableScope: [...saved.applicableScope],
+          selectedApplicableScope: [...saved.selectedApplicableScope],
         },
       };
     }

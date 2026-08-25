@@ -643,16 +643,9 @@ export function CommunicationMethodsScreen() {
           },
         });
       }
-      if (pendingDraft) {
-        customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
-          pendingDraft,
-          persistWizardBlocks ? draftFieldBlocks : null,
-          customizeSnapshotRef.current?.headerDraft ?? {
-            title: "",
-            description: "",
-          },
-        );
-      }
+      pendingEphemeralDuplicateIdRef.current = null;
+      customizeSnapshotRef.current = null;
+      void handleCreateModalClose();
       return;
     }
 
@@ -740,6 +733,7 @@ export function CommunicationMethodsScreen() {
         title={modalConfig.title}
         description={modalConfig.description}
         nextButtonText={modalConfig.nextButtonText}
+        showBackButton={false}
         showNextButton={showMethodModalPrimary}
         backdropVariant="blurredYellow"
         kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}

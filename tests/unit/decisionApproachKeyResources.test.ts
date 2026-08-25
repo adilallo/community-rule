@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyDecisionApproachKeyResources,
+  decisionApproachKeyResourceCheckboxIds,
   decisionApproachKeyResourceIdsFromLabels,
   decisionApproachScopeForPublish,
   decisionApproachKeyResourceItems,
@@ -94,6 +95,37 @@ describe("decisionApproachKeyResources", () => {
         "Amend your CommunityRule",
       ]),
     ).toEqual(["amend", "project"]);
+  });
+
+  it("derives sidebar checks from the open draft or selected approaches", () => {
+    const detailsById = {
+      "lazy-consensus": {
+        ...emptyEntry(),
+        selectedApplicableScope: ["Steward finances"],
+      },
+      "do-ocracy": {
+        ...emptyEntry(),
+        selectedApplicableScope: ["Project level decisions"],
+      },
+    };
+    expect(
+      decisionApproachKeyResourceCheckboxIds({
+        detailsById,
+        selectedApproachIds: ["lazy-consensus", "do-ocracy"],
+        reminderIds: ["discipline"],
+      }),
+    ).toEqual(["finances", "project", "discipline"]);
+    expect(
+      decisionApproachKeyResourceCheckboxIds({
+        detailsById,
+        selectedApproachIds: ["lazy-consensus", "do-ocracy"],
+        reminderIds: ["discipline"],
+        openDraft: {
+          ...emptyEntry(),
+          selectedApplicableScope: ["Amend your CommunityRule"],
+        },
+      }),
+    ).toEqual(["amend"]);
   });
 
   it("syncs existing and selected approach details", () => {

@@ -1,7 +1,6 @@
 /**
- * Reorders facet-ranked method presets so explicitly confirmed selections pin
- * to the top while the remainder keeps score-based ranking (recommended before
- * default).
+ * Compact CardStack slots pin confirmed selections to the front while the
+ * remainder keeps score-based ranking. Expanded order stays the ranked catalog.
  */
 
 /** Selected ids first (selection array order); then tail in `ranked` order. */
