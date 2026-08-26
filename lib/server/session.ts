@@ -3,6 +3,7 @@ import type { User } from "@prisma/client";
 import { logger } from "../logger";
 import { prisma } from "./db";
 import { getSessionPepper } from "./env";
+import { claimGuestRulesForUser } from "./guestRuleClaim";
 import { hashSessionToken, newSessionToken } from "./hash";
 
 /**
@@ -134,6 +135,12 @@ export async function createSessionForUser(
     }
   } catch (err) {
     logger.warn("[session] expired-row cleanup failed", err);
+  }
+
+  try {
+    await claimGuestRulesForUser(userId);
+  } catch (err) {
+    logger.warn("[session] guest rule claim failed", err);
   }
 
   return { token, expiresAt };

@@ -43,7 +43,7 @@ export function LoginView({
         className={`flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-500,20px)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <ModalHeader onClose={onClose} onMoreOptions={onClose} />
+        <ModalHeader onClose={onClose} showMoreOptionsButton={false} />
         <div className="scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 pb-8 pt-0">
           {children}
         </div>

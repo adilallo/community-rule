@@ -139,4 +139,17 @@ describe("Login", () => {
       screen.getByRole("link", { name: /back to home/i }),
     ).toBeInTheDocument();
   });
+
+  it("does not render a more-options kebab", async () => {
+    renderWithProviders(
+      <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
+        <p id="login-modal-heading">Body</p>
+      </Login>,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText("Close dialog")).toBeInTheDocument();
+    expect(screen.queryByLabelText("More options")).not.toBeInTheDocument();
+  });
 });

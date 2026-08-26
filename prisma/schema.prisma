@@ -79,6 +79,9 @@ model PublishedRule {
   document  Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// Hashed one-time secret so the publishing browser can claim this row on sign-in.
+  /// Null for owned publishes and after a successful claim.
+  claimTokenHash String? @unique
 
   stakeholders RuleStakeholder[]
 
