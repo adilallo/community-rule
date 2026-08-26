@@ -51,6 +51,12 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
     ).toBe("3-0");
   });
 
+  it("uses 3-2 on confirm-stakeholders (same fill as final-review)", () => {
+    expect(
+      getProportionBarProgressForCreateFlowStep("confirm-stakeholders"),
+    ).toBe("3-2");
+  });
+
   it("uses 3-2 on edit-rule (same as final-review segment)", () => {
     expect(getProportionBarProgressForCreateFlowStep("edit-rule")).toBe("3-2");
   });
