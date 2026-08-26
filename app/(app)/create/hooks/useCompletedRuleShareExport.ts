@@ -24,7 +24,7 @@ import {
 
 export type CompletedFlowActionBanner = {
   key: string;
-  status: "positive" | "danger";
+  status: "positive" | "danger" | "warning";
   title: string;
   description?: string;
 };

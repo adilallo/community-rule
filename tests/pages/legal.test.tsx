@@ -111,6 +111,7 @@ describe("legal document pages", () => {
       screen.getByText(/There are no advertising or analytics cookies to turn off/),
     ).toBeInTheDocument();
     expect(screen.getByText(/cr_session/)).toBeInTheDocument();
+    expect(screen.getByText(/cr_rule_claim/)).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: "Privacy Policy" })[0],
     ).toHaveAttribute("href", "/privacy");
