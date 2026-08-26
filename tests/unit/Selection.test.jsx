@@ -38,6 +38,8 @@ describe("Selection Component", () => {
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
     const card = screen.getByRole("button");
     expect(card).toHaveClass("outline-dashed");
+    expect(card).toHaveClass("outline-4");
+    expect(card).toHaveClass("outline-offset-[-4px]");
   });
 
   it("applies horizontal layout by default", () => {

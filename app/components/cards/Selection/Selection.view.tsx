@@ -40,7 +40,7 @@ export function SelectionView({
 }: SelectionViewProps) {
   const borderClass = "border border-[var(--color-border-default-primary)]";
   const selectedBorder = selected
-    ? "outline outline-2 outline-dashed outline-black outline-offset-[-2px]"
+    ? "outline outline-4 outline-dashed outline-black outline-offset-[-4px]"
     : "";
 
   // Figma: "Card / CardSelection" vertical stack — node `16775:28762` (dev).
