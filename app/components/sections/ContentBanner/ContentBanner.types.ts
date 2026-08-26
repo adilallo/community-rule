@@ -28,6 +28,8 @@ export interface ContentBannerProps {
   rulePreview?: ContentBannerRulePreview;
   /** `useCase` only: ContentContainer text tokens (default `onLight`). */
   contentTone?: ContentContainerToneValue;
+  /** `guide` only: author + this label under the title. */
+  updatedLabel?: string;
 }
 
 export interface ContentBannerViewProps {
@@ -43,4 +45,6 @@ export interface ContentBannerViewProps {
   contentTone?: ContentContainerToneValue;
   /** `useCase` only: aria-label for linked rule preview. */
   ruleCardLinkAriaLabel?: string;
+  /** `guide` only: attribution row under the title. */
+  updatedLabel?: string;
 }

@@ -72,7 +72,7 @@ describe("ContentContainer", () => {
     const title = screen.getByText("Test Article Title");
     expect(title).toBeInTheDocument();
     expect(title).toHaveClass(
-      "font-bricolage",
+      "font-bricolage-grotesque",
       "font-medium",
       "text-xx-small-display",
       "text-[var(--color-content-inverse-brand-royal)]",

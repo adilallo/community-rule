@@ -137,12 +137,9 @@ describe("Step Component", () => {
     const textElement = screen.getByText("Test Card Text");
     expect(textElement).toHaveClass(
       "text-[24px]",
-      "sm:text-[24px]",
-      "sm:leading-[24px]",
-      "lg:text-[24px]",
-      "lg:leading-[24px]",
+      "leading-[32px]",
       "xl:text-[32px]",
-      "xl:leading-[32px]",
+      "xl:leading-[1.1]",
     );
   });
 
@@ -234,7 +231,7 @@ describe("Step Component", () => {
     );
 
     const textElement = screen.getByText("Test Card Text");
-    expect(textElement).toHaveClass("text-[24px]", "leading-[24px]");
+    expect(textElement).toHaveClass("text-[24px]", "leading-[32px]");
   });
 
   it("applies Large size variant correctly", () => {
@@ -254,7 +251,7 @@ describe("Step Component", () => {
     );
 
     const textElement = screen.getByText("Test Card Text");
-    expect(textElement).toHaveClass("text-[24px]", "leading-[24px]");
+    expect(textElement).toHaveClass("text-[24px]", "leading-[32px]");
   });
 
   it("applies XLarge size variant correctly", () => {
@@ -274,6 +271,6 @@ describe("Step Component", () => {
     );
 
     const textElement = screen.getByText("Test Card Text");
-    expect(textElement).toHaveClass("text-[32px]", "leading-[32px]");
+    expect(textElement).toHaveClass("text-[32px]", "leading-[1.1]");
   });
 });

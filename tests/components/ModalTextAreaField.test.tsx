@@ -85,4 +85,29 @@ describe("ModalTextAreaField behavior", () => {
 
     expect(screen.getByRole("textbox", { name: /Notes/i })).toBeDisabled();
   });
+
+  it("does not render a section help icon by default", () => {
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Core principle"
+        value=""
+        onChange={() => {}}
+      />,
+    );
+
+    expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
+  });
+
+  it("renders a section help icon when helpIcon is true", () => {
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Core principle"
+        helpIcon
+        value=""
+        onChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByAltText("Help")).toBeInTheDocument();
+  });
 });

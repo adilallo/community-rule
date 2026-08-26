@@ -19,7 +19,8 @@ function CustomMethodCardWizardViewComponent({
   policyDescription,
   addFieldExpanded,
   copy,
-  maxChars,
+  maxTitleChars,
+  maxDescriptionChars,
   onPolicyTitleChange,
   onPolicyDescriptionChange,
   onPressAddCustomField,
@@ -35,6 +36,7 @@ function CustomMethodCardWizardViewComponent({
   stepper,
   draftFieldBlocks,
   onDraftFieldBlocksReorder,
+  onEditFieldBlock,
   kebabMoreOptionsAriaLabel,
   kebabMenuAriaLabel,
   kebabMenuItems,
@@ -71,7 +73,7 @@ function CustomMethodCardWizardViewComponent({
           placeholder={copy.step1.fieldPlaceholder}
           value={policyTitle}
           onChange={onPolicyTitleChange}
-          maxLength={maxChars}
+          maxLength={maxTitleChars}
         />
       ) : null}
       {!fieldTypeModal && wizardStep === 2 ? (
@@ -80,15 +82,15 @@ function CustomMethodCardWizardViewComponent({
           formHeader={false}
           placeholder={copy.step2.fieldPlaceholder}
           value={policyDescription}
-          maxLength={maxChars}
+          maxLength={maxDescriptionChars}
           onChange={(e) => onPolicyDescriptionChange(e.target.value)}
-          textHint={`${policyDescription.length}/${maxChars}`}
+          textHint={`${policyDescription.length}/${maxDescriptionChars}`}
           className="w-full"
           rows={4}
         />
       ) : null}
       {!fieldTypeModal && wizardStep === 3 ? (
-        <div className="flex w-full flex-col gap-4 pt-1">
+        <div className="flex w-full flex-col gap-6">
           {draftFieldBlocks.length > 0 ? (
             <CustomMethodCardWizardBlocksList
               blocks={draftFieldBlocks}
@@ -96,6 +98,7 @@ function CustomMethodCardWizardViewComponent({
               dragHandleAriaLabel={copy.step3BlocksList.dragHandleAriaLabel}
               listLabel={copy.step3BlocksList.listLabel}
               onBlocksReorder={onDraftFieldBlocksReorder}
+              onEditBlock={onEditFieldBlock}
             />
           ) : null}
           <AddCustomField

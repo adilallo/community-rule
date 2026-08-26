@@ -26,7 +26,8 @@ const inter = Inter({
 
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "700", "800"],
+  weight: "variable",
+  axes: ["opsz"],
   variable: "--font-bricolage-grotesque",
   display: "swap",
   preload: true,
@@ -145,7 +146,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body
         className={`${inter.variable} ${bricolageGrotesque.variable} ${spaceGrotesk.variable}`}
       >
-        <div className="min-h-screen flex flex-col">{children}</div>
+        <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
+          {children}
+        </div>
       </body>
     </html>
   );

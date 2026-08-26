@@ -53,7 +53,7 @@ export const FeatureWithLink = {
       "Use our toolkit to improve, document, and evolve your organization.",
     variant: "feature",
     linkText: "Learn more",
-    linkHref: "#",
+    linkHref: "/learn",
   },
 };
 

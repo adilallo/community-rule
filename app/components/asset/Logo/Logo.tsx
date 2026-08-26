@@ -36,54 +36,54 @@ const Logo = memo<LogoProps>(
   ({ size = "default", palette = "default", wordmark = true }) => {
     const t = useTranslation("controlsChrome");
 
-    // Size configurations
+    // Figma: "Asset / Logo" (4002:6735) — 40×6×27 at 1x; nav/footer/create-flow
+    // instances scale that lockup.
     const sizes: Record<string, SizeConfig> = {
       default: {
-        containerHeight: "h-[41px]",
-        gap: "gap-[8.28px]",
+        containerHeight: "h-[var(--spacing-scale-040)]",
+        gap: "gap-[var(--spacing-scale-006)]",
         textSize: "text-[21.97px]",
         lineHeight: "leading-[27.05px]",
-        iconSize: "w-[27.05px] h-[27.05px]",
+        iconSize: "w-[27px] h-[27px]",
       },
       footer: {
-        containerHeight:
-          "h-[41px] md:h-[calc(40px*1.37)] lg:h-[calc(40px*2.05)]",
-        gap: "gap-[8.28px] md:gap-[calc(8px*1.37)] lg:gap-[calc(8px*2.05)]",
+        containerHeight: "h-[41px] md:h-[56px] lg:h-[82px]",
+        gap: "gap-[6.21px] md:gap-[8.49px] lg:gap-[12.43px]",
         textSize:
-          "text-[21.97px] md:text-[calc(21.97px*1.37)] lg:text-[calc(21.97px*2.05)]",
+          "text-[22.75px] md:text-[31.08px] lg:text-[45.51px]",
         lineHeight:
-          "leading-[27.05px] md:leading-[calc(27.05px*1.37)] lg:leading-[calc(27.05px*2.05)]",
+          "leading-[28px] md:leading-[38.25px] lg:leading-[56.01px]",
         iconSize:
-          "w-[27.05px] h-[27.05px] md:w-[calc(27.05px*1.37)] md:h-[calc(27.05px*1.37)] lg:w-[calc(27.05px*2.05)] lg:h-[calc(27.05px*2.05)]",
+          "w-[27.96px] h-[27.96px] md:w-[38.18px] md:h-[38.18px] lg:w-[55.91px] lg:h-[55.91px]",
       },
       createFlow: {
-        containerHeight: "h-[30px] md:h-[41px]",
-        gap: "gap-[6px] md:gap-[8.28px]",
+        containerHeight: "h-[30px] md:h-[var(--spacing-scale-040)]",
+        gap: "gap-[4.5px] md:gap-[var(--spacing-scale-006)]",
         textSize: "text-[16.48px] md:text-[21.97px]",
         lineHeight: "leading-[20.28px] md:leading-[27.05px]",
-        iconSize: "w-[20.28px] h-[20.28px] md:w-[27.05px] md:h-[27.05px]",
+        iconSize: "w-[20.25px] h-[20.25px] md:w-[27px] md:h-[27px]",
       },
       topNavFolderTop: {
         containerHeight:
-          "h-[14.11px] sm:h-[21.06px] md:h-[32.24px] lg:h-[28px] xl:h-[36px]",
-        gap: "gap-0 sm:gap-[3.19px] md:gap-[4.89px] lg:gap-[6.55px] xl:gap-[8.64px]",
+          "h-[14.1px] sm:h-[21.35px] md:h-[var(--spacing-scale-032)] lg:h-[var(--spacing-scale-040)] xl:h-[50.35px]",
+        gap: "gap-0 sm:gap-[3.2px] md:gap-[4.8px] lg:gap-[var(--spacing-scale-006)] xl:gap-[7.5px]",
         textSize:
-          "text-[11.57px] sm:text-[11.69px] md:text-[17.89px] lg:text-[21.97px] xl:text-[29.01px]",
+          "text-[11.57px] sm:text-[11.72px] md:text-[17.58px] lg:text-[21.97px] xl:text-[27.47px]",
         lineHeight:
-          "leading-[14.24px] sm:leading-[14.39px] md:leading-[22.02px] lg:leading-[27.05px] xl:leading-[35.7px]",
+          "leading-[14.24px] sm:leading-[14.42px] md:leading-[21.64px] lg:leading-[27.05px] xl:leading-[33.81px]",
         iconSize:
-          "w-[14.11px] h-[14.11px] sm:w-[14.39px] sm:h-[14.39px] md:w-[22.02px] md:h-[22.02px] lg:w-[27.05px] lg:h-[27.05px] xl:w-[35.7px] xl:h-[35.7px]",
+          "w-[14.1px] h-[14.1px] sm:w-[14.4px] sm:h-[14.4px] md:w-[21.6px] md:h-[21.6px] lg:w-[27px] lg:h-[27px] xl:w-[33.75px] xl:h-[33.75px]",
       },
       topNavHeader: {
         containerHeight:
-          "h-[20.85px] sm:h-[20.85px] md:h-[17.91px] lg:h-[28px] xl:h-[34px]",
-        gap: "gap-0 sm:gap-[4.21px] md:gap-[6.51px] lg:gap-[6.55px] xl:gap-[8.19px]",
+          "h-[14.2px] sm:h-[21.22px] md:h-[var(--spacing-scale-032)] lg:h-[40.69px] xl:h-[50.35px]",
+        gap: "gap-0 sm:gap-[3.18px] md:gap-[4.85px] lg:gap-[6.06px] xl:gap-[7.5px]",
         textSize:
-          "text-[11.57px] sm:text-[11.57px] md:text-[17.89px] lg:text-[21.97px] xl:text-[27.47px]",
+          "text-[11.57px] sm:text-[11.66px] md:text-[17.76px] lg:text-[22.2px] xl:text-[27.47px]",
         lineHeight:
-          "leading-[14.24px] sm:leading-[14.24px] md:leading-[22.02px] lg:leading-[27.05px] xl:leading-[33.81px]",
+          "leading-[14.24px] sm:leading-[14.35px] md:leading-[21.86px] lg:leading-[27.32px] xl:leading-[33.81px]",
         iconSize:
-          "w-[14.24px] h-[14.24px] sm:w-[14.24px] sm:h-[14.24px] md:w-[22.02px] md:h-[22.02px] lg:w-[27.05px] lg:h-[27.05px] xl:w-[33.81px] xl:h-[33.81px]",
+          "w-[14.2px] h-[14.2px] sm:w-[14.33px] sm:h-[14.33px] md:w-[21.82px] md:h-[21.82px] lg:w-[27.27px] lg:h-[27.27px] xl:w-[33.75px] xl:h-[33.75px]",
       },
     };
 
@@ -121,8 +121,8 @@ const Logo = memo<LogoProps>(
           <img
             src={getAssetPath(ASSETS.LOGO)}
             alt={t("logoAlt")}
-            width={27.05}
-            height={27.05}
+            width={27}
+            height={27}
             className={`flex-shrink-0 ${config.iconSize} origin-center transition-transform duration-200 ease-out group-hover:scale-110 ${
               isInverse ? "brightness-0" : ""
             }`}

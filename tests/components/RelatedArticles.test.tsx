@@ -98,11 +98,28 @@ describe("RelatedArticles", () => {
         variant="useCases"
       />,
     );
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /Tools to set your group up for success/,
-      }),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: /Tools to set your group up for success/,
+    });
+    expect(heading).toBeInTheDocument();
+    expect(heading).toHaveClass(
+      "font-bricolage-grotesque",
+      "lg:text-xx-large-heading",
+    );
+  });
+
+  it("useCases variant uses a mouse-draggable track", () => {
+    render(
+      <RelatedArticles
+        relatedPosts={mockPosts}
+        currentPostSlug="current"
+        variant="useCases"
+      />,
+    );
+    expect(screen.getByTestId("related-articles-track")).toHaveClass(
+      "overflow-x-auto",
+      "cursor-grab",
+    );
   });
 });

@@ -2,11 +2,11 @@
 
 /**
  * Final-review chip modal: **Core values** and **method** facets share the
- * kebab → **Customize** / **Duplicate** (values only when under the cap) /
- * **Remove** pattern from the create-card facet modals (`Create` +
- * {@link buildCustomRuleModalKebabMenu}). Core values use a single Customize
- * header field for the value name; method chips use the full policy title +
- * description pair.
+ * kebab → **Duplicate** (values only when under the cap) / **Remove** pattern
+ * from the create-card facet modals (`Create` +
+ * {@link buildCustomRuleModalKebabMenu}). Values and method chips also offer
+ * **Customize**, which opens {@link CustomMethodCardWizard} prefilled from the
+ * chip. Fields are editable on open; Save persists body edits without renaming.
  *
  * Template-only chips without an `overrideKey` never mount this component; they
  * use {@link TemplateChipDetailModal} from the parent.
@@ -26,7 +26,6 @@ import {
   MembershipMethodEditFields,
 } from "./methodEditFields";
 import CustomMethodCardModalBody from "./CustomMethodCardModalBody";
-import MethodCardCustomizeModalHeader from "./MethodCardCustomizeModalHeader";
 import { buildCustomRuleModalKebabMenu } from "./customRuleModalKebabMenu";
 import { useDiscardCustomizeConfirm } from "../hooks/useDiscardCustomizeConfirm";
 import {
@@ -37,16 +36,28 @@ import {
   membershipPresetFor,
 } from "../../../../lib/create/finalReviewChipPresets";
 import { isCustomMethodCardId } from "../../../../lib/create/isCustomMethodCardId";
+import { usesWizardFieldBlocksModalBody } from "../../../../lib/create/usesWizardFieldBlocksModalBody";
 import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
 import {
   CUSTOM_RULE_FACET_BY_GROUP,
+  isCatalogMethodCardId,
   type TemplateFacetGroupKey,
 } from "../../../../lib/create/customRuleFacets";
 import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCardFromFacetSelection";
 import { removeMethodCardFromFacetSelection } from "../../../../lib/create/removeMethodCardFromFacetSelection";
 import { mergePresetMethodsWithCustom } from "../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../lib/create/methodCardSelectionOrder";
-import { usesWizardFieldBlocksModalBody } from "../../../../lib/create/usesWizardFieldBlocksModalBody";
+import {
+  buildMethodCardWizardInitialValues,
+  coreValueDetailsFromWizardFieldBlocks,
+  overlayFacetPrefillValues,
+} from "../../../../lib/create/methodCardWizardPrefill";
+import type {
+  MethodCardWizardFacetPrefill,
+  MethodCardWizardInitialValues,
+} from "../../../../lib/create/methodCardWizardPrefill";
+import { uploadCreateFlowFile } from "../../../../lib/create/uploadToServer";
+import CustomMethodCardWizard from "./CustomMethodCardWizard";
 import {
   duplicateCoreValueChipInDraft,
   removeCoreValueChipFromDraft,
@@ -82,6 +93,7 @@ export type FinalReviewChipEditPatch =
       value: CoreValueDetailEntry;
       /** When set, updates the display label for this chip id in `coreValuesChipsSnapshot`. */
       chipLabel?: string;
+      customMethodCardFieldBlocks?: CustomMethodCardFieldBlock[];
     }
   | {
       groupKey: "communication";
@@ -171,16 +183,20 @@ export function FinalReviewChipEditModal({
   const tModal = useTranslation(
     "create.reviewAndComplete.finalReview.chipEditModal",
   );
-  const { confirmDiscard, confirmDirtyCustomizeCancel, confirmDialog } =
-    useDiscardCustomizeConfirm();
+  const { confirmDiscard, confirmDialog } = useDiscardCustomizeConfirm();
 
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [modalEditUnlocked, setModalEditUnlocked] = useState(false);
   const [draftFieldBlocks, setDraftFieldBlocks] = useState<
     CustomMethodCardFieldBlock[] | null
   >(null);
   const [customizeHeaderDraft, setCustomizeHeaderDraft] =
     useState<MethodCardHeaderDraft | null>(null);
+  const [addCustomWizardOpen, setAddCustomWizardOpen] = useState(false);
+  const [wizardCustomizeCardId, setWizardCustomizeCardId] = useState<
+    string | null
+  >(null);
+  const [wizardInitialValues, setWizardInitialValues] =
+    useState<MethodCardWizardInitialValues | null>(null);
 
   const initialSnapshotRef = useRef("");
   const seededTargetRef = useRef<string | null>(null);
@@ -265,19 +281,8 @@ export function FinalReviewChipEditModal({
       ? selectionIdsForTarget.includes(target.overrideKey)
       : false;
 
-  const fieldsLocked =
-    target !== null &&
-    (target.groupKey === "coreValues" || isMethodFacetGroup(target.groupKey)) &&
-    !modalEditUnlocked;
-
-  const showMethodModalPrimary = !isChipInSelection || modalEditUnlocked;
-  const showCoreModalPrimary = modalEditUnlocked;
-
   useEffect(() => {
     if (!isOpen || !target) return;
-    if (modalEditUnlocked) {
-      return;
-    }
     const sig = facetSeedSignature(target, state);
     const targetKey = `${target.groupKey}:${target.overrideKey}:${sig}`;
     if (seededTargetRef.current === targetKey) {
@@ -288,37 +293,69 @@ export function FinalReviewChipEditModal({
     setDraft(seed);
     initialSnapshotRef.current = JSON.stringify(seed.value);
     if (target.groupKey === "coreValues") {
-      setModalEditUnlocked(false);
-      setCustomizeHeaderDraft(null);
-      coreCustomizeSnapshotRef.current = null;
+      const persisted =
+        state.customMethodCardFieldBlocksById?.[target.overrideKey];
+      const initialBlocks =
+        Array.isArray(persisted) && persisted.length > 0
+          ? structuredClone(persisted)
+          : null;
+      const headerDraft: MethodCardHeaderDraft = {
+        title: target.chipLabel,
+        description: "",
+      };
+      setCustomizeHeaderDraft(headerDraft);
+      coreCustomizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+        seed.value as CoreValueDetailEntry,
+        initialBlocks,
+        headerDraft,
+      );
+      setDraftFieldBlocks(initialBlocks);
     }
-    if (isMethodFacetGroup(target.groupKey)) {
-      setModalEditUnlocked(false);
-      setDraftFieldBlocks(null);
-      setCustomizeHeaderDraft(null);
-      customizeSnapshotRef.current = null;
+    if (isMethodFacetGroup(target.groupKey) && seed.groupKey !== "coreValues") {
+      const persisted =
+        state.customMethodCardFieldBlocksById?.[target.overrideKey];
+      const initialBlocks =
+        Array.isArray(persisted) && persisted.length > 0
+          ? structuredClone(persisted)
+          : isCustomMethodCardId(
+              target.overrideKey,
+              state.customMethodCardMetaById,
+            )
+            ? structuredClone(persisted ?? [])
+            : null;
+      const method = methodById.get(target.overrideKey);
+      const meta = state.customMethodCardMetaById?.[target.overrideKey];
+      const headerDraft: MethodCardHeaderDraft = {
+        title: meta?.label ?? method?.label ?? target.chipLabel,
+        description: meta?.supportText ?? method?.supportText ?? "",
+      };
+      setCustomizeHeaderDraft(headerDraft);
+      customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+        seed.value as MethodDetailDraft,
+        initialBlocks,
+        headerDraft,
+      );
+      setDraftFieldBlocks(initialBlocks);
     }
     seededTargetRef.current = targetKey;
-  }, [isOpen, target, state, modalEditUnlocked]);
+  }, [isOpen, target, state, methodById]);
 
   useEffect(() => {
     if (!isOpen) seededTargetRef.current = null;
   }, [isOpen]);
 
   const coreCustomizeSaveDisabled = useMemo(() => {
-    if (!modalEditUnlocked) return false;
     const snap = coreCustomizeSnapshotRef.current;
     if (!snap || !draft || draft.groupKey !== "coreValues") return true;
     return !isMethodCardCustomizeSessionDirty(
       snap,
       draft.value,
-      null,
+      draftFieldBlocks,
       customizeHeaderDraft,
     );
-  }, [customizeHeaderDraft, draft, modalEditUnlocked]);
+  }, [customizeHeaderDraft, draft, draftFieldBlocks]);
 
   const methodCustomizeSaveDisabled = useMemo(() => {
-    if (!modalEditUnlocked) return false;
     const snap = customizeSnapshotRef.current;
     if (!snap) return true;
     return !isMethodCardCustomizeSessionDirty(
@@ -331,16 +368,49 @@ export function FinalReviewChipEditModal({
     customizeHeaderDraft,
     draft,
     draftFieldBlocks,
-    modalEditUnlocked,
   ]);
+
+  const modalUsesWizardFieldBlocksBody = Boolean(
+    target &&
+      (usesWizardFieldBlocksModalBody({
+        methodId: target.overrideKey,
+        meta: state.customMethodCardMetaById,
+        fieldBlocksById: state.customMethodCardFieldBlocksById,
+        modalEditUnlocked: true,
+        draftFieldBlocks,
+      }) ||
+        (isCustomMethodCardId(
+          target.overrideKey,
+          state.customMethodCardMetaById,
+        ) &&
+          !isCatalogMethodCardId(target.overrideKey))),
+  );
+
+  const handleWizardFieldBlocksChange = useCallback(
+    (next: CustomMethodCardFieldBlock[]) => {
+      setDraftFieldBlocks(next);
+      setDraft((prev) => {
+        if (!prev || prev.groupKey !== "coreValues") {
+          return prev;
+        }
+        return {
+          groupKey: "coreValues",
+          value: coreValueDetailsFromWizardFieldBlocks(next, prev.value),
+        };
+      });
+    },
+    [],
+  );
 
   const finalizeModalClose = useCallback(() => {
     customizeSnapshotRef.current = null;
     coreCustomizeSnapshotRef.current = null;
     pendingEphemeralCoreDuplicateRef.current = null;
-    setModalEditUnlocked(false);
     setDraftFieldBlocks(null);
     setCustomizeHeaderDraft(null);
+    setAddCustomWizardOpen(false);
+    setWizardCustomizeCardId(null);
+    setWizardInitialValues(null);
     onClose();
   }, [onClose]);
 
@@ -349,10 +419,10 @@ export function FinalReviewChipEditModal({
       target &&
       target.groupKey === "coreValues" &&
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         coreCustomizeSnapshotRef.current,
         draft?.groupKey === "coreValues" ? draft.value : null,
-        null,
+        draftFieldBlocks,
         customizeHeaderDraft,
       ))
     ) {
@@ -362,7 +432,7 @@ export function FinalReviewChipEditModal({
       target &&
       isMethodFacetGroup(target.groupKey) &&
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         customizeSnapshotRef.current,
         methodDetailDraftForCustomizeSession(draft),
         draftFieldBlocks,
@@ -385,182 +455,102 @@ export function FinalReviewChipEditModal({
     draft,
     draftFieldBlocks,
     finalizeModalClose,
-    modalEditUnlocked,
     replaceState,
     target,
   ]);
 
-  const handleCancelCustomize = useCallback(async () => {
-    if (!modalEditUnlocked || !target) {
+  const handleCustomize = useCallback(() => {
+    onInteract?.();
+    if (!target) {
       return;
     }
     if (target.groupKey === "coreValues") {
-      const snap = coreCustomizeSnapshotRef.current;
-      if (!snap) {
-        coreCustomizeSnapshotRef.current = null;
-        setModalEditUnlocked(false);
-        setCustomizeHeaderDraft(null);
-        return;
-      }
-      if (
-        draft?.groupKey === "coreValues" &&
-        !(await confirmDirtyCustomizeCancel(
-          snap,
-          draft.value,
-          null,
-          customizeHeaderDraft,
-        ))
-      ) {
-        return;
-      }
-      setDraft({
-        groupKey: "coreValues",
-        value: structuredClone(snap.pendingDraft),
-      });
-      coreCustomizeSnapshotRef.current = null;
-      setModalEditUnlocked(false);
-      setCustomizeHeaderDraft(null);
+      const value =
+        draft?.groupKey === "coreValues"
+          ? draft.value
+          : coreValuePresetFor(target.overrideKey);
+      setWizardInitialValues(
+        buildMethodCardWizardInitialValues({
+          cardId: target.overrideKey,
+          fallbackTitle: target.chipLabel,
+          fallbackDescription:
+            value.supportText?.trim() || tCv.detailModal.subtitle,
+          meta: {},
+          persistedBlocks: state.customMethodCardFieldBlocksById,
+          draftFieldBlocks: null,
+          facetPrefill: {
+            group: "coreValues",
+            draft: value,
+            headings: {
+              meaning: tCv.detailModal.meaningLabel,
+              signals: tCv.detailModal.signalsLabel,
+            },
+          },
+        }),
+      );
+      setWizardCustomizeCardId(target.overrideKey);
+      setAddCustomWizardOpen(true);
       return;
     }
     if (!isMethodFacetGroup(target.groupKey)) {
       return;
     }
-    const snap = customizeSnapshotRef.current;
-    if (!snap) {
-      customizeSnapshotRef.current = null;
-      setModalEditUnlocked(false);
-      setDraftFieldBlocks(null);
-      setCustomizeHeaderDraft(null);
-      return;
+    const method = methodById.get(target.overrideKey);
+    const meta = state.customMethodCardMetaById?.[target.overrideKey];
+    let facetPrefill: MethodCardWizardFacetPrefill | undefined;
+    if (draft && draft.groupKey === "communication") {
+      facetPrefill = {
+        group: "communication",
+        draft: draft.value,
+        headings: tComm.sectionHeadings,
+      };
+    } else if (draft && draft.groupKey === "membership") {
+      facetPrefill = {
+        group: "membership",
+        draft: draft.value,
+        headings: tMem.sectionHeadings,
+      };
+    } else if (draft && draft.groupKey === "decisionApproaches") {
+      facetPrefill = {
+        group: "decisionApproaches",
+        draft: draft.value,
+        headings: tDa.sectionHeadings,
+      };
+    } else if (draft && draft.groupKey === "conflictManagement") {
+      facetPrefill = {
+        group: "conflictManagement",
+        draft: draft.value,
+        headings: tCm.sectionHeadings,
+      };
     }
-    if (
-      !(await confirmDirtyCustomizeCancel(
-        snap,
-        methodDetailDraftForCustomizeSession(draft),
+    setWizardInitialValues(
+      buildMethodCardWizardInitialValues({
+        cardId: target.overrideKey,
+        fallbackTitle: method?.label ?? target.chipLabel,
+        fallbackDescription: method?.supportText ?? meta?.supportText ?? "",
+        meta: state.customMethodCardMetaById,
+        persistedBlocks: state.customMethodCardFieldBlocksById,
         draftFieldBlocks,
-        customizeHeaderDraft,
-      ))
-    ) {
-      return;
-    }
-    setPendingDraftFromSnapshot(snap);
-    setDraftFieldBlocks(null);
-    setModalEditUnlocked(false);
-    customizeSnapshotRef.current = null;
-    setCustomizeHeaderDraft(null);
+        facetPrefill,
+      }),
+    );
+    setWizardCustomizeCardId(target.overrideKey);
+    setAddCustomWizardOpen(true);
   }, [
-    confirmDirtyCustomizeCancel,
-    customizeHeaderDraft,
     draft,
     draftFieldBlocks,
-    modalEditUnlocked,
-    target,
-  ]);
-
-  function setPendingDraftFromSnapshot(
-    snap: MethodCardCustomizeSnapshot<
-      | CommunicationMethodDetailEntry
-      | MembershipMethodDetailEntry
-      | DecisionApproachDetailEntry
-      | ConflictManagementDetailEntry
-    >,
-  ) {
-    const v = structuredClone(snap.pendingDraft);
-    if (!target || !isMethodFacetGroup(target.groupKey)) return;
-    switch (target.groupKey) {
-      case "communication":
-        setDraft({ groupKey: "communication", value: v as CommunicationMethodDetailEntry });
-        break;
-      case "membership":
-        setDraft({ groupKey: "membership", value: v as MembershipMethodDetailEntry });
-        break;
-      case "decisionApproaches":
-        setDraft({
-          groupKey: "decisionApproaches",
-          value: v as DecisionApproachDetailEntry,
-        });
-        break;
-      case "conflictManagement":
-        setDraft({
-          groupKey: "conflictManagement",
-          value: v as ConflictManagementDetailEntry,
-        });
-        break;
-      default: {
-        const _e: never = target.groupKey;
-        void _e;
-      }
-    }
-  }
-
-  const handleCustomize = useCallback(() => {
-    onInteract?.();
-    if (target?.groupKey === "coreValues") {
-      if (!draft || draft.groupKey !== "coreValues") return;
-      const headerDraft: MethodCardHeaderDraft = {
-        title: target.chipLabel,
-        description: "",
-      };
-      coreCustomizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
-        draft.value,
-        null,
-        headerDraft,
-      );
-      setCustomizeHeaderDraft(headerDraft);
-      setModalEditUnlocked(true);
-      return;
-    }
-    const pending = pendingDraftForCustomize(draft, target);
-    if (!pending) return;
-    const { groupKey, pendingValue } = pending;
-    const pendingCardId = target!.overrideKey;
-    const initialFieldBlocks = isCustomMethodCardId(
-      pendingCardId,
-      state.customMethodCardMetaById,
-    )
-      ? structuredClone(
-          state.customMethodCardFieldBlocksById?.[pendingCardId] ?? [],
-        )
-      : null;
-    const method = methodById.get(pendingCardId);
-    const meta = state.customMethodCardMetaById?.[pendingCardId];
-    const confirm = confirmCopyForMethodGroup(groupKey, {
-      tComm,
-      tMem,
-      tDa,
-      tCm,
-    });
-
-    const headerDraft: MethodCardHeaderDraft = {
-      title:
-        meta?.label ??
-        method?.label ??
-        target!.chipLabel ??
-        confirm.title,
-      description:
-        meta?.supportText ??
-        method?.supportText ??
-        confirm.description,
-    };
-    setCustomizeHeaderDraft(headerDraft);
-    customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
-      pendingValue,
-      initialFieldBlocks,
-      headerDraft,
-    );
-    setDraftFieldBlocks(initialFieldBlocks);
-    setModalEditUnlocked(true);
-  }, [
-    draft,
     methodById,
     onInteract,
     state.customMethodCardFieldBlocksById,
     state.customMethodCardMetaById,
+    tCm.sectionHeadings,
+    tComm.sectionHeadings,
+    tCv.detailModal.meaningLabel,
+    tCv.detailModal.signalsLabel,
+    tCv.detailModal.subtitle,
+    tDa.sectionHeadings,
+    tMem.sectionHeadings,
     target,
-    tComm,
-    tMem,
-    tDa,
-    tCm,
   ]);
 
   const handleRemoveSelectedFromModal = useCallback(async () => {
@@ -574,7 +564,7 @@ export function FinalReviewChipEditModal({
     onInteract?.();
     if (
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         customizeSnapshotRef.current,
         methodDetailDraftForCustomizeSession(draft),
         draftFieldBlocks,
@@ -599,7 +589,6 @@ export function FinalReviewChipEditModal({
     draft,
     draftFieldBlocks,
     finalizeModalClose,
-    modalEditUnlocked,
     onInteract,
     replaceState,
     selectionIdsForTarget,
@@ -613,10 +602,10 @@ export function FinalReviewChipEditModal({
     onInteract?.();
     if (
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         coreCustomizeSnapshotRef.current,
         draft?.groupKey === "coreValues" ? draft.value : null,
-        null,
+        draftFieldBlocks,
         customizeHeaderDraft,
       ))
     ) {
@@ -633,8 +622,8 @@ export function FinalReviewChipEditModal({
     confirmDiscard,
     customizeHeaderDraft,
     draft,
+    draftFieldBlocks,
     finalizeModalClose,
-    modalEditUnlocked,
     onInteract,
     replaceState,
     target,
@@ -656,10 +645,10 @@ export function FinalReviewChipEditModal({
     }
     if (
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         coreCustomizeSnapshotRef.current,
         draft.value,
-        null,
+        draftFieldBlocks,
         customizeHeaderDraft,
       ))
     ) {
@@ -691,7 +680,6 @@ export function FinalReviewChipEditModal({
     }
     customizeSnapshotRef.current = null;
     coreCustomizeSnapshotRef.current = null;
-    setModalEditUnlocked(false);
     setDraftFieldBlocks(null);
     setCustomizeHeaderDraft(null);
     pendingEphemeralCoreDuplicateRef.current = outcome.newId;
@@ -709,7 +697,7 @@ export function FinalReviewChipEditModal({
     confirmDiscard,
     customizeHeaderDraft,
     draft,
-    modalEditUnlocked,
+    draftFieldBlocks,
     modalKebabMenu.duplicateTitleSuffix,
     onEditTargetChange,
     onInteract,
@@ -723,7 +711,7 @@ export function FinalReviewChipEditModal({
     if (!target) return [];
     if (target.groupKey === "coreValues") {
       return buildCustomRuleModalKebabMenu(modalKebabMenu, {
-        showCustomize: !modalEditUnlocked,
+        showCustomize: true,
         onCustomize: handleCustomize,
         onDuplicate:
           (state.editingPublishedRuleId?.trim() ?? "") !== "" ||
@@ -736,7 +724,7 @@ export function FinalReviewChipEditModal({
     }
     if (!isMethodFacetGroup(target.groupKey)) return [];
     return buildCustomRuleModalKebabMenu(modalKebabMenu, {
-      showCustomize: !modalEditUnlocked,
+      showCustomize: true,
       onCustomize: handleCustomize,
       showRemove: isChipInSelection,
       onRemove: handleRemoveSelectedFromModal,
@@ -747,7 +735,6 @@ export function FinalReviewChipEditModal({
     handleRemoveCoreValueFromModal,
     handleRemoveSelectedFromModal,
     isChipInSelection,
-    modalEditUnlocked,
     modalKebabMenu,
     state.editingPublishedRuleId,
     state.selectedCoreValueIds,
@@ -760,86 +747,82 @@ export function FinalReviewChipEditModal({
       target,
       { tCv, tComm, tMem, tDa, tCm },
       state.customMethodCardMetaById,
+      state.coreValueDetailsByChipId?.[target.overrideKey]?.supportText,
     );
-  }, [target, tCv, tComm, tMem, tDa, tCm, state.customMethodCardMetaById]);
+  }, [
+    target,
+    tCv,
+    tComm,
+    tMem,
+    tDa,
+    tCm,
+    state.customMethodCardMetaById,
+    state.coreValueDetailsByChipId,
+  ]);
 
   const handleCoreSave = useCallback(() => {
     if (!target || !draft || draft.groupKey !== "coreValues") {
       return;
     }
-    if (!modalEditUnlocked || !customizeHeaderDraft) {
-      return;
-    }
     if (coreCustomizeSaveDisabled) {
       return;
     }
-    const labelTrim = customizeHeaderDraft.title.trim();
     onInteract?.();
+    const existingBlocks =
+      state.customMethodCardFieldBlocksById?.[target.overrideKey];
     onSave({
       groupKey: "coreValues",
       overrideKey: target.overrideKey,
       value: structuredClone(draft.value),
-      ...(labelTrim.length > 0 ? { chipLabel: labelTrim } : {}),
+      ...(existingBlocks && existingBlocks.length > 0
+        ? {
+            customMethodCardFieldBlocks: overlayFacetPrefillValues(
+              existingBlocks,
+              {
+                group: "coreValues",
+                draft: draft.value,
+                headings: {
+                  meaning: tCv.detailModal.meaningLabel,
+                  signals: tCv.detailModal.signalsLabel,
+                },
+              },
+            ),
+          }
+        : {}),
     });
-    coreCustomizeSnapshotRef.current = null;
-    setModalEditUnlocked(false);
-    setCustomizeHeaderDraft(null);
+    coreCustomizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+      draft.value,
+      draftFieldBlocks,
+      customizeHeaderDraft ?? {
+        title: target.chipLabel,
+        description: "",
+      },
+    );
     initialSnapshotRef.current = JSON.stringify(draft.value);
     pendingEphemeralCoreDuplicateRef.current = null;
-    onEditTargetChange?.({
-      overrideKey: target.overrideKey,
-      groupKey: "coreValues",
-      chipLabel: labelTrim.length > 0 ? labelTrim : target.chipLabel,
-    });
   }, [
     coreCustomizeSaveDisabled,
     customizeHeaderDraft,
     draft,
-    modalEditUnlocked,
-    onEditTargetChange,
+    draftFieldBlocks,
     onInteract,
     onSave,
+    state.customMethodCardFieldBlocksById,
+    tCv.detailModal.meaningLabel,
+    tCv.detailModal.signalsLabel,
     target,
   ]);
 
   const handleMethodPrimary = useCallback(() => {
     if (!target || !draft || !isMethodFacetGroup(target.groupKey)) return;
+    if (!isMethodFacetGroup(draft.groupKey)) return;
     const facet = CUSTOM_RULE_FACET_BY_GROUP.get(target.groupKey)!;
     const pendingId = target.overrideKey;
     const sel = [...facet.selectionIds(state)];
-
-    if (!modalEditUnlocked) {
-      if (!sel.includes(pendingId)) {
-        onInteract?.();
-        replaceState((prev) => ({
-          ...prev,
-          [facet.selectedIdsStateKey]: moveFacetSelectionIdToFront(
-            [...facet.selectionIds(prev)],
-            pendingId,
-          ),
-        }));
-        onClose();
-      }
-      return;
-    }
-
-    if (!customizeHeaderDraft) return;
-    if (!isMethodFacetGroup(draft.groupKey)) return;
     onInteract?.();
-    const header = customizeHeaderDraft;
-    const metaSave = {
-      label: header.title,
-      supportText: header.description,
-    };
-    const useWizard = usesWizardFieldBlocksModalBody({
-      methodId: pendingId,
-      meta: state.customMethodCardMetaById,
-      fieldBlocksById: state.customMethodCardFieldBlocksById,
-      modalEditUnlocked,
-      draftFieldBlocks,
-    });
 
-    const blocksPayload = useWizard
+    const persistWizardBlocks = draftFieldBlocks !== null;
+    const blocksPayload = persistWizardBlocks
       ? structuredClone(draftFieldBlocks ?? [])
       : undefined;
 
@@ -849,7 +832,6 @@ export function FinalReviewChipEditModal({
           groupKey: "communication",
           overrideKey: pendingId,
           value: draft.value,
-          methodCardMeta: metaSave,
           ...(blocksPayload !== undefined
             ? { customMethodCardFieldBlocks: blocksPayload }
             : {}),
@@ -860,7 +842,6 @@ export function FinalReviewChipEditModal({
           groupKey: "membership",
           overrideKey: pendingId,
           value: draft.value,
-          methodCardMeta: metaSave,
           ...(blocksPayload !== undefined
             ? { customMethodCardFieldBlocks: blocksPayload }
             : {}),
@@ -871,7 +852,6 @@ export function FinalReviewChipEditModal({
           groupKey: "decisionApproaches",
           overrideKey: pendingId,
           value: draft.value,
-          methodCardMeta: metaSave,
           ...(blocksPayload !== undefined
             ? { customMethodCardFieldBlocks: blocksPayload }
             : {}),
@@ -882,29 +862,175 @@ export function FinalReviewChipEditModal({
           groupKey: "conflictManagement",
           overrideKey: pendingId,
           value: draft.value,
-          methodCardMeta: metaSave,
           ...(blocksPayload !== undefined
             ? { customMethodCardFieldBlocks: blocksPayload }
             : {}),
         });
         break;
     }
-    customizeSnapshotRef.current = null;
-    setModalEditUnlocked(false);
-    setDraftFieldBlocks(null);
-    setCustomizeHeaderDraft(null);
+
+    if (!sel.includes(pendingId)) {
+      replaceState((prev) => ({
+        ...prev,
+        [facet.selectedIdsStateKey]: moveFacetSelectionIdToFront(
+          [...facet.selectionIds(prev)],
+          pendingId,
+        ),
+      }));
+      finalizeModalClose();
+      return;
+    }
+
+    const sessionDraft = methodDetailDraftForCustomizeSession(draft);
+    if (sessionDraft) {
+      customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+        sessionDraft,
+        draftFieldBlocks,
+        customizeHeaderDraft ?? { title: "", description: "" },
+      );
+    }
   }, [
     customizeHeaderDraft,
     draft,
     draftFieldBlocks,
-    modalEditUnlocked,
-    onClose,
+    finalizeModalClose,
     onInteract,
     onSave,
     replaceState,
     state,
     target,
   ]);
+
+  const handleCloseAddWizard = useCallback(() => {
+    setAddCustomWizardOpen(false);
+    setWizardCustomizeCardId(null);
+    setWizardInitialValues(null);
+  }, []);
+
+  const handleFinalizeCustomCard = useCallback(
+    ({
+      title,
+      description,
+      fieldBlocks,
+    }: {
+      title: string;
+      description: string;
+      fieldBlocks: CustomMethodCardFieldBlock[];
+    }) => {
+      if (!target || !draft) {
+        return;
+      }
+      if (target.groupKey === "coreValues" && draft.groupKey === "coreValues") {
+        const existingId = wizardCustomizeCardId ?? target.overrideKey;
+        onInteract?.();
+        const details = coreValueDetailsFromWizardFieldBlocks(
+          fieldBlocks,
+          draft.value,
+        );
+        const trimmedDescription = description.trim();
+        onSave({
+          groupKey: "coreValues",
+          overrideKey: existingId,
+          value: {
+            ...details,
+            ...(trimmedDescription.length > 0
+              ? { supportText: trimmedDescription }
+              : {}),
+          },
+          chipLabel: title,
+          customMethodCardFieldBlocks: structuredClone(fieldBlocks),
+        });
+        setDraft({
+          groupKey: "coreValues",
+          value: {
+            ...details,
+            ...(trimmedDescription.length > 0
+              ? { supportText: trimmedDescription }
+              : {}),
+          },
+        });
+        setDraftFieldBlocks(structuredClone(fieldBlocks));
+        coreCustomizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+          {
+            ...details,
+            ...(trimmedDescription.length > 0
+              ? { supportText: trimmedDescription }
+              : {}),
+          },
+          fieldBlocks,
+          { title, description },
+        );
+        setAddCustomWizardOpen(false);
+        setWizardCustomizeCardId(null);
+        setWizardInitialValues(null);
+        return;
+      }
+      if (
+        !isMethodFacetGroup(target.groupKey) ||
+        !isMethodFacetGroup(draft.groupKey)
+      ) {
+        return;
+      }
+      const existingId = wizardCustomizeCardId ?? target.overrideKey;
+      onInteract?.();
+      const meta = { label: title, supportText: description };
+      const blocks = structuredClone(fieldBlocks);
+      switch (draft.groupKey) {
+        case "communication":
+          onSave({
+            groupKey: "communication",
+            overrideKey: existingId,
+            value: draft.value,
+            methodCardMeta: meta,
+            customMethodCardFieldBlocks: blocks,
+          });
+          break;
+        case "membership":
+          onSave({
+            groupKey: "membership",
+            overrideKey: existingId,
+            value: draft.value,
+            methodCardMeta: meta,
+            customMethodCardFieldBlocks: blocks,
+          });
+          break;
+        case "decisionApproaches":
+          onSave({
+            groupKey: "decisionApproaches",
+            overrideKey: existingId,
+            value: draft.value,
+            methodCardMeta: meta,
+            customMethodCardFieldBlocks: blocks,
+          });
+          break;
+        case "conflictManagement":
+          onSave({
+            groupKey: "conflictManagement",
+            overrideKey: existingId,
+            value: draft.value,
+            methodCardMeta: meta,
+            customMethodCardFieldBlocks: blocks,
+          });
+          break;
+      }
+      customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+        draft.value,
+        blocks,
+        { title, description },
+      );
+      setDraftFieldBlocks(blocks);
+      setAddCustomWizardOpen(false);
+      setWizardCustomizeCardId(null);
+      setWizardInitialValues(null);
+    },
+    [
+      draft,
+      onInteract,
+      onSave,
+      target,
+      wizardCustomizeCardId,
+    ],
+  );
 
   const handleNext = useCallback(() => {
     if (!target || !draft) return;
@@ -917,72 +1043,16 @@ export function FinalReviewChipEditModal({
 
   const nextButtonText = useMemo(() => {
     if (!target) return tModal("saveButton");
-    if (target.groupKey === "coreValues" && modalEditUnlocked) {
-      return modalKebabMenu.saveEdits;
-    }
     if (target.groupKey === "coreValues") {
       return tModal("saveButton");
     }
-    if (modalEditUnlocked) return modalKebabMenu.saveEdits;
-    if (!isChipInSelection) return addPrimaryLabelForMethodFacet(target.groupKey, cr);
+    if (!isChipInSelection) {
+      return addPrimaryLabelForMethodFacet(target.groupKey, cr);
+    }
     return tModal("saveButton");
-  }, [
-    cr,
-    isChipInSelection,
-    modalEditUnlocked,
-    modalKebabMenu.saveEdits,
-    target,
-    tModal,
-  ]);
+  }, [cr, isChipInSelection, target, tModal]);
 
   const headerContent = useMemo(() => {
-    if (
-      target &&
-      target.groupKey === "coreValues" &&
-      modalEditUnlocked &&
-      customizeHeaderDraft
-    ) {
-      return (
-        <MethodCardCustomizeModalHeader
-          titleLabel={tCv.detailModal.customizeValueNameLabel}
-          descriptionLabel=""
-          titleValue={customizeHeaderDraft.title}
-          descriptionValue=""
-          onTitleChange={(title) =>
-            setCustomizeHeaderDraft((prev) =>
-              prev ? { ...prev, title } : null,
-            )
-          }
-          onDescriptionChange={() => {}}
-          showDescription={false}
-        />
-      );
-    }
-    if (
-      target &&
-      isMethodFacetGroup(target.groupKey) &&
-      modalEditUnlocked &&
-      customizeHeaderDraft
-    ) {
-      return (
-        <MethodCardCustomizeModalHeader
-          titleLabel={modalKebabMenu.customizePolicyTitleLabel}
-          descriptionLabel={modalKebabMenu.customizePolicyDescriptionLabel}
-          titleValue={customizeHeaderDraft.title}
-          descriptionValue={customizeHeaderDraft.description}
-          onTitleChange={(title) =>
-            setCustomizeHeaderDraft((prev) =>
-              prev ? { ...prev, title } : null,
-            )
-          }
-          onDescriptionChange={(description) =>
-            setCustomizeHeaderDraft((prev) =>
-              prev ? { ...prev, description } : null,
-            )
-          }
-        />
-      );
-    }
     if (!target) return undefined;
     return (
       <div className="bg-[var(--color-surface-default-primary)] px-[24px] py-[12px] shrink-0">
@@ -994,42 +1064,22 @@ export function FinalReviewChipEditModal({
         />
       </div>
     );
-  }, [
-    customizeHeaderDraft,
-    modalEditUnlocked,
-    modalKebabMenu.customizePolicyDescriptionLabel,
-    modalKebabMenu.customizePolicyTitleLabel,
-    subtitle,
-    target,
-    tCv.detailModal.customizeValueNameLabel,
-  ]);
-
-  const showNext =
-    target?.groupKey === "coreValues"
-      ? showCoreModalPrimary
-      : showMethodModalPrimary;
+  }, [subtitle, target]);
 
   return (
     <>
       <Create
-      isOpen={isOpen}
+      isOpen={isOpen && !addCustomWizardOpen}
       onClose={handleModalClose}
       backdropVariant="blurredYellow"
       headerContent={headerContent}
-      showBackButton={
-        target != null &&
-        modalEditUnlocked &&
-        (target.groupKey === "coreValues" || isMethodFacetGroup(target.groupKey))
-      }
-      showNextButton={showNext}
-      onBack={handleCancelCustomize}
+      showNextButton={true}
       onNext={handleNext}
-      backButtonText={modalKebabMenu.cancelCustomize}
       nextButtonText={nextButtonText}
       nextButtonDisabled={
         target?.groupKey === "coreValues"
-          ? modalEditUnlocked && coreCustomizeSaveDisabled
-          : modalEditUnlocked && methodCustomizeSaveDisabled
+          ? coreCustomizeSaveDisabled
+          : methodCustomizeSaveDisabled
       }
       kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
       kebabMenuAriaLabel={modalKebabMenu.menuAriaLabel}
@@ -1039,35 +1089,45 @@ export function FinalReviewChipEditModal({
       ariaLabel={target?.chipLabel || "Edit chip details"}
     >
       <div className="flex flex-col gap-[var(--measures-spacing-600,24px)] pb-2">
-        {draft?.groupKey === "coreValues" && (
-          <CoreValueEditFields
-            readOnly={fieldsLocked}
-            value={draft.value}
-            onChange={(value) => setDraft({ groupKey: "coreValues", value })}
-          />
-        )}
-        {draft?.groupKey === "communication" &&
+        {draft?.groupKey === "coreValues" &&
           target &&
-          (isCustomMethodCardId(
-            target.overrideKey,
-            state.customMethodCardMetaById,
-          ) ? (
+          (modalUsesWizardFieldBlocksBody ? (
             <CustomMethodCardModalBody
               cardId={target.overrideKey}
               blocksById={state.customMethodCardFieldBlocksById}
               blocksOverride={
-                modalEditUnlocked && draftFieldBlocks !== null
-                  ? draftFieldBlocks
-                  : undefined
+                draftFieldBlocks !== null ? draftFieldBlocks : undefined
+              }
+              showPolicyContentLockupWhenNoBlocks={false}
+              onFieldBlocksChange={
+                draftFieldBlocks === null
+                  ? undefined
+                  : handleWizardFieldBlocksChange
+              }
+            />
+          ) : (
+            <CoreValueEditFields
+              value={draft.value}
+              onChange={(value) => setDraft({ groupKey: "coreValues", value })}
+            />
+          ))}
+        {draft?.groupKey === "communication" &&
+          target &&
+          (modalUsesWizardFieldBlocksBody ? (
+            <CustomMethodCardModalBody
+              cardId={target.overrideKey}
+              blocksById={state.customMethodCardFieldBlocksById}
+              blocksOverride={
+                draftFieldBlocks !== null ? draftFieldBlocks : undefined
               }
               policyMeta={
                 state.customMethodCardMetaById?.[target.overrideKey]
               }
-              showPolicyContentLockupWhenNoBlocks={fieldsLocked}
+              showPolicyContentLockupWhenNoBlocks={false}
               onFieldBlocksChange={
-                fieldsLocked
+                draftFieldBlocks === null
                   ? undefined
-                  : (next) => setDraftFieldBlocks(next)
+                  : handleWizardFieldBlocksChange
               }
             />
           ) : (
@@ -1076,31 +1136,25 @@ export function FinalReviewChipEditModal({
               onChange={(value) =>
                 setDraft({ groupKey: "communication", value })
               }
-              readOnly={fieldsLocked}
             />
           ))}
         {draft?.groupKey === "membership" &&
           target &&
-          (isCustomMethodCardId(
-            target.overrideKey,
-            state.customMethodCardMetaById,
-          ) ? (
+          (modalUsesWizardFieldBlocksBody ? (
             <CustomMethodCardModalBody
               cardId={target.overrideKey}
               blocksById={state.customMethodCardFieldBlocksById}
               blocksOverride={
-                modalEditUnlocked && draftFieldBlocks !== null
-                  ? draftFieldBlocks
-                  : undefined
+                draftFieldBlocks !== null ? draftFieldBlocks : undefined
               }
               policyMeta={
                 state.customMethodCardMetaById?.[target.overrideKey]
               }
-              showPolicyContentLockupWhenNoBlocks={fieldsLocked}
+              showPolicyContentLockupWhenNoBlocks={false}
               onFieldBlocksChange={
-                fieldsLocked
+                draftFieldBlocks === null
                   ? undefined
-                  : (next) => setDraftFieldBlocks(next)
+                  : handleWizardFieldBlocksChange
               }
             />
           ) : (
@@ -1109,31 +1163,25 @@ export function FinalReviewChipEditModal({
               onChange={(value) =>
                 setDraft({ groupKey: "membership", value })
               }
-              readOnly={fieldsLocked}
             />
           ))}
         {draft?.groupKey === "decisionApproaches" &&
           target &&
-          (isCustomMethodCardId(
-            target.overrideKey,
-            state.customMethodCardMetaById,
-          ) ? (
+          (modalUsesWizardFieldBlocksBody ? (
             <CustomMethodCardModalBody
               cardId={target.overrideKey}
               blocksById={state.customMethodCardFieldBlocksById}
               blocksOverride={
-                modalEditUnlocked && draftFieldBlocks !== null
-                  ? draftFieldBlocks
-                  : undefined
+                draftFieldBlocks !== null ? draftFieldBlocks : undefined
               }
               policyMeta={
                 state.customMethodCardMetaById?.[target.overrideKey]
               }
-              showPolicyContentLockupWhenNoBlocks={fieldsLocked}
+              showPolicyContentLockupWhenNoBlocks={false}
               onFieldBlocksChange={
-                fieldsLocked
+                draftFieldBlocks === null
                   ? undefined
-                  : (next) => setDraftFieldBlocks(next)
+                  : handleWizardFieldBlocksChange
               }
             />
           ) : (
@@ -1142,31 +1190,25 @@ export function FinalReviewChipEditModal({
               onChange={(value) =>
                 setDraft({ groupKey: "decisionApproaches", value })
               }
-              readOnly={fieldsLocked}
             />
           ))}
         {draft?.groupKey === "conflictManagement" &&
           target &&
-          (isCustomMethodCardId(
-            target.overrideKey,
-            state.customMethodCardMetaById,
-          ) ? (
+          (modalUsesWizardFieldBlocksBody ? (
             <CustomMethodCardModalBody
               cardId={target.overrideKey}
               blocksById={state.customMethodCardFieldBlocksById}
               blocksOverride={
-                modalEditUnlocked && draftFieldBlocks !== null
-                  ? draftFieldBlocks
-                  : undefined
+                draftFieldBlocks !== null ? draftFieldBlocks : undefined
               }
               policyMeta={
                 state.customMethodCardMetaById?.[target.overrideKey]
               }
-              showPolicyContentLockupWhenNoBlocks={fieldsLocked}
+              showPolicyContentLockupWhenNoBlocks={false}
               onFieldBlocksChange={
-                fieldsLocked
+                draftFieldBlocks === null
                   ? undefined
-                  : (next) => setDraftFieldBlocks(next)
+                  : handleWizardFieldBlocksChange
               }
             />
           ) : (
@@ -1175,11 +1217,19 @@ export function FinalReviewChipEditModal({
               onChange={(value) =>
                 setDraft({ groupKey: "conflictManagement", value })
               }
-              readOnly={fieldsLocked}
             />
           ))}
       </div>
     </Create>
+    <CustomMethodCardWizard
+      isOpen={addCustomWizardOpen}
+      onClose={handleCloseAddWizard}
+      initialValues={wizardInitialValues}
+      onFinalize={handleFinalizeCustomCard}
+      onPersistCustomUploadFile={(file) =>
+        uploadCreateFlowFile(file, "customMethodAttachment")
+      }
+    />
     {confirmDialog}
     </>
   );
@@ -1198,6 +1248,7 @@ function facetSeedSignature(
         details: state.coreValueDetailsByChipId?.[id],
         row:
           state.coreValuesChipsSnapshot?.find((r) => r.id === id) ?? null,
+        blocks: state.customMethodCardFieldBlocksById?.[id] ?? null,
       });
     case "communication":
       return JSON.stringify({
@@ -1230,46 +1281,6 @@ function facetSeedSignature(
   }
 }
 
-function pendingDraftForCustomize(
-  draft: Draft | null,
-  target: FinalReviewChipEditTarget | null,
-): { groupKey: MethodFacetGroupKey; pendingValue: MethodDetailDraft } | null {
-  if (!draft || !target || !isMethodFacetGroup(target.groupKey)) return null;
-  switch (draft.groupKey) {
-    case "coreValues":
-      return null;
-    case "communication":
-      return { groupKey: "communication", pendingValue: draft.value };
-    case "membership":
-      return { groupKey: "membership", pendingValue: draft.value };
-    case "decisionApproaches":
-      return { groupKey: "decisionApproaches", pendingValue: draft.value };
-    case "conflictManagement":
-      return { groupKey: "conflictManagement", pendingValue: draft.value };
-  }
-}
-
-function confirmCopyForMethodGroup(
-  groupKey: MethodFacetGroupKey,
-  t: {
-    tComm: { confirmModal: { title: string; description: string } };
-    tMem: { confirmModal: { title: string; description: string } };
-    tDa: { confirmModal: { title: string; description: string } };
-    tCm: { confirmModal: { title: string; description: string } };
-  },
-) {
-  switch (groupKey) {
-    case "communication":
-      return t.tComm.confirmModal;
-    case "membership":
-      return t.tMem.confirmModal;
-    case "decisionApproaches":
-      return t.tDa.confirmModal;
-    case "conflictManagement":
-      return t.tCm.confirmModal;
-  }
-}
-
 function addPrimaryLabelForMethodFacet(
   groupKey: MethodFacetGroupKey,
   cr: ReturnType<typeof useMessages>["create"]["customRule"],
@@ -1299,6 +1310,7 @@ function seedDraftForTarget(
         value: {
           meaning: saved?.meaning ?? preset.meaning,
           signals: saved?.signals ?? preset.signals,
+          ...(saved?.supportText ? { supportText: saved.supportText } : {}),
         },
       };
     }
@@ -1359,10 +1371,14 @@ function subtitleForTarget(
   target: FinalReviewChipEditTarget,
   msgs: SubtitleMessages,
   customMeta?: CreateFlowState["customMethodCardMetaById"],
+  coreValueSupportText?: string,
 ): string {
   switch (target.groupKey) {
-    case "coreValues":
+    case "coreValues": {
+      const fromSaved = coreValueSupportText?.trim();
+      if (fromSaved) return fromSaved;
       return msgs.tCv.detailModal.subtitle;
+    }
     case "communication": {
       const fromCustom = customMeta?.[target.overrideKey]?.supportText?.trim();
       if (fromCustom) return fromCustom;

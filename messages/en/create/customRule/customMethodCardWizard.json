@@ -24,7 +24,7 @@
     "dragHandleAriaLabel": "Drag to reorder this field"
   },
   "footer": {
-    "finalize": "Finalize"
+    "finalize": "Finalize policy"
   },
   "editModal": {
     "noCustomFieldsYet": "No custom fields yet.",
@@ -36,7 +36,7 @@
     "clearFileLabel": "Clear file"
   },
   "addCustomField": {
-    "cta": "Add",
+    "cta": "Add Custom Field",
     "fieldTypes": {
       "text": "Text",
       "badges": "Badges",
@@ -46,6 +46,7 @@
   },
   "fieldModals": {
     "addField": "Add field",
+    "saveField": "Save field",
     "requiredHint": "Required",
     "text": {
       "title": "Add text block",

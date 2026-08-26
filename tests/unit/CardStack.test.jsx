@@ -60,9 +60,38 @@ describe("CardStack Component", () => {
   test("renders all cards in expanded (list) mode", () => {
     render(<CardStack cards={SAMPLE_CARDS} expanded={true} />);
 
-    expect(screen.getByText("Option A")).toBeInTheDocument();
-    expect(screen.getByText("Option B")).toBeInTheDocument();
-    expect(screen.getByText("Option C")).toBeInTheDocument();
+    expect(screen.getAllByText("Option A").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Option B").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Option C").length).toBeGreaterThanOrEqual(1);
+  });
+
+  test("hides helper icons on compact, expanded, and single-stack cards", () => {
+    const { unmount } = render(
+      <CardStack cards={SAMPLE_CARDS} expanded={false} />,
+    );
+    expect(screen.queryByText("?")).not.toBeInTheDocument();
+    unmount();
+
+    const expanded = render(<CardStack cards={SAMPLE_CARDS} expanded={true} />);
+    expect(screen.queryByText("?")).not.toBeInTheDocument();
+    expanded.unmount();
+
+    render(<CardStack cards={SAMPLE_CARDS} layout="singleStack" />);
+    expect(screen.queryByText("?")).not.toBeInTheDocument();
+  });
+
+  test("expanded tiles use the compact 142px CardSelection height", () => {
+    render(<CardStack cards={SAMPLE_CARDS} expanded={true} />);
+
+    const tiles = screen.getAllByRole("button", {
+      name: "Option A: Description A",
+    });
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const tile of tiles) {
+      expect(tile.className).toMatch(/142px/);
+      expect(tile).toHaveClass("flex-col");
+      expect(tile).not.toHaveClass("flex-row");
+    }
   });
 
   test("shows See all toggle when hasMore is true", () => {

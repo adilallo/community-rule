@@ -7,7 +7,7 @@ import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import Menu from "../Menu";
 import type { TopViewProps } from "./Top.types";
 
-import Logo from "../../asset/logo";
+import Logo from "../../asset/Logo";
 
 function TopView({
   folderTop,
@@ -170,13 +170,10 @@ function TopView({
         <nav
             className="relative flex w-full items-center
             px-[var(--spacing-scale-016)]
-            py-[var(--spacing-scale-016)]
+            py-[var(--spacing-scale-008)]
             sm:px-[var(--spacing-measures-spacing-016)]
-            sm:py-[var(--spacing-scale-016)]
             lg:px-[var(--spacing-measures-spacing-64,64px)]
-            lg:py-[var(--spacing-scale-016)]
-            xl:py-[var(--spacing-scale-016)]
-            min-h-[var(--spacing-scale-040)]"
+            lg:py-[var(--spacing-scale-016)]"
             role="navigation"
             aria-label={t("ariaLabels.mainNavigation")}
         >

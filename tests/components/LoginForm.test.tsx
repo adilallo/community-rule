@@ -43,6 +43,7 @@ vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOrigi
   };
 });
 
+import { EMAIL_MAX_LEN } from "../../lib/create/isValidCreateFlowSaveEmail";
 import { requestMagicLink } from "../../lib/create/api";
 import { setTransferPendingFlag } from "../../app/(app)/create/utils/anonymousDraftStorage";
 
@@ -70,7 +71,7 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /email address/i }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute("maxLength", String(EMAIL_MAX_LEN));
     expect(
       screen.getByRole("button", { name: /send me a magic link/i }),
     ).toBeInTheDocument();
@@ -124,6 +125,24 @@ describe("LoginForm", () => {
       await screen.findByRole("heading", { name: /check your email/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/we sent a sign-in link/i)).toBeInTheDocument();
+  });
+
+  it("submits a long email without treating length as invalid", async () => {
+    const user = userEvent.setup();
+    const email =
+      "very.long.local-part.for.testing@subdomain.example.communityrule.org";
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderLoginForm();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      email,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /send me a magic link/i }),
+    );
+    await waitFor(() => {
+      expect(requestMagicLink).toHaveBeenCalledWith(email, "/", undefined);
+    });
   });
 
   it("saveProgress variant uses magicLinkNextPath and sets transfer pending on success", async () => {

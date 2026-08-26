@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import Button from "../components/buttons/Button";
 import Create from "../components/modals/Create";
+import { MODAL_FOOTER_START_SLOT_CLASS } from "../components/modals/ModalFooter";
 import type { CreateModalBackdropVariant } from "../components/modals/Create/CreateModalFrame.view";
 
 export type AsyncConfirmOptions = {
@@ -58,14 +59,16 @@ export function useAsyncConfirm() {
         nextButtonText={options.proceedText}
         onNext={() => close(true)}
         footerContent={
-          <Button
-            buttonType="ghost"
-            palette="default"
-            size="xsmall"
-            onClick={() => close(false)}
-          >
-            {options.cancelText}
-          </Button>
+          <div className={MODAL_FOOTER_START_SLOT_CLASS}>
+            <Button
+              buttonType="ghost"
+              palette="default"
+              size="xsmall"
+              onClick={() => close(false)}
+            >
+              {options.cancelText}
+            </Button>
+          </div>
         }
         backdropVariant={options.backdropVariant ?? "blurredYellow"}
         ariaLabel={options.ariaLabel ?? options.title}

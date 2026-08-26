@@ -25,6 +25,7 @@ import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import {
   CREATE_FLOW_CARD_STACK_AREA_MAX_CLASS,
+  CREATE_FLOW_MD_CENTERED_SHELL_CLASS,
   CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS,
 } from "../../components/createFlowLayoutTokens";
 import { ConflictManagementEditFields } from "../../components/methodEditFields";
@@ -49,20 +50,20 @@ import type { ConflictManagementDetailEntry } from "../../types";
 import CustomMethodCardModalBody from "../../components/CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
 import { methodCardMetaWithCustomizeHeader } from "../../../../../lib/create/methodCardCustomizeMetaPatch";
+import { buildMethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
+import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
 import {
   captureMethodCardCustomizeSnapshot,
   type MethodCardCustomizeSnapshot,
   type MethodCardHeaderDraft,
 } from "../../../../../lib/create/methodCardCustomizeSession";
-import MethodCardCustomizeModalHeader from "../../components/MethodCardCustomizeModalHeader";
 
 export function ConflictManagementScreen() {
   const m = useMessages();
   const cm = m.create.customRule.conflictManagement;
   const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const mdUp = useCreateFlowMdUp();
-  const { confirmDiscard, confirmDirtyCustomizeCancel, confirmDialog } =
-    useDiscardCustomizeConfirm();
+  const { confirmDiscard, confirmDialog } = useDiscardCustomizeConfirm();
   const { state, updateState, replaceState, markCreateFlowInteraction } =
     useCreateFlow();
   const pendingEphemeralDuplicateIdRef = useRef<string | null>(null);
@@ -75,12 +76,14 @@ export function ConflictManagementScreen() {
   const [pendingDraft, setPendingDraft] =
     useState<ConflictManagementDetailEntry | null>(null);
   const [addCustomWizardOpen, setAddCustomWizardOpen] = useState(false);
-  const [modalEditUnlocked, setModalEditUnlocked] = useState(false);
+  const [wizardCustomizeCardId, setWizardCustomizeCardId] = useState<
+    string | null
+  >(null);
+  const [wizardInitialValues, setWizardInitialValues] =
+    useState<MethodCardWizardInitialValues | null>(null);
   const [draftFieldBlocks, setDraftFieldBlocks] = useState<
     CustomMethodCardFieldBlock[] | null
   >(null);
-  const [customizeHeaderDraft, setCustomizeHeaderDraft] =
-    useState<MethodCardHeaderDraft | null>(null);
 
   const selectedIds = state.selectedConflictManagementIds ?? [];
 
@@ -103,6 +106,8 @@ export function ConflictManagementScreen() {
 
   const handleOpenAddWizard = useCallback(() => {
     markCreateFlowInteraction();
+    setWizardCustomizeCardId(null);
+    setWizardInitialValues(null);
     setAddCustomWizardOpen(true);
   }, [markCreateFlowInteraction]);
 
@@ -144,15 +149,40 @@ export function ConflictManagementScreen() {
   const handleCardClick = useCallback(
     (id: string) => {
       markCreateFlowInteraction();
-      customizeSnapshotRef.current = null;
-      setModalEditUnlocked(false);
-      setDraftFieldBlocks(null);
-      setCustomizeHeaderDraft(null);
+      const draft = seedDraft(id);
+      const persistedBlocks = state.customMethodCardFieldBlocksById?.[id];
+      const initialBlocks =
+        Array.isArray(persistedBlocks) && persistedBlocks.length > 0
+          ? structuredClone(persistedBlocks)
+          : null;
+      const method = methodById.get(id);
+      const meta = state.customMethodCardMetaById?.[id];
+      const headerDraft: MethodCardHeaderDraft = {
+        title: meta?.label ?? method?.label ?? cm.confirmModal.title,
+        description:
+          meta?.supportText ??
+          method?.supportText ??
+          cm.confirmModal.description,
+      };
+      customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+        draft,
+        initialBlocks,
+        headerDraft,
+      );
       setPendingCardId(id);
-      setPendingDraft(seedDraft(id));
+      setPendingDraft(draft);
+      setDraftFieldBlocks(initialBlocks);
       setCreateModalOpen(true);
     },
-    [markCreateFlowInteraction, seedDraft],
+    [
+      cm.confirmModal.description,
+      cm.confirmModal.title,
+      markCreateFlowInteraction,
+      methodById,
+      seedDraft,
+      state.customMethodCardFieldBlocksById,
+      state.customMethodCardMetaById,
+    ],
   );
 
   const handleDraftChange = useCallback(
@@ -165,9 +195,7 @@ export function ConflictManagementScreen() {
 
   const isSelectedCardModal =
     pendingCardId !== null && selectedIds.includes(pendingCardId);
-  const fieldsLocked = !modalEditUnlocked;
-
-  const showMethodModalPrimary = !isSelectedCardModal || modalEditUnlocked;
+  const showMethodModalPrimary = true;
 
   const customFacetDetailsMatchPreset = useMemo(() => {
     if (!pendingCardId || !pendingDraft) return false;
@@ -189,7 +217,7 @@ export function ConflictManagementScreen() {
             methodId: pendingCardId,
             meta: state.customMethodCardMetaById,
             fieldBlocksById: state.customMethodCardFieldBlocksById,
-            modalEditUnlocked,
+            modalEditUnlocked: false,
             draftFieldBlocks,
             customFacetDetailsMatchPreset,
           }),
@@ -197,7 +225,6 @@ export function ConflictManagementScreen() {
     [
       customFacetDetailsMatchPreset,
       draftFieldBlocks,
-      modalEditUnlocked,
       pendingCardId,
       state.customMethodCardFieldBlocksById,
       state.customMethodCardMetaById,
@@ -207,11 +234,11 @@ export function ConflictManagementScreen() {
   const handleCreateModalClose = useCallback(async () => {
     if (
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         customizeSnapshotRef.current,
         pendingDraft,
         draftFieldBlocks,
-        customizeHeaderDraft,
+        customizeSnapshotRef.current?.headerDraft ?? null,
       ))
     ) {
       return;
@@ -239,51 +266,12 @@ export function ConflictManagementScreen() {
     setCreateModalOpen(false);
     setPendingCardId(null);
     setPendingDraft(null);
-    setModalEditUnlocked(false);
     setDraftFieldBlocks(null);
-    setCustomizeHeaderDraft(null);
   }, [
     confirmDiscard,
-    customizeHeaderDraft,
     draftFieldBlocks,
-    modalEditUnlocked,
     pendingDraft,
     replaceState,
-  ]);
-
-  const handleCancelCustomize = useCallback(async () => {
-    if (!modalEditUnlocked) {
-      return;
-    }
-    const snap = customizeSnapshotRef.current;
-    if (!snap) {
-      customizeSnapshotRef.current = null;
-      setModalEditUnlocked(false);
-      setDraftFieldBlocks(null);
-      setCustomizeHeaderDraft(null);
-      return;
-    }
-    if (
-      !(await confirmDirtyCustomizeCancel(
-        snap,
-        pendingDraft,
-        draftFieldBlocks,
-        customizeHeaderDraft,
-      ))
-    ) {
-      return;
-    }
-    setPendingDraft(structuredClone(snap.pendingDraft));
-    setDraftFieldBlocks(null);
-    setModalEditUnlocked(false);
-    customizeSnapshotRef.current = null;
-    setCustomizeHeaderDraft(null);
-  }, [
-    confirmDirtyCustomizeCancel,
-    customizeHeaderDraft,
-    draftFieldBlocks,
-    modalEditUnlocked,
-    pendingDraft,
   ]);
 
   const handleRemoveSelectedFromModal = useCallback(async () => {
@@ -293,11 +281,11 @@ export function ConflictManagementScreen() {
     markCreateFlowInteraction();
     if (
       !(await confirmDiscard(
-        modalEditUnlocked,
+        true,
         customizeSnapshotRef.current,
         pendingDraft,
         draftFieldBlocks,
-        customizeHeaderDraft,
+        customizeSnapshotRef.current?.headerDraft ?? null,
       ))
     ) {
       return;
@@ -313,11 +301,9 @@ export function ConflictManagementScreen() {
     await handleCreateModalClose();
   }, [
     confirmDiscard,
-    customizeHeaderDraft,
     draftFieldBlocks,
     handleCreateModalClose,
     markCreateFlowInteraction,
-    modalEditUnlocked,
     pendingDraft,
     pendingCardId,
     selectedIds,
@@ -327,35 +313,36 @@ export function ConflictManagementScreen() {
 
   const handleCustomize = useCallback(() => {
     markCreateFlowInteraction();
-    if (!pendingDraft || !pendingCardId) {
+    if (!pendingCardId) {
       return;
     }
-    const initialFieldBlocks =
-      isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById)
-        ? structuredClone(
-            state.customMethodCardFieldBlocksById?.[pendingCardId] ?? [],
-          )
-        : null;
     const method = methodById.get(pendingCardId);
-    const meta = state.customMethodCardMetaById?.[pendingCardId];
-    const headerDraft: MethodCardHeaderDraft = {
-      title: meta?.label ?? method?.label ?? cm.confirmModal.title,
-      description:
-        meta?.supportText ??
-        method?.supportText ??
-        cm.confirmModal.description,
-    };
-    setCustomizeHeaderDraft(headerDraft);
-    customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
-      pendingDraft,
-      initialFieldBlocks,
-      headerDraft,
+    setWizardInitialValues(
+      buildMethodCardWizardInitialValues({
+        cardId: pendingCardId,
+        fallbackTitle: method?.label ?? cm.confirmModal.title,
+        fallbackDescription:
+          method?.supportText ?? cm.confirmModal.description,
+        meta: state.customMethodCardMetaById,
+        persistedBlocks: state.customMethodCardFieldBlocksById,
+        draftFieldBlocks,
+        facetPrefill: pendingDraft
+          ? {
+              group: "conflictManagement",
+              draft: pendingDraft,
+              headings: cm.sectionHeadings,
+            }
+          : undefined,
+      }),
     );
-    setDraftFieldBlocks(initialFieldBlocks);
-    setModalEditUnlocked(true);
+    setWizardCustomizeCardId(pendingCardId);
+    setCreateModalOpen(false);
+    setAddCustomWizardOpen(true);
   }, [
     cm.confirmModal.description,
     cm.confirmModal.title,
+    cm.sectionHeadings,
+    draftFieldBlocks,
     markCreateFlowInteraction,
     methodById,
     pendingCardId,
@@ -380,9 +367,7 @@ export function ConflictManagementScreen() {
       () => conflictManagementPresetFor(newId),
     );
     const blocksClone = structuredClone(
-      modalEditUnlocked &&
-        draftFieldBlocks !== null &&
-        isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById)
+      draftFieldBlocks !== null
         ? draftFieldBlocks
         : cloneMethodCardBlocksForDuplicate(
             state.customMethodCardFieldBlocksById,
@@ -412,13 +397,12 @@ export function ConflictManagementScreen() {
     customizeSnapshotRef.current = null;
     setPendingCardId(newId);
     setPendingDraft(structuredClone(detailsClone));
-    setModalEditUnlocked(false);
-    setDraftFieldBlocks(null);
-    setCustomizeHeaderDraft(null);
+    setDraftFieldBlocks(
+      blocksClone.length > 0 ? structuredClone(blocksClone) : null,
+    );
   }, [
     draftFieldBlocks,
     markCreateFlowInteraction,
-    modalEditUnlocked,
     modalKebabMenu.duplicateTitleSuffix,
     pendingCardId,
     pendingDraft,
@@ -447,9 +431,7 @@ export function ConflictManagementScreen() {
       () => conflictManagementPresetFor(newId),
     );
     const blocksClone = structuredClone(
-      modalEditUnlocked &&
-        draftFieldBlocks !== null &&
-        isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById)
+      draftFieldBlocks !== null
         ? draftFieldBlocks
         : cloneMethodCardBlocksForDuplicate(
             state.customMethodCardFieldBlocksById,
@@ -479,14 +461,13 @@ export function ConflictManagementScreen() {
     customizeSnapshotRef.current = null;
     setPendingCardId(newId);
     setPendingDraft(structuredClone(detailsClone));
-    setModalEditUnlocked(false);
-    setDraftFieldBlocks(null);
-    setCustomizeHeaderDraft(null);
+    setDraftFieldBlocks(
+      blocksClone.length > 0 ? structuredClone(blocksClone) : null,
+    );
   }, [
     draftFieldBlocks,
     markCreateFlowInteraction,
     methodById,
-    modalEditUnlocked,
     modalKebabMenu.duplicateTitleSuffix,
     pendingCardId,
     pendingDraft,
@@ -499,7 +480,7 @@ export function ConflictManagementScreen() {
   const kebabMenuItems = useMemo(
     () =>
       buildCustomRuleModalKebabMenu(modalKebabMenu, {
-        showCustomize: !modalEditUnlocked,
+        showCustomize: true,
         onCustomize: handleCustomize,
         onDuplicate:
           (state.editingPublishedRuleId?.trim() ?? "") !== "" || !pendingCardId
@@ -519,7 +500,6 @@ export function ConflictManagementScreen() {
       handleDuplicatePrefabCard,
       handleRemoveSelectedFromModal,
       isSelectedCardModal,
-      modalEditUnlocked,
       modalKebabMenu,
       pendingCardId,
       state.customMethodCardMetaById,
@@ -538,7 +518,7 @@ export function ConflictManagementScreen() {
             meta?.supportText ??
             method?.supportText ??
             cm.confirmModal.description,
-          nextButtonText: modalEditUnlocked
+          nextButtonText: isSelectedCardModal
             ? saveLabel
             : cm.addApproach.nextButtonText,
         };
@@ -550,8 +530,14 @@ export function ConflictManagementScreen() {
       };
 
   const handleCloseAddWizard = useCallback(() => {
+    const resumeCardId = wizardCustomizeCardId;
     setAddCustomWizardOpen(false);
-  }, []);
+    setWizardCustomizeCardId(null);
+    setWizardInitialValues(null);
+    if (resumeCardId && pendingCardId === resumeCardId) {
+      setCreateModalOpen(true);
+    }
+  }, [pendingCardId, wizardCustomizeCardId]);
 
   const handleFinalizeCustomCard = useCallback(
     ({
@@ -564,6 +550,42 @@ export function ConflictManagementScreen() {
       fieldBlocks: CustomMethodCardFieldBlock[];
     }) => {
       markCreateFlowInteraction();
+      const existingId = wizardCustomizeCardId;
+      if (existingId) {
+        updateState({
+          selectedConflictManagementIds: moveFacetSelectionIdToFront(
+            selectedIds,
+            existingId,
+          ),
+          customMethodCardMetaById: methodCardMetaWithCustomizeHeader(
+            state.customMethodCardMetaById,
+            existingId,
+            { title, description },
+          ),
+          ...(pendingDraft
+            ? {
+                conflictManagementDetailsById: {
+                  ...(state.conflictManagementDetailsById ?? {}),
+                  [existingId]: pendingDraft,
+                },
+              }
+            : {}),
+          customMethodCardFieldBlocksById: {
+            ...(state.customMethodCardFieldBlocksById ?? {}),
+            [existingId]: fieldBlocks,
+          },
+        });
+        if (pendingDraft) {
+          customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
+            pendingDraft,
+            fieldBlocks,
+            { title, description },
+          );
+        }
+        setDraftFieldBlocks(structuredClone(fieldBlocks));
+        setAddCustomWizardOpen(false);
+        return;
+      }
       const id = crypto.randomUUID();
       updateState({
         selectedConflictManagementIds: moveFacetSelectionIdToFront(
@@ -586,91 +608,29 @@ export function ConflictManagementScreen() {
     },
     [
       markCreateFlowInteraction,
+      pendingDraft,
       selectedIds,
       state.conflictManagementDetailsById,
       state.customMethodCardFieldBlocksById,
       state.customMethodCardMetaById,
       updateState,
+      wizardCustomizeCardId,
     ],
   );
 
   const handleCreateModalPrimary = useCallback(() => {
     if (!pendingCardId) {
-      handleCreateModalClose();
+      void handleCreateModalClose();
       return;
     }
     markCreateFlowInteraction();
 
-    if (selectedIds.includes(pendingCardId)) {
-      if (modalEditUnlocked) {
-        if (!customizeHeaderDraft) {
-          return;
-        }
-        const nextMeta = methodCardMetaWithCustomizeHeader(
-          state.customMethodCardMetaById,
-          pendingCardId,
-          customizeHeaderDraft,
-        );
-        if (
-          pendingCardId &&
-          isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById) &&
-          usesWizardFieldBlocksModalBody({
-            methodId: pendingCardId,
-            meta: state.customMethodCardMetaById,
-            fieldBlocksById: state.customMethodCardFieldBlocksById,
-            modalEditUnlocked,
-            draftFieldBlocks,
-            customFacetDetailsMatchPreset,
-          })
-        ) {
-          updateState({
-            customMethodCardMetaById: nextMeta,
-            customMethodCardFieldBlocksById: {
-              ...(state.customMethodCardFieldBlocksById ?? {}),
-              [pendingCardId]: structuredClone(draftFieldBlocks ?? []),
-            },
-          });
-        } else if (pendingDraft) {
-          updateState({
-            customMethodCardMetaById: nextMeta,
-            conflictManagementDetailsById: {
-              ...(state.conflictManagementDetailsById ?? {}),
-              [pendingCardId]: pendingDraft,
-            },
-          });
-        }
-        customizeSnapshotRef.current = null;
-        setModalEditUnlocked(false);
-        setDraftFieldBlocks(null);
-        setCustomizeHeaderDraft(null);
-        return;
-      }
-      return;
-    }
+    const persistWizardBlocks =
+      modalUsesWizardFieldBlocksBody && draftFieldBlocks !== null;
 
-    if (modalEditUnlocked) {
-      if (!customizeHeaderDraft) {
-        return;
-      }
-      const nextMeta = methodCardMetaWithCustomizeHeader(
-        state.customMethodCardMetaById,
-        pendingCardId,
-        customizeHeaderDraft,
-      );
-      if (
-        pendingCardId &&
-        isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById) &&
-        usesWizardFieldBlocksModalBody({
-          methodId: pendingCardId,
-          meta: state.customMethodCardMetaById,
-          fieldBlocksById: state.customMethodCardFieldBlocksById,
-          modalEditUnlocked,
-          draftFieldBlocks,
-          customFacetDetailsMatchPreset,
-        })
-      ) {
+    if (selectedIds.includes(pendingCardId)) {
+      if (persistWizardBlocks) {
         updateState({
-          customMethodCardMetaById: nextMeta,
           customMethodCardFieldBlocksById: {
             ...(state.customMethodCardFieldBlocksById ?? {}),
             [pendingCardId]: structuredClone(draftFieldBlocks ?? []),
@@ -678,22 +638,20 @@ export function ConflictManagementScreen() {
         });
       } else if (pendingDraft) {
         updateState({
-          customMethodCardMetaById: nextMeta,
           conflictManagementDetailsById: {
             ...(state.conflictManagementDetailsById ?? {}),
             [pendingCardId]: pendingDraft,
           },
         });
       }
+      pendingEphemeralDuplicateIdRef.current = null;
       customizeSnapshotRef.current = null;
-      setModalEditUnlocked(false);
-      setDraftFieldBlocks(null);
-      setCustomizeHeaderDraft(null);
+      void handleCreateModalClose();
       return;
     }
 
     if (!pendingDraft) {
-      handleCreateModalClose();
+      void handleCreateModalClose();
       return;
     }
     updateState({
@@ -705,15 +663,23 @@ export function ConflictManagementScreen() {
         ...(state.conflictManagementDetailsById ?? {}),
         [pendingCardId]: pendingDraft,
       },
+      ...(persistWizardBlocks
+        ? {
+            customMethodCardFieldBlocksById: {
+              ...(state.customMethodCardFieldBlocksById ?? {}),
+              [pendingCardId]: structuredClone(draftFieldBlocks ?? []),
+            },
+          }
+        : {}),
     });
     pendingEphemeralDuplicateIdRef.current = null;
-    handleCreateModalClose();
+    customizeSnapshotRef.current = null;
+    void handleCreateModalClose();
   }, [
-    customizeHeaderDraft,
     draftFieldBlocks,
     handleCreateModalClose,
     markCreateFlowInteraction,
-    modalEditUnlocked,
+    modalUsesWizardFieldBlocksBody,
     pendingCardId,
     pendingDraft,
     selectedIds,
@@ -726,6 +692,7 @@ export function ConflictManagementScreen() {
     <CreateFlowStepShell
       variant="wideGridLoosePadding"
       contentTopBelowMd="space-800"
+      className={CREATE_FLOW_MD_CENTERED_SHELL_CLASS}
     >
       <div className="flex w-full min-w-0 flex-col items-center gap-6">
         <div className={CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}>
@@ -763,33 +730,11 @@ export function ConflictManagementScreen() {
       <Create
         isOpen={createModalOpen}
         onClose={handleCreateModalClose}
-        headerContent={
-          modalEditUnlocked && customizeHeaderDraft ? (
-            <MethodCardCustomizeModalHeader
-              titleLabel={modalKebabMenu.customizePolicyTitleLabel}
-              descriptionLabel={modalKebabMenu.customizePolicyDescriptionLabel}
-              titleValue={customizeHeaderDraft.title}
-              descriptionValue={customizeHeaderDraft.description}
-              onTitleChange={(title) =>
-                setCustomizeHeaderDraft((prev) =>
-                  prev ? { ...prev, title } : null,
-                )
-              }
-              onDescriptionChange={(description) =>
-                setCustomizeHeaderDraft((prev) =>
-                  prev ? { ...prev, description } : null,
-                )
-              }
-            />
-          ) : undefined
-        }
         onNext={handleCreateModalPrimary}
         title={modalConfig.title}
         description={modalConfig.description}
         nextButtonText={modalConfig.nextButtonText}
-        showBackButton={modalEditUnlocked}
-        onBack={handleCancelCustomize}
-        backButtonText={modalKebabMenu.cancelCustomize}
+        showBackButton={false}
         showNextButton={showMethodModalPrimary}
         backdropVariant="blurredYellow"
         kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
@@ -802,14 +747,14 @@ export function ConflictManagementScreen() {
               cardId={pendingCardId}
               blocksById={state.customMethodCardFieldBlocksById}
               blocksOverride={
-                modalEditUnlocked && draftFieldBlocks !== null
-                  ? draftFieldBlocks
-                  : undefined
+                draftFieldBlocks !== null ? draftFieldBlocks : undefined
               }
               policyMeta={state.customMethodCardMetaById?.[pendingCardId]}
-              showPolicyContentLockupWhenNoBlocks={!modalEditUnlocked}
+              showPolicyContentLockupWhenNoBlocks={
+                draftFieldBlocks === null || draftFieldBlocks.length === 0
+              }
               onFieldBlocksChange={
-                fieldsLocked
+                draftFieldBlocks === null
                   ? undefined
                   : (next) => setDraftFieldBlocks(next)
               }
@@ -818,7 +763,6 @@ export function ConflictManagementScreen() {
             <ConflictManagementEditFields
               value={pendingDraft}
               onChange={handleDraftChange}
-              readOnly={fieldsLocked}
             />
           )
         ) : null}
@@ -827,6 +771,7 @@ export function ConflictManagementScreen() {
       <CustomMethodCardWizard
         isOpen={addCustomWizardOpen}
         onClose={handleCloseAddWizard}
+        initialValues={wizardInitialValues}
         onFinalize={handleFinalizeCustomCard}
         onPersistCustomUploadFile={(file) =>
           uploadCreateFlowFile(file, "customMethodAttachment")

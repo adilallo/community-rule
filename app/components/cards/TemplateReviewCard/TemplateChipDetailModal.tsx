@@ -291,7 +291,7 @@ function ReadOnlyScopeField({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <InputLabel label={label} helpIcon size="s" palette="default" />
+      <InputLabel label={label} size="s" palette="default" />
       <div className="flex flex-wrap items-center gap-2">
         {scopes.map((scope) => (
           <Chip
@@ -317,7 +317,7 @@ function ReadOnlyValueField({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <InputLabel label={label} helpIcon size="s" palette="default" />
+      <InputLabel label={label} size="s" palette="default" />
       <span className="text-medium-label text-[color:var(--color-content-default-primary)]">
         {value}
       </span>

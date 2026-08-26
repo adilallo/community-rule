@@ -97,9 +97,14 @@ export function sectionNumberPath(n: 1 | 2 | 3): string {
   return `assets/marketing/section-number-${n}.svg`;
 }
 
-/** Downloadable governance booklet PDF (About / Sections / Book). */
+/** Community Rules (2021) booklet PDF (About / Sections / Book). */
 export function governanceBookletPath(): string {
   return "assets/marketing/governance-booklet.pdf";
+}
+
+/** Structure Before Crisis (2025) PDF (About / Sections / Book). */
+export function structureBeforeCrisisPath(): string {
+  return "assets/marketing/structure-before-crisis.pdf";
 }
 
 /** Home feature grid panel art in `public/assets/marketing/`. */
@@ -170,6 +175,14 @@ export function contentBlogTagPath(slug: string): string {
   return `/content/blog/${slug}-tag.svg`;
 }
 
+/** Body gutter ornaments (Figma Content page Template 19003:23575 / 19003:23576). */
+export function contentBlogOrnamentPath(
+  slug: string,
+  side: "right" | "left",
+): string {
+  return `/content/blog/${slug}-ornament-${side}.png`;
+}
+
 /** Stable catalog slug order for blog asset fallbacks when an article has no custom SVGs. */
 export const CONTENT_CATALOG_SLUG_ORDER = [
   "resolving-active-conflicts",
@@ -181,6 +194,21 @@ export const CONTENT_CATALOG_SLUG_ORDER = [
   "digital-mediation-and-the-death-of-nuance",
   "knowledge-management-and-institutional-amnesia",
 ] as const;
+
+export function resolveArticleOrnamentPath(
+  slug: string | undefined,
+  side: "right" | "left",
+): string {
+  const hasCatalogArt =
+    !!slug &&
+    (CONTENT_CATALOG_SLUG_ORDER as readonly string[]).includes(slug);
+  if (hasCatalogArt && slug) {
+    return contentBlogOrnamentPath(slug, side);
+  }
+  return getAssetPath(
+    side === "right" ? ASSETS.CONTENT_SHAPE_1 : ASSETS.CONTENT_SHAPE_2,
+  );
+}
 
 /** Pick a catalog article whose `public/content/blog/` SVGs can stand in as fallbacks. */
 export function contentCatalogSlugForFallback(
@@ -222,8 +250,11 @@ export const ASSETS = {
   /** Quote block default avatar. */
   QUOTE_AVATAR: "assets/marketing/quote-avatar.svg",
 
-  /** Sections / Book cover (Figma **22137:891197**). */
-  COMMUNITYRULES_COVER: "assets/marketing/communityrules-cover.svg",
+  /** Structure Before Crisis cover (Figma **22137:891197**; file name is historical). */
+  STRUCTURE_BEFORE_CRISIS_COVER: "assets/marketing/communityrules-cover.svg",
+
+  /** Community Rules (2021) cover. */
+  COMMUNITY_RULES_COVER: "assets/marketing/community-rules-cover.png",
 
   // Marketing
   HERO_IMAGE: "assets/marketing/hero-image.png",

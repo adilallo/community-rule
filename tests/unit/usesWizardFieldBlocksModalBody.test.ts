@@ -113,4 +113,52 @@ describe("usesWizardFieldBlocksModalBody", () => {
       }),
     ).toBe(true);
   });
+
+  it("is true for catalog ids when the wizard draft has blocks", () => {
+    expect(
+      usesWizardFieldBlocksModalBody({
+        methodId: "signal",
+        meta: {},
+        fieldBlocksById: {},
+        modalEditUnlocked: false,
+        draftFieldBlocks: blocks,
+      }),
+    ).toBe(true);
+  });
+
+  it("is false for catalog ids with a title-override meta row and no field blocks", () => {
+    expect(
+      usesWizardFieldBlocksModalBody({
+        methodId: "video-meetings",
+        meta: {
+          "video-meetings": {
+            label: "Video Meetings",
+            supportText: "Synchronous video calls.",
+          },
+        },
+        fieldBlocksById: { "video-meetings": [] },
+        modalEditUnlocked: false,
+        draftFieldBlocks: null,
+        customFacetDetailsMatchPreset: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("is true for catalog ids when persisted field blocks exist", () => {
+    expect(
+      usesWizardFieldBlocksModalBody({
+        methodId: "video-meetings",
+        meta: {
+          "video-meetings": {
+            label: "Video Meetings",
+            supportText: "Synchronous video calls.",
+          },
+        },
+        fieldBlocksById: { "video-meetings": blocks },
+        modalEditUnlocked: false,
+        draftFieldBlocks: null,
+        customFacetDetailsMatchPreset: true,
+      }),
+    ).toBe(true);
+  });
 });

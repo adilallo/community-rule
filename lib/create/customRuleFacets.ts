@@ -157,7 +157,10 @@ const decisionRow = {
   selectionIds: (s: CreateFlowState) => s.selectedDecisionApproachIds ?? [],
   selectedIdsStateKey: "selectedDecisionApproachIds",
   detailOverridesStateKey: "decisionApproachDetailsById",
-  stripSelectionKeys: ["selectedDecisionApproachIds"] as const,
+  stripSelectionKeys: [
+    "selectedDecisionApproachIds",
+    "selectedDecisionKeyResourceIds",
+  ] as const,
   apiMethodSectionId: "decisionApproaches",
 } satisfies CustomRuleFacetRow;
 
@@ -211,6 +214,17 @@ export function readMethodPresetsForFacetGroup(
 ): readonly MethodPreset[] {
   if (groupKey === "coreValues") return [];
   return readMethodsArray(METHOD_MESSAGES[groupKey]);
+}
+
+const CATALOG_METHOD_CARD_IDS: ReadonlySet<string> = new Set(
+  METHOD_FACET_API_SECTION_IDS.flatMap((group) =>
+    readMethodPresetsForFacetGroup(group).map((row) => row.id),
+  ),
+);
+
+/** True when `methodId` is a shipped catalog slug, not a user-authored UUID. */
+export function isCatalogMethodCardId(methodId: string): boolean {
+  return CATALOG_METHOD_CARD_IDS.has(methodId);
 }
 
 export function assignTemplateMethodSlugsToPrefill(

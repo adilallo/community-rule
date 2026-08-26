@@ -9,7 +9,7 @@ export default {
     docs: {
       description: {
         component:
-          "About-page FAQ wrapper over layout/Accordion. Sizes: s below lg, m at lg, l at xl.",
+          "About-page FAQ wrapper over layout/Accordion. Rows: s below lg, m at lg, l at xl. Section inset: 4/32, 96/64 from md, 160/96 from lg.",
       },
     },
   },

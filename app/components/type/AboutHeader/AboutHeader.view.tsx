@@ -10,7 +10,7 @@ function assetRelativeForInlineIcon(icon: "arrow" | "about"): string {
 }
 
 /**
- * Figma: "Type / AboutHeader" (22135-889654).
+ * Figma: "Section / About Header" (22135-889654) — inline marks 32/29, 64/58, 80/80.
  */
 function AboutHeaderView({
   segments,
@@ -39,19 +39,15 @@ function AboutHeaderView({
               key={`${segment.icon}-${index}`}
               className={
                 segment.icon === "arrow"
-                  ? "inline-flex h-[0.92em] min-h-[24px] max-h-[52px] shrink-0 items-center self-center md:max-h-[64px]"
-                  : "inline-flex size-[29px] shrink-0 items-center justify-center md:size-[80px]"
+                  ? "inline-flex size-[32px] shrink-0 items-center self-center md:size-[64px] xl:size-[80px]"
+                  : "inline-flex size-[29px] shrink-0 items-center justify-center md:size-[58px] xl:size-[80px]"
               }
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- decorative inline vector */}
               <img
                 src={getAssetPath(assetRelativeForInlineIcon(segment.icon))}
                 alt=""
-                className={
-                  segment.icon === "arrow"
-                    ? "h-full w-auto max-w-[4.75rem] object-contain md:max-w-[6rem]"
-                    : "size-full object-contain"
-                }
+                className="size-full object-contain"
                 role="presentation"
               />
             </span>

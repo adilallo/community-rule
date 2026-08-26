@@ -13,7 +13,12 @@
     "meaningLabel": "What does this value mean to your group?",
     "signalsLabel": "Signals of Violation",
     "addValueButton": "Add Value",
-    "customizeValueNameLabel": "Value name"
+    "customizeValueNameLabel": "Value name",
+    "discardTitle": "Discard unsaved changes?",
+    "discardPendingDescription": "This value will not be added.",
+    "discardEditsDescription": "Your edits will not be saved.",
+    "discardProceed": "Discard",
+    "discardKeepEditing": "Keep editing"
   },
   "values": [
     {

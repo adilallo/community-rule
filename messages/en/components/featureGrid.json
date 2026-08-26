@@ -1,7 +1,7 @@
 {
-  "_comment": "FeatureGrid component defaults (shared across pages). linkHref is a stub until destination pages ship.",
+  "_comment": "FeatureGrid component defaults (shared across pages). Learn more goes to /learn; feature cards stay non-interactive until destinations are decided.",
   "linkText": "Learn more",
-  "linkHref": "#",
+  "linkHref": "/learn",
   "ariaLabel": "Feature tools and services",
   "features": {
     "decisionMaking": {

@@ -100,4 +100,28 @@ describe('Top "Create rule" button', () => {
       window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY),
     ).toBeNull();
   });
+
+  it("pads the standard header to hug Create rule", () => {
+    renderWithProviders(<Top folderTop={false} />);
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(nav.className).toContain("py-[var(--spacing-scale-008)]");
+    expect(nav.className).toContain("lg:py-[var(--spacing-scale-016)]");
+    expect(nav.className).not.toContain("min-h-[var(--spacing-scale-040)]");
+  });
+
+  it("uses filled invert for Create rule", () => {
+    for (const folderTop of [false, true]) {
+      const { unmount } = renderWithProviders(<Top folderTop={folderTop} />);
+      const [button] = screen.getAllByRole("button", {
+        name: /create a new rule/i,
+      });
+      expect(button.className).toContain(
+        "bg-[var(--color-surface-default-primary)]",
+      );
+      expect(button.className).toContain(
+        "text-[var(--color-content-default-primary)]",
+      );
+      unmount();
+    }
+  });
 });

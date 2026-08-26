@@ -38,6 +38,7 @@ export default function MethodCardCustomizeModalHeader({
         value={titleValue}
         onChange={(e) => onTitleChange(e.target.value)}
         inputSize="medium"
+        showHelpIcon={false}
       />
       {showDescription ? (
         <ModalTextAreaField

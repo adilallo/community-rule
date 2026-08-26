@@ -10,7 +10,7 @@ import {
 import { logger } from "../../../../lib/logger";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
-import { getAssetPath, ASSETS } from "../../../../lib/assetUtils";
+import ContentTemplateDecorativeShapes from "../../_components/ContentTemplateDecorativeShapes";
 import "../blog.css";
 
 // Code split RelatedArticles - blog-specific, below the fold
@@ -205,57 +205,28 @@ export default async function BlogPostPage({ params }: PageProps) {
         className="relative min-h-screen overflow-x-clip"
         style={{ backgroundColor }}
       >
-        {/* Content Banner */}
         <ContentBanner post={post} />
 
-        {/* Decorative Shapes */}
-        {/* Right Side Shape (3/4 up the page) */}
-        <div
-          className="hidden md:block absolute top-1/4 right-0 pointer-events-none z-10"
-          style={{ transform: "translateX(40%)" }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={getAssetPath(ASSETS.CONTENT_SHAPE_1)}
-            alt=""
-            className="w-auto h-auto max-w-none"
-            style={{
-              width: "clamp(120px, 15vw, 200px)",
-              height: "auto",
-            }}
+        <div className="relative w-full overflow-x-clip">
+          <ContentTemplateDecorativeShapes
+            variant="article"
+            slug={post.slug}
           />
-        </div>
 
-        {/* Left Side Shape (3/4 down the page) */}
-        <div
-          className="hidden md:block absolute top-1/2 left-0 pointer-events-none z-10"
-          style={{ transform: "translateX(-10%)" }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={getAssetPath(ASSETS.CONTENT_SHAPE_2)}
-            alt=""
-            className="w-auto h-auto max-w-none"
-            style={{
-              width: "clamp(100px, 12vw, 180px)",
-              height: "auto",
-            }}
-          />
+          <article
+            data-node-id="19031:10426"
+            className="
+              relative z-10 flex w-full justify-center
+              p-[var(--spacing-scale-024)]
+              sm:px-0 sm:py-[var(--spacing-scale-032)]
+              xl:px-[calc(268/1440*100%)]
+            "
+          >
+            <div className="post-body w-full text-[var(--color-content-inverse-primary)] text-medium-paragraph sm:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph sm:max-w-[390px] md:max-w-[472px] lg:max-w-[700px] xl:max-w-none">
+              <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
+            </div>
+          </article>
         </div>
-
-        {/* Main Content — Figma Content page Template (19003:23305) article body instances */}
-        <article
-          data-node-id="19031:10426"
-          className="
-            relative z-[2] flex w-full justify-center
-            p-[var(--spacing-scale-024)]
-            sm:px-0 sm:py-[var(--spacing-scale-032)]
-          "
-        >
-          <div className="post-body w-full text-[var(--color-content-inverse-primary)] text-medium-paragraph sm:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph sm:max-w-[390px] md:max-w-[472px] lg:max-w-[700px] xl:max-w-[904px]">
-            <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
-          </div>
-        </article>
 
         {/* Related Articles Section */}
         <RelatedArticles

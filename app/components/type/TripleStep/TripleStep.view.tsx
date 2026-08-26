@@ -28,10 +28,10 @@ function TripleStepView({
     <section
       data-figma-node="22084-859405"
       aria-labelledby={headingId}
-      className={`bg-transparent p-[var(--spacing-scale-032)] md:px-[var(--spacing-scale-032)] md:py-[var(--spacing-scale-048)] lg:px-[var(--spacing-scale-064)] lg:py-[var(--spacing-scale-048)] ${className}`.trim()}
+      className={`bg-transparent px-[var(--spacing-scale-032)] py-[var(--spacing-scale-032)] md:px-0 md:py-[var(--spacing-scale-048)] ${className}`.trim()}
     >
-      <div className="mx-auto grid w-full min-w-0 max-w-[560px] grid-cols-1 gap-[var(--spacing-scale-032)] md:max-w-[1400px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-stretch md:gap-[var(--spacing-scale-060)] lg:items-center">
-        <div className="flex w-full min-w-0 flex-col gap-[var(--spacing-scale-040)] break-words md:self-start lg:self-center">
+      <div className="mx-auto grid w-full min-w-0 max-w-[560px] grid-cols-1 items-center gap-[var(--spacing-scale-032)] md:max-w-none md:grid-cols-2 md:gap-0">
+        <div className="flex w-full min-w-0 flex-col gap-[var(--spacing-scale-040)] break-words md:pl-[var(--spacing-scale-032)] lg:min-w-[358px] lg:pl-[var(--spacing-scale-064)]">
           <h2
             id={headingId}
             className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading"
@@ -73,16 +73,16 @@ function TripleStepView({
           </div>
         </div>
         <div
-          className="hidden min-h-0 min-w-0 w-full md:flex md:items-center md:justify-center"
+          className="relative hidden aspect-[1/2] min-w-0 w-full md:block"
           aria-hidden
         >
           <Image
             src={shapeSrc}
             alt=""
-            width={288}
-            height={576}
+            fill
             unoptimized
-            className="pointer-events-none h-auto w-full max-w-full min-w-0 select-none object-contain"
+            sizes="(min-width: 640px) 50vw, 100vw"
+            className="object-contain"
           />
         </div>
       </div>

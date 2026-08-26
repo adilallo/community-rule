@@ -45,6 +45,7 @@ describe("CustomMethodCardFieldBlocksSummary", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument();
+    expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
   });
 
   it("after remove, parent can pass cleared blocks and Upload shows again", () => {

@@ -119,4 +119,10 @@ describe("ApplicableScopeField behavior", () => {
       screen.queryByRole("textbox", { name: /Add Applicable Scope/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("does not render a section help icon", () => {
+    renderWithProviders(<ApplicableScopeField {...baseProps} />);
+
+    expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
+  });
 });

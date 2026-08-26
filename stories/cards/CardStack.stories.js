@@ -97,7 +97,8 @@ export const Expanded = {
   parameters: {
     docs: {
       description: {
-        story: "Expanded list layout with vertical cards and Show less toggle.",
+        story:
+          "Expanded 2-column stack of 142px CardSelection tiles and Show less toggle.",
       },
     },
   },

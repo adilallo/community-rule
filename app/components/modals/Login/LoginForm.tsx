@@ -9,6 +9,7 @@ import TextInput from "../../controls/TextInput";
 import ContentLockup from "../../type/ContentLockup";
 import Alert from "../Alert";
 import { requestMagicLink } from "../../../../lib/create/api";
+import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
 import {
@@ -232,6 +233,7 @@ export default function LoginForm({
             disabled={submitting}
             error={Boolean(emailError)}
             showHelpIcon
+            maxLength={EMAIL_MAX_LEN}
           />
           {emailError ? (
             <p

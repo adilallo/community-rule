@@ -30,7 +30,6 @@ function CustomMethodCardUploadBlockRowViewComponent({
     <div className="flex flex-col gap-2">
       <InputLabel
         label={block.blockTitle}
-        helpIcon
         size="s"
         palette="default"
       />
@@ -77,6 +76,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
       ) : (
         <Upload
           active={!busy}
+          showHelpIcon={false}
           hintText={busy ? uploadingHint : uploadHint}
           onClick={onUploadClick}
         />

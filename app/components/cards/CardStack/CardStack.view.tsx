@@ -6,6 +6,10 @@ import type { HeaderLockupSizeValue } from "../../type/HeaderLockup/HeaderLockup
 import Selection from "../Selection";
 import type { CardStackViewProps } from "./CardStack.types";
 
+/** Figma Card / CardSelection on Compact + Expanded Card Stack (`281×142`). */
+const FIGMA_CARD_SELECTION_TILE_CLASS =
+  "h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0";
+
 function CardStackHeaderLockup({
   title,
   description,
@@ -144,7 +148,7 @@ export function CardStackView({
               recommended={item.recommended ?? false}
               selected={isSelected(item.id)}
               orientation="vertical"
-              showInfoIcon={true}
+              showInfoIcon={false}
               onClick={() => onCardSelect(item.id)}
             />
           ))}
@@ -175,24 +179,46 @@ export function CardStackView({
       />
 
       {expanded ? (
-        <div className="mx-auto grid w-full max-w-[min(100%,860px)] grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
-          {cards.map((item) => (
-            <Selection
-              key={item.id}
-              id={item.id}
-              label={item.label}
-              supportText={item.supportText}
-              recommended={item.recommended ?? false}
-              selected={isSelected(item.id)}
-              orientation="vertical"
-              showInfoIcon={true}
-              onClick={() => onCardSelect(item.id)}
-            />
-          ))}
-          {addTile ? (
-            <div className="min-w-0 md:col-span-2">{addTile}</div>
-          ) : null}
-        </div>
+        <>
+          <div className="flex w-full flex-col gap-2 md:hidden">
+            {cards.map((item) => (
+              <Selection
+                key={item.id}
+                id={item.id}
+                label={item.label}
+                supportText={item.supportText}
+                recommended={item.recommended ?? false}
+                selected={isSelected(item.id)}
+                orientation="horizontal"
+                showInfoIcon={false}
+                className="min-h-[142px]"
+                onClick={() => onCardSelect(item.id)}
+              />
+            ))}
+            {addTile}
+          </div>
+          <div className="mx-auto hidden w-full max-w-[min(100%,570px)] flex-wrap justify-center gap-2 md:flex">
+            {cards.map((item) => (
+              <Selection
+                key={item.id}
+                id={item.id}
+                label={item.label}
+                supportText={item.supportText}
+                recommended={item.recommended ?? false}
+                selected={isSelected(item.id)}
+                orientation="horizontal"
+                showInfoIcon={false}
+                className={FIGMA_CARD_SELECTION_TILE_CLASS}
+                onClick={() => onCardSelect(item.id)}
+              />
+            ))}
+            {addTile ? (
+              <div className="flex w-full min-w-0 shrink-0 justify-center md:flex-[1_1_100%]">
+                {addTile}
+              </div>
+            ) : null}
+          </div>
+        </>
       ) : compactDesktopLayout === "pyramidFive" ? (
         <>
           <div className="flex w-full flex-col gap-2 md:hidden">
@@ -230,7 +256,7 @@ export function CardStackView({
                     selected={isSelected(item.id)}
                     orientation="horizontal"
                     showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
                     onClick={() => onCardSelect(item.id)}
                   />
                 ))}
@@ -249,7 +275,7 @@ export function CardStackView({
                         selected={isSelected(item.id)}
                         orientation="horizontal"
                         showInfoIcon={false}
-                        className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                        className={FIGMA_CARD_SELECTION_TILE_CLASS}
                         onClick={() => onCardSelect(item.id)}
                       />
                     ))}
@@ -268,7 +294,7 @@ export function CardStackView({
                     selected={isSelected(item.id)}
                     orientation="horizontal"
                     showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
                     onClick={() => onCardSelect(item.id)}
                   />
                 ))}
@@ -284,7 +310,7 @@ export function CardStackView({
                     selected={isSelected(item.id)}
                     orientation="horizontal"
                     showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
                     onClick={() => onCardSelect(item.id)}
                   />
                 ))}
@@ -299,7 +325,7 @@ export function CardStackView({
                     selected={isSelected(compactCards[4].id)}
                     orientation="horizontal"
                     showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
                     onClick={() => onCardSelect(compactCards[4].id)}
                   />
                 </div>
@@ -346,7 +372,7 @@ export function CardStackView({
                       selected={isSelected(item.id)}
                       orientation="horizontal"
                       showInfoIcon={false}
-                      className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                      className={FIGMA_CARD_SELECTION_TILE_CLASS}
                       onClick={() => onCardSelect(item.id)}
                     />
                   ))}
@@ -360,7 +386,7 @@ export function CardStackView({
                     selected={isSelected(compactCards[2].id)}
                     orientation="horizontal"
                     showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
                     onClick={() => onCardSelect(compactCards[2].id)}
                   />
                 </div>
@@ -379,7 +405,7 @@ export function CardStackView({
                     selected={isSelected(item.id)}
                     orientation="horizontal"
                     showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0"
+                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
                     onClick={() => onCardSelect(item.id)}
                   />
                 ))}
@@ -431,7 +457,7 @@ export function CardStackView({
                 recommended={item.recommended ?? false}
                 selected={isSelected(item.id)}
                 orientation="vertical"
-                showInfoIcon={true}
+                showInfoIcon={false}
                 onClick={() => onCardSelect(item.id)}
               />
             ))}

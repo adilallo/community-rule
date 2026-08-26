@@ -40,7 +40,7 @@ describe("Create flow communication-methods page", () => {
     expect(within(dialog).getByText("Add Platform")).toBeInTheDocument();
   });
 
-  test("re-opening a selected method shows no modal primary; Remove is in the kebab", async () => {
+  test("re-opening a selected method shows Save; Remove is in the kebab", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -59,6 +59,9 @@ describe("Create flow communication-methods page", () => {
     expect(
       within(dialogAgain).queryByRole("button", { name: "Add Platform" }),
     ).not.toBeInTheDocument();
+    expect(
+      within(dialogAgain).getByRole("button", { name: "Save" }),
+    ).toBeInTheDocument();
 
     await user.click(within(dialogAgain).getByRole("button", { name: "More options" }));
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
@@ -106,7 +109,7 @@ describe("Create flow communication-methods page", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("unselected preset method fields are disabled until Customize", async () => {
+  test("unselected preset method fields are editable without Customize", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -117,13 +120,10 @@ describe("Create flow communication-methods page", () => {
 
     const dialog = screen.getByRole("dialog");
     const textbox = within(dialog).getAllByRole("textbox")[0];
-    expect(textbox).toBeDisabled();
+    expect(textbox).not.toBeDisabled();
 
     await user.click(within(dialog).getByRole("button", { name: "More options" }));
-    await user.click(screen.getByRole("menuitem", { name: "Customize" }));
-    expect(
-      within(screen.getByRole("dialog")).getAllByRole("textbox")[0],
-    ).not.toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Customize" })).toBeInTheDocument();
   });
 
   test("renders without error", () => {
@@ -196,7 +196,7 @@ describe("Create flow communication-methods page", () => {
     ).toBeInTheDocument();
   });
 
-  test("opening Create modal for custom policy shows saved field blocks read-only until Customize", async () => {
+  test("opening Create modal for custom policy shows saved field blocks editable", async () => {
     const user = userEvent.setup();
     const initial = {
       selectedCommunicationMethodIds: [CUSTOM_POLICY_ID],
@@ -227,20 +227,11 @@ describe("Create flow communication-methods page", () => {
     const textboxesBefore = within(dialog).getAllByRole("textbox");
     expect(textboxesBefore).toHaveLength(1);
     const textarea = textboxesBefore[0];
-    expect(textarea).toBeDisabled();
+    expect(textarea).not.toBeDisabled();
     expect(textarea).toHaveValue("Enter norms here");
-
-    await user.click(within(dialog).getByRole("button", { name: "More options" }));
-    await user.click(screen.getByRole("menuitem", { name: "Customize" }));
-
-    const guidelinesAfter = within(screen.getByRole("dialog")).getAllByRole(
-      "textbox",
-    )[2];
-    expect(guidelinesAfter).not.toBeDisabled();
-    expect(guidelinesAfter).toHaveValue("Enter norms here");
   });
 
-  test("opening Create modal for custom policy shows badge options as chips read-only until Customize", async () => {
+  test("opening Create modal for custom policy shows badge options as interactive chips", async () => {
     const user = userEvent.setup();
     const initial = {
       selectedCommunicationMethodIds: [CUSTOM_POLICY_ID],
@@ -268,22 +259,14 @@ describe("Create flow communication-methods page", () => {
 
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Choose channels")).toBeInTheDocument();
-    const alpha = within(dialog).getByRole("button", { name: /^Alpha$/ });
-    const beta = within(dialog).getByRole("button", { name: /^Beta$/ });
-    expect(alpha).toBeDisabled();
-    expect(beta).toBeDisabled();
-
-    await user.click(within(dialog).getByRole("button", { name: "More options" }));
-    await user.click(screen.getByRole("menuitem", { name: "Customize" }));
-
-    const alphaAfter = within(screen.getByRole("dialog")).getByRole("button", {
+    const alpha = within(dialog).getByRole("button", {
       name: /Deselect Alpha/,
     });
-    const betaAfter = within(screen.getByRole("dialog")).getByRole("button", {
+    const beta = within(dialog).getByRole("button", {
       name: /Deselect Beta/,
     });
-    expect(alphaAfter).not.toBeDisabled();
-    expect(betaAfter).not.toBeDisabled();
+    expect(alpha).not.toBeDisabled();
+    expect(beta).not.toBeDisabled();
   });
 
   test("editing custom policy field blocks updates draft state after Save", async () => {
@@ -322,10 +305,8 @@ describe("Create flow communication-methods page", () => {
     });
     await user.click(policyTiles[0]);
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "More options" }));
-    await user.click(screen.getByRole("menuitem", { name: "Customize" }));
 
-    const textarea = within(dialog).getAllByRole("textbox")[2];
+    const textarea = within(dialog).getByRole("textbox");
     await user.clear(textarea);
     await user.type(textarea, "Updated norms");
 

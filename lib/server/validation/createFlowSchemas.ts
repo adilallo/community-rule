@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { FLOW_STEP_ORDER } from "../../../app/(app)/create/utils/flowSteps";
 import { customMethodCardFieldBlocksByIdSchema } from "../../../lib/create/customMethodCardFieldBlocks";
+import {
+  CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
+  CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
+} from "../../../lib/create/customMethodCardWizardConstants";
+import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
 
@@ -25,6 +30,7 @@ const communityStructureChipSnapshotsSchema = z
 const coreValueDetailEntrySchema = z.object({
   meaning: z.string().max(8000),
   signals: z.string().max(8000),
+  supportText: z.string().max(2000).optional(),
 });
 
 /**
@@ -61,8 +67,8 @@ const conflictManagementDetailEntrySchema = z.object({
 });
 
 const customMethodCardMetaEntrySchema = z.object({
-  label: z.string().max(48),
-  supportText: z.string().max(48),
+  label: z.string().max(CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS),
+  supportText: z.string().max(CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS),
 });
 
 /** Normalized (trim + lowercase) stakeholder email for drafts + publish. */
@@ -116,6 +122,7 @@ export const createFlowStateSchema = z
     selectedCommunicationMethodIds: z.array(z.string()).max(200).optional(),
     selectedMembershipMethodIds: z.array(z.string()).max(200).optional(),
     selectedDecisionApproachIds: z.array(z.string()).max(200).optional(),
+    selectedDecisionKeyResourceIds: z.array(z.string().max(80)).max(20).optional(),
     selectedConflictManagementIds: z.array(z.string()).max(200).optional(),
     communicationMethodDetailsById: z
       .record(communicationMethodDetailEntrySchema)
@@ -224,7 +231,7 @@ export const putDraftBodySchema = z.object({
 export type CreateFlowStateValidated = z.infer<typeof createFlowStateSchema>;
 
 export const magicLinkRequestBodySchema = z.object({
-  email: z.string(),
+  email: z.string().max(EMAIL_MAX_LEN),
   next: z.string().optional(),
   draft: createFlowStateSchema.optional(),
 });

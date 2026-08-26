@@ -1,7 +1,7 @@
 /**
  * Canonical ordering for method-card facet `selected*Ids` when the user adds a card:
- * most recently confirmed id is index 0 so stack / compact layouts stay consistent
- * with {@link orderRankedMethodsWithPinnedSelection}.
+ * most recently confirmed id is index 0 so compact layouts stay consistent
+ * with {@link mergeCompactCardIdsWithPinnedSelected}.
  */
 export function moveFacetSelectionIdToFront(
   prev: readonly string[],

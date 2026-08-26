@@ -34,4 +34,11 @@ describe("InfoMessageBox", () => {
     await u.click(checkbox);
     expect(onCheckboxChange).toHaveBeenCalled();
   });
+
+  it("keeps the checkbox column shrinkable so labels wrap", () => {
+    render(<InfoMessageBox title="Important" items={items} />);
+    const region = screen.getByRole("region", { name: "Important" });
+    expect(region).toHaveClass("min-w-0");
+    expect(region).toHaveClass("w-full");
+  });
 });

@@ -24,6 +24,15 @@ export function removeCoreValueChipFromDraft(
   const nextDetails = hadDetail
     ? omitIdFromStringRecord(state.coreValueDetailsByChipId, chipId)
     : undefined;
+  const hadBlocks =
+    Boolean(state.customMethodCardFieldBlocksById) &&
+    Object.prototype.hasOwnProperty.call(
+      state.customMethodCardFieldBlocksById,
+      chipId,
+    );
+  const nextBlocks = hadBlocks
+    ? omitIdFromStringRecord(state.customMethodCardFieldBlocksById, chipId)
+    : undefined;
 
   const out: Partial<CreateFlowState> = {
     coreValuesChipsSnapshot: nextSnap,
@@ -32,6 +41,9 @@ export function removeCoreValueChipFromDraft(
 
   if (hadDetail) {
     out.coreValueDetailsByChipId = nextDetails;
+  }
+  if (hadBlocks) {
+    out.customMethodCardFieldBlocksById = nextBlocks;
   }
 
   return out;
@@ -77,6 +89,7 @@ export function duplicateCoreValueChipInDraft(
           [newId]: structuredClone(inherited),
         }
       : { ...(state.coreValueDetailsByChipId ?? {}) };
+  const inheritedBlocks = state.customMethodCardFieldBlocksById?.[chipId];
 
   return {
     newId,
@@ -86,6 +99,14 @@ export function duplicateCoreValueChipInDraft(
       selectedCoreValueIds: moveFacetSelectionIdToFront(sel, newId),
       ...(Object.keys(nextDetails).length > 0
         ? { coreValueDetailsByChipId: nextDetails }
+        : {}),
+      ...(inheritedBlocks !== undefined
+        ? {
+            customMethodCardFieldBlocksById: {
+              ...(state.customMethodCardFieldBlocksById ?? {}),
+              [newId]: structuredClone(inheritedBlocks),
+            },
+          }
         : {}),
     },
   };

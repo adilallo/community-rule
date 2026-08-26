@@ -11,7 +11,7 @@ export const ADD_CUSTOM_FIELD_TYPE_ICONS = {
 } as const satisfies Record<AddCustomFieldType, IconName>;
 
 export interface AddCustomFieldProps {
-  /** When true, show the 2×2 field-type grid; when false, show the primary CTA. */
+  /** When true, show the four field-type tiles; when false, show the primary CTA. */
   active: boolean;
   onPressAdd?: () => void;
   onSelectFieldType?: (type: AddCustomFieldType) => void;

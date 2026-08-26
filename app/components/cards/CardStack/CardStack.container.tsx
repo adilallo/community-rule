@@ -11,6 +11,8 @@ const DEFAULT_TOGGLE_LABEL = "See all communication approaches";
  * Figma: "Utility / CardStack"; canonical code under `cards/`.
  * Selectable stack of cards with
  * an optional "see all"/"show less" expand toggle.
+ * Expanded default layout matches Flow — Expanded Card Stack (`20768:14820`):
+ * 281×142 CardSelection tiles in two columns.
  */
 const CardStackContainer = memo<CardStackProps>(
   ({

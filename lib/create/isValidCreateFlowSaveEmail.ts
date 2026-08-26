@@ -1,4 +1,5 @@
-const EMAIL_MAX_LEN = 254;
+/** RFC 5321 max mailbox length (no angle brackets). */
+export const EMAIL_MAX_LEN = 254;
 
 /** Pragmatic check for the create-flow “save progress” email field (draft + footer enablement). */
 export function isValidCreateFlowSaveEmail(value: unknown): boolean {

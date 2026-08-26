@@ -2,8 +2,9 @@
 
 /**
  * Shared "labelled text area" field used by every create flow modal section.
- * Pairs an `InputLabel` (with help icon) with a `TextArea` set to the embedded
- * appearance — matching the Figma "Control / Text Area" pattern.
+ * Pairs an `InputLabel` with a `TextArea` set to the embedded appearance —
+ * matching the Figma "Control / Text Area" pattern. Section help marks stay
+ * off until tooltip behavior ships.
  */
 
 import { memo, useId } from "react";
@@ -13,7 +14,7 @@ import InputLabel from "../../../components/type/InputLabel";
 export interface ModalTextAreaFieldProps {
   /** Label rendered above the text area. */
   label: string;
-  /** Show the help "?" icon next to the label (default `true`). */
+  /** Show the help "?" icon next to the label. Off until tooltip behavior ships. */
   helpIcon?: boolean;
   /** Current text value. */
   value: string;
@@ -30,7 +31,7 @@ export interface ModalTextAreaFieldProps {
 
 function ModalTextAreaFieldComponent({
   label,
-  helpIcon = true,
+  helpIcon = false,
   value,
   onChange,
   rows = 4,

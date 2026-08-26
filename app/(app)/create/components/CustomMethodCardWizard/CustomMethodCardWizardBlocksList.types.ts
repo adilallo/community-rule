@@ -8,6 +8,7 @@ export interface CustomMethodCardWizardBlocksListProps {
   dragHandleAriaLabel: string;
   listLabel: string;
   onBlocksReorder: (_next: CustomMethodCardFieldBlock[]) => void;
+  onEditBlock: (_block: CustomMethodCardFieldBlock) => void;
 }
 
 export interface CustomMethodCardWizardBlocksListViewProps
@@ -18,4 +19,5 @@ export interface CustomMethodCardWizardBlocksListViewProps
   onDragOver: (_index: number) => (_e: DragEvent) => void;
   onDrop: (_index: number) => (_e: DragEvent) => void;
   onDragEnd: () => void;
+  onHandlePointerDown: () => void;
 }

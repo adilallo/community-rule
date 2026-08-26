@@ -19,7 +19,8 @@ function BookView({
   headingId,
   className = "",
 }: BookViewProps) {
-  const coverSrc = imageSrc ?? getAssetPath(ASSETS.COMMUNITYRULES_COVER);
+  const coverSrc =
+    imageSrc ?? getAssetPath(ASSETS.STRUCTURE_BEFORE_CRISIS_COVER);
 
   return (
     <section
