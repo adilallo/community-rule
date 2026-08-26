@@ -6,7 +6,12 @@ const transactionMock = vi.fn();
 const publishedRuleCreateMock = vi.fn();
 const publishedRuleDeleteMock = vi.fn();
 const sendInviteMock = vi.fn();
-const rateLimitKeyMock = vi.fn(() => ({ ok: true as const }));
+const rateLimitKeyMock = vi.fn(
+  (
+    _key: string,
+    _minIntervalMs: number,
+  ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
+);
 const issueGuestRuleClaimCookieMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -19,7 +24,8 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 vi.mock("../../lib/server/rateLimit", () => ({
-  rateLimitKey: (...args: unknown[]) => rateLimitKeyMock(...args),
+  rateLimitKey: (key: string, minIntervalMs: number) =>
+    rateLimitKeyMock(key, minIntervalMs),
 }));
 
 vi.mock("../../lib/server/mail", () => ({

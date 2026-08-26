@@ -19,7 +19,7 @@ export default {
 
 ## Animations & Transitions
 
-- **Opacity**: Partner logos render at 60% opacity to match Figma `Section / Logo Wall`.
+- **Opacity**: Partner logos render at 60% opacity to match Figma \`Section / Logo Wall\`.
 
 ## Props
 
