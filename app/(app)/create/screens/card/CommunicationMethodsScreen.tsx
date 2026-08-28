@@ -10,8 +10,8 @@
  *
  * Card click opens the Figma create modal (node `20246-15829`) with three
  * editable sections rendered by {@link CommunicationMethodEditFields}. The primary
- * action is **Add Platform** for an unselected card; a selected card in view mode has
- * no footer primary — **Remove** is available from the kebab (same behavior as legacy
+ * action is **Add Platform** for an unselected card and **Save** for a selected
+ * card. **Remove** is available from the kebab (same behavior as legacy
  * footer remove via {@link removeMethodCardFromFacetSelection}).
  */
 
@@ -216,7 +216,7 @@ export function CommunicationMethodsScreen() {
             methodId: pendingCardId,
             meta: state.customMethodCardMetaById,
             fieldBlocksById: state.customMethodCardFieldBlocksById,
-            modalEditUnlocked: false,
+            modalEditUnlocked: true,
             draftFieldBlocks,
             customFacetDetailsMatchPreset,
           }),
