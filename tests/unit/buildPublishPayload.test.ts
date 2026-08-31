@@ -249,6 +249,55 @@ describe("buildPublishPayload — methodSelections", () => {
     expect(entry.sections.corePrinciple.length).toBeGreaterThan(0);
   });
 
+  it("does not seed 75% consensus on a custom decision-making card", () => {
+    const customId = "00000000-0000-4000-8000-000000000170";
+    const r = buildPublishPayload({
+      title: "T",
+      selectedDecisionApproachIds: [customId],
+      customMethodCardMetaById: {
+        [customId]: {
+          label: "Forum proposals",
+          supportText: "Anyone can start a thread.",
+        },
+      },
+      decisionApproachDetailsById: {
+        [customId]: {
+          corePrinciple: "",
+          applicableScope: [],
+          selectedApplicableScope: [],
+          stepByStepInstructions: "",
+          consensusLevel: 75,
+          objectionsDeadlocks: "",
+        },
+      },
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const ms = r.document.methodSelections as {
+      decisionApproaches?: Array<{
+        supportText?: string;
+        sections: { consensusLevel?: number };
+      }>;
+    };
+    expect(ms.decisionApproaches?.[0]?.supportText).toBe(
+      "Anyone can start a thread.",
+    );
+    expect(ms.decisionApproaches?.[0]?.sections.consensusLevel).toBeUndefined();
+  });
+
+  it("keeps catalog decision consensus in methodSelections", () => {
+    const r = buildPublishPayload({
+      title: "T",
+      selectedDecisionApproachIds: ["lazy-consensus"],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const ms = r.document.methodSelections as {
+      decisionApproaches?: Array<{ sections: { consensusLevel?: number } }>;
+    };
+    expect(ms.decisionApproaches?.[0]?.sections.consensusLevel).toBe(100);
+  });
+
   it("merges override on top of preset for the selected method", () => {
     const r = buildPublishPayload({
       title: "T",

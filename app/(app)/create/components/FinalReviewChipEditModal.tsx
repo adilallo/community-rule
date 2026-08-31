@@ -1078,6 +1078,7 @@ export function FinalReviewChipEditModal({
       <Create
       isOpen={isOpen && !addCustomWizardOpen}
       onClose={handleModalClose}
+      onBack={handleModalClose}
       backdropVariant="blurredYellow"
       headerContent={headerContent}
       showNextButton={true}

@@ -22,6 +22,7 @@ function customMethodCardMetaFromPublishedSelections(
       | Array<{
           id: string;
           label: string;
+          supportText?: string;
         }>
       | undefined,
   ) => {
@@ -32,7 +33,9 @@ function customMethodCardMetaFromPublishedSelections(
       if (methodLabelFor(groupKey, id).length > 0) continue;
       const label = typeof row.label === "string" ? row.label.trim() : "";
       if (!label) continue;
-      meta[id] = { label, supportText: "" };
+      const supportText =
+        typeof row.supportText === "string" ? row.supportText : "";
+      meta[id] = { label, supportText };
     }
   };
   absorb("communication", ms.communication);

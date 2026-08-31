@@ -45,4 +45,17 @@ describe("TextBlock", () => {
       "/api/uploads/aaaaaaaa-bbbb-4ccc-dddd-eeeeeeeeeeee",
     );
   });
+
+  it("renders body paragraphs above labeled rows when both are set", () => {
+    render(
+      <TextBlock
+        title="Forum proposals"
+        body="Anyone can start a thread."
+        rows={[{ label: "Quorum", body: "60%" }]}
+      />,
+    );
+    expect(screen.getByText("Anyone can start a thread.")).toBeInTheDocument();
+    expect(screen.getByText("Quorum")).toBeInTheDocument();
+    expect(screen.getByText("60%")).toBeInTheDocument();
+  });
 });

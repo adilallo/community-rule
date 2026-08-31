@@ -80,19 +80,21 @@ function DecisionApproachEditFieldsComponent({
         onChange={(v) => patch("stepByStepInstructions", v)}
         disabled={readOnly}
       />
-      <IncrementerBlock
-        label={t.sectionHeadings.consensusLevel}
-        helpIcon={false}
-        value={value.consensusLevel}
-        min={CONSENSUS_LEVEL_MIN}
-        max={CONSENSUS_LEVEL_MAX}
-        step={CONSENSUS_LEVEL_STEP}
-        onChange={(next) => patch("consensusLevel", next)}
-        formatValue={(v) => `${v}%`}
-        decrementAriaLabel="Decrease consensus level"
-        incrementAriaLabel="Increase consensus level"
-        disabled={readOnly}
-      />
+      {value.consensusLevel !== undefined ? (
+        <IncrementerBlock
+          label={t.sectionHeadings.consensusLevel}
+          helpIcon={false}
+          value={value.consensusLevel}
+          min={CONSENSUS_LEVEL_MIN}
+          max={CONSENSUS_LEVEL_MAX}
+          step={CONSENSUS_LEVEL_STEP}
+          onChange={(next) => patch("consensusLevel", next)}
+          formatValue={(v) => `${v}%`}
+          decrementAriaLabel="Decrease consensus level"
+          incrementAriaLabel="Increase consensus level"
+          disabled={readOnly}
+        />
+      ) : null}
       <ModalTextAreaField
         label={t.sectionHeadings.objectionsDeadlocks}
         value={value.objectionsDeadlocks}

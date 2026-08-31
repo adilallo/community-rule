@@ -3,6 +3,7 @@ import {
   buildMethodCardWizardInitialValues,
   coreValueDetailsFromWizardFieldBlocks,
   facetDetailsToWizardFieldBlocks,
+  overlayFacetPrefillValues,
 } from "../../lib/create/methodCardWizardPrefill";
 import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 
@@ -217,6 +218,49 @@ describe("facetDetailsToWizardFieldBlocks", () => {
     expect(blocksOut.find((b) => b.kind === "proportion")).toMatchObject({
       defaultPercent: 100,
     });
+  });
+
+  it("omits a consensus proportion when the draft has no consensus level", () => {
+    const blocksOut = facetDetailsToWizardFieldBlocks({
+      group: "decisionApproaches",
+      draft: {
+        corePrinciple: "Momentum.",
+        applicableScope: [],
+        selectedApplicableScope: [],
+        stepByStepInstructions: "Post a deadline.",
+        objectionsDeadlocks: "",
+      },
+      headings: {
+        corePrinciple: "Core Principle",
+        applicableScope: "Applicable Scope",
+        stepByStepInstructions: "Step-by-Step Instructions",
+        consensusLevel: "Consensus Level",
+        objectionsDeadlocks: "Objections & Deadlocks",
+      },
+    });
+    expect(blocksOut.find((b) => b.kind === "proportion")).toBeUndefined();
+  });
+
+  it("does not inject a seeded 75% proportion onto empty custom drafts", () => {
+    const next = overlayFacetPrefillValues([], {
+      group: "decisionApproaches",
+      draft: {
+        corePrinciple: "",
+        applicableScope: [],
+        selectedApplicableScope: [],
+        stepByStepInstructions: "",
+        consensusLevel: 75,
+        objectionsDeadlocks: "",
+      },
+      headings: {
+        corePrinciple: "Core Principle",
+        applicableScope: "Applicable Scope",
+        stepByStepInstructions: "Step-by-Step Instructions",
+        consensusLevel: "Consensus Level",
+        objectionsDeadlocks: "Objections & Deadlocks",
+      },
+    });
+    expect(next).toEqual([]);
   });
 
   it("maps core value meaning and signals onto text blocks", () => {

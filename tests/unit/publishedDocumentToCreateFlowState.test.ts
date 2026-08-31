@@ -314,6 +314,37 @@ describe("createFlowStateFromPublishedRule", () => {
     });
   });
 
+  it("hydrates wizard supportText from published methodSelections", () => {
+    const customId = "b7c0a9f3-0000-4000-8000-000000000002";
+    const partial = createFlowStateFromPublishedRule({
+      id: "rule-custom-desc",
+      title: "C",
+      summary: "",
+      document: {
+        methodSelections: {
+          decisionApproaches: [
+            {
+              id: customId,
+              label: "Forum proposals",
+              supportText: "Anyone can start a thread.",
+              sections: {
+                corePrinciple: "",
+                applicableScope: [],
+                selectedApplicableScope: [],
+                stepByStepInstructions: "",
+                objectionsDeadlocks: "",
+              },
+            },
+          ],
+        },
+      },
+    });
+    expect(partial.customMethodCardMetaById?.[customId]).toEqual({
+      label: "Forum proposals",
+      supportText: "Anyone can start a thread.",
+    });
+  });
+
   it("sets sections to [] even when methodSelections is missing (edit hydrate)", () => {
     const partial = createFlowStateFromPublishedRule({
       id: "rule-2",

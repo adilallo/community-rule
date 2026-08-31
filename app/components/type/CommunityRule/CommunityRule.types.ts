@@ -14,8 +14,8 @@ export interface CommunityRuleEntry {
   /** Plain text; split on blank lines into paragraphs when rendering. */
   body: string;
   /**
-   * When set, rendered as Figma-style label + body stacks. If non-empty, takes
-   * precedence over {@link body} for main content (body may be empty).
+   * Figma-style label + body stacks (facet sections, wizard fields). Shown
+   * after {@link body} when both are present.
    */
   blocks?: CommunityRuleLabeledBlock[];
 }

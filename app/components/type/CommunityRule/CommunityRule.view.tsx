@@ -45,7 +45,7 @@ function CommunityRuleView({
               <TextBlock
                 key={entryIndex}
                 title={entry.title}
-                body={hasBlocks ? undefined : entry.body}
+                body={entry.body}
                 rows={hasBlocks ? entry.blocks : undefined}
               />
             );
