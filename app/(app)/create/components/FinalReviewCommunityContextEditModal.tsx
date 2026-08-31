@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import Create from "../../../components/modals/Create";
 import TextInput from "../../../components/controls/TextInput";
 import ContentLockup from "../../../components/type/ContentLockup";
@@ -56,6 +57,8 @@ export function FinalReviewCommunityContextEditModal({
     () => draft !== initialRef.current,
     [draft],
   );
+
+  useBeforeUnloadGuard(isOpen && isDirty);
 
   const characterHint = tField("characterCountTemplate")
     .replace("{current}", String(draft.length))
