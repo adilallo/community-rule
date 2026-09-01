@@ -248,4 +248,35 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       },
     ]);
   });
+
+  it("shows custom decision description without a seeded 75% consensus row", () => {
+    const customId = "00000000-0000-4000-8000-000000000170";
+    const out = parsePublishedDocumentForCommunityRuleDisplay({
+      sections: [],
+      methodSelections: {
+        decisionApproaches: [
+          {
+            id: customId,
+            label: "Forum proposals",
+            supportText: "Anyone can start a thread.",
+            sections: {
+              corePrinciple: "",
+              applicableScope: [],
+              selectedApplicableScope: [],
+              stepByStepInstructions: "",
+              consensusLevel: 75,
+              objectionsDeadlocks: "",
+            },
+          },
+        ],
+      },
+    });
+    const decision = out.find((s) => s.categoryName === "Decision-making");
+    expect(decision?.entries).toEqual([
+      {
+        title: "Forum proposals",
+        body: "Anyone can start a thread.",
+      },
+    ]);
+  });
 });

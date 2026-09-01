@@ -50,4 +50,26 @@ describe("CommunityRule", () => {
     );
     expect(screen.getByText("How proposals pass")).toBeInTheDocument();
   });
+
+  it("renders entry body together with labeled blocks", () => {
+    render(
+      <CommunityRule
+        sections={[
+          {
+            categoryName: "Decision-making",
+            entries: [
+              {
+                title: "Forum proposals",
+                body: "Anyone can start a thread.",
+                blocks: [{ label: "Quorum", body: "60%" }],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Anyone can start a thread.")).toBeInTheDocument();
+    expect(screen.getByText("Quorum")).toBeInTheDocument();
+    expect(screen.getByText("60%")).toBeInTheDocument();
+  });
 });

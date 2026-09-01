@@ -94,9 +94,10 @@ function TextBlockView({
     >
       <p className={`${ENTRY_TITLE_CLASS} w-full min-w-0`}>{title}</p>
       <div className="flex min-w-0 flex-col gap-3">
+        {body.trim().length > 0 ? <ParagraphGroup text={body} /> : null}
         {hasRows
           ? rows!.map((row, i) => <LabeledRowView key={i} row={row} />)
-          : body.trim().length > 0 && <ParagraphGroup text={body} />}
+          : null}
       </div>
     </div>
   );

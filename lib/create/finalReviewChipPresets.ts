@@ -106,7 +106,7 @@ export function membershipPresetFor(id: string): MembershipMethodDetailEntry {
   };
 }
 
-/** Default consensus level used when presets omit a value (see DecisionApproachesScreen). */
+/** Default consensus level used when a **catalog** preset omits a value. */
 export const DECISION_CONSENSUS_LEVEL_DEFAULT = 75;
 
 export function decisionApproachPresetFor(
@@ -114,19 +114,22 @@ export function decisionApproachPresetFor(
 ): DecisionApproachDetailEntry {
   const method = findMethod(decisionApproachesMessages, id);
   const s = method?.sections ?? {};
-  return {
+  const entry: DecisionApproachDetailEntry = {
     corePrinciple: asString(s.corePrinciple),
     applicableScope: asStringArray(s.applicableScope),
     selectedApplicableScope: [],
     stepByStepInstructions: asString(s.stepByStepInstructions),
-    consensusLevel: asNumberClamped(
+    objectionsDeadlocks: asString(s.objectionsDeadlocks),
+  };
+  if (method) {
+    entry.consensusLevel = asNumberClamped(
       s.consensusLevel,
       0,
       100,
       DECISION_CONSENSUS_LEVEL_DEFAULT,
-    ),
-    objectionsDeadlocks: asString(s.objectionsDeadlocks),
-  };
+    );
+  }
+  return entry;
 }
 
 export function conflictManagementPresetFor(

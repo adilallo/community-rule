@@ -18,6 +18,7 @@ export { useMediaQuery,
 } from "./useMediaQuery";
 export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
+export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";
 export type {
   SchemaOrganization,
   SchemaWebSite,

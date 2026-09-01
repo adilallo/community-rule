@@ -54,7 +54,7 @@ const decisionApproachDetailEntrySchema = z.object({
   applicableScope: z.array(z.string().max(2000)).max(50),
   selectedApplicableScope: z.array(z.string().max(2000)).max(50),
   stepByStepInstructions: z.string().max(8000),
-  consensusLevel: z.number().int().min(0).max(100),
+  consensusLevel: z.number().int().min(0).max(100).optional(),
   objectionsDeadlocks: z.string().max(8000),
 });
 

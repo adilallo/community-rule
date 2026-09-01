@@ -195,12 +195,19 @@ function mapFacetPrefillToWizardFieldBlocks(
           prefill.headings.stepByStepInstructions,
           prefill.draft.stepByStepInstructions,
         ),
-        {
+      );
+      if (
+        typeof prefill.draft.consensusLevel === "number" &&
+        facetPrefillHasContent(prefill)
+      ) {
+        blocks.push({
           kind: "proportion",
           id: "facet-consensusLevel",
           blockTitle: prefill.headings.consensusLevel,
           defaultPercent: clampPercent(prefill.draft.consensusLevel),
-        },
+        });
+      }
+      blocks.push(
         textBlock(
           "facet-objectionsDeadlocks",
           prefill.headings.objectionsDeadlocks,

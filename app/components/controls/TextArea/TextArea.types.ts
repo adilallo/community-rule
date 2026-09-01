@@ -48,7 +48,8 @@ export interface TextAreaProps extends Omit<
   showHelpIcon?: boolean;
   /**
    * Visual appearance. "embedded" matches Create modal sections (Figma 20736-12668):
-   * borderless, darker grey background, white text. "default" is standard bordered input.
+   * borderless, darker grey background, tertiary text in default (primary on
+   * focus). "default" is the standard bordered input.
    * @default "default"
    */
   appearance?: TextAreaAppearanceValue;

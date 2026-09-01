@@ -85,7 +85,11 @@ export type DecisionApproachDetailEntry = {
   applicableScope: string[];
   selectedApplicableScope: string[];
   stepByStepInstructions: string;
-  consensusLevel: number;
+  /**
+   * Catalog presets always set this. User-authored custom cards omit it until
+   * the author adds a proportion field or edits consensus in the facet form.
+   */
+  consensusLevel?: number;
   objectionsDeadlocks: string;
 };
 

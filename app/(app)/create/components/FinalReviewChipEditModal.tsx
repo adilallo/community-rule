@@ -28,6 +28,7 @@ import {
 import CustomMethodCardModalBody from "./CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "./customRuleModalKebabMenu";
 import { useDiscardCustomizeConfirm } from "../hooks/useDiscardCustomizeConfirm";
+import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import {
   communicationPresetFor,
   conflictManagementPresetFor,
@@ -369,6 +370,12 @@ export function FinalReviewChipEditModal({
     draft,
     draftFieldBlocks,
   ]);
+
+  useBeforeUnloadGuard(
+    isOpen &&
+      !addCustomWizardOpen &&
+      (!coreCustomizeSaveDisabled || !methodCustomizeSaveDisabled),
+  );
 
   const modalUsesWizardFieldBlocksBody = Boolean(
     target &&
@@ -1071,6 +1078,7 @@ export function FinalReviewChipEditModal({
       <Create
       isOpen={isOpen && !addCustomWizardOpen}
       onClose={handleModalClose}
+      onBack={handleModalClose}
       backdropVariant="blurredYellow"
       headerContent={headerContent}
       showNextButton={true}
