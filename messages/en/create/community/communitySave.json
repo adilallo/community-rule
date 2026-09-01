@@ -4,6 +4,6 @@
   "placeholder": "email@domain.com",
   "characterCountTemplate": "{current}/{max}",
   "magicLinkSuccessTitle": "Check your email to log in",
-  "magicLinkSuccessDescription": "Your account has been created. A login link has been emailed to you.",
+  "magicLinkSuccessDescription": "We emailed a sign-in link. Open it on this device to continue — check spam or promotions if you don't see it.",
   "magicLinkErrorTitle": "Could not send link"
 }
