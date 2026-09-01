@@ -54,7 +54,15 @@ export async function GET(request: NextRequest) {
       where: { tokenHash },
     });
 
-    if (!row || row.expiresAt < new Date()) {
+    if (!row) {
+      return redirectWithRequestId(
+        request,
+        "/login?error=invalid_link",
+        requestId,
+      );
+    }
+
+    if (row.expiresAt < new Date()) {
       return redirectWithRequestId(
         request,
         "/login?error=expired_link",
