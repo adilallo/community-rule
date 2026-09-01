@@ -240,6 +240,14 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows URL-driven error for invalid_link", () => {
+    navMock.searchParams = new URLSearchParams("error=invalid_link");
+    renderLoginForm();
+    expect(
+      screen.getByText(/that sign-in link is not valid/i),
+    ).toBeInTheDocument();
+  });
+
   it("calls router.replace to clear error query when user types (full-page /login)", async () => {
     const user = userEvent.setup();
     navMock.pathname = "/login";
