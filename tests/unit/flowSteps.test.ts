@@ -8,6 +8,7 @@ import {
   getStepIndex,
   parseReviewReturnSearchParam,
   resolveCreateFlowBackTarget,
+  shouldOfferCreateFlowSaveAndExit,
   TEMPLATES_FACET_RECOMMEND_QUERY,
   TEMPLATES_FACET_RECOMMEND_VALUE,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
@@ -131,5 +132,22 @@ describe("flowSteps", () => {
       parseReviewReturnSearchParam(new URLSearchParams("reviewReturn=nope")),
     ).toBeNull();
     expect(parseReviewReturnSearchParam(null)).toBeNull();
+  });
+
+  it("offers Save & Exit from community-structure through final-review and on edit-rule", () => {
+    expect(shouldOfferCreateFlowSaveAndExit("informational")).toBe(false);
+    expect(shouldOfferCreateFlowSaveAndExit("community-name")).toBe(false);
+    expect(shouldOfferCreateFlowSaveAndExit("community-structure")).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit("final-review")).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit("edit-rule")).toBe(true);
+  });
+
+  it("offers Save & Exit on completed only for guests", () => {
+    expect(shouldOfferCreateFlowSaveAndExit("completed")).toBe(false);
+    expect(
+      shouldOfferCreateFlowSaveAndExit("completed", { id: "user-1" }),
+    ).toBe(false);
+    expect(shouldOfferCreateFlowSaveAndExit("completed", null)).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit(null)).toBe(false);
   });
 });

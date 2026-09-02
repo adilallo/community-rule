@@ -174,6 +174,70 @@ describe("LoginForm", () => {
     expect(setTransferPendingFlag).toHaveBeenCalled();
   });
 
+  it("keepRule variant claims without attaching a create-flow draft", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "create-flow-anonymous",
+      JSON.stringify({ title: "Guest draft" }),
+    );
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderWithProviders(
+      <Suspense fallback={null}>
+        <LoginForm
+          variant="keepRule"
+          magicLinkNextPath="/create/completed"
+        />
+      </Suspense>,
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: /sign in to keep this rule on your profile/i,
+      }),
+    ).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "guest@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /send me a magic link/i }),
+    );
+    await waitFor(() => {
+      expect(requestMagicLink).toHaveBeenCalledWith(
+        "guest@example.com",
+        "/create/completed",
+        undefined,
+      );
+    });
+    expect(setTransferPendingFlag).not.toHaveBeenCalled();
+    window.localStorage.removeItem("create-flow-anonymous");
+  });
+
+  it("keepRule continue without saving calls onDismiss", async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    renderWithProviders(
+      <Suspense fallback={null}>
+        <LoginForm
+          variant="keepRule"
+          magicLinkNextPath="/create/completed"
+          onDismiss={onDismiss}
+        />
+      </Suspense>,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /continue without saving/i }),
+    );
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(requestMagicLink).not.toHaveBeenCalled();
+  });
+
+  it("default variant has no continue without saving action", () => {
+    renderLoginForm();
+    expect(
+      screen.queryByRole("button", { name: /continue without saving/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("passes safe next path when next query param is set", async () => {
     const user = userEvent.setup();
     navMock.searchParams = new URLSearchParams("next=/learn");

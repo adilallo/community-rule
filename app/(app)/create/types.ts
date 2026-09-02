@@ -279,9 +279,8 @@ export interface CreateFlowContextValue {
    *
    * Current consumer: {@link SignedInDraftHydration} — when a signed-in user
    * has already started editing, we skip replaying their server draft on top
-   * of in-progress local state. Save & Exit visibility is driven by step
-   * index (`SAVE_EXIT_FROM_STEP_INDEX` in `CreateFlowLayoutClient`), not this
-   * flag.
+   * of in-progress local state. Save & Exit visibility is
+   * `shouldOfferCreateFlowSaveAndExit` in `utils/flowSteps.ts`, not this flag.
    */
   interactionTouched: boolean;
   markCreateFlowInteraction: () => void;

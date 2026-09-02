@@ -31,7 +31,10 @@ export function LoginView({
     <div
       ref={backdropRef}
       className={`fixed inset-0 z-[9998] flex flex-col items-center justify-center gap-6 overflow-y-auto px-4 py-8 ${backdropClasses[backdropVariant]}`}
-      onClick={onClose}
+      onPointerDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        onClose();
+      }}
       role="presentation"
     >
       <div
