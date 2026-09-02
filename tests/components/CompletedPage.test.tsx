@@ -84,7 +84,7 @@ describe("CompletedScreen", () => {
     expect(screen.getByText("Fixture value title")).toBeInTheDocument();
   });
 
-  it("does not show post-finalize toast without celebrate query", () => {
+  it("does not show post-publish toast without celebrate query", () => {
     render(<CompletedScreen />);
     expect(
       screen.queryByText(
@@ -98,7 +98,7 @@ describe("CompletedScreen", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows post-finalize toast in status region when celebrate query is set", () => {
+  it("shows post-publish toast in status region when celebrate query is set", () => {
     mockSearchParams({
       [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
         CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,

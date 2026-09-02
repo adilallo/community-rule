@@ -593,7 +593,7 @@ function CreateFlowLayoutContent({
           key: "publish",
           status: "danger" as const,
           title:
-            messages.create.reviewAndComplete.publish.finalizeBannerTitle,
+            messages.create.reviewAndComplete.publish.publishBannerTitle,
           description: publishBannerMessage,
           onClose: () => setPublishBannerMessage(null),
         }
@@ -956,8 +956,8 @@ function CreateFlowLayoutContent({
                 {isFinalReviewLike
                   ? isPublishing
                     ? messages.create.reviewAndComplete.publish
-                        .finalizeButtonPublishing
-                    : footer.finalizeCommunityRule
+                        .publishButtonPublishing
+                    : footer.publishCommunityRule
                   : getDefaultFooterLabel(currentStep, footer)}
               </Button>
             ) : null

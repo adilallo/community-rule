@@ -222,7 +222,7 @@ export interface CreateFlowState {
    */
   templateReviewEntryFromCreateFlow?: boolean;
   /**
-   * When set, **Finalize** and signed-in **Save & Exit** update this published
+   * When set, **Publish** and signed-in **Save & Exit** update this published
    * rule (PATCH) instead of POSTing a new rule or only saving a draft.
    */
   editingPublishedRuleId?: string;

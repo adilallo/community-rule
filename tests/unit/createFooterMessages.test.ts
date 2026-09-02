@@ -19,4 +19,10 @@ describe("create footer messages", () => {
   it("exposes confirmMembers for the community-size footer CTA", () => {
     expect(messages.create.footer.confirmMembers).toBe("Confirm members");
   });
+
+  it("exposes publishCommunityRule for the final-review footer CTA", () => {
+    expect(messages.create.footer.publishCommunityRule).toBe(
+      "Publish CommunityRule",
+    );
+  });
 });

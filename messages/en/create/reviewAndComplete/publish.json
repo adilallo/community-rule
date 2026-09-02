@@ -1,6 +1,6 @@
 {
-  "finalizeBannerTitle": "Couldn't publish",
-  "missingCommunityName": "Add a community name before finalizing.",
-  "finalizeButtonPublishing": "Publishing…",
+  "publishBannerTitle": "Couldn't publish",
+  "missingCommunityName": "Add a community name before publishing.",
+  "publishButtonPublishing": "Publishing…",
   "genericPublishFailed": "Something went wrong. Try again."
 }

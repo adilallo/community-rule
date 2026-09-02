@@ -258,7 +258,7 @@ describe("useCreateFlowFinalize", () => {
     });
   });
 
-  it("does not PATCH when a guest finalizes an already-published rule", async () => {
+  it("does not PATCH when a guest publishes an already-published rule", async () => {
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
         state: {
