@@ -102,6 +102,18 @@ export function SignedInDraftHydration({
     if (urlStep === "completed") {
       return;
     }
+    /**
+     * Direct template preview is a new-rule entry, not “continue draft”.
+     * Applying a saved `currentStep` here is what yanked Use without changes
+     * past name / description / photo to stakeholders.
+     */
+    if (pathname?.includes("/create/review-template/")) {
+      return;
+    }
+    if (touchedRef.current) {
+      finishedUserIdRef.current = userId;
+      return;
+    }
 
     let cancelled = false;
     setLoadingHydration(true);

@@ -27,14 +27,11 @@ export function CommunityReviewScreen() {
   const { state, updateState } = useCreateFlow();
 
   /**
-   * If the user picked "Customize" or "Use without changes" from a template
-   * before entering community stage, we pinned `pendingTemplateAction` so
-   * this screen can skip itself — they already expressed their intent, no
-   * reason to make them re-pick from the review footer. We `replace` (not
-   * `push`) so Back from the destination goes to `community-save` instead of
-   * bouncing through here again. The action is cleared synchronously via
-   * `updateState` to guarantee the redirect only fires once: later visits to
-   * `/create/review` (e.g. navigating here directly) render normally.
+   * If the user picked **Customize** from a template before finishing community
+   * stage, we pinned `pendingTemplateAction` so this screen can skip itself
+   * and `replace` to `core-values`. **Use without changes** does not skip
+   * identity: if they land here with that pin, send them to `community-name`
+   * and leave the pin so name → description → photo stay in the skip list.
    *
    * Ref guard covers React 18 StrictMode's double-mount in dev so we don't
    * fire `router.replace` twice on the same transition.
@@ -44,20 +41,19 @@ export function CommunityReviewScreen() {
     if (firedRedirectRef.current) return;
     const pending = state.pendingTemplateAction;
     if (!pending) return;
-    const target =
-      pending.mode === "customize"
-        ? createFlowStepPath("core-values")
-        : createFlowStepPath("confirm-stakeholders");
+    if (pending.mode !== "customize") {
+      firedRedirectRef.current = true;
+      router.replace(createFlowStepPath("community-name"));
+      return;
+    }
+    const target = createFlowStepPath("core-values");
     firedRedirectRef.current = true;
-    const pinMerge =
-      pending.mode === "customize"
-        ? {
-            methodSectionsPinCommitted: {
-              ...state.methodSectionsPinCommitted,
-              ...methodSectionsPinsForHydratedSelections(state),
-            },
-          }
-        : {};
+    const pinMerge = {
+      methodSectionsPinCommitted: {
+        ...state.methodSectionsPinCommitted,
+        ...methodSectionsPinsForHydratedSelections(state),
+      },
+    };
     updateState({ pendingTemplateAction: undefined, ...pinMerge });
     router.replace(target);
   }, [

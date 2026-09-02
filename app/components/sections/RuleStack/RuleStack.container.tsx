@@ -97,9 +97,10 @@ const RuleStackContainer = memo<RuleStackProps>(
       }
     }
     logger.debug(`${slug} template clicked`);
-    // Marketing home “Popular templates”: same fresh start as Top “Create rule”
-    // (local + server draft when sync) so stale state cannot break template apply.
-    prepareFreshCreateFlowEntrySync();
+    // Marketing home “Popular templates”: same fresh start as Top “Create rule”.
+    // `signedIn: true` because this surface has no session in hand; DELETE is
+    // best-effort and the sentinel blocks stale-draft hydration.
+    prepareFreshCreateFlowEntrySync({ signedIn: true });
     router.push(`/create/review-template/${encodeURIComponent(slug)}`);
   };
 

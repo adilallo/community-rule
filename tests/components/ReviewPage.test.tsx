@@ -104,12 +104,10 @@ describe("CommunityReviewScreen — pendingTemplateAction redirect", () => {
     expect(testRouter.push).not.toHaveBeenCalled();
   });
 
-  it("redirects to /create/confirm-stakeholders when mode === 'useWithoutChanges'", async () => {
+  it("redirects Use without changes to community-name so identity is not skipped", async () => {
     render(<ReviewWithPendingAction mode="useWithoutChanges" />);
     await waitFor(() => {
-      expect(testRouter.replace).toHaveBeenCalledWith(
-        "/create/confirm-stakeholders",
-      );
+      expect(testRouter.replace).toHaveBeenCalledWith("/create/community-name");
     });
     expect(testRouter.push).not.toHaveBeenCalled();
   });

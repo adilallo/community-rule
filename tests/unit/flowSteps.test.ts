@@ -9,6 +9,7 @@ import {
   parseReviewReturnSearchParam,
   resolveCreateFlowBackTarget,
   shouldOfferCreateFlowSaveAndExit,
+  isDirectTemplateReviewEntry,
   TEMPLATES_FACET_RECOMMEND_QUERY,
   TEMPLATES_FACET_RECOMMEND_VALUE,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
@@ -82,6 +83,31 @@ describe("flowSteps", () => {
     expect(getPreviousStep("communication-methods", opts)).toBe("core-values");
   });
 
+  it("useWithoutChangesIdentityOnly walks name → description → photo → stakeholders", () => {
+    const opts = { useWithoutChangesIdentityOnly: true } as const;
+    expect(getNextStep("community-name", opts)).toBe("community-context");
+    expect(getNextStep("community-context", opts)).toBe("community-upload");
+    expect(getNextStep("community-upload", opts)).toBe("confirm-stakeholders");
+    expect(getNextStep("confirm-stakeholders", opts)).toBe("final-review");
+    expect(getPreviousStep("community-context", opts)).toBe("community-name");
+    expect(getPreviousStep("community-upload", opts)).toBe("community-context");
+    expect(getPreviousStep("confirm-stakeholders", opts)).toBe(
+      "community-upload",
+    );
+    expect(getPreviousStep("community-name", opts)).toBeNull();
+  });
+
+  it("useWithoutChangesIdentityOnly composes with skipCommunitySave", () => {
+    const opts = {
+      skipCommunitySave: true,
+      useWithoutChangesIdentityOnly: true,
+    } as const;
+    expect(getNextStep("community-upload", opts)).toBe("confirm-stakeholders");
+    expect(getPreviousStep("confirm-stakeholders", opts)).toBe(
+      "community-upload",
+    );
+  });
+
   it("resolveCreateFlowBackTarget returns template review when use-without slug is set on confirm-stakeholders", () => {
     expect(
       resolveCreateFlowBackTarget(
@@ -90,6 +116,26 @@ describe("flowSteps", () => {
         "mutual-aid-mondays",
       ),
     ).toEqual({ kind: "templateReview", slug: "mutual-aid-mondays" });
+  });
+
+  it("resolveCreateFlowBackTarget sends identity-only community-name back to template review", () => {
+    expect(
+      resolveCreateFlowBackTarget(
+        "community-name",
+        { useWithoutChangesIdentityOnly: true },
+        "mutual-aid-mondays",
+      ),
+    ).toEqual({ kind: "templateReview", slug: "mutual-aid-mondays" });
+  });
+
+  it("resolveCreateFlowBackTarget uses photo step behind stakeholders on the identity-only path", () => {
+    expect(
+      resolveCreateFlowBackTarget(
+        "confirm-stakeholders",
+        { useWithoutChangesIdentityOnly: true },
+        "mutual-aid-mondays",
+      ),
+    ).toEqual({ kind: "step", step: "community-upload" });
   });
 
   it("resolveCreateFlowBackTarget falls back to linear previous when slug is absent", () => {
@@ -149,5 +195,30 @@ describe("flowSteps", () => {
     ).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("completed", null)).toBe(true);
     expect(shouldOfferCreateFlowSaveAndExit(null)).toBe(false);
+  });
+
+  it("isDirectTemplateReviewEntry is true only on template preview without fromFlow", () => {
+    expect(
+      isDirectTemplateReviewEntry("/create/review-template/consensus"),
+    ).toBe(true);
+    expect(
+      isDirectTemplateReviewEntry(
+        "/create/review-template/consensus",
+        new URLSearchParams(),
+      ),
+    ).toBe(true);
+    expect(
+      isDirectTemplateReviewEntry(
+        "/create/review-template/consensus",
+        new URLSearchParams("fromFlow=1"),
+      ),
+    ).toBe(false);
+    expect(
+      isDirectTemplateReviewEntry(
+        "/create/community-name",
+        new URLSearchParams(),
+      ),
+    ).toBe(false);
+    expect(isDirectTemplateReviewEntry(null)).toBe(false);
   });
 });

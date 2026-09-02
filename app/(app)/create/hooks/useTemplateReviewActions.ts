@@ -10,6 +10,7 @@ import type {
   CreateFlowContextValue,
   CreateFlowState,
 } from "../types";
+import { createFlowStepPath } from "../utils/createFlowPaths";
 
 type AppRouterLike = { push: (_href: string) => void };
 type UpdateState = CreateFlowContextValue["updateState"];
@@ -36,9 +37,10 @@ export type UseTemplateReviewActionsResult = {
    * Use without changes: scrub any prior customize picks, seed core values +
    * method-card selections from the template body (same id mapping as
    * Customize) so drilling from final-review via + shows selected cards, drop
-   * the Values row from `state.sections`, and route to
-   * `/create/confirm-stakeholders` (or `/create/informational` with a pin to
-   * skip past `/create/review` to `/create/confirm-stakeholders` later).
+   * the Values row from `state.sections`. Direct template entry routes to
+   * `/create/community-name` with a pin so Next/Back collect only name →
+   * description → photo. In-flow (`?fromFlow=1`, community steps already done)
+   * routes to `/create/confirm-stakeholders`.
    */
   handleUseWithoutChanges: () => Promise<void>;
 };
@@ -59,7 +61,10 @@ export type UseTemplateReviewActionsResult = {
  *   setTemplateReviewApplyError,
  *   handleCustomize,
  *   handleUseWithoutChanges,
- * } = useTemplateReviewActions({ pathname, state, updateState, replaceState, router });
+ * } = useTemplateReviewActions({
+ *   pathname, state, updateState, replaceState, router,
+ *   fromCreateWizard, markCreateFlowInteraction,
+ * });
  */
 export function useTemplateReviewActions({
   pathname,
@@ -67,12 +72,21 @@ export function useTemplateReviewActions({
   updateState,
   replaceState,
   router,
+  fromCreateWizard = false,
+  markCreateFlowInteraction,
 }: {
   pathname: string | null | undefined;
   state: CreateFlowState;
   updateState: UpdateState;
   replaceState: ReplaceStateFn;
   router: AppRouterLike;
+  /**
+   * True when this template-review URL was opened from the create wizard
+   * (`?fromFlow=1`). Direct catalog / marketing entry is false — a leftover
+   * draft title must not count as “community steps already done”.
+   */
+  fromCreateWizard?: boolean;
+  markCreateFlowInteraction: () => void;
 }): UseTemplateReviewActionsResult {
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
   const [templateReviewApplyError, setTemplateReviewApplyError] = useState<
@@ -90,6 +104,7 @@ export function useTemplateReviewActions({
 
   const handleCustomize = useCallback(async () => {
     if (!templateReviewSlug) return;
+    markCreateFlowInteraction();
     setTemplateReviewApplyError(null);
     setIsApplyingTemplate(true);
     const loaded = await loadTemplateReviewBySlug(templateReviewSlug);
@@ -119,7 +134,9 @@ export function useTemplateReviewActions({
           }),
     });
     router.push(
-      hasCommunityName ? "/create/core-values" : "/create/informational",
+      hasCommunityName
+        ? createFlowStepPath("core-values")
+        : createFlowStepPath("informational"),
     );
   }, [
     router,
@@ -127,10 +144,12 @@ export function useTemplateReviewActions({
     state.title,
     templateReviewSlug,
     updateState,
+    markCreateFlowInteraction,
   ]);
 
   const handleUseWithoutChanges = useCallback(async () => {
     if (!templateReviewSlug) return;
+    markCreateFlowInteraction();
     setTemplateReviewApplyError(null);
     setIsApplyingTemplate(true);
     const loaded = await loadTemplateReviewBySlug(templateReviewSlug);
@@ -158,9 +177,6 @@ export function useTemplateReviewActions({
       return;
     }
 
-    const hasCommunityName =
-      typeof state.title === "string" && state.title.trim().length > 0;
-
     // Atomic read-modify-write: strip prior custom-rule picks and merge template
     // body in one replaceState so method ids are never lost across React batching
     // (reset + update separately could leave selections undefined in Strict Mode).
@@ -179,13 +195,10 @@ export function useTemplateReviewActions({
           })
         : sections;
 
-      const hasCommunityName =
-        typeof prev.title === "string" && prev.title.trim().length > 0;
-
       const pinPatch =
         methodSectionsPinsForHydratedSelections(customizePrefill);
 
-      return {
+      const seeded: CreateFlowState = {
         ...base,
         ...(hasValuesSeed
           ? {
@@ -221,22 +234,40 @@ export function useTemplateReviewActions({
         sections: sectionsWithoutValues,
         methodSectionsPinCommitted: pinPatch,
         templateReviewBackSlug: templateReviewSlug,
-        ...(hasCommunityName
-          ? { pendingTemplateAction: undefined }
-          : {
-              pendingTemplateAction: {
-                slug: templateReviewSlug,
-                mode: "useWithoutChanges",
-              },
-            }),
+      };
+
+      if (fromCreateWizard) {
+        return {
+          ...seeded,
+          pendingTemplateAction: undefined,
+        };
+      }
+
+      return {
+        ...seeded,
+        title: undefined,
+        communityContext: undefined,
+        communityAvatarUrl: undefined,
+        currentStep: undefined,
+        templateReviewEntryFromCreateFlow: undefined,
+        pendingTemplateAction: {
+          slug: templateReviewSlug,
+          mode: "useWithoutChanges",
+        },
       };
     });
     router.push(
-      hasCommunityName
-        ? "/create/confirm-stakeholders"
-        : "/create/informational",
+      fromCreateWizard
+        ? createFlowStepPath("confirm-stakeholders")
+        : createFlowStepPath("community-name"),
     );
-  }, [replaceState, router, state.title, templateReviewSlug]);
+  }, [
+    fromCreateWizard,
+    markCreateFlowInteraction,
+    replaceState,
+    router,
+    templateReviewSlug,
+  ]);
 
   return {
     isTemplateReviewRoute,
