@@ -244,7 +244,7 @@ describe("Create flow decision-approaches page", () => {
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
   });
 
-  test("re-opening a selected approach shows Save; Remove is in the kebab", async () => {
+  test("re-opening a selected approach shows Save and footer Remove; Remove stays in the kebab", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
@@ -262,8 +262,8 @@ describe("Create flow decision-approaches page", () => {
     await user.click(card);
     const dialogAgain = screen.getByRole("dialog");
     expect(
-      within(dialogAgain).queryByRole("button", { name: "Remove" }),
-    ).not.toBeInTheDocument();
+      within(dialogAgain).getByRole("button", { name: "Remove" }),
+    ).toBeInTheDocument();
     expect(
       within(dialogAgain).queryByRole("button", { name: "Add Approach" }),
     ).not.toBeInTheDocument();
@@ -273,6 +273,30 @@ describe("Create flow decision-approaches page", () => {
 
     await user.click(within(dialogAgain).getByRole("button", { name: "More options" }));
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  test("Remove from the footer deselects the approach", async () => {
+    const user = userEvent.setup();
+    render(<DecisionApproachesScreen />);
+
+    const card = screen.getByRole("button", {
+      name: /Lazy Consensus: A decision is assumed approved/,
+    });
+    await user.click(card);
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Add Approach",
+      }),
+    );
+
+    expect(card).toHaveTextContent("SELECTED");
+
+    await user.click(card);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }),
+    );
+
+    expect(card).not.toHaveTextContent("SELECTED");
   });
 
   test("Save on a selected approach persists the edit and closes", async () => {

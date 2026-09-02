@@ -748,6 +748,8 @@ export function ConflictManagementScreen() {
         nextButtonText={modalConfig.nextButtonText}
         showBackButton={false}
         showNextButton={showMethodModalPrimary}
+        showRemoveButton={isSelectedCardModal}
+        onRemove={handleRemoveSelectedFromModal}
         backdropVariant="blurredYellow"
         kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
         kebabMenuAriaLabel={modalKebabMenu.menuAriaLabel}

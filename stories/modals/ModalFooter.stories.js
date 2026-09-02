@@ -11,6 +11,11 @@ export default {
       control: "boolean",
       description: "Whether to render the back button on the left",
     },
+    showRemoveButton: {
+      control: "boolean",
+      description:
+        "Whether to render a danger Remove button in the left footer slot",
+    },
     showNextButton: {
       control: "boolean",
       description: "Whether to render the next button on the right",
@@ -41,6 +46,7 @@ export default {
     },
     onBack: { action: "back-clicked" },
     onNext: { action: "next-clicked" },
+    onRemove: { action: "remove-clicked" },
   },
 };
 
@@ -67,5 +73,14 @@ export const NextOnly = {
   args: {
     showBackButton: false,
     showNextButton: true,
+  },
+};
+
+export const RemoveAndSave = {
+  args: {
+    showBackButton: false,
+    showRemoveButton: true,
+    showNextButton: true,
+    nextButtonText: "Save",
   },
 };

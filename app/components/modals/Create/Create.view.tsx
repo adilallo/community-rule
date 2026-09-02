@@ -17,10 +17,13 @@ export function CreateView({
   footerClassName,
   showBackButton,
   showNextButton,
+  showRemoveButton,
   onBack,
   onNext,
+  onRemove,
   backButtonText,
   nextButtonText,
+  removeButtonText,
   nextButtonDisabled,
   currentStep,
   totalSteps,
@@ -76,10 +79,13 @@ export function CreateView({
       <ModalFooter
         showBackButton={showBackButton}
         showNextButton={showNextButton}
+        showRemoveButton={showRemoveButton}
         onBack={onBack}
         onNext={onNext}
+        onRemove={onRemove}
         backButtonText={backButtonText}
         nextButtonText={nextButtonText}
+        removeButtonText={removeButtonText}
         nextButtonDisabled={nextButtonDisabled}
         currentStep={currentStep}
         totalSteps={totalSteps}

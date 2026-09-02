@@ -21,10 +21,13 @@ const CreateContainer = memo<CreateProps>(
     footerClassName,
     showBackButton = true,
     showNextButton = true,
+    showRemoveButton = false,
     onBack,
     onNext,
+    onRemove,
     backButtonText = "Back",
     nextButtonText = "Next",
+    removeButtonText,
     nextButtonDisabled = false,
     currentStep,
     totalSteps,
@@ -56,10 +59,13 @@ const CreateContainer = memo<CreateProps>(
         footerClassName={footerClassName}
         showBackButton={showBackButton}
         showNextButton={showNextButton}
+        showRemoveButton={showRemoveButton}
         onBack={onBack}
         onNext={onNext}
+        onRemove={onRemove}
         backButtonText={backButtonText}
         nextButtonText={nextButtonText}
+        removeButtonText={removeButtonText}
         nextButtonDisabled={nextButtonDisabled}
         currentStep={currentStep}
         totalSteps={totalSteps}

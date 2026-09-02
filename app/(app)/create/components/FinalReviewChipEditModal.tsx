@@ -4,7 +4,8 @@
  * Final-review chip modal: **Core values** and **method** facets share the
  * kebab → **Duplicate** (values only when under the cap) / **Remove** pattern
  * from the create-card facet modals (`Create` +
- * {@link buildCustomRuleModalKebabMenu}). Values and method chips also offer
+ * {@link buildCustomRuleModalKebabMenu}), plus a footer **Remove** when the
+ * chip is already in the selection. Values and method chips also offer
  * **Customize**, which opens {@link CustomMethodCardWizard} prefilled from the
  * chip. Fields are editable on open; Save persists body edits without renaming.
  *
@@ -1073,12 +1074,23 @@ export function FinalReviewChipEditModal({
     );
   }, [subtitle, target]);
 
+  const showFooterRemove =
+    target != null &&
+    (target.groupKey === "coreValues" || isChipInSelection);
+
   return (
     <>
       <Create
       isOpen={isOpen && !addCustomWizardOpen}
       onClose={handleModalClose}
       onBack={handleModalClose}
+      showBackButton={!showFooterRemove}
+      showRemoveButton={showFooterRemove}
+      onRemove={
+        target?.groupKey === "coreValues"
+          ? handleRemoveCoreValueFromModal
+          : handleRemoveSelectedFromModal
+      }
       backdropVariant="blurredYellow"
       headerContent={headerContent}
       showNextButton={true}

@@ -14,12 +14,14 @@ const ModalFooterContainer = memo<ModalFooterProps>((props) => {
   const t = useTranslation("common");
   const resolvedBackText = props.backButtonText ?? t("buttons.back");
   const resolvedNextText = props.nextButtonText ?? t("buttons.next");
+  const resolvedRemoveText = props.removeButtonText ?? t("buttons.remove");
 
   return (
     <ModalFooterView
       {...props}
       backButtonText={resolvedBackText}
       nextButtonText={resolvedNextText}
+      removeButtonText={resolvedRemoveText}
     />
   );
 });

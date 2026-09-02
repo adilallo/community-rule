@@ -16,10 +16,13 @@ export interface CreateProps {
   footerClassName?: string;
   showBackButton?: boolean;
   showNextButton?: boolean;
+  showRemoveButton?: boolean;
   onBack?: () => void;
   onNext?: () => void;
+  onRemove?: () => void;
   backButtonText?: string;
   nextButtonText?: string;
+  removeButtonText?: string;
   nextButtonDisabled?: boolean;
   currentStep?: number;
   totalSteps?: number;
@@ -58,10 +61,13 @@ export interface CreateViewProps {
   footerClassName?: string;
   showBackButton: boolean;
   showNextButton: boolean;
+  showRemoveButton: boolean;
   onBack?: () => void;
   onNext?: () => void;
+  onRemove?: () => void;
   backButtonText: string;
   nextButtonText: string;
+  removeButtonText?: string;
   nextButtonDisabled: boolean;
   currentStep?: number;
   totalSteps?: number;

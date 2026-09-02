@@ -97,8 +97,9 @@ export function FinalReviewScreen({
   /**
    * Two modals coexist on this screen:
    *
-   * - {@link FinalReviewChipEditModal} — core values + method chips: kebab
-   *   Remove; values also offer Duplicate under the five-chip cap; method chips
+   * - {@link FinalReviewChipEditModal} — core values + method chips: footer
+   *   **Remove** when the chip is already selected, plus kebab **Remove**;
+   *   values also offer Duplicate under the five-chip cap; method chips
    *   offer Customize (prefilled custom-policy wizard). Fields are editable on
    *   open. Save writes `{group}DetailsById` and field blocks; wizard Finalize
    *   also writes `customMethodCardMetaById`.

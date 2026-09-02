@@ -751,6 +751,8 @@ export function CoreValuesSelectScreen() {
           }
           showBackButton={false}
           showNextButton={showFooterPrimary}
+          showRemoveButton={modalSession === "editing"}
+          onRemove={handleRemoveFromKebab}
           onNext={handleModalConfirm}
           nextButtonText={
             modalSession === "editing"
