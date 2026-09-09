@@ -9,7 +9,7 @@ as follow-up work (see "Outcome" sections below).
 
 | Flag | Recommendation | Status |
 | --- | --- | --- |
-| `cacheComponents` (PPR successor) | **Ship** | **Shipped.** `force-dynamic` removed from `(app)` and `(admin)` layouts; `<ConditionalNavigation />` (and `<MarketingNavigation />`) wrapped in `<Suspense fallback={null}>`. `(app)`/`(admin)` routes are now `◐ Partial Prerender` instead of `ƒ Dynamic`. `/` static shell dropped from 45 KB → 11.7 KB gzipped. |
+| `cacheComponents` (PPR successor) | **Ship** | **Shipped.** `force-dynamic` removed from `(app)` and `(admin)` layouts; `<ConditionalNavigation />` wrapped in `<Suspense fallback={null}>` in `(marketing)`, `(app)`, and `(admin)`. `(app)`/`(admin)` routes are now `◐ Partial Prerender` instead of `ƒ Dynamic`. `/` static shell dropped from 45 KB → 11.7 KB gzipped. |
 | React Compiler | **Ship (annotation mode)** | **Shipped (plumbing only).** `babel-plugin-react-compiler` + `eslint-plugin-react-compiler` installed. `reactCompiler: { compilationMode: "annotation" }` enabled in `next.config.mjs`. ESLint rule wired in at "warn" — found 31 latent warnings across 8 files (none introduced by this change). Migrating containers to `"use memo"` is a future task. |
 
 Both flags now ship in `main`. The findings below describe what changed in
@@ -76,9 +76,9 @@ requires expressing that dynamism via `<Suspense>` boundaries plus
 2. Wrapped `<ConditionalNavigation />` (server component reading
    `getNavAuthSignedIn()` → `cookies()`) in `<Suspense fallback={null}>` in
    both layouts.
-3. Same change for `<MarketingNavigation />` in
+3. Same Suspense wrap for `<ConditionalNavigation />` in
    [app/(marketing)/layout.tsx](../../app/(marketing)/layout.tsx) — the
-   marketing nav reads `usePathname()` (uncached per request) and would
+   nav reads `usePathname()` (uncached per request) and would
    otherwise block the static shell at routes like `/rules/[id]`.
 4. Enabled `experimental.cacheComponents: true` in
    [next.config.mjs](../../next.config.mjs).
