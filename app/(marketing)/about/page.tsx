@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import messages from "../../../messages/en/index";
 import {
   ASSETS,
@@ -6,6 +7,7 @@ import {
   structureBeforeCrisisPath,
 } from "../../../lib/assetUtils";
 import { getTranslation } from "../../../lib/i18n/getTranslation";
+import { routeMetadata } from "../../../lib/siteMetadata";
 import AboutHeader from "../../components/type/AboutHeader";
 import type { AboutHeaderSegment } from "../../components/type/AboutHeader";
 import Stats from "../../components/sections/Stats";
@@ -17,6 +19,10 @@ import FaqAccordion from "../../components/sections/Accordion";
 import type { FaqAccordionItem } from "../../components/sections/Accordion";
 import QuoteBlock from "../../components/sections/QuoteBlock";
 import AskOrganizer from "../../components/sections/AskOrganizer";
+
+export const metadata: Metadata = routeMetadata("/about", {
+  title: messages.metadata.about.title,
+});
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? value : [];

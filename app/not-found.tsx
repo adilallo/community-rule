@@ -1,10 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import messages from "../messages/en/index";
 import { getTranslation } from "../lib/i18n/getTranslation";
+import { NO_INDEX_ROBOTS } from "../lib/siteMetadata";
 import { getGovernanceTemplateCatalogEntry } from "../lib/templates/governanceTemplateCatalog";
 import Icon from "./components/asset/icon";
 import Button from "./components/buttons/Button";
 import HeroDecor from "./components/sections/HeroBanner/HeroDecor";
+
+export const metadata: Metadata = {
+  title: messages.metadata.notFound.title,
+  robots: NO_INDEX_ROBOTS,
+};
 
 const NOT_FOUND_TEMPLATE_SLUGS = [
   "consensus",
