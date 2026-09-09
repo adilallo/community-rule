@@ -9,14 +9,6 @@ export interface TopProps {
   logIn?: boolean;
 }
 
-/** Breakpoint slot passed from {@link Top.view} into nav render helpers. */
-export type NavSize =
-  | "xsmall"
-  | "homeMd"
-  | "large"
-  | "homeXlarge"
-  | "xlarge";
-
 export interface TopViewProps {
   folderTop: boolean;
   loggedIn: boolean;
@@ -35,11 +27,7 @@ export interface TopViewProps {
     };
   };
   logoSize: "topNavFolderTop" | "topNavHeader";
-  renderNavigationItems: (_size: NavSize) => React.ReactNode;
-  renderLoginButton: (_size: NavSize) => React.ReactNode;
-  renderCreateRuleButton: (
-    _buttonSize: "xsmall" | "small" | "medium" | "large" | "xlarge",
-    _containerSize: "small" | "medium" | "large" | "xlarge",
-    _avatarSize: "small" | "medium" | "large" | "xlarge",
-  ) => React.ReactNode;
+  renderNavigationItems: () => React.ReactNode;
+  renderLoginButton: () => React.ReactNode;
+  renderCreateRuleButton: () => React.ReactNode;
 }

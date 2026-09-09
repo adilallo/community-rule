@@ -95,7 +95,7 @@ const Logo = memo<LogoProps>(
     const wordmarkVisibilityClass =
       size === "topNavFolderTop" || size === "topNavHeader"
         ? wordmark
-          ? "hidden sm:block"
+          ? "hidden md:block"
           : "hidden"
         : wordmark
           ? ""
