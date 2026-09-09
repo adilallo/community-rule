@@ -23,27 +23,39 @@
     "titlePrefix": "From",
     "titleEmphasis": "projects",
     "titleSuffix": "to communities",
-    "asOf": "as of June 30, 2024",
+    "asOfPrefix": "as of",
     "items": [
       {
         "value": "420M+",
         "label": "open source projects",
-        "shapeVariant": "yellow"
+        "shapeVariant": "yellow",
+        "asOf": "2025",
+        "sourceHref": "https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/",
+        "sourceName": "GitHub Octoverse"
       },
       {
-        "value": "27%",
+        "value": "24%",
         "label": "year over year growth in open source",
-        "shapeVariant": "purple"
+        "shapeVariant": "purple",
+        "asOf": "2025",
+        "sourceHref": "https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/",
+        "sourceName": "GitHub Octoverse"
       },
       {
         "value": "45%",
         "label": "adults in the US participate in community service",
-        "shapeVariant": "green"
+        "shapeVariant": "green",
+        "asOf": "2025",
+        "sourceHref": "https://www.americorps.gov/about/our-impact/volunteering-civic-life",
+        "sourceName": "AmeriCorps Volunteering and Civic Life in America"
       },
       {
-        "value": "8000+",
+        "value": "800+",
         "label": "mutual aid groups in the U.S.",
-        "shapeVariant": "orange"
+        "shapeVariant": "orange",
+        "asOf": "2026",
+        "sourceHref": "https://www.nea.org/nea-today/all-news-articles/mutual-aid-act-resistance-and-community-support",
+        "sourceName": "Mutual Aid Hub via NEA"
       }
     ]
   },

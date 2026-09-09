@@ -78,4 +78,21 @@ describe("SectionHeader rule stack title max width", () => {
       }),
     ).toHaveClass("md:max-w-[571px]");
   });
+
+  it("keeps spaces between stacked desktop title lines", () => {
+    render(
+      <SectionHeader
+        title="How CommunityRule helps"
+        subtitle="Start from a proven pattern."
+        variant="multi-line"
+        stackedDesktopLines={["How", "CommunityRule", "helps"]}
+      />,
+    );
+
+    const heading = screen.getByRole("heading", {
+      name: /How CommunityRule helps/,
+    });
+    expect(heading.textContent).toMatch(/How CommunityRule helps/);
+    expect(heading.textContent).not.toMatch(/HowCommunityRulehelps/);
+  });
 });

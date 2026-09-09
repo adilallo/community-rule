@@ -90,13 +90,13 @@ describe("Page Flow Integration", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("heading", {
-          name: "We've got your back, every step of the way",
+          name: "Tools for the parts that get hard",
         }),
       ).toBeInTheDocument();
     });
     expect(
       screen.getByText(
-        "Use our toolkit to improve, document, and evolve your organization.",
+        "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
       ),
     ).toBeInTheDocument();
 
@@ -233,7 +233,7 @@ describe("Page Flow Integration", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("We've got your back, every step of the way"),
+        screen.getByText("Tools for the parts that get hard"),
       ).toBeInTheDocument();
     });
 

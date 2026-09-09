@@ -1,20 +1,20 @@
 {
-  "_comment": "FeatureGrid component defaults (shared across pages). Learn more goes to /learn; feature cards stay non-interactive until destinations are decided.",
-  "linkText": "Learn more",
+  "_comment": "FeatureGrid component defaults (shared across pages). Explore the toolkit goes to /learn; feature cards stay non-interactive until destinations are decided.",
+  "linkText": "Explore the toolkit",
   "linkHref": "/learn",
   "ariaLabel": "Feature tools and services",
   "features": {
     "decisionMaking": {
-      "ariaLabel": "Decision-making support tools"
+      "ariaLabel": "Choose how you decide"
     },
     "valuesAlignment": {
-      "ariaLabel": "Values alignment exercises"
+      "ariaLabel": "Name your values"
     },
     "membershipGuidance": {
-      "ariaLabel": "Membership guidance resources"
+      "ariaLabel": "Define membership"
     },
     "conflictResolution": {
-      "ariaLabel": "Conflict resolution tools"
+      "ariaLabel": "Plan for conflict"
     }
   }
 }

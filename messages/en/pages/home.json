@@ -29,24 +29,24 @@
     }
   },
   "featureGrid": {
-    "title": "We've got your back, every step of the way",
-    "subtitle": "Use our toolkit to improve, document, and evolve your organization.",
+    "title": "Tools for the parts that get hard",
+    "subtitle": "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
     "features": {
       "decisionMaking": {
-        "labelLine1": "Decision-making",
-        "labelLine2": "support"
+        "title": "Choose how you decide",
+        "description": "Compare consensus, do-ocracy, and other patterns, then commit to one."
       },
       "valuesAlignment": {
-        "labelLine1": "Values alignment",
-        "labelLine2": "exercises"
+        "title": "Name your values",
+        "description": "Short exercises that surface what your group agrees on before it's tested."
       },
       "membershipGuidance": {
-        "labelLine1": "Membership",
-        "labelLine2": "guidance"
+        "title": "Define membership",
+        "description": "Spell out how people join, take on roles, and step away."
       },
       "conflictResolution": {
-        "labelLine1": "Conflict resolution",
-        "labelLine2": "tools"
+        "title": "Plan for conflict",
+        "description": "Agree on how you'll handle disagreement while everyone is still calm."
       }
     }
   },
