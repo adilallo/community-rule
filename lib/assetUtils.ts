@@ -86,7 +86,13 @@ export function partnerLogoPath(slug: string): string {
 }
 
 /** Share modal glyphs in `public/assets/share/`. */
-export type ShareIconName = "discord" | "link" | "mail" | "signal" | "slack";
+export type ShareIconName =
+  | "check"
+  | "discord"
+  | "link"
+  | "mail"
+  | "signal"
+  | "slack";
 
 export function shareIconPath(name: ShareIconName): string {
   return `assets/share/${name}.svg`;

@@ -111,6 +111,17 @@ describe("ContentContainer", () => {
     expect(container).toHaveStyle("width: 200px");
   });
 
+  it("applies full width and case-study type scale for useCase size", () => {
+    render(<ContentContainer post={mockPost} size="useCase" />);
+
+    const container = document.querySelector("div[class*='relative z-20']");
+    expect(container).toHaveStyle("width: 100%");
+
+    const title = screen.getByText("Test Article Title");
+    expect(title).toHaveClass("text-[32px]", "lg:text-medium-display");
+    expect(title).not.toHaveClass("xl:text-x-large-display");
+  });
+
   it("has proper spacing between icon and text", () => {
     render(<ContentContainer post={mockPost} />);
 
