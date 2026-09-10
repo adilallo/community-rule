@@ -71,8 +71,9 @@ export const CREATE_FLOW_CARD_STACK_AREA_MAX_CLASS =
 export function getCreateFlowContentMaxClass(options: {
   step: CreateFlowStep | null | undefined;
   isTemplateReview?: boolean;
+  isTemplatesPicker?: boolean;
 }): string {
-  if (options.isTemplateReview) {
+  if (options.isTemplateReview || options.isTemplatesPicker) {
     return CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS;
   }
   if (!options.step) {
