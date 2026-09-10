@@ -45,6 +45,33 @@
   background: #292d32;
 }
 
+/*
+ * Must live in this file (same sheet as `@import "tailwindcss"`). Rules in
+ * `globals.css` after that import never reach the browser.
+ * Parked above the viewport until focused so it does not add header offset.
+ */
+.skip-to-content {
+  position: absolute;
+  left: var(--spacing-scale-016);
+  top: var(--spacing-scale-016);
+  z-index: 100;
+  padding: var(--spacing-scale-012) var(--spacing-scale-016);
+  border-radius: var(--radius-measures-radius-full);
+  background-color: var(--color-surface-inverse-primary);
+  color: var(--color-content-inverse-primary);
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 2px var(--color-border-default-primary),
+    0 0 0 4px var(--color-border-invert-primary);
+  transform: translateY(-200%);
+}
+.skip-to-content:focus,
+.skip-to-content:focus-visible {
+  transform: translateY(0);
+}
+
 @theme inline {
   /* Custom breakpoints */
   --breakpoint-xsm: 429px;

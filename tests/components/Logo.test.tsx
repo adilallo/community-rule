@@ -79,6 +79,12 @@ describe("Logo (behavioral tests)", () => {
     expect(row?.className).toContain("h-[var(--spacing-scale-040)]");
   });
 
+  it("shows the folder-top wordmark without a breakpoint hide", () => {
+    render(<Logo size="topNavFolderTop" wordmark />);
+    const wordmark = screen.getByText("CommunityRule");
+    expect(wordmark.className).not.toMatch(/\bhidden\b/);
+  });
+
   it("renders with different size variants", () => {
     const { rerender } = render(<Logo size="default" />);
     expect(screen.getByRole("link")).toBeInTheDocument();
