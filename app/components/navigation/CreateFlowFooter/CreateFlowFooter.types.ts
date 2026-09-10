@@ -37,6 +37,11 @@ export interface CreateFlowFooterProps {
    */
   className?: string;
   /**
+   * Inner max-width for the progress bar and actions, matching the step
+   * content column so the primary button does not drift at wide viewports.
+   */
+  contentMaxClass?: string;
+  /**
    * Accessible name for the footer landmark.
    */
   footerAriaLabel?: string;
