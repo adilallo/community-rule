@@ -4,7 +4,8 @@ import type { CreateModalBackdropVariant } from "../Create/CreateModalFrame.view
 export type ShareProps = {
   isOpen: boolean;
   onClose: () => void;
-  onCopyLink: () => void | Promise<void>;
+  /** Return `false` when the clipboard write did not succeed. */
+  onCopyLink: () => void | boolean | Promise<void | boolean>;
   onEmailShare: () => void;
   onSignalShare: () => void | Promise<void>;
   onSlackShare: () => void | Promise<void>;
@@ -20,6 +21,10 @@ export type ShareViewProps = ShareProps & {
   title: string;
   description: string;
   copyLinkLabel: string;
+  copiedLabel: string;
+  copiedLive: string;
+  linkCopied: boolean;
+  onCopyLinkClick: () => void | Promise<void>;
   signalLabel: string;
   slackLabel: string;
   discordLabel: string;
@@ -34,4 +39,5 @@ export type ShareChannelTileProps = {
   onClick: () => void | Promise<void>;
   circleClassName: string;
   icon: ReactNode;
+  copied?: boolean;
 };

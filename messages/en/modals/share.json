@@ -2,6 +2,8 @@
   "title": "Share this CommunityRule",
   "description": "Anyone with the link can view this rule.",
   "copyLink": "Copy link",
+  "copied": "Copied!",
+  "copiedLive": "Link copied to clipboard",
   "signal": "Signal",
   "slack": "Slack",
   "discord": "Discord",

@@ -119,7 +119,11 @@ export type HeaderLockupPaletteValue =
 export const TEXT_INPUT_SIZE_OPTIONS = ["small", "medium"] as const;
 export type TextInputSizeValue = (typeof TEXT_INPUT_SIZE_OPTIONS)[number];
 
-export const CONTENT_CONTAINER_SIZE_OPTIONS = ["xs", "responsive"] as const;
+export const CONTENT_CONTAINER_SIZE_OPTIONS = [
+  "xs",
+  "responsive",
+  "useCase",
+] as const;
 export type ContentContainerSizeValue =
   (typeof CONTENT_CONTAINER_SIZE_OPTIONS)[number];
 

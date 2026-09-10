@@ -1,6 +1,5 @@
 import type { BlogPost } from "../../../../lib/content";
-
-export type ContentContainerSizeValue = "xs" | "responsive";
+import type { ContentContainerSizeValue } from "../../../../lib/propNormalization";
 
 /** `inverse` — blog hero on imagery; `onLight` — marketing pages on default surface. */
 export type ContentContainerToneValue = "inverse" | "onLight";
@@ -9,7 +8,8 @@ export interface ContentContainerProps {
   post: BlogPost;
   width?: string;
   /**
-   * Content container size.
+   * `xs` — catalog thumbnail. `responsive` — article banner (scales through xl).
+   * `useCase` — case-study ContentBanner lockup (Figma 365px / medium-display).
    */
   size?: ContentContainerSizeValue;
   /**
@@ -27,7 +27,7 @@ export interface ContentContainerProps {
 export interface ContentContainerViewProps {
   post: BlogPost;
   width: string;
-  size: "xs" | "responsive";
+  size: ContentContainerSizeValue;
   tone: ContentContainerToneValue;
   iconImage: string;
   iconAlt: string;

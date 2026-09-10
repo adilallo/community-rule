@@ -193,7 +193,7 @@ function ContentBannerUseCaseView({
         >
           <ContentContainer
             post={post}
-            size="responsive"
+            size="useCase"
             tone={contentTone}
             showLeadingImage={false}
             leadingImageSrc={leadingImageSrc}
