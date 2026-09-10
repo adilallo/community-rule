@@ -114,7 +114,7 @@ export function featurePanelPath(key: FeaturePanelKey): string {
   return `assets/marketing/feature-${key}.svg`;
 }
 
-/** Feature-grid card glyphs (Figma **18632:10668**). */
+/** Feature-grid card glyphs in `public/assets/icons/` (Figma **18632:10668**). */
 export type FeatureIconKey =
   | "git-branch"
   | "arrow-left-right"
@@ -122,7 +122,7 @@ export type FeatureIconKey =
   | "message-square-share";
 
 export function featureIconPath(key: FeatureIconKey): string {
-  return `assets/marketing/feature-icon-${key}.svg`;
+  return `assets/icons/icon-${key}.svg`;
 }
 
 /** Case study card artwork in `public/assets/case-study/`. */

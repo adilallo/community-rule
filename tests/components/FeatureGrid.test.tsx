@@ -132,6 +132,7 @@ describe("FeatureGrid (behavioral tests)", () => {
       expect(icon).toHaveAttribute("width", "40");
       expect(icon).toHaveAttribute("height", "40");
       expect(icon).toHaveAttribute("alt", "");
+      expect(icon.getAttribute("src")).toMatch(/^\/assets\/icons\/icon-/);
     });
   });
 });
