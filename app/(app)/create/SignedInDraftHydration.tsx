@@ -15,6 +15,7 @@ import { CREATE_FLOW_PAGE_GUTTER_CLASS } from "./components/createFlowLayoutToke
 import Alert from "../../components/modals/Alert";
 import {
   isValidStep,
+  isCreateFlowTemplatesPickerPath,
   parseCreateFlowScreenFromPathname,
 } from "./utils/flowSteps";
 import { hasFreshEntryPending } from "./utils/prepareFreshCreateFlowEntry";
@@ -109,6 +110,9 @@ export function SignedInDraftHydration({
      * past name / description / photo to stakeholders.
      */
     if (pathname?.includes("/create/review-template/")) {
+      return;
+    }
+    if (isCreateFlowTemplatesPickerPath(pathname)) {
       return;
     }
     if (touchedRef.current) {
