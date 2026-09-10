@@ -11,5 +11,28 @@ export const Default = {
     messageNamespace: "create.community.communityName",
     stateField: "title",
     maxLength: 48,
+    required: true,
+  },
+};
+
+export const CommunityDescription = {
+  args: {
+    messageNamespace: "create.community.communityContext",
+    stateField: "communityContext",
+    maxLength: 200,
+    mainAlign: "center",
+    multiline: true,
+  },
+};
+
+export const CommunitySave = {
+  args: {
+    messageNamespace: "create.community.communitySave",
+    stateField: "communitySaveEmail",
+    maxLength: 254,
+    mainAlign: "center",
+    inputType: "email",
+    showCharacterCount: false,
+    headerJustification: "center",
   },
 };
