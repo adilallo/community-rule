@@ -35,13 +35,13 @@ describe("Page", () => {
     // FeatureGrid is next/dynamic — wait like other code-split sections
     await waitFor(() => {
       expect(
-        screen.getAllByText("We've got your back, every step of the way")
+        screen.getAllByText("Tools for the parts that get hard")
           .length,
       ).toBeGreaterThan(0);
     });
     expect(
       screen.getAllByText(
-        "Use our toolkit to improve, document, and evolve your organization.",
+        "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -111,16 +111,18 @@ describe("Page", () => {
     // Wait for dynamically imported FeatureGrid component to load
     await waitFor(() => {
       expect(
-        screen.getAllByText("We've got your back, every step of the way")
+        screen.getAllByText("Tools for the parts that get hard")
           .length,
       ).toBeGreaterThan(0);
     });
     expect(
       screen.getAllByText(
-        "Use our toolkit to improve, document, and evolve your organization.",
+        "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
       ).length,
     ).toBeGreaterThan(0);
-    const learnMore = screen.getAllByRole("link", { name: "Learn more" });
+    const learnMore = screen.getAllByRole("link", {
+      name: "Explore the toolkit",
+    });
     expect(learnMore[0]).toHaveAttribute("href", "/learn");
   });
 
@@ -157,7 +159,7 @@ describe("Page", () => {
     // FeatureGrid
     await waitFor(() => {
       expect(
-        screen.getAllByText("We've got your back, every step of the way")
+        screen.getAllByText("Tools for the parts that get hard")
           .length,
       ).toBeGreaterThan(0);
     });
@@ -211,7 +213,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Use our toolkit to improve, document, and evolve your organization.",
+          "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
         ).length,
       ).toBeGreaterThan(0);
     });
@@ -236,7 +238,7 @@ describe("Page", () => {
     });
     await waitFor(() => {
       expect(
-        screen.getAllByText("We've got your back, every step of the way")
+        screen.getAllByText("Tools for the parts that get hard")
           .length,
       ).toBeGreaterThan(0);
     });
@@ -285,7 +287,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Use our toolkit to improve, document, and evolve your organization.",
+          "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
         ).length,
       ).toBeGreaterThan(0);
     });

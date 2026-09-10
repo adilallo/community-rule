@@ -36,11 +36,6 @@ export default function AboutPage() {
   const headerSegments = asArray<AboutHeaderSegment>(page.aboutHeader.segments);
   const statsItems = asArray<StatItem>(page.stats.items);
 
-  const statsAsOf =
-    typeof page.stats.asOf === "string"
-      ? page.stats.asOf
-      : String(page.stats.asOf ?? "");
-
   const faqItems = asArray<FaqAccordionItem>(page.faq.items);
   const tripleColumns = asArray<TripleTextBlockColumn>(page.tripleTextBlock.columns);
 
@@ -57,10 +52,8 @@ export default function AboutPage() {
         titlePrefix={page.stats.titlePrefix}
         titleEmphasis={page.stats.titleEmphasis}
         titleSuffix={page.stats.titleSuffix}
-        items={statsItems.map((item) => ({
-          ...item,
-          asOf: statsAsOf,
-        }))}
+        asOfPrefix={page.stats.asOfPrefix}
+        items={statsItems}
       />
       <TripleTextBlock columns={tripleColumns} />
       <Book

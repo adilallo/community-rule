@@ -6,13 +6,10 @@ export interface FeatureGridProps {
 
 export interface Feature {
   backgroundColor: string;
-  labelLine1: string;
-  labelLine2: string;
-  panelContent: string;
-  panelWidth: number;
-  panelHeight: number;
-  panelImageClassName?: string;
-  ariaLabel: string;
+  title: string;
+  description: string;
+  descriptionClassName: string;
+  iconSrc: string;
 }
 
 export interface FeatureGridViewProps extends FeatureGridProps {

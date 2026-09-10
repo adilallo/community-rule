@@ -79,8 +79,8 @@ const SectionHeader = memo<SectionHeaderProps>(
             </span>
             {useStackedDesktop ? (
               <span className={splitFromMd ? "hidden md:block" : "hidden lg:block"}>
-                <span className="block">{stackedDesktopLines[0]}</span>
-                <span className="block">{stackedDesktopLines[1]}</span>
+                <span className="block">{stackedDesktopLines[0]} </span>
+                <span className="block">{stackedDesktopLines[1]} </span>
                 <span className="block">{stackedDesktopLines[2]}</span>
               </span>
             ) : (

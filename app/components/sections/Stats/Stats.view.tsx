@@ -21,6 +21,7 @@ function StatsView({
   titlePrefix,
   titleEmphasis,
   titleSuffix,
+  asOfPrefix,
   items,
   headingId,
   className = "",
@@ -88,7 +89,11 @@ function StatsView({
 
             return (
               <li key={`${item.value}-${index}`} className={staggerClass}>
-                <Stat {...item} className={heightClass} />
+                <Stat
+                  {...item}
+                  asOfPrefix={item.asOfPrefix ?? asOfPrefix}
+                  className={heightClass}
+                />
               </li>
             );
           })}

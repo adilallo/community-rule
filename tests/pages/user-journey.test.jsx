@@ -151,12 +151,12 @@ describe("User Journey Integration", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("We've got your back, every step of the way"),
+        screen.getByText("Tools for the parts that get hard"),
       ).toBeInTheDocument();
     });
     expect(
       screen.getByText(
-        "Use our toolkit to improve, document, and evolve your organization.",
+        "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
       ),
     ).toBeInTheDocument();
 
@@ -206,7 +206,7 @@ describe("User Journey Integration", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("We've got your back, every step of the way"),
+        screen.getByText("Tools for the parts that get hard"),
       ).toBeInTheDocument();
     });
 

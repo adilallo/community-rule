@@ -48,11 +48,11 @@ export const Feature = {
 
 export const FeatureWithLink = {
   args: {
-    title: "We've got your back, every step of the way",
+    title: "Tools for the parts that get hard",
     subtitle:
-      "Use our toolkit to improve, document, and evolve your organization.",
+      "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
     variant: "feature",
-    linkText: "Learn more",
+    linkText: "Explore the toolkit",
     linkHref: "/learn",
   },
 };

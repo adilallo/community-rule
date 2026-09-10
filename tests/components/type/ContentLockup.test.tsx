@@ -25,6 +25,24 @@ describe("ContentLockup", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses the inverse filled palette on the hero CTA", () => {
+    renderWithProviders(
+      <ContentLockup
+        variant="hero"
+        title="Collaborate"
+        ctaText="Learn how CommunityRule works"
+        ctaHref="/how-it-works"
+      />,
+    );
+
+    const cta = screen.getAllByRole("link", {
+      name: "Learn how CommunityRule works",
+    })[0];
+    expect(cta?.className).toContain(
+      "bg-[var(--color-surface-default-primary)]",
+    );
+  });
+
   it("uses Display line-height and Small/Paragraph on the hero lockup", () => {
     renderWithProviders(
       <ContentLockup
@@ -44,5 +62,25 @@ describe("ContentLockup", () => {
     );
     expect(description.className).toContain("text-small-paragraph");
     expect(description.className).toContain("sm:text-large-paragraph");
+  });
+
+  it("renders the feature lockup CTA as an inline text link", () => {
+    renderWithProviders(
+      <ContentLockup
+        variant="feature"
+        title="Tools for the parts that get hard"
+        subtitle="Every group runs into the same knots."
+        linkText="Explore the toolkit"
+        linkHref="/learn"
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: "Explore the toolkit" });
+    expect(link).toHaveAttribute("href", "/learn");
+    expect(link.className).toMatch(/underline/);
+    expect(link.className).toMatch(/w-fit/);
+    expect(link.className).not.toMatch(/px-1/);
+    expect(link.className).not.toMatch(/focus:ring-2/);
+    expect(link.className).toMatch(/focus-visible:outline/);
   });
 });
