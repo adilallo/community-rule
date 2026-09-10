@@ -53,7 +53,7 @@ const defaultOptions = [
 export const Default = {
   args: {
     label: "Organization type",
-    showHelpIcon: true,
+    showHelpIcon: false,
     size: "m",
     palette: "default",
     options: defaultOptions,
