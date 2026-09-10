@@ -11,7 +11,7 @@
     },
     "2": {
       "title": "How do you want to describe your new policy?",
-      "description": "This description will show up with the title to offer additional context about what the policy is how it should be applied.",
+      "description": "This description will show up with the title to offer additional context about what the policy is and how it should be applied.",
       "fieldPlaceholder": "Policy description"
     },
     "3": {

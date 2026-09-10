@@ -1,8 +1,6 @@
 {
   "title": "How CommunityRule helps groups like yours",
-  "descriptionLead": "This flow will give you recommendations to improve your community and help you put together a proposal for your group to consider. Alternatively, there is a",
-  "workshopLabel": "workshop",
-  "descriptionTrail": "that your group can use to go through the process it together.",
+  "description": "This flow will give you recommendations to improve your community and help you put together a proposal for your group to consider.",
   "steps": {
     "0": {
       "title": "Tell us about your organization",

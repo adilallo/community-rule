@@ -22,11 +22,9 @@ describe("InformationalScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders workshop as a link (URL TBD) with underline per Figma", () => {
+  it("does not offer a workshop link until a destination exists", () => {
     render(<InformationalScreen />);
-    const workshop = screen.getByRole("link", { name: "workshop" });
-    expect(workshop).toHaveAttribute("href", "#");
-    expect(workshop.className).toMatch(/underline/);
+    expect(screen.queryByRole("link", { name: "workshop" })).not.toBeInTheDocument();
   });
 
   it("renders first numbered list item title", () => {

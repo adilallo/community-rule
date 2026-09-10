@@ -43,6 +43,16 @@ describe("TextArea appearance", () => {
     expect(textarea).toHaveClass("border-0");
   });
 
+  it("keeps a programmatic label when the visible header is off", () => {
+    const { container } = renderWithProviders(
+      <TextArea label="Community description" formHeader={false} value="" />,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Community description" }),
+    ).toBeInTheDocument();
+    expect(container.querySelector("label")).toHaveClass("sr-only");
+  });
+
   it("uses tertiary text in the embedded default state and primary on focus", () => {
     renderWithProviders(
       <TextArea label="Notes" value="Some text" appearance="embedded" />,

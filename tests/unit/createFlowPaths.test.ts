@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CREATE_FLOW_COMMUNITY_SAVE_FORM_ID,
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
   CREATE_ROUTES,
@@ -41,5 +42,11 @@ describe("createFlowPaths (CR-92 §2)", () => {
   it("CREATE_ROUTES constants", () => {
     expect(CREATE_ROUTES.review).toBe("/create/review");
     expect(CREATE_ROUTES.completed).toBe("/create/completed");
+  });
+
+  it("exposes a stable form id for the save-progress email step", () => {
+    expect(CREATE_FLOW_COMMUNITY_SAVE_FORM_ID).toBe(
+      "create-flow-community-save",
+    );
   });
 });

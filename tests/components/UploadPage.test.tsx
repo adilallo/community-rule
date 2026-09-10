@@ -18,7 +18,7 @@ describe("CommunityUploadScreen", () => {
     expect(screen.getByRole("button", { name: "Upload" })).toBeInTheDocument();
     expect(
       screen.getByText(
-        /This photo be used as a profile picture for your group/i,
+        /This photo will be used as a profile picture for your group/i,
       ),
     ).toBeInTheDocument();
   });
