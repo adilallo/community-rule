@@ -58,4 +58,24 @@ describe("TextBlock", () => {
     expect(screen.getByText("Quorum")).toBeInTheDocument();
     expect(screen.getByText("60%")).toBeInTheDocument();
   });
+
+  it("renders the title as a level-3 heading and labeled rows as a list", () => {
+    render(
+      <TextBlock
+        title="Forum proposals"
+        body="Anyone can start a thread."
+        rows={[
+          { label: "Quorum", body: "60%" },
+          { label: "Threshold", body: "75%" },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Forum proposals" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Quorum" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
 });

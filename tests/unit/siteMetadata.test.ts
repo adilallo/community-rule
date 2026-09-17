@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import metadataMessages from "../../messages/en/metadata.json";
 import {
   buildRobots,
+  NO_INDEX_ROBOTS,
   PRODUCTION_SITE_ORIGIN,
   resolveRequestHost,
+  robotsForPublishedRule,
   routeMetadata,
   sitemapUrl,
 } from "../../lib/siteMetadata";
@@ -100,6 +102,13 @@ describe("buildRobots", () => {
     expect(buildRobots("staging.communityrule.info").sitemap).toBe(
       `${PRODUCTION_SITE_ORIGIN}/sitemap.xml`,
     );
+  });
+});
+
+describe("robotsForPublishedRule", () => {
+  it("leaves listed rules indexable and noindexes unlisted guest-claim pages", () => {
+    expect(robotsForPublishedRule(true)).toBeUndefined();
+    expect(robotsForPublishedRule(false)).toEqual(NO_INDEX_ROBOTS);
   });
 });
 

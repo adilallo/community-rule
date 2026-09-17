@@ -12,6 +12,16 @@ const INDEXABLE_HOSTS = new Set([
 
 export const NO_INDEX_ROBOTS = { index: false, follow: false } as const;
 
+/** Unlisted (guest-claim) rule pages stay shareable but must not be indexed. */
+export function robotsForPublishedRule(isListed: boolean):
+  | {
+      index: false;
+      follow: false;
+    }
+  | undefined {
+  return isListed ? undefined : NO_INDEX_ROBOTS;
+}
+
 function hostnameFromHostHeader(host: string | null | undefined): string {
   if (!host) return "";
   return host.split(",")[0]?.trim().split(":")[0]?.toLowerCase() ?? "";

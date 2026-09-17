@@ -1,7 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../lib/server/db";
-import { getSessionPepper, isDatabaseConfigured } from "../../../lib/server/env";
+import { listListedPublishedRules } from "../../../lib/server/publishedRules";
+import {
+  getSessionPepper,
+  isDatabaseConfigured,
+} from "../../../lib/server/env";
 import {
   hashSessionToken,
   hashRuleClaimToken,
@@ -12,6 +16,7 @@ import { rateLimitKey } from "../../../lib/server/rateLimit";
 import {
   dbUnavailable,
   errorJson,
+  internalError,
   rateLimited,
   serverMisconfigured,
 } from "../../../lib/server/responses";
@@ -48,22 +53,10 @@ export const GET = apiRoute("rules.list", async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const take = Math.min(Number(searchParams.get("limit") ?? "50") || 50, 100);
 
-  /**
-   * Public catalog: owned rules only (last touched first). Guest / orphan rows
-   * (`userId` null) stay reachable at `/rules/[id]` and `GET /api/rules/[id]`.
-   */
-  const rules = await prisma.publishedRule.findMany({
-    where: { userId: { not: null } },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    take,
-    select: {
-      id: true,
-      title: true,
-      summary: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+  const rules = await listListedPublishedRules(take);
+  if (rules === null) {
+    return internalError("Failed to list rules");
+  }
 
   return NextResponse.json({ rules });
 });

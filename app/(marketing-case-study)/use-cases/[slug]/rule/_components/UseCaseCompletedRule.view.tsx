@@ -6,6 +6,7 @@ import Share from "../../../../../components/modals/Share";
 import Alert from "../../../../../components/modals/Alert";
 import { CreateFlowHeaderLockup } from "../../../../../(app)/create/components/CreateFlowHeaderLockup";
 import {
+  CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
   CREATE_FLOW_MD_UP_GRID_CELL_CLASS,
   CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
 } from "../../../../../(app)/create/components/createFlowLayoutTokens";
@@ -41,7 +42,9 @@ export function UseCaseCompletedRuleView({
         style={{ background: pageBg }}
       >
         {actionBanner ? (
-          <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center px-5 pt-3">
+          <div
+            className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-5 pt-2 ${CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS}`}
+          >
             <div className="pointer-events-auto w-full max-w-[639px]">
               <Alert
                 type="banner"
@@ -72,7 +75,7 @@ export function UseCaseCompletedRuleView({
           duplicateAriaLabel={duplicateAriaLabel}
           exitLabel={exitLabel}
           buttonPalette="inverse"
-          className="shrink-0 !bg-transparent"
+          className="relative z-[21] shrink-0 !bg-transparent"
           onShare={onShareOpen}
           onDuplicate={onDuplicate}
           onExit={onExit}

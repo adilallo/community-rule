@@ -9,6 +9,12 @@ import { CREATE_FLOW_SCREEN_REGISTRY } from "../utils/createFlowScreenRegistry";
 export const CREATE_FLOW_PAGE_GUTTER_CLASS = "px-5 md:px-12 lg:px-16";
 
 /**
+ * Place fixed top alerts below {@link CreateFlowTopNav} so Share / export
+ * stay clickable (header is ~56px, ~64px from `md`).
+ */
+export const CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS = "top-14 md:top-16";
+
+/**
  * Wizard viewport frame. `dvh` tracks mobile browser chrome so the action bar
  * stays on-screen; `max-h-dvh` keeps the flex column from overflowing it.
  */

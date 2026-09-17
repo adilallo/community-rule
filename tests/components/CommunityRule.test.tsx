@@ -72,4 +72,41 @@ describe("CommunityRule", () => {
     expect(screen.getByText("Quorum")).toBeInTheDocument();
     expect(screen.getByText("60%")).toBeInTheDocument();
   });
+
+  it("exposes category, entry, and block labels as headings and entries as a list", () => {
+    render(
+      <CommunityRule
+        sections={[
+          {
+            categoryName: "Membership",
+            entries: [
+              {
+                title: "Joining",
+                body: "Ask existing members.",
+              },
+              {
+                title: "Leaving",
+                body: "Give two weeks notice.",
+                blocks: [{ label: "Notice", body: "Written." }],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Membership" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Joining" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Leaving" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Notice" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("list").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
 });

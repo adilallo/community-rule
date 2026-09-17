@@ -50,7 +50,7 @@ function LabeledRowView({ row }: { row: TextRow }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <p className={ROW_LABEL_CLASS}>{row.label}</p>
+      <h4 className={`${ROW_LABEL_CLASS} m-0`}>{row.label}</h4>
       {imageSrc ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- same-origin or absolute upload URL */}
@@ -88,18 +88,24 @@ function TextBlockView({
   const hasRows = rows && rows.length > 0;
 
   return (
-    <div
+    <article
       className={`flex min-w-0 flex-col gap-2 ${className}`.trim()}
       data-name="TextBlock"
     >
-      <p className={`${ENTRY_TITLE_CLASS} w-full min-w-0`}>{title}</p>
+      <h3 className={`${ENTRY_TITLE_CLASS} m-0 w-full min-w-0`}>{title}</h3>
       <div className="flex min-w-0 flex-col gap-3">
         {body.trim().length > 0 ? <ParagraphGroup text={body} /> : null}
-        {hasRows
-          ? rows!.map((row, i) => <LabeledRowView key={i} row={row} />)
-          : null}
+        {hasRows ? (
+          <ul className="m-0 flex min-w-0 list-none flex-col gap-3 p-0">
+            {rows!.map((row, i) => (
+              <li key={i} className="min-w-0">
+                <LabeledRowView row={row} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
-    </div>
+    </article>
   );
 }
 
