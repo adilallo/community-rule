@@ -21,21 +21,24 @@ function SectionView({
 }: SectionProps) {
   const inner = (
     <div className="flex min-w-0 flex-1 flex-col gap-4" style={{ gap: "16px" }}>
-      <p className={CATEGORY_CLASS}>{categoryName}</p>
+      <h2 className={`${CATEGORY_CLASS} m-0`}>{categoryName}</h2>
       <div className="flex min-w-0 flex-col gap-6">{children}</div>
     </div>
   );
 
   if (!showRail) {
     return (
-      <div className={`flex min-w-0 flex-col ${className}`.trim()} data-name="Section">
+      <section
+        className={`flex min-w-0 flex-col ${className}`.trim()}
+        data-name="Section"
+      >
         {inner}
-      </div>
+      </section>
     );
   }
 
   return (
-    <div
+    <section
       className={`flex min-w-0 items-stretch gap-3 ${className}`.trim()}
       style={{ gap: "12px" }}
       data-name="Section"
@@ -46,7 +49,7 @@ function SectionView({
         aria-hidden
       />
       {inner}
-    </div>
+    </section>
   );
 }
 

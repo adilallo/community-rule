@@ -39,17 +39,20 @@ function CommunityRuleView({
           categoryName={ruleSection.categoryName}
           showRail={!useCardStyle}
         >
-          {ruleSection.entries.map((entry, entryIndex) => {
-            const hasBlocks = Boolean(entry.blocks?.length);
-            return (
-              <TextBlock
-                key={entryIndex}
-                title={entry.title}
-                body={entry.body}
-                rows={hasBlocks ? entry.blocks : undefined}
-              />
-            );
-          })}
+          <ul className="m-0 flex min-w-0 list-none flex-col gap-6 p-0">
+            {ruleSection.entries.map((entry, entryIndex) => {
+              const hasBlocks = Boolean(entry.blocks?.length);
+              return (
+                <li key={entryIndex} className="min-w-0">
+                  <TextBlock
+                    title={entry.title}
+                    body={entry.body}
+                    rows={hasBlocks ? entry.blocks : undefined}
+                  />
+                </li>
+              );
+            })}
+          </ul>
         </Section>
       ))}
     </div>

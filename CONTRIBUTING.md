@@ -90,7 +90,7 @@ All routes return JSON. Non-`GET` requests expect
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET, POST | `/api/rules` | List or publish rules. |
+| GET, POST | `/api/rules` | Public catalog of listed rules, or publish. |
 | GET | `/api/rules/me` | Owner's published rules. |
 | GET, PATCH, DELETE | `/api/rules/[id]` | Public read; owner update / delete. |
 | POST | `/api/rules/[id]/duplicate` | Owner clone. |

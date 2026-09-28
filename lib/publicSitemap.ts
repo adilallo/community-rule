@@ -17,11 +17,13 @@ const STATIC_PUBLIC_PATHS = [
 ] as const;
 
 /**
- * Public marketing URLs for `/sitemap.xml`. Omits signed-in product routes
- * (`/create`, `/login`, `/profile`), admin, and `/rules/[id]` (those ids are
- * not known without the database).
+ * Public marketing URLs for `/sitemap.xml`, plus listed published rules when
+ * the caller supplies them. Omits signed-in product routes (`/create`,
+ * `/login`, `/profile`), admin, and unlisted guest-claim `/rules/[id]`.
  */
-export function buildPublicSitemap(): MetadataRoute.Sitemap {
+export function buildPublicSitemap(
+  listedRules: ReadonlyArray<{ id: string; updatedAt: Date }> = [],
+): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = STATIC_PUBLIC_PATHS.map((path) => ({
     url: sitemapUrl(path),
   }));
@@ -36,6 +38,13 @@ export function buildPublicSitemap(): MetadataRoute.Sitemap {
   for (const slug of USE_CASE_DETAIL_SLUGS) {
     entries.push({ url: sitemapUrl(`/use-cases/${slug}`) });
     entries.push({ url: sitemapUrl(`/use-cases/${slug}/rule`) });
+  }
+
+  for (const rule of listedRules) {
+    entries.push({
+      url: sitemapUrl(`/rules/${encodeURIComponent(rule.id)}`),
+      lastModified: rule.updatedAt,
+    });
   }
 
   return entries;

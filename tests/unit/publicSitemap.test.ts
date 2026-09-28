@@ -36,4 +36,19 @@ describe("buildPublicSitemap", () => {
     expect(urls.some((url) => url.includes("/monitor"))).toBe(false);
     expect(urls.some((url) => url.includes("/api/"))).toBe(false);
   });
+
+  it("appends listed published-rule URLs and omits them when none are supplied", () => {
+    const withoutRules = buildPublicSitemap().map((entry) => entry.url);
+    expect(withoutRules.some((url) => url.includes("/rules/"))).toBe(false);
+
+    const updatedAt = new Date("2026-09-01T00:00:00.000Z");
+    const withRules = buildPublicSitemap([{ id: "rule-1", updatedAt }]);
+    const listed = withRules.find(
+      (entry) => entry.url === sitemapUrl("/rules/rule-1"),
+    );
+    expect(listed).toEqual({
+      url: sitemapUrl("/rules/rule-1"),
+      lastModified: updatedAt,
+    });
+  });
 });

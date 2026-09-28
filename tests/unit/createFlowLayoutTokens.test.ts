@@ -7,6 +7,7 @@ import {
   CREATE_FLOW_MD_CENTERED_MAIN_CLASS,
   CREATE_FLOW_MD_CENTERED_SHELL_CLASS,
   CREATE_FLOW_PAGE_GUTTER_CLASS,
+  CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
   getCreateFlowContentMaxClass,
 } from "../../app/(app)/create/components/createFlowLayoutTokens";
@@ -29,6 +30,10 @@ describe("createFlowLayoutTokens", () => {
     expect(CREATE_FLOW_PAGE_GUTTER_CLASS).toBe("px-5 md:px-12 lg:px-16");
   });
 
+  it("offsets fixed top banners below the create-flow header", () => {
+    expect(CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS).toBe("top-14 md:top-16");
+  });
+
   it("sizes the wizard frame with dynamic viewport height", () => {
     expect(CREATE_FLOW_VIEWPORT_FRAME_CLASS).toContain("h-dvh");
     expect(CREATE_FLOW_VIEWPORT_FRAME_CLASS).toContain("max-h-dvh");
@@ -42,18 +47,18 @@ describe("createFlowLayoutTokens", () => {
   });
 
   it("aligns the action bar max-width with the step content column", () => {
-    expect(
-      getCreateFlowContentMaxClass({ step: "community-name" }),
-    ).toBe(CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS);
-    expect(
-      getCreateFlowContentMaxClass({ step: "community-structure" }),
-    ).toBe(CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS);
+    expect(getCreateFlowContentMaxClass({ step: "community-name" })).toBe(
+      CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS,
+    );
+    expect(getCreateFlowContentMaxClass({ step: "community-structure" })).toBe(
+      CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
+    );
     expect(
       getCreateFlowContentMaxClass({ step: "communication-methods" }),
     ).toBe(CREATE_FLOW_WIDE_MAX_CLASS);
-    expect(
-      getCreateFlowContentMaxClass({ step: "final-review" }),
-    ).toBe(CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS);
+    expect(getCreateFlowContentMaxClass({ step: "final-review" })).toBe(
+      CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
+    );
     expect(
       getCreateFlowContentMaxClass({
         step: "informational",
