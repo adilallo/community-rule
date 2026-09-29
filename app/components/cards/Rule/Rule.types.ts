@@ -84,6 +84,16 @@ export interface RuleProps {
   templateGridFigmaShell?: boolean;
   /** When true, expanded cards fill their container instead of a fixed Figma width. */
   fluidWidth?: boolean;
+  /**
+   * Expanded cards: pin the description under the category rows (review preview).
+   * Default keeps the description between the header and the categories.
+   */
+  descriptionAtBottom?: boolean;
+  /**
+   * Runtime CSS color for the card fill. When set, it overrides
+   * {@link backgroundColor}.
+   */
+  surfaceColor?: string;
 }
 
 export interface RuleViewProps {
@@ -113,6 +123,8 @@ export interface RuleViewProps {
   recommended?: boolean;
   templateGridFigmaShell?: boolean;
   fluidWidth?: boolean;
+  descriptionAtBottom?: boolean;
+  surfaceColor?: string;
   /** Interactive card aria-label; supplied by the container from `ruleCard` messages. */
   cardAriaLabel: string;
   recommendedLabel: string;

@@ -49,6 +49,8 @@ const RuleContainer = memo<RuleProps>(
     recommended = false,
     templateGridFigmaShell = false,
     fluidWidth = false,
+    descriptionAtBottom = false,
+    surfaceColor,
   }) => {
     const size = sizeProp ?? "L";
     const t = useTranslation("ruleCard");
@@ -112,6 +114,8 @@ const RuleContainer = memo<RuleProps>(
         recommended={recommended}
         templateGridFigmaShell={templateGridFigmaShell}
         fluidWidth={fluidWidth}
+        descriptionAtBottom={descriptionAtBottom}
+        surfaceColor={surfaceColor}
         cardAriaLabel={cardAriaLabel}
         recommendedLabel={recommendedLabel}
       />
