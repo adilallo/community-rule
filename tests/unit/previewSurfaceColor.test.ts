@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isPreviewSurfaceColor,
   mostCommonOpaqueColor,
   randomPreviewSurfaceColor,
   readableCardFill,
@@ -73,5 +74,17 @@ describe("randomPreviewSurfaceColor", () => {
     expect(randomPreviewSurfaceColor(() => high[call++] ?? 0)).toBe(
       "hsl(359, 84%, 87%)",
     );
+  });
+});
+
+describe("isPreviewSurfaceColor", () => {
+  it("accepts the hsl strings this module writes", () => {
+    expect(isPreviewSurfaceColor("hsl(12, 50%, 80%)")).toBe(true);
+    expect(isPreviewSurfaceColor("hsl(359, 84%, 87%)")).toBe(true);
+  });
+
+  it("rejects other CSS colors", () => {
+    expect(isPreviewSurfaceColor("rgb(12, 80, 40)")).toBe(false);
+    expect(isPreviewSurfaceColor("red")).toBe(false);
   });
 });
