@@ -311,12 +311,12 @@ export function FinalReviewScreen({
         size={mdUp ? "L" : "M"}
         expanded={true}
         descriptionAtBottom
-        backgroundColor="bg-[var(--color-surface-invert-brand-teal)]"
+        backgroundColor="bg-transparent"
         surfaceColor={surfaceColor}
         logoUrl={avatarUrl ?? getAssetPath(vectorMarkPath("mutual-aid"))}
         logoAlt={ruleCardTitle}
         categories={finalReviewCategories}
-        className={CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS}
+        className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS}${surfaceColor ? "" : " invisible"}`}
         onClick={() => {}}
       />
       <FinalReviewChipEditModal
