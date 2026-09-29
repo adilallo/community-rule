@@ -34,6 +34,10 @@ import {
   vectorMarkPath,
 } from "../../../../../lib/assetUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
+import {
+  persistDraftPreviewSurfaceColor,
+  readDraftPreviewSurfaceColor,
+} from "../../utils/resolvePreviewSurfaceFallback";
 
 const FACET_FALLBACK_ORDER: readonly TemplateFacetGroupKey[] = [
   "coreValues",
@@ -247,12 +251,19 @@ export function FinalReviewScreen({
       : undefined;
   const persistFallback = useCallback(
     (color: string) => {
-      replaceState((prev) =>
-        prev.previewSurfaceColor &&
-        isPreviewSurfaceColor(prev.previewSurfaceColor)
+      replaceState((prev) => {
+        persistDraftPreviewSurfaceColor(color, prev);
+        const keep =
+          (prev.previewSurfaceColor &&
+          isPreviewSurfaceColor(prev.previewSurfaceColor)
+            ? prev.previewSurfaceColor
+            : undefined) ??
+          readDraftPreviewSurfaceColor() ??
+          color;
+        return prev.previewSurfaceColor === keep
           ? prev
-          : { ...prev, previewSurfaceColor: color },
-      );
+          : { ...prev, previewSurfaceColor: keep };
+      });
     },
     [replaceState],
   );
