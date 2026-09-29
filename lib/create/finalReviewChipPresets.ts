@@ -14,11 +14,10 @@ import type {
 } from "../../app/(app)/create/types";
 
 /**
- * Per-method preset defaults shipped in `messages/en/create/customRule/*.json`.
- * Used to seed the final-review edit modal when the user has no saved
- * override yet, and to merge onto overrides when emitting the published rule
- * document so every method carries a complete section payload even if the
- * author only edited a subset of fields.
+ * Catalog copy for method/value sections. Generate draft inserts these into
+ * empty creation-modal fields. Publish still merges them onto saved overrides
+ * so every method carries a complete section payload when the author only
+ * edited a subset of fields.
  */
 type CustomRuleMethodRow = {
   id: string;
@@ -96,6 +95,10 @@ export function communicationPresetFor(
   };
 }
 
+export function emptyCommunicationDetails(): CommunicationMethodDetailEntry {
+  return { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" };
+}
+
 export function membershipPresetFor(id: string): MembershipMethodDetailEntry {
   const method = findMethod(membershipMessages, id);
   const s = method?.sections ?? {};
@@ -104,6 +107,10 @@ export function membershipPresetFor(id: string): MembershipMethodDetailEntry {
     joiningProcess: asString(s.joiningProcess),
     expectations: asString(s.expectations),
   };
+}
+
+export function emptyMembershipDetails(): MembershipMethodDetailEntry {
+  return { eligibility: "", joiningProcess: "", expectations: "" };
 }
 
 /** Default consensus level used when a **catalog** preset omits a value. */
@@ -132,6 +139,20 @@ export function decisionApproachPresetFor(
   return entry;
 }
 
+/** Catalog scopes/consensus kept; text fields start empty for Generate draft. */
+export function emptyDecisionApproachTextFields(
+  preset: DecisionApproachDetailEntry,
+): DecisionApproachDetailEntry {
+  return {
+    ...preset,
+    corePrinciple: "",
+    stepByStepInstructions: "",
+    objectionsDeadlocks: "",
+    applicableScope: [...preset.applicableScope],
+    selectedApplicableScope: [...preset.selectedApplicableScope],
+  };
+}
+
 export function conflictManagementPresetFor(
   id: string,
 ): ConflictManagementDetailEntry {
@@ -146,11 +167,19 @@ export function conflictManagementPresetFor(
   };
 }
 
+export function emptyConflictManagementDetails(): ConflictManagementDetailEntry {
+  return {
+    corePrinciple: "",
+    applicableScope: [],
+    selectedApplicableScope: [],
+    processProtocol: "",
+    restorationFallbacks: "",
+  };
+}
+
 /**
- * Preset meaning/signals for a core value chip. Mirrors `CoreValuesSelectScreen`'s
- * `getInitialTexts` so the final-review edit modal opens with the same
- * preset copy the select screen would have shown — without requiring the
- * user to have opened the select-screen modal first.
+ * Preset meaning/signals for a core value chip. Used by Generate draft and
+ * by publish/display merge when the author has not saved an override.
  *
  * Lookup order:
  * 1. Numeric chip id → 1-based index into `coreValues.json` `values[]`

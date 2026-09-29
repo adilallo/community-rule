@@ -16,6 +16,8 @@ export interface MembershipMethodEditFieldsProps {
   value: MembershipMethodDetailEntry;
   onChange: (_next: MembershipMethodDetailEntry) => void;
   readOnly?: boolean;
+  /** Catalog copy inserted by Generate draft. */
+  generateDraft?: MembershipMethodDetailEntry;
 }
 
 const FIELDS: ReadonlyArray<keyof MembershipMethodDetailEntry> = [
@@ -28,9 +30,11 @@ function MembershipMethodEditFieldsComponent({
   value,
   onChange,
   readOnly = false,
+  generateDraft,
 }: MembershipMethodEditFieldsProps) {
   const m = useMessages();
   const t = m.create.customRule.membership;
+  const draftField = m.create.draftField;
 
   const patch = useCallback(
     <K extends keyof MembershipMethodDetailEntry>(
@@ -52,6 +56,10 @@ function MembershipMethodEditFieldsComponent({
           value={value[field]}
           onChange={(v) => patch(field, v)}
           disabled={readOnly}
+          placeholder={draftField.placeholder}
+          generateDraftText={generateDraft?.[field]}
+          generateDraftLabel={draftField.generateDraft}
+          generateDraftHint={draftField.generateDraftHint}
         />
       ))}
     </div>

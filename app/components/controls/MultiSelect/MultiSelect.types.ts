@@ -85,6 +85,8 @@ export interface MultiSelectViewProps {
   addButton: boolean;
   addButtonText?: string;
   addButtonAriaLabel: string;
+  chipSelectAriaLabel: string;
+  chipDeselectAriaLabel: string;
   formHeader: boolean;
   onCustomChipConfirm?: (chipId: string, value: string) => void;
   onCustomChipClose?: (chipId: string) => void;

@@ -16,6 +16,8 @@ function MultiSelectView({
   addButton,
   addButtonText,
   addButtonAriaLabel,
+  chipSelectAriaLabel,
+  chipDeselectAriaLabel,
   formHeader = true,
   onCustomChipConfirm,
   onCustomChipClose,
@@ -88,6 +90,14 @@ function MultiSelectView({
               palette={palette}
               size={chipSize}
               disabled={chipDisabled}
+              ariaLabel={
+                isCustom || !option.label
+                  ? undefined
+                  : (isSelected
+                      ? chipDeselectAriaLabel
+                      : chipSelectAriaLabel
+                    ).replace("{label}", option.label)
+              }
               onClick={() => {
                 if (!isCustom && !chipDisabled && onChipClick) {
                   onChipClick(option.id);

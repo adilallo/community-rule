@@ -156,7 +156,7 @@ function ChipView({
   };
 
   const sharedA11y = {
-    "aria-label": ariaLabel,
+    ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
     ...(isToggle ? { "aria-pressed": isSelected } : {}),
   };
 

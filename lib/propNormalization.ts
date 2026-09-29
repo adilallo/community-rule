@@ -178,7 +178,11 @@ export type ToggleGroupPositionValue =
 export const LABEL_VARIANT_OPTIONS = ["default", "horizontal"] as const;
 export type LabelVariantValue = (typeof LABEL_VARIANT_OPTIONS)[number];
 
-export const TEXT_AREA_APPEARANCE_OPTIONS = ["default", "embedded"] as const;
+export const TEXT_AREA_APPEARANCE_OPTIONS = [
+  "default",
+  "embedded",
+  "compose",
+] as const;
 export type TextAreaAppearanceValue =
   (typeof TEXT_AREA_APPEARANCE_OPTIONS)[number];
 

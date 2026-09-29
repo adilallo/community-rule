@@ -177,7 +177,7 @@ describe("buildMethodCardWizardInitialValues", () => {
 });
 
 describe("facetDetailsToWizardFieldBlocks", () => {
-  it("returns no blocks when facet copy is empty", () => {
+  it("keeps catalog field headings when facet copy is empty", () => {
     expect(
       facetDetailsToWizardFieldBlocks({
         group: "communication",
@@ -188,7 +188,26 @@ describe("facetDetailsToWizardFieldBlocks", () => {
         },
         headings: commHeadings,
       }),
-    ).toEqual([]);
+    ).toEqual([
+      {
+        kind: "text",
+        id: "facet-corePrinciple",
+        blockTitle: "Core Principle & Scope",
+        placeholderText: "  ",
+      },
+      {
+        kind: "text",
+        id: "facet-logisticsAdmin",
+        blockTitle: "Logistics, Admin & Norms",
+        placeholderText: "",
+      },
+      {
+        kind: "text",
+        id: "facet-codeOfConduct",
+        blockTitle: "Code of Conduct",
+        placeholderText: "",
+      },
+    ]);
   });
 
   it("maps decision scope chips to a badge block", () => {

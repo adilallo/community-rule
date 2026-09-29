@@ -5,6 +5,8 @@
   "chipConfirm": "Confirm",
   "chipTypeToAdd": "Type to add",
   "chipClose": "Close",
+  "chipSelect": "Select {label}",
+  "chipDeselect": "Deselect {label}",
   "selectPlaceholder": "Choose an option",
   "selectAriaLabel": "Select an option",
   "multiSelectAddDefault": "Add organization type",

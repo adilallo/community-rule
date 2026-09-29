@@ -27,7 +27,7 @@ import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { MembershipMethodEditFields } from "../../components/methodEditFields";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { membershipPresetFor } from "../../../../../lib/create/finalReviewChipPresets";
+import { membershipPresetFor, emptyMembershipDetails } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -144,7 +144,7 @@ export function MembershipMethodsScreen() {
       if (saved) {
         return { ...saved };
       }
-      return membershipPresetFor(id);
+      return emptyMembershipDetails();
     },
     [state.membershipMethodDetailsById],
   );
@@ -750,6 +750,7 @@ export function MembershipMethodsScreen() {
             <MembershipMethodEditFields
               value={pendingDraft}
               onChange={handleDraftChange}
+              generateDraft={membershipPresetFor(pendingCardId)}
             />
           )
         ) : null}

@@ -41,6 +41,26 @@ describe("CoreValuesSelectScreen", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("gives value chips Select/Deselect accessible names", () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    expect(
+      screen.getByRole("button", { name: "Select Accessibility" }),
+    ).toBeInTheDocument();
+  });
+
+  it("starts the value modal empty and Generate draft inserts catalog copy", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Select Accessibility" }));
+    const dialog = await screen.findByRole("dialog");
+    const fields = within(dialog).getAllByRole("textbox") as HTMLTextAreaElement[];
+    expect(fields[0].value).toBe("");
+    expect(fields[1].value).toBe("");
+    fireEvent.click(
+      within(dialog).getAllByRole("button", { name: "Generate draft" })[0],
+    );
+    expect(fields[0].value).toMatch(/everyone can use/i);
+  });
+
   it("closes a pending value without confirm when fields are unchanged", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     fireEvent.click(screen.getByText("Accessibility"));
@@ -289,12 +309,10 @@ describe("CoreValuesSelectScreen", () => {
      */
     function countCustomChips(label: string) {
       return screen
-        .queryAllByRole("button", { name: label })
-        .filter(
-          (el) =>
-            !el.closest('[role="dialog"]') &&
-            (el.getAttribute("aria-label") ?? "") !== `Remove ${label}`,
-        ).length;
+        .queryAllByRole("button", {
+          name: new RegExp(`^(Select|Deselect) ${label}$`),
+        })
+        .filter((el) => !el.closest('[role="dialog"]')).length;
     }
 
     async function completeAddValueWizard(label: string) {
@@ -417,7 +435,7 @@ describe("CoreValuesSelectScreen", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Anti-oppression" }),
+        screen.getByRole("button", { name: "Select Anti-oppression" }),
       ).toBeDisabled();
       expect(screen.getByRole("button", { name: "Add value" })).toBeDisabled();
       expect(screen.getByRole("button", { name: /^add$/i })).toBeDisabled();

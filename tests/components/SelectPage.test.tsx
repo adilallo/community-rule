@@ -18,4 +18,14 @@ describe("CommunitySizeSelectScreen", () => {
     expect(screen.getByText("1 member")).toBeInTheDocument();
     expect(screen.getByText("2-5 members")).toBeInTheDocument();
   });
+
+  it("gives size chips Select/Deselect accessible names", () => {
+    render(<CommunitySizeSelectScreen />);
+    expect(
+      screen.getByRole("button", { name: "Select 1 member" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select 2-5 members" }),
+    ).toBeInTheDocument();
+  });
 });

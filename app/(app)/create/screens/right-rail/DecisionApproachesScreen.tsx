@@ -33,7 +33,7 @@ import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoCo
 import { DecisionApproachEditFields } from "../../components/methodEditFields";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { decisionApproachPresetFor } from "../../../../../lib/create/finalReviewChipPresets";
+import { decisionApproachPresetFor, emptyDecisionApproachTextFields } from "../../../../../lib/create/finalReviewChipPresets";
 import {
   applyDecisionApproachKeyResources,
   decisionApproachKeyResourceCheckboxIds,
@@ -186,7 +186,7 @@ export function DecisionApproachesScreen() {
       if (saved) {
         return structuredClone(saved);
       }
-      return decisionApproachPresetFor(id);
+      return emptyDecisionApproachTextFields(decisionApproachPresetFor(id));
     },
     [state.decisionApproachDetailsById],
   );
@@ -840,6 +840,7 @@ export function DecisionApproachesScreen() {
             <DecisionApproachEditFields
               value={pendingDraft}
               onChange={handleDraftChange}
+              generateDraft={decisionApproachPresetFor(pendingCardId)}
             />
           )
         ) : null}

@@ -62,6 +62,16 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(screen.getByText("Option 2")).toBeInTheDocument();
   });
 
+  it("names toggle chips Select/Deselect so they are not unnamed buttons", () => {
+    render(<MultiSelect options={defaultChipOptions} />);
+    expect(
+      screen.getByRole("button", { name: "Select Option 1" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByRole("button", { name: "Deselect Option 2" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("calls onChipClick when a chip is clicked", async () => {
     const handleChipClick = vi.fn();
     render(
@@ -151,11 +161,11 @@ describe("MultiSelect – behaviour specifics", () => {
 
     expect(screen.getByText("2 of 2")).toBeInTheDocument();
     expect(screen.getByText("Limit reached")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "One" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Three" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Deselect One" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Select Three" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add option" })).toBeDisabled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Three" }));
+    await userEvent.click(screen.getByRole("button", { name: "Select Three" }));
     await userEvent.click(screen.getByRole("button", { name: "Add option" }));
     expect(handleChipClick).not.toHaveBeenCalled();
     expect(handleAddClick).not.toHaveBeenCalled();
