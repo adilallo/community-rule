@@ -8,7 +8,10 @@ import {
   getRelatedBlogPosts,
 } from "../../../../lib/content";
 import { logger } from "../../../../lib/logger";
-import { routeMetadata } from "../../../../lib/siteMetadata";
+import {
+  articleShareImages,
+  routeMetadata,
+} from "../../../../lib/siteMetadata";
 import messages from "../../../../messages/en/index";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
@@ -70,6 +73,11 @@ export async function generateMetadata({
       });
     }
 
+    const articleImages = articleShareImages(
+      slug,
+      post.frontmatter.title,
+    );
+
     return routeMetadata(`/blog/${slug}`, {
       title: post.frontmatter.title,
       description: post.frontmatter.description,
@@ -82,6 +90,7 @@ export async function generateMetadata({
         authors: [post.frontmatter.author],
         url: `/blog/${slug}`,
         siteName: messages.metadata.siteName,
+        ...(articleImages ? { images: articleImages } : {}),
       },
       twitter: {
         card: "summary_large_image",

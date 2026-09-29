@@ -168,8 +168,8 @@ const TopContainer = memo<TopProps>(
       return (
         <Button
           size="xsmall"
-          buttonType="filled"
-          palette="inverse"
+          buttonType="ghost"
+          palette="default"
           onClick={handleCreateRuleClick}
           ariaLabel={t("ariaLabels.createNewRule")}
           className={

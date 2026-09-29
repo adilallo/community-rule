@@ -1,7 +1,17 @@
 import type { Metadata, MetadataRoute } from "next";
+import {
+  ASSETS,
+  CONTENT_CATALOG_SLUG_ORDER,
+  contentBlogOgPath,
+  getAssetPath,
+} from "./assetUtils";
+import metadataMessages from "../messages/en/metadata.json";
 
-/** Production origin used for `metadataBase`, canonical resolution, and sitemap URLs. */
+/** Production origin used for sitemap URLs and as the metadata-host fallback. */
 export const PRODUCTION_SITE_ORIGIN = "https://communityrule.com";
+
+/** Open Graph / Twitter large-card raster size. */
+const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 const INDEXABLE_HOSTS = new Set([
   "communityrule.com",
@@ -67,6 +77,95 @@ export function resolveRequestHost(
 }
 
 /**
+ * Absolute origin for canonical / `og:url` resolution. Uses the public
+ * hostname of this instance (`CLOUDRON_APP_ORIGIN`, the same source
+ * `resolveRequestHost` uses when the process binds to a loopback address)
+ * so staging shares do not advertise production.
+ */
+export function originFromHost(host: string | null | undefined): string {
+  const fromEnv = (): string | undefined => {
+    const origin = process.env.CLOUDRON_APP_ORIGIN?.trim();
+    if (!origin) return undefined;
+    try {
+      return new URL(origin).origin;
+    } catch {
+      return undefined;
+    }
+  };
+
+  if (!host) {
+    return fromEnv() ?? PRODUCTION_SITE_ORIGIN;
+  }
+
+  const hostname = hostnameFromHostHeader(host);
+  if (!hostname || isLoopbackHost(hostname)) {
+    if (hostname === "localhost") {
+      const port = host.includes(":")
+        ? host.slice(host.indexOf(":") + 1).split("/")[0]
+        : "";
+      return port ? `http://localhost:${port}` : "http://localhost:3000";
+    }
+    return fromEnv() ?? PRODUCTION_SITE_ORIGIN;
+  }
+
+  return `https://${hostname}`;
+}
+
+export function metadataBaseUrl(): URL {
+  return new URL(originFromHost(null));
+}
+
+type ShareImage = {
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+};
+
+function shareImage(url: string, alt: string): ShareImage {
+  return {
+    url,
+    width: OG_IMAGE_SIZE.width,
+    height: OG_IMAGE_SIZE.height,
+    alt,
+  };
+}
+
+export function defaultShareImages(): ShareImage[] {
+  return [
+    shareImage(
+      getAssetPath(ASSETS.OG_IMAGE),
+      metadataMessages.shareImage.defaultAlt,
+    ),
+  ];
+}
+
+export function templatesShareImages(): ShareImage[] {
+  return [
+    shareImage(
+      getAssetPath(ASSETS.OG_IMAGE_TEMPLATES),
+      metadataMessages.shareImage.templatesAlt,
+    ),
+  ];
+}
+
+export function articleShareImages(
+  slug: string,
+  alt: string,
+): ShareImage[] | undefined {
+  if (
+    !(CONTENT_CATALOG_SLUG_ORDER as readonly string[]).includes(slug)
+  ) {
+    return undefined;
+  }
+  return [shareImage(contentBlogOgPath(slug), alt)];
+}
+
+function twitterImageUrls(images: ShareImage[]): string[] {
+  return images.map((image) => image.url);
+}
+
+/**
  * Staging, restore-drill hosts, and local dev are not indexed. Override with
  * `SITE_INDEXING=true` / `false` when the hostname check is not enough.
  */
@@ -97,16 +196,47 @@ function withoutQueryOrHash(pathname: string): string {
   return pathname.slice(0, end) || "/";
 }
 
-/** Merge `alternates.canonical` from the page path (resolved via `metadataBase`). */
+/**
+ * Merge path canonical + `og:url` (resolved against `metadataBase`) and a
+ * default 1200×630 share image. Callers override `openGraph.images` /
+ * `twitter.images` for templates and articles.
+ */
 export function routeMetadata(
   pathname: string,
   metadata: Metadata = {},
 ): Metadata {
+  const path = canonicalPath(pathname);
+  const defaultImages = defaultShareImages();
+  const openGraph = metadata.openGraph ?? {};
+  const twitter = metadata.twitter ?? {};
+  const mergedOpenGraph = {
+    images: defaultImages,
+    ...openGraph,
+    url: openGraph.url ?? path,
+  };
+  const ogImages = mergedOpenGraph.images;
+  const derivedTwitterImages = Array.isArray(ogImages)
+    ? ogImages
+        .map((image) => {
+          if (typeof image === "string") return image;
+          if (image instanceof URL) return image.href;
+          const url = image.url;
+          return typeof url === "string" ? url : url.href;
+        })
+        .filter((url) => url.length > 0)
+    : twitterImageUrls(defaultImages);
+
   return {
     ...metadata,
     alternates: {
       ...metadata.alternates,
-      canonical: canonicalPath(pathname),
+      canonical: path,
+    },
+    openGraph: mergedOpenGraph,
+    twitter: {
+      card: "summary_large_image",
+      images: derivedTwitterImages,
+      ...twitter,
     },
   };
 }
