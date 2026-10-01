@@ -201,7 +201,10 @@ export const CREATE_FLOW_SELECT_SPLIT_SCROLL_STEPS: readonly CreateFlowStep[] = 
   "community-size",
   "community-structure",
   "core-values",
+  "communication-methods",
+  "membership-methods",
   "decision-approaches",
+  "conflict-management",
   "confirm-stakeholders",
 ] as const;
 

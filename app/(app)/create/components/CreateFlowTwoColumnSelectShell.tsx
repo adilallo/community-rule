@@ -7,6 +7,7 @@ import {
 } from "./CreateFlowStepShell";
 import {
   CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS,
+  CREATE_FLOW_SCROLL_END_PAD_CLASS,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
 } from "./createFlowLayoutTokens";
@@ -23,15 +24,17 @@ interface CreateFlowTwoColumnSelectShellProps {
   contentTopBelowMd?: CreateFlowContentTopBelowMd;
   /**
    * At `lg+`, layout variant: `"center"` = vertically centered pair (community size/structure).
-   * `"start"` = top-weighted layout with a scrollable right column (core values, right-rail): uses `items-stretch`
-   * so the right column gets a bounded height; `items-start` would grow with content and break scroll.
+   * `"start"` = full-height split with a scrollable right column (core values, method cards,
+   * right-rail). Both columns stretch so the left lockup stays in one place when the right
+   * list grows (Figma Flow — Right Rail / Expanded Card Stack). The lockup is centered in
+   * the left pane; `items-start` on the row would let the title track card-stack height.
    */
   lgVerticalAlign?: CreateFlowSelectShellLgVerticalAlign;
 }
 
 /**
  * Question-and-options layout for create-flow select steps (community size/structure,
- * core values, stakeholders) and {@link DecisionApproachesScreen}.
+ * core values, stakeholders), method-card steps, and {@link DecisionApproachesScreen}.
  * Below `lg` (1024px), one column uses available width and main scrolls.
  * At `lg+`, static header column + scrollable options column (`min-h-0` + overflow).
  */
@@ -44,9 +47,6 @@ export function CreateFlowTwoColumnSelectShell({
   /** `stretch` is required for `min-h-0` + `overflow-y-auto` on the right column. */
   const rowLgCrossAlignClass =
     lgVerticalAlign === "start" ? "lg:items-stretch" : "lg:items-center";
-
-  const leftLgMainJustifyClass =
-    lgVerticalAlign === "start" ? "lg:justify-start" : "lg:justify-center";
 
   return (
     <CreateFlowStepShell
@@ -68,7 +68,7 @@ export function CreateFlowTwoColumnSelectShell({
         <div
           className={
             `flex w-full min-w-0 shrink-0 flex-col items-start gap-[var(--measures-spacing-200,8px)] ` +
-            `lg:flex-1 ${leftLgMainJustifyClass} lg:py-[12px] ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`
+            `lg:flex-1 lg:justify-center lg:py-[12px] ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`
           }
         >
           {header}
@@ -76,7 +76,7 @@ export function CreateFlowTwoColumnSelectShell({
         <div
           className={
             `relative flex w-full min-w-0 flex-col items-start gap-[var(--measures-spacing-800,32px)] ` +
-            `overflow-x-hidden lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-[var(--measures-spacing-300,12px)] ` +
+            `overflow-x-hidden lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${CREATE_FLOW_SCROLL_END_PAD_CLASS} ` +
             `${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`
           }
         >

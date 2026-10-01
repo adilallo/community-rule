@@ -126,6 +126,18 @@ describe("CardStack Component", () => {
     ).toBeInTheDocument();
   });
 
+  test("single-stack See all / Show less is centered, not end-aligned", () => {
+    render(
+      <CardStack cards={SAMPLE_CARDS} hasMore={true} layout="singleStack" />,
+    );
+
+    const toggle = screen.getByRole("button", {
+      name: "See all communication approaches",
+    });
+    expect(toggle.className).toMatch(/\bself-center\b/);
+    expect(toggle.className).not.toMatch(/\bself-end\b/);
+  });
+
   test("calls onCardSelect when a card is clicked", () => {
     const onCardSelect = vi.fn();
     render(<CardStack cards={SAMPLE_CARDS} onCardSelect={onCardSelect} />);
