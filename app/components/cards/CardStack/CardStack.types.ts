@@ -43,7 +43,10 @@ export interface CardStackProps {
   compactDesktopLayout?: "grid" | "flexWrap" | "pyramidFive";
   /** Optional title/description lockup size (create-flow passes `md`-matched `L`/`M`). Defaults to `L`. */
   headerLockupSize?: HeaderLockupSizeValue;
-  /** Alignment of the expand/collapse control in `singleStack` layout (Figma right-rail: end). */
+  /**
+   * Alignment of the expand/collapse control in `singleStack` layout.
+   * Figma Flow — Compact Card Stack, Expanded Card Stack, and Right Rail center the control.
+   */
   toggleAlignment?: "center" | "end";
   className?: string;
   /** Optional “Add” entry (e.g. custom method card wizard). */

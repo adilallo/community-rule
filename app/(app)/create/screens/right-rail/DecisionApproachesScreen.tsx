@@ -766,7 +766,7 @@ export function DecisionApproachesScreen() {
       }
     >
       <div
-        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0"
+        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0 lg:h-full lg:min-h-0 lg:flex-1"
         aria-busy={!recommendationsReady}
       >
         {recommendationsReady && (
@@ -796,7 +796,7 @@ export function DecisionApproachesScreen() {
             layout="singleStack"
             compactRecommendedLimit={5}
             compactCardIds={compactCardIds}
-            className="w-full"
+            className="w-full lg:h-full lg:min-h-0 lg:flex-1"
             headerLockupSize={mdUp ? "L" : "M"}
           />
         )}

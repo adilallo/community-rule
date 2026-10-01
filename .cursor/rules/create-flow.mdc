@@ -15,7 +15,9 @@ alwaysApply: false
 - Step id ↔ layout kind mapping is declared in
   `app/(app)/create/utils/createFlowScreenRegistry.ts`. Never branch on layout kind
   inside a screen — pick the matching shell (`CreateFlowStepShell` /
-  `CreateFlowTwoColumnSelectShell`).
+  `CreateFlowTwoColumnSelectShell`). Question-and-options steps (select, card,
+  right-rail) all use `CreateFlowTwoColumnSelectShell` plus `Selection` size
+  variants (`s` chip / `m` tile / `l` row).
 - Keep create-flow step routing centralized in
   `app/(app)/create/utils/createFlowPaths.ts` (`createFlowStepPath`,
   `CREATE_ROUTES`) — do not introduce new hardcoded `/create/...` literals.

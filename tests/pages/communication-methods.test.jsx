@@ -239,7 +239,7 @@ describe("Create flow communication-methods page", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "What method should this community use to communicate with eachother?",
+        "How should this community communicate with each-other?",
       ),
     ).toBeInTheDocument();
     expect(

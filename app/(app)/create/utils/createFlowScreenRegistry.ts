@@ -150,7 +150,7 @@ export function createFlowStepUsesCenteredTextLayout(
   return CREATE_FLOW_SCREEN_REGISTRY[step].centeredBodyBelowMd;
 }
 
-/** Steps whose main area uses the CardStack-style layout (`layoutKind: "card"`). */
+/** Steps whose Figma frame is a compact card stack (`layoutKind: "card"`). */
 export function createFlowStepUsesCardLayout(
   step: CreateFlowStep | null,
 ): boolean {

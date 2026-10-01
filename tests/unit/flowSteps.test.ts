@@ -234,8 +234,17 @@ describe("flowSteps", () => {
     expect(isDirectTemplateReviewEntry(null)).toBe(false);
   });
 
-  it("uses split-column scroll for select, right-rail, and stakeholders", () => {
+  it("uses split-column scroll for select, method-card, right-rail, and stakeholders", () => {
     expect(createFlowStepUsesSelectSplitScroll("community-structure")).toBe(
+      true,
+    );
+    expect(createFlowStepUsesSelectSplitScroll("communication-methods")).toBe(
+      true,
+    );
+    expect(createFlowStepUsesSelectSplitScroll("membership-methods")).toBe(
+      true,
+    );
+    expect(createFlowStepUsesSelectSplitScroll("conflict-management")).toBe(
       true,
     );
     expect(createFlowStepUsesSelectSplitScroll("confirm-stakeholders")).toBe(
