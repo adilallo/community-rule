@@ -19,6 +19,8 @@ export interface DecisionApproachEditFieldsProps {
   value: DecisionApproachDetailEntry;
   onChange: (_next: DecisionApproachDetailEntry) => void;
   readOnly?: boolean;
+  /** Catalog copy inserted by Generate draft on text fields. */
+  generateDraft?: DecisionApproachDetailEntry;
 }
 
 const CONSENSUS_LEVEL_MIN = 0;
@@ -29,9 +31,11 @@ function DecisionApproachEditFieldsComponent({
   value,
   onChange,
   readOnly = false,
+  generateDraft,
 }: DecisionApproachEditFieldsProps) {
   const m = useMessages();
   const t = m.create.customRule.decisionApproaches;
+  const draftField = m.create.draftField;
 
   const scopes = useMemo(
     () => withDecisionApproachKeyResourceScopes(value.applicableScope),
@@ -55,6 +59,10 @@ function DecisionApproachEditFieldsComponent({
         value={value.corePrinciple}
         onChange={(v) => patch("corePrinciple", v)}
         disabled={readOnly}
+        placeholder={draftField.placeholder}
+        generateDraftText={generateDraft?.corePrinciple}
+        generateDraftLabel={draftField.generateDraft}
+        generateDraftHint={draftField.generateDraftHint}
       />
       <ApplicableScopeField
         label={t.sectionHeadings.applicableScope}
@@ -79,6 +87,10 @@ function DecisionApproachEditFieldsComponent({
         value={value.stepByStepInstructions}
         onChange={(v) => patch("stepByStepInstructions", v)}
         disabled={readOnly}
+        placeholder={draftField.placeholder}
+        generateDraftText={generateDraft?.stepByStepInstructions}
+        generateDraftLabel={draftField.generateDraft}
+        generateDraftHint={draftField.generateDraftHint}
       />
       {value.consensusLevel !== undefined ? (
         <IncrementerBlock
@@ -100,6 +112,10 @@ function DecisionApproachEditFieldsComponent({
         value={value.objectionsDeadlocks}
         onChange={(v) => patch("objectionsDeadlocks", v)}
         disabled={readOnly}
+        placeholder={draftField.placeholder}
+        generateDraftText={generateDraft?.objectionsDeadlocks}
+        generateDraftLabel={draftField.generateDraft}
+        generateDraftHint={draftField.generateDraftHint}
       />
     </div>
   );

@@ -17,15 +17,19 @@ export interface CoreValueEditFieldsProps {
   onChange: (_next: CoreValueDetailEntry) => void;
   /** Disable meaning/signals. Facet and final-review callers omit this so fields stay editable on open. */
   readOnly?: boolean;
+  /** Catalog copy inserted by Generate draft. */
+  generateDraft?: CoreValueDetailEntry;
 }
 
 function CoreValueEditFieldsComponent({
   value,
   onChange,
   readOnly = false,
+  generateDraft,
 }: CoreValueEditFieldsProps) {
   const m = useMessages();
   const t = m.create.customRule.coreValues.detailModal;
+  const draftField = m.create.draftField;
 
   const patch = useCallback(
     <K extends keyof CoreValueDetailEntry>(
@@ -45,6 +49,10 @@ function CoreValueEditFieldsComponent({
         onChange={(v) => patch("meaning", v)}
         rows={4}
         disabled={readOnly}
+        placeholder={draftField.placeholder}
+        generateDraftText={generateDraft?.meaning}
+        generateDraftLabel={draftField.generateDraft}
+        generateDraftHint={draftField.generateDraftHint}
       />
       <ModalTextAreaField
         label={t.signalsLabel}
@@ -52,6 +60,10 @@ function CoreValueEditFieldsComponent({
         onChange={(v) => patch("signals", v)}
         rows={4}
         disabled={readOnly}
+        placeholder={draftField.placeholder}
+        generateDraftText={generateDraft?.signals}
+        generateDraftLabel={draftField.generateDraft}
+        generateDraftHint={draftField.generateDraftHint}
       />
     </div>
   );

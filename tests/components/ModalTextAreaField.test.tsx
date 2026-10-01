@@ -110,4 +110,44 @@ describe("ModalTextAreaField behavior", () => {
 
     expect(screen.getByAltText("Help")).toBeInTheDocument();
   });
+
+  it("starts empty and Generate draft inserts the provided catalog copy", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Core principle"
+        value=""
+        onChange={onChange}
+        generateDraftText="Catalog first draft"
+        generateDraftLabel="Generate draft"
+        generateDraftHint="Get a first draft for this section"
+      />,
+    );
+
+    expect(screen.getByRole("textbox", { name: /Core principle/i })).toHaveValue(
+      "",
+    );
+    expect(
+      screen.getByText("Get a first draft for this section"),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Generate draft" }));
+    expect(onChange).toHaveBeenCalledWith("Catalog first draft");
+  });
+
+  it("hides Generate draft when there is no catalog copy", () => {
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Core principle"
+        value=""
+        onChange={() => {}}
+        generateDraftText=""
+        generateDraftLabel="Generate draft"
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Generate draft" }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -34,6 +34,13 @@ const config: ComponentTestSuiteConfig<Props> = {
 describe("Chip", () => {
   componentTestSuite<Props>(config);
 
+  it("uses the visible label as the accessible name when ariaLabel is omitted", () => {
+    render(<Chip label="Worker cooperative" state="unselected" />);
+    expect(
+      screen.getByRole("button", { name: "Worker cooperative" }),
+    ).toHaveAttribute("aria-label", "Worker cooperative");
+  });
+
   it("exposes aria-pressed false when unselected", () => {
     render(<Chip label="Worker cooperative" state="unselected" />);
     const chip = screen.getByRole("button", { name: "Worker cooperative" });

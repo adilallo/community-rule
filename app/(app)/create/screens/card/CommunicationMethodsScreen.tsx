@@ -29,7 +29,7 @@ import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { CommunicationMethodEditFields } from "../../components/methodEditFields";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { communicationPresetFor } from "../../../../../lib/create/finalReviewChipPresets";
+import { communicationPresetFor, emptyCommunicationDetails } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -146,7 +146,7 @@ export function CommunicationMethodsScreen() {
       if (saved) {
         return { ...saved };
       }
-      return communicationPresetFor(id);
+      return emptyCommunicationDetails();
     },
     [state.communicationMethodDetailsById],
   );
@@ -756,6 +756,7 @@ export function CommunicationMethodsScreen() {
             <CommunicationMethodEditFields
               value={pendingDraft}
               onChange={handleDraftChange}
+              generateDraft={communicationPresetFor(pendingCardId)}
             />
           )
         ) : null}

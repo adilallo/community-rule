@@ -69,6 +69,7 @@ import createTopNav from "./create/topNav.json";
 import createDraftHydration from "./create/draftHydration.json";
 import createTemplateReview from "./create/templateReview.json";
 import createUpload from "./create/upload.json";
+import createDraftField from "./create/draftField.json";
 
 export default {
   common,
@@ -138,6 +139,7 @@ export default {
     draftHydration: createDraftHydration,
     templateReview: createTemplateReview,
     upload: createUpload,
+    draftField: createDraftField,
   },
   navigation,
   metadata,

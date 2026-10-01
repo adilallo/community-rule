@@ -16,4 +16,18 @@ describe("CommunityStructureSelectScreen", () => {
     ).toBeInTheDocument();
     expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
   });
+
+  it("gives structure chips Select/Deselect accessible names", () => {
+    renderWithProviders(<CommunityStructureSelectScreen />);
+
+    expect(
+      screen.getByRole("button", { name: "Select Worker cooperative" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select Local" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select Early stage" }),
+    ).toBeInTheDocument();
+  });
 });

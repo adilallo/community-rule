@@ -26,7 +26,7 @@ import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { ConflictManagementEditFields } from "../../components/methodEditFields";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { conflictManagementPresetFor } from "../../../../../lib/create/finalReviewChipPresets";
+import { conflictManagementPresetFor, emptyConflictManagementDetails } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -147,7 +147,7 @@ export function ConflictManagementScreen() {
           selectedApplicableScope: [...saved.selectedApplicableScope],
         };
       }
-      return conflictManagementPresetFor(id);
+      return emptyConflictManagementDetails();
     },
     [state.conflictManagementDetailsById],
   );
@@ -757,6 +757,7 @@ export function ConflictManagementScreen() {
             <ConflictManagementEditFields
               value={pendingDraft}
               onChange={handleDraftChange}
+              generateDraft={conflictManagementPresetFor(pendingCardId)}
             />
           )
         ) : null}

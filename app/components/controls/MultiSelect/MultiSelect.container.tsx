@@ -46,6 +46,8 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         addButtonAriaLabel={
           addButtonText || t("multiSelectAddFallback")
         }
+        chipSelectAriaLabel={t("chipSelect")}
+        chipDeselectAriaLabel={t("chipDeselect")}
         formHeader={formHeader}
         onCustomChipConfirm={onCustomChipConfirm}
         onCustomChipClose={onCustomChipClose}

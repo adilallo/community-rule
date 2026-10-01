@@ -1,9 +1,12 @@
-import type { InputStateValue } from "../../../../lib/propNormalization";
+import type {
+  InputStateValue,
+  TextAreaAppearanceValue,
+} from "../../../../lib/propNormalization";
 
 export type TextAreaSizeValue = "small" | "medium" | "large";
 export type TextAreaLabelVariantValue = "default" | "horizontal";
 
-export type TextAreaAppearanceValue = "default" | "embedded";
+export type { TextAreaAppearanceValue };
 
 export interface TextAreaProps extends Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -49,7 +52,8 @@ export interface TextAreaProps extends Omit<
   /**
    * Visual appearance. "embedded" matches Create modal sections (Figma 20736-12668):
    * borderless, darker grey background, tertiary text in default (primary on
-   * focus). "default" is the standard bordered input.
+   * focus). "compose" is the tall empty creation field (Figma 23746:49780).
+   * "default" is the standard bordered input.
    * @default "default"
    */
   appearance?: TextAreaAppearanceValue;
@@ -79,7 +83,7 @@ export interface TextAreaViewProps {
   textHint?: boolean | string;
   formHeader?: boolean;
   showHelpIcon?: boolean;
-  appearance?: "default" | "embedded";
+  appearance?: TextAreaAppearanceValue;
   helpIconAlt: string;
   hintDefault: string;
 }

@@ -1,0 +1,6 @@
+{
+  "_comment": "Generate-draft control on creation-modal text fields (Figma Step Modal 23746:49780).",
+  "generateDraft": "Generate draft",
+  "generateDraftHint": "Get a first draft for this section",
+  "placeholder": "Describe how this method should work"
+}
