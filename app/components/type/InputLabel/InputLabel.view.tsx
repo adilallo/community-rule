@@ -29,11 +29,11 @@ function InputLabelView({
 
   const asteriskSize = isSmall
     ? "text-xx-small-label"
-    : "font-medium text-[length:var(--measures-spacing-300,12px)] leading-[var(--measures-spacing-300,12px)]";
+    : "font-medium text-[length:var(--space-300)] leading-[var(--space-300)]";
 
   // Palette-based colors
   const labelColor = isInverse
-    ? "text-[color:var(--color-content-inverse-secondary,#1f1f1f)]"
+    ? "text-[color:var(--color-content-invert-secondary,#1f1f1f)]"
     : "text-[color:var(--color-content-default-secondary,#d2d2d2)]";
 
   const helperTextColor =
@@ -41,12 +41,12 @@ function InputLabelView({
 
   // Layout: S uses flex-wrap with baseline, M uses flex with center
   const containerClass = isSmall
-    ? "flex flex-wrap gap-[var(--measures-spacing-200,4px_8px)] items-baseline pr-[var(--measures-spacing-100,4px)] relative w-full"
+    ? "flex flex-wrap gap-[var(--space-100)_var(--space-200)] items-baseline pr-[var(--space-100)] relative w-full"
     : "flex gap-[4px] items-center relative w-full";
 
   const labelContainerClass = isSmall
-    ? "flex gap-[var(--measures-spacing-050,2px)] items-center relative shrink-0"
-    : "flex gap-[var(--measures-spacing-100,4px)] items-center relative shrink-0";
+    ? "flex gap-[var(--space-050)] items-center relative shrink-0"
+    : "flex gap-[var(--space-100)] items-center relative shrink-0";
 
   const helpIconSize = isSmall ? "size-[12px]" : "size-[16px]";
 

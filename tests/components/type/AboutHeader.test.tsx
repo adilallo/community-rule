@@ -52,8 +52,8 @@ describe("AboutHeader", () => {
     );
 
     const heading = screen.getByRole("heading");
-    expect(heading.className).toContain("gap-[var(--spacing-scale-010)]");
-    expect(heading.className).toContain("xl:gap-[var(--spacing-scale-012)]");
+    expect(heading.className).toContain("gap-[var(--space-250)]");
+    expect(heading.className).toContain("xl:gap-[var(--space-300)]");
 
     const marks = container.querySelectorAll("h1 span.inline-flex");
     expect(marks).toHaveLength(2);

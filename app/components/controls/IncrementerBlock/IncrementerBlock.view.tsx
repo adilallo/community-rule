@@ -13,12 +13,14 @@ function IncrementerBlockView({
   labelSize,
   palette,
   blockClassName,
+  state: _state,
+  disabled,
   className,
   ...incrementerProps
 }: IncrementerBlockViewProps) {
   return (
     <div
-      className={`flex flex-col items-start gap-[var(--measures-spacing-300,12px)] py-[8px] ${blockClassName}`.trim()}
+      className={`flex flex-col items-start gap-[var(--space-300)] py-[8px] ${disabled ? "opacity-60" : ""} ${blockClassName}`.trim()}
       data-figma-node="19883:13283"
     >
       <InputLabel
@@ -29,7 +31,11 @@ function IncrementerBlockView({
         size={labelSize}
         palette={palette}
       />
-      <Incrementer {...incrementerProps} className={className} />
+      <Incrementer
+        {...incrementerProps}
+        disabled={disabled}
+        className={className}
+      />
     </div>
   );
 }

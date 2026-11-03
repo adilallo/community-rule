@@ -118,7 +118,7 @@ describe("FeatureGrid (behavioral tests)", () => {
     render(<FeatureGrid title="Test Title" subtitle="Test Subtitle" />);
     const title = screen.getByRole("heading", { name: "Test Title" });
     expect(title.className).toMatch(/text-\[18px\]/);
-    expect(title.className).toMatch(/md:text-\[length:var\(--sizing-600,24px\)\]/);
+    expect(title.className).toMatch(/md:text-\[length:var\(--sizing-600\)\]/);
     const subtitle = screen.getByText("Test Subtitle");
     expect(subtitle.tagName).toBe("P");
     expect(subtitle).toHaveClass("text-small-paragraph", "md:text-medium-paragraph");

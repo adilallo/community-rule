@@ -32,7 +32,7 @@ describe("Accordion", () => {
     expect(button).toHaveClass("min-h-[88px]");
     expect(button).toHaveClass("lg:min-h-[104px]");
     expect(button).toHaveClass("xl:min-h-[135px]");
-    expect(button).toHaveClass("xl:gap-[var(--spacing-scale-048)]");
+    expect(button).toHaveClass("xl:gap-[var(--space-1200)]");
 
     const title = screen.getByText("Question");
     expect(title).toHaveClass("text-[14px]");

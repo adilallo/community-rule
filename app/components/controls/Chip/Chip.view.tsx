@@ -32,20 +32,20 @@ function chipSurfaceStyle(
   if (palette === "inverse") {
     if (state === "disabled") {
       return paint(
-        "var(--color-surface-inverse-tertiary)",
-        "var(--color-content-inverse-primary)",
+        "var(--color-surface-invert-tertiary)",
+        "var(--color-content-invert-primary)",
       );
     }
     if (state === "selected") {
       return paint(
         "var(--color-surface-default-semi-opaque)",
-        "var(--color-content-inverse-primary)",
+        "var(--color-content-invert-primary)",
         "var(--color-border-default-primary)",
       );
     }
     return paint(
       "transparent",
-      "var(--color-content-inverse-primary)",
+      "var(--color-content-invert-primary)",
       "var(--color-border-default-primary)",
     );
   }
@@ -72,7 +72,7 @@ function chipSurfaceStyle(
   return paint(
     "transparent",
     "var(--color-content-default-brand-primary, #fefcc9)",
-    "var(--color-border-default-tertiary, #464646)",
+    "var(--color-border-default-control)",
   );
 }
 
@@ -110,11 +110,11 @@ function ChipView({
   // Custom state has different padding
   const sizeClasses = isCustom
     ? isSmall
-      ? "px-[var(--measures-spacing-100,4px)] py-[3px] text-x-small-paragraph"
-      : "px-[var(--measures-spacing-150,6px)] py-[10px] text-medium-paragraph"
+      ? "px-[var(--space-100)] py-[3px] text-x-small-paragraph"
+      : "px-[var(--space-150)] py-[10px] text-medium-paragraph"
     : isSmall
-      ? "h-[30px] px-[var(--measures-spacing-200,8px)] gap-[var(--measures-spacing-050,2px)] text-x-small-label"
-      : "px-[var(--measures-spacing-300,12px)] py-[var(--measures-spacing-300,12px)] gap-[var(--measures-spacing-150,6px)] text-medium-label";
+      ? "h-[30px] px-[var(--space-200)] gap-[var(--space-050)] text-x-small-label"
+      : "px-[var(--space-300)] py-[var(--space-300)] gap-[var(--space-150)] text-medium-label";
 
   const baseClasses = `
     appearance-none
@@ -122,7 +122,7 @@ function ChipView({
     max-w-full
     items-center
     justify-center
-    rounded-[var(--measures-radius-full,9999px)]
+    rounded-[var(--radius-full)]
     overflow-clip
     box-border
     focus:outline-none
@@ -185,7 +185,7 @@ function ChipView({
           {onCheck && (
             <button
               type="button"
-              className="flex items-center justify-center p-[var(--measures-spacing-150,6px)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.1))] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center p-[var(--space-150)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.1))] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               aria-label={confirmAriaLabel}
               disabled={!inputValue || !inputValue.trim()}
               onClick={(event) => {
@@ -227,8 +227,8 @@ function ChipView({
               className="bg-transparent border-none outline-none flex-1 min-w-0 font-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)] placeholder:text-[color:var(--color-content-default-tertiary,#b4b4b4)]"
               style={{
                 fontSize: isSmall
-                  ? "var(--sizing-300,12px)"
-                  : "var(--sizing-400,16px)",
+                  ? "var(--sizing-300)"
+                  : "var(--sizing-400)",
                 lineHeight: isSmall ? "16px" : "24px",
               }}
               onClick={(e) => e.stopPropagation()}
@@ -240,7 +240,7 @@ function ChipView({
           {onClose && (
             <button
               type="button"
-              className="flex items-center justify-center p-[var(--measures-spacing-150,6px)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.1))] transition-colors"
+              className="flex items-center justify-center p-[var(--space-150)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.1))] transition-colors"
               aria-label={closeAriaLabel}
               onClick={(event) => {
                 event.stopPropagation();
@@ -309,7 +309,7 @@ function ChipView({
       {onRemove && !isDisabled && (
         <button
           type="button"
-          className="ml-[var(--measures-spacing-050,2px)] p-[var(--measures-spacing-050,2px)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.05))]"
+          className="ml-[var(--space-050)] p-[var(--space-050)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.05))]"
           aria-label={`Remove ${label}`}
           onClick={(event) => {
             event.stopPropagation();

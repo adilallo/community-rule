@@ -19,7 +19,7 @@ export function IconView({
   return (
     <div
       data-figma-node="22084-859659"
-      className={`relative flex h-[350px] w-full min-w-[240px] max-w-[480px] flex-col items-start justify-between border border-solid border-[var(--color-border-default-secondary)] bg-transparent p-[var(--measures-spacing-020)] ${interactionClass} ${className}`}
+      className={`relative flex h-[350px] w-full min-w-[240px] max-w-[480px] flex-col items-start justify-between border border-solid border-[var(--color-border-default-secondary)] bg-transparent p-[var(--space-500)] ${interactionClass} ${className}`}
       tabIndex={interactive ? 0 : undefined}
       role={interactive ? "button" : "article"}
       aria-label={interactive ? `${title}: ${description}` : undefined}

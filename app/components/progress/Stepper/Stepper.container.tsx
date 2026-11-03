@@ -10,7 +10,7 @@ import type { StepperProps } from "./Stepper.types";
 
 const StepperContainer = memo<StepperProps>(
   ({ active = 1, totalSteps = 5, className = "" }) => {
-    const stepperClasses = `flex gap-[var(--spacing-scale-012)] items-center relative`;
+    const stepperClasses = `flex gap-[var(--space-300)] items-center relative`;
 
     return (
       <StepperView

@@ -53,39 +53,39 @@ const Footer = memo(() => {
       <footer className="bg-[var(--color-surface-default-primary)] w-full">
         <div
           className="mx-auto flex max-w-[1920px] flex-col
-          gap-[var(--spacing-measures-spacing-040)]
-          px-[var(--spacing-measures-spacing-016)]
-          py-[var(--spacing-measures-spacing-040)]
-          md:gap-[var(--spacing-measures-spacing-024)]
-          md:px-[var(--spacing-measures-spacing-032)]
-          md:py-[var(--spacing-measures-spacing-024)]
-          lg:gap-[var(--spacing-measures-spacing-060,60px)]
-          lg:px-[var(--spacing-scale-064)]
-          lg:py-[var(--spacing-scale-096)]"
+          gap-[var(--space-1000)]
+          px-[var(--space-400)]
+          py-[var(--space-1000)]
+          md:gap-[var(--space-600)]
+          md:px-[var(--space-800)]
+          md:py-[var(--space-600)]
+          lg:gap-[var(--space-1500)]
+          lg:px-[var(--space-1800)]
+          lg:py-[var(--space-2400)]"
         >
           <div
             className="flex w-full flex-col
-            gap-[var(--spacing-scale-032)]
-            md:gap-[var(--spacing-scale-048)]
-            lg:gap-[var(--spacing-measures-spacing-060,60px)]"
+            gap-[var(--space-800)]
+            md:gap-[var(--space-1200)]
+            lg:gap-[var(--space-1500)]"
           >
             <Logo size="footer" wordmark />
 
             <div
               className="flex w-full flex-col
-              gap-[var(--spacing-scale-048)]
+              gap-[var(--space-1200)]
               md:flex-row md:items-start md:justify-between md:gap-0"
             >
               <div
                 className="order-2 flex flex-col
-                gap-[var(--spacing-scale-048)]
+                gap-[var(--space-1200)]
                 md:order-1 md:max-w-[min(100%,334px)]
                 lg:max-w-[min(100%,334px)]
-                lg:gap-[var(--spacing-scale-064)]"
+                lg:gap-[var(--space-1800)]"
               >
                 <div
                   className="flex flex-col
-                  gap-[var(--spacing-measures-spacing-016,16px)]"
+                  gap-[var(--space-400)]"
                 >
                   <div className={orgNameClass}>{t("organization.name")}</div>
                   <a
@@ -98,11 +98,11 @@ const Footer = memo(() => {
 
                 <div
                   className="flex flex-col
-                  gap-[var(--spacing-measures-spacing-016,16px)]"
+                  gap-[var(--space-400)]"
                 >
                   <a
                     href={t("social.bluesky.url")}
-                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--spacing-measures-spacing-06,6px)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
                     aria-label={t("social.bluesky.ariaLabel")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- social logo */}
@@ -117,7 +117,7 @@ const Footer = memo(() => {
                   </a>
                   <a
                     href={t("social.gitea.url")}
-                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--spacing-measures-spacing-06,6px)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
                     aria-label={t("social.gitea.ariaLabel")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- social icon */}
@@ -132,7 +132,7 @@ const Footer = memo(() => {
                   </a>
                   <a
                     href={t("social.mastodon.url")}
-                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--spacing-measures-spacing-06,6px)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
+                    className={`group inline-flex w-fit max-w-full items-center gap-[var(--space-150)] ${linkFocusClass} p-2 -m-2 cursor-pointer`}
                     aria-label={t("social.mastodon.ariaLabel")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- social icon */}
@@ -153,9 +153,9 @@ const Footer = memo(() => {
                 aria-label={tChrome("footerAriaLabel")}
                 className="order-1 flex w-full max-w-full flex-col
                 items-start
-                gap-[var(--spacing-scale-032)]
+                gap-[var(--space-800)]
                 md:order-2 md:ml-auto md:w-auto md:items-end md:text-right
-                md:gap-[var(--spacing-scale-032)]"
+                md:gap-[var(--space-800)]"
               >
                 <Link href="/use-cases" className={primaryLinkClass}>
                   {t("navigation.useCases")}
@@ -174,9 +174,9 @@ const Footer = memo(() => {
 
           <div
             className="flex w-full flex-col
-            gap-[var(--spacing-scale-032)]
+            gap-[var(--space-800)]
             text-[var(--color-content-default-primary)]
-            md:flex-row md:items-start md:justify-between md:gap-[var(--spacing-scale-040)]
+            md:flex-row md:items-start md:justify-between md:gap-[var(--space-1000)]
             md:whitespace-nowrap
             md:text-x-small-paragraph
             lg:text-small-paragraph"
@@ -198,12 +198,12 @@ const Footer = memo(() => {
             </p>
             <div
               className="flex w-full min-w-0 flex-col flex-wrap
-              gap-[var(--spacing-scale-032)]
+              gap-[var(--space-800)]
               text-small-paragraph
               text-[var(--color-content-default-primary)]
               md:max-w-[min(100%,396px)]
               md:flex-row md:flex-nowrap md:content-center md:items-center md:justify-end
-              md:gap-[var(--spacing-scale-040)]
+              md:gap-[var(--space-1000)]
               md:text-x-small-paragraph
               lg:max-w-none
               lg:gap-10

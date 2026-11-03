@@ -26,7 +26,7 @@ const RelatedArticles = dynamic(
   () => import("../../components/sections/RelatedArticles"),
   {
     loading: () => (
-      <section className="min-h-[400px] bg-black py-[var(--spacing-scale-032)]" />
+      <section className="min-h-[400px] bg-black py-[var(--space-800)]" />
     ),
     ssr: true,
   },
@@ -176,7 +176,7 @@ export default function UseCasesPage() {
       <div className="bg-[var(--color-surface-default-primary)]">
         <Suspense
           fallback={
-            <section className="min-h-[400px] py-[var(--spacing-scale-032)]" />
+            <section className="min-h-[400px] py-[var(--space-800)]" />
           }
         >
           <MarketingRuleStackSection

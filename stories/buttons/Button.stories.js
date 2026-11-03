@@ -78,10 +78,10 @@ export const Variants = {
         <Button {..._args} buttonType="ghost" palette="inverse">
           Ghost Inverse
         </Button>
-        <Button {..._args} buttonType="danger" palette="default">
+        <Button {..._args} danger buttonType="outline" palette="default">
           Danger
         </Button>
-        <Button {..._args} buttonType="danger" palette="inverse">
+        <Button {..._args} danger buttonType="outline" palette="inverse">
           Danger Inverse
         </Button>
       </div>
@@ -295,19 +295,19 @@ export const AllVariants = {
       <div>
         <h3 className="text-white font-semibold mb-3">Danger Variant</h3>
         <div className="space-x-4">
-          <Button buttonType="danger" palette="default" size="xsmall">
+          <Button danger buttonType="outline" palette="default" size="xsmall">
             XSmall
           </Button>
-          <Button buttonType="danger" palette="default" size="small">
+          <Button danger buttonType="outline" palette="default" size="small">
             Small
           </Button>
-          <Button buttonType="danger" palette="default" size="medium">
+          <Button danger buttonType="outline" palette="default" size="medium">
             Medium
           </Button>
-          <Button buttonType="danger" palette="default" size="large">
+          <Button danger buttonType="outline" palette="default" size="large">
             Large
           </Button>
-          <Button buttonType="danger" palette="default" size="xlarge">
+          <Button danger buttonType="outline" palette="default" size="xlarge">
             XLarge
           </Button>
         </div>
@@ -318,19 +318,19 @@ export const AllVariants = {
           Danger Inverse Variant
         </h3>
         <div className="space-x-4">
-          <Button buttonType="danger" palette="inverse" size="xsmall">
+          <Button danger buttonType="outline" palette="inverse" size="xsmall">
             XSmall
           </Button>
-          <Button buttonType="danger" palette="inverse" size="small">
+          <Button danger buttonType="outline" palette="inverse" size="small">
             Small
           </Button>
-          <Button buttonType="danger" palette="inverse" size="medium">
+          <Button danger buttonType="outline" palette="inverse" size="medium">
             Medium
           </Button>
-          <Button buttonType="danger" palette="inverse" size="large">
+          <Button danger buttonType="outline" palette="inverse" size="large">
             Large
           </Button>
-          <Button buttonType="danger" palette="inverse" size="xlarge">
+          <Button danger buttonType="outline" palette="inverse" size="xlarge">
             XLarge
           </Button>
         </div>
@@ -357,10 +357,10 @@ export const AllVariants = {
           <Button buttonType="ghost" palette="inverse" size="large" disabled>
             Ghost Inverse Disabled
           </Button>
-          <Button buttonType="danger" palette="default" size="large" disabled>
+          <Button danger buttonType="outline" palette="default" size="large" disabled>
             Danger Disabled
           </Button>
-          <Button buttonType="danger" palette="inverse" size="large" disabled>
+          <Button danger buttonType="outline" palette="inverse" size="large" disabled>
             Danger Inverse Disabled
           </Button>
         </div>

@@ -45,7 +45,7 @@ function ContentContainerView({
         </div>
       </div>
 
-      <div className="flex min-w-0 items-end gap-[var(--measures-spacing-008)]">
+      <div className="flex min-w-0 items-end gap-[var(--space-200)]">
         {/* Author Name */}
         <span className={authorClasses}>{post.frontmatter.author}</span>
 

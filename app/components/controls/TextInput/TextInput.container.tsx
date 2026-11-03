@@ -83,13 +83,13 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
               "h-[32px] px-[10px] py-[6px] text-[16px] md:text-[14px]",
             label: "text-[12px] leading-[16px] font-medium",
             container: "gap-[6px]",
-            radius: "var(--measures-radius-200,8px)",
+            radius: "var(--radius-200)",
           }
         : {
             input: "h-[40px] px-[12px] py-[8px] text-[16px]",
             label: "text-[14px] leading-[20px] font-medium",
             container: "gap-[8px]",
-            radius: "var(--measures-radius-200,8px)",
+            radius: "var(--radius-200)",
           };
 
     // State styles based on Figma designs
@@ -102,7 +102,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
       if (disabled) {
         return {
           input:
-            "bg-[var(--color-surface-default-secondary)] text-[var(--color-content-inverse-tertiary,#2d2d2d)] border border-solid border-[var(--color-border-default-primary)] cursor-not-allowed",
+            "bg-[var(--color-surface-default-secondary)] text-[var(--color-content-invert-tertiary,#2d2d2d)] border border-solid border-[var(--color-border-default-primary)] cursor-not-allowed",
           label: "text-[var(--color-content-default-secondary)]",
           inputWrapper: "relative",
           focusRing: "",
@@ -127,7 +127,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
             ? "font-medium leading-[20px]"
             : "font-normal leading-[24px]";
           return {
-            input: `bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] border-2 border-solid border-[var(--color-border-default-tertiary)] ${filledStyles}`,
+            input: `bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] border-2 border-solid border-[var(--color-border-default-control)] ${filledStyles}`,
             label: "text-[var(--color-content-default-secondary)]",
             inputWrapper: "relative",
             focusRing: "",
@@ -138,11 +138,11 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
             ? "font-medium leading-[20px]"
             : "font-normal leading-[24px]";
           return {
-            input: `bg-[var(--color-surface-default-secondary)] text-[var(--color-content-default-primary)] border border-solid border-[var(--color-border-default-tertiary)] ${filledStyles}`,
+            input: `bg-[var(--color-surface-default-secondary)] text-[var(--color-content-default-primary)] border border-solid border-[var(--color-border-default-control)] ${filledStyles}`,
             label: "text-[var(--color-content-default-secondary)]",
             inputWrapper: "relative",
             focusRing:
-              "absolute border-2 border-solid border-[var(--color-border-inverse-primary)] inset-0 rounded-[var(--measures-radius-200,8px)] shadow-[0px_0px_0px_2px_var(--color-border-default-primary)] pointer-events-none",
+              "absolute inset-0 rounded-[var(--radius-200)] shadow-[var(--shadow-focus-default)] pointer-events-none",
           };
         }
         default: {
@@ -151,7 +151,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
             : "font-normal leading-[24px]";
           // Default state uses primary border (matches Figma - border color same as background, so border is subtle)
           return {
-            input: `bg-[var(--color-surface-default-secondary)] text-[var(--color-content-default-primary)] border border-solid border-[var(--color-border-default-primary)] ${filledStyles}`,
+            input: `bg-[var(--color-surface-default-secondary)] text-[var(--color-content-default-primary)] border border-solid border-[var(--color-border-default-control)] ${filledStyles}`,
             label: "text-[var(--color-content-default-secondary)]",
             inputWrapper: "relative",
             focusRing: "",

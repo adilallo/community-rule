@@ -75,8 +75,8 @@ describe("Logo (behavioral tests)", () => {
   it("uses the Figma 6px wordmark-to-mark gap at the default size", () => {
     const { container } = render(<Logo />);
     const row = container.querySelector("a > div");
-    expect(row?.className).toContain("gap-[var(--spacing-scale-006)]");
-    expect(row?.className).toContain("h-[var(--spacing-scale-040)]");
+    expect(row?.className).toContain("gap-[var(--space-150)]");
+    expect(row?.className).toContain("h-[var(--space-1000)]");
   });
 
   it("shows the folder-top wordmark without a breakpoint hide", () => {

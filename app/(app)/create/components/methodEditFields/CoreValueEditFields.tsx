@@ -42,7 +42,7 @@ function CoreValueEditFieldsComponent({
   );
 
   return (
-    <div className="flex flex-col gap-[var(--measures-spacing-600,24px)] pb-2">
+    <div className="flex flex-col gap-[var(--space-600)] pb-2">
       <ModalTextAreaField
         label={t.meaningLabel}
         value={value.meaning}

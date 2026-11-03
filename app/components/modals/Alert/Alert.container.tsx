@@ -23,14 +23,14 @@ function layoutFor(
       size === "s"
         ? "px-[var(--space-500)]"
         : "px-[var(--space-1200)]";
-    const containerClasses = `flex gap-[var(--space-300)] items-center ${padH} pb-[var(--space-500)] pt-[var(--space-400)] rounded-tl-[var(--radius-200,8px)] rounded-tr-[var(--radius-200,8px)] border-solid`;
+    const containerClasses = `flex gap-[var(--space-300)] items-center ${padH} pb-[var(--space-500)] pt-[var(--space-400)] rounded-tl-[var(--radius-200)] rounded-tr-[var(--radius-200)] border-solid`;
     if (size === "s") {
       return {
         containerClasses,
         titleClasses:
           "text-[14px] leading-[18px] font-medium tracking-[0%]",
         descriptionClasses:
-          "text-small-paragraph mt-[var(--spacing-scale-004)]",
+          "text-small-paragraph mt-[var(--space-100)]",
       };
     }
     return {
@@ -38,27 +38,27 @@ function layoutFor(
       titleClasses:
         "text-large-label",
       descriptionClasses:
-        "text-large-paragraph mt-[var(--spacing-scale-004)]",
+        "text-large-paragraph mt-[var(--space-100)]",
     };
   }
 
   if (size === "s") {
     return {
       containerClasses:
-        "flex gap-[var(--space-300)] items-center p-[var(--space-300)] rounded-[var(--radius-200,8px)] border-solid",
+        "flex gap-[var(--space-300)] items-center p-[var(--space-300)] rounded-[var(--radius-200)] border-solid",
         titleClasses:
         "text-[14px] leading-[18px] font-medium tracking-[0%]",
       descriptionClasses:
-        "text-small-paragraph mt-[var(--spacing-scale-004)]",
+        "text-small-paragraph mt-[var(--space-100)]",
     };
   }
   return {
     containerClasses:
-      "flex gap-[var(--space-300)] items-center px-[var(--space-600)] py-[var(--space-400)] rounded-[var(--radius-200,8px)] border-solid",
+      "flex gap-[var(--space-300)] items-center px-[var(--space-600)] py-[var(--space-400)] rounded-[var(--radius-200)] border-solid",
     titleClasses:
       "text-medium-label",
     descriptionClasses:
-      "text-medium-paragraph mt-[var(--spacing-scale-004)]",
+      "text-medium-paragraph mt-[var(--space-100)]",
   };
 }
 

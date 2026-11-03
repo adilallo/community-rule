@@ -134,7 +134,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                         block.blockTitle ||
                         noFileChosen
                       }
-                      className="max-h-[160px] max-w-full rounded-[var(--measures-radius-200,8px)] object-contain"
+                      className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
                     />
                   ) : (
                     <p className="font-[family-name:var(--font-body)] text-[length:var(--font-size-body-m)] text-[var(--color-content-default-secondary)]">

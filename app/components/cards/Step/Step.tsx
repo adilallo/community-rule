@@ -14,7 +14,7 @@ interface StepProps {
 
 const Step = memo<StepProps>(({ number, text, size: sizeProp }) => {
   const baseClasses =
-    "bg-[var(--color-surface-inverse-primary)] rounded-[12px] shadow-lg";
+    "bg-[var(--color-surface-invert-primary)] rounded-[12px] shadow-lg";
 
   if (sizeProp) {
     const size = sizeProp;

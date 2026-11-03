@@ -14,14 +14,14 @@ describe("FaqAccordion", () => {
 
     const section = container.querySelector("section");
     expect(section).toBeTruthy();
-    expect(section).toHaveClass("px-[var(--spacing-scale-004)]");
-    expect(section).toHaveClass("py-[var(--spacing-scale-032)]");
-    expect(section).toHaveClass("md:px-[var(--spacing-scale-096)]");
-    expect(section).toHaveClass("md:py-[var(--spacing-scale-064)]");
-    expect(section).toHaveClass("lg:px-[var(--spacing-scale-160)]");
-    expect(section).toHaveClass("lg:py-[var(--spacing-scale-096)]");
-    expect(section).not.toHaveClass("md:px-[var(--spacing-scale-160)]");
-    expect(section).not.toHaveClass("md:py-[var(--spacing-scale-096)]");
+    expect(section).toHaveClass("px-[var(--space-100)]");
+    expect(section).toHaveClass("py-[var(--space-800)]");
+    expect(section).toHaveClass("md:px-[var(--space-2400)]");
+    expect(section).toHaveClass("md:py-[var(--space-1800)]");
+    expect(section).toHaveClass("lg:px-[var(--space-4000)]");
+    expect(section).toHaveClass("lg:py-[var(--space-2400)]");
+    expect(section).not.toHaveClass("md:px-[var(--space-4000)]");
+    expect(section).not.toHaveClass("md:py-[var(--space-2400)]");
     expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
   });
 });

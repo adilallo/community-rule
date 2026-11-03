@@ -54,14 +54,14 @@ const RadioButtonContainer = ({
       // When checked, border is brand primary (but changes to invert tertiary on focus)
       const defaultBorder = checked
         ? "border-[var(--color-border-default-brand-primary,#fdfaa8)]"
-        : "border-[var(--color-border-default-tertiary,#464646)]";
+        : "border-[var(--color-border-default-control)]";
 
       // When focused and checked, border should be invert tertiary (#2d2d2d) per Figma
       const focusBorder = checked
         ? "focus:border-[var(--color-content-invert-tertiary,#2d2d2d)]"
-        : "focus:border-[var(--color-border-default-tertiary,#464646)]";
+        : "focus:border-[var(--color-border-default-control)]";
 
-      return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid ${defaultBorder} hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] ${focusBorder} focus:shadow-[0px_0px_0px_2px_var(--color-border-invert-primary,white),0px_0px_0px_4px_var(--color-border-default-primary,#141414)] focus:outline-none`;
+      return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid ${defaultBorder} hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] ${focusBorder} focus:shadow-[var(--shadow-focus-invert)] focus:outline-none`;
     }
 
     // Inverse mode styles
@@ -83,7 +83,7 @@ const RadioButtonContainer = ({
         ? "focus:border-[var(--color-border-invert-primary,white)]"
         : "focus:border-[var(--color-border-invert-primary,white)]";
 
-      return `${baseBox} bg-transparent border border-solid ${defaultBorder} ${hoverBorder} ${focusBorder} focus:shadow-[0px_0px_0px_2px_var(--color-border-default-primary,#141414),0px_0px_0px_4px_var(--color-border-invert-primary,white)] focus:outline-none`;
+      return `${baseBox} bg-transparent border border-solid ${defaultBorder} ${hoverBorder} ${focusBorder} focus:shadow-[var(--shadow-focus-default)] focus:outline-none`;
     }
 
     return baseBox;
@@ -93,7 +93,7 @@ const RadioButtonContainer = ({
 
   // Label color
   const labelColor = isInverse
-    ? "var(--color-content-inverse-primary)"
+    ? "var(--color-content-invert-primary)"
     : "var(--color-content-default-primary)";
 
   // Generate unique ID for accessibility if not provided

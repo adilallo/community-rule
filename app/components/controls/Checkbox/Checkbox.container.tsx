@@ -56,7 +56,7 @@ const CheckboxContainer = memo<CheckboxProps>(
         // Default state: tertiary border, with hover and focus states via CSS
         // Hover changes border to brand primary color
         // Focus removes border and shows shadow (double ring: 2px white inner, 4px dark outer)
-        return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid border-[var(--color-border-default-tertiary,#464646)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] focus:border-transparent focus:shadow-[0px_0px_0px_2px_var(--color-border-invert-primary,white),0px_0px_0px_4px_var(--color-border-default-primary,#141414)] focus:outline-none`;
+        return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid border-[var(--color-border-default-control)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] focus:border-transparent focus:shadow-[var(--shadow-focus-invert)] focus:outline-none`;
       }
 
       // Inverse mode styles per Figma
@@ -64,7 +64,7 @@ const CheckboxContainer = memo<CheckboxProps>(
         // Inverse: transparent background, white border
         // Hover changes border to brand primary color
         // Focus shows shadow (2px dark inner, 4px white outer) - note: reversed from standard
-        return `${baseBox} bg-transparent border border-solid border-[var(--color-border-invert-primary,white)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] focus:shadow-[0px_0px_0px_2px_var(--color-border-default-primary,#141414),0px_0px_0px_4px_var(--color-border-invert-primary,white)] focus:outline-none`;
+        return `${baseBox} bg-transparent border border-solid border-[var(--color-border-invert-primary,white)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] focus:shadow-[var(--shadow-focus-default)] focus:outline-none`;
       }
 
       return baseBox;
@@ -76,12 +76,12 @@ const CheckboxContainer = memo<CheckboxProps>(
     const checkGlyphColor = checked
       ? isStandard
         ? "var(--color-content-default-brand-primary, #fefcc9)" // Light yellow/cream for standard mode
-        : "var(--color-content-inverse-primary, #000000)" // Black for inverse mode
+        : "var(--color-content-invert-primary, #000000)" // Black for inverse mode
       : "transparent";
 
     // Label color
     const labelColor = isInverse
-      ? "var(--color-content-inverse-primary)"
+      ? "var(--color-content-invert-primary)"
       : "var(--color-content-default-primary)";
 
     const handleToggle = (e: React.MouseEvent | React.KeyboardEvent) => {

@@ -1,3 +1,4 @@
+import type { IncrementerBlockStateValue } from "../../../../lib/propNormalization";
 import type { IncrementerProps } from "../Incrementer/Incrementer.types";
 import type {
   InputLabelPaletteValue,
@@ -5,6 +6,11 @@ import type {
 } from "../../type/InputLabel/InputLabel.types";
 
 export interface IncrementerBlockProps extends IncrementerProps {
+  /**
+   * One state axis. Disabled dims the block and turns off both buttons.
+   * @default "default"
+   */
+  state?: IncrementerBlockStateValue;
   /** Label text displayed above the incrementer. */
   label: string;
   /** Show the help "?" icon next to the label. Defaults to `true`. */
@@ -31,6 +37,7 @@ export interface IncrementerBlockProps extends IncrementerProps {
 }
 
 export interface IncrementerBlockViewProps extends IncrementerProps {
+  state: IncrementerBlockStateValue;
   label: string;
   helpIcon: boolean;
   helperText: boolean | string | undefined;

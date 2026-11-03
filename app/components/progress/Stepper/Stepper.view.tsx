@@ -37,8 +37,8 @@ export function StepperView({
                 cx="6"
                 cy="6"
                 r="5.5"
-                fill="var(--color-surface-inverse-secondary)"
-                stroke="var(--color-surface-inverse-secondary)"
+                fill="var(--color-surface-invert-secondary)"
+                stroke="var(--color-surface-invert-secondary)"
                 strokeWidth="1"
               />
             </svg>

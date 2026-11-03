@@ -30,9 +30,9 @@ const NavigationItemContainer = memo<NavigationItemProps>(
     // Size styles
     const sizeStyles: Record<string, string> = {
       default:
-        "px-[var(--spacing-scale-016)] py-[var(--spacing-scale-016)] gap-[var(--spacing-scale-004)]",
+        "px-[var(--space-400)] py-[var(--space-400)] gap-[var(--space-100)]",
       xsmall:
-        "px-[var(--spacing-scale-004)] py-[var(--spacing-scale-002)] gap-[var(--spacing-scale-004)]",
+        "px-[var(--space-100)] py-[var(--space-050)] gap-[var(--space-100)]",
     };
 
     // Text styles based on size
@@ -42,7 +42,7 @@ const NavigationItemContainer = memo<NavigationItemProps>(
       xsmall: "text-xx-small-label",
     };
 
-    const baseStyles = `inline-flex items-center ${sizeStyles[size]} rounded-[var(--radius-measures-radius-full)] ${textStyles[size]} transition-all duration-200 cursor-pointer`;
+    const baseStyles = `inline-flex items-center ${sizeStyles[size]} rounded-[var(--radius-full)] ${textStyles[size]} transition-all duration-200 cursor-pointer`;
 
     // Determine which variant to use
     let finalVariant = variant;

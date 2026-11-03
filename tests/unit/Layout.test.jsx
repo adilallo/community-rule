@@ -13,10 +13,6 @@ vi.mock("next/font/google", () => ({
     variable: "--font-bricolage-grotesque",
     style: { fontFamily: "Bricolage Grotesque" },
   })),
-  Space_Grotesk: vi.fn(() => ({
-    variable: "--font-space-grotesk",
-    style: { fontFamily: "Space Grotesk" },
-  })),
 }));
 
 function findChildByType(node, type) {
@@ -60,7 +56,6 @@ describe("RootLayout", () => {
     expect(body).toBeTruthy();
     expect(body.props.className).toContain("--font-inter");
     expect(body.props.className).toContain("--font-bricolage-grotesque");
-    expect(body.props.className).toContain("--font-space-grotesk");
   });
 
   test("renders main layout structure", () => {

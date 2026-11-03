@@ -62,17 +62,17 @@ const AskOrganizerContainer = memo<AskOrganizerProps>(
 
     const sectionPadding =
       resolvedVariant === "compact"
-        ? "py-[var(--spacing-scale-016)] px-[var(--spacing-scale-016)] md:py-[var(--spacing-scale-032)] md:px-[var(--spacing-scale-032)]"
+        ? "py-[var(--space-400)] px-[var(--space-400)] md:py-[var(--space-800)] md:px-[var(--space-800)]"
         : resolvedVariant === "use-case-detail" || resolvedVariant === "inverse"
-          ? "w-full py-[var(--spacing-scale-032)] px-[var(--spacing-scale-032)] md:py-[var(--spacing-scale-096)] md:px-[var(--spacing-scale-064)]"
-          : "py-[var(--spacing-scale-040)] px-[var(--spacing-scale-032)] md:py-[var(--spacing-scale-096)] md:px-[var(--spacing-scale-064)]";
+          ? "w-full py-[var(--space-800)] px-[var(--space-800)] md:py-[var(--space-2400)] md:px-[var(--space-1800)]"
+          : "py-[var(--space-1000)] px-[var(--space-800)] md:py-[var(--space-2400)] md:px-[var(--space-1800)]";
 
     const contentGap =
       resolvedVariant === "compact"
-        ? "gap-[var(--spacing-scale-020)]"
+        ? "gap-[var(--space-500)]"
         : resolvedVariant === "use-case-detail"
-          ? "gap-[var(--spacing-scale-040)]"
-          : "gap-[var(--spacing-scale-040)]";
+          ? "gap-[var(--space-1000)]"
+          : "gap-[var(--space-1000)]";
 
     const labelledBy = title ? "ask-organizer-headline" : undefined;
 

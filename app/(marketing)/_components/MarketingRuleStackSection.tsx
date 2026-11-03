@@ -5,7 +5,7 @@ import { gridEntriesForSlugOrderWithCatalogFallback } from "../../../lib/templat
 
 const RuleStack = dynamic(() => import("../../components/sections/RuleStack"), {
   loading: () => (
-    <section className="py-[var(--spacing-scale-032)] min-h-[400px]" />
+    <section className="py-[var(--space-800)] min-h-[400px]" />
   ),
   ssr: true,
 });

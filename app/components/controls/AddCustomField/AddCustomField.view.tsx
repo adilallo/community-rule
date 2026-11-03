@@ -51,9 +51,9 @@ function AddCustomFieldViewComponent({
       <button
         type="button"
         onClick={onPressAdd}
-        className={`flex h-[88px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[var(--measures-radius-medium,8px)] bg-[var(--color-surface-default-secondary)] px-6 text-medium-label text-[var(--color-content-default-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)] ${className ?? ""}`.trim()}
+        className={`flex h-[88px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-400)] bg-[var(--color-surface-default-secondary)] px-6 text-medium-label text-[var(--color-content-default-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)] ${className ?? ""}`.trim()}
       >
-        <span className="flex items-center gap-[var(--spacing-scale-006)] rounded-full px-4 py-3">
+        <span className="flex items-center gap-[var(--space-150)] rounded-full px-4 py-3">
           <svg
             width="20"
             height="20"

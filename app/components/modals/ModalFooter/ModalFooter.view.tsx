@@ -29,12 +29,13 @@ export function ModalFooterView({
 
   return (
     <div
-      className={`h-[64px] bg-[var(--color-surface-default-primary)] rounded-bl-[var(--radius-300,12px)] rounded-br-[var(--radius-300,12px)] shrink-0 relative ${className}`}
+      className={`h-[64px] bg-[var(--color-surface-default-primary)] rounded-bl-[var(--radius-300)] rounded-br-[var(--radius-300)] shrink-0 relative ${className}`}
     >
       {showRemoveButton && (
         <div className="absolute left-[16px] top-[12px]">
           <Button
-            buttonType="danger"
+            buttonType="outline"
+            danger
             palette="default"
             size="medium"
             onClick={onRemove}

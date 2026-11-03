@@ -198,7 +198,7 @@ describe("ContentBanner", () => {
       '[data-node-id="22078:806960"]',
     );
     expect(logoMarkWrap?.className).toMatch(
-      /max-sm:pb-\[var\(--spacing-scale-024\)\]/,
+      /max-sm:pb-\[var\(--space-600\)\]/,
     );
     expect(logoMarkWrap).toHaveClass("md:justify-end");
     const logoMark = logoMarkWrap?.querySelector("img");

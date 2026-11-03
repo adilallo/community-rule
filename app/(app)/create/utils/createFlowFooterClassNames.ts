@@ -12,8 +12,8 @@
  */
 export const CREATE_FLOW_FOOTER_BUTTON_CLASS =
   "!text-x-small-label md:!text-small-label " +
-  "!px-[var(--spacing-measures-spacing-200,8px)] md:!px-[var(--spacing-measures-spacing-250,10px)] " +
-  "!py-[var(--spacing-measures-spacing-200,8px)] md:!py-[var(--spacing-measures-spacing-250,10px)]";
+  "!px-[var(--space-200)] md:!px-[var(--space-250)] " +
+  "!py-[var(--space-200)] md:!py-[var(--space-250)]";
 
 /**
  * Template-review "Use without changes" (ghost variant) renders on a dark

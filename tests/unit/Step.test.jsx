@@ -86,7 +86,7 @@ describe("Step Component", () => {
       .getByText("Test Card Text")
       .closest("div").parentElement;
     expect(card).toHaveClass(
-      "bg-[var(--color-surface-inverse-primary)]",
+      "bg-[var(--color-surface-invert-primary)]",
       "shadow-lg",
     );
   });

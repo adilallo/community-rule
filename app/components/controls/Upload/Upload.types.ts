@@ -1,11 +1,23 @@
+import type { UploadStateValue } from "../../../../lib/propNormalization";
+
 export interface UploadProps {
   /**
    * Whether the upload component is in active state.
    * When active, button has white background with black text.
    * When inactive, button has dark background with gray text.
+   * Prefer `state`. `active={false}` maps to `disabled`.
    * @default true
    */
   active?: boolean;
+  /**
+   * Figma state axis. Disabled dims the control and turns the button off.
+   */
+  state?: UploadStateValue;
+  /**
+   * Show the label. The upload step uses the control with this off.
+   * Defaults to true when `label` is set.
+   */
+  hasLabel?: boolean;
   /**
    * Label text displayed above the upload component
    */
@@ -31,7 +43,8 @@ export interface UploadProps {
 }
 
 export interface UploadViewProps {
-  active: boolean;
+  state: UploadStateValue;
+  hasLabel: boolean;
   label?: string;
   showHelpIcon: boolean;
   hintText: string;

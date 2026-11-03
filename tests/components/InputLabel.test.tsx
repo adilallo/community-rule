@@ -91,7 +91,7 @@ describe("InputLabel – behaviour specifics", () => {
     render(<InputLabel label="Test Label" palette="inverse" />);
     const label = screen.getByText("Test Label");
     expect(label).toHaveClass(
-      "text-[color:var(--color-content-inverse-secondary,#1f1f1f)]",
+      "text-[color:var(--color-content-invert-secondary,#1f1f1f)]",
     );
   });
 });

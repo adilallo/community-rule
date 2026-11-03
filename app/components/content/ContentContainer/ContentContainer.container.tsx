@@ -31,10 +31,10 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     const onLight = tone === "onLight";
     const titleColor = onLight
       ? "text-[var(--color-content-default-primary)] group-hover:text-[var(--color-content-default-brand-primary)]"
-      : "text-[var(--color-content-inverse-brand-royal)] group-hover:text-blue-200";
+      : "text-[var(--color-content-invert-brand-royal)] group-hover:text-blue-200";
     const bodyColor = onLight
       ? "text-[var(--color-content-default-secondary)]"
-      : "text-[var(--color-content-inverse-brand-royal)]";
+      : "text-[var(--color-content-invert-brand-royal)]";
 
     const getIconImage = (slug: string): string => {
       const resolvedSlug =
@@ -63,24 +63,24 @@ const ContentContainerContainer = memo<ContentContainerProps>(
 
     const containerClasses =
       size === "xs"
-        ? "relative z-20 flex h-full flex-col gap-[var(--measures-spacing-012)]"
+        ? "relative z-20 flex h-full flex-col gap-[var(--space-300)]"
         : isUseCase
-          ? "relative z-20 flex h-full w-full min-w-0 flex-col gap-[var(--measures-spacing-024)]"
-          : "relative z-20 h-full flex flex-col gap-[var(--measures-spacing-012)] sm:gap-[var(--measures-spacing-016)] md:gap-[18px] lg:gap-[var(--measures-spacing-024)]";
+          ? "relative z-20 flex h-full w-full min-w-0 flex-col gap-[var(--space-600)]"
+          : "relative z-20 h-full flex flex-col gap-[var(--space-300)] sm:gap-[var(--space-400)] md:gap-[18px] lg:gap-[var(--space-600)]";
 
     const contentGapClasses =
       size === "xs"
-        ? "flex flex-col gap-[var(--measures-spacing-008)]"
+        ? "flex flex-col gap-[var(--space-200)]"
         : isUseCase
-          ? "flex w-full min-w-0 flex-col gap-[var(--measures-spacing-016)]"
-          : "flex flex-col gap-[var(--measures-spacing-008)] sm:gap-[var(--measures-spacing-012)] md:gap-[var(--measures-spacing-008)] lg:gap-[var(--measures-spacing-016)] xl:gap-[var(--measures-spacing-004)]";
+          ? "flex w-full min-w-0 flex-col gap-[var(--space-400)]"
+          : "flex flex-col gap-[var(--space-200)] sm:gap-[var(--space-300)] md:gap-[var(--space-200)] lg:gap-[var(--space-400)] xl:gap-[var(--space-100)]";
 
     const textGapClasses =
       size === "xs"
-        ? "flex flex-col gap-[var(--measures-spacing-004)]"
+        ? "flex flex-col gap-[var(--space-100)]"
         : isUseCase
-          ? "flex w-full min-w-0 flex-col gap-[var(--measures-spacing-004)]"
-          : "flex flex-col gap-[var(--measures-spacing-004)] md:gap-[var(--measures-spacing-002)] lg:gap-[var(--measures-spacing-004)]";
+          ? "flex w-full min-w-0 flex-col gap-[var(--space-100)]"
+          : "flex flex-col gap-[var(--space-100)] md:gap-[var(--space-050)] lg:gap-[var(--space-100)]";
 
     const titleClasses =
       size === "xs"

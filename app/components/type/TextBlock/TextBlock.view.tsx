@@ -57,7 +57,7 @@ function LabeledRowView({ row }: { row: TextRow }) {
           <img
             src={imageSrc}
             alt={alt}
-            className="max-h-[240px] max-w-full rounded-[var(--measures-radius-200,8px)] object-contain"
+            className="max-h-[240px] max-w-full rounded-[var(--radius-200)] object-contain"
           />
           {hasCaption ? <ParagraphGroup text={row.body} /> : null}
         </>

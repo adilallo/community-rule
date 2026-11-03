@@ -136,7 +136,7 @@ describe("ProfilePageView", () => {
       "border-[var(--color-border-default-negative-primary)]",
     );
     expect(confirm.className).not.toContain(
-      "bg-[var(--color-surface-inverse-primary)]",
+      "bg-[var(--color-surface-invert-primary)]",
     );
 
     await user.click(confirm);

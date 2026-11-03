@@ -40,8 +40,8 @@ const Logo = memo<LogoProps>(
     // instances scale that lockup.
     const sizes: Record<string, SizeConfig> = {
       default: {
-        containerHeight: "h-[var(--spacing-scale-040)]",
-        gap: "gap-[var(--spacing-scale-006)]",
+        containerHeight: "h-[var(--space-1000)]",
+        gap: "gap-[var(--space-150)]",
         textSize: "text-[21.97px]",
         lineHeight: "leading-[27.05px]",
         iconSize: "w-[27px] h-[27px]",
@@ -57,16 +57,16 @@ const Logo = memo<LogoProps>(
           "w-[27.96px] h-[27.96px] md:w-[38.18px] md:h-[38.18px] lg:w-[55.91px] lg:h-[55.91px]",
       },
       createFlow: {
-        containerHeight: "h-[30px] md:h-[var(--spacing-scale-040)]",
-        gap: "gap-[4.5px] md:gap-[var(--spacing-scale-006)]",
+        containerHeight: "h-[30px] md:h-[var(--space-1000)]",
+        gap: "gap-[4.5px] md:gap-[var(--space-150)]",
         textSize: "text-[16.48px] md:text-[21.97px]",
         lineHeight: "leading-[20.28px] md:leading-[27.05px]",
         iconSize: "w-[20.25px] h-[20.25px] md:w-[27px] md:h-[27px]",
       },
       topNavFolderTop: {
         containerHeight:
-          "h-[14.1px] sm:h-[21.35px] md:h-[var(--spacing-scale-032)] lg:h-[var(--spacing-scale-040)] xl:h-[50.35px]",
-        gap: "gap-0 sm:gap-[3.2px] md:gap-[4.8px] lg:gap-[var(--spacing-scale-006)] xl:gap-[7.5px]",
+          "h-[14.1px] sm:h-[21.35px] md:h-[var(--space-800)] lg:h-[var(--space-1000)] xl:h-[50.35px]",
+        gap: "gap-0 sm:gap-[3.2px] md:gap-[4.8px] lg:gap-[var(--space-150)] xl:gap-[7.5px]",
         textSize:
           "text-[11.57px] sm:text-[11.72px] md:text-[17.58px] lg:text-[21.97px] xl:text-[27.47px]",
         lineHeight:
@@ -76,7 +76,7 @@ const Logo = memo<LogoProps>(
       },
       topNavHeader: {
         containerHeight:
-          "h-[14.2px] sm:h-[21.22px] md:h-[var(--spacing-scale-032)] lg:h-[40.69px] xl:h-[50.35px]",
+          "h-[14.2px] sm:h-[21.22px] md:h-[var(--space-800)] lg:h-[40.69px] xl:h-[50.35px]",
         gap: "gap-0 sm:gap-[3.18px] md:gap-[4.85px] lg:gap-[6.06px] xl:gap-[7.5px]",
         textSize:
           "text-[11.57px] sm:text-[11.66px] md:text-[17.76px] lg:text-[22.2px] xl:text-[27.47px]",

@@ -33,7 +33,7 @@ const ToggleContainer = forwardRef<HTMLButtonElement, ToggleProps>(
 
     // Size styles - single size with specific dimensions
     const sizeStyles = {
-      toggle: "h-[var(--measures-sizing-032)] px-[16px] py-[8px] gap-[4px]",
+      toggle: "h-[var(--space-800)] px-[16px] py-[8px] gap-[4px]",
       label: "text-[12px] leading-[16px]",
     };
 
@@ -61,7 +61,7 @@ const ToggleContainer = forwardRef<HTMLButtonElement, ToggleProps>(
           case "focus":
             return {
               toggle:
-                "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] shadow-[0_0_5px_1px_#3281F8]",
+                "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] shadow-[var(--shadow-focus-default)]",
               label: "text-[var(--color-content-default-secondary)]",
             };
           default:
@@ -82,7 +82,7 @@ const ToggleContainer = forwardRef<HTMLButtonElement, ToggleProps>(
           case "focus":
             return {
               toggle:
-                "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] shadow-[0_0_5px_1px_#3281F8]",
+                "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] shadow-[var(--shadow-focus-default)]",
               label: "text-[var(--color-content-default-secondary)]",
             };
           default:
@@ -112,7 +112,7 @@ const ToggleContainer = forwardRef<HTMLButtonElement, ToggleProps>(
       transition-all
       duration-200
       focus:outline-none
-      focus-visible:shadow-[0_0_5px_1px_#3281F8]
+      focus-visible:shadow-[var(--shadow-focus-default)]
       ${!checked ? "hover:!bg-[var(--color-surface-default-secondary)]" : ""}
       flex
       items-center

@@ -10,7 +10,7 @@ import type { CommunityRuleProps } from "./CommunityRule.types";
  * **`Section`** (22002:30757) + **`TextBlock`** (22001:29793); canonical code under **`type/CommunityRule`**.
  */
 
-const SECTION_GAP = "var(--measures-spacing-1200, 64px)";
+const SECTION_GAP = "var(--space-1800)";
 const TEAL_BG = "var(--color-teal-teal50, #c9fef9)";
 
 function CommunityRuleView({
