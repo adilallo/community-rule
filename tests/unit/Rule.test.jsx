@@ -191,7 +191,7 @@ describe("Rule Component", () => {
 
     const card = screen.getByRole("button");
     expect(card).toHaveClass("shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)]");
-    expect(card).toHaveClass("rounded-[var(--radius-measures-radius-small)]");
+    expect(card).toHaveClass("rounded-[var(--radius-300)]");
   });
 
   it("maintains proper heading structure", () => {

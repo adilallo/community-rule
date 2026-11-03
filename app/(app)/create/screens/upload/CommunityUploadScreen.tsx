@@ -241,7 +241,7 @@ export function CommunityUploadScreen() {
               <img
                 src={displaySrc ?? ""}
                 alt={u.previewAlt}
-                className="max-h-[200px] max-w-full rounded-[var(--measures-radius-200,8px)] object-contain"
+                className="max-h-[200px] max-w-full rounded-[var(--radius-200)] object-contain"
               />
             </div>
           ) : (

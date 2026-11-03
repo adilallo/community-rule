@@ -105,7 +105,7 @@ describe("CardSteps Component", () => {
     const section = document.querySelector("section");
     expect(section).toHaveClass(
       "bg-transparent",
-      "py-[var(--spacing-scale-032)]",
+      "py-[var(--space-800)]",
     );
   });
 
@@ -172,8 +172,8 @@ describe("CardSteps Component", () => {
 
     const section = document.querySelector("section");
     expect(section).toHaveClass(
-      "py-[var(--spacing-scale-032)]",
-      "sm:py-[var(--spacing-scale-048)]",
+      "py-[var(--space-800)]",
+      "sm:py-[var(--space-1200)]",
     );
   });
 

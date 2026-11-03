@@ -84,9 +84,9 @@ export function GovernanceTemplateGrid({
           className={`
               select-none
               cursor-pointer
-              max-[639px]:rounded-[var(--measures-radius-200,8px)]
-              min-[640px]:max-[1023px]:rounded-[var(--measures-radius-300,12px)]
-              min-[1024px]:rounded-[var(--radius-measures-radius-large)]
+              max-[639px]:rounded-[var(--radius-200)]
+              min-[640px]:max-[1023px]:rounded-[var(--radius-300)]
+              min-[1024px]:rounded-[var(--radius-500)]
               max-[639px]:pb-[24px] max-[639px]:pt-[12px] max-[639px]:px-[12px]
               min-[640px]:max-[1023px]:p-[24px]
               min-[1024px]:max-[1439px]:p-[24px]

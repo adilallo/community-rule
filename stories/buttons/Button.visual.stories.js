@@ -24,7 +24,7 @@ export default {
     },
     buttonType: {
       control: { type: "select" },
-      options: ["filled", "outline", "ghost", "danger"],
+      options: ["filled", "outline", "ghost"],
     },
     palette: {
       control: { type: "select" },

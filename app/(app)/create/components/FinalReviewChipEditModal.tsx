@@ -1112,7 +1112,7 @@ export function FinalReviewChipEditModal({
       }
       ariaLabel={target?.chipLabel || "Edit chip details"}
     >
-      <div className="flex flex-col gap-[var(--measures-spacing-600,24px)] pb-2">
+      <div className="flex flex-col gap-[var(--space-600)] pb-2">
         {draft?.groupKey === "coreValues" &&
           target &&
           (modalUsesWizardFieldBlocksBody ? (

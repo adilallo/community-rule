@@ -103,7 +103,7 @@ describe("Avatar (behavioral tests)", () => {
       <Avatar alt="Org" initials="CR" shape="rounded-square" />,
     );
     expect(container.firstChild).toHaveClass(
-      "rounded-[var(--measures-radius-200,8px)]",
+      "rounded-[var(--radius-200)]",
     );
   });
 

@@ -28,8 +28,8 @@ function PageHeaderView({
   const h1Align = isCenter ? "text-center" : "";
 
   const sectionPadding = sectionMinimal
-    ? "py-[var(--spacing-scale-032)] md:py-[var(--spacing-scale-056)]"
-    : "py-[var(--spacing-scale-032)] md:py-[var(--spacing-scale-032)]";
+    ? "py-[var(--space-800)] md:py-[var(--space-1400)]"
+    : "py-[var(--space-800)] md:py-[var(--space-800)]";
 
   const titleTypeClasses = sectionMinimal
     ? "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-large-display xl:text-x-large-display"
@@ -45,13 +45,13 @@ function PageHeaderView({
   return (
     <section
       data-figma-node={sectionFigmaNode}
-      className={`bg-[var(--color-surface-default-primary)] px-[var(--spacing-scale-020)] md:px-[var(--spacing-scale-064)] ${sectionPadding} ${className}`.trim()}
+      className={`bg-[var(--color-surface-default-primary)] px-[var(--space-500)] md:px-[var(--space-1800)] ${sectionPadding} ${className}`.trim()}
     >
       <div
-        className={`mx-auto flex w-full max-w-[1440px] flex-col gap-[var(--spacing-scale-024)] ${isCenter ? "items-center" : ""}`}
+        className={`mx-auto flex w-full max-w-[1440px] flex-col gap-[var(--space-600)] ${isCenter ? "items-center" : ""}`}
       >
         <div
-          className={`flex w-full flex-col gap-[var(--spacing-scale-020)] ${lockupAlign}`}
+          className={`flex w-full flex-col gap-[var(--space-500)] ${lockupAlign}`}
         >
           <h1
             id={titleId}

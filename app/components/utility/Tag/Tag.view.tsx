@@ -11,12 +11,12 @@ export function TagView({ variant, children, className }: TagViewProps) {
   const bgClass = isTemplateRecommended
     ? "bg-[var(--color-surface-default-tertiary)]"
     : isRecommended
-      ? "bg-[var(--color-surface-inverse-brand-accent)]"
+      ? "bg-[var(--color-surface-invert-brand-accent)]"
       : "bg-[var(--color-gray-1000)]";
   const textClass = isTemplateRecommended
     ? "text-[var(--color-gray-000)]"
     : isRecommended
-      ? "text-[var(--color-content-inverse-brand-primary)]"
+      ? "text-[var(--color-content-invert-brand-primary)]"
       : "text-[var(--color-gray-000)]";
 
   return (

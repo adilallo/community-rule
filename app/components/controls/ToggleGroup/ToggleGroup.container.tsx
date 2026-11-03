@@ -34,13 +34,13 @@ const ToggleGroupContainer = memo(
     const getPositionStyles = useCallback((pos: string): string => {
       switch (pos) {
         case "left":
-          return "rounded-l-[var(--measures-radius-medium)] rounded-r-none";
+          return "rounded-l-[var(--radius-400)] rounded-r-none";
         case "middle":
           return "rounded-none";
         case "right":
-          return "rounded-r-[var(--measures-radius-medium)] rounded-l-none";
+          return "rounded-r-[var(--radius-400)] rounded-l-none";
         default:
-          return "rounded-[var(--measures-radius-medium)]";
+          return "rounded-[var(--radius-400)]";
       }
     }, []);
 
@@ -50,7 +50,7 @@ const ToggleGroupContainer = memo(
         case "hover":
           return "bg-[var(--color-magenta-magenta100)] text-[var(--color-content-default-primary)]";
         case "focus":
-          return "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] shadow-[0_0_5px_1px_#3281F8]";
+          return "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] shadow-[var(--shadow-focus-default)]";
         case "selected":
           return "bg-[var(--color-magenta-magenta100)] text-[var(--color-content-default-primary)] shadow-[inset_0_0_0_1px_var(--color-border-default-secondary)]";
         case "default":
@@ -104,9 +104,9 @@ const ToggleGroupContainer = memo(
     const toggleClasses = `
       ${positionStyles}
       ${stateStyles}
-      py-[var(--measures-spacing-008)]
-      px-[var(--measures-spacing-008)]
-      gap-[var(--measures-spacing-008)]
+      py-[var(--space-200)]
+      px-[var(--space-200)]
+      gap-[var(--space-200)]
       font-medium
       text-[12px]
       leading-[12px]
@@ -114,7 +114,7 @@ const ToggleGroupContainer = memo(
       transition-all
       duration-200
       focus:outline-none
-      focus-visible:shadow-[0_0_5px_1px_#3281F8]
+      focus-visible:shadow-[var(--shadow-focus-default)]
       hover:bg-[var(--color-magenta-magenta100)]
       flex
       items-center

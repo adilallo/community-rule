@@ -7,7 +7,7 @@ interface HeroDecorProps {
 const HeroDecor = memo<HeroDecorProps>(({ className = "" }) => {
   return (
     <svg
-      className={`text-[var(--color-surface-default-brand-darker-accent)] ${className}`}
+      className={`text-[var(--color-content-default-brand-secondary)] ${className}`}
       viewBox="0 0 1540 645"
       aria-hidden="true"
       overflow="visible"

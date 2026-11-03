@@ -12,9 +12,9 @@ const AvatarContainer = memo<AvatarContainerProps>(
   ({ children, size: sizeProp = "small", className = "", ...props }) => {
     const size = sizeProp;
     const sizeStyles: Record<string, string> = {
-      small: "flex -space-x-[var(--spacing-scale-008)]",
+      small: "flex -space-x-[var(--space-200)]",
       medium: "flex -space-x-[9px]",
-      large: "flex -space-x-[var(--spacing-scale-010)]",
+      large: "flex -space-x-[var(--space-250)]",
       xlarge: "flex -space-x-[13px]",
     };
 

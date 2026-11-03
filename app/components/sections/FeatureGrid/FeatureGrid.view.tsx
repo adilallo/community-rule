@@ -19,15 +19,15 @@ function FeatureGridView({
 
   return (
     <section
-      className={`p-0 md:px-[var(--spacing-scale-024)] lg:p-[var(--spacing-scale-064)] ${className}`}
+      className={`p-0 md:px-[var(--space-600)] lg:p-[var(--space-1800)] ${className}`}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : ariaLabel}
     >
       <div
         data-figma-node="18632-10668"
-        className="rounded-none bg-[var(--color-surface-default-secondary)] px-[var(--spacing-scale-016)] py-[var(--spacing-scale-032)] md:rounded-[var(--radius-measures-radius-large)] md:p-[var(--spacing-scale-048)] lg:p-[var(--spacing-scale-064)]"
+        className="rounded-none bg-[var(--color-surface-default-secondary)] px-[var(--space-400)] py-[var(--space-800)] md:rounded-[var(--radius-500)] md:p-[var(--space-1200)] lg:p-[var(--space-1800)]"
       >
-        <div className="mx-auto flex w-full flex-col gap-[var(--spacing-scale-040)] md:gap-[var(--spacing-scale-048)] lg:flex-row lg:items-center lg:gap-[var(--spacing-scale-064)]">
+        <div className="mx-auto flex w-full flex-col gap-[var(--space-1000)] md:gap-[var(--space-1200)] lg:flex-row lg:items-center lg:gap-[var(--space-1800)]">
           <div className="lg:min-w-0 lg:flex-1">
             <ContentLockup
               title={title}
@@ -39,11 +39,11 @@ function FeatureGridView({
             />
           </div>
 
-          <div className="grid w-full grid-cols-1 gap-[var(--spacing-scale-008)] md:grid-cols-2 md:gap-[var(--spacing-scale-016)] lg:flex-1">
+          <div className="grid w-full grid-cols-1 gap-[var(--space-200)] md:grid-cols-2 md:gap-[var(--space-400)] lg:flex-1">
             {features.map((feature) => (
               <div
                 key={feature.title}
-                className={`flex flex-col gap-[var(--spacing-scale-016)] p-[var(--spacing-scale-024)] ${feature.backgroundColor} rounded-[var(--radius-200)] md:rounded-[var(--radius-400)] lg:rounded-[var(--radius-measures-radius-large)]`}
+                className={`flex flex-col gap-[var(--space-400)] p-[var(--space-600)] ${feature.backgroundColor} rounded-[var(--radius-200)] md:rounded-[var(--radius-400)] lg:rounded-[var(--radius-500)]`}
               >
                 <div className="size-[40px] shrink-0 overflow-clip">
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative Figma glyph */}
@@ -56,8 +56,8 @@ function FeatureGridView({
                     role="presentation"
                   />
                 </div>
-                <div className="flex w-full flex-col gap-[var(--spacing-scale-008)]">
-                  <p className="font-semibold text-[17px] leading-[22px] text-[var(--color-content-inverse-primary)]">
+                <div className="flex w-full flex-col gap-[var(--space-200)]">
+                  <p className="font-semibold text-[17px] leading-[22px] text-[var(--color-content-invert-primary)]">
                     {feature.title}
                   </p>
                   <p

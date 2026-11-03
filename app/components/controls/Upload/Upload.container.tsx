@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import UploadView from "./Upload.view";
+import type { UploadStateValue } from "../../../../lib/propNormalization";
 import type { UploadProps } from "./Upload.types";
 
 /**
@@ -12,6 +13,8 @@ import type { UploadProps } from "./Upload.types";
 const UploadContainer = memo<UploadProps>(
   ({
     active = true,
+    state,
+    hasLabel,
     label,
     showHelpIcon = true,
     hintText,
@@ -19,10 +22,13 @@ const UploadContainer = memo<UploadProps>(
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
+    const resolvedState: UploadStateValue =
+      state ?? (active ? "default" : "disabled");
 
     return (
       <UploadView
-        active={active}
+        state={resolvedState}
+        hasLabel={hasLabel ?? Boolean(label)}
         label={label}
         showHelpIcon={showHelpIcon}
         hintText={hintText ?? t("uploadHintDefault")}

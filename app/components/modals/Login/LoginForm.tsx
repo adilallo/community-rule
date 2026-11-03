@@ -183,7 +183,7 @@ export default function LoginForm({
   return (
     <div className="flex flex-col gap-6 pt-2">
       <div className="flex flex-col gap-3">
-        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-inverse-brand-primary)]">
+        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
           <MailIconInline />
         </div>
         <ContentLockup
@@ -272,7 +272,7 @@ export default function LoginForm({
             buttonType="filled"
             palette="default"
             disabled={submitting}
-            className="w-full !justify-center text-center px-[var(--spacing-scale-016)] py-[var(--spacing-scale-012)]"
+            className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
           >
             {t("sendMagicLink")}
           </Button>
@@ -284,7 +284,7 @@ export default function LoginForm({
               palette="default"
               disabled={submitting}
               onClick={onDismiss}
-              className="w-full !justify-center text-center px-[var(--spacing-scale-016)] py-[var(--spacing-scale-012)]"
+              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
             >
               {t("continueWithoutSaving")}
             </Button>

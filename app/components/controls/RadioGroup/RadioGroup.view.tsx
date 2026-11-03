@@ -43,7 +43,7 @@ export function RadioGroupView({
                 <span
                   className={`text-small-paragraph ${
                     mode === "inverse"
-                      ? "text-[var(--color-content-inverse-primary)]"
+                      ? "text-[var(--color-content-invert-primary)]"
                       : "text-[var(--color-content-default-primary)]"
                   }`}
                 >
@@ -52,7 +52,7 @@ export function RadioGroupView({
                 <span
                   className={`text-small-paragraph ${
                     mode === "inverse"
-                      ? "text-[var(--color-content-inverse-secondary,#1f1f1f)]"
+                      ? "text-[var(--color-content-invert-secondary,#1f1f1f)]"
                       : "text-[var(--color-content-default-secondary,#b4b4b4)]"
                   }`}
                 >

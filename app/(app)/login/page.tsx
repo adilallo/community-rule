@@ -8,7 +8,7 @@ import Login from "../../components/modals/Login";
 import LoginForm from "../../components/modals/Login/LoginForm";
 
 const loginPageBgClass =
-  "min-h-[100dvh] bg-[var(--color-surface-inverse-brand-primary)]";
+  "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
 
 function LoginLoadingFallback() {
   const t = useTranslation("pages.login");

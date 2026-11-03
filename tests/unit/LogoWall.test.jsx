@@ -48,7 +48,7 @@ describe("LogoWall Component", () => {
     const section = document.querySelector("section");
     expect(section).toHaveClass(
       "bg-[var(--color-surface-default-primary)]",
-      "p-[var(--spacing-scale-032)]",
+      "p-[var(--space-800)]",
     );
   });
 
@@ -57,8 +57,8 @@ describe("LogoWall Component", () => {
 
     const section = document.querySelector("section");
     expect(section).toHaveClass(
-      "p-[var(--spacing-scale-032)]",
-      "md:px-[var(--spacing-scale-024)]",
+      "p-[var(--space-800)]",
+      "md:px-[var(--space-600)]",
     );
   });
 

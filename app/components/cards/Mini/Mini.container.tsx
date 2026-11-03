@@ -13,7 +13,7 @@ const MiniContainer = memo<MiniProps>(
   ({
     children,
     className = "",
-    backgroundColor = "bg-[var(--color-surface-default-brand-royal)]",
+    backgroundColor = "bg-[var(--color-surface-invert-brand-royal)]",
     panelContent,
     label,
     labelLine1,
@@ -51,7 +51,7 @@ const MiniContainer = memo<MiniProps>(
             ...baseProps,
             href,
             className:
-              "block focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-default-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-measures-radius-xlarge)]",
+              "block focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-invert-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-500)]",
             tabIndex: 0,
           },
         };
@@ -64,7 +64,7 @@ const MiniContainer = memo<MiniProps>(
             ...baseProps,
             onClick,
             className:
-              "block w-full text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-default-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-measures-radius-xlarge)]",
+              "block w-full text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-invert-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-500)]",
             tabIndex: 0,
             onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
               if (e.key === "Enter" || e.key === " ") {

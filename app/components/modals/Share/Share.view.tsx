@@ -130,8 +130,8 @@ export const ShareView = memo(function ShareView({
             copied={linkCopied}
             circleClassName={
               linkCopied
-                ? "border-2 border-[#444444] bg-[#333333]"
-                : "border-[#444444] bg-[#333333] group-hover:border-2 group-hover:border-[var(--color-border-default-positive-primary)] group-hover:bg-[#444444]"
+                ? "border-2 border-[var(--color-gray-600)] bg-[var(--color-gray-700)]"
+                : "border-[var(--color-gray-600)] bg-[var(--color-gray-700)] group-hover:border-2 group-hover:border-[var(--color-border-default-positive-primary)] group-hover:bg-[var(--color-gray-600)]"
             }
             icon={
               <ShareAssetIcon
@@ -162,7 +162,7 @@ export const ShareView = memo(function ShareView({
           <ShareChannelTile
             label={emailLabel}
             onClick={onEmailShare}
-            circleClassName="border-[var(--color-surface-default-brand-kiwi)] bg-[var(--color-surface-default-brand-kiwi)] group-hover:brightness-110"
+            circleClassName="border-[var(--color-surface-invert-brand-kiwi)] bg-[var(--color-surface-invert-brand-kiwi)] group-hover:brightness-110"
             icon={<ShareAssetIcon name="mail" width={24} height={24} />}
           />
         </div>

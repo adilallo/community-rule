@@ -190,7 +190,7 @@ export function ConfirmStakeholdersScreen() {
             hasLeadingIcon={false}
             hasBodyText={false}
             onClose={() => setToastDismissed(true)}
-            className="w-full !px-[var(--space-600,24px)] !py-[var(--space-400,16px)] md:!py-4"
+            className="w-full !px-[var(--space-600)] !py-[var(--space-400)] md:!py-4"
           />
         </div>
       )}

@@ -24,7 +24,7 @@ function HeaderLockupView({
 
   return (
     <div
-      className={`flex flex-col gap-[var(--measures-spacing-200,8px)] py-[12px] relative ${
+      className={`flex flex-col gap-[var(--space-200)] py-[12px] relative ${
         isLeft ? "items-start" : "items-center"
       }`}
     >

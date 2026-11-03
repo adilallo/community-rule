@@ -19,7 +19,7 @@ function AboutHeaderView({
 }: AboutHeaderViewProps) {
   return (
     <section
-      className={`bg-black px-[var(--spacing-scale-020)] py-[var(--spacing-scale-032)] md:px-[var(--spacing-scale-064)] md:py-[var(--spacing-scale-032)] ${className}`.trim()}
+      className={`bg-black px-[var(--space-500)] py-[var(--space-800)] md:px-[var(--space-1800)] md:py-[var(--space-800)] ${className}`.trim()}
     >
       <ContentLockup
         variant="about"

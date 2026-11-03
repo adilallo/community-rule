@@ -99,8 +99,8 @@ describe("AskOrganizer (behavioral tests)", () => {
     );
     const section = container.querySelector('[data-figma-node="22015-42624"]');
     expect(section).toBeInTheDocument();
-    expect(section).toHaveClass("py-[var(--spacing-scale-032)]");
-    expect(section).not.toHaveClass("py-[var(--spacing-scale-096)]");
+    expect(section).toHaveClass("py-[var(--space-800)]");
+    expect(section).not.toHaveClass("py-[var(--space-2400)]");
     expect(
       screen.getByRole("heading", { name: "Still have questions?" }),
     ).toBeInTheDocument();
@@ -116,10 +116,10 @@ describe("AskOrganizer (behavioral tests)", () => {
     );
     const section = container.querySelector('[data-figma-node="18116-15960"]');
     expect(section).toHaveClass(
-      "py-[var(--spacing-scale-040)]",
-      "px-[var(--spacing-scale-032)]",
+      "py-[var(--space-1000)]",
+      "px-[var(--space-800)]",
     );
-    expect(section).not.toHaveClass("py-[var(--spacing-scale-096)]");
+    expect(section).not.toHaveClass("py-[var(--space-2400)]");
   });
 
   it("does not force 358px min-width below md (fits 320px baseline)", () => {

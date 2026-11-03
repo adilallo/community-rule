@@ -35,10 +35,10 @@ export function GovernanceTemplateGridSkeleton({
         <div
           key={i}
           className="
-            flex min-h-[120px] animate-pulse flex-col gap-3 rounded-[var(--measures-radius-200,8px)]
+            flex min-h-[120px] animate-pulse flex-col gap-3 rounded-[var(--radius-200)]
             bg-[var(--color-surface-default-secondary,#262626)] p-4
-            min-[640px]:min-h-[140px] min-[640px]:rounded-[var(--measures-radius-300,12px)]
-            min-[1024px]:min-h-[160px] min-[1024px]:rounded-[var(--radius-measures-radius-small)]
+            min-[640px]:min-h-[140px] min-[640px]:rounded-[var(--radius-300)]
+            min-[1024px]:min-h-[160px] min-[1024px]:rounded-[var(--radius-300)]
           "
         >
           <div className="h-10 w-10 rounded bg-[var(--color-surface-default-tertiary,#404040)] min-[640px]:h-14 min-[640px]:w-14" />

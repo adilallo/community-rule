@@ -31,8 +31,8 @@ function MultiSelectView({
 
   // Size-based spacing
   const gapClass = isSmall
-    ? "gap-[var(--measures-spacing-200,8px)]"
-    : "gap-[var(--measures-spacing-300,12px)]";
+    ? "gap-[var(--space-200)]"
+    : "gap-[var(--space-300)]";
 
   const chipSize = size;
   const selectedCount = options.filter((o) => o.state === "selected").length;
@@ -43,7 +43,7 @@ function MultiSelectView({
 
   return (
     <div
-      className={`flex flex-col ${isSmall ? "gap-[var(--measures-spacing-200,8px)]" : "gap-[var(--measures-spacing-300,12px)]"} items-start relative w-full ${className}`}
+      className={`flex flex-col ${isSmall ? "gap-[var(--space-200)]" : "gap-[var(--space-300)]"} items-start relative w-full ${className}`}
     >
       {/* Label using InputLabel component */}
       {formHeader && label && (
@@ -133,12 +133,12 @@ function MultiSelectView({
             className={
               !addButtonText
                 ? // Circular button with border (Rule style)
-                  `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} bg-[var(--color-surface-default-transparent,rgba(0,0,0,0))] border-[1.25px] ${isInverse ? "border-[var(--color-border-default-primary,#141414)]" : "border-[var(--color-border-default-tertiary,#464646)]"} border-solid flex items-center justify-center ${isSmall ? "size-[30px]" : "size-[40px]"} rounded-[var(--measures-radius-full,9999px)] shrink-0 transition-opacity`
+                  `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} bg-[var(--color-surface-default-transparent,rgba(0,0,0,0))] border-[1.25px] ${isInverse ? "border-[var(--color-border-default-primary,#141414)]" : "border-[var(--color-border-default-control)]"} border-solid flex items-center justify-center ${isSmall ? "size-[30px]" : "size-[40px]"} rounded-[var(--radius-full)] shrink-0 transition-opacity`
                 : // Text add control (default palette: white label + brand “+”; inverse: inverse primary for both)
-                  `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} flex items-center justify-center overflow-hidden rounded-[var(--measures-radius-full,9999px)] shrink-0 transition-opacity ${
+                  `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} flex items-center justify-center overflow-hidden rounded-[var(--radius-full)] shrink-0 transition-opacity ${
                     isSmall
-                      ? "gap-[var(--measures-spacing-100,4px)] px-[var(--measures-spacing-300,12px)] py-[var(--measures-spacing-200,8px)]"
-                      : "gap-[var(--measures-spacing-150,6px)] px-[var(--space-400,16px)] py-[var(--measures-spacing-300,12px)]"
+                      ? "gap-[var(--space-100)] px-[var(--space-300)] py-[var(--space-200)]"
+                      : "gap-[var(--space-150)] px-[var(--space-400)] py-[var(--space-300)]"
                   }`
             }
           >
@@ -151,7 +151,7 @@ function MultiSelectView({
               xmlns="http://www.w3.org/2000/svg"
               className={`shrink-0 ${
                 !addButtonText && isInverse
-                  ? "text-[var(--color-content-inverse-primary,black)]"
+                  ? "text-[var(--color-content-invert-primary,black)]"
                   : "text-[var(--color-content-default-brand-primary,#fefcc9)]"
               }`}
             >
@@ -165,9 +165,9 @@ function MultiSelectView({
             </svg>
             {addButtonText && (
               <span
-                className={`font-medium ${isSmall ? "text-[length:var(--sizing-300,12px)] leading-[14px]" : "text-medium-label"} ${
+                className={`font-medium ${isSmall ? "text-[length:var(--sizing-300)] leading-[14px]" : "text-medium-label"} ${
                   isInverse
-                    ? "text-[color:var(--color-content-inverse-primary,black)]"
+                    ? "text-[color:var(--color-content-invert-primary,black)]"
                     : "text-[color:var(--color-content-default-primary,white)]"
                 }`}
               >

@@ -36,7 +36,7 @@ export function InformationalScreen() {
       contentTopBelowMd="space-1400"
     >
       <div
-        className={`flex flex-col items-center gap-[var(--measures-spacing-1200,48px)] ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
+        className={`flex flex-col items-center gap-[var(--space-1200)] ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
       >
         <CreateFlowHeaderLockup
           title={copy.title}

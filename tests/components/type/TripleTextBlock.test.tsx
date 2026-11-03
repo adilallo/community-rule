@@ -68,15 +68,15 @@ describe("TripleTextBlock", () => {
 
     const section = container.querySelector("section");
     expect(section).toBeTruthy();
-    expect(section).toHaveClass("px-[var(--spacing-scale-032)]");
-    expect(section).toHaveClass("md:px-[var(--spacing-scale-096)]");
-    expect(section).toHaveClass("lg:px-[var(--spacing-scale-096)]");
-    expect(section).toHaveClass("xl:px-[var(--spacing-scale-160)]");
+    expect(section).toHaveClass("px-[var(--space-800)]");
+    expect(section).toHaveClass("md:px-[var(--space-2400)]");
+    expect(section).toHaveClass("lg:px-[var(--space-2400)]");
+    expect(section).toHaveClass("xl:px-[var(--space-4000)]");
     expect(section).not.toHaveClass(
-      "md:px-[calc(var(--spacing-scale-096)+var(--spacing-scale-096))]",
+      "md:px-[calc(var(--space-2400)+var(--space-2400))]",
     );
     expect(section).not.toHaveClass(
-      "xl:px-[calc(var(--spacing-scale-160)+var(--spacing-scale-096))]",
+      "xl:px-[calc(var(--space-4000)+var(--space-2400))]",
     );
     expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
   });
@@ -100,11 +100,11 @@ describe("TripleTextBlock", () => {
 
     const section = container.querySelector('[data-figma-node="22085-860414"]');
     expect(section).toBeTruthy();
-    expect(section).toHaveClass("px-[var(--spacing-scale-032)]");
-    expect(section).toHaveClass("lg:px-[var(--spacing-scale-096)]");
-    expect(section).toHaveClass("xl:px-[var(--spacing-scale-160)]");
+    expect(section).toHaveClass("px-[var(--space-800)]");
+    expect(section).toHaveClass("lg:px-[var(--space-2400)]");
+    expect(section).toHaveClass("xl:px-[var(--space-4000)]");
     expect(section).not.toHaveClass(
-      "lg:px-[calc(var(--spacing-scale-096)+var(--spacing-scale-096))]",
+      "lg:px-[calc(var(--space-2400)+var(--space-2400))]",
     );
     expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
 
@@ -123,7 +123,7 @@ describe("TripleTextBlock", () => {
     expect(screen.getByText("First paragraph.")).toBeInTheDocument();
     expect(screen.getByText("Second paragraph.")).toBeInTheDocument();
     expect(screen.getByText("Second paragraph.")).toHaveClass(
-      "mt-[var(--spacing-scale-024)]",
+      "mt-[var(--space-600)]",
     );
     expect(screen.getByRole("link", { name: "Setup your community" })).toHaveAttribute(
       "href",

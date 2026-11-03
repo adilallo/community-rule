@@ -17,8 +17,11 @@ const IncrementerBlockContainer = ({
   labelSize = "s",
   palette = "default",
   blockClassName = "",
+  state = "default",
+  disabled,
   ...incrementerProps
 }: IncrementerBlockProps) => {
+  const isDisabled = state === "disabled" || Boolean(disabled);
   return (
     <IncrementerBlockView
       label={label}
@@ -28,6 +31,8 @@ const IncrementerBlockContainer = ({
       labelSize={labelSize}
       palette={palette}
       blockClassName={blockClassName}
+      state={state}
+      disabled={isDisabled}
       {...incrementerProps}
     />
   );

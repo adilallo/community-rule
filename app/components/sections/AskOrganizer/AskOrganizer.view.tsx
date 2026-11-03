@@ -47,13 +47,13 @@ function AskOrganizerView({
         />
 
         <div
-          className={`${buttonContainerClass} flex-wrap gap-y-[var(--spacing-scale-016)]`}
+          className={`${buttonContainerClass} flex-wrap gap-y-[var(--space-400)]`}
         >
           <Button
             size="small"
             buttonType="filled"
             palette={buttonPalette}
-            className="!px-[var(--spacing-scale-010)] md:!px-[var(--spacing-scale-016)] md:!py-[var(--spacing-scale-012)] md:!text-medium-label"
+            className="!px-[var(--space-250)] md:!px-[var(--space-400)] md:!py-[var(--space-300)] md:!text-medium-label"
             onClick={onContactClick}
             ariaLabel={ctaAriaLabel}
             data-testid="ask-organizer-cta"

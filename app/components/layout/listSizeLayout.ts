@@ -39,7 +39,7 @@ type RowLayout = {
 
 export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
   s: {
-    shell: `${rowShellBase} min-h-0 gap-1.5 py-[var(--spacing-scale-012)]`,
+    shell: `${rowShellBase} min-h-0 gap-1.5 py-[var(--space-300)]`,
     textCol: "flex min-w-0 flex-1 flex-col items-start justify-center",
     title:
       "min-w-0 flex-1 text-sm font-medium leading-[18px] text-[var(--color-content-default-primary)]",
@@ -48,7 +48,7 @@ export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
     rowFigma: FIGMA_LIST_ENTRY_ROW.s,
   },
   m: {
-    shell: `${rowShellBase} min-h-16 gap-[var(--spacing-scale-008)] py-[var(--spacing-scale-012)]`,
+    shell: `${rowShellBase} min-h-16 gap-[var(--space-200)] py-[var(--space-300)]`,
     textCol: "flex min-w-0 flex-1 flex-col items-start justify-center",
     title:
       "min-w-0 flex-1 text-large-label text-[var(--color-content-default-primary)]",
@@ -57,9 +57,9 @@ export const listEntrySizeLayout: Record<ListSize, RowLayout> = {
     rowFigma: FIGMA_LIST_ENTRY_ROW.m,
   },
   l: {
-    shell: `${rowShellBase} min-h-16 gap-[var(--spacing-scale-012)] py-[var(--spacing-scale-016)]`,
+    shell: `${rowShellBase} min-h-16 gap-[var(--space-300)] py-[var(--space-400)]`,
     textCol:
-      "flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--spacing-scale-004)]",
+      "flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--space-100)]",
     title:
       "min-w-0 flex-1 text-x-large-label text-[var(--color-content-default-primary)]",
     description:

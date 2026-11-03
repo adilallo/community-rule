@@ -43,8 +43,8 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
   ) => {
     const labelEl = label ? (
       formHeader ? (
-        <div className="flex flex-wrap gap-[var(--measures-spacing-200,4px_8px)] items-baseline pr-[var(--measures-spacing-100,4px)] relative shrink-0 w-full">
-          <div className="flex gap-[var(--measures-spacing-050,2px)] items-center relative shrink-0">
+        <div className="flex flex-wrap gap-[var(--space-100)_var(--space-200)] items-baseline pr-[var(--space-100)] relative shrink-0 w-full">
+          <div className="flex gap-[var(--space-050)] items-center relative shrink-0">
             <label
               id={labelId}
               htmlFor={inputId}
@@ -106,7 +106,13 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
         </div>
         {textHint && (
           <div className="flex items-start relative shrink-0 w-full">
-            <p className="flex-[1_0_0] text-x-small-paragraph min-h-px min-w-px relative text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
+            <p
+              className={`flex-[1_0_0] text-x-small-paragraph min-h-px min-w-px relative ${
+                error
+                  ? "text-[color:var(--color-content-default-negative-primary)]"
+                  : "text-[color:var(--color-content-default-tertiary)]"
+              }`}
+            >
               {typeof textHint === "string" ? textHint : hintDefault}
             </p>
           </div>

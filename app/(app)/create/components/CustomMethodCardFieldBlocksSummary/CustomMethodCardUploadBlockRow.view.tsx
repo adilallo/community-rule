@@ -71,7 +71,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
           <img
             src={assetUrlTrimmed}
             alt={uploadPreviewImageAlt}
-            className="max-h-[160px] max-w-full rounded-[var(--measures-radius-200,8px)] object-contain"
+            className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
           />
         </div>
       ) : (

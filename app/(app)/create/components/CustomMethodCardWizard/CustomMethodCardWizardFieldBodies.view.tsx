@@ -46,7 +46,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
 
   if (fieldType === "text") {
     return (
-      <div className="flex flex-col gap-[var(--spacing-scale-024)]">
+      <div className="flex flex-col gap-[var(--space-600)]">
         <InputWithCounter
           label={copy.text.blockTitleLabel}
           placeholder={copy.text.blockTitlePlaceholder}
@@ -80,7 +80,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
 
   if (fieldType === "badges") {
     return (
-      <div className="flex flex-col gap-[var(--spacing-scale-024)]">
+      <div className="flex flex-col gap-[var(--space-600)]">
         <div className="flex flex-col gap-2">
           <InputLabel
             label={copy.badges.blockTitleLabel}
@@ -114,7 +114,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
 
   if (fieldType === "upload") {
     return (
-      <div className="flex flex-col gap-[var(--spacing-scale-024)]">
+      <div className="flex flex-col gap-[var(--space-600)]">
         <input
           ref={fileInputRef}
           type="file"
@@ -154,7 +154,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
             <img
               src={uploadPreviewTrimmed}
               alt={copy.upload.uploadPreviewImageAlt}
-              className="max-h-[160px] max-w-full rounded-[var(--measures-radius-200,8px)] object-contain"
+              className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
             />
           </div>
         ) : (
@@ -184,7 +184,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
   }
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-scale-024)]">
+    <div className="flex flex-col gap-[var(--space-600)]">
       <InputWithCounter
         label={copy.proportion.blockTitleLabel}
         placeholder={copy.proportion.blockTitlePlaceholder}

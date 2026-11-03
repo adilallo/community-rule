@@ -81,7 +81,7 @@ export function AlertView({
               width="20"
               height="20"
             >
-              <rect width="20" height="20" fill="#D9D9D9" />
+              <rect width="20" height="20" fill="var(--color-gray-200)" />
             </mask>
             <g mask="url(#mask0_21296_8285)">
               <path

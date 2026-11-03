@@ -48,7 +48,7 @@ export const CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS =
 export const CREATE_FLOW_MD_UP_GRID_CELL_CLASS =
   "w-full min-w-0 lg:mx-auto lg:max-w-[640px]";
 
-/** Two 640px columns + `--measures-spacing-1200` (48px) gutter. */
+/** Two 640px columns + `--space-1200` (48px) gutter. */
 export const CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS =
   "w-full min-w-0 lg:max-w-[1328px]";
 
