@@ -1,5 +1,4 @@
 import FaqAccordion from "../../app/components/sections/Accordion";
-import about from "../../messages/en/pages/about.json";
 
 export default {
   title: "Components/Sections/Accordion",
@@ -32,7 +31,17 @@ export default {
 
 export const Default = {
   args: {
-    title: about.faq.title,
-    items: about.faq.items,
+    title: "Get answers to your questions",
+    items: [
+      {
+        title: "What is CommunityRule, and who is it for?",
+        answer:
+          "CommunityRule helps groups write operating manuals that reflect their values and decision-making needs.",
+      },
+      {
+        title: "Is CommunityRule free to use?",
+        answer: "Yes. You can explore templates and draft rules without a subscription.",
+      },
+    ],
   },
 };
