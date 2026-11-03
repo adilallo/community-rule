@@ -228,9 +228,9 @@ export const ASSETS = {
   LOGO: "assets/logos/community-rule.svg",
 
   // Avatars
-  AVATAR_1: "assets/marketing/avatar-1.svg",
-  AVATAR_2: "assets/marketing/avatar-2.svg",
-  AVATAR_3: "assets/marketing/avatar-3.svg",
+  AVATAR_1: "assets/marketing/avatar-1.png",
+  AVATAR_2: "assets/marketing/avatar-2.png",
+  AVATAR_3: "assets/marketing/avatar-3.png",
 
   // Social media
   BLUESKY_LOGO: "assets/logos/bluesky.svg",
