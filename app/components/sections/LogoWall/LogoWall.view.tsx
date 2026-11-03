@@ -11,11 +11,11 @@ function LogoWallView({ displayLogos, className }: LogoWallViewProps) {
       data-figma-node="18483-18425"
     >
       <div className="w-full opacity-60">
-        <div className="flex w-full flex-col items-center gap-[38.4px] sm:flex-row sm:flex-wrap sm:justify-around md:flex-nowrap md:justify-between lg:gap-[var(--space-1200)]">
+        <div className="flex w-full flex-col items-center justify-center gap-[38.4px] sm:flex-row sm:flex-wrap sm:justify-center md:flex-nowrap lg:gap-[var(--space-1200)]">
           {displayLogos.map((logo, index) => (
             <div
               key={logo.alt || index}
-              className="flex items-center justify-center md:shrink-0"
+              className="flex shrink-0 items-center justify-center"
             >
               <Image
                 src={logo.src}

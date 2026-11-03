@@ -11,9 +11,9 @@ export default {
 
 ## Responsive Behavior
 
-- **Mobile**: stacked column
-- **SM+**: wrapping row
-- **MD+**: single space-between row
+- **Mobile**: stacked, centered
+- **SM+**: centered wrapping cluster
+- **MD+**: single centered row with a fixed gap
 
 ## Props
 
