@@ -123,19 +123,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="preload"
           as="image"
           href={getAssetPath(ASSETS.AVATAR_1)}
-          type="image/svg+xml"
+          type="image/png"
         />
         <link
           rel="preload"
           as="image"
           href={getAssetPath(ASSETS.AVATAR_2)}
-          type="image/svg+xml"
+          type="image/png"
         />
         <link
           rel="preload"
           as="image"
           href={getAssetPath(ASSETS.AVATAR_3)}
-          type="image/svg+xml"
+          type="image/png"
         />
       </head>
       <body

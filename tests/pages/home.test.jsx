@@ -11,11 +11,11 @@ describe("Page", () => {
     render(<Page />);
 
     // Check that all main sections are rendered (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("Collaborate").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("with clarity").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Help your community make important decisions in a way that reflects its unique values.",
+        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -23,7 +23,7 @@ describe("Page", () => {
     // Check CardSteps section (using getAllByText since there are multiple instances)
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule works").length,
+        screen.getAllByText("How CommunityRule helps").length,
       ).toBeGreaterThan(0);
     });
     expect(
@@ -41,7 +41,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+        "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -58,20 +58,20 @@ describe("Page", () => {
     render(<Page />);
 
     // Check hero banner content (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("Collaborate").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("with clarity").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Help your community make important decisions in a way that reflects its unique values.",
+        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByText("Learn how CommunityRule works").length,
+      screen.getAllByText("Talk to a facilitator").length,
     ).toBeGreaterThan(0);
     const learnLinks = screen.getAllByRole("link", {
-      name: "Learn how CommunityRule works",
+      name: "Talk to a facilitator",
     });
-    expect(learnLinks[0]).toHaveAttribute("href", "/how-it-works");
+    expect(learnLinks[0]).toHaveAttribute("href", "/workshops");
   });
 
   test("renders CardSteps section with correct data", async () => {
@@ -80,7 +80,7 @@ describe("Page", () => {
     // Wait for dynamically imported CardSteps component to load
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule works").length,
+        screen.getAllByText("How CommunityRule helps").length,
       ).toBeGreaterThan(0);
     });
     expect(
@@ -91,16 +91,16 @@ describe("Page", () => {
 
     // Check individual card content (using getAllByText since there are multiple instances)
     expect(
-      screen.getAllByText("Document how your community makes decisions").length,
+      screen.getAllByText("See what has worked for other communities").length,
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Build an operating manual for a successful community",
+        "Decide how you will decide, while things are calm",
       ).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Get a link to your manual for your group to review and evolve",
+        "Invite your members and change it together as you grow",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -117,11 +117,11 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+        "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
       ).length,
     ).toBeGreaterThan(0);
     const learnMore = screen.getAllByRole("link", {
-      name: "Explore the toolkit",
+      name: "Explore the patterns",
     });
     expect(learnMore[0]).toHaveAttribute("href", "/learn");
   });
@@ -144,14 +144,14 @@ describe("Page", () => {
 
     // Check that all major components are present by looking for their content
     // HeroBanner
-    expect(screen.getAllByText("Collaborate").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
 
     // Wait for dynamically imported components to load
     // LogoWall - should be present (even if just the component structure)
     // CardSteps
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule works").length,
+        screen.getAllByText("How CommunityRule helps").length,
       ).toBeGreaterThan(0);
     });
 
@@ -174,7 +174,7 @@ describe("Page", () => {
   test("has correct page structure", () => {
     render(<Page />);
 
-    const mainContainer = screen.getAllByText("Collaborate")[0].closest("div");
+    const mainContainer = screen.getAllByText("Build structure")[0].closest("div");
     expect(mainContainer).toBeInTheDocument();
   });
 
@@ -183,7 +183,7 @@ describe("Page", () => {
 
     // Check CTA button in hero banner
     expect(
-      screen.getAllByText("Learn how CommunityRule works").length,
+      screen.getAllByText("Talk to a facilitator").length,
     ).toBeGreaterThan(0);
 
     // Check CTA button in ask organizer section
@@ -196,7 +196,7 @@ describe("Page", () => {
     // Check main description (using getAllByText since there are multiple instances)
     expect(
       screen.getAllByText(
-        "Help your community make important decisions in a way that reflects its unique values.",
+        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -213,7 +213,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+          "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
         ).length,
       ).toBeGreaterThan(0);
     });
@@ -228,12 +228,12 @@ describe("Page", () => {
     render(<Page />);
 
     // Check all section titles (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("Collaborate").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
 
     // Wait for dynamically imported components
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule works").length,
+        screen.getAllByText("How CommunityRule helps").length,
       ).toBeGreaterThan(0);
     });
     await waitFor(() => {
@@ -254,18 +254,18 @@ describe("Page", () => {
     await waitFor(() => {
       // Three Step tiles inside CardSteps
       expect(
-        screen.getAllByText("Document how your community makes decisions")
+        screen.getAllByText("See what has worked for other communities")
           .length,
       ).toBeGreaterThan(0);
     });
     expect(
       screen.getAllByText(
-        "Build an operating manual for a successful community",
+        "Decide how you will decide, while things are calm",
       ).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Get a link to your manual for your group to review and evolve",
+        "Invite your members and change it together as you grow",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -274,7 +274,7 @@ describe("Page", () => {
     render(<Page />);
 
     // Check subtitles (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("with clarity").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
 
     // Wait for dynamically imported components
     await waitFor(() => {
@@ -287,7 +287,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+          "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
         ).length,
       ).toBeGreaterThan(0);
     });

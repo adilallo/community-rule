@@ -28,6 +28,6 @@ export interface TopViewProps {
   };
   logoSize: "topNavFolderTop" | "topNavHeader";
   renderNavigationItems: () => React.ReactNode;
-  renderLoginButton: () => React.ReactNode;
+  renderLoginButton: (_className?: string) => React.ReactNode;
   renderCreateRuleButton: () => React.ReactNode;
 }

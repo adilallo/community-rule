@@ -50,6 +50,9 @@ npm-cache/
 # Marketing book cover (raster; see docs/guides/static-assets.md)
 !public/assets/marketing/community-rules-cover.png
 
+# Header Create-rule portraits
+!public/assets/marketing/avatar-*.png
+
 # Open Graph 1200×630 share images (`npm run generate:og-images`)
 !public/assets/marketing/og-image.png
 !public/assets/marketing/og-image-templates.png

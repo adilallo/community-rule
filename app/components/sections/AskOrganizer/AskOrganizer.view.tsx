@@ -44,6 +44,7 @@ function AskOrganizerView({
           variant={lockupVariant}
           alignment={lockupAlignment}
           titleId={labelledBy}
+          headingLevel="h2"
         />
 
         <div

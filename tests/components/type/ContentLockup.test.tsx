@@ -83,4 +83,27 @@ describe("ContentLockup", () => {
     expect(link.className).not.toMatch(/focus:ring-2/);
     expect(link.className).toMatch(/focus-visible:outline/);
   });
+
+  it("renders the title as h2 when headingLevel is h2", () => {
+    renderWithProviders(
+      <ContentLockup
+        variant="feature"
+        headingLevel="h2"
+        title="Tools for the parts that get hard"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Tools for the parts that get hard",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", {
+        level: 1,
+        name: "Tools for the parts that get hard",
+      }),
+    ).not.toBeInTheDocument();
+  });
 });
