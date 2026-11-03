@@ -1,11 +1,8 @@
 {
-  "heading": "Trusted by leading cooperators",
+  "_comment": "Home Logo Wall — three pilot lettered marks, no heading. Medics alt uses Boulder Street Medics until the group confirms its public name.",
   "partners": {
+    "boulderStreetMedics": "Boulder Street Medics",
     "foodNotBombs": "Food Not Bombs",
-    "metagov": "Metagov",
-    "mutualAidCo": "Mutual Aid CO",
-    "openCivics": "Open Civics",
-    "startCoop": "Start COOP",
-    "cuBoulder": "CU Boulder"
+    "mutualAidCo": "Mutual Aid Colorado"
   }
 }

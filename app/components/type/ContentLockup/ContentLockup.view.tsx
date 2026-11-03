@@ -19,8 +19,11 @@ function ContentLockupView({
   alignment,
   titleId,
   titleContent,
+  headingLevel,
   styles,
 }: ContentLockupViewProps) {
+  const TitleTag = headingLevel;
+
   return (
     <div className={styles.container}>
       {variant === "ask" ||
@@ -43,9 +46,9 @@ function ContentLockupView({
             }`}
           >
             {title ? (
-              <h1 id={titleId} className={styles.title}>
+              <TitleTag id={titleId} className={styles.title}>
                 {title}
-              </h1>
+              </TitleTag>
             ) : null}
           </div>
           {subtitle ? <h2 className={styles.subtitle}>{subtitle}</h2> : null}
@@ -61,16 +64,16 @@ function ContentLockupView({
             {/* Title container */}
             <div className={styles.titleContainer}>
               {titleContent ? (
-                <h1
+                <TitleTag
                   id={titleId}
                   className={`${styles.title} flex flex-wrap items-center gap-[var(--space-250)] xl:gap-[var(--space-300)]`}
                 >
                   {titleContent}
-                </h1>
+                </TitleTag>
               ) : title ? (
-                <h1 id={titleId} className={styles.title}>
+                <TitleTag id={titleId} className={styles.title}>
                   {title}
-                </h1>
+                </TitleTag>
               ) : null}
               {variant === "hero" && (
                 <>

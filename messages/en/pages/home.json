@@ -1,48 +1,45 @@
 {
-  "_comment": "Home page specific content",
+  "_comment": "Home page specific content. Card Steps 1 and 2 follow the Prototype frame and are pending design approval of one set.",
   "heroBanner": {
-    "title": "Collaborate",
-    "subtitle": "with clarity",
-    "description": "Help your community make important decisions in a way that reflects its unique values.",
-    "ctaText": "Learn how CommunityRule works",
-    "ctaHref": "/how-it-works"
+    "title": "Build structure",
+    "subtitle": "before you need it",
+    "description": "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together."
   },
   "cardSteps": {
-    "title": "How CommunityRule works",
+    "title": "How CommunityRule helps",
     "headingDesktopLine1": "How",
     "headingDesktopLine2": "CommunityRule",
     "headingDesktopLine3": "helps",
     "subtitle": "Here's a quick overview of the process, from start to finish.",
     "cards": {
       "card1": {
-        "text": "Document how your community makes decisions",
-        "_comment": "First step card"
+        "text": "See what has worked for other communities",
+        "_comment": "Pending design approval versus Section / Card Steps"
       },
       "card2": {
-        "text": "Build an operating manual for a successful community",
-        "_comment": "Second step card"
+        "text": "Decide how you will decide, while things are calm",
+        "_comment": "Pending design approval versus Section / Card Steps"
       },
       "card3": {
-        "text": "Get a link to your manual for your group to review and evolve",
-        "_comment": "Third step card"
+        "text": "Invite your members and change it together as you grow"
       }
     }
   },
   "featureGrid": {
     "title": "Tools for the parts that get hard",
-    "subtitle": "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+    "subtitle": "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
     "features": {
       "decisionMaking": {
         "title": "Choose how you decide",
-        "description": "Compare consensus, do-ocracy, and other patterns, then commit to one."
+        "description": "Compare consensus, do-ocracy and other patterns, then commit to one."
       },
       "valuesAlignment": {
         "title": "Name your values",
-        "description": "Short exercises that surface what your group agrees on before it's tested."
+        "description": "Short exercises that surface what your community agrees on before it's tested."
       },
       "membershipGuidance": {
         "title": "Define membership",
-        "description": "Spell out how people join, take on roles, and step away."
+        "description": "Spell out how people join, take on roles and step away."
       },
       "conflictResolution": {
         "title": "Plan for conflict",
@@ -56,9 +53,8 @@
     "buttonText": "Ask an organizer"
   },
   "ruleStack": {
-    "title": "Popular templates",
-    "subtitle": "These are popular patterns for making decisions in mutual aid and open source communities. You can use them as they are or as a starting place for customizing your own CommunityRule.",
-    "subtitleLg": "These are popular patterns for making decisions in communities with egalitarian values. You can use them as they are or as a starting place for customizing your own CommunityRule.",
+    "title": "Get templates that help your community run smoothly",
+    "subtitle": "Ways other communities make decisions. Use one as it is or change it to fit yours.",
     "cards": {
       "consensusClusters": {
         "title": "Consensus clusters",

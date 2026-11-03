@@ -95,11 +95,15 @@ const Logo = memo<LogoProps>(
     const wordmarkVisibilityClass =
       size === "topNavHeader"
         ? wordmark
-          ? "hidden md:block"
+          ? "hidden sm:block"
           : "hidden"
-        : wordmark
-          ? ""
-          : "hidden";
+        : size === "topNavFolderTop"
+          ? wordmark
+            ? "hidden md:block"
+            : "hidden"
+          : wordmark
+            ? ""
+            : "hidden";
 
     return (
       <Link href="/" className="group block" aria-label={t("logoAlt")}>

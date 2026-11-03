@@ -64,6 +64,11 @@ export interface RuleProps {
   /** Hide the per-category "+" add chip affordance (e.g. read-only template review). */
   hideCategoryAddButton?: boolean;
   /**
+   * When false, the card is a static article (Home hero). Default follows
+   * {@link hasBottomLinks}: interactive unless bottom links are shown.
+   */
+  interactive?: boolean;
+  /**
    * Figma `Card / Rule` variant: description + optional status chip + text links
    * (e.g. Duplicate / Delete, or Continue / Start new rule). When set, the card
    * is not a single interactive button — links handle their own actions.
@@ -117,6 +122,7 @@ export interface RuleViewProps {
   logoAlt?: string;
   communityInitials?: string;
   hideCategoryAddButton?: boolean;
+  interactive?: boolean;
   hasBottomLinks?: boolean;
   bottomStatusLabel?: string;
   bottomLinks?: RuleBottomLink[];

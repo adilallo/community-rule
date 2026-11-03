@@ -90,7 +90,9 @@ describe("RuleStack Component", () => {
   test("defaults to home rule stack heading copy when namespace omitted", () => {
     render(<RuleStack initialGridEntries={homeFeatured} />);
     const heading = screen.getByRole("heading", { level: 2 });
-    expect(heading.textContent).toMatch(/Popular templates/);
+    expect(heading.textContent).toMatch(
+      /Get templates that help your community run smoothly/,
+    );
   });
 
   test("renders four featured governance template cards on the home row", async () => {

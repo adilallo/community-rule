@@ -139,7 +139,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 
 | Figma / product (typical) | Code (`app/components/sections/`) | Notes |
 | --- | --- | --- |
-| Hero | **`HeroBanner/`** | **`HeroBanner.tsx`** + **`HeroDecor.tsx`** + **`index.tsx`** (presentational package). |
+| Hero | **`HeroBanner/`** | **`container` / `view` / `types`** + **`HeroDecor.tsx`** + **`index.tsx`**. |
 | Content banner | **`ContentBanner.tsx`** | Single module at bucket root. |
 | Logo wall | **`LogoWall/`** | **`container` / `view` / `types`** + **`index.tsx`**. |
 | Card steps (SectionCardSteps) | **`CardSteps/`** | Composes **`cards/Step`** (Figma **Card / Step** — not **`progress/Stepper`**). |

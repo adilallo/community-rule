@@ -32,22 +32,22 @@ export default {
 
 export const Default = {
   args: {
-    title: "How CommunityRule works",
+    title: "How CommunityRule helps",
     subtitle: "Here's a quick overview of the process, from start to finish.",
     headingDesktopLines: ["How", "CommunityRule", "helps"],
     steps: [
       {
-        text: "Document how your community makes decisions",
+        text: "See what has worked for other communities",
         iconShape: "blob",
         iconColor: "green",
       },
       {
-        text: "Build an operating manual for a successful community",
+        text: "Decide how you will decide, while things are calm",
         iconShape: "gear",
         iconColor: "purple",
       },
       {
-        text: "Get a link to your manual for your group to review and evolve",
+        text: "Invite your members and change it together as you grow",
         iconShape: "star",
         iconColor: "orange",
       },
@@ -66,7 +66,7 @@ export const CustomContent = {
         iconColor: "green",
       },
       {
-        text: "Collaborate with our team to create the perfect solution",
+        text: "Build structure with our team to create the perfect solution",
         iconShape: "gear",
         iconColor: "purple",
       },

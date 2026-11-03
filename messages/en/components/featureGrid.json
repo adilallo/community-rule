@@ -1,6 +1,6 @@
 {
-  "_comment": "FeatureGrid component defaults (shared across pages). Explore the toolkit goes to /learn; feature cards stay non-interactive until destinations are decided.",
-  "linkText": "Explore the toolkit",
+  "_comment": "FeatureGrid component defaults (shared across pages). Explore the patterns goes to /learn; feature cards stay non-interactive until destinations are decided.",
+  "linkText": "Explore the patterns",
   "linkHref": "/learn",
   "ariaLabel": "Feature tools and services",
   "features": {

@@ -30,13 +30,14 @@ function FeatureGridView({
         <div className="mx-auto flex w-full flex-col gap-[var(--space-1000)] md:gap-[var(--space-1200)] lg:flex-row lg:items-center lg:gap-[var(--space-1800)]">
           <div className="lg:min-w-0 lg:flex-1">
             <ContentLockup
-              title={title}
-              subtitle={subtitle}
-              variant="feature"
-              linkText={linkText}
-              linkHref={linkHref}
-              titleId={labelledBy}
-            />
+                title={title}
+                subtitle={subtitle}
+                variant="feature"
+                linkText={linkText}
+                linkHref={linkHref}
+                titleId={labelledBy}
+                headingLevel="h2"
+              />
           </div>
 
           <div className="grid w-full grid-cols-1 gap-[var(--space-200)] md:grid-cols-2 md:gap-[var(--space-400)] lg:flex-1">

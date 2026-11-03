@@ -13,6 +13,8 @@ export type ContentLockupVariantValue =
 
 export type ContentLockupAlignmentValue = "center" | "left";
 
+export type ContentLockupHeadingLevel = "h1" | "h2";
+
 export interface ContentLockupProps {
   title?: string;
   subtitle?: string;
@@ -37,6 +39,12 @@ export interface ContentLockupProps {
   titleId?: string;
   /** Replaces the default title string when inline title markup is required. */
   titleContent?: ReactNode;
+  /**
+   * Heading tag for the title. FeatureGrid and AskOrganizer use `h2` so each
+   * page keeps a single `h1`.
+   * @default "h1"
+   */
+  headingLevel?: ContentLockupHeadingLevel;
 }
 
 export interface VariantStyle {
@@ -72,5 +80,6 @@ export interface ContentLockupViewProps {
   alignment: "center" | "left";
   titleId?: string;
   titleContent?: ReactNode;
+  headingLevel: ContentLockupHeadingLevel;
   styles: VariantStyle;
 }

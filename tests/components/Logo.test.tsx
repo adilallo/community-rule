@@ -79,10 +79,18 @@ describe("Logo (behavioral tests)", () => {
     expect(row?.className).toContain("h-[var(--space-1000)]");
   });
 
-  it("shows the folder-top wordmark without a breakpoint hide", () => {
+  it("hides the folder-top wordmark below md", () => {
     render(<Logo size="topNavFolderTop" wordmark />);
     const wordmark = screen.getByText("CommunityRule");
-    expect(wordmark.className).not.toMatch(/\bhidden\b/);
+    expect(wordmark.className).toMatch(/\bhidden\b/);
+    expect(wordmark.className).toContain("md:block");
+  });
+
+  it("hides the standard header wordmark below sm", () => {
+    render(<Logo size="topNavHeader" wordmark />);
+    const wordmark = screen.getByText("CommunityRule");
+    expect(wordmark.className).toContain("hidden");
+    expect(wordmark.className).toContain("sm:block");
   });
 
   it("renders with different size variants", () => {

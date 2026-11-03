@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "A responsive hero banner component that showcases the Community Rule branding and messaging. Adapts across multiple breakpoints with proper spacing, typography, and interactive elements. Includes background decorations and product demo integration.",
+          "Home hero: ContentLockup plus the team's Rule card. Below lg the CTA is Talk to a facilitator; from lg it is Create rule.",
       },
     },
   },
@@ -25,32 +25,22 @@ export default {
       control: { type: "text" },
       description: "The description text",
     },
-    ctaText: {
-      control: { type: "text" },
-      description: "The call-to-action button text",
-    },
-    ctaHref: {
-      control: { type: "text" },
-      description: "The call-to-action button link",
-    },
   },
   tags: ["autodocs"],
 };
 
 export const Default = {
   args: {
-    title: "Collaborate",
-    subtitle: "with clarity",
+    title: "Build structure",
+    subtitle: "before you need it",
     description:
-      "Help your community make important decisions in a way that reflects its unique values.",
-    ctaText: "Learn how Community Rule works",
-    ctaHref: "#",
+      "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Default hero banner with standard Community Rule messaging and branding.",
+          "Default home hero with the team Rule card and breakpoint-specific CTAs.",
       },
     },
   },

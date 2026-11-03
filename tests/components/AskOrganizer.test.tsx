@@ -40,9 +40,9 @@ componentTestSuite<AskOrganizerProps>(config);
 describe("AskOrganizer (behavioral tests)", () => {
   it("renders title", () => {
     render(<AskOrganizer title="Test Title" />);
-    expect(
-      screen.getByRole("heading", { name: "Test Title" }),
-    ).toBeInTheDocument();
+    const title = screen.getByRole("heading", { name: "Test Title" });
+    expect(title).toBeInTheDocument();
+    expect(title.tagName).toBe("H2");
   });
 
   it("renders subtitle when provided", () => {

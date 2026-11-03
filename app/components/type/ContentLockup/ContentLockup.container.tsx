@@ -22,6 +22,7 @@ const ContentLockupContainer = memo<ContentLockupProps>(
     alignment: alignmentProp = "center",
     titleId,
     titleContent,
+    headingLevel: headingLevelProp = "h1",
   }) => {
     const variant = variantProp;
     const alignment = alignmentProp;
@@ -179,6 +180,7 @@ const ContentLockupContainer = memo<ContentLockupProps>(
         alignment={alignment}
         titleId={titleId}
         titleContent={titleContent}
+        headingLevel={headingLevelProp}
         styles={styles}
       />
     );

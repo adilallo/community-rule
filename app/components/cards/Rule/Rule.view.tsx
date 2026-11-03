@@ -29,6 +29,7 @@ export function RuleView({
   logoAlt,
   communityInitials,
   hideCategoryAddButton = false,
+  interactive,
   hasBottomLinks = false,
   bottomStatusLabel,
   bottomLinks,
@@ -41,7 +42,7 @@ export function RuleView({
   recommendedLabel,
 }: RuleViewProps) {
   const ariaLabel = cardAriaLabel;
-  const interactiveCard = !hasBottomLinks;
+  const interactiveCard = interactive ?? !hasBottomLinks;
 
   // Size-based styling
   const isLarge = size === "L";
