@@ -14,7 +14,7 @@ describe("buildPublicSitemap", () => {
     expect(urls).toContain(sitemapUrl("/learn"));
     expect(urls).toContain(sitemapUrl("/templates"));
     expect(urls).toContain(sitemapUrl("/blog"));
-    expect(urls).toContain(sitemapUrl("/use-cases"));
+    expect(urls).not.toContain(sitemapUrl("/use-cases"));
     expect(urls).toContain(sitemapUrl("/how-it-works"));
     expect(urls).toContain(sitemapUrl("/privacy"));
     expect(urls).toContain(sitemapUrl("/terms"));

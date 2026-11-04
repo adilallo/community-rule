@@ -20,6 +20,10 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
     className = "",
     variant: variantProp = "vertical",
     sizing: sizingProp = "fluid",
+    href,
+    showByline = true,
+    showLeadingImage = true,
+    leadingImageAlt,
   }) => {
     const variant = variantProp;
     const sizing = sizingProp;
@@ -70,6 +74,10 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
         sizing={sizing}
         backgroundImage={backgroundImage}
         backgroundImageSmd={backgroundImageSmd}
+        href={href ?? `/blog/${post.slug}`}
+        showByline={showByline}
+        showLeadingImage={showLeadingImage}
+        leadingImageAlt={leadingImageAlt}
       />
     );
   },

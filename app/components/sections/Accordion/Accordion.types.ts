@@ -9,6 +9,8 @@ export interface FaqAccordionItem {
 export interface FaqAccordionProps {
   title: string;
   items: FaqAccordionItem[];
+  /** In-page target, such as the Learn FAQ. */
+  id?: string;
   size?: AccordionSizeValue;
   /** Layout accordion size from `lg` (default **m**, Figma 22135-890258). */
   lgSize?: AccordionSizeValue;

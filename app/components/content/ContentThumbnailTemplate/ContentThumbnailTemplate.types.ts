@@ -20,6 +20,14 @@ export interface ContentThumbnailTemplateProps {
    */
   sizing?: ContentThumbnailTemplateSizingValue;
   slugOrder?: string[];
+  /** Overrides the default `/blog/[slug]` destination. */
+  href?: string;
+  /** Author and date. Learn hides these until byline dates are approved. */
+  showByline?: boolean;
+  /** Tag mark above the title. Decorative on catalog cards. */
+  showLeadingImage?: boolean;
+  /** Alt for the tag mark. Empty when the mark repeats the title. */
+  leadingImageAlt?: string;
 }
 
 export interface ContentThumbnailTemplateViewProps {
@@ -30,4 +38,8 @@ export interface ContentThumbnailTemplateViewProps {
   backgroundImage: string;
   /** Wide-viewport image source for variant="responsive" (≥smd). */
   backgroundImageSmd?: string;
+  href: string;
+  showByline: boolean;
+  showLeadingImage: boolean;
+  leadingImageAlt?: string;
 }

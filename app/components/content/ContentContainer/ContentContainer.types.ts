@@ -22,6 +22,8 @@ export interface ContentContainerProps {
   leadingImageAlt?: string;
   /** When false, omits the icon row above the title. Default true. */
   showLeadingImage?: boolean;
+  /** When false, omits author and date. Default true. */
+  showByline?: boolean;
 }
 
 export interface ContentContainerViewProps {
@@ -32,6 +34,7 @@ export interface ContentContainerViewProps {
   iconImage: string;
   iconAlt: string;
   showLeadingImage: boolean;
+  showByline: boolean;
   containerClasses: string;
   contentGapClasses: string;
   textGapClasses: string;

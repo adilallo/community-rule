@@ -173,6 +173,11 @@ const nextConfig = {
         destination: "/create/decision-approaches",
         permanent: true,
       },
+      {
+        source: "/use-cases",
+        destination: "/learn",
+        permanent: true,
+      },
     ];
   },
 };
