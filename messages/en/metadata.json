@@ -3,12 +3,12 @@
   "siteName": "CommunityRule",
   "titleTemplate": "%s — CommunityRule",
   "shareImage": {
-    "defaultAlt": "CommunityRule — build operating manuals for successful communities",
+    "defaultAlt": "CommunityRule — build structure before you need it",
     "templatesAlt": "CommunityRule governance templates"
   },
   "home": {
-    "title": "CommunityRule - Build operating manuals for successful communities",
-    "description": "Help your community make important decisions in a way that reflects its unique values.",
+    "title": "Build structure before you need it — CommunityRule",
+    "description": "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
     "keywords": [
       "community",
       "governance",
@@ -32,10 +32,12 @@
     "description": "See how groups use CommunityRule, who it is for, and practical guides for organizing together."
   },
   "templates": {
-    "title": "Templates"
+    "title": "Templates",
+    "description": "These are popular patterns for making decisions in mutual aid and open source communities. You can use them as they are or as a starting place for customizing your own CommunityRule."
   },
   "create": {
-    "title": "Create"
+    "title": "Create",
+    "description": "This flow will give you recommendations to improve your community and help you put together a proposal for your group to consider."
   },
   "blog": {
     "title": "Blog",
@@ -132,7 +134,7 @@
   },
   "howItWorks": {
     "title": "A Guide to CommunityRule",
-    "description": "CommunityRule is a modular governance toolkit designed to help democratic groups build, customize, and publish their own Operating Manual.",
+    "description": "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",
     "keywords": [
       "how it works",
       "community governance",
@@ -152,7 +154,7 @@
   },
   "cookies": {
     "title": "Cookies Settings",
-    "description": "CommunityRule uses one cookie, to keep you signed in.",
+    "description": "CommunityRule uses cookies to keep you signed in and to let you claim a rule you published without an account.",
     "keywords": ["cookies", "session", "privacy", "communityrule"]
   }
 }

@@ -38,8 +38,9 @@ function TripleStepView({
           >
             {heading}
           </h2>
+          <ol className="m-0 flex list-none flex-col gap-[var(--space-1000)] p-0">
           {steps.map((step, index) => (
-            <div
+            <li
               key={step.title}
               className="flex flex-col items-start gap-[var(--space-400)]"
             >
@@ -58,8 +59,9 @@ function TripleStepView({
                   {step.body}
                 </p>
               </div>
-            </div>
+            </li>
           ))}
+          </ol>
           <div className="flex justify-start">
             <Button
               href={ctaHref}

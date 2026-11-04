@@ -1,8 +1,3 @@
 {
-  "avatarAlts": {
-    "1": "Avatar 1",
-    "2": "Avatar 2",
-    "3": "Avatar 3"
-  },
-  "schemaDescription": "Build operating manuals for successful communities"
+  "_comment": "Create-rule portraits are decorative. The button label names the control, so the photos have no alt text."
 }

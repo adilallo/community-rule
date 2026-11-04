@@ -8,7 +8,18 @@ import HeroBanner from "../components/sections/HeroBanner";
 import AskOrganizer from "../components/sections/AskOrganizer";
 import { MarketingRuleStackSection } from "./_components/MarketingRuleStackSection";
 
-export const metadata: Metadata = routeMetadata("/");
+export const metadata: Metadata = routeMetadata("/", {
+  title: { absolute: messages.metadata.home.title },
+  description: messages.metadata.home.description,
+  openGraph: {
+    title: messages.metadata.home.title,
+    description: messages.metadata.home.description,
+  },
+  twitter: {
+    title: messages.metadata.home.title,
+    description: messages.metadata.home.description,
+  },
+});
 
 // Code split below-the-fold components to reduce initial bundle size
 const LogoWall = dynamic(() => import("../components/sections/LogoWall"), {

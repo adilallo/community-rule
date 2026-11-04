@@ -429,7 +429,7 @@ describe("Create flow communication-methods page", () => {
     expect(within(dialog).getByText("Guidelines")).toBeInTheDocument();
     expect(within(dialog).getByRole("textbox")).toHaveValue("Enter norms here");
     await user.click(
-      within(dialog).getByRole("button", { name: "Close dialog" }),
+      within(dialog).getByRole("button", { name: "Close" }),
     );
 
     const metaAfterClose = latest.customMethodCardMetaById ?? {};

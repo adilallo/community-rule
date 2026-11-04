@@ -165,3 +165,21 @@ export function getGovernanceTemplateCatalogEntry(
 ): GovernanceTemplateCatalogEntry | undefined {
   return bySlug.get(slug);
 }
+
+/**
+ * Title and description for a template review document. A saved row wins;
+ * otherwise the static catalog. Unknown slugs return null so the page can
+ * fall back to the create-flow title.
+ */
+export function templateReviewDocument(
+  slug: string,
+  db: { title?: string | null; description?: string | null } | null,
+): { title: string; description: string } | null {
+  const catalog = bySlug.get(slug);
+  const title = db?.title?.trim() || catalog?.title;
+  if (!title) return null;
+  return {
+    title,
+    description: db?.description?.trim() || catalog?.description || "",
+  };
+}

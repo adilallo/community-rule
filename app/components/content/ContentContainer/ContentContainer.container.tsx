@@ -50,8 +50,7 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     };
 
     const iconImage = leadingImageSrc ?? getIconImage(post.slug);
-    const iconAlt =
-      leadingImageAlt ?? `Icon for ${post.frontmatter.title}`;
+    const iconAlt = leadingImageAlt ?? "";
 
     const formattedDate = new Date(post.frontmatter.date).toLocaleDateString(
       "en-US",

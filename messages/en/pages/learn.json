@@ -4,9 +4,9 @@
     "title": ["See how groups use", "CommunityRule"]
   },
   "caseStudyTiles": {
-    "mutualAidColoradoAlt": "Mutual Aid Colorado logo",
-    "foodNotBombsAlt": "Food Not Bombs logo",
-    "boulderStreetMedicsAlt": "Boulder Street Medics logo",
+    "mutualAidColoradoAlt": "",
+    "foodNotBombsAlt": "",
+    "boulderStreetMedicsAlt": "",
     "links": [
       {
         "href": "/use-cases/mutual-aid-colorado",

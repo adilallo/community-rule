@@ -10,6 +10,7 @@ import TemplatesPageClient from "./TemplatesPageClient";
 
 export const metadata: Metadata = routeMetadata("/templates", {
   title: messages.metadata.templates.title,
+  description: messages.metadata.templates.description,
   openGraph: {
     images: templatesShareImages(),
   },
