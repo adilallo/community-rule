@@ -206,7 +206,13 @@ function resolveChipContent(
             />
             <ReadOnlyValueField
               label={da.sectionHeadings.consensusLevel}
-              value={`${preset.sections.consensusLevel}%`}
+              value={
+                preset.sections.consensusLevel === undefined
+                  ? da.consensusLevelDisplay.supermajorityShare
+                  : preset.sections.consensusLevel === 0
+                    ? da.consensusLevelDisplay.noSetShare
+                    : `${preset.sections.consensusLevel}%`
+              }
             />
             <ModalTextAreaField
               label={da.sectionHeadings.objectionsDeadlocks}

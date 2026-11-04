@@ -7,14 +7,12 @@ import { methodSectionsPinsForHydratedSelections } from "../../lib/create/publis
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 
 function coreValuePresetId(label: string): string {
-  const values = coreValuesMessages.values as Array<
-    string | { label: string }
-  >;
-  const idx = values.findIndex((v) => {
-    const l = typeof v === "string" ? v : v.label;
-    return l.toLowerCase() === label.toLowerCase();
-  });
-  return String(idx + 1);
+  const values = coreValuesMessages.values as Array<{ id: string; label: string }>;
+  const row = values.find(
+    (value) => value.label.toLowerCase() === label.toLowerCase(),
+  );
+  if (!row) throw new Error(`No core value named ${label}`);
+  return row.id;
 }
 
 describe("buildTemplateCustomizePrefill", () => {
@@ -76,7 +74,7 @@ describe("buildTemplateCustomizePrefill", () => {
     const snapshot = prefill.coreValuesChipsSnapshot ?? [];
     const selectedRows = snapshot.filter((r) => r.state === "selected");
     expect(selectedRows.map((r) => r.label).sort()).toEqual([
-      "Community Care",
+      "Community care",
       "Consensus",
     ]);
     // Unmatched presets should still appear, as unselected, so the screen

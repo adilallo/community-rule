@@ -115,6 +115,16 @@ export const createFlowStateSchema = z
     selectedOrganizationTypeIds: z.array(z.string()).optional(),
     selectedScaleIds: z.array(z.string()).optional(),
     selectedMaturityIds: z.array(z.string()).optional(),
+    setupTraits: z
+      .object({
+        network: z.boolean().optional(),
+        nonvoters: z.boolean().optional(),
+        employer: z.boolean().optional(),
+        sponsor: z.boolean().optional(),
+        records: z.boolean().optional(),
+        risky: z.boolean().optional(),
+      })
+      .optional(),
     communityStructureChipSnapshots:
       communityStructureChipSnapshotsSchema.optional(),
     selectedCoreValueIds: z.array(z.string()).max(200).optional(),

@@ -20,19 +20,19 @@ describe("buildFinalReviewCategoriesFromState", () => {
     // Same shape `buildTemplateCustomizePrefill` emits via methodSlugFromTitle.
     const state: CreateFlowState = {
       selectedCommunicationMethodIds: ["signal", "in-person-meetings"],
-      selectedMembershipMethodIds: ["open-access"],
+      selectedMembershipMethodIds: ["open-admission"],
       selectedDecisionApproachIds: ["lazy-consensus"],
-      selectedConflictManagementIds: ["peer-mediation"],
+      selectedConflictManagementIds: ["conflict-ladder"],
     };
     const rows = buildFinalReviewCategoriesFromState(state, NAMES);
     const byName = new Map(rows.map((r) => [r.name, r.chips]));
     expect(byName.get("Communication")).toEqual([
       "Signal",
-      "In-Person Meetings",
+      "In-person meetings",
     ]);
-    expect(byName.get("Membership")).toEqual(["Open Access"]);
-    expect(byName.get("Decision-making")).toEqual(["Lazy Consensus"]);
-    expect(byName.get("Conflict management")).toEqual(["Peer Mediation"]);
+    expect(byName.get("Membership")).toEqual(["Open admission"]);
+    expect(byName.get("Decision-making")).toEqual(["Lazy consensus"]);
+    expect(byName.get("Conflict management")).toEqual(["Conflict ladder"]);
     expect(byName.has("Values")).toBe(false);
   });
 
@@ -116,7 +116,7 @@ describe("buildFinalReviewCategoriesFromState", () => {
     };
     const rows = buildFinalReviewCategoriesFromState(state, NAMES);
     expect(rows).toEqual([
-      { name: "Communication", chips: ["In-Person Meetings"] },
+      { name: "Communication", chips: ["In-person meetings"] },
     ]);
   });
 

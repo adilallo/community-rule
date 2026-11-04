@@ -113,7 +113,10 @@ export function useTemplateReviewActions({
       setTemplateReviewApplyError(loaded.message);
       return;
     }
-    const prefill = buildTemplateCustomizePrefill(loaded.template.body);
+    const prefill = buildTemplateCustomizePrefill(
+      loaded.template.body,
+      templateReviewSlug,
+    );
     const pinPatch = methodSectionsPinsForHydratedSelections(prefill);
     const hasCommunityName =
       typeof state.title === "string" && state.title.trim().length > 0;
@@ -182,7 +185,10 @@ export function useTemplateReviewActions({
     // (reset + update separately could leave selections undefined in Strict Mode).
     replaceState((prev) => {
       const base = stripCustomRuleSelectionFields(prev);
-      const customizePrefill = buildTemplateCustomizePrefill(doc);
+      const customizePrefill = buildTemplateCustomizePrefill(
+        doc,
+        templateReviewSlug ?? undefined,
+      );
       const hasValuesSeed =
         customizePrefill.selectedCoreValueIds !== undefined;
 

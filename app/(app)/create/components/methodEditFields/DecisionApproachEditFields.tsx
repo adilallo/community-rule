@@ -92,7 +92,15 @@ function DecisionApproachEditFieldsComponent({
         generateDraftLabel={draftField.generateDraft}
         generateDraftHint={draftField.generateDraftHint}
       />
-      {value.consensusLevel !== undefined ? (
+      {value.consensusLevel === undefined ? (
+        <ModalTextAreaField
+          label={t.sectionHeadings.consensusLevel}
+          value={t.consensusLevelDisplay.supermajorityShare}
+          onChange={() => {}}
+          disabled
+          rows={1}
+        />
+      ) : (
         <IncrementerBlock
           label={t.sectionHeadings.consensusLevel}
           helpIcon={false}
@@ -101,12 +109,14 @@ function DecisionApproachEditFieldsComponent({
           max={CONSENSUS_LEVEL_MAX}
           step={CONSENSUS_LEVEL_STEP}
           onChange={(next) => patch("consensusLevel", next)}
-          formatValue={(v) => `${v}%`}
+          formatValue={(v) =>
+            v === 0 ? t.consensusLevelDisplay.noSetShare : `${v}%`
+          }
           decrementAriaLabel="Decrease consensus level"
           incrementAriaLabel="Increase consensus level"
           disabled={readOnly}
         />
-      ) : null}
+      )}
       <ModalTextAreaField
         label={t.sectionHeadings.objectionsDeadlocks}
         value={value.objectionsDeadlocks}

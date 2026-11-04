@@ -45,7 +45,7 @@ describe("governanceTemplateCatalog (Figma 21764-16435)", () => {
       "consensus",
       "do-ocracy",
       "devolution",
-      "quadratic-governance",
+      "solidarity-network",
     ]);
     expect(getGovernanceTemplatesForHome()).toHaveLength(4);
   });

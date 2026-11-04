@@ -3,11 +3,16 @@ import type {
   CreateFlowState,
 } from "../../app/(app)/create/types";
 
-type CoreValuePreset = { label: string; meaning: string; signals: string };
+type CoreValuePreset = {
+  id: string;
+  label: string;
+  meaning: string;
+  signals: string;
+};
 
 function chipRowsFromPresets(presets: readonly CoreValuePreset[]): ChipOption[] {
-  return presets.map((row, i) => ({
-    id: String(i + 1),
+  return presets.map((row) => ({
+    id: row.id,
     label: row.label,
     state: "unselected" as const,
   }));

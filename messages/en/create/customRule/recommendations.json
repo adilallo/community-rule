@@ -1,0 +1,51 @@
+{
+  "_comment": "Create flow, recommendation lines on each deck (Figma CR-291, deck seven board 24716:27074 and card treatments 24717:27255). Draft copy. Dani signs off the why lines and the alternative row.",
+  "deckLine": "Recommended for your group",
+  "tags": {
+    "recommended": "RECOMMENDED",
+    "everyRuleHas": "Every Rule has"
+  },
+  "why": {
+    "fit": "Fits {group}",
+    "fitWithAnswer": "Fits {group} that {answer}",
+    "opened": "Suggested because you said {answer}",
+    "added": "Added because you said {answer}"
+  },
+  "group": {
+    "kindAndSize": "{kind} of {size}",
+    "kindOnly": "{kind}",
+    "sizeOnly": "a group of {size}",
+    "kind": {
+      "workersCoop": "a worker co-op",
+      "mutualAid": "a mutual aid group",
+      "nonprofit": "a nonprofit",
+      "forProfit": "a business",
+      "openSource": "an open source project",
+      "dao": "a DAO"
+    },
+    "size": {
+      "oneMember": "one person",
+      "twoToFive": "2 to 5 people",
+      "sixToTwelve": "6 to 12 people",
+      "thirteenToOneHundred": "13 to 100 people",
+      "oneHundredToOneHundredK": "more than 100 people"
+    }
+  },
+  "answerThirdPerson": {
+    "network": "has other groups among its members or partners",
+    "nonvoters": "has people doing the work without a vote",
+    "employer": "pays some people to do its work",
+    "sponsor": "relies on another organization for its money or legal status",
+    "records": "keeps information about the people it serves",
+    "risky": "does risky or licensed work"
+  },
+  "answerYouSaid": {
+    "network": "some of your members or partners are groups",
+    "nonvoters": "some people who do your work do not vote",
+    "employer": "you pay some people to do your work",
+    "sponsor": "another organization holds your money or legal status",
+    "records": "you keep information about the people you serve",
+    "risky": "your work carries physical risk, or needs a license, permit or inspection"
+  },
+  "alternative": "Another way groups do this"
+}

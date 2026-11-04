@@ -41,6 +41,7 @@ describe("buildPublishPayload", () => {
         },
       ],
       coreValues: [],
+      supermajorityShare: 75,
     });
   });
 
@@ -61,6 +62,7 @@ describe("buildPublishPayload", () => {
         },
       ],
       coreValues: [],
+      supermajorityShare: 75,
     });
   });
 
@@ -85,7 +87,7 @@ describe("buildPublishPayload", () => {
     const r = buildPublishPayload({ title: "T", sections });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.document).toEqual({ sections, coreValues: [] });
+    expect(r.document).toEqual({ sections, coreValues: [], supermajorityShare: 75 });
   });
 
   it("filters invalid section entries from state.sections", () => {
@@ -101,6 +103,7 @@ describe("buildPublishPayload", () => {
     expect(r.document).toEqual({
       sections: [{ categoryName: "Values", entries: [{ title: "A", body: "B" }] }],
       coreValues: [],
+      supermajorityShare: 75,
     });
   });
 
@@ -331,9 +334,9 @@ describe("buildPublishPayload — methodSelections", () => {
     const r = buildPublishPayload({
       title: "T",
       selectedCommunicationMethodIds: ["signal"],
-      selectedMembershipMethodIds: ["open-access"],
+      selectedMembershipMethodIds: ["open-admission"],
       selectedDecisionApproachIds: ["lazy-consensus"],
-      selectedConflictManagementIds: ["peer-mediation"],
+      selectedConflictManagementIds: ["conflict-ladder"],
     });
     expect(r.ok).toBe(true);
     if (!r.ok) return;

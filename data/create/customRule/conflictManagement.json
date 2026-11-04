@@ -1,36 +1,7 @@
 {
-  "ad-hoc-arbitration": {
+  "accountability-process": {
     "size": {
       "oneMember": false,
-      "twoToFive": true,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": false
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": true,
-      "established": false,
-      "enterprise": false
-    }
-  },
-  "binding-arbitration": {
-    "size": {
-      "oneMember": true,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
@@ -38,11 +9,11 @@
     },
     "orgType": {
       "dao": false,
-      "forProfit": true,
-      "nonprofit": true,
+      "forProfit": false,
+      "nonprofit": false,
       "openSource": false,
-      "mutualAid": false,
-      "workersCoop": true
+      "mutualAid": true,
+      "workersCoop": false
     },
     "scale": {
       "global": true,
@@ -57,21 +28,21 @@
       "enterprise": true
     }
   },
-  "binding-contracts": {
+  "binding-arbitration": {
     "size": {
-      "oneMember": true,
+      "oneMember": false,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": false
     },
     "scale": {
       "global": true,
@@ -100,7 +71,36 @@
       "nonprofit": true,
       "openSource": false,
       "mutualAid": true,
-      "workersCoop": true
+      "workersCoop": false
+    },
+    "scale": {
+      "global": false,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "code-of-conduct-team": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": false
     },
     "scale": {
       "global": true,
@@ -111,42 +111,13 @@
     "maturity": {
       "earlyStage": true,
       "growthStage": true,
-      "established": false,
-      "enterprise": false
-    }
-  },
-  "conflict-resolution-council": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": false,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": true,
       "established": true,
       "enterprise": true
     }
   },
-  "conflict-workshops": {
+  "conflict-ladder": {
     "size": {
-      "oneMember": false,
+      "oneMember": true,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
@@ -173,16 +144,16 @@
       "enterprise": true
     }
   },
-  "consensus-building": {
+  "conflict-working-group": {
     "size": {
       "oneMember": false,
-      "twoToFive": true,
+      "twoToFive": false,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": false
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
       "nonprofit": true,
       "openSource": false,
@@ -199,10 +170,10 @@
       "earlyStage": true,
       "growthStage": true,
       "established": true,
-      "enterprise": false
+      "enterprise": true
     }
   },
-  "facilitated-negotiation": {
+  "conflict-workshops": {
     "size": {
       "oneMember": false,
       "twoToFive": true,
@@ -211,126 +182,10 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": true,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "interest-based-bargaining": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": true,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": true,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "internal-tribunal": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": false,
-      "thirteenToOneHundred": false,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": false,
-      "openSource": true,
-      "mutualAid": false,
-      "workersCoop": false
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "judicial-committees": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": false,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": false,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "lottery-sortition": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
-      "nonprofit": false,
-      "openSource": true,
+      "nonprofit": true,
+      "openSource": false,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -347,7 +202,7 @@
       "enterprise": true
     }
   },
-  "managerial-decision": {
+  "disputes-with-partners": {
     "size": {
       "oneMember": true,
       "twoToFive": true,
@@ -376,9 +231,9 @@
       "enterprise": true
     }
   },
-  "mediation": {
+  "graduated-responses": {
     "size": {
-      "oneMember": false,
+      "oneMember": true,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
@@ -405,9 +260,9 @@
       "enterprise": true
     }
   },
-  "non-binding-arbitration": {
+  "harassment-and-discrimination-complaints": {
     "size": {
-      "oneMember": false,
+      "oneMember": true,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
@@ -434,19 +289,280 @@
       "enterprise": true
     }
   },
-  "peer-mediation": {
+  "hearing-panel": {
     "size": {
       "oneMember": false,
       "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": false
+      "sixToTwelve": false,
+      "thirteenToOneHundred": false,
+      "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
       "nonprofit": true,
       "openSource": false,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "legal-action": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": true,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "legal-support-for-members": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": false,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "managerial-decision": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": true,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "mediation": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": false,
+      "oneHundredToOneHundredK": false
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "non-binding-arbitration": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "outside-help": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "police-and-immigration-visits": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": false,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "precautionary-suspension": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": true,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "regular-debriefs": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -469,42 +585,13 @@
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": false
+      "oneHundredToOneHundredK": true
     },
     "orgType": {
       "dao": false,
       "forProfit": false,
       "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": true,
-      "established": true,
-      "enterprise": false
-    }
-  },
-  "rotational-judging": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": false,
-      "openSource": true,
+      "openSource": false,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -521,21 +608,79 @@
       "enterprise": true
     }
   },
-  "supermajority-vote": {
+  "safety-lead": {
     "size": {
       "oneMember": false,
-      "twoToFive": false,
+      "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
       "nonprofit": true,
-      "openSource": true,
+      "openSource": false,
       "mutualAid": true,
-      "workersCoop": true
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "whistleblower-protection": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "working-with-children": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
     },
     "scale": {
       "global": true,

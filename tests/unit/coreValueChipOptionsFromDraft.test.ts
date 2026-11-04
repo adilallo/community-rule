@@ -4,9 +4,9 @@ import type { CommunityStructureChipSnapshotRow } from "../../app/(app)/create/t
 import { buildCoreValueChipOptionsFromDraft } from "../../lib/create/coreValueChipOptionsFromDraft";
 
 const PRESETS = [
-  { label: "A", meaning: "am", signals: "as" },
-  { label: "B", meaning: "bm", signals: "bs" },
-  { label: "C", meaning: "cm", signals: "cs" },
+  { id: "1", label: "A", meaning: "am", signals: "as" },
+  { id: "2", label: "B", meaning: "bm", signals: "bs" },
+  { id: "3", label: "C", meaning: "cm", signals: "cs" },
 ] as const;
 
 describe("buildCoreValueChipOptionsFromDraft", () => {
