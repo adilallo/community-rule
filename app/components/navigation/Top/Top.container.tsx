@@ -170,7 +170,7 @@ const TopContainer = memo<TopProps>(
       return (
         <Button
           size="xsmall"
-          buttonType="ghost"
+          buttonType={folderTop ? "ghost" : "filled"}
           palette="default"
           onClick={handleCreateRuleClick}
           ariaLabel={t("ariaLabels.createNewRule")}
