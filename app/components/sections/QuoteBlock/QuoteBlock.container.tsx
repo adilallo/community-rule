@@ -71,6 +71,19 @@ const QuoteBlockContainer = memo<QuoteBlockProps>(
           "text-[14px] leading-[120%] md:text-[20px] md:leading-[120%] md:tracking-[0.24px] lg:text-[28px] xl:text-[36px]",
         showDecor: true,
       },
+      citation: {
+        container:
+          "bg-black px-[var(--space-400)] py-[var(--space-1200)] md:px-[var(--space-1200)] lg:px-[var(--space-2400)] lg:py-[120px]",
+        card: "",
+        gap: "",
+        avatarGap: "",
+        avatar: "",
+        quote: "text-[28px] leading-[34px] md:text-[40px] md:leading-[48px]",
+        author: "text-[12px] leading-[16px] tracking-[0.08em]",
+        source: "text-[12px] leading-[16px] tracking-[0.08em]",
+        showDecor: false,
+        citationLayout: true,
+      },
       statement: {
         container:
           "flex w-full flex-col items-center px-[var(--space-800)] py-[var(--space-1200)] md:px-[var(--space-2400)] md:py-[var(--space-1200)]",

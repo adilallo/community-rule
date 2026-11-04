@@ -10,6 +10,7 @@ describe("buildPublicSitemap", () => {
 
     expect(urls).toContain(PRODUCTION_SITE_ORIGIN);
     expect(urls).toContain(sitemapUrl("/about"));
+    expect(urls).toContain(sitemapUrl("/workshops"));
     expect(urls).toContain(sitemapUrl("/learn"));
     expect(urls).toContain(sitemapUrl("/templates"));
     expect(urls).toContain(sitemapUrl("/blog"));

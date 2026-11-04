@@ -2,7 +2,8 @@ export type QuoteBlockVariantValue =
   | "compact"
   | "standard"
   | "extended"
-  | "statement";
+  | "statement"
+  | "citation";
 
 export interface QuoteBlockProps {
   /** Default `standard` (home portrait quote). **`statement`** = yellow Section / Quote (**About** + **`/use-cases`** — two paragraphs below **`lg`**, one paragraph from **`lg`**; [21967-24638](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21967-24638&m=dev)). */
@@ -45,6 +46,8 @@ export interface VariantConfig {
    * When true, render Figma **Section/Quote** layout (yellow surface; stacked copy below **`lg`**, single paragraph from **`lg`**; no attribution).
    */
   statementLayout?: boolean;
+  /** Lavender citation quote used on Workshops. No avatar. */
+  citationLayout?: boolean;
 }
 
 export interface QuoteBlockViewProps {

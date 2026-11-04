@@ -1,5 +1,10 @@
 import nodemailer from "nodemailer";
 import { logger } from "../logger";
+import {
+  buildWorkshopConfirmationMail,
+  buildWorkshopInboxMail,
+  type WorkshopInquiryMailInput,
+} from "../workshopSignupMail";
 import { getSmtpUrl } from "./env";
 
 function escapeHtml(value: string): string {
@@ -131,6 +136,35 @@ export async function sendOrganizerInquiryNotification(params: {
     text,
     html,
     devLog: `[dev] Organizer inquiry (request ${requestId}) from ${visitorEmail} to ${to}:\n${message}`,
+  });
+}
+
+export async function sendWorkshopInquiryNotification(
+  input: WorkshopInquiryMailInput & { to: string },
+): Promise<void> {
+  const { subject, text, html } = buildWorkshopInboxMail(input);
+  await sendHtmlMail({
+    to: input.to,
+    replyTo: input.values.email,
+    subject,
+    text,
+    html,
+    devLog: `[dev] Workshop inquiry ${input.requestId} from ${input.values.email} to ${input.to}:\n${text}`,
+  });
+}
+
+export async function sendWorkshopInquiryConfirmation(input: {
+  to: string;
+  largeOrganization: boolean;
+  schedulingUrl: string;
+}): Promise<void> {
+  const { subject, text, html } = buildWorkshopConfirmationMail(input);
+  await sendHtmlMail({
+    to: input.to,
+    subject,
+    text,
+    html,
+    devLog: `[dev] Workshop confirmation for ${input.to} (large=${input.largeOrganization})`,
   });
 }
 

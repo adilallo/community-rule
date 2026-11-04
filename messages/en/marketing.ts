@@ -33,6 +33,7 @@ import home from "./pages/home.json";
 import templates from "./pages/templates.json";
 import learn from "./pages/learn.json";
 import about from "./pages/about.json";
+import workshops from "./pages/workshops.json";
 import useCases from "./pages/useCases.json";
 import useCasesDetail from "./pages/useCasesDetail.json";
 import useCasesCompletedRules from "./pages/useCasesCompletedRules.json";
@@ -77,6 +78,7 @@ const marketingMessages = {
     templates,
     learn,
     about,
+    workshops,
     useCases,
     useCasesDetail,
     useCasesCompletedRules,
