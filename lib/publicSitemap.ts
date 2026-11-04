@@ -6,6 +6,7 @@ import { USE_CASE_DETAIL_SLUGS } from "./useCaseSyntheticPost";
 const STATIC_PUBLIC_PATHS = [
   "/",
   "/about",
+  "/workshops",
   "/learn",
   "/templates",
   "/blog",

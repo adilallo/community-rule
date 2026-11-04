@@ -1,0 +1,199 @@
+{
+  "_comment": "Workshops page. Quote wording, the line under Send, and the /kit note are the current Figma frames and are still pending final approval. The page names no price and no count of organizations.",
+  "hero": {
+    "eyebrow": "For credit unions, mutuals and co-ops",
+    "title": "Get the rules right before the hard decision",
+    "body": "Facilitators from the Media Economies Design Lab at the University of Colorado Boulder help your board, committee or council work through a hard challenge and agree on the rules that will carry you through it.",
+    "button": "Talk to a facilitator",
+    "credit": "From the lab and the organizers working with it.",
+    "cards": [
+      { "id": "talk", "label": "How you talk", "color": "yellow" },
+      { "id": "belongs", "label": "Who belongs", "color": "teal" },
+      { "id": "decide", "label": "How you decide", "color": "lavender" },
+      { "id": "disagree", "label": "What happens when you disagree", "color": "red" }
+    ]
+  },
+  "overview": {
+    "title": "Start with one room",
+    "body": "Bring the challenge you keep putting off",
+    "button": "Talk to a facilitator",
+    "rooms": [
+      { "id": "boards", "label": "Boards", "color": "teal" },
+      { "id": "nominations", "label": "Nomination committees", "color": "lime" },
+      { "id": "membership", "label": "Membership groups", "color": "lavender" },
+      { "id": "votes", "label": "Teams getting ready for big votes", "color": "red" }
+    ]
+  },
+  "circle": {
+    "title": "Then we get around a table",
+    "paragraphs": [
+      "This is where we dig into the challenge you brought. Big votes, boards that split on every big call, members who stopped showing up to vote. We’ve studied how co-ops, mutual aid communities and open source projects thrive so we can help others benefit from that experience.",
+      "We also bring a deck of hundreds of ways to decide, from consensus to sortition, and four questions about how you decide, who belongs, how you talk and what happens when you disagree.",
+      "We use the answers to those questions to work through your organization’s challenge with you. You leave with the right rules for what you are facing, written so your community is prepared to handle problems like this moving forward."
+    ],
+    "button": "Talk to a facilitator",
+    "cards": [
+      { "id": "decide", "label": "how you decide", "color": "lavender" },
+      { "id": "belongs", "label": "who belongs", "color": "teal" },
+      { "id": "talk", "label": "how you talk", "color": "yellow" },
+      { "id": "disagree", "label": "what happens when you disagree", "color": "red" }
+    ],
+    "deck": ["Lazy consensus", "Random choice", "Majority rule"],
+    "prompt": "What would it look like if you broke your own rules?"
+  },
+  "whoRunsIt": {
+    "title": "Facilitated by people who built CommunityRule",
+    "button": "Talk to a facilitator",
+    "people": [
+      {
+        "id": "nathan",
+        "name": "Nathan Schneider",
+        "bio": "Nathan Schneider started CommunityRule and wrote Everything for Everyone, a book about the co-op tradition.",
+        "image": "/assets/marketing/workshops/nathan-schneider.png",
+        "imageAlt": "Nathan Schneider"
+      },
+      {
+        "id": "dani",
+        "name": "Dani Shipley",
+        "bio": "Dani Shipley led experience design on CommunityRule and organizes with co-ops and mutual aid communities in Colorado.",
+        "image": "/assets/marketing/workshops/dani-shipley.png",
+        "imageAlt": "Dani Shipley"
+      }
+    ]
+  },
+  "quote": {
+    "text": "We can learn to revive the democratic spirits dormant in so many credit unions, electric co-ops, insurance mutuals, and employee stock-ownership plans.",
+    "author": "Nathan Schneider",
+    "source": "Everything for Everyone, 2018"
+  },
+  "signup": {
+    "title": "Tell us about your organization",
+    "intro": "Here is the offer. A facilitator, a table and four questions your people have been answering by habit. Here is the ask. Tell us a little about your organization. It takes about two minutes.",
+    "optional": "Optional",
+    "send": "Send to a facilitator",
+    "sending": "Sending",
+    "assurance": "We will only write to you about this. Nothing goes on a mailing list.",
+    "sections": {
+      "takeOn": "What you want to take on",
+      "organization": "Your organization",
+      "aboutYou": "About you"
+    },
+    "challenges": {
+      "label": "What challenges do you want to take on?",
+      "hint": "Tick any that fit",
+      "otherLabel": "Tell us a little more",
+      "options": [
+        { "id": "members-rarely-vote", "label": "Members rarely vote or take part" },
+        { "id": "preparing-the-board", "label": "Finding and preparing people for the board" },
+        { "id": "board-and-management", "label": "Unclear lines between the board and management" },
+        { "id": "committees-unsure", "label": "Committees or councils unsure what they decide" },
+        { "id": "disagreement", "label": "Disagreement on the board, or a split to avoid" },
+        { "id": "big-change", "label": "A big change ahead, like a merger, a bylaw change or a new leader" },
+        { "id": "new-directors", "label": "New directors or members learning how things really work" },
+        { "id": "co-op-principles", "label": "Staying true to co-op principles as we grow" },
+        { "id": "something-else", "label": "Something else" }
+      ]
+    },
+    "question": {
+      "label": "What question has nobody at your organization asked out loud?",
+      "hint": "The one everyone works around"
+    },
+    "organizationName": { "label": "Organization name" },
+    "organizationKind": {
+      "label": "What kind of organization is it?",
+      "placeholder": "Select type...",
+      "options": [
+        { "id": "credit-union", "label": "Credit union" },
+        { "id": "mutual", "label": "Mutual insurer or other mutual" },
+        { "id": "consumer-coop", "label": "Consumer or purchasing co-op" },
+        { "id": "utility-coop", "label": "Electric, telecom or utility co-op" },
+        { "id": "agricultural-coop", "label": "Agricultural or producer co-op" },
+        { "id": "housing-coop", "label": "Housing co-op" },
+        { "id": "worker-coop", "label": "Worker co-op" },
+        { "id": "league", "label": "League, association or co-op developer" },
+        { "id": "volunteer", "label": "Volunteer-run group" },
+        { "id": "something-else", "label": "Something else" }
+      ]
+    },
+    "members": {
+      "label": "How many members?",
+      "hint": "Members, member-owners or policyholders",
+      "placeholder": "Select size...",
+      "options": [
+        { "id": "under-1000", "label": "Fewer than 1,000" },
+        { "id": "1000-10000", "label": "1,000 to 10,000" },
+        { "id": "10000-100000", "label": "10,000 to 100,000" },
+        { "id": "100000-1000000", "label": "100,000 to 1 million" },
+        { "id": "over-1000000", "label": "More than 1 million" },
+        { "id": "not-sure", "label": "Not sure" }
+      ]
+    },
+    "name": { "label": "Your name" },
+    "email": { "label": "Email" },
+    "role": {
+      "label": "Your role",
+      "placeholder": "Select role...",
+      "options": [
+        { "id": "board", "label": "Board member or chair" },
+        { "id": "executive", "label": "CEO or executive" },
+        { "id": "staff", "label": "Staff" },
+        { "id": "member", "label": "Member" },
+        { "id": "something-else", "label": "Something else" }
+      ]
+    },
+    "errors": {
+      "summary": "A few answers need a look.",
+      "failed": "We could not send that. Your answers are still here.",
+      "rateLimited": "Please wait a moment and try again. Your answers are still here.",
+      "challenges": "Tick at least one.",
+      "challengeOther": "Tell us what else you want to take on.",
+      "unspokenQuestion": "Keep this to 1,000 characters.",
+      "organizationName": "Tell us your organization's name.",
+      "organizationKind": "Choose the kind of organization.",
+      "memberCount": "Pick a rough number, or Not sure.",
+      "contactName": "Tell us your name.",
+      "email": "Check your email address. We need it to write back.",
+      "role": "Choose a role from the list."
+    },
+    "sent": {
+      "standardTitle": "Thank you. A facilitator will read this closely and write back within two working days.",
+      "standardBody": "The kit has the four questions and the thirteen templates if you want a head start.",
+      "standardButton": "Download the kit",
+      "largeTitle": "Thank you. A facilitator will read this closely and write back within two working days.",
+      "largeBody": "Organizations of this size start with a call.",
+      "largeButton": "Choose a time"
+    },
+    "side": {
+      "eyebrow": "Media Economies Design Lab at the University of Colorado Boulder",
+      "title": "Three things people ask first",
+      "questions": [
+        {
+          "q": "Would this replace our bylaws?",
+          "a": "No. Bylaws say what is legal, and your regulator’s rules still apply. A Rule says how you actually decide, and it sits beside them."
+        },
+        {
+          "q": "What does it cost?",
+          "a": "We work that out together, once we understand what you need. What you pay keeps the kit free for volunteer-run communities."
+        },
+        {
+          "q": "Who sees what we tell you?",
+          "a": "Only the people who answer workshop inquiries. Nothing you tell us is quoted or used without your permission, and your organization’s Rule stays private unless you share it."
+        }
+      ],
+      "volunteerTitle": "Volunteer-run community?",
+      "volunteerBodyBefore": "You do not need this form. We have ",
+      "volunteerLink": "a free kit and office hours",
+      "volunteerBodyAfter": " for volunteer-run communities.",
+      "volunteerButton": "Download the kit",
+      "kitHref": "/kit",
+      "nextTitle": "What happens when you submit",
+      "steps": [
+        "Someone reads every form and writes back within two working days.",
+        "A short call to hear what is going on. It commits you to nothing.",
+        "A suggestion shaped to your organization, with how many people can take part and what it would cost."
+      ],
+      "nextCredit": "Media Economies Design Lab at the University of Colorado Boulder"
+    },
+    "honeypotLabel": "Company website"
+  }
+}
