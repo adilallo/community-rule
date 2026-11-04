@@ -10,7 +10,6 @@ const STATIC_PUBLIC_PATHS = [
   "/learn",
   "/templates",
   "/blog",
-  "/use-cases",
   "/how-it-works",
   "/privacy",
   "/terms",

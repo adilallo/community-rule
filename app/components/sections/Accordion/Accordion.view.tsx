@@ -17,10 +17,12 @@ function FaqAccordionView({
   lgSize,
   xlSize,
   headingId,
+  id,
   className = "",
 }: FaqAccordionViewProps) {
   return (
     <section
+      id={id}
       aria-labelledby={headingId}
       className={`bg-[var(--color-surface-default-secondary)] px-[var(--space-100)] py-[var(--space-800)] md:px-[var(--space-2400)] md:py-[var(--space-1800)] lg:px-[var(--space-4000)] lg:py-[var(--space-2400)] ${className}`.trim()}
     >
@@ -40,6 +42,7 @@ function FaqAccordionView({
               size={size}
               lgSize={lgSize}
               xlSize={xlSize}
+              defaultOpen={index === 0}
             >
               {item.answer}
             </LayoutAccordion>

@@ -8,6 +8,7 @@ function ContentContainerView({
   iconImage,
   iconAlt,
   showLeadingImage,
+  showByline,
   containerClasses,
   contentGapClasses,
   textGapClasses,
@@ -18,10 +19,7 @@ function ContentContainerView({
   formattedDate,
 }: ContentContainerViewProps) {
   return (
-    <div
-      className={containerClasses}
-      style={size === "xs" ? {} : { width }}
-    >
+    <div className={containerClasses} style={size === "xs" ? {} : { width }}>
       {/* Content Container - gap between icon and text */}
       <div className={contentGapClasses}>
         {showLeadingImage ? (
@@ -45,13 +43,12 @@ function ContentContainerView({
         </div>
       </div>
 
-      <div className="flex min-w-0 items-end gap-[var(--space-200)]">
-        {/* Author Name */}
-        <span className={authorClasses}>{post.frontmatter.author}</span>
-
-        {/* Date */}
-        <span className={dateClasses}>{formattedDate}</span>
-      </div>
+      {showByline ? (
+        <div className="flex min-w-0 items-end gap-[var(--space-200)]">
+          <span className={authorClasses}>{post.frontmatter.author}</span>
+          <span className={dateClasses}>{formattedDate}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

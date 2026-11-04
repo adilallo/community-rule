@@ -70,6 +70,14 @@ describe("UseCaseCompletedRulePage", () => {
       ).toBeInTheDocument();
       if (slug === "mutual-aid-colorado") {
         expect(
+          screen.getByText(/political solidarity rather than charity/),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText(/Food Not Bombs is not a charity/),
+        ).not.toBeInTheDocument();
+      }
+      if (slug === "food-not-bombs") {
+        expect(
           screen.getByText(/Food Not Bombs is not a charity/),
         ).toBeInTheDocument();
       }
