@@ -13,6 +13,7 @@ const QuoteBlockContainer = memo<QuoteBlockProps>(
     className = "",
     quote = "The rules of decision-making must be open and available to everyone, and this can happen only if they are formalized.",
     quoteSecondary,
+    statementStacked = false,
     author = "Jo Freeman",
     source = "The Tyranny of Structurelessness",
     avatarSrc = getAssetPath(ASSETS.QUOTE_AVATAR),
@@ -151,6 +152,7 @@ const QuoteBlockContainer = memo<QuoteBlockProps>(
         className={className}
         quote={quote}
         quoteSecondary={quoteSecondary}
+        statementStacked={statementStacked}
         author={author}
         source={source}
         quoteId={quoteId}

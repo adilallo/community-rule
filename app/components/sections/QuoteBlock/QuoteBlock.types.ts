@@ -11,6 +11,11 @@ export interface QuoteBlockProps {
   quote?: string;
   /** Second paragraph for **`statement`** (Section/Quote); merged into one `<p>` from **`lg`**. */
   quoteSecondary?: string;
+  /**
+   * Keep the two statement paragraphs stacked at every breakpoint.
+   * Default joins them into one paragraph from `lg`.
+   */
+  statementStacked?: boolean;
   author?: string;
   source?: string;
   avatarSrc?: string;
@@ -46,6 +51,7 @@ export interface QuoteBlockViewProps {
   className: string;
   quote: string;
   quoteSecondary?: string;
+  statementStacked: boolean;
   author: string;
   source?: string;
   quoteId: string;
