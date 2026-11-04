@@ -11,8 +11,8 @@ export interface ContentThumbnailTemplateProps {
   post: BlogPost;
   className?: string;
   /**
-   * vertical | horizontal — single layout. responsive — horizontal at <smd,
-   * vertical at ≥smd (Learn grid); single card, viewport-swapped via <picture>.
+   * vertical | horizontal — single layout. responsive — horizontal below md
+   * (640px), vertical from md up (Learn grid); one card, swapped via <picture>.
    */
   variant?: ContentThumbnailTemplateVariantValue;
   /**
@@ -28,6 +28,8 @@ export interface ContentThumbnailTemplateProps {
   showLeadingImage?: boolean;
   /** Alt for the tag mark. Empty when the mark repeats the title. */
   leadingImageAlt?: string;
+  /** Tag mark source. Falls back to the catalog tag for the post slug. */
+  leadingImageSrc?: string;
 }
 
 export interface ContentThumbnailTemplateViewProps {
@@ -42,4 +44,5 @@ export interface ContentThumbnailTemplateViewProps {
   showByline: boolean;
   showLeadingImage: boolean;
   leadingImageAlt?: string;
+  leadingImageSrc?: string;
 }
