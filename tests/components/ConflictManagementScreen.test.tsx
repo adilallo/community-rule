@@ -18,7 +18,7 @@ describe("ConflictManagementScreen", () => {
     render(<ConflictManagementScreen />);
     fireEvent.click(
       screen.getAllByRole("button", {
-        name: /Peer Mediation: Trained members/,
+        name: /Conflict ladder: We talk one-on-one/,
       })[0],
     );
     const dialog = await screen.findByRole("dialog");

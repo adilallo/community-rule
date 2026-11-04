@@ -18,7 +18,7 @@ describe("MembershipMethodsScreen", () => {
     render(<MembershipMethodsScreen />);
     fireEvent.click(
       screen.getAllByRole("button", {
-        name: /Open Access: Maximum inclusion/,
+        name: /Open admission: Anyone who agrees/,
       })[0],
     );
     const dialog = await screen.findByRole("dialog");

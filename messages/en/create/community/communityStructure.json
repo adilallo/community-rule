@@ -16,23 +16,22 @@
     "addButtonText": "Add maturity"
   },
   "organizationTypes": [
-    { "label": "Worker cooperative" },
-    { "label": "Mutual aid" },
-    { "label": "Open source project" },
-    { "label": "Nonprofit" },
-    { "label": "For profit business" },
-    { "label": "DAO" }
+    { "id": "workersCoop", "label": "Worker co-op" },
+    { "id": "mutualAid", "label": "Mutual aid" },
+    { "id": "openSource", "label": "Open source project" },
+    { "id": "nonprofit", "label": "Nonprofit" },
+    { "id": "forProfit", "label": "For profit business" },
+    { "id": "dao", "label": "DAO" }
   ],
   "scaleOptions": [
-    { "label": "Local" },
-    { "label": "Regional" },
-    { "label": "National" },
-    { "label": "Global" }
+    { "id": "local", "label": "Local" },
+    { "id": "regional", "label": "Regional" },
+    { "id": "national", "label": "National" },
+    { "id": "global", "label": "Global" }
   ],
   "maturityOptions": [
-    { "label": "Early stage" },
-    { "label": "Growth stage" },
-    { "label": "Established" },
-    { "label": "Enterprise" }
+    { "id": "earlyStage", "label": "Early stage" },
+    { "id": "growthStage", "label": "Growth stage" },
+    { "id": "established", "label": "Established" }
   ]
 }

@@ -10,6 +10,7 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor } from "./finalReviewChipPresets";
+import { migrateSavedDeckIds } from "./idAliases";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 
 function customMethodCardMetaFromPublishedSelections(
@@ -236,5 +237,5 @@ export function createFlowStateFromPublishedRule(
 
   /** Drop template `sections` so final-review uses `methodSelections` / selected ids (edit path). */
   out.sections = [];
-  return out;
+  return migrateSavedDeckIds(out);
 }

@@ -120,7 +120,7 @@ describe("sectionFromDecision", () => {
     ]);
     const blocks = section?.entries[0]?.blocks ?? [];
     expect(blocks).toContainEqual({
-      label: "Consensus Level",
+      label: "Consensus level",
       body: "100%",
     });
   });

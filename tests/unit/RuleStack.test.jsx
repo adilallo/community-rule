@@ -105,9 +105,7 @@ describe("RuleStack Component", () => {
     expect(GOVERNANCE_TEMPLATE_CATALOG.length).toBeGreaterThan(
       homeFeatured.length,
     );
-    expect(
-      screen.queryByText("Solidarity Network"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Quadratic Governance")).not.toBeInTheDocument();
   });
 
   test("renders with custom className", async () => {
@@ -139,7 +137,7 @@ describe("RuleStack Component", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Voting cost is squared \(V²\), preventing a majority from steamrolling a passionate minority\./,
+        /Power is held by autonomous "cells\." A central hub acts as a switchboard for resources but cannot dictate cell activities\./,
       ),
     ).toBeInTheDocument();
   });

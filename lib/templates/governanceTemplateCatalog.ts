@@ -147,7 +147,7 @@ export const GOVERNANCE_TEMPLATE_HOME_SLUGS: readonly string[] = [
   "consensus",
   "do-ocracy",
   "devolution",
-  "quadratic-governance",
+  "solidarity-network",
 ];
 
 export function getGovernanceTemplatesForHome(): GovernanceTemplateCatalogEntry[] {

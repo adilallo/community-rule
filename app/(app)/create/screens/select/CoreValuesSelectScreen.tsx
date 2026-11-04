@@ -54,12 +54,16 @@ const MAX_CORE_VALUES = MAX_SELECTED_CORE_VALUES;
  */
 type ModalSession = "pending" | "customPending" | "editing";
 
-/** Row in `coreValues.json` `values` — string (legacy) or `{ label, meaning, signals }`. */
-type CoreValuePresetJson =
-  | string
-  | { label: string; meaning?: string; signals?: string };
+/** Row in `coreValues.json` `values`. */
+type CoreValuePresetJson = {
+  id: string;
+  label: string;
+  meaning?: string;
+  signals?: string;
+};
 
 type CoreValuePreset = {
+  id: string;
   label: string;
   meaning: string;
   signals: string;
@@ -68,16 +72,12 @@ type CoreValuePreset = {
 function normalizeCoreValuePresets(
   values: readonly CoreValuePresetJson[],
 ): CoreValuePreset[] {
-  return values.map((v) => {
-    if (typeof v === "string") {
-      return { label: v, meaning: "", signals: "" };
-    }
-    return {
-      label: v.label,
-      meaning: typeof v.meaning === "string" ? v.meaning : "",
-      signals: typeof v.signals === "string" ? v.signals : "",
-    };
-  });
+  return values.map((v) => ({
+    id: v.id,
+    label: v.label,
+    meaning: typeof v.meaning === "string" ? v.meaning : "",
+    signals: typeof v.signals === "string" ? v.signals : "",
+  }));
 }
 
 function selectedIdsFromOptions(options: ChipOption[]): string[] {
@@ -98,7 +98,7 @@ function chipOptionsToSnapshotRows(
 
 const EMPTY_DETAIL: CoreValueDetailEntry = { meaning: "", signals: "" };
 
-/** Create Custom — Core Values (Figma `20264:68378`). Up to five selections; preset list + custom chips. */
+/** Create Custom — Core Values (Figma `20264:68378`). Up to six selections; preset list + custom chips. */
 export function CoreValuesSelectScreen() {
   const m = useMessages();
   const cv = m.create.customRule.coreValues;

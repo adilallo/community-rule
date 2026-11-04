@@ -1,0 +1,8 @@
+[
+  {"id": "founder-1", "size": "1", "kinds": ["worker co-op"], "scale": "local", "stage": "early", "answers": {"network": false, "nonvoters": false, "employer": false, "sponsor": false, "records": false, "risky": false}},
+  {"id": "founder-2", "size": "1", "kinds": ["mutual aid"], "scale": "local", "stage": "early", "answers": {"network": false, "nonvoters": false, "employer": false, "sponsor": false, "records": false, "risky": true}},
+  {"id": "founder-3", "size": "1", "kinds": ["nonprofit"], "scale": "local", "stage": "early", "answers": {"network": false, "nonvoters": false, "employer": false, "sponsor": true, "records": false, "risky": false}},
+  {"id": "founder-4", "size": "1", "kinds": ["for-profit"], "scale": "regional", "stage": "early", "answers": {"network": false, "nonvoters": false, "employer": true, "sponsor": false, "records": false, "risky": false}},
+  {"id": "founder-5", "size": "1", "kinds": ["open source"], "scale": "global", "stage": "early", "answers": {"network": false, "nonvoters": false, "employer": false, "sponsor": false, "records": false, "risky": false}},
+  {"id": "founder-6", "size": "1", "kinds": ["dao"], "scale": "global", "stage": "early", "answers": {"network": false, "nonvoters": false, "employer": false, "sponsor": false, "records": false, "risky": false}}
+]

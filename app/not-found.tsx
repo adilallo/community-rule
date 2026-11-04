@@ -17,7 +17,7 @@ const NOT_FOUND_TEMPLATE_SLUGS = [
   "consensus",
   "do-ocracy",
   "devolution",
-  "quadratic-governance",
+  "solidarity-network",
 ] as const;
 
 /**

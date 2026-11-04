@@ -8,7 +8,7 @@ import {
 } from "./duplicateMethodCardModalDraft";
 import { moveFacetSelectionIdToFront } from "./methodCardSelectionOrder";
 
-export const MAX_SELECTED_CORE_VALUES = 5;
+export const MAX_SELECTED_CORE_VALUES = 6;
 
 /** Remove a chip from snapshot, selection ids, and per-chip detail overrides. */
 export function removeCoreValueChipFromDraft(

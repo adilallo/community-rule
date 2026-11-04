@@ -21,7 +21,7 @@ describe("CommunityStructureSelectScreen", () => {
     renderWithProviders(<CommunityStructureSelectScreen />);
 
     expect(
-      screen.getByRole("button", { name: "Select Worker cooperative" }),
+      screen.getByRole("button", { name: "Select Worker co-op" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Select Local" }),

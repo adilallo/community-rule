@@ -1,104 +1,17 @@
 {
-  "application-review": {
+  "a-voice-for-people-without-a-vote": {
     "size": {
-      "oneMember": true,
+      "oneMember": false,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": true,
       "nonprofit": true,
       "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "collective-interviews": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": true,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": false
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "consensus-or-vote-based-approval": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": false
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": false,
-      "established": false,
-      "enterprise": false
-    }
-  },
-  "contribution-based": {
-    "size": {
-      "oneMember": true,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -112,77 +25,77 @@
       "earlyStage": true,
       "growthStage": true,
       "established": true,
-      "enterprise": false
+      "enterprise": true
     }
   },
-  "hybrid-approval-process": {
+  "application-and-review": {
     "size": {
-      "oneMember": false,
-      "twoToFive": false,
+      "oneMember": true,
+      "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
+      "forProfit": true,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "common-bond": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
       "forProfit": false,
       "nonprofit": true,
       "openSource": false,
       "mutualAid": true,
-      "workersCoop": true
+      "workersCoop": false
     },
     "scale": {
-      "global": true,
+      "global": false,
       "national": true,
       "regional": true,
       "local": true
     },
     "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
+      "earlyStage": true,
+      "growthStage": true,
       "established": true,
       "enterprise": true
     }
   },
-  "identity-verification": {
+  "companions": {
     "size": {
       "oneMember": true,
       "twoToFive": true,
       "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "invitation-only": {
-    "size": {
-      "oneMember": true,
-      "twoToFive": true,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
+      "thirteenToOneHundred": false,
       "oneHundredToOneHundredK": false
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
       "nonprofit": false,
       "openSource": false,
@@ -199,24 +112,24 @@
       "earlyStage": true,
       "growthStage": true,
       "established": true,
-      "enterprise": false
+      "enterprise": true
     }
   },
-  "lottery-sortition": {
+  "contributors-and-maintainers": {
     "size": {
       "oneMember": false,
-      "twoToFive": false,
+      "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
-      "nonprofit": true,
-      "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
+      "nonprofit": false,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": false
     },
     "scale": {
       "global": true,
@@ -228,39 +141,10 @@
       "earlyStage": true,
       "growthStage": true,
       "established": true,
-      "enterprise": false
-    }
-  },
-  "membership-agreement-or-pledge": {
-    "size": {
-      "oneMember": true,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
       "enterprise": true
     }
   },
-  "mentorship": {
+  "ending-a-membership": {
     "size": {
       "oneMember": true,
       "twoToFive": true,
@@ -289,16 +173,16 @@
       "enterprise": true
     }
   },
-  "open-access": {
+  "equal-membership": {
     "size": {
-      "oneMember": true,
+      "oneMember": false,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": false
+      "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": true,
+      "dao": false,
       "forProfit": false,
       "nonprofit": false,
       "openSource": false,
@@ -314,17 +198,597 @@
     "maturity": {
       "earlyStage": true,
       "growthStage": true,
-      "established": false,
-      "enterprise": false
+      "established": true,
+      "enterprise": true
     }
   },
-  "orientation-required": {
+  "handing-over-roles": {
     "size": {
-      "oneMember": true,
+      "oneMember": false,
       "twoToFive": false,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": true,
+      "nonprofit": false,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "join-by-contributing": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "joining-in-crews": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "leave-and-return": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "leaving-the-group": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "lottery-for-limited-places": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": false,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "member-classes": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": false,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "member-groups": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": false
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "member-share-or-dues": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "members-approve-new-members": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": false
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "membership-agreement": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "membership-by-token": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "one-person-one-account": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": false
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "open-admission": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "orientation": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": true,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "owners-and-staff": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": true,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": false,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "paid-staff": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": false,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "requirements-for-some-roles": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "rest-and-workload-limits": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": true,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": false,
+      "oneHundredToOneHundredK": false
+    },
+    "orgType": {
+      "dao": true,
+      "forProfit": true,
+      "nonprofit": true,
+      "openSource": true,
+      "mutualAid": true,
+      "workersCoop": true
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "roster-upkeep": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "starting-with-one-person": {
+    "size": {
+      "oneMember": true,
+      "twoToFive": false,
+      "sixToTwelve": false,
+      "thirteenToOneHundred": false,
+      "oneHundredToOneHundredK": false
     },
     "orgType": {
       "dao": true,
@@ -347,7 +811,94 @@
       "enterprise": true
     }
   },
-  "pay-to-join": {
+  "trial-period": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": false
+    }
+  },
+  "volunteers-and-core-members": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": false,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": true
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": true,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": true,
+      "national": true,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": false,
+      "growthStage": true,
+      "established": true,
+      "enterprise": false
+    }
+  },
+  "vouching": {
+    "size": {
+      "oneMember": false,
+      "twoToFive": true,
+      "sixToTwelve": true,
+      "thirteenToOneHundred": true,
+      "oneHundredToOneHundredK": false
+    },
+    "orgType": {
+      "dao": false,
+      "forProfit": false,
+      "nonprofit": false,
+      "openSource": false,
+      "mutualAid": true,
+      "workersCoop": false
+    },
+    "scale": {
+      "global": false,
+      "national": false,
+      "regional": true,
+      "local": true
+    },
+    "maturity": {
+      "earlyStage": true,
+      "growthStage": true,
+      "established": true,
+      "enterprise": true
+    }
+  },
+  "worker-owner-candidacy": {
     "size": {
       "oneMember": true,
       "twoToFive": true,
@@ -372,180 +923,6 @@
     "maturity": {
       "earlyStage": true,
       "growthStage": true,
-      "established": false,
-      "enterprise": false
-    }
-  },
-  "peer-sponsorship": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": true,
-      "established": true,
-      "enterprise": false
-    }
-  },
-  "referral-system-with-screening": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "skill-based-contribution": {
-    "size": {
-      "oneMember": true,
-      "twoToFive": true,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": false,
-      "forProfit": false,
-      "nonprofit": false,
-      "openSource": true,
-      "mutualAid": false,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": true,
-      "growthStage": true,
-      "established": false,
-      "enterprise": false
-    }
-  },
-  "skill-based-evaluation": {
-    "size": {
-      "oneMember": true,
-      "twoToFive": true,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": true,
-      "nonprofit": true,
-      "openSource": false,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "trial-period-provisional-membership": {
-    "size": {
-      "oneMember": true,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
-      "established": true,
-      "enterprise": true
-    }
-  },
-  "weighted-or-tiered-membership": {
-    "size": {
-      "oneMember": false,
-      "twoToFive": false,
-      "sixToTwelve": true,
-      "thirteenToOneHundred": true,
-      "oneHundredToOneHundredK": true
-    },
-    "orgType": {
-      "dao": true,
-      "forProfit": false,
-      "nonprofit": true,
-      "openSource": true,
-      "mutualAid": true,
-      "workersCoop": true
-    },
-    "scale": {
-      "global": true,
-      "national": true,
-      "regional": true,
-      "local": true
-    },
-    "maturity": {
-      "earlyStage": false,
-      "growthStage": false,
       "established": true,
       "enterprise": true
     }

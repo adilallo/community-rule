@@ -276,7 +276,7 @@ describe("createFlowStateFromPublishedRule", () => {
     expect(partial.editingPublishedRuleId).toBe("rule-1");
     expect(partial.title).toBe("Oak");
     expect(partial.communityContext).toBe("River cleanup");
-    expect(partial.selectedCoreValueIds).toEqual(["1"]);
+    expect(partial.selectedCoreValueIds).toEqual(["accessibility"]);
     expect(partial.coreValuesChipsSnapshot?.[0]?.label).toBe("Ecology");
     expect(partial.selectedCommunicationMethodIds).toEqual(["slack"]);
     expect(partial.communicationMethodDetailsById?.slack?.corePrinciple).toBe(

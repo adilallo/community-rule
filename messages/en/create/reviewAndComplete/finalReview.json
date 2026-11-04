@@ -20,6 +20,10 @@
     "description": "Update the name shown on your public CommunityRule.",
     "ariaEditTitle": "Edit community name"
   },
+  "bindingArbitrationWarning": {
+    "title": "Binding arbitration needs each member’s own yes",
+    "description": "Open admission and membership by token do not record that yes. Each member still has to agree separately before binding arbitration applies to them."
+  },
   "categories": [
     {
       "name": "Values",

@@ -20,6 +20,7 @@ import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
 } from "./ruleSectionsFromMethodSelections";
+import { LAUNCH_SUPERMAJORITY_SHARE } from "./sharedTermsSection";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
 export { isDocumentEntry } from "./documentEntryGuards";
@@ -167,7 +168,11 @@ export function buildPublishPayload(
     );
   }
 
-  const document: Record<string, unknown> = { sections, coreValues };
+  const document: Record<string, unknown> = {
+    sections,
+    coreValues,
+    supermajorityShare: LAUNCH_SUPERMAJORITY_SHARE,
+  };
   if (hasAnyMethodSelection(methodSelections)) {
     document.methodSelections = methodSelections;
   }

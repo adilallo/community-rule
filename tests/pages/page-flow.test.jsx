@@ -84,7 +84,7 @@ describe("Page Flow Integration", () => {
       screen.getByRole("heading", { name: "Do-ocracy" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Quadratic Governance" }),
+      screen.getByRole("heading", { name: "Solidarity Network" }),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -155,10 +155,10 @@ describe("Page Flow Integration", () => {
     await waitFor(() => {
       expect(screen.getByText("Devolution")).toBeInTheDocument();
     });
-    expect(screen.queryByText("Solidarity Network")).not.toBeInTheDocument();
+    expect(screen.queryByText("Quadratic Governance")).not.toBeInTheDocument();
     expect(screen.getAllByText("Consensus").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Do-ocracy").length).toBeGreaterThan(0);
-    expect(screen.getByText("Quadratic Governance")).toBeInTheDocument();
+    expect(screen.getByText("Solidarity Network")).toBeInTheDocument();
 
     const seeAll = screen.getByRole("link", { name: "See all templates" });
     expect(seeAll).toHaveAttribute("href", "/templates");

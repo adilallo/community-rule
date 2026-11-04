@@ -2,9 +2,11 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Rule, { type Category } from "../../../../components/cards/Rule";
+import Alert from "../../../../components/modals/Alert";
 import { TemplateChipDetailModal } from "../../../../components/cards/TemplateReviewCard/TemplateChipDetailModal";
 import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import type { CreateFlowState } from "../../types";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import {
   CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS,
@@ -38,6 +40,15 @@ import {
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
 } from "../../utils/resolvePreviewSurfaceFallback";
+
+function bindingArbitrationNeedsSeparateYes(state: CreateFlowState): boolean {
+  const membership = state.selectedMembershipMethodIds ?? [];
+  const conflict = state.selectedConflictManagementIds ?? [];
+  const joinsWithoutAYes =
+    membership.includes("open-admission") ||
+    membership.includes("membership-by-token");
+  return joinsWithoutAYes && conflict.includes("binding-arbitration");
+}
 
 const FACET_FALLBACK_ORDER: readonly TemplateFacetGroupKey[] = [
   "coreValues",
@@ -284,6 +295,16 @@ export function FinalReviewScreen({
           : t("description")
       }
     >
+      {bindingArbitrationNeedsSeparateYes(state) ? (
+        <Alert
+          type="banner"
+          status="warning"
+          size="m"
+          title={t("bindingArbitrationWarning.title")}
+          description={t("bindingArbitrationWarning.description")}
+          hasTrailingIcon={false}
+        />
+      ) : null}
       <Rule
         title={ruleCardTitle}
         description={ruleCardDescription}

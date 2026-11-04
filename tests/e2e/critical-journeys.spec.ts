@@ -48,7 +48,7 @@ test.describe("Critical User Journeys", () => {
     await page.locator("text=Consensus").first().click();
     await page.locator("text=Do-ocracy").first().click();
     await page.locator("text=Devolution").first().click();
-    await page.locator("text=Quadratic Governance").first().click();
+    await page.locator("text=Solidarity Network").first().click();
 
     // 7. User checks out features
     const features = [

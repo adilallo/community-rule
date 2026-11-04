@@ -60,7 +60,7 @@ describe("User Journey Integration", () => {
     });
     expect(screen.getAllByText("Consensus").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Do-ocracy").length).toBeGreaterThan(0);
-    expect(screen.getByText("Quadratic Governance")).toBeInTheDocument();
+    expect(screen.getByText("Solidarity Network")).toBeInTheDocument();
 
     const seeHowLinks = screen.getAllByRole("link", {
       name: "See how it works",

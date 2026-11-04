@@ -47,10 +47,10 @@ function createListCustomHandlers(
 }
 
 function chipRowsFromLabels(
-  rows: readonly { label: string }[],
+  rows: readonly { id?: string; label: string }[],
 ): ChipOption[] {
   return rows.map((row, i) => ({
-    id: String(i + 1),
+    id: row.id ?? String(i + 1),
     label: row.label,
     state: "unselected" as const,
   }));

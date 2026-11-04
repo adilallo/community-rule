@@ -32,7 +32,7 @@ describe("methodCardFacetMatchesPresetForId", () => {
       decisionApproachFacetMatchesPreset(
         {
           ...p,
-          selectedApplicableScope: ["Steward finances"],
+          selectedApplicableScope: ["Shared money"],
         },
         uuid,
       ),

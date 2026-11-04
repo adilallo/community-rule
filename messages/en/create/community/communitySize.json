@@ -4,10 +4,10 @@
     "description": "Choose how many people you think will be in your community in the next year or two. Your selection here will determine what governance patterns are recommended later in the process."
   },
   "communitySizes": [
-    { "label": "1 member" },
-    { "label": "2-5 members" },
-    { "label": "6-12 members" },
-    { "label": "13-100 members" },
-    { "label": "100-100,000 members" }
+    { "id": "oneMember", "label": "1 member" },
+    { "id": "twoToFive", "label": "2-5 members" },
+    { "id": "sixToTwelve", "label": "6-12 members" },
+    { "id": "thirteenToOneHundred", "label": "13-100 members" },
+    { "id": "oneHundredToOneHundredK", "label": "100-100,000 members" }
   ]
 }

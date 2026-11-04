@@ -129,8 +129,18 @@ export interface CreateFlowState {
   selectedOrganizationTypeIds?: string[];
   /** Selected chip ids from `community-structure` (scale). */
   selectedScaleIds?: string[];
-  /** Selected chip ids from `community-structure` (maturity). */
+  /** Selected chip ids from `community-structure` (maturity). One answer scores. */
   selectedMaturityIds?: string[];
+  /**
+   * Setup answers that add or open cards. The setup screen writes these.
+   * Stored with the draft and never published.
+   */
+  setupTraits?: Partial<
+    Record<
+      "network" | "nonvoters" | "employer" | "sponsor" | "records" | "risky",
+      boolean
+    >
+  >;
   /**
    * Full chip lists for `community-structure` (needed so custom chips round-trip in drafts).
    * IDs alone are insufficient because custom rows are not reconstructible from copy JSON.
@@ -140,7 +150,7 @@ export interface CreateFlowState {
     scale?: CommunityStructureChipSnapshotRow[];
     maturity?: CommunityStructureChipSnapshotRow[];
   };
-  /** Create Custom — core values step (max five `selectedCoreValueIds`). */
+  /** Create Custom — core values step (max six `selectedCoreValueIds`). */
   selectedCoreValueIds?: string[];
   /** Full chip rows for core values (custom labels). */
   coreValuesChipsSnapshot?: CommunityStructureChipSnapshotRow[];
