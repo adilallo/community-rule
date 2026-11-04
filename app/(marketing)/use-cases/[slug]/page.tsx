@@ -12,7 +12,8 @@ import {
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
 } from "../../../../lib/useCaseSyntheticPost";
-import { routeMetadata } from "../../../../lib/siteMetadata";
+import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
+import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
 import type { AskOrganizerVariant } from "../../../components/sections/AskOrganizer/AskOrganizer.types";
@@ -56,6 +57,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
     notFound();
   }
 
+  const origin = await getRequestSiteOrigin();
   const detail = messages.pages.useCasesDetail;
   const entry = getUseCaseDetailEntry(slug, detail);
   const syntheticPost = buildUseCaseSyntheticPost(slug, detail);
@@ -69,11 +71,11 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
     "@type": "WebPage",
     name: entry.banner.title,
     description: entry.banner.description,
-    url: `https://communityrule.com/use-cases/${slug}`,
+    url: absoluteSiteUrl(`/use-cases/${slug}`, origin),
     publisher: {
       "@type": "Organization",
       name: "CommunityRule",
-      url: "https://communityrule.com",
+      url: absoluteSiteUrl("/", origin),
     },
   };
 
@@ -85,19 +87,19 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://communityrule.com",
+        item: absoluteSiteUrl("/", origin),
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Learn",
-        item: "https://communityrule.com/learn",
+        item: absoluteSiteUrl("/learn", origin),
       },
       {
         "@type": "ListItem",
         position: 3,
         name: entry.banner.title,
-        item: `https://communityrule.com/use-cases/${slug}`,
+        item: absoluteSiteUrl(`/use-cases/${slug}`, origin),
       },
     ],
   };

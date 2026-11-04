@@ -6,6 +6,8 @@ import {
   type LegalDocumentMessages,
   type LegalDocumentSlug,
 } from "../../../lib/legalSyntheticPost";
+import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
+import { absoluteSiteUrl } from "../../../lib/siteMetadata";
 import ContentBanner from "../../components/sections/ContentBanner";
 
 type LegalDocumentPageProps = {
@@ -97,11 +99,12 @@ export function legalPageMetadata(
  * articles, Ask Organizer, and decorative shapes.
  * https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=19003-23305
  */
-export default function LegalDocumentPage({
+export default async function LegalDocumentPage({
   slug,
   path,
   page,
 }: LegalDocumentPageProps) {
+  const origin = await getRequestSiteOrigin();
   const post = buildLegalSyntheticPost(slug, page);
 
   const structuredData = {
@@ -109,12 +112,12 @@ export default function LegalDocumentPage({
     "@type": "WebPage",
     name: page.banner.title,
     description: page.banner.description,
-    url: `https://communityrule.com${path}`,
+    url: absoluteSiteUrl(path, origin),
     dateModified: page.banner.date,
     publisher: {
       "@type": "Organization",
       name: "CommunityRule",
-      url: "https://communityrule.com",
+      url: absoluteSiteUrl("/", origin),
     },
   };
 
@@ -126,13 +129,13 @@ export default function LegalDocumentPage({
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://communityrule.com",
+        item: absoluteSiteUrl("/", origin),
       },
       {
         "@type": "ListItem",
         position: 2,
         name: page.banner.title,
-        item: `https://communityrule.com${path}`,
+        item: absoluteSiteUrl(path, origin),
       },
     ],
   };

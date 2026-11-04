@@ -35,17 +35,18 @@ function CardStepsView({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-y-[var(--space-600)] lg:grid-cols-3 lg:gap-[var(--space-600)]">
+            <ol className="m-0 grid list-none grid-cols-1 gap-y-[var(--space-600)] p-0 lg:grid-cols-3 lg:gap-[var(--space-600)]">
               {steps.map((item, index) => (
-                <Step
-                  key={index}
-                  number={index + 1}
-                  text={item.text}
-                  iconShape={item.iconShape}
-                  iconColor={item.iconColor}
-                />
+                <li key={item.text} className="min-w-0">
+                  <Step
+                    number={index + 1}
+                    text={item.text}
+                    iconShape={item.iconShape}
+                    iconColor={item.iconColor}
+                  />
+                </li>
               ))}
-            </div>
+            </ol>
 
             <div className="text-center">
               <Button

@@ -42,6 +42,7 @@ function CaseStudyView({
   className = "",
 }: CaseStudyProps) {
   const Art = SURFACE_ART[surface];
+  const named = imageAlt.trim().length > 0;
   return (
     <div
       data-figma-node="21993-32352"
@@ -52,8 +53,9 @@ function CaseStudyView({
       ) : (
         <div className="absolute inset-0">
           <Art
-            role="img"
-            aria-label={imageAlt}
+            role={named ? "img" : undefined}
+            aria-label={named ? imageAlt : undefined}
+            aria-hidden={named ? undefined : true}
             data-case-study-art={SURFACE_ART_DATA_KEY[surface]}
             width="100%"
             height="100%"

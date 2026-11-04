@@ -17,11 +17,6 @@ export interface SchemaWebSite {
   "@type": "WebSite";
   name: string;
   url: string;
-  potentialAction?: {
-    "@type": "SearchAction";
-    target: string;
-    "query-input": string;
-  };
 }
 
 export interface SchemaHowTo {
@@ -108,14 +103,10 @@ export function useSchemaData(
         url: string;
         sameAs?: string[];
       }
-    | {
+      | {
         type: "WebSite";
         name: string;
         url: string;
-        potentialAction?: {
-          target: string;
-          "query-input": string;
-        };
       }
     | {
         type: "HowTo";
@@ -168,13 +159,6 @@ export function useSchemaData(
           "@type": "WebSite",
           name: config.name,
           url: config.url,
-          ...(config.potentialAction && {
-            potentialAction: {
-              "@type": "SearchAction",
-              target: config.potentialAction.target,
-              "query-input": config.potentialAction["query-input"],
-            },
-          }),
         } as SchemaWebSite;
 
       case "HowTo":

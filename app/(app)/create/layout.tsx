@@ -6,6 +6,7 @@ import { routeMetadata } from "../../../lib/siteMetadata";
 
 export const metadata: Metadata = routeMetadata("/create", {
   title: messages.metadata.create.title,
+  description: messages.metadata.create.description,
 });
 
 export default function CreateFlowLayout({ children }: { children: ReactNode }) {

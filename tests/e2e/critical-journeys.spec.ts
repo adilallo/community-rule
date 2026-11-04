@@ -143,7 +143,7 @@ test.describe("Critical User Journeys", () => {
     await expect(page.locator("header")).toBeVisible();
 
     // Test logo click
-    const logoLinks = page.locator('a[aria-label="CommunityRule Logo"]');
+    const logoLinks = page.locator('a[aria-label="CommunityRule"]');
     const logoCount = await logoLinks.count();
     expect(logoCount).toBeGreaterThan(0);
 

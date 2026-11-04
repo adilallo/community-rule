@@ -483,7 +483,7 @@ describe("Create flow decision-approaches page", () => {
       screen.getByRole("checkbox", { name: "Steward finances" }),
     ).not.toBeChecked();
     await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Close dialog" }),
+      within(doocracyDialog).getByRole("button", { name: "Close" }),
     );
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -541,7 +541,7 @@ describe("Create flow decision-approaches page", () => {
       }),
     ).toBeInTheDocument();
     await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Close dialog" }),
+      within(doocracyDialog).getByRole("button", { name: "Close" }),
     );
     await user.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() => {
@@ -639,7 +639,7 @@ describe("Create flow decision-approaches page", () => {
       }),
     ).toBeInTheDocument();
     await user.click(
-      within(lazyAgain).getByRole("button", { name: "Close dialog" }),
+      within(lazyAgain).getByRole("button", { name: "Close" }),
     );
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
