@@ -20,8 +20,16 @@ const DEFAULT_FOOTER_LABEL_BY_STEP: ReadonlyMap<
   ["confirm-stakeholders", "confirmStakeholders"],
   ["community-context", "confirmDescription"],
   ["community-structure", "confirmDetails"],
-  ["community-size", "confirmMembers"],
+  ["community-size", "confirmSize"],
 ]);
+
+export function isCommunitySizeStepBlocked(
+  step: CreateFlowStep | null | undefined,
+  selectedCommunitySizeIds: readonly string[] | undefined,
+): boolean {
+  if (step !== "community-size") return false;
+  return !(selectedCommunitySizeIds ?? []).some((id) => id.length > 0);
+}
 
 /**
  * Resolve the localized label for the default "next-step" footer button.

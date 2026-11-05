@@ -53,7 +53,7 @@ export const CREATE_FLOW_SCREEN_REGISTRY: Record<
   },
   "community-size": {
     layoutKind: "select",
-    figmaNodeId: "20094-41317",
+    figmaNodeId: "24715-26346",
     messageNamespace: "create.community.communitySize",
     centeredBodyBelowMd: false,
   },

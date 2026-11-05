@@ -16,8 +16,8 @@ describe("create footer messages", () => {
     );
   });
 
-  it("exposes confirmMembers for the community-size footer CTA", () => {
-    expect(messages.create.footer.confirmMembers).toBe("Confirm members");
+  it("exposes confirmSize for the community-size footer CTA", () => {
+    expect(messages.create.footer.confirmSize).toBe("Confirm size");
   });
 
   it("exposes publishCommunityRule for the final-review footer CTA", () => {
