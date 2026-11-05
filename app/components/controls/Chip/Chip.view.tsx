@@ -8,7 +8,7 @@ function chipSurfaceStyle(
   palette: ChipViewProps["palette"],
   size: ChipViewProps["size"],
 ): CSSProperties {
-  const borderWidth = size === "s" ? "1.25px" : "2px";
+  const borderWidth = size === "s" ? "1.25px" : "1.5px";
   const reset: CSSProperties = {
     appearance: "none",
     WebkitAppearance: "none",
@@ -64,14 +64,14 @@ function chipSurfaceStyle(
   }
   if (state === "selected") {
     return paint(
-      "var(--color-surface-invert-brand-primary, #fefcc9)",
-      "var(--color-content-invert-primary, #000)",
-      "var(--color-border-default-brand-primary, #fdfaa8)",
+      "var(--color-surface-invert-brand-primary)",
+      "var(--color-content-invert-primary)",
+      "var(--color-border-default-brand-primary)",
     );
   }
   return paint(
     "transparent",
-    "var(--color-content-default-brand-primary, #fefcc9)",
+    "var(--color-content-default-brand-primary)",
     "var(--color-border-default-control)",
   );
 }
@@ -185,7 +185,7 @@ function ChipView({
           {onCheck && (
             <button
               type="button"
-              className="flex items-center justify-center p-[var(--space-150)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.1))] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center p-[var(--space-150)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               aria-label={confirmAriaLabel}
               disabled={!inputValue || !inputValue.trim()}
               onClick={(event) => {
@@ -202,7 +202,7 @@ function ChipView({
                 viewBox="0 0 12 12"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="text-[var(--color-content-default-brand-primary,#fefcc9)]"
+                className="text-[var(--color-content-default-brand-primary)]"
               >
                 <path
                   d="M10 3L4.5 8.5L2 6"
@@ -224,7 +224,7 @@ function ChipView({
               onChange={(e) => onInputChange?.(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={typeToAddPlaceholder}
-              className="bg-transparent border-none outline-none flex-1 min-w-0 font-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)] placeholder:text-[color:var(--color-content-default-tertiary,#b4b4b4)]"
+              className="bg-transparent border-none outline-none flex-1 min-w-0 font-normal text-[color:var(--color-content-default-tertiary)] placeholder:text-[color:var(--color-content-default-tertiary)]"
               style={{
                 fontSize: isSmall
                   ? "var(--sizing-300)"
@@ -240,7 +240,7 @@ function ChipView({
           {onClose && (
             <button
               type="button"
-              className="flex items-center justify-center p-[var(--space-150)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.1))] transition-colors"
+              className="flex items-center justify-center p-[var(--space-150)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque)] transition-colors"
               aria-label={closeAriaLabel}
               onClick={(event) => {
                 event.stopPropagation();
@@ -253,7 +253,7 @@ function ChipView({
                 viewBox="0 0 12 12"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="text-[var(--color-content-default-brand-primary,#fefcc9)]"
+                className="text-[var(--color-content-default-brand-primary)]"
               >
                 <path
                   d="M9 3L3 9M3 3L9 9"
@@ -309,7 +309,7 @@ function ChipView({
       {onRemove && !isDisabled && (
         <button
           type="button"
-          className="ml-[var(--space-050)] p-[var(--space-050)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque,rgba(0,0,0,0.05))]"
+          className="ml-[var(--space-050)] p-[var(--space-050)] rounded-full hover:bg-[var(--color-surface-default-semi-opaque)]"
           aria-label={`Remove ${label}`}
           onClick={(event) => {
             event.stopPropagation();

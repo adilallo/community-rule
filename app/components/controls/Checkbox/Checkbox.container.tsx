@@ -56,7 +56,7 @@ const CheckboxContainer = memo<CheckboxProps>(
         // Default state: tertiary border, with hover and focus states via CSS
         // Hover changes border to brand primary color
         // Focus removes border and shows shadow (double ring: 2px white inner, 4px dark outer)
-        return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid border-[var(--color-border-default-control)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] focus:border-transparent focus:shadow-[var(--shadow-focus-invert)] focus:outline-none`;
+        return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid border-[var(--color-border-default-control)] hover:border-[var(--color-border-default-brand-primary)] focus:border-transparent focus:shadow-[var(--shadow-focus-invert)] focus:outline-none`;
       }
 
       // Inverse mode styles per Figma
@@ -64,7 +64,7 @@ const CheckboxContainer = memo<CheckboxProps>(
         // Inverse: transparent background, white border
         // Hover changes border to brand primary color
         // Focus shows shadow (2px dark inner, 4px white outer) - note: reversed from standard
-        return `${baseBox} bg-transparent border border-solid border-[var(--color-border-invert-primary,white)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)] focus:shadow-[var(--shadow-focus-default)] focus:outline-none`;
+        return `${baseBox} bg-transparent border border-solid border-[var(--color-border-invert-primary)] hover:border-[var(--color-border-default-brand-primary)] focus:shadow-[var(--shadow-focus-default)] focus:outline-none`;
       }
 
       return baseBox;
@@ -75,8 +75,8 @@ const CheckboxContainer = memo<CheckboxProps>(
     // Checkmark color per Figma
     const checkGlyphColor = checked
       ? isStandard
-        ? "var(--color-content-default-brand-primary, #fefcc9)" // Light yellow/cream for standard mode
-        : "var(--color-content-invert-primary, #000000)" // Black for inverse mode
+        ? "var(--color-content-default-brand-primary)"
+        : "var(--color-content-invert-primary)"
       : "transparent";
 
     // Label color

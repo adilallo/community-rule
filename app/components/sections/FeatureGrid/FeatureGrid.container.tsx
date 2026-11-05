@@ -33,6 +33,7 @@ const FeatureGridContainer = memo<FeatureGridProps>(
           ),
           descriptionClassName: "text-[var(--color-content-invert-brand-lime)]",
           iconSrc: getAssetPath(featureIconPath("arrow-left-right")),
+          href: "/how-it-works",
         },
         {
           backgroundColor: "bg-[var(--color-surface-invert-brand-rust)]",
@@ -42,6 +43,7 @@ const FeatureGridContainer = memo<FeatureGridProps>(
           ),
           descriptionClassName: "text-[var(--color-content-invert-brand-rust)]",
           iconSrc: getAssetPath(featureIconPath("door-open")),
+          href: "/blog/integrating-new-members-without-dilution",
         },
         {
           backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",

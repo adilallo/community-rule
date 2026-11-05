@@ -31,9 +31,7 @@
     "privacyPolicy": "Privacy Policy",
     "privacyPolicyHref": "/privacy",
     "termsOfService": "Terms of Service",
-    "termsOfServiceHref": "/terms",
-    "cookiesSettings": "Cookies Settings",
-    "cookiesSettingsHref": "/cookies"
+    "termsOfServiceHref": "/terms"
   },
   "license": {
     "_comment": "Replaces Figma's '© All right reserved'. Covers user-facing content (guides, template copy, marketing) per README — not GPL-3.0 application source. Published user-authored rules are a separate grant.",

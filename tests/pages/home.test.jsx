@@ -123,7 +123,7 @@ describe("Page", () => {
     const learnMore = screen.getAllByRole("link", {
       name: "Explore the patterns",
     });
-    expect(learnMore[0]).toHaveAttribute("href", "/learn");
+    expect(learnMore[0]).toHaveAttribute("href", "/templates");
   });
 
   test("renders ask organizer section with correct data", () => {

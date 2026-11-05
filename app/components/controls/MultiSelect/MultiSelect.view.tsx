@@ -59,7 +59,7 @@ function MultiSelectView({
 
       {!formHeader || !label ? (
         countCaption.length > 0 ? (
-          <p className="w-full text-x-small-paragraph text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
+          <p className="w-full text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
             {countCaption}
           </p>
         ) : null
@@ -133,7 +133,7 @@ function MultiSelectView({
             className={
               !addButtonText
                 ? // Circular button with border (Rule style)
-                  `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} bg-[var(--color-surface-default-transparent,rgba(0,0,0,0))] border-[1.25px] ${isInverse ? "border-[var(--color-border-default-primary,#141414)]" : "border-[var(--color-border-default-control)]"} border-solid flex items-center justify-center ${isSmall ? "size-[30px]" : "size-[40px]"} rounded-[var(--radius-full)] shrink-0 transition-opacity`
+                  `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} bg-[var(--color-surface-default-transparent)] border-[1.25px] ${isInverse ? "border-[var(--color-border-default-primary)]" : "border-[var(--color-border-default-control)]"} border-solid flex items-center justify-center ${isSmall ? "size-[30px]" : "size-[40px]"} rounded-[var(--radius-full)] shrink-0 transition-opacity`
                 : // Text add control (default palette: white label + brand “+”; inverse: inverse primary for both)
                   `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} flex items-center justify-center overflow-hidden rounded-[var(--radius-full)] shrink-0 transition-opacity ${
                     isSmall
@@ -151,8 +151,8 @@ function MultiSelectView({
               xmlns="http://www.w3.org/2000/svg"
               className={`shrink-0 ${
                 !addButtonText && isInverse
-                  ? "text-[var(--color-content-invert-primary,black)]"
-                  : "text-[var(--color-content-default-brand-primary,#fefcc9)]"
+                  ? "text-[var(--color-content-invert-primary)]"
+                  : "text-[var(--color-content-default-brand-primary)]"
               }`}
             >
               <path
@@ -167,8 +167,8 @@ function MultiSelectView({
               <span
                 className={`font-medium ${isSmall ? "text-[length:var(--sizing-300)] leading-[14px]" : "text-medium-label"} ${
                   isInverse
-                    ? "text-[color:var(--color-content-invert-primary,black)]"
-                    : "text-[color:var(--color-content-default-primary,white)]"
+                    ? "text-[color:var(--color-content-invert-primary)]"
+                    : "text-[color:var(--color-content-default-primary)]"
                 }`}
               >
                 {addButtonText}

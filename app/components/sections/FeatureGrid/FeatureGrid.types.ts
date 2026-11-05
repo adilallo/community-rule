@@ -10,6 +10,7 @@ export interface Feature {
   description: string;
   descriptionClassName: string;
   iconSrc: string;
+  href?: string;
 }
 
 export interface FeatureGridViewProps extends FeatureGridProps {

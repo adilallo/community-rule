@@ -5,6 +5,7 @@ import ProfilePageClient from "./ProfilePageClient";
 
 export const metadata: Metadata = routeMetadata("/profile", {
   title: messages.metadata.profile.title,
+  description: messages.metadata.profile.description,
   robots: NO_INDEX_ROBOTS,
 });
 

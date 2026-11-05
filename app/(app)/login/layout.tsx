@@ -4,6 +4,7 @@ import { NO_INDEX_ROBOTS, routeMetadata } from "../../../lib/siteMetadata";
 
 export const metadata: Metadata = routeMetadata("/login", {
   title: messages.metadata.login.title,
+  description: messages.metadata.login.description,
   robots: NO_INDEX_ROBOTS,
 });
 

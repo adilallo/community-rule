@@ -7,8 +7,8 @@
     "templatesAlt": "CommunityRule governance templates"
   },
   "home": {
-    "title": "Build structure before you need it — CommunityRule",
-    "description": "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+    "title": "CommunityRule | Write down how your community works",
+    "description": "Write down how your community talks, who belongs, how it decides and what happens when it disagrees. Free for every community.",
     "keywords": [
       "community",
       "governance",
@@ -47,16 +47,20 @@
     "fallbackDescription": "A blog post from our community."
   },
   "login": {
-    "title": "Log in"
+    "title": "Log in",
+    "description": "Enter your email and we'll send you a magic link to sign in. No password needed!"
   },
   "profile": {
-    "title": "Profile"
+    "title": "Profile",
+    "description": "Manage your CommunityRules, saved progress, and account."
   },
   "monitor": {
-    "title": "Monitor"
+    "title": "Monitor",
+    "description": "Real-time monitoring of Core Web Vitals and performance metrics for Community Rule 3.0"
   },
   "notFound": {
-    "title": "Page not found"
+    "title": "Page not found",
+    "description": "Looks like this page didn't make it to a consensus. It may have moved, been removed, or never existed."
   },
   "useCases": {
     "title": "Use cases",

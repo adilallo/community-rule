@@ -5,6 +5,7 @@ import MonitorPageContent from "./MonitorPageContent";
 
 export const metadata: Metadata = routeMetadata("/monitor", {
   title: messages.metadata.monitor.title,
+  description: messages.metadata.monitor.description,
 });
 
 export default function MonitorPage() {
