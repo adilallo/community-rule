@@ -110,7 +110,7 @@ describe("Footer (behavioral tests)", () => {
     expect(screen.queryByText(/all right reserved/i)).not.toBeInTheDocument();
   });
 
-  it("renders legal links to privacy, terms, and cookies pages", () => {
+  it("renders legal links to privacy and terms pages", () => {
     render(<Footer />);
     expect(
       screen.getAllByRole("link", { name: "Privacy Policy" })[0],
@@ -119,7 +119,7 @@ describe("Footer (behavioral tests)", () => {
       screen.getAllByRole("link", { name: "Terms of Service" })[0],
     ).toHaveAttribute("href", "/terms");
     expect(
-      screen.getAllByRole("link", { name: "Cookies Settings" })[0],
-    ).toHaveAttribute("href", "/cookies");
+      screen.queryByRole("link", { name: "Cookies Settings" }),
+    ).not.toBeInTheDocument();
   });
 });

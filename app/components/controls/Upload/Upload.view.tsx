@@ -20,22 +20,22 @@ function UploadView({
 
   // Button styles based on active state
   const buttonBgClass = isActive
-    ? "bg-[var(--color-surface-invert-primary,white)]"
-    : "bg-[var(--color-surface-default-secondary,#141414)]";
+    ? "bg-[var(--color-surface-invert-primary)]"
+    : "bg-[var(--color-surface-default-secondary)]";
 
   const buttonTextColor = isActive
-    ? "text-[color:var(--color-content-invert-primary,black)]"
-    : "text-[color:var(--color-content-invert-tertiary,#2d2d2d)]";
+    ? "text-[color:var(--color-content-invert-primary)]"
+    : "text-[color:var(--color-content-invert-tertiary)]";
 
   // Description text color based on active state
   const descriptionTextColor = isActive
-    ? "text-[color:var(--color-content-default-primary,white)]"
-    : "text-[color:var(--color-content-default-tertiary,#b4b4b4)]";
+    ? "text-[color:var(--color-content-default-primary)]"
+    : "text-[color:var(--color-content-default-tertiary)]";
 
   // Icon color based on active state
   const iconColor = isActive
-    ? "text-[color:var(--color-content-invert-primary,black)]"
-    : "text-[color:var(--color-content-invert-tertiary,#2d2d2d)]";
+    ? "text-[color:var(--color-content-invert-primary)]"
+    : "text-[color:var(--color-content-invert-tertiary)]";
 
   return (
     <div
@@ -55,7 +55,7 @@ function UploadView({
 
       {/* Upload container — max width per create-flow spec */}
       <div
-        className={`bg-[var(--color-surface-default-secondary,#141414)] mx-auto flex w-full max-w-[474px] shrink-0 items-center justify-center gap-[24px] rounded-[var(--radius-200)] px-[var(--space-600)] py-[var(--space-1200)] ${
+        className={`bg-[var(--color-surface-default-secondary)] mx-auto flex w-full max-w-[474px] shrink-0 items-center justify-center gap-[24px] rounded-[var(--radius-200)] px-[var(--space-600)] py-[var(--space-1200)] ${
           state === "error"
             ? "border border-[var(--color-border-default-utility-negative)]"
             : ""

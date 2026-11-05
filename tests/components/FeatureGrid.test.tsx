@@ -47,22 +47,32 @@ describe("FeatureGrid (behavioral tests)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders all four feature cards as static tiles", () => {
+  it("links the two features that have pages and leaves the others as tiles", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     expect(screen.getByText("Choose how you decide")).toBeInTheDocument();
-    expect(screen.getByText("Name your values")).toBeInTheDocument();
-    expect(screen.getByText("Define membership")).toBeInTheDocument();
     expect(screen.getByText("Plan for conflict")).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Choose how you decide" }),
+      screen.queryByRole("link", { name: /Choose how you decide/ }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Plan for conflict/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Name your values/ }),
+    ).toHaveAttribute("href", "/how-it-works");
+    expect(
+      screen.getByRole("link", { name: /Define membership/ }),
+    ).toHaveAttribute(
+      "href",
+      "/blog/integrating-new-members-without-dilution",
+    );
   });
 
-  it("sends Explore the patterns to the Learn page", () => {
+  it("sends Explore the patterns to the templates page", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     expect(
       screen.getByRole("link", { name: "Explore the patterns" }),
-    ).toHaveAttribute("href", "/learn");
+    ).toHaveAttribute("href", "/templates");
   });
 
   it("does not apply a focus ring to the entire grid shell", () => {

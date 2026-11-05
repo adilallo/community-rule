@@ -129,13 +129,24 @@ test.describe("Critical User Journeys", () => {
       featureSection.locator("text=Plan for conflict"),
     ).toBeVisible();
 
-    // Feature tiles are presentational — only the lockup "Explore the patterns" is a link
     await expect(
       featureSection.locator('a[href="#decision-making"]'),
     ).toHaveCount(0);
     await expect(
+      featureSection.getByRole("link", { name: "Choose how you decide" }),
+    ).toHaveCount(0);
+    await expect(
+      featureSection.getByRole("link", { name: "Plan for conflict" }),
+    ).toHaveCount(0);
+    await expect(
+      featureSection.getByRole("link", { name: "Name your values" }),
+    ).toHaveAttribute("href", "/how-it-works");
+    await expect(
+      featureSection.getByRole("link", { name: "Define membership" }),
+    ).toHaveAttribute("href", "/blog/integrating-new-members-without-dilution");
+    await expect(
       featureSection.getByRole("link", { name: "Explore the patterns" }),
-    ).toHaveAttribute("href", "/learn");
+    ).toHaveAttribute("href", "/templates");
   });
 
   test("header navigation functionality", async ({ page }) => {

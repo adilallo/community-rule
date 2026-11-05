@@ -12,11 +12,18 @@ function decl(name: string): string {
 describe("Figma tokens", () => {
   it("points theme colors, radius, and focus at Figma", () => {
     expect(decl("--radius-500")).toBe("24px");
-    expect(decl("--color-surface-default-brand-royal")).toContain("royal-blue600");
+    expect(decl("--color-surface-default-brand-royal")).toContain("royal-blue700");
     expect(decl("--color-surface-default-brand-kiwi")).toContain("kiwi800");
     expect(decl("--color-content-default-brand-secondary")).toContain("yellow200");
     expect(decl("--color-content-invert-brand-secondary")).toContain("yellow800");
-    expect(decl("--color-content-invert-brand-royal")).toContain("royal-blue400");
+    expect(decl("--color-content-invert-brand-royal")).toContain("royal-blue700");
+    expect(decl("--color-content-invert-brand-navy")).toContain("royal-blue1000");
+    expect(decl("--color-content-invert-quaternary")).toContain("gray-500");
+    expect(decl("--color-content-invert-negative-primary")).toContain("red600");
+    expect(decl("--color-gray-150")).toBe("#d2d2d2");
+    expect(decl("--color-gray-500")).toBe("#717171");
+    expect(decl("--color-royal-blue-royal-blue700")).toBe("#233bb6");
+    expect(decl("--color-red-red600")).toBe("#b62e1a");
     expect(decl("--color-content-default-utility-negative")).toContain("red300");
     expect(decl("--color-content-default-negative-primary")).toContain(
       "utility-negative",

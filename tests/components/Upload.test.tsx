@@ -37,7 +37,7 @@ describe("Upload (behavioral tests)", () => {
     render(<Upload label="Upload" />);
     const button = screen.getByRole("button", { name: /upload/i });
     expect(button).toHaveClass(
-      "bg-[var(--color-surface-invert-primary,white)]",
+      "bg-[var(--color-surface-invert-primary)]",
     );
   });
 
@@ -45,7 +45,7 @@ describe("Upload (behavioral tests)", () => {
     render(<Upload label="Upload" active={false} />);
     const button = screen.getByRole("button", { name: /upload/i });
     expect(button).toHaveClass(
-      "bg-[var(--color-surface-default-secondary,#141414)]",
+      "bg-[var(--color-surface-default-secondary)]",
     );
   });
 
@@ -95,7 +95,7 @@ describe("Upload (behavioral tests)", () => {
     );
     const descriptionContainer = descriptionText.parentElement;
     expect(descriptionContainer).toHaveClass(
-      "text-[color:var(--color-content-default-primary,white)]",
+      "text-[color:var(--color-content-default-primary)]",
     );
   });
 
@@ -106,7 +106,7 @@ describe("Upload (behavioral tests)", () => {
     );
     const descriptionContainer = descriptionText.parentElement;
     expect(descriptionContainer).toHaveClass(
-      "text-[color:var(--color-content-default-tertiary,#b4b4b4)]",
+      "text-[color:var(--color-content-default-tertiary)]",
     );
   });
 });

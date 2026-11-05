@@ -33,10 +33,10 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     const onLight = tone === "onLight";
     const titleColor = onLight
       ? "text-[var(--color-content-default-primary)] group-hover:text-[var(--color-content-default-brand-primary)]"
-      : "text-[var(--color-content-invert-brand-royal)] group-hover:text-blue-200";
+      : "text-[var(--color-content-invert-brand-navy)] group-hover:text-[var(--color-content-invert-brand-royal)]";
     const bodyColor = onLight
       ? "text-[var(--color-content-default-secondary)]"
-      : "text-[var(--color-content-invert-brand-royal)]";
+      : "text-[var(--color-content-invert-brand-navy)]";
 
     const getIconImage = (slug: string): string => {
       const resolvedSlug =

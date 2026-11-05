@@ -109,7 +109,7 @@ export function SelectInputView({
       .replace(/\s+/g, " ");
 
     if (disabled) {
-      return `${baseClasses} bg-[var(--color-surface-default-secondary)] text-[var(--color-content-invert-tertiary,#2d2d2d)] border-[var(--color-border-default-primary)] cursor-not-allowed opacity-40`;
+      return `${baseClasses} bg-[var(--color-surface-default-secondary)] text-[var(--color-content-invert-tertiary)] border-[var(--color-border-default-primary)] cursor-not-allowed opacity-40`;
     }
 
     if (error) {
@@ -135,7 +135,7 @@ export function SelectInputView({
   // Text color based on filled state
   const textColorClass = isFilled
     ? "text-[var(--color-content-default-primary)]"
-    : "text-[var(--color-content-default-tertiary,#b4b4b4)]";
+    : "text-[var(--color-content-default-tertiary)]";
 
   // Chevron icon
   const chevronClasses = `w-5 h-5 text-[var(--color-content-default-primary)] transition-transform duration-200 ${
@@ -151,7 +151,7 @@ export function SelectInputView({
               {label}
             </label>
             {asterisk && (
-              <span className="text-[var(--color-content-default-negative-primary,#ea4845)] text-xx-small-label">
+              <span className="text-[var(--color-content-default-negative-primary)] text-xx-small-label">
                 *
               </span>
             )}
@@ -167,7 +167,7 @@ export function SelectInputView({
             )}
           </div>
           {textOptional && (
-            <span className="text-[var(--color-content-default-tertiary,#b4b4b4)] text-xx-small-paragraph">
+            <span className="text-[var(--color-content-default-tertiary)] text-xx-small-paragraph">
               Optional text
             </span>
           )}

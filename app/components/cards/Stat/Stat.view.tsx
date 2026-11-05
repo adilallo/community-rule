@@ -21,7 +21,7 @@ function StatView({
 
   return (
     <article
-      className={`relative flex h-auto min-h-[182px] w-full flex-col items-start justify-between rounded-[var(--radius-500)] bg-[var(--color-surface-invert-primary,white)] px-[var(--space-600)] py-[var(--space-800)] sm:h-[170px] sm:min-h-0 sm:p-[var(--space-600)] ${className}`.trim()}
+      className={`relative flex h-auto min-h-[182px] w-full flex-col items-start justify-between rounded-[var(--radius-500)] bg-[var(--color-surface-invert-primary)] px-[var(--space-600)] py-[var(--space-800)] sm:h-[170px] sm:min-h-0 sm:p-[var(--space-600)] ${className}`.trim()}
     >
       <div className="relative flex w-full flex-col items-start">
         <div className="relative flex items-center">
@@ -29,16 +29,16 @@ function StatView({
             variant={shapeVariant}
             className="absolute -left-[11px] -top-[21px] size-[80px] rotate-[15deg] opacity-90"
           />
-          <p className="relative font-bricolage-grotesque text-xx-large-heading text-[var(--color-content-invert-primary,black)]">
+          <p className="relative font-bricolage-grotesque text-xx-large-heading text-[var(--color-content-invert-primary)]">
             {value}
           </p>
         </div>
-        <p className="text-small-paragraph text-[var(--color-content-invert-primary,black)]">
+        <p className="text-small-paragraph text-[var(--color-content-invert-primary)]">
           {label}
         </p>
       </div>
       {asOf ? (
-        <p className="w-full text-xx-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)]">
+        <p className="w-full text-xx-small-paragraph text-[var(--color-content-invert-tertiary)]">
           {sourcedYear ? (
             <>
               {asOfPrefix ? <span>{`${asOfPrefix} `}</span> : null}

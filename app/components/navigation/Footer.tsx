@@ -216,9 +216,6 @@ const Footer = memo(({ siteOrigin = PRODUCTION_SITE_ORIGIN }: { siteOrigin?: str
               <Link href={t("legal.termsOfServiceHref")} className={legalLinkClass}>
                 {t("legal.termsOfService")}
               </Link>
-              <Link href={t("legal.cookiesSettingsHref")} className={legalLinkClass}>
-                {t("legal.cookiesSettings")}
-              </Link>
             </div>
           </div>
         </div>
