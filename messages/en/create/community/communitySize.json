@@ -3,6 +3,7 @@
     "title": "How many people will be in your community in the near term?",
     "description": "Count the people who have a say in your big decisions. If others take part without a vote, you can say so later in setup."
   },
+  "pickOneError": "Pick one to continue.",
   "communitySizes": [
     { "id": "oneMember", "label": "One member" },
     { "id": "twoToFive", "label": "2 to 5" },

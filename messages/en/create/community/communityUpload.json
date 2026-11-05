@@ -1,10 +1,9 @@
 {
-  "title": "Add a photo to identify your group",
-  "description": "This photo will be used as a profile picture for your group and will be editable later. If possible, try to use a simple logo or graphic.",
+  "title": "Add a logo",
+  "description": "Optional. A simple logo or graphic works best. Only people who can read your Rule can see this image. Skip this if your community needs to stay hard to identify.",
   "hintText": "Add image from your device",
-  "signInToUploadNote": "Your photo will upload after you sign in (use Save progress from the next step, or Log in from the header).",
-  "uploadingLabel": "Uploading your photo…",
-  "previewAlt": "Selected community photo preview",
-  "clearPendingUploadAriaLabel": "Remove uploaded photo",
-  "clearPendingUploadTooltip": "Remove photo"
+  "replaceButton": "Replace",
+  "uploadingLabel": "Uploading your logo",
+  "previewAlt": "Selected community logo preview",
+  "fileTooLarge": "That file is too large. Try a smaller one"
 }

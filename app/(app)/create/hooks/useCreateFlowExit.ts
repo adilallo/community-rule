@@ -33,14 +33,14 @@ export function useCreateFlowExit({
   setDraftSaveBannerMessage?: (_message: string | null) => void;
   /** When exit would discard unsaved work, return true to proceed. Defaults to denying leave. */
   confirmLeave?: () => Promise<boolean>;
-}): (_options?: { saveDraft?: boolean }) => Promise<void> {
+}): (_options?: { saveDraft?: boolean; skipConfirm?: boolean }) => Promise<void> {
   return useCallback(
-    async (options?: { saveDraft?: boolean }) => {
+    async (options?: { saveDraft?: boolean; skipConfirm?: boolean }) => {
       if (!user) return;
 
       const saveDraft = options?.saveDraft ?? false;
 
-      if (!saveDraft) {
+      if (!saveDraft && !options?.skipConfirm) {
         const confirmFn = confirmLeave ?? (async () => false);
         const confirmed = await confirmFn();
         if (!confirmed) return;

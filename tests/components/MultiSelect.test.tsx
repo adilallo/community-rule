@@ -252,4 +252,27 @@ describe("MultiSelect – behaviour specifics", () => {
 
     expect(handleClose).toHaveBeenCalled();
   });
+
+  it("shows a danger hint under the chips when errorMessage is set", () => {
+    render(
+      <MultiSelect
+        options={defaultChipOptions}
+        errorMessage="Pick one to continue."
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Pick one to continue.",
+    );
+  });
+
+  it("shows helper text beside the label", () => {
+    render(
+      <MultiSelect
+        label="Main kind"
+        helperText="Pick one"
+        options={defaultChipOptions}
+      />,
+    );
+    expect(screen.getByText("Pick one")).toBeInTheDocument();
+  });
 });

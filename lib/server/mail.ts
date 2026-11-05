@@ -81,7 +81,7 @@ export async function sendMagicLinkEmail(
   const { text, html } = buildVerifyLinkParts(
     verifyUrl,
     "Open this link to sign in (it expires in 60 minutes):",
-    "If you did not request this, you can ignore this email.",
+    "If you did not request this, you can ignore this email.\n\nSent because you saved a draft at communityrule.info",
     "Sign in",
   );
   await sendHtmlMail({

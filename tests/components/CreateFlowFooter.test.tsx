@@ -50,7 +50,7 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     });
     expect(footer).toBeInTheDocument();
     const bar = screen.getByRole("progressbar");
-    expect(bar).toHaveAttribute("aria-valuenow", String(1 / 6));
+    expect(bar).toHaveAttribute("aria-valuenow", String(1 / 9));
   });
 
   it("passes proportionBarProgress to the progress bar", () => {
@@ -63,7 +63,7 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     );
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
-      String(2 / 6),
+      String(2 / 9),
     );
   });
 

@@ -18,6 +18,8 @@ export function AlertView({
   closeButtonIconColor,
   onClose,
   closeAlertAriaLabel,
+  actionLabel,
+  onAction,
 }: AlertViewProps) {
   const getIcon = () => {
     // Use the Icon_Alert.svg with dynamic fill color
@@ -55,6 +57,15 @@ export function AlertView({
         {hasBodyText && description && (
           <p className={descriptionClasses}>{description}</p>
         )}
+        {actionLabel && onAction ? (
+          <button
+            type="button"
+            onClick={onAction}
+            className="mt-[var(--space-100)] cursor-pointer text-small-label text-[color:var(--color-content-invert-primary)] underline underline-offset-[3px]"
+          >
+            {actionLabel}
+          </button>
+        ) : null}
       </div>
       {hasTrailingIcon && onClose ? (
         <Button

@@ -31,7 +31,7 @@ describe("CreateFlowTextFieldScreen (community name)", () => {
       />,
     );
     expect(
-      screen.getByText("This will be the name of your community."),
+      screen.getByText("Use the name your members know. You can change this later."),
     ).toBeInTheDocument();
     const input = screen.getByRole("textbox", { name: "Community name" });
     expect(input).toBeInTheDocument();
@@ -46,18 +46,29 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
       <CreateFlowTextFieldScreen
         messageNamespace="create.community.communityContext"
         stateField="communityContext"
+        locationField="communityLocation"
         maxLength={200}
         multiline
       />,
     );
     expect(
-      screen.getByText(/Optional\. Write a short paragraph/i),
+      screen.getByText(
+        "For example, we cook and share free meals with neighbors every Sunday.",
+      ),
     ).toBeInTheDocument();
     const field = screen.getByRole("textbox", {
       name: "Community description",
     });
     expect(field.tagName).toBe("TEXTAREA");
     expect(field).not.toBeRequired();
+    const location = screen.getByRole("textbox", {
+      name: "Where is your community based?",
+    });
+    expect(location).toHaveAttribute("placeholder", "City or region");
+    expect(location).not.toBeRequired();
+    expect(
+      screen.getByText("Optional. A city or region is enough."),
+    ).toBeInTheDocument();
   });
 });
 

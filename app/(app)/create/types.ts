@@ -37,6 +37,7 @@ export type CreateFlowTextStateField =
   | "title"
   | "summary"
   | "communityContext"
+  | "communityLocation"
   | "communitySaveEmail";
 
 /**
@@ -111,6 +112,8 @@ export interface CreateFlowState {
   summary?: string;
   /** Additional copy fields for multi-step Create Community text frames (Figma). */
   communityContext?: string;
+  /** Optional city or region from the description step. */
+  communityLocation?: string;
   /** Email collected on the “Save your progress” step (Figma Flow — Text `20097:14948`). */
   communitySaveEmail?: string;
   /**
@@ -118,6 +121,12 @@ export interface CreateFlowState {
    * Set after successful `POST /api/uploads` with purpose `communityAvatar`.
    */
   communityAvatarUrl?: string;
+  /**
+   * Original filename for the staged or uploaded community logo.
+   * Lets the upload control show Replace + filename after reload, including
+   * guest files that still live in IndexedDB.
+   */
+  communityAvatarFileName?: string;
   /**
    * Light `hsl(...)` fill for the review card when no logo is uploaded.
    * Picked once and kept on the draft so reload does not change it.
@@ -147,6 +156,7 @@ export interface CreateFlowState {
    */
   communityStructureChipSnapshots?: {
     organizationTypes?: CommunityStructureChipSnapshotRow[];
+    otherOrganizationTypes?: CommunityStructureChipSnapshotRow[];
     scale?: CommunityStructureChipSnapshotRow[];
     maturity?: CommunityStructureChipSnapshotRow[];
   };

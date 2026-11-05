@@ -55,6 +55,15 @@ export interface MultiSelectProps {
    */
   formHeader?: boolean;
   /**
+   * Helper line beside the label (Figma “Pick one”). Wins over
+   * `selectionCountText` in the header.
+   */
+  helperText?: string;
+  /**
+   * Danger hint under the chips for a required question left unanswered.
+   */
+  errorMessage?: string;
+  /**
    * Callback when a custom chip is confirmed (check button clicked)
    */
   onCustomChipConfirm?: (chipId: string, value: string) => void;
@@ -88,6 +97,8 @@ export interface MultiSelectViewProps {
   chipSelectAriaLabel: string;
   chipDeselectAriaLabel: string;
   formHeader: boolean;
+  helperText?: string;
+  errorMessage?: string;
   onCustomChipConfirm?: (chipId: string, value: string) => void;
   onCustomChipClose?: (chipId: string) => void;
   maxSelections?: number;

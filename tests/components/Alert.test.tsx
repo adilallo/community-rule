@@ -57,4 +57,18 @@ describe("Alert dismiss control", () => {
       screen.queryByRole("button", { name: "Close" }),
     ).not.toBeInTheDocument();
   });
+
+  it("renders an action control when actionLabel and onAction are set", async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(
+      <Alert
+        title="Check your email"
+        actionLabel="Send it again"
+        onAction={onAction}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Send it again" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
 });

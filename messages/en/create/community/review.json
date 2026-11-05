@@ -1,11 +1,19 @@
 {
   "header": {
-    "title": "Your community is added - congrats!",
-    "description": "In the next section, we'll go through membership, decision-making, conflict resolution, and community values and create a custom operating manual for your organization based on the specifics you just shared."
+    "title": "Here is your community",
+    "description": "Next you will write your Rule — the values, ways of talking, membership, decisions, and conflict practices your group wants to try."
   },
   "empty": {
     "title": "No community in progress yet",
     "description": "This step is for a community you have already named. Start from the beginning to add one.",
     "startLabel": "Start creating"
+  },
+  "rows": {
+    "kind": "Kind",
+    "size": "Size",
+    "maturity": "Maturity",
+    "setup": "A few more things",
+    "edit": "Edit",
+    "sizePeople": "{label} people"
   }
 }

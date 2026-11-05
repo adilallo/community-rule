@@ -17,11 +17,14 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
     );
   });
 
-  it("uses 2-0 on community-save, review, and core-values (Create Community segment / same fill)", () => {
-    expect(getProportionBarProgressForCreateFlowStep("community-save")).toBe(
-      "2-0",
+  it("maps the rest of Create Community onto part 1, skipping setup at 1-5", () => {
+    expect(getProportionBarProgressForCreateFlowStep("community-upload")).toBe(
+      "1-6",
     );
-    expect(getProportionBarProgressForCreateFlowStep("review")).toBe("2-0");
+    expect(getProportionBarProgressForCreateFlowStep("community-save")).toBe(
+      "1-7",
+    );
+    expect(getProportionBarProgressForCreateFlowStep("review")).toBe("1-8");
     expect(getProportionBarProgressForCreateFlowStep("core-values")).toBe(
       "2-0",
     );

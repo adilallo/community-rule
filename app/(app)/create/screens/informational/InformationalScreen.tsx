@@ -16,18 +16,9 @@ export function InformationalScreen() {
   const copy = useMessages().create.community.informational;
 
   const items = [
-    {
-      title: copy.steps["0"].title,
-      description: copy.steps["0"].description,
-    },
-    {
-      title: copy.steps["1"].title,
-      description: copy.steps["1"].description,
-    },
-    {
-      title: copy.steps["2"].title,
-      description: copy.steps["2"].description,
-    },
+    { title: copy.steps["0"].title },
+    { title: copy.steps["1"].title },
+    { title: copy.steps["2"].title },
   ];
 
   return (

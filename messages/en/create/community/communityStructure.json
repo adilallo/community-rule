@@ -1,20 +1,22 @@
 {
   "header": {
-    "title": "What kind of community would you like to improve?",
-    "description": "Choose tags that describe your community. You can also combine or add new values to the list."
+    "title": "What kind of community is this?",
+    "description": "Your answers shape which cards we suggest for your Rule."
   },
-  "organizationMultiSelect": {
-    "label": "Organization Type",
-    "addButtonText": "Add organization type"
+  "mainKindMultiSelect": {
+    "label": "What kind of community are you, mainly?",
+    "helperText": "Pick one"
+  },
+  "otherKindMultiSelect": {
+    "label": "Anything else that fits?"
   },
   "scaleMultiSelect": {
-    "label": "Scale",
-    "addButtonText": "Add scale"
+    "label": "Scale"
   },
   "maturityMultiSelect": {
-    "label": "Maturity",
-    "addButtonText": "Add maturity"
+    "label": "Maturity"
   },
+  "pickOneError": "Pick one to continue.",
   "organizationTypes": [
     { "id": "workersCoop", "label": "Worker co-op" },
     { "id": "mutualAid", "label": "Mutual aid" },

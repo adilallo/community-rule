@@ -35,6 +35,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
       inputMode,
       required = false,
       form,
+      autoFocus,
       onKeyDown,
       state: _state,
       isFilled: _isFilled,
@@ -94,6 +95,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
               inputMode={inputMode}
               required={required}
               form={form}
+              autoFocus={autoFocus}
               aria-invalid={error || undefined}
               aria-required={required || undefined}
               className={inputClasses}

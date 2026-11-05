@@ -1,7 +1,8 @@
 {
   "title": "What is your community called?",
-  "description": "This will be the name of your community.",
+  "description": "Use the name your members know. You can change this later.",
   "inputLabel": "Community name",
   "placeholder": "Enter community name",
-  "characterCountTemplate": "{current}/{max}"
+  "characterCountTemplate": "{current}/{max}",
+  "errorMessage": "Add your community’s name to continue."
 }

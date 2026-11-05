@@ -41,7 +41,7 @@ export const CREATE_FLOW_SCREEN_REGISTRY: Record<
   /** Figma: Flow — Informational (node 20094-16005). */
   informational: {
     layoutKind: "informational",
-    figmaNodeId: "20094-16005",
+    figmaNodeId: "25224-105191",
     messageNamespace: "create.community.informational",
     centeredBodyBelowMd: false,
   },
@@ -59,13 +59,13 @@ export const CREATE_FLOW_SCREEN_REGISTRY: Record<
   },
   "community-context": {
     layoutKind: "text",
-    figmaNodeId: "20094-41243",
+    figmaNodeId: "25224-106030",
     messageNamespace: "create.community.communityContext",
     centeredBodyBelowMd: true,
   },
   "community-structure": {
     layoutKind: "select",
-    figmaNodeId: "20094-18244",
+    figmaNodeId: "25224-105767",
     messageNamespace: "create.community.communityStructure",
     centeredBodyBelowMd: false,
   },

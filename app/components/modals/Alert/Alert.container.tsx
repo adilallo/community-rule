@@ -73,6 +73,8 @@ const AlertContainer = memo<AlertProps>(
     hasBodyText = true,
     hasTrailingIcon: hasTrailingIconProp,
     onClose,
+    actionLabel,
+    onAction,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
@@ -178,6 +180,8 @@ const AlertContainer = memo<AlertProps>(
         closeButtonIconColor={statusStyles.closeButtonIconColor}
         onClose={onClose}
         closeAlertAriaLabel={t("closeAlert")}
+        actionLabel={actionLabel}
+        onAction={onAction}
       />
     );
   },

@@ -33,6 +33,17 @@ export interface UploadProps {
    */
   hintText?: string;
   /**
+   * Label on the upload control. Defaults to the chrome “Upload” string.
+   * Pass “Replace” for the uploaded state.
+   */
+  buttonLabel?: string;
+  /**
+   * Round preview of the selected file (Figma Has Preview).
+   */
+  previewSrc?: string;
+  previewAlt?: string;
+  fileName?: string;
+  /**
    * Callback when upload button is clicked
    */
   onClick?: () => void;
@@ -50,6 +61,9 @@ export interface UploadViewProps {
   hintText: string;
   uploadButtonLabel: string;
   uploadAriaLabel: string;
+  previewSrc?: string;
+  previewAlt: string;
+  fileName?: string;
   onClick?: () => void;
   className: string;
 }
