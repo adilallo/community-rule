@@ -4,6 +4,7 @@ import {
   communityInviteInitials,
   communityPossessive,
   inviteRuleCountsLabel,
+  inviteRuleCountsSpoken,
 } from "../../lib/create/ruleInviteCardMeta";
 
 describe("communityInviteInitials", () => {
@@ -59,5 +60,28 @@ describe("inviteRuleCountsLabel", () => {
         ],
       }),
     ).toBe("3 VALUES AND 2 CARDS");
+  });
+});
+
+describe("inviteRuleCountsSpoken", () => {
+  it("uses lowercase words", () => {
+    expect(
+      inviteRuleCountsSpoken({
+        sections: [
+          {
+            categoryName: "Values",
+            entries: [
+              { title: "Care", body: "We care." },
+              { title: "Share", body: "We share." },
+              { title: "Listen", body: "We listen." },
+            ],
+          },
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Open channel", body: "How we talk." }],
+          },
+        ],
+      }),
+    ).toBe("three values and one card");
   });
 });

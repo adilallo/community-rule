@@ -46,7 +46,7 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
       <CreateFlowTextFieldScreen
         messageNamespace="create.community.communityContext"
         stateField="communityContext"
-        locationField="communityLocation"
+        locationField
         maxLength={200}
         multiline
       />,
