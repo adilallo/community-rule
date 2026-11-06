@@ -124,7 +124,7 @@ describe("LoginForm", () => {
     expect(
       await screen.findByRole("heading", { name: /check your email/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/we sent a sign-in link/i)).toBeInTheDocument();
+    expect(screen.getByText(/we sent a login link/i)).toBeInTheDocument();
     expect(screen.getByText(/check spam or promotions/i)).toBeInTheDocument();
   });
 
@@ -191,7 +191,7 @@ describe("LoginForm", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: /sign in to keep this rule on your profile/i,
+        name: /log in to keep this rule on your profile/i,
       }),
     ).toBeInTheDocument();
     await user.type(
@@ -300,7 +300,7 @@ describe("LoginForm", () => {
     navMock.searchParams = new URLSearchParams("error=expired_link");
     renderLoginForm();
     expect(
-      screen.getByText(/that sign-in link has expired/i),
+      screen.getByText(/that login link has expired/i),
     ).toBeInTheDocument();
   });
 
@@ -308,7 +308,7 @@ describe("LoginForm", () => {
     navMock.searchParams = new URLSearchParams("error=invalid_link");
     renderLoginForm();
     expect(
-      screen.getByText(/that sign-in link is not valid/i),
+      screen.getByText(/that login link is not valid/i),
     ).toBeInTheDocument();
   });
 

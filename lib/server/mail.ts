@@ -80,13 +80,13 @@ export async function sendMagicLinkEmail(
 ): Promise<void> {
   const { text, html } = buildVerifyLinkParts(
     verifyUrl,
-    "Open this link to sign in (it expires in 60 minutes):",
+    "Open this link to log in (it expires in 60 minutes):",
     "If you did not request this, you can ignore this email.\n\nSent because you saved a draft at communityrule.info",
-    "Sign in",
+    "Log in",
   );
   await sendHtmlMail({
     to,
-    subject: "Sign in to Community Rule",
+    subject: "Log in to Community Rule",
     text,
     html,
     devLog: `[dev] Magic link for ${to}: ${verifyUrl}`,

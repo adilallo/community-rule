@@ -1296,7 +1296,7 @@ describe("FinalReviewScreen — edit published title and description", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Update what others see on your public rule. Save & Exit or Publish applies changes to your published CommunityRule./i,
+        /Update what others see on your Rule. Save & Exit or Finish applies the changes./i,
       ),
     ).toBeInTheDocument();
   });

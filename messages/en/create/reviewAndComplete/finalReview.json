@@ -2,7 +2,7 @@
   "title": "Review your Rule",
   "description": "Here's what other people will see.",
   "editPublishedTitle": "Edit your CommunityRule",
-  "editPublishedDescription": "Update what others see on your public rule. Save & Exit or Publish applies changes to your published CommunityRule.",
+  "editPublishedDescription": "Update what others see on your Rule. Save & Exit or Finish applies the changes.",
   "ruleCardTitleFallback": "Your community",
   "addValue": "Add value",
   "addCard": "Add card",
