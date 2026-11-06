@@ -43,7 +43,7 @@ export type UseTemplateReviewActionsResult = {
    * `/create/community-name` with a pin so Next/Back collect only name →
    * description → photo, and drops leftover setup answers along with the
    * other identity fields. In-flow (`?fromFlow=1`, community steps already
-   * done) routes to `/create/confirm-stakeholders` and keeps those answers.
+   * done) routes to `/create/final-review` and keeps those answers.
    */
   handleUseWithoutChanges: () => Promise<void>;
 };
@@ -268,7 +268,7 @@ export function useTemplateReviewActions({
     });
     router.push(
       fromCreateWizard
-        ? createFlowStepPath("confirm-stakeholders")
+        ? createFlowStepPath("final-review")
         : createFlowStepPath("community-name"),
     );
   }, [

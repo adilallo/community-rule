@@ -7,6 +7,8 @@ export interface ChipOption {
   id: string;
   label: string;
   state?: ChipStateValue;
+  /** Figma Has Warning on Control / Chip. */
+  hasWarning?: boolean;
 }
 
 export type MultiSelectSizeValue = "s" | "m";
@@ -49,6 +51,11 @@ export interface MultiSelectProps {
    * Text for the add button
    */
   addButtonText?: string;
+  /**
+   * Figma Has Flag: short line after the add chip in the same row, with no
+   * fill and no extra height.
+   */
+  flag?: string;
   /**
    * Whether to show form header (label and help icon) above multi-select (Figma prop).
    * @default true
@@ -93,7 +100,9 @@ export interface MultiSelectViewProps {
   onAddClick?: () => void;
   addButton: boolean;
   addButtonText?: string;
+  flag?: string;
   addButtonAriaLabel: string;
+  chipMissingWordsAriaLabel: string;
   chipSelectAriaLabel: string;
   chipDeselectAriaLabel: string;
   formHeader: boolean;

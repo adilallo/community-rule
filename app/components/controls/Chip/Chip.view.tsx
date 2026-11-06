@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, type CSSProperties } from "react";
+import Icon from "../../asset/icon/Icon";
 import type { ChipViewProps } from "./Chip.types";
 
 function chipSurfaceStyle(
@@ -87,6 +88,7 @@ function ChipView({
   onRemove,
   onCheck,
   onClose,
+  hasWarning = false,
   inputValue,
   onInputChange,
   onInputKeyDown,
@@ -280,7 +282,13 @@ function ChipView({
       onClick={handleClick}
       {...sharedA11y}
     >
-      {isSelected ? (
+      {hasWarning ? (
+        <Icon
+          name="warning"
+          size={isSmall ? 12 : 16}
+          className="shrink-0 text-current"
+        />
+      ) : isSelected ? (
         <svg
           aria-hidden
           viewBox="0 0 12 12"

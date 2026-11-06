@@ -48,6 +48,11 @@ export interface ChipProps {
    * Optional callback when custom chip is closed/removed.
    */
   onClose?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /**
+   * Figma Has Warning: show a warning icon in place of the selected check.
+   * Used on final review when a card or value is missing its words.
+   */
+  hasWarning?: boolean;
   ariaLabel?: string;
 }
 
@@ -62,6 +67,7 @@ export interface ChipViewProps {
   onRemove?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onCheck?: (value: string, event: React.MouseEvent<HTMLButtonElement>) => void;
   onClose?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  hasWarning?: boolean;
   inputValue?: string;
   onInputChange?: (value: string) => void;
   onInputKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;

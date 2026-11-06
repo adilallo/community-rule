@@ -90,6 +90,7 @@ import {
   isCommunityNameStepBlocked,
   isCommunitySizeStepBlocked,
   isCommunityStructureStepBlocked,
+  isFinalReviewContinueBlocked,
 } from "./utils/createFlowFooterLabels";
 import {
   EMPTY_SETUP_TRAITS,
@@ -912,7 +913,7 @@ function CreateFlowLayoutContent({
           progressBar={
             !isTemplateReviewRoute &&
             !isCreateTemplatesPickerRoute &&
-            !isFinalReviewLike &&
+            currentStep !== "edit-rule" &&
             reviewReturnTarget !== "edit-rule"
           }
           proportionBarProgress={proportionBarProgress}
@@ -1146,12 +1147,20 @@ function CreateFlowLayoutContent({
                 palette="default"
                 size="xsmall"
                 disabled={
-                  isPublishing || (isFinalReviewLike && !sessionResolved)
+                  isPublishing ||
+                  (isEditRuleStep && !sessionResolved) ||
+                  (currentStep === "final-review" &&
+                    isFinalReviewContinueBlocked(state))
                 }
                 className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
                 onClick={() => {
-                  if (isFinalReviewLike) {
+                  if (isEditRuleStep) {
                     void handleFinalize();
+                    return;
+                  }
+                  if (currentStep === "final-review") {
+                    if (isFinalReviewContinueBlocked(state)) return;
+                    goToNextStep();
                     return;
                   }
                   markAttempted();
@@ -1180,12 +1189,14 @@ function CreateFlowLayoutContent({
                   goToNextStep();
                 }}
               >
-                {isFinalReviewLike
-                  ? isPublishing
-                    ? messages.create.reviewAndComplete.publish
-                        .publishButtonPublishing
-                    : footer.publishCommunityRule
-                  : getDefaultFooterLabel(currentStep, footer)}
+                {currentStep === "final-review"
+                  ? footer.continue
+                  : isFinalReviewLike
+                    ? isPublishing
+                      ? messages.create.reviewAndComplete.publish
+                          .publishButtonPublishing
+                      : footer.publishCommunityRule
+                    : getDefaultFooterLabel(currentStep, footer)}
               </Button>
             ) : null
           }
