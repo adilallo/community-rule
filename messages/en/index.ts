@@ -59,6 +59,8 @@ import createDecisionApproaches from "./create/customRule/decisionApproaches.jso
 import createConflictManagement from "./create/customRule/conflictManagement.json";
 import createCustomMethodCardWizard from "./create/customRule/customMethodCardWizard.json";
 import createModalKebabMenu from "./create/customRule/modalKebabMenu.json";
+import createCardDialog from "./create/customRule/cardDialog.json";
+import createRecommendations from "./create/customRule/recommendations.json";
 
 // create – stage 3: reviewAndComplete
 import createConfirmStakeholders from "./create/reviewAndComplete/confirmStakeholders.json";
@@ -133,6 +135,8 @@ export default {
       conflictManagement: createConflictManagement,
       customMethodCardWizard: createCustomMethodCardWizard,
       modalKebabMenu: createModalKebabMenu,
+      cardDialog: createCardDialog,
+      recommendations: createRecommendations,
     },
     reviewAndComplete: {
       confirmStakeholders: createConfirmStakeholders,

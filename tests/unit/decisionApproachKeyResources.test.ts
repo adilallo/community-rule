@@ -9,6 +9,7 @@ import {
   selectedKeyResourceLabelsFromCheckedIds,
   stringArraysEqual,
   syncDecisionApproachKeyResourceDetails,
+  decisionApproachDefaultScopeChips,
   withDecisionApproachKeyResourceScopes,
 } from "../../lib/create/decisionApproachKeyResources";
 import type { DecisionApproachDetailEntry } from "../../app/(app)/create/types";
@@ -158,10 +159,20 @@ describe("decisionApproachKeyResources", () => {
     expect(decisionApproachKeyResourceLabels()).toHaveLength(7);
   });
 
-  it("unions key-resource labels onto an existing scope list", () => {
+  it("unions signed-off default chips then key-resource labels onto an existing scope list", () => {
+    expect(decisionApproachDefaultScopeChips()).toEqual([
+      "Changing the Rule",
+      "Money",
+      "Projects",
+      "Asking someone to leave",
+    ]);
     expect(
       withDecisionApproachKeyResourceScopes(["Daily Operations"]),
     ).toEqual([
+      "Changing the Rule",
+      "Money",
+      "Projects",
+      "Asking someone to leave",
       "Daily Operations",
       "Everyday decisions",
       "Big decisions",

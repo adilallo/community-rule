@@ -22,13 +22,8 @@ describe("ConflictManagementScreen", () => {
       })[0],
     );
     const dialog = await screen.findByRole("dialog");
-    const fields = within(dialog).getAllByRole("textbox");
-    expect(fields.length).toBeGreaterThan(0);
-    for (const field of fields) {
-      expect(field).toBeEnabled();
-    }
     expect(
-      within(dialog).queryByRole("button", { name: "Remove" }),
+      within(dialog).queryByRole("button", { name: "Deselect" }),
     ).not.toBeInTheDocument();
     fireEvent.click(
       within(dialog).getByRole("button", { name: "More options" }),
@@ -36,5 +31,13 @@ describe("ConflictManagementScreen", () => {
     expect(
       screen.getByRole("menuitem", { name: "Customize" }),
     ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Core principle" }),
+    );
+    const fields = within(dialog).getAllByRole("textbox");
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) {
+      expect(field).toBeEnabled();
+    }
   });
 });

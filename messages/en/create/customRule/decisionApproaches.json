@@ -68,6 +68,12 @@
     "noSetShare": "No set share"
   },
   "scopeAddButtonLabel": "Add a scope",
+  "defaultScopeChips": [
+    "Changing the Rule",
+    "Money",
+    "Projects",
+    "Asking someone to leave"
+  ],
   "methods": [
     {
       "id": "decision-speeds",
