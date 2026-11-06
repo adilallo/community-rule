@@ -7,11 +7,14 @@ import type { ModalFooterProps } from "./ModalFooter.types";
 export function ModalFooterView({
   showBackButton = false,
   showNextButton = false,
+  showCancelButton = false,
   showRemoveButton = false,
   onBack,
   onNext,
+  onCancel,
   onRemove,
   backButtonText,
+  cancelButtonText,
   nextButtonText,
   removeButtonText,
   nextButtonDisabled = false,
@@ -26,6 +29,7 @@ export function ModalFooterView({
       ? stepperProp
       : currentStep !== undefined && totalSteps !== undefined;
   const showStartBack = showBackButton && !showRemoveButton;
+  const showTrailing = showCancelButton || showNextButton;
 
   return (
     <div
@@ -64,17 +68,29 @@ export function ModalFooterView({
         </div>
       )}
 
-      {showNextButton && (
-        <div className="absolute right-[16px] top-[12px]">
-          <Button
-            buttonType="filled"
-            palette="default"
-            size="medium"
-            onClick={onNext}
-            disabled={nextButtonDisabled}
-          >
-            {nextButtonText}
-          </Button>
+      {showTrailing && (
+        <div className="absolute right-[16px] top-[12px] flex items-center gap-[8px]">
+          {showCancelButton ? (
+            <Button
+              buttonType="outline"
+              palette="default"
+              size="medium"
+              onClick={onCancel}
+            >
+              {cancelButtonText}
+            </Button>
+          ) : null}
+          {showNextButton ? (
+            <Button
+              buttonType="filled"
+              palette="default"
+              size="medium"
+              onClick={onNext}
+              disabled={nextButtonDisabled}
+            >
+              {nextButtonText}
+            </Button>
+          ) : null}
         </div>
       )}
 
