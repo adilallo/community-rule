@@ -19,6 +19,13 @@ describe("maturity and chip aliases", () => {
     expect(answers.mainKind).toBe("workersCoop");
   });
 
+  it("passes ticked setup answers through as traits", () => {
+    const answers = groupAnswersFromCreateFlowState({
+      setupTraits: { employer: true, records: false },
+    });
+    expect(answers.traits).toEqual({ employer: true, records: false });
+  });
+
   it("loads Enterprise and Larger organization as Established", () => {
     const fromId = migrateLegacyCreateFlowState({
       selectedMaturityIds: ["4"],

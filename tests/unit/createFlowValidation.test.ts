@@ -69,6 +69,28 @@ describe("createFlowStateSchema", () => {
     expect(r.success).toBe(false);
   });
 
+  it("accepts setup-questions as currentStep and true or false setupTraits", () => {
+    const r = createFlowStateSchema.safeParse({
+      currentStep: "setup-questions",
+      setupTraits: {
+        network: true,
+        nonvoters: false,
+        employer: true,
+        sponsor: false,
+        records: false,
+        risky: true,
+      },
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it("rejects non-boolean setupTraits values", () => {
+    const r = createFlowStateSchema.safeParse({
+      setupTraits: { network: "yes" },
+    });
+    expect(r.success).toBe(false);
+  });
+
   it("rejects title that is too long", () => {
     const r = createFlowStateSchema.safeParse({ title: "x".repeat(600) });
     expect(r.success).toBe(false);

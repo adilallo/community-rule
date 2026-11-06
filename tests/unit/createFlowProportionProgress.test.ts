@@ -17,7 +17,10 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
     );
   });
 
-  it("maps the rest of Create Community onto part 1, skipping setup at 1-5", () => {
+  it("maps the rest of Create Community onto part 1, with setup questions at 1-5", () => {
+    expect(getProportionBarProgressForCreateFlowStep("setup-questions")).toBe(
+      "1-5",
+    );
     expect(getProportionBarProgressForCreateFlowStep("community-upload")).toBe(
       "1-6",
     );

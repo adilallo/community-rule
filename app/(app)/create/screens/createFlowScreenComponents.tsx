@@ -27,6 +27,13 @@ const CommunitySizeSelectScreen = dynamic(
     })),
   { loading: () => null },
 );
+const SetupQuestionsScreen = dynamic(
+  () =>
+    import("./select/SetupQuestionsScreen").then((m) => ({
+      default: m.SetupQuestionsScreen,
+    })),
+  { loading: () => null },
+);
 const CommunityStructureSelectScreen = dynamic(
   () =>
     import("./select/CommunityStructureSelectScreen").then((m) => ({
@@ -135,6 +142,8 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
       );
     case "community-size":
       return <CommunitySizeSelectScreen />;
+    case "setup-questions":
+      return <SetupQuestionsScreen />;
     case "community-upload":
       return <CommunityUploadScreen />;
     case "community-save":

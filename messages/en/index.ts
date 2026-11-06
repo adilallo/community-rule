@@ -46,6 +46,7 @@ import createCommunityName from "./create/community/communityName.json";
 import createCommunityStructure from "./create/community/communityStructure.json";
 import createCommunityContext from "./create/community/communityContext.json";
 import createCommunitySize from "./create/community/communitySize.json";
+import createSetupQuestions from "./create/community/setupQuestions.json";
 import createCommunityUpload from "./create/community/communityUpload.json";
 import createCommunitySave from "./create/community/communitySave.json";
 import createReview from "./create/community/review.json";
@@ -119,6 +120,7 @@ export default {
       communityStructure: createCommunityStructure,
       communityContext: createCommunityContext,
       communitySize: createCommunitySize,
+      setupQuestions: createSetupQuestions,
       communityUpload: createCommunityUpload,
       communitySave: createCommunitySave,
       review: createReview,
