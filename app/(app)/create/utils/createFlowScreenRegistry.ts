@@ -57,6 +57,12 @@ export const CREATE_FLOW_SCREEN_REGISTRY: Record<
     messageNamespace: "create.community.communitySize",
     centeredBodyBelowMd: false,
   },
+  "setup-questions": {
+    layoutKind: "select",
+    figmaNodeId: "25224-105566",
+    messageNamespace: "create.community.setupQuestions",
+    centeredBodyBelowMd: false,
+  },
   "community-context": {
     layoutKind: "text",
     figmaNodeId: "25224-106030",

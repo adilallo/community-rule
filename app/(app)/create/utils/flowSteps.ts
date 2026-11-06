@@ -2,8 +2,9 @@
  * Step definitions and helpers for the Create Rule Flow
  *
  * Single source of truth for step order and navigation helpers.
- * Order matches Figma Create Community (frames 1–8) then later stages.
+ * Order matches Figma Create Community then later stages.
  * `community-structure` precedes `community-context` and `community-size` (Figma frame 3 vs 5 swap).
+ * `setup-questions` sits after size and before the logo upload.
  */
 
 import type { CreateFlowStep } from "../types";
@@ -17,6 +18,7 @@ export const FLOW_STEP_ORDER: readonly CreateFlowStep[] = [
   "community-structure",
   "community-context",
   "community-size",
+  "setup-questions",
   "community-upload",
   "community-save",
   "review",
@@ -49,8 +51,8 @@ export type CreateFlowNavigationOptions = {
   skipCommunitySave?: boolean;
   /**
    * Template **Use without changes**: collect community name, description, and
-   * optional photo only. Skips intro, structure, size, save, community review,
-   * and the custom-rule authoring segment.
+   * optional photo only. Skips intro, structure, size, setup questions, save,
+   * community review, and the custom-rule authoring segment.
    */
   useWithoutChangesIdentityOnly?: boolean;
 };
@@ -65,6 +67,7 @@ const USE_WITHOUT_CHANGES_IDENTITY_SKIP = new Set<CreateFlowStep>([
   "informational",
   "community-structure",
   "community-size",
+  "setup-questions",
   "community-save",
   "review",
   "core-values",
@@ -199,6 +202,7 @@ export function shouldOfferCreateFlowSaveAndExit(
  */
 export const CREATE_FLOW_SELECT_SPLIT_SCROLL_STEPS: readonly CreateFlowStep[] = [
   "community-size",
+  "setup-questions",
   "community-structure",
   "core-values",
   "communication-methods",

@@ -35,9 +35,14 @@ export function CheckboxGroupView({
                   onOptionChange(option.value, checked);
                 }}
               />
-              <div className="flex flex-col gap-[4px] flex-1">
+              <div
+                className="flex flex-col gap-[4px] flex-1 min-w-0 cursor-pointer"
+                onClick={() => {
+                  if (!disabled) onOptionChange(option.value, !isChecked);
+                }}
+              >
                 <span
-                  className={`text-small-paragraph ${
+                  className={`text-paragraph-m ${
                     mode === "inverse"
                       ? "text-[var(--color-content-invert-primary)]"
                       : "text-[var(--color-content-default-primary)]"

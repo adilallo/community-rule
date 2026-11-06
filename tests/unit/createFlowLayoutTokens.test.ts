@@ -58,6 +58,9 @@ describe("createFlowLayoutTokens", () => {
     expect(getCreateFlowContentMaxClass({ step: "community-structure" })).toBe(
       CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
     );
+    expect(getCreateFlowContentMaxClass({ step: "setup-questions" })).toBe(
+      CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
+    );
     expect(
       getCreateFlowContentMaxClass({ step: "communication-methods" }),
     ).toBe(CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS);

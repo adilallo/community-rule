@@ -12,7 +12,8 @@ const PROPORTION_BY_STEP_INDEX: readonly ProportionBarState[] = [
   "1-2", // community-structure
   "1-3", // community-context
   "1-4", // community-size
-  "1-6", // community-upload (1-5 is reserved for setup questions)
+  "1-5", // setup-questions
+  "1-6", // community-upload
   "1-7", // community-save
   "1-8", // review
   "2-0", // core-values (same fill as 1-8)

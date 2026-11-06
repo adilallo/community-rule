@@ -16,6 +16,7 @@ export type CreateFlowStep =
   | "informational"
   | "community-name"
   | "community-size"
+  | "setup-questions"
   | "community-context"
   | "community-structure"
   | "community-upload"

@@ -26,6 +26,11 @@ describe("create footer messages", () => {
     );
   });
 
+  it("exposes Continue and Skip for the setup questions step", () => {
+    expect(messages.create.footer.continue).toBe("Continue");
+    expect(messages.create.footer.skip).toBe("Skip");
+  });
+
   it("exposes Skip and Skip for now for optional community steps", () => {
     expect(messages.create.footer.skip).toBe("Skip");
     expect(messages.create.footer.skipForNow).toBe("Skip for now");

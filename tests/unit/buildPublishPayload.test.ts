@@ -22,6 +22,17 @@ describe("buildPublishPayload", () => {
     });
   });
 
+  it("omits setup answers from the published Rule", () => {
+    const r = buildPublishPayload({
+      title: "Oak Park Commons",
+      setupTraits: { network: true, employer: true, risky: false },
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.document).not.toHaveProperty("setupTraits");
+    expect(JSON.stringify(r)).not.toContain("setupTraits");
+  });
+
   it("returns title and fallback Overview section when no sections", () => {
     const r = buildPublishPayload({ title: "Oak Park Commons" });
     expect(r.ok).toBe(true);

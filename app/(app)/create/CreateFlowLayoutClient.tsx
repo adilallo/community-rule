@@ -91,6 +91,10 @@ import {
   isCommunitySizeStepBlocked,
   isCommunityStructureStepBlocked,
 } from "./utils/createFlowFooterLabels";
+import {
+  EMPTY_SETUP_TRAITS,
+  hasTickedSetupTrait,
+} from "../../../lib/create/setupTraits";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import { useMessages, useTranslation } from "../../contexts/MessagesContext";
 import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
@@ -982,6 +986,38 @@ function CreateFlowLayoutContent({
                   {communitySaveMagicLinkSubmitting
                     ? footer.submitEmailSending
                     : footer.submitEmail}
+                </Button>
+              </div>
+            ) : currentStep === "setup-questions" && nextStep ? (
+              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+                <Button
+                  buttonType="filled"
+                  palette="default"
+                  size="xsmall"
+                  disabled={
+                    isPublishing || !hasTickedSetupTrait(state.setupTraits)
+                  }
+                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  onClick={() => {
+                    markCreateFlowInteraction();
+                    goToNextStep();
+                  }}
+                >
+                  {footer.continue}
+                </Button>
+                <Button
+                  buttonType="outline"
+                  palette="default"
+                  size="xsmall"
+                  disabled={isPublishing}
+                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  onClick={() => {
+                    markCreateFlowInteraction();
+                    updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
+                    goToNextStep();
+                  }}
+                >
+                  {footer.skip}
                 </Button>
               </div>
             ) : currentStep === "community-upload" && nextStep ? (
