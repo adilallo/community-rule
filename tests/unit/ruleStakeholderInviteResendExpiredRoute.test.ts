@@ -41,6 +41,7 @@ vi.mock("../../lib/server/rateLimit", () => ({
     rateLimitKeyMock(key, minIntervalMs),
 }));
 
+import { RULE_STAKEHOLDER_INVITER_FALLBACK } from "../../lib/server/ruleStakeholderInviteMail";
 import { POST } from "../../app/api/invites/rule-stakeholder/resend/route";
 
 beforeEach(() => {
@@ -106,6 +107,41 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         to: "inv@example.com",
         communityName: "Juniper Street Food Share",
         inviterEmail: "owner@example.com",
+      }),
+    );
+  });
+
+  it("does not use a fake mailbox when the inviter and owner have no email", async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      inviteTokenHash: "hash-old",
+      inviteExpiresAt: new Date(Date.now() - 60_000),
+      invitedBy: null,
+      rule: {
+        title: "Juniper Street Food Share",
+        summary: null,
+        document: {},
+        user: { email: null },
+      },
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "a".repeat(12),
+          email: "inv@example.com",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(sendInviteMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inviterEmail: RULE_STAKEHOLDER_INVITER_FALLBACK,
       }),
     );
   });
