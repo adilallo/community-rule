@@ -14,7 +14,10 @@ import {
   deckData,
   recommendDeck,
 } from "../../../../lib/create/deckRecommend";
-import type { GroupAnswers } from "../../../../lib/create/deckTypes";
+import type {
+  GroupAnswers,
+  RecommendedCard,
+} from "../../../../lib/create/deckTypes";
 
 /**
  * Card-deck section ids served by `/api/create-flow/methods` (CR-88 §9.2).
@@ -143,8 +146,13 @@ export function deriveCompactCards(
   compactCardIds: string[];
   recommendedIds: Set<string>;
   orderedIds: string[];
+  fallback: boolean;
+  recommendedById: Map<string, RecommendedCard>;
 } {
   const recommendation = recommendDeck(deckData(section), answers, { limit });
+  const recommendedById = new Map(
+    recommendation.recommended.map((card) => [card.id, card]),
+  );
   const orderedIds = recommendation.fallback
     ? recommendation.seeAll
     : [
@@ -156,6 +164,8 @@ export function deriveCompactCards(
       compactCardIds: orderedIds.slice(0, limit),
       recommendedIds: new Set<string>(),
       orderedIds,
+      fallback: true,
+      recommendedById,
     };
   }
   return {
@@ -166,6 +176,8 @@ export function deriveCompactCards(
         .map((card) => card.id),
     ),
     orderedIds,
+    fallback: false,
+    recommendedById,
   };
 }
 

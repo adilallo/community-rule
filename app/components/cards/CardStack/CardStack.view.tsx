@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import HeaderLockup from "../../type/HeaderLockup";
 import type { HeaderLockupSizeValue } from "../../type/HeaderLockup/HeaderLockup.types";
 import Selection from "../Selection";
-import type { CardStackViewProps } from "./CardStack.types";
+import type { CardStackItem, CardStackViewProps } from "./CardStack.types";
 
 /** Figma Card / CardSelection on Compact + Expanded Card Stack (`281×142`). */
 const FIGMA_CARD_SELECTION_TILE_CLASS =
@@ -34,6 +34,87 @@ function CardStackHeaderLockup({
         justification={justification}
         size={size}
       />
+    </div>
+  );
+}
+
+function matchesSearch(item: CardStackItem, query: string): boolean {
+  if (!query) return true;
+  const haystack = `${item.label} ${item.supportText ?? ""}`.toLowerCase();
+  return haystack.includes(query.toLowerCase());
+}
+
+function SearchGlyph() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="pointer-events-none absolute right-3 top-1/2 size-6 -translate-y-1/2 text-[var(--color-content-default-tertiary)]"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M20 20l-3.5-3.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function StackCard({
+  item,
+  expanded,
+  selected,
+  size,
+  className,
+  onSelect,
+  onAlternativeSelect,
+  alternativePrefix,
+}: {
+  item: CardStackItem;
+  expanded: boolean;
+  selected: boolean;
+  size: "m" | "l";
+  className?: string;
+  onSelect: (id: string) => void;
+  onAlternativeSelect?: (id: string) => void;
+  alternativePrefix: string;
+}) {
+  const supportText =
+    !expanded && !selected && item.compactSupportText
+      ? item.compactSupportText
+      : item.supportText;
+  const recommended = Boolean(expanded && item.recommended);
+  const alternative =
+    !expanded && !selected && item.alternative && onAlternativeSelect ? (
+      <p className="w-full text-x-small-paragraph text-[var(--color-content-invert-tertiary)]">
+        {alternativePrefix}{" "}
+        <button
+          type="button"
+          className="underline text-[var(--color-content-invert-primary)]"
+          onClick={() => onAlternativeSelect(item.alternative!.id)}
+        >
+          {item.alternative.label}
+        </button>
+      </p>
+    ) : null;
+  return (
+    <div className="flex w-full flex-col gap-1">
+      <Selection
+        id={item.id}
+        label={item.label}
+        supportText={supportText}
+        recommended={recommended}
+        selected={selected}
+        size={size}
+        showInfoIcon={false}
+        className={className}
+        onClick={() => onSelect(item.id)}
+      />
+      {alternative}
     </div>
   );
 }
@@ -98,6 +179,12 @@ export function CardStackView({
   addCardLabel,
   addCardAriaLabel,
   onAddCard,
+  deckLine,
+  searchPlaceholder,
+  searchQuery,
+  onSearchQueryChange,
+  alternativePrefix,
+  onAlternativeSelect,
 }: CardStackViewProps) {
   const addTile =
     showAddCard && onAddCard && addCardLabel.length > 0 ? (
@@ -130,7 +217,9 @@ export function CardStackView({
   // At lg+ the cards scroll inside this column and the See all / Show less
   // control stays pinned below (Figma Flow — Right Rail).
   if (layout === "singleStack") {
-    const displayedCards = expanded ? cards : compactCards;
+    const displayedCards = (expanded ? cards : compactCards).filter((item) =>
+      expanded ? matchesSearch(item, searchQuery) : true,
+    );
     return (
       <div
         className={`flex w-full min-w-0 flex-col gap-6 lg:h-full lg:max-h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden ${className}`}
@@ -142,18 +231,35 @@ export function CardStackView({
           size={lockupSize}
           wrapperClassName="min-w-0 shrink-0"
         />
+        {!expanded && deckLine ? (
+          <p className="shrink-0 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+            {deckLine}
+          </p>
+        ) : null}
+        {expanded && searchPlaceholder ? (
+          <div className="relative w-full shrink-0">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => onSearchQueryChange(event.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              className="h-10 w-full rounded-[var(--radius-200)] border border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 pr-11 text-medium-paragraph text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
+            />
+            <SearchGlyph />
+          </div>
+        ) : null}
         <div className="flex w-full min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto scrollbar-design">
           {displayedCards.map((item) => (
-            <Selection
+            <StackCard
               key={item.id}
-              id={item.id}
-              label={item.label}
-              supportText={item.supportText}
-              recommended={item.recommended ?? false}
+              item={item}
+              expanded={expanded}
               selected={isSelected(item.id)}
               size="l"
-              showInfoIcon={false}
-              onClick={() => onCardSelect(item.id)}
+              onSelect={onCardSelect}
+              onAlternativeSelect={onAlternativeSelect}
+              alternativePrefix={alternativePrefix}
             />
           ))}
           {addTile}

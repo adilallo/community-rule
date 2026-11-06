@@ -1,6 +1,7 @@
 {
-  "_comment": "Create flow, recommendation lines on each deck (Figma CR-291, deck seven board 24716:27074 and card treatments 24717:27255). Draft copy. Dani signs off the why lines and the alternative row.",
-  "deckLine": "Recommended for your group",
+  "_comment": "Create flow, recommendation lines on each deck (Figma deck seven board 25019:114405 and card treatments 25019:114480). Draft copy. Dani signs off the why lines and the alternative row.",
+  "deckLine": "Recommended for your community",
+  "searchPlaceholder": "Search this deck",
   "tags": {
     "recommended": "RECOMMENDED",
     "everyRuleHas": "Every Rule has"
@@ -47,5 +48,5 @@
     "records": "you keep information about the people you serve",
     "risky": "your work carries physical risk, or needs a license, permit or inspection"
   },
-  "alternative": "Another way groups do this"
+  "alternative": "Another way communities do this:"
 }

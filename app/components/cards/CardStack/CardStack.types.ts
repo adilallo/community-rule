@@ -6,6 +6,10 @@ export interface CardStackItem {
   label: string;
   supportText?: string;
   recommended?: boolean;
+  /** Compact-seven why line; See all keeps `supportText`. */
+  compactSupportText?: string;
+  /** One alternative per job, shown under the compact card. */
+  alternative?: { id: string; label: string };
 }
 
 export interface CardStackProps {
@@ -23,9 +27,16 @@ export interface CardStackProps {
   /** "default" = compact grid/column + expanded 2-col 142px tiles; "singleStack" = always one column, expand shows more in same stack */
   layout?: "default" | "singleStack";
   /**
-   * Max recommended cards in compact (non-expanded) mode. Default 5; Figma compact stack uses 3.
+   * Max recommended cards in compact (non-expanded) mode. Default 7.
    */
   compactRecommendedLimit?: number;
+  /** Line above the compact seven, in place of a tag on every card. */
+  deckLine?: string;
+  /** See-all search field placeholder. */
+  searchPlaceholder?: string;
+  /** Prefix for the compact alternative row. */
+  alternativePrefix?: string;
+  onAlternativeSelect?: (id: string) => void;
   /**
    * Optional explicit list of card ids to render in the compact slot, in
    * order. When provided, this overrides the default
@@ -78,4 +89,10 @@ export interface CardStackViewProps {
   addCardLabel: string;
   addCardAriaLabel: string;
   onAddCard?: () => void;
+  deckLine: string;
+  searchPlaceholder: string;
+  searchQuery: string;
+  onSearchQueryChange: (value: string) => void;
+  alternativePrefix: string;
+  onAlternativeSelect?: (id: string) => void;
 }

@@ -72,7 +72,7 @@ function chipSurfaceStyle(
   return paint(
     "transparent",
     "var(--color-content-default-brand-primary)",
-    "var(--color-border-default-control)",
+    "var(--color-content-default-tertiary)",
   );
 }
 
