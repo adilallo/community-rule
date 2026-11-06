@@ -148,9 +148,14 @@ describe("POST /api/rules", () => {
     expect(res.status).toBe(200);
     expect(transactionMock).toHaveBeenCalledTimes(1);
     expect(sendInviteMock).toHaveBeenCalledTimes(1);
-    expect(sendInviteMock.mock.calls[0][0]).toBe("stakeholder@example.com");
-    expect(String(sendInviteMock.mock.calls[0][1])).toContain(
-      "/api/invites/rule-stakeholder/verify?token=",
+    expect(sendInviteMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "stakeholder@example.com",
+        communityName: "Published title",
+        verifyUrl: expect.stringContaining(
+          "/api/invites/rule-stakeholder/verify?token=",
+        ),
+      }),
     );
     expect(publishedRuleCreateMock).not.toHaveBeenCalled();
   });
@@ -195,6 +200,55 @@ describe("POST /api/rules", () => {
     expect(publishedRuleDeleteMock).toHaveBeenCalledWith({
       where: { id: "rule-new" },
     });
+  });
+
+  it("keeps the rule when a later invite send fails after one succeeded", async () => {
+    const created = {
+      id: "rule-partial",
+      title: "Published title",
+      summary: null,
+      createdAt: new Date("2026-01-02T00:00:00.000Z"),
+    };
+    transactionMock.mockImplementation(
+      async (
+        fn: (tx: {
+          publishedRule: { create: typeof vi.fn };
+          ruleStakeholder: { create: typeof vi.fn };
+        }) => Promise<unknown>,
+      ) => {
+        const tx = {
+          publishedRule: {
+            create: vi.fn().mockResolvedValue(created),
+          },
+          ruleStakeholder: {
+            create: vi.fn().mockResolvedValue({}),
+          },
+        };
+        return fn(tx);
+      },
+    );
+    sendInviteMock
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("smtp down"));
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        body: JSON.stringify({
+          title: "Published title",
+          summary: null,
+          document: {},
+          stakeholderEmails: ["first@example.com", "second@example.com"],
+        }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(sendInviteMock).toHaveBeenCalledTimes(2);
+    expect(publishedRuleDeleteMock).not.toHaveBeenCalled();
+    const body = (await res.json()) as { rule: { id: string } };
+    expect(body.rule.id).toBe("rule-partial");
   });
 
   it("creates an unlisted rule when there is no session", async () => {

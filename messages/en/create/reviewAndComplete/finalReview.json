@@ -1,9 +1,15 @@
 {
-  "title": "Review your CommunityRule",
-  "description": "Here's what other people will see. Make sure everything looks good before you publish. Once the rule is published, you must use one of your decision-making mechanisms to edit it again.",
+  "title": "Review your Rule",
+  "description": "Here's what other people will see.",
   "editPublishedTitle": "Edit your CommunityRule",
-  "editPublishedDescription": "Update what others see on your public rule. Save & Exit or Publish applies changes to your published CommunityRule.",
+  "editPublishedDescription": "Update what others see on your Rule. Save & Exit or Finish applies the changes.",
   "ruleCardTitleFallback": "Your community",
+  "addValue": "Add value",
+  "addCard": "Add card",
+  "flags": {
+    "noValues": "No values yet. You can add them any time.",
+    "noCard": "No card yet. Add one before you finish."
+  },
   "chipEditModal": {
     "saveButton": "Save",
     "readOnlyCloseButton": "Close",
@@ -35,7 +41,7 @@
     },
     {
       "name": "Membership",
-      "chips": ["Open Admission"]
+      "chips": ["Open admission"]
     },
     {
       "name": "Decision-making",

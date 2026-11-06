@@ -205,15 +205,28 @@ export const POST = apiRoute(
     });
 
     const origin = getPublicOrigin(request);
-    try {
-      for (const inv of invites) {
-        const verifyUrl = stakeholderInviteVerifyUrl(origin, inv.token);
-        await sendRuleStakeholderInviteEmail(inv.email, verifyUrl, title);
+    let sent = 0;
+    for (const inv of invites) {
+      const verifyUrl = stakeholderInviteVerifyUrl(origin, inv.token);
+      try {
+        await sendRuleStakeholderInviteEmail({
+          to: inv.email,
+          verifyUrl,
+          origin,
+          communityName: title,
+          inviterEmail: user.email,
+          summary,
+          document,
+        });
+        sent += 1;
+      } catch (err) {
+        logRouteError("rules.publish", requestId, err, {
+          phase: "sendRuleStakeholderInviteEmail",
+          email: inv.email,
+        });
       }
-    } catch (err) {
-      logRouteError("rules.publish", requestId, err, {
-        phase: "sendRuleStakeholderInviteEmail",
-      });
+    }
+    if (sent === 0) {
       try {
         await prisma.publishedRule.delete({ where: { id: rule.id } });
       } catch (delErr) {

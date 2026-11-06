@@ -34,6 +34,7 @@ import login from "./pages/login.json";
 import profile from "./pages/profile.json";
 import notFoundPage from "./pages/notFoundPage.json";
 import ruleDetail from "./pages/ruleDetail.json";
+import invite from "./pages/invite.json";
 import navigation from "./navigation.json";
 import metadata from "./metadata.json";
 import modalsShare from "./modals/share.json";
@@ -114,6 +115,7 @@ export default {
     profile,
     notFoundPage,
     ruleDetail,
+    invite,
   },
   create: {
     community: {

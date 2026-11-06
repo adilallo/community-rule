@@ -6,6 +6,11 @@ import {
   type WorkshopInquiryMailInput,
 } from "../workshopSignupMail";
 import { getSmtpUrl } from "./env";
+import {
+  buildRuleStakeholderInviteMail,
+  stakeholderInviteReplyTo,
+  type RuleStakeholderInviteMailInput,
+} from "./ruleStakeholderInviteMail";
 
 function escapeHtml(value: string): string {
   return value
@@ -80,37 +85,32 @@ export async function sendMagicLinkEmail(
 ): Promise<void> {
   const { text, html } = buildVerifyLinkParts(
     verifyUrl,
-    "Open this link to sign in (it expires in 60 minutes):",
+    "Open this link to log in (it expires in 60 minutes):",
     "If you did not request this, you can ignore this email.\n\nSent because you saved a draft at communityrule.info",
-    "Sign in",
+    "Log in",
   );
   await sendHtmlMail({
     to,
-    subject: "Sign in to Community Rule",
+    subject: "Log in to Community Rule",
     text,
     html,
     devLog: `[dev] Magic link for ${to}: ${verifyUrl}`,
   });
 }
 
-/** Stakeholder invite after rule publish (one-time link, same dev/Mailhog pattern as magic link). */
+/** Stakeholder invite after finishing a Rule (one-time link, same Mailhog pattern as magic link). */
 export async function sendRuleStakeholderInviteEmail(
-  to: string,
-  verifyUrl: string,
-  ruleTitle: string,
+  input: RuleStakeholderInviteMailInput,
 ): Promise<void> {
-  const { text, html } = buildVerifyLinkParts(
-    verifyUrl,
-    `You've been invited to view "${ruleTitle}" on Community Rule.\n\nOpen this link to create your account (or sign in) and open the rule. The link expires in 60 minutes and works once:`,
-    "If you did not expect this, you can ignore this email.",
-    "Open the rule",
-  );
+  const { subject, text, html } = buildRuleStakeholderInviteMail(input);
+  const replyTo = stakeholderInviteReplyTo(input.inviterEmail);
   await sendHtmlMail({
-    to,
-    subject: `You're invited to view a Community Rule: ${ruleTitle}`,
+    to: input.to,
+    subject,
     text,
     html,
-    devLog: `[dev] Rule stakeholder invite (${ruleTitle}) for ${to}: ${verifyUrl}`,
+    ...(replyTo ? { replyTo } : {}),
+    devLog: `[dev] Rule stakeholder invite (${input.communityName}) for ${input.to}: ${input.verifyUrl}`,
   });
 }
 

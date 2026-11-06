@@ -124,7 +124,7 @@ describe("LoginForm", () => {
     expect(
       await screen.findByRole("heading", { name: /check your email/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/we sent a sign-in link/i)).toBeInTheDocument();
+    expect(screen.getByText(/we sent a login link/i)).toBeInTheDocument();
     expect(screen.getByText(/check spam or promotions/i)).toBeInTheDocument();
   });
 
@@ -191,7 +191,7 @@ describe("LoginForm", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: /sign in to keep this rule on your profile/i,
+        name: /log in to keep this rule on your profile/i,
       }),
     ).toBeInTheDocument();
     await user.type(
@@ -209,6 +209,44 @@ describe("LoginForm", () => {
       );
     });
     expect(setTransferPendingFlag).not.toHaveBeenCalled();
+    window.localStorage.removeItem("create-flow-anonymous");
+  });
+
+  it("invite variant attaches a create-flow draft", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "create-flow-anonymous",
+      JSON.stringify({ title: "Guest draft" }),
+    );
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    renderWithProviders(
+      <Suspense fallback={null}>
+        <LoginForm
+          variant="invite"
+          magicLinkNextPath="/create/confirm-stakeholders?syncDraft=1"
+        />
+      </Suspense>,
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: /log in to invite your members/i,
+      }),
+    ).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "guest@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /send me a magic link/i }),
+    );
+    await waitFor(() => {
+      expect(requestMagicLink).toHaveBeenCalledWith(
+        "guest@example.com",
+        "/create/confirm-stakeholders?syncDraft=1",
+        expect.objectContaining({ title: "Guest draft" }),
+      );
+    });
+    expect(setTransferPendingFlag).toHaveBeenCalled();
     window.localStorage.removeItem("create-flow-anonymous");
   });
 
@@ -300,7 +338,7 @@ describe("LoginForm", () => {
     navMock.searchParams = new URLSearchParams("error=expired_link");
     renderLoginForm();
     expect(
-      screen.getByText(/that sign-in link has expired/i),
+      screen.getByText(/that login link has expired/i),
     ).toBeInTheDocument();
   });
 
@@ -308,7 +346,7 @@ describe("LoginForm", () => {
     navMock.searchParams = new URLSearchParams("error=invalid_link");
     renderLoginForm();
     expect(
-      screen.getByText(/that sign-in link is not valid/i),
+      screen.getByText(/that login link is not valid/i),
     ).toBeInTheDocument();
   });
 

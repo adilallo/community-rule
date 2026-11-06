@@ -64,4 +64,14 @@ describe("Chip", () => {
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(chip.querySelector("svg[aria-hidden]")).not.toBeNull();
   });
+
+  it("shows a warning icon and names the missing words", () => {
+    render(
+      <Chip label="Signal" state="unselected" hasWarning />,
+    );
+    const chip = screen.getByRole("button", {
+      name: "Signal, missing words",
+    });
+    expect(chip.querySelector("svg")).not.toBeNull();
+  });
 });

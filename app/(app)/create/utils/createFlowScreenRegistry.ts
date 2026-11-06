@@ -123,16 +123,16 @@ export const CREATE_FLOW_SCREEN_REGISTRY: Record<
     messageNamespace: "create.customRule.conflictManagement",
     centeredBodyBelowMd: false,
   },
-  "confirm-stakeholders": {
-    layoutKind: "select",
-    figmaNodeId: "21104-46594",
-    messageNamespace: "create.reviewAndComplete.confirmStakeholders",
-    centeredBodyBelowMd: false,
-  },
   "final-review": {
     layoutKind: "review",
-    figmaNodeId: "20907-212767",
+    figmaNodeId: "20907-213155",
     messageNamespace: "create.reviewAndComplete.finalReview",
+    centeredBodyBelowMd: false,
+  },
+  "confirm-stakeholders": {
+    layoutKind: "select",
+    figmaNodeId: "25336-62720",
+    messageNamespace: "create.reviewAndComplete.confirmStakeholders",
     centeredBodyBelowMd: false,
   },
   "edit-rule": {

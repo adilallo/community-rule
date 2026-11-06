@@ -38,7 +38,7 @@ const blurActiveElement = (): void => {
  * still needs identity (direct from a template) walks name / description /
  * photo, then Back from `community-name` returns to
  * `/create/review-template/{slug}`. In-flow picks (`?fromFlow=1`) skip
- * identity and land on `confirm-stakeholders`; Back from that step returns
+ * identity and land on `final-review`; Back from that step returns
  * to the template instead of `conflict-management`.
  *
  * Template review footer Back uses {@link buildTemplateReviewHref}’s

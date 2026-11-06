@@ -6,6 +6,10 @@ export interface Category {
   chipOptions: ChipOption[];
   /** When `false`, hide the row’s + affordance. Default: show when the Rule allows adds. */
   addButton?: boolean;
+  /** Label on the add control. Empty string keeps the icon-only circle. */
+  addButtonText?: string;
+  /** Figma Has Flag: short line after the add chip in the same row. */
+  flag?: string;
   onChipClick?: (categoryName: string, chipId: string) => void;
   onAddClick?: (categoryName: string) => void;
   onCustomChipConfirm?: (

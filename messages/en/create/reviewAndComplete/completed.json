@@ -1,8 +1,14 @@
 {
-  "toastTitle": "This is what folks see when you share your CommunityRule",
-  "toastDescription": "Your group can use this document as an operating manual.",
+  "toastTitle": "Your Rule is finished",
+  "toastDescription": "This is what the people you invite will see.",
+  "copyReadyToastTitle": "Your copy is ready",
+  "copyReadyToastDescription": "It started from {possessive} Rule. Read it through and change what does not fit before you invite your members.",
+  "copyNameHitTitle": "One line names {name}",
+  "copyNameHitDescription": "It is in {entry} under {category}.",
+  "askOrganizerLead": "Has your Rule changed how your community works?",
+  "askOrganizerLink": "Tell an organizer what changed.",
   "shareNoRuleTitle": "Nothing to share yet",
-  "shareNoRuleDescription": "Open this page from your profile after publishing, or publish a rule first.",
+  "shareNoRuleDescription": "Open this page from your profile after you finish, or finish a rule first.",
   "shareLinkCopiedTitle": "Link copied",
   "shareLinkCopiedDescription": "Paste the link anywhere to share your public CommunityRule.",
   "shareCopyFailedTitle": "Could not copy link",
@@ -16,7 +22,7 @@
   "exportEmptyDocumentTitle": "Could not export",
   "exportEmptyDocumentDescription": "Your rule document is not available to export yet.",
   "guestInvitesSkippedTitle": "Stakeholder invites were not sent",
-  "guestInvitesSkippedDescription": "Sign in to invite people by email. Until then, share the public link to this CommunityRule.",
-  "guestClaimHintTitle": "Sign in to keep this rule on your profile",
-  "guestClaimHintDescription": "Sign in on this same browser to attach the rule to your account so you can edit it later."
+  "guestInvitesSkippedDescription": "Log in to invite people by email. Until then, share the public link to this CommunityRule.",
+  "guestClaimHintTitle": "Log in to keep this rule on your profile",
+  "guestClaimHintDescription": "Log in on this same browser to attach the rule to your account so you can edit it later."
 }

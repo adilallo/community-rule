@@ -20,10 +20,12 @@ describe("create footer messages", () => {
     expect(messages.create.footer.confirmSize).toBe("Confirm size");
   });
 
-  it("exposes publishCommunityRule for the final-review footer CTA", () => {
-    expect(messages.create.footer.publishCommunityRule).toBe(
-      "Publish CommunityRule",
-    );
+  it("exposes Continue for the final-review footer CTA", () => {
+    expect(messages.create.footer.continue).toBe("Continue");
+  });
+
+  it("exposes Finish for the edit-rule footer CTA", () => {
+    expect(messages.create.footer.publishCommunityRule).toBe("Finish");
   });
 
   it("exposes Continue and Skip for the setup questions step", () => {

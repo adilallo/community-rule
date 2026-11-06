@@ -472,7 +472,8 @@ export function RuleView({
                   addButton={
                     !hideCategoryAddButton && category.addButton !== false
                   }
-                  addButtonText="" // Empty text for icon-only circular button
+                  addButtonText={category.addButtonText ?? ""}
+                  flag={category.flag}
                   className="w-full"
                 />
               ))}

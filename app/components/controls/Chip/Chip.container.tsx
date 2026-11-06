@@ -21,6 +21,7 @@ const ChipContainer = memo<ChipProps>(
     onRemove,
     onCheck,
     onClose,
+    hasWarning = false,
     ariaLabel,
   }) => {
     const t = useTranslation("controlsChrome");
@@ -89,11 +90,19 @@ const ChipContainer = memo<ChipProps>(
         onRemove={onRemove}
         onCheck={handleCheck}
         onClose={handleClose}
+        hasWarning={hasWarning}
         inputValue={isCustom ? inputValue : undefined}
         onInputChange={isCustom ? setInputValue : undefined}
         onInputKeyDown={isCustom ? handleKeyDown : undefined}
         inputRef={isCustom ? inputRef : undefined}
-        ariaLabel={ariaLabel ?? (isCustom ? undefined : label)}
+        ariaLabel={
+          ariaLabel ??
+          (isCustom
+            ? undefined
+            : hasWarning
+              ? t("chipMissingWords").replace("{label}", label)
+              : label)
+        }
         confirmAriaLabel={t("chipConfirm")}
         typeToAddPlaceholder={t("chipTypeToAdd")}
         closeAriaLabel={t("chipClose")}
