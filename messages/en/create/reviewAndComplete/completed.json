@@ -1,6 +1,8 @@
 {
-  "toastTitle": "This is what folks see when you share your CommunityRule",
-  "toastDescription": "Your group can use this document as an operating manual.",
+  "toastTitle": "Your Rule is finished",
+  "toastDescription": "This is what the people you invite will see.",
+  "askOrganizerLead": "Has your Rule changed how your community works?",
+  "askOrganizerLink": "Tell an organizer what changed.",
   "shareNoRuleTitle": "Nothing to share yet",
   "shareNoRuleDescription": "Open this page from your profile after you finish, or finish a rule first.",
   "shareLinkCopiedTitle": "Link copied",

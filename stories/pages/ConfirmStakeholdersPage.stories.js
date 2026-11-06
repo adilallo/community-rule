@@ -1,14 +1,14 @@
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
 
 export default {
-  title: "Pages/Create Flow/Confirm stakeholders",
+  title: "Pages/Create Flow/Invite your members",
   component: ConfirmStakeholdersScreen,
   parameters: {
     layout: "fullscreen",
     docs: {
       description: {
         component:
-          "Stacked lockup + MultiSelect; draft congratulations banner; before final review.",
+          "Invite people to read the Rule after final review. Membership card beside the email list; Finish without inviting and Send invitations in the footer.",
       },
     },
   },
