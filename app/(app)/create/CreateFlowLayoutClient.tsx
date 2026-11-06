@@ -999,6 +999,7 @@ function CreateFlowLayoutContent({
                   }
                   className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
                   onClick={() => {
+                    markCreateFlowInteraction();
                     goToNextStep();
                   }}
                 >
