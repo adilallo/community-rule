@@ -1065,35 +1065,60 @@ function CreateFlowLayoutContent({
               </div>
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
-              <Button
-                buttonType="filled"
-                palette="default"
-                size="xsmall"
-                disabled={
-                  isPublishing ||
-                  customRuleConfirmFooter.selectionIds(state).length === 0
-                }
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
-                onClick={() => {
-                  const cf = customRuleConfirmFooter;
-                  const facet = methodCardFacetSectionForConfirmStep(cf.step);
-                  if (facet != null && cf.selectionIds(state).length > 0) {
-                    setMethodSectionsPinCommitted(facet, true);
+              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+                {customRuleConfirmFooter.step === "core-values" ? (
+                  <Button
+                    buttonType="ghost"
+                    palette="default"
+                    size="xsmall"
+                    disabled={isPublishing}
+                    className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                    onClick={() => {
+                      if (reviewReturnTarget) {
+                        router.push(
+                          createFlowStepPathAfterStrippingReviewReturn(
+                            reviewReturnTarget,
+                            searchParams,
+                          ),
+                        );
+                        return;
+                      }
+                      goToNextStep();
+                    }}
+                  >
+                    {footer.skipForNow}
+                  </Button>
+                ) : null}
+                <Button
+                  buttonType="filled"
+                  palette="default"
+                  size="xsmall"
+                  disabled={
+                    isPublishing ||
+                    customRuleConfirmFooter.selectionIds(state).length === 0
                   }
-                  if (reviewReturnTarget) {
-                    router.push(
-                      createFlowStepPathAfterStrippingReviewReturn(
-                        reviewReturnTarget,
-                        searchParams,
-                      ),
-                    );
-                    return;
-                  }
-                  goToNextStep();
-                }}
-              >
-                {footer[customRuleConfirmFooter.footerMessageKey]}
-              </Button>
+                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  onClick={() => {
+                    const cf = customRuleConfirmFooter;
+                    const facet = methodCardFacetSectionForConfirmStep(cf.step);
+                    if (facet != null && cf.selectionIds(state).length > 0) {
+                      setMethodSectionsPinCommitted(facet, true);
+                    }
+                    if (reviewReturnTarget) {
+                      router.push(
+                        createFlowStepPathAfterStrippingReviewReturn(
+                          reviewReturnTarget,
+                          searchParams,
+                        ),
+                      );
+                      return;
+                    }
+                    goToNextStep();
+                  }}
+                >
+                  {footer[customRuleConfirmFooter.footerMessageKey]}
+                </Button>
+              </div>
             ) : isConfirmStakeholdersManagePublished ? (
               <Button
                 buttonType="filled"
