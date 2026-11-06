@@ -31,7 +31,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 async function ownedRuleMeta(ruleId: string, userId: string) {
   return prisma.publishedRule.findFirst({
     where: { id: ruleId, userId },
-    select: { id: true, title: true },
+    select: { id: true, title: true, summary: true, document: true },
   });
 }
 
@@ -159,8 +159,11 @@ export const POST = apiRoute<RouteContext>(
       origin,
       ruleId: rule.id,
       ruleTitle: rule.title,
+      summary: rule.summary,
+      document: rule.document,
       email,
       invitedByUserId: user.id,
+      inviterEmail: user.email,
       pepper,
     });
 
