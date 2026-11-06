@@ -1,7 +1,9 @@
 {
   "next": "Next",
-  "saveLater": "Save Later",
-  "submitEmail": "Submit Email",
+  "skip": "Skip",
+  "skipForNow": "Skip for now",
+  "saveLater": "Skip for now",
+  "submitEmail": "Submit email",
   "submitEmailSending": "Sending link…",
   "createCustom": "Create custom",
   "createFromTemplate": "Create from template",

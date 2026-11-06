@@ -109,4 +109,20 @@ describe("Upload (behavioral tests)", () => {
       "text-[color:var(--color-content-default-tertiary)]",
     );
   });
+
+  it("shows a round preview, Replace, and filename when previewSrc is set", () => {
+    render(
+      <Upload
+        previewSrc="blob:logo"
+        previewAlt="Selected community logo preview"
+        fileName="logo.png"
+        buttonLabel="Replace"
+      />,
+    );
+    expect(
+      screen.getByRole("img", { name: "Selected community logo preview" }),
+    ).toHaveAttribute("src", "blob:logo");
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+    expect(screen.getByText("logo.png")).toBeInTheDocument();
+  });
 });

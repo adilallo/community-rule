@@ -38,6 +38,9 @@ export interface AlertProps {
    */
   hasTrailingIcon?: boolean;
   onClose?: () => void;
+  /** Optional trailing action (Figma “Send it again”). */
+  actionLabel?: string;
+  onAction?: () => void;
   className?: string;
 }
 
@@ -58,4 +61,6 @@ export interface AlertViewProps {
   closeButtonIconColor: string;
   onClose?: () => void;
   closeAlertAriaLabel: string;
+  actionLabel?: string;
+  onAction?: () => void;
 }

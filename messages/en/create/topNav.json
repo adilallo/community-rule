@@ -1,7 +1,7 @@
 {
   "bannerAriaLabel": "Create rule flow navigation",
   "navAriaLabel": "Create flow navigation",
-  "saveAndExit": "Save & Exit",
+  "saveAndExit": "Save and exit",
   "exit": "Exit",
   "share": "Share",
   "export": "Export",
@@ -14,10 +14,13 @@
   "moreOptionsAriaLabel": "More options",
   "actionsMenuAriaLabel": "Create flow actions",
   "leaveConfirmLoss": "Leave create flow? Your progress will be lost.",
-  "leaveConfirmTitle": "Leave create flow?",
-  "leaveConfirmDescription": "Your progress on this device will be lost unless you use Save & Exit first.",
-  "leaveConfirmProceed": "Leave",
+  "leaveConfirmTitle": "Leave without saving?",
+  "leaveConfirmDescription": "Your answers are not saved yet. Add your email and you can come back to them.",
+  "leaveConfirmProceed": "Leave anyway",
+  "leaveConfirmSaveProgress": "Save my progress",
   "leaveConfirmCancel": "Stay",
   "draftSaveBannerTitle": "Couldn't save draft",
-  "postLoginSaveFailedWithReason": "Could not save your draft to your account. Your progress is still stored on this device.\n\n{reason}"
+  "postLoginSaveFailedWithReason": "Could not save your draft to your account. Your progress is still stored on this device.\n\n{reason}",
+  "offlineTitle": "You're offline",
+  "offlineDescription": "Your progress stays in this browser until you reconnect."
 }

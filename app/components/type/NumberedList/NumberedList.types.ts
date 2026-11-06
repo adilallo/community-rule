@@ -2,7 +2,7 @@ export type NumberedListSizeValue = "M" | "S";
 
 export interface NumberedListItem {
   title: string;
-  description: string;
+  description?: string;
 }
 
 export interface NumberedListProps {

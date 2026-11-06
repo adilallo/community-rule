@@ -23,12 +23,34 @@ const DEFAULT_FOOTER_LABEL_BY_STEP: ReadonlyMap<
   ["community-size", "confirmSize"],
 ]);
 
+function hasNonEmptyId(ids: readonly string[] | undefined): boolean {
+  return (ids ?? []).some((id) => id.length > 0);
+}
+
+export function isCommunityNameStepBlocked(
+  step: CreateFlowStep | null | undefined,
+  title: string | undefined,
+): boolean {
+  if (step !== "community-name") return false;
+  return typeof title !== "string" || title.trim().length === 0;
+}
+
+export function isCommunityStructureStepBlocked(
+  step: CreateFlowStep | null | undefined,
+  selectedOrganizationTypeIds: readonly string[] | undefined,
+  selectedMaturityIds: readonly string[] | undefined,
+): boolean {
+  if (step !== "community-structure") return false;
+  const mainKind = (selectedOrganizationTypeIds ?? []).find((id) => id.length > 0);
+  return !mainKind || !hasNonEmptyId(selectedMaturityIds);
+}
+
 export function isCommunitySizeStepBlocked(
   step: CreateFlowStep | null | undefined,
   selectedCommunitySizeIds: readonly string[] | undefined,
 ): boolean {
   if (step !== "community-size") return false;
-  return !(selectedCommunitySizeIds ?? []).some((id) => id.length > 0);
+  return !hasNonEmptyId(selectedCommunitySizeIds);
 }
 
 /**

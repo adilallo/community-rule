@@ -21,6 +21,8 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     addButton: addButtonProp = true,
     addButtonText,
     formHeader = true,
+    helperText,
+    errorMessage,
     onCustomChipConfirm,
     onCustomChipClose,
     maxSelections,
@@ -49,6 +51,8 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         chipSelectAriaLabel={t("chipSelect")}
         chipDeselectAriaLabel={t("chipDeselect")}
         formHeader={formHeader}
+        helperText={helperText}
+        errorMessage={errorMessage}
         onCustomChipConfirm={onCustomChipConfirm}
         onCustomChipClose={onCustomChipClose}
         maxSelections={maxSelections}

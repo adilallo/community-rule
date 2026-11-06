@@ -1,18 +1,15 @@
 {
-  "title": "How CommunityRule helps groups like yours",
-  "description": "This flow will give you recommendations to improve your community and help you put together a proposal for your group to consider.",
+  "title": "Write your community’s Rule",
+  "description": "Work through it together or on your own. Nothing is shared until you invite people, and you don’t need an account to start.",
   "steps": {
     "0": {
-      "title": "Tell us about your organization",
-      "description": "Start by providing your group's name, description, and profile image."
+      "title": "Tell us about your community"
     },
     "1": {
-      "title": "Define your group's CommunityRule.",
-      "description": "Outline decision-making processes, conflict resolution methods, and membership practices. Get recommendations."
+      "title": "Write your Rule"
     },
     "2": {
-      "title": "Share and evolve over time",
-      "description": "Review and refine your community framework before putting it into action and adapting it over time."
+      "title": "Review and finish"
     }
   }
 }

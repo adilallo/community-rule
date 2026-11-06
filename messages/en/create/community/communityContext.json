@@ -1,7 +1,10 @@
 {
-  "title": "Why does your community exist?",
-  "description": "Optional. Write a short paragraph about your mission, goals, and scope. You can skip this and add it later.",
+  "title": "What does your community do?",
+  "description": "For example, we cook and share free meals with neighbors every Sunday.",
   "inputLabel": "Community description",
   "placeholder": "Describe your community",
-  "characterCountTemplate": "{current}/{max}"
+  "characterCountTemplate": "{current}/{max}",
+  "locationLabel": "Where is your community based?",
+  "locationPlaceholder": "City or region",
+  "locationHint": "Optional. A city or region is enough."
 }

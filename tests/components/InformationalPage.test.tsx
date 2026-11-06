@@ -8,7 +8,7 @@ describe("InformationalScreen", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByRole("heading", {
-        name: "How CommunityRule helps groups like yours",
+        name: "Write your community’s Rule",
       }),
     ).toBeInTheDocument();
   });
@@ -17,7 +17,7 @@ describe("InformationalScreen", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByText(
-        /This flow will give you recommendations to improve your community/i,
+        /Work through it together or on your own/i,
       ),
     ).toBeInTheDocument();
   });
@@ -30,7 +30,7 @@ describe("InformationalScreen", () => {
   it("renders first numbered list item title", () => {
     render(<InformationalScreen />);
     expect(
-      screen.getByText("Tell us about your organization"),
+      screen.getByText("Tell us about your community"),
     ).toBeInTheDocument();
   });
 });

@@ -61,8 +61,9 @@ describe("ProportionBar (behavioral tests)", () => {
 
   it("handles all proportion states correctly", () => {
     const testCases = [
-      { progress: "1-0" as const, expected: 1 / 6 }, // First section 1/6 filled
-      { progress: "1-5" as const, expected: 1 }, // First section 6/6 filled (fully filled)
+      { progress: "1-0" as const, expected: 1 / 9 },
+      { progress: "1-5" as const, expected: 6 / 9 },
+      { progress: "1-8" as const, expected: 1 },
       { progress: "2-0" as const, expected: 1 }, // First section full, second empty
       { progress: "2-2" as const, expected: 1 + 1 / 2 }, // 1 + 1/2 per Figma `18861:15250`
       { progress: "2-3" as const, expected: 1 + 3 / 4 }, // 1 + 3/4 per Figma `21434:17632`

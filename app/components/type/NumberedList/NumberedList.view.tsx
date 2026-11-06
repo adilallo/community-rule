@@ -45,16 +45,17 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
               </h3>
             </div>
 
-            {/* Description */}
-            <p
-              className={`max-w-[640px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
-                isM
-                  ? "text-small-paragraph"
-                  : "text-x-small-paragraph"
-              }`}
-            >
-              {item.description}
-            </p>
+            {item.description ? (
+              <p
+                className={`max-w-[640px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
+                  isM
+                    ? "text-small-paragraph"
+                    : "text-x-small-paragraph"
+                }`}
+              >
+                {item.description}
+              </p>
+            ) : null}
           </div>
         </li>
       ))}

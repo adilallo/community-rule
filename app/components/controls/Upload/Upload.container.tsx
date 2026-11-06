@@ -18,12 +18,17 @@ const UploadContainer = memo<UploadProps>(
     label,
     showHelpIcon = true,
     hintText,
+    buttonLabel,
+    previewSrc,
+    previewAlt,
+    fileName,
     onClick,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
     const resolvedState: UploadStateValue =
       state ?? (active ? "default" : "disabled");
+    const uploadButtonLabel = buttonLabel ?? t("uploadButton");
 
     return (
       <UploadView
@@ -32,8 +37,11 @@ const UploadContainer = memo<UploadProps>(
         label={label}
         showHelpIcon={showHelpIcon}
         hintText={hintText ?? t("uploadHintDefault")}
-        uploadButtonLabel={t("uploadButton")}
-        uploadAriaLabel={t("uploadAriaLabel")}
+        uploadButtonLabel={uploadButtonLabel}
+        uploadAriaLabel={uploadButtonLabel}
+        previewSrc={previewSrc}
+        previewAlt={previewAlt ?? t("uploadAriaLabel")}
+        fileName={fileName}
         onClick={onClick}
         className={className}
       />

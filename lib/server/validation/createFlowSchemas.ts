@@ -22,6 +22,9 @@ const communityStructureChipSnapshotRowSchema = z.object({
 const communityStructureChipSnapshotsSchema = z
   .object({
     organizationTypes: z.array(communityStructureChipSnapshotRowSchema).optional(),
+    otherOrganizationTypes: z
+      .array(communityStructureChipSnapshotRowSchema)
+      .optional(),
     scale: z.array(communityStructureChipSnapshotRowSchema).optional(),
     maturity: z.array(communityStructureChipSnapshotRowSchema).optional(),
   })
@@ -104,8 +107,10 @@ export const createFlowStateSchema = z
     title: z.string().max(500).optional(),
     summary: z.string().max(8000).optional(),
     communityContext: z.string().max(200).optional(),
+    communityLocation: z.string().max(200).optional(),
     communitySaveEmail: z.string().max(320).optional(),
     communityAvatarUrl: z.string().max(512).optional(),
+    communityAvatarFileName: z.string().max(255).optional(),
     previewSurfaceColor: z
       .string()
       .max(32)

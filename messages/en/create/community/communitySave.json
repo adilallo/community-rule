@@ -1,10 +1,12 @@
 {
   "title": "Save your progress",
-  "description": "We need your email to save your CommunityRule progress\nand make it accessible to you later.",
+  "description": "We will email a link so you can come back to your Rule. Only the person with this email can edit it.",
   "inputLabel": "Email address",
   "placeholder": "email@domain.com",
-  "characterCountTemplate": "{current}/{max}",
-  "magicLinkSuccessTitle": "Check your email to log in",
-  "magicLinkSuccessDescription": "We emailed a sign-in link. Open it on this device to continue — check spam or promotions if you don't see it.",
-  "magicLinkErrorTitle": "Could not send link"
+  "skipHint": "If you skip, your progress stays in this browser only.",
+  "errorMessage": "Check your email address. We need it to send your link.",
+  "magicLinkErrorTitle": "Could not send link",
+  "sentToastTitle": "Check your email",
+  "sentToastDescription": "A link back to your Rule is on its way to {email}.",
+  "sentToastAction": "Send it again"
 }
