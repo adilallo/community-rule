@@ -84,12 +84,12 @@ function StackCard({
   alternativePrefix: string;
 }) {
   const supportText =
-    !expanded && item.compactSupportText
+    !expanded && !selected && item.compactSupportText
       ? item.compactSupportText
       : item.supportText;
   const recommended = Boolean(expanded && item.recommended);
   const alternative =
-    !expanded && item.alternative && onAlternativeSelect ? (
+    !expanded && !selected && item.alternative && onAlternativeSelect ? (
       <p className="w-full text-x-small-paragraph text-[var(--color-content-invert-tertiary)]">
         {alternativePrefix}{" "}
         <button

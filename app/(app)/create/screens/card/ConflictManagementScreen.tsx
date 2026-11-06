@@ -716,7 +716,7 @@ export function ConflictManagementScreen() {
               markCreateFlowInteraction();
               setExpanded((prev) => !prev);
             }}
-            hasMore={true}
+            hasMore={sampleCards.length > compactLimit}
             toggleLabel={cm.page.seeAllLink}
             compactRecommendedLimit={compactLimit}
             compactCardIds={compactCardIds}

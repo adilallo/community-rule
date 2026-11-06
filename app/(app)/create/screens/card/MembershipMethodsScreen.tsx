@@ -708,7 +708,7 @@ export function MembershipMethodsScreen() {
               markCreateFlowInteraction();
               setExpanded((prev) => !prev);
             }}
-            hasMore={true}
+            hasMore={sampleCards.length > compactLimit}
             toggleLabel={mem.page.seeAllLink}
             compactRecommendedLimit={compactLimit}
             compactCardIds={compactCardIds}

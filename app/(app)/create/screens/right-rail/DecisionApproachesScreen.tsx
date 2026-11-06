@@ -780,7 +780,7 @@ export function DecisionApproachesScreen() {
             onCardSelect={handleCardSelect}
             expanded={expanded}
             onToggleExpand={handleToggleExpand}
-            hasMore={true}
+            hasMore={sampleCards.length > compactLimit}
             toggleLabel={da.cardStack.toggleSeeAll}
             showLessLabel={da.cardStack.toggleShowLess}
             title=""
