@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCoreValuesPrefillFromTemplateBody,
   buildTemplateCustomizePrefill,
+  templatePresetDetailsFromPrefill,
 } from "../../lib/create/applyTemplatePrefill";
 import { methodSectionsPinsForHydratedSelections } from "../../lib/create/publishedDocumentToCreateFlowState";
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
@@ -194,5 +195,47 @@ describe("buildTemplateCustomizePrefill + method card pins", () => {
       ],
     });
     expect(methodSectionsPinsForHydratedSelections(prefill)).toEqual({});
+  });
+});
+
+describe("buildTemplateCustomizePrefill from templateChips.json", () => {
+  it("prefers chip ids for a known slug over body titles", () => {
+    const prefill = buildTemplateCustomizePrefill(
+      {
+        sections: [
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Signal" }],
+          },
+        ],
+      },
+      "consensus",
+    );
+    expect(prefill.selectedCommunicationMethodIds).toEqual([
+      "how-we-run-meetings",
+      "in-person-meetings",
+      "loomio",
+    ]);
+    expect(prefill.selectedCoreValueIds).toEqual([
+      "consensus",
+      "community-care",
+      "horizontalism",
+    ]);
+  });
+});
+
+describe("templatePresetDetailsFromPrefill", () => {
+  it("fills catalog copy for each prefilled chip", () => {
+    const details = templatePresetDetailsFromPrefill({
+      selectedCommunicationMethodIds: ["in-person-meetings"],
+      selectedCoreValueIds: ["consensus"],
+    });
+    expect(
+      details.communicationMethodDetailsById?.["in-person-meetings"]
+        ?.corePrinciple,
+    ).not.toBe("");
+    expect(
+      details.coreValueDetailsByChipId?.consensus?.meaning,
+    ).not.toBe("");
   });
 });

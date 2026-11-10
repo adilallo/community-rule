@@ -74,6 +74,7 @@ import createFooter from "./create/footer.json";
 import createTopNav from "./create/topNav.json";
 import createDraftHydration from "./create/draftHydration.json";
 import createTemplateReview from "./create/templateReview.json";
+import createTemplateCustomize from "./create/templateCustomize.json";
 import createUpload from "./create/upload.json";
 import createDraftField from "./create/draftField.json";
 
@@ -150,6 +151,7 @@ export default {
     topNav: createTopNav,
     draftHydration: createDraftHydration,
     templateReview: createTemplateReview,
+    templateCustomize: createTemplateCustomize,
     upload: createUpload,
     draftField: createDraftField,
   },

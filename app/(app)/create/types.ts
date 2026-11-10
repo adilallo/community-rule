@@ -219,24 +219,19 @@ export interface CreateFlowState {
    */
   customMethodCardFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>;
   /**
-   * Set when a user picks a template (Customize or Use without changes) before
-   * completing the community stage. Customize: the community-review screen
-   * `router.replace`s past `/create/review` to `core-values`. Use without
-   * changes: navigation skips to name → description → optional photo, then
-   * `confirm-stakeholders` (the pin keeps that skip list active). Set only for
-   * **direct** template entry, not when community identity was already collected
-   * in-flow. Cleared when community-review consumes a customize pin, or when
-   * the flow is reset.
+   * Set when a user starts from a template (Customize or Use without changes).
+   * Kept for the rest of the wizard so community setup is skipped, decks skip
+   * the engine, and final-review Back / identity fields know which path it is.
+   * Customize walks values and the four decks; Use without changes lands on
+   * final review. Cleared when the flow is reset.
    */
   pendingTemplateAction?: {
     slug: string;
     mode: "customize" | "useWithoutChanges";
   };
   /**
-   * Set when the user chooses **Use without changes** on a template-review
-   * page. Used so Back from `community-name` (identity-only path) returns to
-   * `/create/review-template/{slug}` instead of the intro. Cleared when the user
-   * picks **Customize** from template review or when the flow state is cleared.
+   * Template-review slug to return to from Customize values or from
+   * Use-without-changes final review. Cleared when the flow state is cleared.
    */
   templateReviewBackSlug?: string;
   /**

@@ -3,6 +3,7 @@
   "description": "For example, we cook and share free meals with neighbors every Sunday.",
   "inputLabel": "Community description",
   "placeholder": "Describe your community",
+  "optional": "Optional",
   "characterCountTemplate": "{current}/{max}",
   "locationLabel": "Where is your community based?",
   "locationPlaceholder": "City or region",

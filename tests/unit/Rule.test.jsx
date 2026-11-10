@@ -332,4 +332,37 @@ describe("Rule Component", () => {
 
     expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });
+
+  it("renders name, logo upload, and description fields when hasNameField is set", () => {
+    const onNameChange = vi.fn();
+    const onDescriptionChange = vi.fn();
+    const onLogoClick = vi.fn();
+    render(
+      <Rule
+        title=""
+        interactive={false}
+        expanded
+        hasNameField
+        nameValue=""
+        nameLabel="Community name"
+        namePlaceholder="Enter community name"
+        onNameChange={onNameChange}
+        descriptionLabel="What does your community do?"
+        descriptionPlaceholder="Describe your community"
+        descriptionHelperText="Optional"
+        onDescriptionChange={onDescriptionChange}
+        onLogoClick={onLogoClick}
+        logoUploadAriaLabel="Add a logo"
+      />,
+    );
+
+    expect(screen.getByLabelText("Community name")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Enter community name")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("What does your community do?"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Optional")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add a logo" }));
+    expect(onLogoClick).toHaveBeenCalledTimes(1);
+  });
 });

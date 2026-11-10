@@ -52,6 +52,7 @@ describe("Templates page (/templates)", () => {
     for (const entry of GOVERNANCE_TEMPLATE_CATALOG) {
       expect(screen.getByText(entry.title)).toBeInTheDocument();
     }
+    expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });
 
   test("each template card is a link to review flow for its slug", () => {

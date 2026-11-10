@@ -15,6 +15,7 @@ import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
+import { TemplateCustomizeDialog } from "./components/TemplateCustomizeDialog";
 import { useCompletedRuleShareExport } from "./hooks/useCompletedRuleShareExport";
 import CreateFlowFooter from "../../components/navigation/CreateFlowFooter";
 import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
@@ -323,6 +324,9 @@ function CreateFlowLayoutContent({
     setTemplateReviewApplyError,
     handleCustomize: handleCustomizeTemplate,
     handleUseWithoutChanges: handleUseTemplateWithoutChanges,
+    customizeDialog,
+    closeCustomizeDialog,
+    confirmCustomizeDialog,
   } = useTemplateReviewActions({
     pathname,
     state,
@@ -875,6 +879,25 @@ function CreateFlowLayoutContent({
         }
         backdropVariant="blurredYellow"
         ariaLabel={messages.create.topNav.leaveConfirmTitle}
+      />
+      <TemplateCustomizeDialog
+        isOpen={customizeDialog !== null}
+        templateTitle={customizeDialog?.templateTitle ?? ""}
+        valuesCount={customizeDialog?.valuesCount ?? 0}
+        cardsCount={customizeDialog?.cardsCount ?? 0}
+        initialTitle={typeof state.title === "string" ? state.title : ""}
+        initialDescription={
+          typeof state.communityContext === "string"
+            ? state.communityContext
+            : ""
+        }
+        initialLocation={
+          typeof state.communityLocation === "string"
+            ? state.communityLocation
+            : ""
+        }
+        onClose={closeCustomizeDialog}
+        onContinue={confirmCustomizeDialog}
       />
       <CreateFlowTopNav
         hasShare={isCompletedStep}

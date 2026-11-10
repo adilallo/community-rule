@@ -3,7 +3,6 @@
 import { GovernanceTemplateGrid } from "../../../components/sections/GovernanceTemplateGrid";
 import type { TemplateGridCardEntry } from "../../../../lib/templates/templateGridPresentation";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import { useTemplatesFacetGridEntries } from "../../../(marketing)/templates/useTemplatesFacetGridEntries";
 import { CreateFlowHeaderLockup } from "../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../components/CreateFlowStepShell";
 import { CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS } from "../components/createFlowLayoutTokens";
@@ -15,10 +14,6 @@ export function CreateFlowTemplatesPageClient({
   initialGridEntries: TemplateGridCardEntry[];
 }) {
   const t = useTranslation("pages.templates");
-  const entries = useTemplatesFacetGridEntries({
-    initialGridEntries,
-    enableFacetRecommendations: true,
-  });
 
   return (
     <CreateFlowStepShell
@@ -34,7 +29,7 @@ export function CreateFlowTemplatesPageClient({
           justification="left"
         />
         <GovernanceTemplateGrid
-          entries={entries}
+          entries={initialGridEntries}
           hrefForTemplate={(slug) =>
             buildTemplateReviewHref(slug, { fromCreateWizard: true })
           }
