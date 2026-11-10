@@ -16,6 +16,14 @@ vi.mock("../../lib/server/uploads/uploadRoot", async () => {
   };
 });
 
+vi.mock("../../lib/server/db", () => ({
+  prisma: {
+    upload: {
+      create: vi.fn().mockResolvedValue({}),
+    },
+  },
+}));
+
 import { saveCreateFlowUpload } from "../../lib/server/uploads/saveCreateFlowUpload";
 
 const PNG_1X1 = Buffer.from(

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import messages from "../../../../messages/en/index";
-import { getPublicPublishedRuleById } from "../../../../lib/server/publishedRules";
+import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
+import { getSessionUser } from "../../../../lib/server/session";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import {
   robotsForPublishedRule,
@@ -14,17 +15,28 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+async function loadReadableRule(id: string) {
+  const user = await getSessionUser();
+  return getReadablePublishedRule({
+    idOrSlug: id,
+    user,
+    viaShareSlug: false,
+    requestPath: `/rules/${id}`,
+  });
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const rule = await getPublicPublishedRuleById(id);
-  if (!rule) {
+  const resolved = await loadReadableRule(id);
+  if (!resolved) {
     return {
       title: messages.pages.ruleDetail.notFoundTitle,
       description: "The requested CommunityRule could not be found.",
     };
   }
+  const { rule } = resolved;
   const description =
     typeof rule.summary === "string" && rule.summary.trim().length > 0
       ? rule.summary
@@ -51,10 +63,11 @@ export async function generateMetadata({
 
 export default async function PublicRuleDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const rule = await getPublicPublishedRuleById(id);
-  if (!rule) {
+  const resolved = await loadReadableRule(id);
+  if (!resolved) {
     notFound();
   }
+  const { rule } = resolved;
 
   const sections = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const description =

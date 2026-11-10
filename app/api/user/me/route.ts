@@ -11,15 +11,13 @@ import {
   getSessionUser,
 } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
+import { deleteUploadsForUser } from "../../../../lib/server/uploads/deleteUploadedFiles";
 
 /**
  * Delete the signed-in user and associated data.
  *
- * **Policy (CR-86 / Ticket 15):** Prisma `User` deletion cascades `Session` and
- * `RuleDraft`. `PublishedRule` uses `onDelete: SetNull` on `userId`, so published
- * rules remain public with `userId = null` (anonymous/orphan rows) rather than
- * being removed with the account. Change would require a schema migration if
- * product later requires deleting all published rules with the user.
+ * Prisma `User` deletion cascades `Session`, `RuleDraft`, and `PublishedRule`
+ * (and uploads linked to those rows). Disk files are removed first.
  */
 export const DELETE = apiRoute("user.me.delete", async () => {
   if (!isDatabaseConfigured()) {
@@ -32,6 +30,7 @@ export const DELETE = apiRoute("user.me.delete", async () => {
   }
 
   try {
+    await deleteUploadsForUser(user.id);
     await prisma.user.delete({ where: { id: user.id } });
   } catch {
     return internalError("Failed to delete account");

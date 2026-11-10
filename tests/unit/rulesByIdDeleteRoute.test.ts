@@ -23,6 +23,10 @@ vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
 }));
 
+vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
+  deleteUploadsForRule: vi.fn().mockResolvedValue(undefined),
+}));
+
 import { DELETE } from "../../app/api/rules/[id]/route";
 
 function makeContext(id: string) {
