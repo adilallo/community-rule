@@ -10,6 +10,7 @@ import {
   parseCreateFlowScreenFromPathname,
   resolveCreateFlowBackTarget,
   shouldOfferCreateFlowSaveAndExit,
+  templatePathSkippedCommunityRedirect,
   isDirectTemplateReviewEntry,
   isCreateFlowTemplatesPickerPath,
   createFlowStepUsesSelectSplitScroll,
@@ -111,6 +112,30 @@ describe("flowSteps", () => {
     expect(getNextStep("core-values", opts)).toBe("final-review");
     expect(getNextStep("final-review", opts)).toBe("confirm-stakeholders");
     expect(getPreviousStep("final-review", opts)).toBeNull();
+  });
+
+  it("templatePathSkippedCommunityRedirect resumes setup steps and leaves decks", () => {
+    expect(
+      templatePathSkippedCommunityRedirect("setup-questions", "customize"),
+    ).toBe("core-values");
+    expect(templatePathSkippedCommunityRedirect("review", "customize")).toBe(
+      "core-values",
+    );
+    expect(
+      templatePathSkippedCommunityRedirect(
+        "community-name",
+        "useWithoutChanges",
+      ),
+    ).toBe("final-review");
+    expect(
+      templatePathSkippedCommunityRedirect("core-values", "useWithoutChanges"),
+    ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect("final-review", "customize"),
+    ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect("setup-questions", undefined),
+    ).toBeNull();
   });
 
   it("templatePathMode composes with skipCommunitySave", () => {
