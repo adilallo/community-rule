@@ -29,3 +29,13 @@ export function getSmtpUrl(): string | undefined {
 export function isDatabaseConfigured(): boolean {
   return Boolean(getDatabaseUrl());
 }
+
+/** Named admins who may open a private Rule. Comma-separated emails. */
+export function getRuleAdminEmails(): string[] {
+  const raw = process.env.RULE_ADMIN_EMAILS?.trim();
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter((item) => item.length > 0);
+}

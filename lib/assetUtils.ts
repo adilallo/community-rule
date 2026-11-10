@@ -89,7 +89,9 @@ export function partnerLogoPath(slug: string): string {
 export type ShareIconName =
   | "check"
   | "discord"
+  | "language"
   | "link"
+  | "lock"
   | "mail"
   | "signal"
   | "slack";

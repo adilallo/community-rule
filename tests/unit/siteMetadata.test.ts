@@ -227,7 +227,7 @@ describe("buildRobots", () => {
 });
 
 describe("robotsForPublishedRule", () => {
-  it("leaves listed rules indexable and noindexes unlisted guest-claim pages", () => {
+  it("leaves public-and-featured Rules indexable and noindexes private and shared-by-link pages", () => {
     expect(robotsForPublishedRule(true)).toBeUndefined();
     expect(robotsForPublishedRule(false)).toEqual(NO_INDEX_ROBOTS);
   });

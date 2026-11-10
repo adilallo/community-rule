@@ -23,6 +23,10 @@ vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
 }));
 
+vi.mock("../../lib/server/uploads/linkUploads", () => ({
+  linkUploadsToRule: vi.fn().mockResolvedValue(undefined),
+}));
+
 import { PATCH } from "../../app/api/rules/[id]/route";
 
 function makeContext(id: string) {

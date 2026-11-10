@@ -31,7 +31,7 @@ describe("createFlowLayoutTokens", () => {
     expect(CREATE_FLOW_PAGE_GUTTER_CLASS).toBe("px-5 md:px-12 lg:px-16");
   });
 
-  it("offsets fixed top banners below the create-flow header", () => {
+  it("offsets fixed top banners below the create-flow header so Share stays clickable", () => {
     expect(CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS).toBe("top-14 md:top-16");
   });
 

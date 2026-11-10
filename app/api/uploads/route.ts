@@ -11,6 +11,7 @@ import { getSessionUser } from "../../../lib/server/session";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { rateLimitKey } from "../../../lib/server/rateLimit";
 import { saveCreateFlowUpload } from "../../../lib/server/uploads/saveCreateFlowUpload";
+import { issueGuestUploadGrantCookie } from "../../../lib/server/uploads/uploadGrantCookie";
 import { getUploadRootFromEnv } from "../../../lib/server/uploads/uploadRoot";
 import {
   CREATE_FLOW_UPLOAD_MAX_BYTES,
@@ -146,6 +147,7 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
   const saved = await saveCreateFlowUpload({
     purpose: purposeRaw,
     buffer: buf,
+    userId: user?.id ?? null,
   });
 
   if ("error" in saved) {
@@ -169,6 +171,14 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
       400,
       { details: { reason } },
     );
+  }
+
+  if (!user) {
+    try {
+      await issueGuestUploadGrantCookie(saved.id);
+    } catch {
+      // Cookie is best-effort; the file is already stored.
+    }
   }
 
   return NextResponse.json({

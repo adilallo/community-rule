@@ -25,6 +25,7 @@ import { stakeholderInviteVerifyUrl } from "../../../lib/server/ruleStakeholderI
 import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders";
 import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
+import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
 import {
@@ -123,6 +124,12 @@ export const POST = apiRoute(
         });
       }
 
+      await linkUploadsToRule({
+        ruleId: rule.id,
+        document,
+        userId: null,
+      });
+
       return NextResponse.json({
         rule: {
           id: rule.id,
@@ -154,6 +161,11 @@ export const POST = apiRoute(
           summary,
           document: document as Prisma.InputJsonValue,
         },
+      });
+      await linkUploadsToRule({
+        ruleId: rule.id,
+        document,
+        userId: user.id,
       });
 
       return NextResponse.json({
@@ -240,6 +252,12 @@ export const POST = apiRoute(
         502,
       );
     }
+
+    await linkUploadsToRule({
+      ruleId: rule.id,
+      document,
+      userId: user.id,
+    });
 
     return NextResponse.json({
       rule: {

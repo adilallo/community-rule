@@ -20,16 +20,14 @@ function UseCaseCompletedRuleContainerComponent({
   const router = useRouter();
   const mdUp = useCreateFlowMdUp();
   const tTopNav = useTranslation("pages.useCasesCompletedRule.topNav");
-  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [actionBanner, setActionBanner] =
     useState<UseCaseCompletedRuleActionBanner | null>(null);
 
-  const { copyPageLink, mailtoPageLink, handleDuplicate } =
-    useUseCaseCompletedRuleActions({
-      slug,
-      fixture,
-      setActionBanner,
-    });
+  const { copyPageLink, handleDuplicate } = useUseCaseCompletedRuleActions({
+    slug,
+    fixture,
+    setActionBanner,
+  });
 
   return (
     <UseCaseCompletedRuleView
@@ -40,11 +38,7 @@ function UseCaseCompletedRuleContainerComponent({
       duplicateLabel={tTopNav("duplicate")}
       duplicateAriaLabel={tTopNav("duplicateAriaLabel")}
       exitLabel={tTopNav("return")}
-      shareModalOpen={shareModalOpen}
-      onShareOpen={() => setShareModalOpen(true)}
-      onShareClose={() => setShareModalOpen(false)}
-      onCopyLink={() => void copyPageLink()}
-      onEmailShare={mailtoPageLink}
+      onShare={() => void copyPageLink()}
       onDuplicate={() => void handleDuplicate()}
       onExit={() => router.push(`/use-cases/${slug}`)}
       actionBanner={actionBanner}

@@ -22,6 +22,10 @@ vi.mock("../../lib/server/session", () => ({
   clearSessionCookie: vi.fn(),
 }));
 
+vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
+  deleteUploadsForUser: vi.fn().mockResolvedValue(undefined),
+}));
+
 import { DELETE } from "../../app/api/user/me/route";
 
 beforeEach(() => {

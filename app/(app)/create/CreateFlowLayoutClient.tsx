@@ -253,16 +253,10 @@ function CreateFlowLayoutContent({
     resolve?.(choice);
   }, []);
 
-  const {
-    copyPublishedRuleLink,
-    mailtoPublishedRule,
-    sharePublishedRuleViaSignal,
-    sharePublishedRuleViaSlack,
-    sharePublishedRuleViaDiscord,
-    onSelectExportFormat: onCompletedExportFormat,
-  } = useCompletedRuleShareExport({
-    setActionBanner: setCompletedFlowBanner,
-  });
+  const { onSelectExportFormat: onCompletedExportFormat } =
+    useCompletedRuleShareExport({
+      setActionBanner: setCompletedFlowBanner,
+    });
 
   const handleOpenCompletedShareModal = () => {
     if (!readLastPublishedRule()) {
@@ -862,11 +856,13 @@ function CreateFlowLayoutContent({
       <Share
         isOpen={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
-        onCopyLink={() => void copyPublishedRuleLink()}
-        onEmailShare={mailtoPublishedRule}
-        onSignalShare={() => void sharePublishedRuleViaSignal()}
-        onSlackShare={() => void sharePublishedRuleViaSlack()}
-        onDiscordShare={() => void sharePublishedRuleViaDiscord()}
+        ruleId={readLastPublishedRule()?.id ?? null}
+        onRequestLogin={() =>
+          openLogin({
+            nextPath: pathname,
+            backdropVariant: "blurredYellow",
+          })
+        }
       />
       <Create
         isOpen={leaveConfirmOpen}

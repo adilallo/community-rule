@@ -69,6 +69,33 @@ async function clearGuestRuleClaimCookie(): Promise<void> {
   });
 }
 
+/** True when this browser's claim cookie hashes to `claimTokenHash`. */
+export async function browserHoldsClaimForHash(
+  claimTokenHash: string | null | undefined,
+): Promise<boolean> {
+  if (typeof claimTokenHash !== "string" || claimTokenHash.length === 0) {
+    return false;
+  }
+  try {
+    const store = await cookies();
+    const tokens = parseClaimTokens(
+      store.get(GUEST_RULE_CLAIM_COOKIE_NAME)?.value,
+    );
+    if (tokens.length === 0) return false;
+    let pepper: string;
+    try {
+      pepper = getSessionPepper();
+    } catch {
+      return false;
+    }
+    return tokens.some(
+      (token) => hashRuleClaimToken(token, pepper) === claimTokenHash,
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Attach ownerless published rules whose claim secrets are in this browser's
  * cookie to `userId`, then drop the cookie. Never throws to the caller.

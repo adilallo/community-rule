@@ -219,6 +219,13 @@ export const publishRuleBodySchema = z.object({
 
 export type PublishRuleBody = z.infer<typeof publishRuleBodySchema>;
 
+export const patchRuleShareBodySchema = z.object({
+  visibility: z.enum(["private", "shared_by_link", "public_and_featured"]),
+  communityAgreed: z.boolean().optional(),
+});
+
+export type PatchRuleShareBody = z.infer<typeof patchRuleShareBodySchema>;
+
 export const postRuleStakeholderBodySchema = z.object({
   email: stakeholderEmailSchema,
 });

@@ -44,6 +44,10 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
     issueGuestRuleClaimCookieMock(...args),
 }));
 
+vi.mock("../../lib/server/uploads/linkUploads", () => ({
+  linkUploadsToRule: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     $transaction: (fn: (tx: unknown) => Promise<unknown>) =>

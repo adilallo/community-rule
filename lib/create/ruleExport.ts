@@ -8,10 +8,12 @@ import type {
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 
-export function buildPublicRuleUrl(origin: string, ruleId: string): string {
-  const base = origin.replace(/\/$/, "");
-  return `${base}/rules/${encodeURIComponent(ruleId)}`;
-}
+export {
+  buildPublicRuleUrl,
+  buildShareRuleUrl,
+  formatShareUrlDisplay,
+  shareCopyUrl,
+} from "../sharePaths";
 
 /** Safe filename fragment from rule title, with stable fallback. */
 export function exportFilenameBase(rule: StoredLastPublishedRule): string {
