@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { buildTemplateCustomizePrefill } from "../../../../lib/create/applyTemplatePrefill";
+import {
+  buildTemplateCustomizePrefill,
+  templatePresetDetailsFromPrefill,
+} from "../../../../lib/create/applyTemplatePrefill";
 import { loadTemplateReviewBySlug } from "../../../../lib/create/loadTemplateReviewBySlug";
 import { methodSectionsPinsForHydratedSelections } from "../../../../lib/create/publishedDocumentToCreateFlowState";
 import { stripCustomRuleSelectionFields } from "../../../../lib/create/stripCustomRuleSelectionFields";
+import { templateChipCounts } from "../../../../lib/create/templatePath";
 import messages from "../../../../messages/en/index";
 import type {
   CreateFlowContextValue,
@@ -15,6 +19,20 @@ import { createFlowStepPath } from "../utils/createFlowPaths";
 type AppRouterLike = { push: (_href: string) => void };
 type UpdateState = CreateFlowContextValue["updateState"];
 type ReplaceStateFn = CreateFlowContextValue["replaceState"];
+
+export type TemplateCustomizeDialogModel = {
+  slug: string;
+  templateTitle: string;
+  body: unknown;
+  valuesCount: number;
+  cardsCount: number;
+};
+
+export type TemplateCustomizeFields = {
+  title: string;
+  communityContext: string;
+  communityLocation: string;
+};
 
 export type UseTemplateReviewActionsResult = {
   /** True iff the current pathname is a template-review route (locale/basePath tolerant). */
@@ -27,47 +45,43 @@ export type UseTemplateReviewActionsResult = {
   templateReviewApplyError: string | null;
   setTemplateReviewApplyError: (_message: string | null) => void;
   /**
-   * Customize: apply the template's selections onto state and route to
-   * `/create/core-values` (if community name is set) or `/create/informational`
-   * with a `pendingTemplateAction` pin so `/create/review` can later replace
-   * itself with `/create/core-values`. A named community skips setup
-   * questions, so leftover setup answers are dropped and cannot change
-   * suggested cards.
+   * Customize: open the name / photo / description dialog. Continue applies
+   * the template's cards and routes to `/create/core-values`. Setup questions
+   * are skipped.
    */
   handleCustomize: () => Promise<void>;
   /**
-   * Use without changes: scrub any prior customize picks, seed core values +
-   * method-card selections from the template body (same id mapping as
-   * Customize) so drilling from final-review via + shows selected cards, drop
-   * the Values row from `state.sections`. Direct template entry routes to
-   * `/create/community-name` with a pin so Next/Back collect only name →
-   * description → photo, and drops leftover setup answers along with the
-   * other identity fields. In-flow (`?fromFlow=1`, community steps already
-   * done) routes to `/create/final-review` and keeps those answers.
+   * Use without changes: seed the template's cards and go to final review.
+   * Direct entry clears leftover identity so the Rule card can collect name,
+   * photo, and description. In-flow keeps the community answers already given.
    */
   handleUseWithoutChanges: () => Promise<void>;
+  customizeDialog: TemplateCustomizeDialogModel | null;
+  closeCustomizeDialog: () => void;
+  confirmCustomizeDialog: (_fields: TemplateCustomizeFields) => void;
 };
+
+function sectionsFromTemplateBody(
+  body: unknown,
+): Record<string, unknown>[] | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const sectionsRaw = (body as { sections?: unknown }).sections;
+  if (!Array.isArray(sectionsRaw) || sectionsRaw.length === 0) return null;
+  return sectionsRaw as Record<string, unknown>[];
+}
 
 /**
  * Encapsulates the two template-review footer actions (Customize / Use
- * without changes) plus the small amount of state they share (in-flight
- * flag, error banner, parsed slug). Called from `CreateFlowLayoutClient`
- * once; extracting it here keeps the layout shell focused on rendering
- * rather than orchestrating template fetch + state seeding.
+ * without changes) plus the Customize dialog they share.
  *
  * @example
  * const {
- *   isTemplateReviewRoute,
- *   templateReviewSlug,
- *   isApplyingTemplate,
- *   templateReviewApplyError,
- *   setTemplateReviewApplyError,
  *   handleCustomize,
  *   handleUseWithoutChanges,
- * } = useTemplateReviewActions({
- *   pathname, state, updateState, replaceState, router,
- *   fromCreateWizard, markCreateFlowInteraction,
- * });
+ *   customizeDialog,
+ *   closeCustomizeDialog,
+ *   confirmCustomizeDialog,
+ * } = useTemplateReviewActions({ ... });
  */
 export function useTemplateReviewActions({
   pathname,
@@ -95,6 +109,8 @@ export function useTemplateReviewActions({
   const [templateReviewApplyError, setTemplateReviewApplyError] = useState<
     string | null
   >(null);
+  const [customizeDialog, setCustomizeDialog] =
+    useState<TemplateCustomizeDialogModel | null>(null);
 
   const templateReviewSlug = useMemo(() => {
     const m = pathname?.match(/\/create\/review-template\/([^/?#]+)/);
@@ -116,42 +132,64 @@ export function useTemplateReviewActions({
       setTemplateReviewApplyError(loaded.message);
       return;
     }
-    const prefill = buildTemplateCustomizePrefill(
-      loaded.template.body,
-      templateReviewSlug,
-    );
-    const pinPatch = methodSectionsPinsForHydratedSelections(prefill);
-    const hasCommunityName =
-      typeof state.title === "string" && state.title.trim().length > 0;
-    updateState({
-      ...prefill,
-      methodSectionsPinCommitted: {
-        ...state.methodSectionsPinCommitted,
-        ...pinPatch,
-      },
-      templateReviewBackSlug: undefined,
-      ...(hasCommunityName
-        ? { pendingTemplateAction: undefined, setupTraits: undefined }
-        : {
-            pendingTemplateAction: {
-              slug: templateReviewSlug,
-              mode: "customize",
-            },
-          }),
+    const counts = templateChipCounts(templateReviewSlug);
+    setCustomizeDialog({
+      slug: templateReviewSlug,
+      templateTitle: loaded.template.title,
+      body: loaded.template.body,
+      valuesCount: counts?.values ?? 0,
+      cardsCount: counts?.cards ?? 0,
     });
-    router.push(
-      hasCommunityName
-        ? createFlowStepPath("core-values")
-        : createFlowStepPath("informational"),
-    );
-  }, [
-    router,
-    state.methodSectionsPinCommitted,
-    state.title,
-    templateReviewSlug,
-    updateState,
-    markCreateFlowInteraction,
-  ]);
+  }, [markCreateFlowInteraction, templateReviewSlug]);
+
+  const closeCustomizeDialog = useCallback(() => {
+    setCustomizeDialog(null);
+  }, []);
+
+  const confirmCustomizeDialog = useCallback(
+    (fields: TemplateCustomizeFields) => {
+      if (!customizeDialog) return;
+      markCreateFlowInteraction();
+      const prefill = buildTemplateCustomizePrefill(
+        customizeDialog.body,
+        customizeDialog.slug,
+      );
+      const details = templatePresetDetailsFromPrefill(prefill);
+      const pinPatch = methodSectionsPinsForHydratedSelections(prefill);
+      const title = fields.title.trim();
+      const communityContext = fields.communityContext.trim();
+      const communityLocation = fields.communityLocation.trim();
+      updateState({
+        ...prefill,
+        ...details,
+        title: title.length > 0 ? title : undefined,
+        communityContext:
+          communityContext.length > 0 ? communityContext : undefined,
+        summary: communityContext.length > 0 ? communityContext : undefined,
+        communityLocation:
+          communityLocation.length > 0 ? communityLocation : undefined,
+        methodSectionsPinCommitted: {
+          ...state.methodSectionsPinCommitted,
+          ...pinPatch,
+        },
+        templateReviewBackSlug: customizeDialog.slug,
+        setupTraits: undefined,
+        pendingTemplateAction: {
+          slug: customizeDialog.slug,
+          mode: "customize",
+        },
+      });
+      setCustomizeDialog(null);
+      router.push(createFlowStepPath("core-values"));
+    },
+    [
+      customizeDialog,
+      markCreateFlowInteraction,
+      router,
+      state.methodSectionsPinCommitted,
+      updateState,
+    ],
+  );
 
   const handleUseWithoutChanges = useCallback(async () => {
     if (!templateReviewSlug) return;
@@ -165,33 +203,21 @@ export function useTemplateReviewActions({
       return;
     }
     const { template } = loaded;
-    const doc = template.body;
-    if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
-      setTemplateReviewApplyError(
-        messages.create.templateReview.errors.applyFailed,
-      );
-      return;
-    }
-    const sectionsRaw = (doc as { sections?: unknown }).sections;
-    const sections = Array.isArray(sectionsRaw)
-      ? (sectionsRaw as Record<string, unknown>[])
-      : [];
-    if (sections.length === 0) {
+    const sections = sectionsFromTemplateBody(template.body);
+    if (!sections) {
       setTemplateReviewApplyError(
         messages.create.templateReview.errors.applyFailed,
       );
       return;
     }
 
-    // Atomic read-modify-write: strip prior custom-rule picks and merge template
-    // body in one replaceState so method ids are never lost across React batching
-    // (reset + update separately could leave selections undefined in Strict Mode).
     replaceState((prev) => {
       const base = stripCustomRuleSelectionFields(prev);
       const customizePrefill = buildTemplateCustomizePrefill(
-        doc,
+        template.body,
         templateReviewSlug ?? undefined,
       );
+      const details = templatePresetDetailsFromPrefill(customizePrefill);
       const hasValuesSeed =
         customizePrefill.selectedCoreValueIds !== undefined;
 
@@ -209,68 +235,34 @@ export function useTemplateReviewActions({
 
       const seeded: CreateFlowState = {
         ...base,
-        ...(hasValuesSeed
-          ? {
-              selectedCoreValueIds: customizePrefill.selectedCoreValueIds,
-              coreValuesChipsSnapshot:
-                customizePrefill.coreValuesChipsSnapshot,
-            }
-          : {}),
-        ...(customizePrefill.selectedCommunicationMethodIds !== undefined
-          ? {
-              selectedCommunicationMethodIds:
-                customizePrefill.selectedCommunicationMethodIds,
-            }
-          : {}),
-        ...(customizePrefill.selectedMembershipMethodIds !== undefined
-          ? {
-              selectedMembershipMethodIds:
-                customizePrefill.selectedMembershipMethodIds,
-            }
-          : {}),
-        ...(customizePrefill.selectedDecisionApproachIds !== undefined
-          ? {
-              selectedDecisionApproachIds:
-                customizePrefill.selectedDecisionApproachIds,
-            }
-          : {}),
-        ...(customizePrefill.selectedConflictManagementIds !== undefined
-          ? {
-              selectedConflictManagementIds:
-                customizePrefill.selectedConflictManagementIds,
-            }
-          : {}),
+        ...customizePrefill,
+        ...details,
         sections: sectionsWithoutValues,
         methodSectionsPinCommitted: pinPatch,
         templateReviewBackSlug: templateReviewSlug,
-      };
-
-      if (fromCreateWizard) {
-        return {
-          ...seeded,
-          pendingTemplateAction: undefined,
-        };
-      }
-
-      return {
-        ...seeded,
-        title: undefined,
-        communityContext: undefined,
-        communityAvatarUrl: undefined,
-        currentStep: undefined,
-        templateReviewEntryFromCreateFlow: undefined,
         setupTraits: undefined,
         pendingTemplateAction: {
           slug: templateReviewSlug,
           mode: "useWithoutChanges",
         },
       };
+
+      if (fromCreateWizard) {
+        return seeded;
+      }
+
+      return {
+        ...seeded,
+        title: undefined,
+        communityContext: undefined,
+        communityLocation: undefined,
+        communityAvatarUrl: undefined,
+        communityAvatarFileName: undefined,
+        currentStep: undefined,
+        templateReviewEntryFromCreateFlow: undefined,
+      };
     });
-    router.push(
-      fromCreateWizard
-        ? createFlowStepPath("final-review")
-        : createFlowStepPath("community-name"),
-    );
+    router.push(createFlowStepPath("final-review"));
   }, [
     fromCreateWizard,
     markCreateFlowInteraction,
@@ -287,5 +279,8 @@ export function useTemplateReviewActions({
     setTemplateReviewApplyError,
     handleCustomize,
     handleUseWithoutChanges,
+    customizeDialog,
+    closeCustomizeDialog,
+    confirmCustomizeDialog,
   };
 }

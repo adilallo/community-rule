@@ -30,5 +30,6 @@ describe("Create flow templates picker", () => {
       "href",
       "/create/review-template/solidarity-network?fromFlow=1",
     );
+    expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });
 });

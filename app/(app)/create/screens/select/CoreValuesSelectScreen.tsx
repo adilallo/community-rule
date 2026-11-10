@@ -35,6 +35,11 @@ import {
 } from "../../../../../lib/create/methodCardWizardPrefill";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
+import {
+  orderIdsFirst,
+  templatePathFromState,
+  templateValueIdsForSlug,
+} from "../../../../../lib/create/templatePath";
 
 const MAX_CORE_VALUES = MAX_SELECTED_CORE_VALUES;
 
@@ -114,13 +119,16 @@ export function CoreValuesSelectScreen() {
   const initialDraftRef = useRef<CoreValueDetailEntry | null>(null);
   const pendingEphemeralCoreDuplicateRef = useRef<string | null>(null);
 
-  const [coreValueOptions, setCoreValueOptions] = useState<ChipOption[]>(() =>
-    buildCoreValueChipOptionsFromDraft(
+  const [coreValueOptions, setCoreValueOptions] = useState<ChipOption[]>(() => {
+    const base = buildCoreValueChipOptionsFromDraft(
       presets,
       state.coreValuesChipsSnapshot,
       state.selectedCoreValueIds,
-    ),
-  );
+    );
+    const path = templatePathFromState(state);
+    if (!path) return base;
+    return orderIdsFirst(base, templateValueIdsForSlug(path.slug));
+  });
 
   const [activeModalChipId, setActiveModalChipId] = useState<string | null>(
     null,
@@ -137,18 +145,23 @@ export function CoreValuesSelectScreen() {
     CustomMethodCardFieldBlock[] | null
   >(null);
 
+  const templatePathSlug = templatePathFromState(state)?.slug;
   useEffect(() => {
+    const base = buildCoreValueChipOptionsFromDraft(
+      presets,
+      state.coreValuesChipsSnapshot,
+      state.selectedCoreValueIds,
+    );
     setCoreValueOptions(
-      buildCoreValueChipOptionsFromDraft(
-        presets,
-        state.coreValuesChipsSnapshot,
-        state.selectedCoreValueIds,
-      ),
+      templatePathSlug
+        ? orderIdsFirst(base, templateValueIdsForSlug(templatePathSlug))
+        : base,
     );
   }, [
     presets,
     state.coreValuesChipsSnapshot,
     state.selectedCoreValueIds,
+    templatePathSlug,
   ]);
 
   /** Sync chips to create-flow draft. Never call `updateState` from inside a `setCoreValueOptions` updater — defer with `queueMicrotask`. */

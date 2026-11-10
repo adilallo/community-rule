@@ -14,8 +14,8 @@ export type GovernanceTemplateCatalogEntry = {
   /** Path under public/ for getAssetPath() — Figma Asset / Template Mark */
   iconPath: string;
   /**
-   * When true, static catalog rows show the “RECOMMENDED” tag. Facet-ranked
-   * `/templates` sets this in `gridEntriesWithFacetScores` instead.
+   * Templates carry no recommendation. Kept so grid card rows stay a
+   * stable shape; always treat as false.
    */
   recommended?: boolean;
 };

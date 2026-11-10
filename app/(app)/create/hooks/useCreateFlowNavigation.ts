@@ -34,12 +34,10 @@ const blurActiveElement = (): void => {
  *
  * Resolves the active step from `/create/{screenId}` via
  * {@link parseCreateFlowScreenFromPathname} (flowSteps). Footer Back uses
- * {@link resolveCreateFlowBackTarget}: template **Use without changes** that
- * still needs identity (direct from a template) walks name / description /
- * photo, then Back from `community-name` returns to
- * `/create/review-template/{slug}`. In-flow picks (`?fromFlow=1`) skip
- * identity and land on `final-review`; Back from that step returns
- * to the template instead of `conflict-management`.
+ * {@link resolveCreateFlowBackTarget}: template **Customize** walks values
+ * then the four decks, and Back from `core-values` returns to
+ * `/create/review-template/{slug}`. **Use without changes** lands on
+ * `final-review`; Back from that step returns to the template.
  *
  * Template review footer Back uses {@link buildTemplateReviewHref}’s
  * `?fromFlow=1` marker (and persisted `templateReviewEntryFromCreateFlow`) so
@@ -87,14 +85,13 @@ export function useCreateFlowNavigation(
     updateState,
   ]);
 
-  const identityOnly =
-    state.pendingTemplateAction?.mode === "useWithoutChanges";
+  const templatePathMode = state.pendingTemplateAction?.mode;
   const navigationOptions = useMemo(
     (): CreateFlowNavigationOptions => ({
       skipCommunitySave: options?.skipCommunitySave,
-      useWithoutChangesIdentityOnly: identityOnly,
+      templatePathMode,
     }),
-    [options?.skipCommunitySave, identityOnly],
+    [options?.skipCommunitySave, templatePathMode],
   );
 
   const nextStep = getNextStep(validStep, navigationOptions);

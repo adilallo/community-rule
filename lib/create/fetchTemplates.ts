@@ -15,17 +15,7 @@ export type RuleTemplateDto = {
 
 type TemplatesResponse = {
   templates?: RuleTemplateDto[];
-  scores?: Record<string, TemplateFacetScoreDto>;
 };
-
-function parseScoresPayload(
-  raw: unknown,
-): Record<string, TemplateFacetScoreDto> {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    return raw as Record<string, TemplateFacetScoreDto>;
-  }
-  return {};
-}
 
 async function getTemplatesJson(
   queryString: string,
@@ -50,17 +40,6 @@ async function getTemplatesJson(
     return { ok: false, error: "network" };
   }
 }
-
-/** Matches `listRankedRuleTemplatesFromDb` / GET `/api/templates` with facet params. */
-export type TemplateFacetScoreDto = {
-  score: number;
-  matchedFacets: string[];
-};
-
-export type RankedTemplatesFetchResult = {
-  templates: RuleTemplateDto[];
-  scores: Record<string, TemplateFacetScoreDto>;
-};
 
 export type FetchTemplatesOptions = {
   signal?: AbortSignal;
@@ -98,37 +77,6 @@ export async function fetchTemplates(
     };
   }
   return Array.isArray(data.templates) ? data.templates : [];
-}
-
-/**
- * Facet-ranked list + per-template scores (CR-88). Query must be non-empty
- * `facet.size=…&…` from {@link buildFacetQueryString}.
- */
-export async function fetchRankedTemplatesByFacets(options: {
-  facetQuery: string;
-  signal?: AbortSignal;
-}): Promise<RankedTemplatesFetchResult | { error: string }> {
-  if (options.facetQuery.length === 0) {
-    return { error: "Could not load templates" };
-  }
-  const got = await getTemplatesJson(options.facetQuery, options.signal);
-  if (got.ok === false) {
-    if (got.error === "aborted") {
-      throw new DOMException("Aborted", "AbortError");
-    }
-    return { error: "Could not load templates" };
-  }
-  const { data, statusOk } = got;
-  if (!statusOk) {
-    return {
-      error:
-        typeof data.error === "string"
-          ? data.error
-          : "Could not load templates",
-    };
-  }
-  const templates = Array.isArray(data.templates) ? data.templates : [];
-  return { templates, scores: parseScoresPayload(data.scores) };
 }
 
 export type TemplateDetailDto = {

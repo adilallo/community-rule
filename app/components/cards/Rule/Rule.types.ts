@@ -103,6 +103,21 @@ export interface RuleProps {
    * {@link backgroundColor}.
    */
   surfaceColor?: string;
+  /**
+   * Figma Has Name Field: inline community name, optional logo upload, and
+   * labeled description. Used on the template-path final review.
+   */
+  hasNameField?: boolean;
+  nameValue?: string;
+  nameLabel?: string;
+  namePlaceholder?: string;
+  onNameChange?: (_value: string) => void;
+  descriptionLabel?: string;
+  descriptionPlaceholder?: string;
+  descriptionHelperText?: string;
+  onDescriptionChange?: (_value: string) => void;
+  onLogoClick?: () => void;
+  logoUploadAriaLabel?: string;
 }
 
 export interface RuleViewProps {
@@ -138,4 +153,15 @@ export interface RuleViewProps {
   /** Interactive card aria-label; supplied by the container from `ruleCard` messages. */
   cardAriaLabel: string;
   recommendedLabel: string;
+  hasNameField?: boolean;
+  nameValue?: string;
+  nameLabel?: string;
+  namePlaceholder?: string;
+  onNameChange?: (_value: string) => void;
+  descriptionLabel?: string;
+  descriptionPlaceholder?: string;
+  descriptionHelperText?: string;
+  onDescriptionChange?: (_value: string) => void;
+  onLogoClick?: () => void;
+  logoUploadAriaLabel?: string;
 }

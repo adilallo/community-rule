@@ -10,6 +10,7 @@ import {
   parseCreateFlowScreenFromPathname,
   resolveCreateFlowBackTarget,
   shouldOfferCreateFlowSaveAndExit,
+  templatePathSkippedCommunityRedirect,
   isDirectTemplateReviewEntry,
   isCreateFlowTemplatesPickerPath,
   createFlowStepUsesSelectSplitScroll,
@@ -92,30 +93,91 @@ describe("flowSteps", () => {
     expect(getPreviousStep("communication-methods", opts)).toBe("core-values");
   });
 
-  it("useWithoutChangesIdentityOnly walks name → description → photo → final-review", () => {
-    const opts = { useWithoutChangesIdentityOnly: true } as const;
-    expect(getNextStep("community-name", opts)).toBe("community-context");
-    expect(getNextStep("community-context", opts)).toBe("community-upload");
-    expect(getNextStep("community-size", opts)).toBe("community-upload");
-    expect(getNextStep("setup-questions", opts)).toBe("community-upload");
-    expect(getNextStep("community-upload", opts)).toBe("final-review");
-    expect(getNextStep("final-review", opts)).toBe("confirm-stakeholders");
-    expect(getPreviousStep("community-context", opts)).toBe("community-name");
-    expect(getPreviousStep("community-upload", opts)).toBe("community-context");
-    expect(getPreviousStep("final-review", opts)).toBe("community-upload");
-    expect(getPreviousStep("community-name", opts)).toBeNull();
+  it("templatePathMode customize skips community setup and walks the decks", () => {
+    const opts = { templatePathMode: "customize" as const };
+    expect(getNextStep("informational", opts)).toBe("core-values");
+    expect(getNextStep("community-name", opts)).toBe("core-values");
+    expect(getNextStep("setup-questions", opts)).toBe("core-values");
+    expect(getNextStep("core-values", opts)).toBe("communication-methods");
+    expect(getNextStep("conflict-management", opts)).toBe("final-review");
+    expect(getPreviousStep("core-values", opts)).toBeNull();
+    expect(getPreviousStep("final-review", opts)).toBe("conflict-management");
   });
 
-  it("useWithoutChangesIdentityOnly composes with skipCommunitySave", () => {
+  it("templatePathMode useWithoutChanges skips community setup and the decks", () => {
+    const opts = { templatePathMode: "useWithoutChanges" as const };
+    expect(getNextStep("informational", opts)).toBe("final-review");
+    expect(getNextStep("community-name", opts)).toBe("final-review");
+    expect(getNextStep("setup-questions", opts)).toBe("final-review");
+    expect(getNextStep("core-values", opts)).toBe("final-review");
+    expect(getNextStep("final-review", opts)).toBe("confirm-stakeholders");
+    expect(getPreviousStep("final-review", opts)).toBeNull();
+  });
+
+  it("templatePathSkippedCommunityRedirect resumes setup steps and leaves decks", () => {
+    expect(
+      templatePathSkippedCommunityRedirect("setup-questions", "customize"),
+    ).toBe("core-values");
+    expect(templatePathSkippedCommunityRedirect("review", "customize")).toBe(
+      "core-values",
+    );
+    expect(
+      templatePathSkippedCommunityRedirect(
+        "community-name",
+        "useWithoutChanges",
+      ),
+    ).toBe("final-review");
+    expect(
+      templatePathSkippedCommunityRedirect("core-values", "useWithoutChanges"),
+    ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect("final-review", "customize"),
+    ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect("setup-questions", undefined),
+    ).toBeNull();
+  });
+
+  it("templatePathMode composes with skipCommunitySave", () => {
     const opts = {
       skipCommunitySave: true,
-      useWithoutChangesIdentityOnly: true,
-    } as const;
+      templatePathMode: "useWithoutChanges" as const,
+    };
     expect(getNextStep("community-upload", opts)).toBe("final-review");
-    expect(getPreviousStep("final-review", opts)).toBe("community-upload");
+    expect(getPreviousStep("final-review", opts)).toBeNull();
   });
 
-  it("resolveCreateFlowBackTarget returns template review when use-without slug is set on final-review", () => {
+  it("resolveCreateFlowBackTarget returns template review from use-without-changes final-review", () => {
+    expect(
+      resolveCreateFlowBackTarget(
+        "final-review",
+        { templatePathMode: "useWithoutChanges" },
+        "mutual-aid-mondays",
+      ),
+    ).toEqual({ kind: "templateReview", slug: "mutual-aid-mondays" });
+  });
+
+  it("resolveCreateFlowBackTarget returns template review from customize values", () => {
+    expect(
+      resolveCreateFlowBackTarget(
+        "core-values",
+        { templatePathMode: "customize" },
+        "mutual-aid-mondays",
+      ),
+    ).toEqual({ kind: "templateReview", slug: "mutual-aid-mondays" });
+  });
+
+  it("resolveCreateFlowBackTarget sends customize final-review back to the conflict deck", () => {
+    expect(
+      resolveCreateFlowBackTarget(
+        "final-review",
+        { templatePathMode: "customize" },
+        "mutual-aid-mondays",
+      ),
+    ).toEqual({ kind: "step", step: "conflict-management" });
+  });
+
+  it("resolveCreateFlowBackTarget returns template review when a slug is set without a mode", () => {
     expect(
       resolveCreateFlowBackTarget(
         "final-review",
@@ -123,26 +185,6 @@ describe("flowSteps", () => {
         "mutual-aid-mondays",
       ),
     ).toEqual({ kind: "templateReview", slug: "mutual-aid-mondays" });
-  });
-
-  it("resolveCreateFlowBackTarget sends identity-only community-name back to template review", () => {
-    expect(
-      resolveCreateFlowBackTarget(
-        "community-name",
-        { useWithoutChangesIdentityOnly: true },
-        "mutual-aid-mondays",
-      ),
-    ).toEqual({ kind: "templateReview", slug: "mutual-aid-mondays" });
-  });
-
-  it("resolveCreateFlowBackTarget uses photo step behind final-review on the identity-only path", () => {
-    expect(
-      resolveCreateFlowBackTarget(
-        "final-review",
-        { useWithoutChangesIdentityOnly: true },
-        "mutual-aid-mondays",
-      ),
-    ).toEqual({ kind: "step", step: "community-upload" });
   });
 
   it("resolveCreateFlowBackTarget falls back to linear previous when slug is absent", () => {

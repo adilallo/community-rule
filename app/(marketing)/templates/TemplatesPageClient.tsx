@@ -6,13 +6,8 @@ import HeaderLockup from "../../components/type/HeaderLockup";
 import { GovernanceTemplateGrid } from "../../components/sections/GovernanceTemplateGrid";
 import type { TemplateGridCardEntry } from "../../../lib/templates/templateGridPresentation";
 import { prepareFreshCreateFlowEntrySync } from "../../(app)/create/utils/prepareFreshCreateFlowEntry";
-import {
-  buildTemplateReviewHref,
-  TEMPLATES_FACET_RECOMMEND_QUERY,
-  TEMPLATES_FACET_RECOMMEND_VALUE,
-} from "../../(app)/create/utils/flowSteps";
+import { buildTemplateReviewHref } from "../../(app)/create/utils/flowSteps";
 import { useTranslation } from "../../contexts/MessagesContext";
-import { useTemplatesFacetGridEntries } from "./useTemplatesFacetGridEntries";
 
 export interface TemplatesPageClientProps {
   initialGridEntries: TemplateGridCardEntry[];
@@ -69,8 +64,7 @@ export default function TemplatesPageClient({
 /**
  * - `fromFlow=1` — skip `prepareFreshCreateFlowEntry` on template click
  *   (draft preserved). Used by profile “Create from template”.
- * - `recommendTemplates=1` — rank templates + “RECOMMENDED”
- *   from `GET /api/templates?facet.*` using the persisted community draft.
+ * Templates carry no recommendation; the grid stays in curated order.
  */
 function TemplatesGridWithSearchParams({
   initialGridEntries,
@@ -79,14 +73,9 @@ function TemplatesGridWithSearchParams({
 }) {
   const searchParams = useSearchParams();
   const fromFlow = searchParams.get("fromFlow") === "1";
-  const enableFacetRecommendations =
-    searchParams.get(TEMPLATES_FACET_RECOMMEND_QUERY) ===
-    TEMPLATES_FACET_RECOMMEND_VALUE;
-  const entries = useTemplatesFacetGridEntries({
-    initialGridEntries,
-    enableFacetRecommendations,
-  });
-  return <TemplatesGrid entries={entries} fromFlow={fromFlow} />;
+  return (
+    <TemplatesGrid entries={initialGridEntries} fromFlow={fromFlow} />
+  );
 }
 
 function TemplatesGrid({

@@ -52,6 +52,17 @@ const RuleContainer = memo<RuleProps>(
     fluidWidth = false,
     descriptionAtBottom = false,
     surfaceColor,
+    hasNameField = false,
+    nameValue,
+    nameLabel,
+    namePlaceholder,
+    onNameChange,
+    descriptionLabel,
+    descriptionPlaceholder,
+    descriptionHelperText,
+    onDescriptionChange,
+    onLogoClick,
+    logoUploadAriaLabel,
   }) => {
     const size = sizeProp ?? "L";
     const isInteractive = interactive ?? !hasBottomLinks;
@@ -123,6 +134,17 @@ const RuleContainer = memo<RuleProps>(
         surfaceColor={surfaceColor}
         cardAriaLabel={cardAriaLabel}
         recommendedLabel={recommendedLabel}
+        hasNameField={hasNameField}
+        nameValue={nameValue}
+        nameLabel={nameLabel}
+        namePlaceholder={namePlaceholder}
+        onNameChange={onNameChange}
+        descriptionLabel={descriptionLabel}
+        descriptionPlaceholder={descriptionPlaceholder}
+        descriptionHelperText={descriptionHelperText}
+        onDescriptionChange={onDescriptionChange}
+        onLogoClick={onLogoClick}
+        logoUploadAriaLabel={logoUploadAriaLabel}
       />
     );
   },

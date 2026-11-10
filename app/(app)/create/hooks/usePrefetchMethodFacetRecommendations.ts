@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { buildFacetQueryString } from "../../../../lib/create/buildFacetQueryString";
 import { METHOD_FACET_API_SECTION_IDS } from "../../../../lib/create/customRuleFacets";
 import { loadFacetScores } from "../../../../lib/create/facetRecommendationsLoad";
+import { isTemplateCreatePath } from "../../../../lib/create/templatePath";
 import { useCreateFlow } from "../context/CreateFlowContext";
 
 /**
@@ -18,10 +19,12 @@ export function usePrefetchMethodFacetRecommendations(): void {
     [state],
   );
 
+  const skipEngine = isTemplateCreatePath(state);
+
   useEffect(() => {
-    if (queryString.length === 0) return;
+    if (skipEngine || queryString.length === 0) return;
     for (const section of METHOD_FACET_API_SECTION_IDS) {
       void loadFacetScores(section, queryString);
     }
-  }, [queryString]);
+  }, [queryString, skipEngine]);
 }
