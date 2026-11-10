@@ -5,6 +5,7 @@ import {
   buildWorkshopInboxMail,
   type WorkshopInquiryMailInput,
 } from "../workshopSignupMail";
+import { MAGIC_LINK_TTL_MINUTES } from "../privacyRetention";
 import { getSmtpUrl } from "./env";
 import {
   buildRuleStakeholderInviteMail,
@@ -85,7 +86,7 @@ export async function sendMagicLinkEmail(
 ): Promise<void> {
   const { text, html } = buildVerifyLinkParts(
     verifyUrl,
-    "Open this link to log in (it expires in 60 minutes):",
+    `Open this link to log in (it expires in ${MAGIC_LINK_TTL_MINUTES} minutes):`,
     "If you did not request this, you can ignore this email.\n\nSent because you saved a draft at communityrule.info",
     "Log in",
   );
@@ -174,7 +175,7 @@ export async function sendEmailChangeEmail(
 ): Promise<void> {
   const { text, html } = buildVerifyLinkParts(
     verifyUrl,
-    "You asked to change the email on your Community Rule account.\n\nOpen this link to confirm the new address (it expires in 60 minutes):",
+    `You asked to change the email on your Community Rule account.\n\nOpen this link to confirm the new address (it expires in ${MAGIC_LINK_TTL_MINUTES} minutes):`,
     "If you did not request this change, you can ignore this email. Your current login is unchanged until you confirm.",
     "Confirm email",
   );

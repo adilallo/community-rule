@@ -30,6 +30,12 @@ export function isDatabaseConfigured(): boolean {
   return Boolean(getDatabaseUrl());
 }
 
+/** Bearer token for POST /api/ops/prune. Unset hides the route. */
+export function getOpsPruneToken(): string | null {
+  const raw = process.env.OPS_PRUNE_TOKEN?.trim();
+  return raw && raw.length > 0 ? raw : null;
+}
+
 /** Named admins who may open a private Rule. Comma-separated emails. */
 export function getRuleAdminEmails(): string[] {
   const raw = process.env.RULE_ADMIN_EMAILS?.trim();

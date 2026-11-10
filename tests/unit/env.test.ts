@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   getDatabaseUrl,
+  getOpsPruneToken,
   getSmtpUrl,
   isDatabaseConfigured,
 } from "../../lib/server/env";
@@ -11,6 +12,7 @@ const ENV_KEYS = [
   "CLOUDRON_MAIL_SMTP_PORT",
   "CLOUDRON_MAIL_SMTP_USERNAME",
   "CLOUDRON_MAIL_SMTP_PASSWORD",
+  "OPS_PRUNE_TOKEN",
 ] as const;
 
 const ORIGINAL_ENV = Object.fromEntries(
@@ -95,5 +97,18 @@ describe("getSmtpUrl", () => {
     process.env.CLOUDRON_MAIL_SMTP_PORT = "25";
     process.env.CLOUDRON_MAIL_SMTP_USERNAME = "apikey";
     expect(getSmtpUrl()).toBe("smtp://apikey:@smtp.example.com:25");
+  });
+});
+
+describe("getOpsPruneToken", () => {
+  it("returns null when unset or blank", () => {
+    expect(getOpsPruneToken()).toBeNull();
+    process.env.OPS_PRUNE_TOKEN = "   ";
+    expect(getOpsPruneToken()).toBeNull();
+  });
+
+  it("returns the trimmed token", () => {
+    process.env.OPS_PRUNE_TOKEN = "  secret-token  ";
+    expect(getOpsPruneToken()).toBe("secret-token");
   });
 });

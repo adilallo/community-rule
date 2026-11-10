@@ -23,8 +23,8 @@ import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { magicLinkRequestBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
+import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
 
-const MAGIC_LINK_TTL_MS = 60 * 60 * 1000;
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
 const IP_MIN_INTERVAL_MS = 20 * 1000;
 const SCOPE = "auth.magicLink.request";
@@ -106,7 +106,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   try {
     await sendMagicLinkEmail(email, verifyUrl);
   } catch (err) {
-    logRouteError(SCOPE, requestId, err, { phase: "sendMagicLinkEmail", email });
+    logRouteError(SCOPE, requestId, err, { phase: "sendMagicLinkEmail" });
     await prisma.magicLinkToken.deleteMany({ where: { email } });
     return errorJson("mail_failed", "Could not send email", 502);
   }

@@ -34,6 +34,7 @@ vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: () => ({ ok: true }),
 }));
 
+import { logger } from "../../lib/logger";
 import { POST } from "../../app/api/auth/magic-link/request/route";
 
 beforeEach(() => {
@@ -184,5 +185,30 @@ describe("POST /api/auth/magic-link/request", () => {
     const body = (await res.json()) as { error: { code: string } };
     expect(body.error.code).toBe("mail_failed");
     expect(deleteManyMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs a request id rather than the email when mail fails", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      sendMagicLinkEmailMock.mockRejectedValueOnce(new Error("smtp down"));
+      const res = await POST(
+        new NextRequest("https://x.test/api/auth/magic-link/request", {
+          method: "POST",
+          body: JSON.stringify({ email: "member@example.com" }),
+          headers: {
+            "content-type": "application/json",
+            "x-request-id": "req-no-email",
+          },
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(502);
+      expect(errorSpy).toHaveBeenCalled();
+      const payload = errorSpy.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(payload.requestId).toBe("req-no-email");
+      expect(JSON.stringify(payload)).not.toContain("member@example.com");
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

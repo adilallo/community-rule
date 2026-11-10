@@ -98,9 +98,9 @@ per-app in the manifest and provisioned at install time.
   [`CloudronManifest.json`](../../CloudronManifest.json) (`memoryLimit:
   805306368`). The legacy LAMP app ran at 512 MiB; raise further only if
   Next.js standalone OOMs under load.
-- Backups: Cloudron's automatic backups are already on for the host
-  (legacy app shows weekly snapshots ~451 MB each). Same default
-  applies to new apps.
+- Backups: Cloudron's automatic backups are already on for the host.
+  Set the backup site retention to **`30 daily`** so backups match the
+  privacy policy (see [`ops-runbook.md`](ops-runbook.md) §9.3).
 - TLS for Cloudron app hostnames: handled by Cloudron (Let's Encrypt).
 - **Mail DNS (SPF/DKIM):** *not* automatic for this domain. Cloudron's
   DNS provider for `communityrule.info` is Namecheap, but outbound mail

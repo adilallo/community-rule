@@ -24,8 +24,8 @@ import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
 import { emailChangeRequestBodySchema } from "../../../../../lib/server/validation/userEmailChangeSchemas";
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
+import { EMAIL_CHANGE_TTL_MS } from "../../../../../lib/privacyRetention";
 
-const EMAIL_CHANGE_TTL_MS = 60 * 60 * 1000;
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
 const IP_MIN_INTERVAL_MS = 20 * 1000;
 const SCOPE = "user.emailChange.request";
@@ -122,10 +122,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   try {
     await sendEmailChangeEmail(newEmail, verifyUrl);
   } catch (err) {
-    logRouteError(SCOPE, requestId, err, {
-      phase: "sendEmailChangeEmail",
-      newEmail,
-    });
+    logRouteError(SCOPE, requestId, err, { phase: "sendEmailChangeEmail" });
     await prisma.emailChangeToken.deleteMany({ where: { userId: user.id } });
     return errorJson("mail_failed", "Could not send email", 502);
   }

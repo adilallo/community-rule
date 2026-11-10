@@ -54,7 +54,6 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
   } catch (err) {
     logRouteError(opts.scope, opts.requestId, err, {
       phase: "sendRuleStakeholderInviteEmail",
-      email: opts.email,
     });
     try {
       await prisma.ruleStakeholder.delete({ where: { id: row.id } });

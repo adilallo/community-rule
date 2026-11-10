@@ -234,7 +234,6 @@ export const POST = apiRoute(
       } catch (err) {
         logRouteError("rules.publish", requestId, err, {
           phase: "sendRuleStakeholderInviteEmail",
-          email: inv.email,
         });
       }
     }
