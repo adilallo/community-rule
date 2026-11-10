@@ -25,6 +25,8 @@
   "done": "Done",
   "errorTitle": "The link didn’t turn on",
   "errorDescription": "Check your connection and try again.",
+  "saveErrorTitle": "That change didn’t save",
+  "saveErrorDescription": "Check your connection and try again.",
   "closeDialogAriaLabel": "Close",
   "accessSelectAriaLabel": "Who can read this Rule"
 }

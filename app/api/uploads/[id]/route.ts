@@ -69,6 +69,7 @@ export const GET = apiRoute<RouteContext>(
         idOrSlug: row.ruleId,
         user,
         viaShareSlug: visibility === RULE_VISIBILITY.shared_by_link,
+        lookup: "id",
         requestPath: request.nextUrl.pathname,
       });
       allowed = resolved != null;

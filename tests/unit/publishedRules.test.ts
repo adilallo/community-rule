@@ -153,6 +153,27 @@ describe("getReadablePublishedRule", () => {
     ).toBeNull();
   });
 
+  it("lets anonymous readers of a shared Rule through when the caller already has the id", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce(
+      row({
+        visibility: RULE_VISIBILITY.shared_by_link,
+        shareSlug: "k7f2-9qxm",
+      }),
+    );
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: null,
+      viaShareSlug: true,
+      lookup: "id",
+      requestPath: "/api/uploads/file-1",
+    });
+    expect(resolved?.rule.id).toBe("owned-1");
+    expect(findUniqueMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "owned-1" } }),
+    );
+  });
+
   it("lets anonymous readers use the rotating slug", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(

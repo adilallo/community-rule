@@ -44,6 +44,8 @@ export type ShareCopy = {
   done: string;
   errorTitle: string;
   errorDescription: string;
+  saveErrorTitle: string;
+  saveErrorDescription: string;
   closeDialogAriaLabel: string;
   accessSelectAriaLabel: string;
 };
@@ -79,6 +81,7 @@ export type ShareViewProps = {
   turnOnDisabled: boolean;
   turnOnBusy: boolean;
   showError: boolean;
+  showSaveError: boolean;
   copyEnabled: boolean;
   linkCopied: boolean;
   onCopyLink: () => void;

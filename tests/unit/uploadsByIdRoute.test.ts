@@ -153,7 +153,11 @@ describe("GET /api/uploads/[id]", () => {
     );
     expect(res.status).toBe(200);
     expect(getReadablePublishedRuleMock).toHaveBeenCalledWith(
-      expect.objectContaining({ viaShareSlug: true }),
+      expect.objectContaining({
+        idOrSlug: "rule-shared",
+        viaShareSlug: true,
+        lookup: "id",
+      }),
     );
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });

@@ -107,6 +107,7 @@ export const ShareView = memo(function ShareView({
   turnOnDisabled,
   turnOnBusy,
   showError,
+  showSaveError,
   copyEnabled,
   linkCopied,
   onCopyLink,
@@ -228,6 +229,19 @@ export const ShareView = memo(function ShareView({
             <p className="w-full text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint}
             </p>
+          ) : null}
+          {showSaveError ? (
+            <Alert
+              type="banner"
+              status="danger"
+              size="s"
+              title={copy.saveErrorTitle}
+              description={copy.saveErrorDescription}
+              hasLeadingIcon
+              hasBodyText
+              hasTrailingIcon={false}
+              className="w-full"
+            />
           ) : null}
         </div>
 
