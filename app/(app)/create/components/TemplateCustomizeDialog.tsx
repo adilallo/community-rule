@@ -147,7 +147,7 @@ export function TemplateCustomizeDialog({
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      backdropVariant="default"
+      backdropVariant="blurredYellow"
       ariaLabel={heading}
       headerContent={
         <div className="px-[24px] pt-[8px]">
