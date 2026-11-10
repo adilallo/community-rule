@@ -1,4 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import type { RuleShareSettings } from "../ruleShareTypes";
+import { isRuleVisibility } from "../ruleVisibility";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 
 const jsonHeaders = { "Content-Type": "application/json" };
@@ -746,6 +748,108 @@ export async function duplicateUseCaseTemplate(
       ok: false as const,
       error: DRAFT_SAVE_NETWORK_ERROR,
       status: 0,
+    };
+  }
+}
+
+export type FetchRuleShareResult =
+  | { ok: true; share: RuleShareSettings }
+  | { ok: false; status: number; error: string };
+
+function isRuleShareSettings(value: unknown): value is RuleShareSettings {
+  if (!value || typeof value !== "object") return false;
+  const o = value as Record<string, unknown>;
+  return (
+    isRuleVisibility(o.visibility) &&
+    typeof o.shareUrl === "string" &&
+    typeof o.title === "string" &&
+    typeof o.ownerEmail === "string" &&
+    Array.isArray(o.readers)
+  );
+}
+
+export async function fetchRuleShare(
+  ruleId: string,
+): Promise<FetchRuleShareResult> {
+  try {
+    const res = await fetch(
+      `/api/rules/${encodeURIComponent(ruleId)}/share`,
+      { credentials: "include" },
+    );
+    if (!res.ok) {
+      const data = await safeParseJsonResponse(res);
+      return {
+        ok: false as const,
+        status: res.status,
+        error: readApiErrorMessage(data),
+      };
+    }
+    const data = await safeParseJsonResponse(res);
+    const share =
+      data && typeof data === "object" && "share" in data
+        ? (data as { share: unknown }).share
+        : null;
+    if (!isRuleShareSettings(share)) {
+      return {
+        ok: false as const,
+        status: res.status,
+        error: DRAFT_SAVE_NETWORK_ERROR,
+      };
+    }
+    return { ok: true as const, share };
+  } catch {
+    return {
+      ok: false as const,
+      status: 0,
+      error: DRAFT_SAVE_NETWORK_ERROR,
+    };
+  }
+}
+
+export async function patchRuleShare(
+  ruleId: string,
+  visibility: "private" | "shared_by_link",
+  communityAgreed?: boolean,
+): Promise<FetchRuleShareResult> {
+  try {
+    const res = await fetch(
+      `/api/rules/${encodeURIComponent(ruleId)}/share`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: jsonHeaders,
+        body: JSON.stringify({
+          visibility,
+          ...(communityAgreed !== undefined ? { communityAgreed } : {}),
+        }),
+      },
+    );
+    if (!res.ok) {
+      const data = await safeParseJsonResponse(res);
+      return {
+        ok: false as const,
+        status: res.status,
+        error: readApiErrorMessage(data),
+      };
+    }
+    const data = await safeParseJsonResponse(res);
+    const share =
+      data && typeof data === "object" && "share" in data
+        ? (data as { share: unknown }).share
+        : null;
+    if (!isRuleShareSettings(share)) {
+      return {
+        ok: false as const,
+        status: res.status,
+        error: DRAFT_SAVE_NETWORK_ERROR,
+      };
+    }
+    return { ok: true as const, share };
+  } catch {
+    return {
+      ok: false as const,
+      status: 0,
+      error: DRAFT_SAVE_NETWORK_ERROR,
     };
   }
 }

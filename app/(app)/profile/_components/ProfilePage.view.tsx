@@ -9,6 +9,7 @@ import type { ListItem, ListSize } from "../../../components/layout/List";
 import ListEntry from "../../../components/layout/ListEntry";
 import Icon from "../../../components/asset/icon";
 import Dialog from "../../../components/modals/Dialog";
+import DeleteAccount from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
 import HeaderLockup from "../../../components/type/HeaderLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -71,6 +72,8 @@ export type ProfilePageViewProps = {
   onOpenDeleteAccount: () => void;
   onCloseDeleteAccount: () => void;
   onConfirmDeleteAccount: () => void;
+  onExportRulePdf: (id: string) => void;
+  onExportRuleMarkdown: (id: string) => void;
   onDismissProfileSuccess: () => void;
   onDismissActionError: () => void;
   onDismissRulesError: () => void;
@@ -194,6 +197,8 @@ export function ProfilePageView({
   onOpenDeleteAccount,
   onCloseDeleteAccount,
   onConfirmDeleteAccount,
+  onExportRulePdf,
+  onExportRuleMarkdown,
   onDismissProfileSuccess,
   onDismissActionError,
   onDismissRulesError,
@@ -489,39 +494,18 @@ export function ProfilePageView({
         }
       />
 
-      <Dialog
+      <DeleteAccount
         isOpen={accountDeleteOpen}
         onClose={() => {
           if (!accountDeleteBusy) onCloseDeleteAccount();
         }}
-        backdropVariant="blurredYellow"
-        title={t("deleteAccountModalTitle")}
-        description={t("deleteAccountModalBody")}
-        footer={
-          <>
-            <Button
-              type="button"
-              size="medium"
-              buttonType="outline"
-              palette="default"
-              onClick={onCloseDeleteAccount}
-              disabled={accountDeleteBusy}
-            >
-              {t("deleteAccountCancel")}
-            </Button>
-            <Button
-              type="button"
-              size="medium"
-              buttonType="outline"
-              danger
-              palette="default"
-              onClick={onConfirmDeleteAccount}
-              disabled={accountDeleteBusy}
-            >
-              {t("deleteAccountConfirm")}
-            </Button>
-          </>
-        }
+        onConfirm={onConfirmDeleteAccount}
+        busy={accountDeleteBusy}
+        rules={rules
+          .filter((rule) => rule.role === "owner")
+          .map((rule) => ({ id: rule.id, title: rule.title }))}
+        onExportPdf={onExportRulePdf}
+        onExportMarkdown={onExportRuleMarkdown}
       />
 
       <Dialog

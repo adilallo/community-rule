@@ -1,43 +1,85 @@
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import type { CreateModalBackdropVariant } from "../Create/CreateModalFrame.view";
+import type {
+  RuleShareSettings,
+  SharePerson,
+} from "../../../../lib/ruleShareTypes";
+
+export type SharePhase = "idle" | "confirm" | "error";
 
 export type ShareProps = {
   isOpen: boolean;
   onClose: () => void;
-  /** Return `false` when the clipboard write did not succeed. */
-  onCopyLink: () => void | boolean | Promise<void | boolean>;
-  onEmailShare: () => void;
-  onSignalShare: () => void | Promise<void>;
-  onSlackShare: () => void | Promise<void>;
-  onDiscordShare: () => void | Promise<void>;
+  ruleId?: string | null;
+  /** Story / test seed. Skips the share API when set. */
+  previewSettings?: RuleShareSettings;
+  onRequestLogin?: () => void;
   className?: string;
   backdropVariant?: CreateModalBackdropVariant;
 };
 
-export type ShareViewProps = ShareProps & {
+export type ShareCopy = {
+  title: string;
+  addPeoplePlaceholder: string;
+  invite: string;
+  inviteInvalid: string;
+  peopleWithAccess: string;
+  you: string;
+  holdsThePen: string;
+  canRead: string;
+  overflowReaders: string;
+  whoCanRead: string;
+  inviteOnly: string;
+  inviteOnlyHint: string;
+  anyoneWithLink: string;
+  anyoneWithLinkHint: string;
+  confirmBody: string;
+  communityAgreed: string;
+  turnOnLink: string;
+  turnOffLink: string;
+  linkHint: string;
+  copyLink: string;
+  copied: string;
+  copiedLive: string;
+  done: string;
+  errorTitle: string;
+  errorDescription: string;
+  closeDialogAriaLabel: string;
+  accessSelectAriaLabel: string;
+};
+
+export type ShareViewProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  className: string;
+  backdropVariant: CreateModalBackdropVariant;
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
   titleId: string;
-  title: string;
-  description: string;
-  copyLinkLabel: string;
-  copiedLabel: string;
-  copiedLive: string;
+  copy: ShareCopy;
+  communityName: string;
+  inviteValue: string;
+  onInviteValueChange: (_value: string) => void;
+  onInvite: () => void;
+  inviteBusy: boolean;
+  inviteError: string | null;
+  ownerEmail: string;
+  ownerInitials: string;
+  shownReaders: SharePerson[];
+  overflowLabel: string | null;
+  selectValue: "private" | "shared_by_link";
+  onSelectValue: (_value: string) => void;
+  showLinkField: boolean;
+  shareUrlDisplay: string;
+  onTurnOffLink: () => void;
+  showConfirm: boolean;
+  communityAgreed: boolean;
+  onCommunityAgreedChange: (_checked: boolean) => void;
+  onTurnOnLink: () => void;
+  turnOnDisabled: boolean;
+  turnOnBusy: boolean;
+  showError: boolean;
+  copyEnabled: boolean;
   linkCopied: boolean;
-  onCopyLinkClick: () => void | Promise<void>;
-  signalLabel: string;
-  slackLabel: string;
-  discordLabel: string;
-  emailLabel: string;
-  doneLabel: string;
-  closeDialogAriaLabel: string;
-  moreOptionsAriaLabel: string;
-};
-
-export type ShareChannelTileProps = {
-  label: string;
-  onClick: () => void | Promise<void>;
-  circleClassName: string;
-  icon: ReactNode;
-  copied?: boolean;
+  onCopyLink: () => void;
 };

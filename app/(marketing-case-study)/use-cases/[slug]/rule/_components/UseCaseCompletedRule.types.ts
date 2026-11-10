@@ -14,11 +14,7 @@ export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
   duplicateLabel: string;
   duplicateAriaLabel: string;
   exitLabel: string;
-  shareModalOpen: boolean;
-  onShareOpen: () => void;
-  onShareClose: () => void;
-  onCopyLink: () => void;
-  onEmailShare: () => void;
+  onShare: () => void;
   onDuplicate: () => void;
   onExit: () => void;
   actionBanner: UseCaseCompletedRuleActionBanner | null;

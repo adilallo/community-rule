@@ -2,7 +2,6 @@
 
 import CommunityRule from "../../../../../components/type/CommunityRule";
 import CreateFlowTopNav from "../../../../../components/navigation/CreateFlowTopNav";
-import Share from "../../../../../components/modals/Share";
 import Alert from "../../../../../components/modals/Alert";
 import { CreateFlowHeaderLockup } from "../../../../../(app)/create/components/CreateFlowHeaderLockup";
 import {
@@ -19,11 +18,7 @@ export function UseCaseCompletedRuleView({
   duplicateLabel,
   duplicateAriaLabel,
   exitLabel,
-  shareModalOpen,
-  onShareOpen,
-  onShareClose,
-  onCopyLink,
-  onEmailShare,
+  onShare,
   onDuplicate,
   onExit,
   actionBanner,
@@ -59,15 +54,6 @@ export function UseCaseCompletedRuleView({
             </div>
           </div>
         ) : null}
-        <Share
-          isOpen={shareModalOpen}
-          onClose={onShareClose}
-          onCopyLink={onCopyLink}
-          onEmailShare={onEmailShare}
-          onSignalShare={onCopyLink}
-          onSlackShare={onCopyLink}
-          onDiscordShare={onCopyLink}
-        />
         <CreateFlowTopNav
           hasShare
           hasDuplicate
@@ -76,7 +62,7 @@ export function UseCaseCompletedRuleView({
           exitLabel={exitLabel}
           buttonPalette="inverse"
           className="relative z-[21] shrink-0 !bg-transparent"
-          onShare={onShareOpen}
+          onShare={onShare}
           onDuplicate={onDuplicate}
           onExit={onExit}
         />

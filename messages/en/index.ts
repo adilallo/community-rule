@@ -38,6 +38,7 @@ import invite from "./pages/invite.json";
 import navigation from "./navigation.json";
 import metadata from "./metadata.json";
 import modalsShare from "./modals/share.json";
+import modalsDeleteAccount from "./modals/deleteAccount.json";
 import modalsPopoverExport from "./modals/popoverExport.json";
 import modalsAskOrganizerInquiry from "./modals/askOrganizerInquiry.json";
 
@@ -159,6 +160,7 @@ export default {
   metadata,
   modals: {
     share: modalsShare,
+    deleteAccount: modalsDeleteAccount,
     popoverExport: modalsPopoverExport,
     askOrganizerInquiry: modalsAskOrganizerInquiry,
   },

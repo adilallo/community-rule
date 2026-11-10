@@ -16,7 +16,18 @@ import {
   logout,
   requestEmailChange,
   type MyPublishedRule,
+  type PublishedRuleDetailForClient,
 } from "../../../lib/create/api";
+import {
+  downloadStoredRuleAsPdf,
+  downloadTextFile,
+  exportFilenameBase,
+  exportStoredRuleAsMarkdown,
+} from "../../../lib/create/ruleExport";
+import {
+  writeLastPublishedRule,
+  type StoredLastPublishedRule,
+} from "../../../lib/create/lastPublishedRule";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
@@ -29,7 +40,6 @@ import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftS
 import { clearCoreValueDetailsLocalStorage } from "../create/utils/coreValueDetailsLocalStorage";
 import { prepareFreshCreateFlowEntrySync } from "../create/utils/prepareFreshCreateFlowEntry";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
-import { writeLastPublishedRule } from "../../../lib/create/lastPublishedRule";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   ProfilePageSignedOutView,
@@ -315,6 +325,66 @@ export default function ProfilePageClient() {
     void load();
   }, [draftDeleteBusy, load]);
 
+  const toStoredRule = useCallback(
+    (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
+      if (
+        rule.document === null ||
+        typeof rule.document !== "object" ||
+        Array.isArray(rule.document)
+      ) {
+        return null;
+      }
+      return {
+        id: rule.id,
+        title: rule.title,
+        summary: rule.summary,
+        document: rule.document as Record<string, unknown>,
+      };
+    },
+    [],
+  );
+
+  const handleExportRulePdf = useCallback(
+    async (id: string) => {
+      setActionError(null);
+      const detail = await fetchPublishedRuleDetail(id);
+      const stored = detail ? toStoredRule(detail.rule) : null;
+      if (!stored) {
+        setActionError(t("actionError"));
+        return;
+      }
+      try {
+        downloadStoredRuleAsPdf(stored);
+      } catch {
+        setActionError(t("actionError"));
+      }
+    },
+    [t, toStoredRule],
+  );
+
+  const handleExportRuleMarkdown = useCallback(
+    async (id: string) => {
+      setActionError(null);
+      const detail = await fetchPublishedRuleDetail(id);
+      const stored = detail ? toStoredRule(detail.rule) : null;
+      if (!stored) {
+        setActionError(t("actionError"));
+        return;
+      }
+      try {
+        const markdown = exportStoredRuleAsMarkdown(stored);
+        downloadTextFile(
+          `${exportFilenameBase(stored)}-community-rule.md`,
+          markdown,
+          "text/markdown;charset=utf-8",
+        );
+      } catch {
+        setActionError(t("actionError"));
+      }
+    },
+    [t, toStoredRule],
+  );
+
   const handleConfirmDeleteAccount = useCallback(async () => {
     setActionError(null);
     setAccountDeleteBusy(true);
@@ -409,6 +479,8 @@ export default function ProfilePageClient() {
       }}
       onCloseDeleteAccount={() => setAccountDeleteOpen(false)}
       onConfirmDeleteAccount={handleConfirmDeleteAccount}
+      onExportRulePdf={(id) => void handleExportRulePdf(id)}
+      onExportRuleMarkdown={(id) => void handleExportRuleMarkdown(id)}
       onStartNewCustomRule={handleStartNewCustomRule}
     />
   );

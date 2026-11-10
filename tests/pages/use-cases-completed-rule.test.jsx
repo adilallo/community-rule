@@ -118,6 +118,27 @@ describe("UseCaseCompletedRulePage", () => {
     );
   });
 
+  test("Share copies the page link through a banner instead of a privacy modal", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(
+      await UseCaseCompletedRulePage({
+        params: Promise.resolve({ slug: "food-not-bombs" }),
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Share" }));
+    expect(writeText).toHaveBeenCalled();
+    expect(screen.getByText("Link copied")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+
   test("Share button reads Share under the marketing case-study bundle", async () => {
     rtlRender(
       <MessagesProvider messages={marketingMessages}>

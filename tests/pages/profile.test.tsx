@@ -61,6 +61,8 @@ function viewProps(
     onOpenDeleteAccount: vi.fn(),
     onCloseDeleteAccount: vi.fn(),
     onConfirmDeleteAccount: vi.fn(),
+    onExportRulePdf: vi.fn(),
+    onExportRuleMarkdown: vi.fn(),
     onDismissProfileSuccess: vi.fn(),
     onDismissActionError: vi.fn(),
     onDismissRulesError: vi.fn(),
@@ -127,12 +129,13 @@ describe("ProfilePageView", () => {
     );
 
     const dialog = screen.getByRole("dialog", {
-      name: copy.deleteAccountModalTitle,
+      name: messages.modals.deleteAccount.title,
     });
-    expect(dialog).toHaveTextContent(copy.deleteAccountModalBody);
+    expect(dialog).toHaveTextContent(messages.modals.deleteAccount.description);
     const confirm = within(dialog).getByRole("button", {
-      name: copy.deleteAccountConfirm,
+      name: messages.modals.deleteAccount.confirm,
     });
+    expect(confirm).toBeDisabled();
     expect(confirm.className).toContain(
       "border-[var(--color-border-default-negative-primary)]",
     );
@@ -140,6 +143,12 @@ describe("ProfilePageView", () => {
       "bg-[var(--color-surface-invert-primary)]",
     );
 
+    await user.click(
+      within(dialog).getByRole("checkbox", {
+        name: messages.modals.deleteAccount.confirmLabel,
+      }),
+    );
+    expect(confirm).toBeEnabled();
     await user.click(confirm);
     expect(onConfirmDeleteAccount).toHaveBeenCalledTimes(1);
   });

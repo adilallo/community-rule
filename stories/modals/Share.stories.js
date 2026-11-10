@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Share from "../../app/components/modals/Share";
 
-/** Figma: Modal / Share — node 22073-30884 (Community Rule System). */
+/** Figma: Overlay / Modal / Share — node 24972-2094. */
 export default {
   title: "Components/Modals/Share",
   component: Share,
@@ -10,10 +10,29 @@ export default {
     docs: {
       description: {
         component:
-          "Share modal for published rules (copy link and channel actions).",
+          "Share settings for a finished Rule: invite people, confirm a link, or copy it.",
       },
     },
   },
+};
+
+const previewSettings = {
+  visibility: "private",
+  shareSlug: null,
+  shareUrl: "https://communityrule.info/rules/rule-1",
+  shareUrlDisplay: null,
+  title: "Juniper Street Food Share",
+  ownerEmail: "name@example.org",
+  ownerInitials: "N",
+  readers: [
+    { email: "rosa@example.org", initials: "R", role: "reader" },
+    { email: "a@example.org", initials: "A", role: "reader" },
+    { email: "b@example.org", initials: "B", role: "reader" },
+    { email: "c@example.org", initials: "C", role: "reader" },
+    { email: "d@example.org", initials: "D", role: "reader" },
+    { email: "e@example.org", initials: "E", role: "reader" },
+  ],
+  copyEnabled: true,
 };
 
 function ShareStoryHost() {
@@ -30,11 +49,7 @@ function ShareStoryHost() {
       <Share
         isOpen={open}
         onClose={() => setOpen(false)}
-        onCopyLink={() => {}}
-        onEmailShare={() => {}}
-        onSignalShare={() => {}}
-        onSlackShare={() => {}}
-        onDiscordShare={() => {}}
+        previewSettings={previewSettings}
       />
     </div>
   );
@@ -42,4 +57,20 @@ function ShareStoryHost() {
 
 export const Default = {
   render: () => <ShareStoryHost />,
+};
+
+export const AnyoneWithTheLink = {
+  render: () => (
+    <Share
+      isOpen
+      onClose={() => undefined}
+      previewSettings={{
+        ...previewSettings,
+        visibility: "shared_by_link",
+        shareSlug: "k7f2-9qxm",
+        shareUrl: "https://communityrule.info/r/k7f2-9qxm",
+        shareUrlDisplay: "communityrule.info/r/k7f2-9qxm",
+      }}
+    />
+  ),
 };
