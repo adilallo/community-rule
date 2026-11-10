@@ -44,7 +44,6 @@ beforeEach(() => {
     sessions: 1,
     magicLinkTokens: 2,
     emailChangeTokens: 0,
-    unusedInviteTokens: 3,
     workshopInquiries: 4,
   });
   retryPendingWorkshopInquiryMailMock.mockResolvedValue(1);
@@ -79,7 +78,6 @@ describe("POST /api/ops/prune", () => {
       sessions: 1,
       magicLinkTokens: 2,
       emailChangeTokens: 0,
-      unusedInviteTokens: 3,
       workshopInquiries: 4,
     });
     expect(pruneExpiredRecordsMock).toHaveBeenCalledWith(

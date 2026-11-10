@@ -1,7 +1,7 @@
 /**
  * Prune expired sessions, unused login/save-progress/email-change tokens
- * (and any draft they carry), unused invitation tokens, and old workshop
- * inquiries.
+ * (and any draft they carry), and old workshop inquiries. Invitation token
+ * hashes are left in place so an expired link can still request a new one.
  *
  * Usage (from repo root):
  *   node --env-file=.env --import tsx scripts/prune-sessions.ts            # global sweep

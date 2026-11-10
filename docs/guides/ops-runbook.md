@@ -294,8 +294,9 @@ Periods the privacy policy states. Source of truth:
 `node /app/prune-expired.bundle.cjs` (the production bundle of
 [`scripts/prune-sessions.ts`](../../scripts/prune-sessions.ts)) and
 deletes expired sessions, unused login / save-progress / email-change
-tokens and the drafts they carry, unused invitation tokens, and workshop
-inquiries older than 12 months.
+tokens and the drafts they carry, and workshop inquiries older than 12
+months. It leaves invitation token hashes in place: an expired link cannot
+be used to join, and that hash is how the person requests a new link.
 
 Manual runs:
 
