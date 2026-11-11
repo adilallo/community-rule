@@ -89,16 +89,16 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
             onClick: () => onSelectExportFormat("pdf"),
           },
           {
-            id: "export-csv",
-            label: tPopover("downloadCsv"),
-            leadingIcon: "csv",
-            onClick: () => onSelectExportFormat("csv"),
-          },
-          {
             id: "export-markdown",
             label: tPopover("downloadMarkdown"),
             leadingIcon: "markdown_copy",
             onClick: () => onSelectExportFormat("markdown"),
+          },
+          {
+            id: "export-print",
+            label: tPopover("print"),
+            leadingIcon: "print",
+            onClick: () => onSelectExportFormat("print"),
           },
         );
       }
@@ -233,8 +233,8 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         actionMenuItems={actionMenuItems}
         exportPopoverMenuAriaLabel={tPopover("menuAriaLabel")}
         exportPopoverPdfLabel={tPopover("downloadPdf")}
-        exportPopoverCsvLabel={tPopover("downloadCsv")}
         exportPopoverMarkdownLabel={tPopover("downloadMarkdown")}
+        exportPopoverPrintLabel={tPopover("print")}
         moreOptionsAriaLabel={t("moreOptionsAriaLabel")}
         actionsMenuAriaLabel={t("actionsMenuAriaLabel")}
         shareLabel={t("share")}

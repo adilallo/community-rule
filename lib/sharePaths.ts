@@ -19,6 +19,38 @@ export function buildPublicRuleUrl(origin: string, ruleId: string): string {
   return `${base}${publishedRulePath(ruleId)}`;
 }
 
+export const ASK_ORGANIZER_HASH = "ask-organizer";
+
+/** Home Ask an organizer section. Exports link here; they do not embed the form. */
+export function askOrganizerUrl(origin: string): string {
+  const base = origin.replace(/\/$/, "");
+  return `${base}/#${ASK_ORGANIZER_HASH}`;
+}
+
+export function ruleExportPdfPath(ruleId: string, token: string): string {
+  return `/api/rules/${encodeURIComponent(ruleId)}/export/pdf?t=${encodeURIComponent(token)}`;
+}
+
+export function ruleExportMarkdownPath(ruleId: string, token: string): string {
+  return `/api/rules/${encodeURIComponent(ruleId)}/export/md?t=${encodeURIComponent(token)}`;
+}
+
+export function ruleExportPdfUrl(
+  origin: string,
+  ruleId: string,
+  token: string,
+): string {
+  return `${origin.replace(/\/$/, "")}${ruleExportPdfPath(ruleId, token)}`;
+}
+
+export function ruleExportMarkdownUrl(
+  origin: string,
+  ruleId: string,
+  token: string,
+): string {
+  return `${origin.replace(/\/$/, "")}${ruleExportMarkdownPath(ruleId, token)}`;
+}
+
 export function buildShareRuleUrl(origin: string, shareSlug: string): string {
   const base = origin.replace(/\/$/, "");
   return `${base}${shareRulePath(shareSlug)}`;

@@ -73,9 +73,9 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
   });
 
   it.each([
-    ["Download Markdown", "markdown"],
-    ["Download PDF", "pdf"],
-    ["Download CSV", "csv"],
+    ["RULE.md", "markdown"],
+    ["PDF", "pdf"],
+    ["Print", "print"],
   ] as const)(
     "opens export menu and calls onSelectExportFormat for %s",
     async (menuLabel, expectedFormat) => {
@@ -245,14 +245,17 @@ describe("CreateFlowTopNav (viewport < sm2 / 440px)", () => {
 
     expect(screen.getByRole("menuitem", { name: "Share" })).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Download PDF" }),
+      screen.getByRole("menuitem", { name: "PDF" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Download CSV" }),
+      screen.getByRole("menuitem", { name: "RULE.md" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Download Markdown" }),
+      screen.getByRole("menuitem", { name: "Print" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Download CSV" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Save and exit" }),

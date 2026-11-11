@@ -12,6 +12,10 @@ import {
   stakeholderInviteReplyTo,
   type RuleStakeholderInviteMailInput,
 } from "./ruleStakeholderInviteMail";
+import {
+  buildRuleFollowUpMail,
+  type RuleFollowUpMailInput,
+} from "./ruleFollowUpMail";
 
 function escapeHtml(value: string): string {
   return value
@@ -112,6 +116,20 @@ export async function sendRuleStakeholderInviteEmail(
     html,
     ...(replyTo ? { replyTo } : {}),
     devLog: `[dev] Rule stakeholder invite (${input.communityName}) for ${input.to}: ${input.verifyUrl}`,
+  });
+}
+
+/** 48-hour print follow-up to the address that holds the pen. */
+export async function sendRuleFollowUpEmail(
+  input: RuleFollowUpMailInput,
+): Promise<void> {
+  const { subject, text, html } = buildRuleFollowUpMail(input);
+  await sendHtmlMail({
+    to: input.to,
+    subject,
+    text,
+    html,
+    devLog: `[dev] Rule follow-up mail for ${input.to}`,
   });
 }
 

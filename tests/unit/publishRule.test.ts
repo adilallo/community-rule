@@ -28,6 +28,31 @@ describe("publishRule", () => {
     expect(result).toEqual({ ok: true, id: "r1", title: "T" });
   });
 
+  it("passes createdAt when the API includes it", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          rule: {
+            id: "r1",
+            title: "T",
+            createdAt: "2026-11-08T00:00:00.000Z",
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+    );
+    const result = await publishRule(input);
+    expect(result).toEqual({
+      ok: true,
+      id: "r1",
+      title: "T",
+      createdAt: "2026-11-08T00:00:00.000Z",
+    });
+  });
+
   it("does not throw when body is empty (e.g. connection reset)", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response("", {

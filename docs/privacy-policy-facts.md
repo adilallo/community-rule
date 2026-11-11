@@ -37,8 +37,10 @@ until the 12-month delete.
 ## Analytics
 
 **Umami**, self-hosted beside the app, with no cookies and aggregate
-counts only. Name it in the policy. The counter itself ships with the
-counts-by-group work, not this pass.
+counts only. Name it in the policy. The app loads the tracker only when
+`NEXT_PUBLIC_UMAMI_SRC` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` are set.
+Cookie-free mode is configured on the Umami app, not in this repo.
+See [`docs/guides/ops-runbook.md`](guides/ops-runbook.md) §9.3.
 
 ## Product copy the build already matches
 

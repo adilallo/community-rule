@@ -38,6 +38,10 @@ RUN ./node_modules/.bin/esbuild scripts/prune-sessions.ts \
   --bundle --platform=node --format=cjs \
   --outfile=prune-expired.bundle.cjs \
   --external:@prisma/client
+RUN ./node_modules/.bin/esbuild scripts/send-rule-follow-up.ts \
+  --bundle --platform=node --format=cjs \
+  --outfile=follow-up-mail.bundle.cjs \
+  --external:@prisma/client
 
 FROM base AS runner
 # openssl: Prisma engines. gosu: privilege drop in start.sh after chown.
@@ -53,6 +57,7 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/prune-expired.bundle.cjs ./prune-expired.bundle.cjs
+COPY --from=builder --chown=node:node /app/follow-up-mail.bundle.cjs ./follow-up-mail.bundle.cjs
 # Facet/template seed JSON — NOT under /app/data (localstorage mount overlays that).
 COPY --from=builder --chown=node:node /app/data ./seed-data
 ENV SEED_DATA_DIR=/app/seed-data

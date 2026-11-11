@@ -12,7 +12,10 @@ import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { CREATE_FLOW_COPIED_QUERY, CREATE_FLOW_COPIED_VALUE } from "../../../../lib/create/invitePaths";
 import { formatInviteLastChanged } from "../../../../lib/create/inviteLastChanged";
 import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
-import { downloadStoredRuleAsPdf } from "../../../../lib/create/ruleExport";
+import {
+  downloadStoredRuleAsPdf,
+  printStoredRule,
+} from "../../../../lib/create/ruleExport";
 import { createCompletedPath } from "../../create/utils/createFlowPaths";
 import { CreateFlowHeaderLockup } from "../../create/components/CreateFlowHeaderLockup";
 import { useCreateFlowMdUp } from "../../create/hooks/useCreateFlowMdUp";
@@ -79,16 +82,32 @@ export function InvitedRuleView({
 
   const handlePdf = useCallback(() => {
     try {
-      downloadStoredRuleAsPdf({
-        id: ruleId,
-        title,
-        summary,
-        document,
-      });
+      downloadStoredRuleAsPdf(
+        {
+          id: ruleId,
+          title,
+          summary,
+          document,
+        },
+        window.location.origin,
+      );
       setExportError(false);
     } catch {
       setExportError(true);
     }
+  }, [document, ruleId, summary, title]);
+
+  const handlePrint = useCallback(() => {
+    const opened = printStoredRule(
+      {
+        id: ruleId,
+        title,
+        summary,
+        document,
+      },
+      window.location.origin,
+    );
+    setExportError(!opened);
   }, [document, ruleId, summary, title]);
 
   const handleCopy = useCallback(
@@ -194,7 +213,7 @@ export function InvitedRuleView({
                   size="xsmall"
                   type="button"
                   className={outlineButtonClass}
-                  onClick={() => window.print()}
+                  onClick={handlePrint}
                 >
                   {t("print")}
                 </Button>

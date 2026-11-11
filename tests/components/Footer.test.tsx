@@ -110,6 +110,13 @@ describe("Footer (behavioral tests)", () => {
     expect(screen.queryByText(/all right reserved/i)).not.toBeInTheDocument();
   });
 
+  it("renders the takeaway line to Ask an organizer", () => {
+    render(<Footer />);
+    expect(
+      screen.getAllByRole("link", { name: "Tell us what this Rule changed" })[0],
+    ).toHaveAttribute("href", "/#ask-organizer");
+  });
+
   it("renders legal links to privacy and terms pages", () => {
     render(<Footer />);
     expect(

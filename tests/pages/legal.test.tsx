@@ -22,6 +22,14 @@ vi.mock("../../app/components/sections/ContentBanner", () => ({
 }));
 
 describe("legal document pages", () => {
+  test("privacy copy names Umami and cookieless counts", () => {
+    const collect = messages.pages.privacy.sections.find(
+      (section) => section.heading === "What we collect",
+    );
+    expect(collect?.paragraphs.join(" ")).toMatch(/Umami/);
+    expect(collect?.paragraphs.join(" ")).toMatch(/sets no cookies/);
+  });
+
   test("privacy page covers hosting, recommendations, and campus privacy", () => {
     render(<PrivacyPage />);
     const page = messages.pages.privacy;

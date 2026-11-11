@@ -12,6 +12,7 @@ describe("stripCopiedRuleDocument", () => {
       communityAvatarUrl: "https://example.test/a.png",
       communityAvatarFileName: "a.png",
       communityLocation: "Boulder",
+      orgType: "mutualAid",
       communitySaveEmail: "a@example.com",
       sections: [
         {
@@ -25,6 +26,7 @@ describe("stripCopiedRuleDocument", () => {
     expect(out.communityAvatarUrl).toBeUndefined();
     expect(out.communityAvatarFileName).toBeUndefined();
     expect(out.communityLocation).toBeUndefined();
+    expect(out.orgType).toBeUndefined();
     expect(out.communitySaveEmail).toBeUndefined();
     expect(out.sections).toEqual([
       {

@@ -114,6 +114,40 @@ describe("POST /api/rules", () => {
     expect(sendInviteMock).not.toHaveBeenCalled();
   });
 
+  it("stores place and group type from the published document", async () => {
+    publishedRuleCreateMock.mockResolvedValueOnce({
+      id: "rule-counts",
+      title: "T",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        body: JSON.stringify({
+          title: "T",
+          summary: null,
+          document: {
+            orgType: "mutualAid",
+            communityLocation: "Boulder",
+          },
+        }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(publishedRuleCreateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          orgType: "mutualAid",
+          communityLocation: "Boulder",
+        }),
+      }),
+    );
+  });
+
   it("uses a transaction and sends stakeholder invites", async () => {
     const created = {
       id: "rule-new",

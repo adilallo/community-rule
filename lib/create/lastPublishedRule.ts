@@ -12,10 +12,23 @@ export type StoredLastPublishedRule = {
   title: string;
   summary?: string | null;
   document: Record<string, unknown>;
+  /** ISO date the Rule was finished, for RULE.md front matter. */
+  finishedAt?: string;
   /** Present after Make a copy; drives the copy-ready banner and lavender surface. */
   copiedFromTitle?: string;
   copiedNameHit?: CopiedNameHit | null;
 };
+
+export function finishedAtIso(value: unknown): string | undefined {
+  if (typeof value === "string" && value.trim().length > 0) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date.toISOString();
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString();
+  }
+  return undefined;
+}
 
 export function writeLastPublishedRule(data: StoredLastPublishedRule): void {
   if (typeof sessionStorage === "undefined") return;
@@ -44,6 +57,10 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
     } else {
       summary = undefined;
     }
+    let finishedAt: string | undefined;
+    if (typeof o.finishedAt === "string" && o.finishedAt.trim().length > 0) {
+      finishedAt = o.finishedAt;
+    }
     let copiedFromTitle: string | undefined;
     if (
       typeof o.copiedFromTitle === "string" &&
@@ -69,6 +86,7 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
       title: o.title,
       summary,
       document: doc as Record<string, unknown>,
+      ...(finishedAt ? { finishedAt } : {}),
       ...(copiedFromTitle ? { copiedFromTitle } : {}),
       ...(copiedNameHit ? { copiedNameHit } : {}),
     };

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import {
+  ASK_ORGANIZER_HASH,
+  askOrganizerUrl,
   buildShareRuleUrl,
   formatShareUrlDisplay,
   isShareSlug,
+  ruleExportMarkdownUrl,
+  ruleExportPdfUrl,
   shareCopyUrl,
   shareRulePath,
 } from "../../lib/sharePaths";
@@ -42,5 +46,18 @@ describe("sharePaths", () => {
         visibility: RULE_VISIBILITY.private,
       }),
     ).toBe("https://communityrule.info/rules/rule-1");
+  });
+
+  it("builds Ask an organizer and export URLs", () => {
+    expect(ASK_ORGANIZER_HASH).toBe("ask-organizer");
+    expect(askOrganizerUrl("https://communityrule.info/")).toBe(
+      "https://communityrule.info/#ask-organizer",
+    );
+    expect(
+      ruleExportPdfUrl("https://communityrule.info", "rule/1", "tok"),
+    ).toBe("https://communityrule.info/api/rules/rule%2F1/export/pdf?t=tok");
+    expect(
+      ruleExportMarkdownUrl("https://communityrule.info", "id", "tok"),
+    ).toBe("https://communityrule.info/api/rules/id/export/md?t=tok");
   });
 });

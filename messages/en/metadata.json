@@ -27,6 +27,9 @@
   "workshopInquiries": {
     "title": "Workshop inquiries"
   },
+  "ruleCounts": {
+    "title": "Finished Rule counts"
+  },
   "learn": {
     "title": "Learn",
     "description": "See how groups use CommunityRule, who it is for, and practical guides for organizing together."

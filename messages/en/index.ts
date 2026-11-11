@@ -21,6 +21,7 @@ import learn from "./pages/learn.json";
 import about from "./pages/about.json";
 import workshops from "./pages/workshops.json";
 import workshopInquiries from "./pages/workshopInquiries.json";
+import ruleCounts from "./pages/ruleCounts.json";
 import useCases from "./pages/useCases.json";
 import useCasesDetail from "./pages/useCasesDetail.json";
 import useCasesCompletedRules from "./pages/useCasesCompletedRules.json";
@@ -69,6 +70,7 @@ import createConfirmStakeholders from "./create/reviewAndComplete/confirmStakeho
 import createFinalReview from "./create/reviewAndComplete/finalReview.json";
 import createCompleted from "./create/reviewAndComplete/completed.json";
 import createPublish from "./create/reviewAndComplete/publish.json";
+import createExport from "./create/export.json";
 
 // create – cross-cutting (chrome + layout-shell strings)
 import createFooter from "./create/footer.json";
@@ -104,6 +106,7 @@ export default {
     about,
     workshops,
     workshopInquiries,
+    ruleCounts,
     useCases,
     useCasesDetail,
     useCasesCompletedRules,
@@ -149,6 +152,7 @@ export default {
       publish: createPublish,
     },
     footer: createFooter,
+    export: createExport,
     topNav: createTopNav,
     draftHydration: createDraftHydration,
     templateReview: createTemplateReview,
