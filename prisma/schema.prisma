@@ -94,12 +94,20 @@ model PublishedRule {
   visibility     RuleVisibility @default(private)
   /// Rotating public path `/r/{shareSlug}`. Null while private. Replaced when a link is turned back on.
   shareSlug      String?        @unique
+  /// Optional city or region from the description step. Used for launch counts.
+  communityLocation String?
+  /// Canonical group type id (`workersCoop`, `mutualAid`, …). Used for launch counts.
+  orgType           String?
+  /// Set when the 48-hour print follow-up has been sent to the pen-holder.
+  followUpEmailSentAt DateTime?
 
   stakeholders RuleStakeholder[]
   uploads      Upload[]
 
   @@index([userId])
   @@index([visibility, updatedAt])
+  @@index([orgType, communityLocation])
+  @@index([followUpEmailSentAt, createdAt])
 }
 
 /// File written under UPLOAD_ROOT. Readers follow the linked Rule or draft.

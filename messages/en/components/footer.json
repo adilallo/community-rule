@@ -33,6 +33,8 @@
     "termsOfService": "Terms of Service",
     "termsOfServiceHref": "/terms"
   },
+  "takeaway": "Tell us what this Rule changed",
+  "takeawayHref": "/#ask-organizer",
   "license": {
     "_comment": "Replaces Figma's '© All right reserved'. Covers user-facing content (guides, template copy, marketing) per README — not GPL-3.0 application source. Published user-authored rules are a separate grant.",
     "label": "Content licensed under CC BY-SA 4.0",

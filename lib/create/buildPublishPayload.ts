@@ -20,6 +20,7 @@ import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
 } from "./ruleSectionsFromMethodSelections";
+import { publishedRuleAnalyticsFromState } from "./publishedRuleAnalytics";
 import { LAUNCH_SUPERMAJORITY_SHARE } from "./sharedTermsSection";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
@@ -189,6 +190,14 @@ export function buildPublishPayload(
   const fieldBlocks = state.customMethodCardFieldBlocksById;
   if (fieldBlocks && Object.keys(fieldBlocks).length > 0) {
     document.customMethodCardFieldBlocksById = fieldBlocks;
+  }
+
+  const analytics = publishedRuleAnalyticsFromState(state);
+  if (analytics.communityLocation) {
+    document.communityLocation = analytics.communityLocation;
+  }
+  if (analytics.orgType) {
+    document.orgType = analytics.orgType;
   }
 
   if (summary !== undefined) {

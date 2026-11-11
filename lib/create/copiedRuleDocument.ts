@@ -6,6 +6,7 @@ const IDENTITY_KEYS = [
   "communityAvatarFileName",
   "communityContext",
   "communityLocation",
+  "orgType",
   "communitySaveEmail",
   "title",
 ] as const;

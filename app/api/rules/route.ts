@@ -34,6 +34,7 @@ import {
 } from "../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
+import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
 
 /** One anonymous publish per IP per minute (in-memory limiter). */
 const ANONYMOUS_PUBLISH_IP_MIN_INTERVAL_MS = 60_000;
@@ -113,6 +114,7 @@ export const POST = apiRoute(
           summary,
           document: document as Prisma.InputJsonValue,
           claimTokenHash,
+          ...publishedRuleAnalyticsColumns(document),
         },
       });
 
@@ -160,6 +162,7 @@ export const POST = apiRoute(
           title,
           summary,
           document: document as Prisma.InputJsonValue,
+          ...publishedRuleAnalyticsColumns(document),
         },
       });
       await linkUploadsToRule({
@@ -196,6 +199,7 @@ export const POST = apiRoute(
           title,
           summary,
           document: document as Prisma.InputJsonValue,
+          ...publishedRuleAnalyticsColumns(document),
         },
       });
       const toSend: { email: string; token: string }[] = [];

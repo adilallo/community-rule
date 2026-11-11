@@ -210,6 +210,9 @@ const Footer = memo(({ siteOrigin = PRODUCTION_SITE_ORIGIN }: { siteOrigin?: str
               lg:gap-10
               lg:text-small-paragraph"
             >
+              <Link href={t("takeawayHref")} className={legalLinkClass}>
+                {t("takeaway")}
+              </Link>
               <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
                 {t("legal.privacyPolicy")}
               </Link>

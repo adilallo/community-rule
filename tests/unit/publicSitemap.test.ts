@@ -35,6 +35,8 @@ describe("buildPublicSitemap", () => {
     expect(urls.some((url) => url.includes("/profile"))).toBe(false);
     expect(urls.some((url) => url.includes("/create"))).toBe(false);
     expect(urls.some((url) => url.includes("/monitor"))).toBe(false);
+    expect(urls.some((url) => url.includes("/rule-counts"))).toBe(false);
+    expect(urls.some((url) => url.includes("/kit"))).toBe(false);
     expect(urls.some((url) => url.includes("/api/"))).toBe(false);
   });
 

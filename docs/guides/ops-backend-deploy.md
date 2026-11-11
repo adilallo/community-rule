@@ -85,6 +85,10 @@ per-app in the manifest and provisioned at install time.
   (`start.sh` chowns `/app/data` for the `node` user). When unset, upload
   routes return `server_misconfigured`. See [CONTRIBUTING.md](../../CONTRIBUTING.md)
   API table.
+- `NEXT_PUBLIC_UMAMI_SRC` / `NEXT_PUBLIC_UMAMI_WEBSITE_ID` — optional
+  Umami tracker. Unset until the companion Umami app is installed.
+  Cookie-free mode is set on Umami, not here. See
+  [ops-runbook.md](ops-runbook.md) §9.3.
 
 ## 4. Platform settings
 

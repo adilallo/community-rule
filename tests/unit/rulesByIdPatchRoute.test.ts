@@ -108,6 +108,8 @@ describe("PATCH /api/rules/[id]", () => {
         data: expect.objectContaining({
           title: "Updated",
           summary: "Context",
+          orgType: null,
+          communityLocation: null,
         }),
       }),
     );

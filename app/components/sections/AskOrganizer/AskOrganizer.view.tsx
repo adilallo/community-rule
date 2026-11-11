@@ -2,6 +2,7 @@
 
 import ContentLockup from "../../type/ContentLockup";
 import Button from "../../buttons/Button";
+import { ASK_ORGANIZER_HASH } from "../../../../lib/sharePaths";
 import type { AskOrganizerViewProps } from "./AskOrganizer.types";
 
 function AskOrganizerView({
@@ -28,6 +29,7 @@ function AskOrganizerView({
 
   return (
     <section
+      id={ASK_ORGANIZER_HASH}
       className={`${sectionPadding} ${className}`}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : ctaAriaLabel}

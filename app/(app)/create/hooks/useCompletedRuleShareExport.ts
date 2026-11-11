@@ -15,11 +15,10 @@ import {
 } from "../../../../lib/create/shareChannels";
 import {
   buildPublicRuleUrl,
+  downloadStoredRuleAsMarkdown,
   downloadStoredRuleAsPdf,
-  downloadTextFile,
-  exportFilenameBase,
-  exportStoredRuleAsCsv,
-  exportStoredRuleAsMarkdown,
+  printStoredRule,
+  type RuleExportFormat,
 } from "../../../../lib/create/ruleExport";
 
 export type CompletedFlowActionBanner = {
@@ -101,7 +100,7 @@ export function useCompletedRuleShareExport({
   sharePublishedRuleViaSignal: () => Promise<void>;
   sharePublishedRuleViaSlack: () => Promise<void>;
   sharePublishedRuleViaDiscord: () => Promise<void>;
-  onSelectExportFormat: (_format: "pdf" | "csv" | "markdown") => void;
+  onSelectExportFormat: (_format: RuleExportFormat) => void;
 } {
   const t = useTranslation("create.reviewAndComplete.completed");
 
@@ -318,7 +317,7 @@ export function useCompletedRuleShareExport({
   ]);
 
   const onSelectExportFormat = useCallback(
-    (format: "pdf" | "csv" | "markdown") => {
+    (format: RuleExportFormat) => {
       if (typeof window === "undefined") return;
       const rule = readLastPublishedRule();
       if (!rule) {
@@ -331,34 +330,29 @@ export function useCompletedRuleShareExport({
         return;
       }
 
-      const base = exportFilenameBase(rule);
+      const origin = window.location.origin;
       try {
         if (format === "pdf") {
-          downloadStoredRuleAsPdf(rule);
-        } else if (format === "csv") {
-          const csv = exportStoredRuleAsCsv(rule);
-          downloadTextFile(
-            `${base}-community-rule.csv`,
-            csv,
-            "text/csv;charset=utf-8",
-          );
+          downloadStoredRuleAsPdf(rule, origin);
+        } else if (format === "print") {
+          const opened = printStoredRule(rule, origin);
+          if (!opened) {
+            setActionBanner({
+              key: "completedPrintBlocked",
+              status: "warning",
+              title: t("printBlockedTitle"),
+              description: t("printBlockedDescription"),
+            });
+          }
         } else {
-          const md = exportStoredRuleAsMarkdown(rule);
-          downloadTextFile(
-            `${base}-community-rule.md`,
-            md,
-            "text/markdown;charset=utf-8",
-          );
+          downloadStoredRuleAsMarkdown(rule, origin);
         }
-      } catch (e) {
-        const msg = e instanceof Error && e.message === "exportEmptyDocument";
+      } catch {
         setActionBanner({
           key: "completedExportFailed",
           status: "danger",
-          title: msg ? t("exportEmptyDocumentTitle") : t("exportFailedTitle"),
-          description: msg
-            ? t("exportEmptyDocumentDescription")
-            : t("exportFailedDescription"),
+          title: t("exportFailedTitle"),
+          description: t("exportFailedDescription"),
         });
       }
     },
