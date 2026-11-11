@@ -86,12 +86,13 @@ export function FinalReviewScreen({
   /**
    * Two modals coexist on this screen:
    *
-   * - {@link FinalReviewChipEditModal} — core values + method chips: footer
-   *   **Remove** when the chip is already selected, plus kebab **Remove**;
+   * - {@link FinalReviewChipEditModal} — core values use the value card;
+   *   method chips use the deck's routing card (a row per part). Footer
+   *   **Deselect** when the chip is already selected, plus kebab **Remove**;
    *   values also offer Duplicate under the five-chip cap; method chips
-   *   offer Customize (prefilled custom-policy wizard). Fields are editable on
-   *   open. Save writes `{group}DetailsById` and field blocks; wizard Finalize
-   *   also writes `customMethodCardMetaById`.
+   *   offer Customize (prefilled custom-policy wizard). Save writes
+   *   `{group}DetailsById` and field blocks; wizard Finalize also writes
+   *   `customMethodCardMetaById`.
    * - {@link TemplateChipDetailModal} — read-only fallback for chips we
    *   can't map to an override key (e.g. template body entries on the
    *   "Use without changes" path where no preset matches the title).

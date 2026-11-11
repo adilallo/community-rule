@@ -5,8 +5,7 @@
  * (facet screens + final-review chip edit). When `onBlocksChange` is omitted,
  * blocks render read-only (disabled controls).
  *
- * Layout matches preset method editors ({@link CommunicationMethodEditFields},
- * {@link DecisionApproachEditFields}): {@link ModalTextAreaField},
+ * Layout matches the deck policy editors: {@link ModalTextAreaField},
  * {@link ApplicableScopeField} chip rows, {@link IncrementerBlock}.
  */
 

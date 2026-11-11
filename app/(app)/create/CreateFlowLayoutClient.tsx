@@ -966,6 +966,7 @@ function CreateFlowLayoutContent({
         <form
           id={CREATE_FLOW_COMMUNITY_SAVE_FORM_ID}
           className="hidden"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             markAttempted();
@@ -1052,6 +1053,7 @@ function CreateFlowLayoutContent({
                 <Button
                   type="submit"
                   form={CREATE_FLOW_COMMUNITY_SAVE_FORM_ID}
+                  formNoValidate
                   buttonType="filled"
                   palette="default"
                   size="xsmall"

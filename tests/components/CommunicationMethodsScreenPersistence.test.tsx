@@ -59,7 +59,7 @@ function ScreenWithStateProbe({
 /**
  * Confirms the persistence half of the Add-Platform flow that lets the
  * final-review chip edit modal start from a known seed instead of always
- * snapping back to preset copy. See {@link CommunicationMethodEditFields}
+ * snapping back to preset copy. See {@link MethodCardPolicyDialog}
  * and `buildPublishPayload` for the read side.
  */
 const COMMUNICATION_STEPS = [
