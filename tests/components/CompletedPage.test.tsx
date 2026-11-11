@@ -92,11 +92,8 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     expect(
-      screen.getByText("Has your Rule changed how your community works?"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Tell an organizer what changed." }),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: "Tell us what this Rule changed" }),
+    ).toHaveAttribute("href", "/#ask-organizer");
   });
 
   it("renders header and document from sessionStorage", () => {

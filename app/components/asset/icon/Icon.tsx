@@ -18,6 +18,7 @@ import Numeric2CircleIcon from "./numeric-2-circle.svg";
 import Numeric3CircleIcon from "./numeric-3-circle.svg";
 import NumberIcon from "./number.svg";
 import PictureAsPdfIcon from "./picture_as_pdf.svg";
+import PrintIcon from "./print.svg";
 import TagsIcon from "./tags.svg";
 import TextBlockIcon from "./text_block.svg";
 import WarningIcon from "./warning.svg";
@@ -39,6 +40,7 @@ export const ICON_NAME_OPTIONS = [
   "numeric_3_circle",
   "number",
   "picture_as_pdf",
+  "print",
   "tags",
   "text_block",
   "warning",
@@ -68,6 +70,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   numeric_3_circle: Numeric3CircleIcon,
   number: NumberIcon,
   picture_as_pdf: PictureAsPdfIcon,
+  print: PrintIcon,
   tags: TagsIcon,
   text_block: TextBlockIcon,
   warning: WarningIcon,

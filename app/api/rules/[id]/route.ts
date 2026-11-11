@@ -16,6 +16,7 @@ import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
+import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -88,6 +89,7 @@ export const PATCH = apiRoute<RouteContext>(
         title,
         summary,
         document: document as Prisma.InputJsonValue,
+        ...publishedRuleAnalyticsColumns(document),
       },
     });
     await linkUploadsToRule({

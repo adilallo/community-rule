@@ -61,8 +61,8 @@ export function CreateFlowTopNavView({
   actionMenuItems,
   exportPopoverMenuAriaLabel,
   exportPopoverPdfLabel,
-  exportPopoverCsvLabel,
   exportPopoverMarkdownLabel,
+  exportPopoverPrintLabel,
   moreOptionsAriaLabel,
   actionsMenuAriaLabel,
   shareLabel,
@@ -145,19 +145,19 @@ export function CreateFlowTopNavView({
                 />
                 <ListItem
                   showDivider
-                  leadingIcon="csv"
-                  label={exportPopoverCsvLabel}
+                  leadingIcon="markdown_copy"
+                  label={exportPopoverMarkdownLabel}
                   onClick={() => {
-                    onSelectExportFormat("csv");
+                    onSelectExportFormat("markdown");
                     setExportMenuOpen(false);
                   }}
                 />
                 <ListItem
                   showDivider={false}
-                  leadingIcon="markdown_copy"
-                  label={exportPopoverMarkdownLabel}
+                  leadingIcon="print"
+                  label={exportPopoverPrintLabel}
                   onClick={() => {
-                    onSelectExportFormat("markdown");
+                    onSelectExportFormat("print");
                     setExportMenuOpen(false);
                   }}
                 />

@@ -33,6 +33,18 @@ describe("buildPublishPayload", () => {
     expect(JSON.stringify(r)).not.toContain("setupTraits");
   });
 
+  it("stores place and the main group type on the document for launch counts", () => {
+    const r = buildPublishPayload({
+      title: "Oak Park Commons",
+      communityLocation: "Boulder",
+      selectedOrganizationTypeIds: ["mutualAid"],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.document.communityLocation).toBe("Boulder");
+    expect(r.document.orgType).toBe("mutualAid");
+  });
+
   it("returns title and fallback Overview section when no sections", () => {
     const r = buildPublishPayload({ title: "Oak Park Commons" });
     expect(r.ok).toBe(true);

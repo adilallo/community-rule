@@ -196,6 +196,9 @@ export function useCreateFlowFinalize({
           title,
           summary: summary ?? null,
           document: ruleDocument,
+          ...(publishResult.createdAt
+            ? { finishedAt: publishResult.createdAt }
+            : {}),
         });
         if (isGuest) {
           writePendingKeepRuleLogin();

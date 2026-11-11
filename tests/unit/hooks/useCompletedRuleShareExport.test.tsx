@@ -337,9 +337,7 @@ describe("useCompletedRuleShareExport", () => {
       const anchorUnknown = clickSpy.mock.instances.at(-1) as unknown;
       expect(anchorUnknown).toBeInstanceOf(HTMLAnchorElement);
       const anchorEl = anchorUnknown as HTMLAnchorElement;
-      expect(anchorEl.getAttribute("download")).toBe(
-        "garden-norms-community-rule.pdf",
-      );
+      expect(anchorEl.getAttribute("download")).toBe("Garden norms Rule.pdf");
       expect(anchorEl.getAttribute("href")).toBe("blob:unit-test");
       expect(setBanner).not.toHaveBeenCalled();
     } finally {
