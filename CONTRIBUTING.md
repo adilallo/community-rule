@@ -117,7 +117,8 @@ Facet semantics and the recommendation matrix:
 | --- | --- | --- |
 | POST | `/api/organizer-inquiry` | "Ask an organizer" form submission. |
 | POST | `/api/use-cases/[slug]/duplicate` | Duplicate a use-case demo rule. |
-| GET, POST | `/api/web-vitals` | Read / ingest web vitals. Storage mode set by `WEB_VITALS_STORAGE` (`local` in dev, `external` in prod). |
+| GET, POST | `/api/web-vitals` | Read / ingest web vitals. Storage mode set by `WEB_VITALS_STORAGE` (`local` in dev, `external` in prod). Page timing logs store origin + path, without the query string. |
+| POST | `/api/ops/prune` | Expired sessions, unused login/invite/email-change tokens, and old workshop inquiries. Requires `OPS_PRUNE_TOKEN`. Hidden when unset. |
 
 ## Testing
 

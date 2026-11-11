@@ -12,7 +12,13 @@
   "addons": {
     "postgresql": {},
     "sendmail": {},
-    "localstorage": {}
+    "localstorage": {},
+    "scheduler": {
+      "prune-expired": {
+        "schedule": "20 7 * * *",
+        "command": "gosu node:node node /app/prune-expired.bundle.cjs"
+      }
+    }
   },
   "website": "https://communityrule.info",
   "contactEmail": "hello@communityrule.info"

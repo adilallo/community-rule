@@ -12,9 +12,6 @@ export const WORKSHOP_STARTED_AT_FIELD = "startedAt";
 /** Ignore submits that arrive faster than a person can fill the form. */
 export const WORKSHOP_MIN_FILL_MS = 4_000;
 
-/** Proposed retention. Inquiries that do not lead to a workshop are deleted after this. */
-export const WORKSHOP_INQUIRY_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
-
 export const WORKSHOP_CHALLENGE_IDS = [
   "members-rarely-vote",
   "preparing-the-board",

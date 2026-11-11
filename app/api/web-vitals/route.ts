@@ -10,6 +10,7 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { webVitalIngestSchema } from "../../../lib/server/validation/webVitalsSchema";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
+import { pathOnlyUrl } from "../../../lib/server/pathOnlyUrl";
 
 function normalizeTimestamp(raw: string | number): string {
   if (typeof raw === "number" && Number.isFinite(raw)) {
@@ -47,7 +48,7 @@ export const POST = apiRoute("webVitals.post", async (request: NextRequest) => {
       value: body.data.value,
       rating: body.data.rating,
     },
-    url: body.url,
+    url: pathOnlyUrl(body.url),
     userAgent: body.userAgent,
     timestamp: normalizeTimestamp(body.timestamp),
     receivedAt: new Date().toISOString(),

@@ -7,11 +7,11 @@ import {
 import { rateLimitKey } from "./rateLimit";
 import { logger } from "../logger";
 import {
-  WORKSHOP_INQUIRY_RETENTION_MS,
   WORKSHOP_MIN_FILL_MS,
   suggestWorkshopRoute,
   type WorkshopFormValues,
 } from "../workshopSignup";
+import { deleteExpiredWorkshopInquiries } from "./pruneExpiredRecords";
 import {
   parseWorkshopSignupPayload,
   type ParsedWorkshopSignup,
@@ -223,9 +223,5 @@ export async function retryPendingWorkshopInquiryMail(): Promise<number> {
 /** Delete inquiries older than the retention period. */
 export async function purgeExpiredWorkshopInquiries(now = new Date()): Promise<number> {
   if (!isDatabaseConfigured()) return 0;
-  const cutoff = new Date(now.getTime() - WORKSHOP_INQUIRY_RETENTION_MS);
-  const result = await prisma.workshopInquiry.deleteMany({
-    where: { createdAt: { lt: cutoff } },
-  });
-  return result.count;
+  return deleteExpiredWorkshopInquiries(prisma, now);
 }
