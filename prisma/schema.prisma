@@ -98,7 +98,8 @@ model PublishedRule {
   communityLocation String?
   /// Canonical group type id (`workersCoop`, `mutualAid`, …). Used for launch counts.
   orgType           String?
-  /// Set when the 48-hour print follow-up has been sent to the pen-holder.
+  /// Set when the 48-hour print follow-up has been sent, or when a Rule
+  /// finished more than seven days before this mail existed and will not be sent.
   followUpEmailSentAt DateTime?
 
   stakeholders RuleStakeholder[]
