@@ -46,6 +46,8 @@ export type ProfilePageViewProps = {
   /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
   profileListSize: Extract<ListSize, "m" | "l">;
   rules: MyPublishedRule[];
+  /** True only after `fetchMyPublishedRules` succeeds. Dismissing the warning does not set this. */
+  rulesLoaded: boolean;
   rulesError: boolean;
   draft: ServerDraftForProfile | null;
   showDraftCard: boolean;
@@ -171,6 +173,7 @@ export function ProfilePageView({
   profileLgUp,
   profileListSize,
   rules,
+  rulesLoaded,
   rulesError,
   draft,
   showDraftCard,
@@ -235,7 +238,10 @@ export function ProfilePageView({
       ? t("welcomeBodyFirstRule")
       : undefined;
   const showEmptyYourRules =
-    ownedRules.length === 0 && !showDraftCard && !rulesError;
+    rulesLoaded &&
+    ownedRules.length === 0 &&
+    !showDraftCard &&
+    !rulesError;
 
   const profileOptionsItems = useMemo((): ListItem[] => {
     return [

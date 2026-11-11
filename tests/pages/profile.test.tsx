@@ -27,6 +27,7 @@ function viewProps(
     profileLgUp: true,
     profileListSize: "l",
     rules: [],
+    rulesLoaded: true,
     rulesError: false,
     draft: null,
     showDraftCard: false,
@@ -126,6 +127,32 @@ describe("ProfilePageView", () => {
       screen.getByRole("button", { name: copy.emptyCardCreate }),
     );
     expect(onStartNewCustomRule).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps the No Rules card hidden when a failed load warning is dismissed", () => {
+    const { rerender } = render(
+      <ProfilePageView
+        {...viewProps({ rulesLoaded: false, rulesError: true })}
+      />,
+    );
+
+    expect(screen.getByText(copy.rulesLoadBannerTitle)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: copy.emptyCardTitle }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <ProfilePageView
+        {...viewProps({ rulesLoaded: false, rulesError: false })}
+      />,
+    );
+
+    expect(
+      screen.queryByText(copy.rulesLoadBannerTitle),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: copy.emptyCardTitle }),
+    ).not.toBeInTheDocument();
   });
 
   test("asks for confirmation before deleting the account", async () => {

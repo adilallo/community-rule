@@ -60,6 +60,7 @@ export default function ProfilePageClient() {
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [rules, setRules] = useState<MyPublishedRule[]>([]);
+  const [rulesLoaded, setRulesLoaded] = useState(false);
   const [rulesError, setRulesError] = useState(false);
   const [draft, setDraft] = useState<
     Awaited<ReturnType<typeof fetchServerDraftForProfile>>
@@ -92,6 +93,7 @@ export default function ProfilePageClient() {
     setSessionLoaded(true);
     if (!u) {
       setRules([]);
+      setRulesLoaded(false);
       setRulesError(false);
       setDraft(null);
       return;
@@ -101,10 +103,11 @@ export default function ProfilePageClient() {
       fetchServerDraftForProfile(),
     ]);
     if (r === null) {
-      setRules([]);
+      setRulesLoaded(false);
       setRulesError(true);
     } else {
       setRules(r);
+      setRulesLoaded(true);
       setRulesError(false);
     }
     setDraft(d);
@@ -435,6 +438,7 @@ export default function ProfilePageClient() {
       profileLgUp={isProfileLgUp}
       profileListSize={isProfileXlUp ? "l" : "m"}
       rules={rules}
+      rulesLoaded={rulesLoaded}
       rulesError={rulesError}
       draft={draft}
       showDraftCard={showDraftCard}
