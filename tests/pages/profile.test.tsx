@@ -27,6 +27,7 @@ function viewProps(
     profileLgUp: true,
     profileListSize: "l",
     rules: [],
+    rulesLoaded: true,
     rulesError: false,
     draft: null,
     showDraftCard: false,
@@ -72,7 +73,7 @@ function viewProps(
 }
 
 describe("ProfilePageView", () => {
-  test("puts delete account in its own danger area", () => {
+  test("puts delete account in the options list as a danger row", () => {
     render(<ProfilePageView {...viewProps()} />);
 
     const options = screen.getByRole("navigation", {
@@ -81,16 +82,12 @@ describe("ProfilePageView", () => {
     expect(
       within(options).getByRole("button", { name: copy.optionCreateCustom }),
     ).toBeInTheDocument();
-    expect(
-      within(options).queryByRole("button", { name: copy.deleteAccount }),
-    ).not.toBeInTheDocument();
     expect(screen.queryByText(copy.deleteAccountIntro)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: copy.deleteAccount }),
+    ).not.toBeInTheDocument();
 
-    const danger = screen.getByRole("region", { name: copy.deleteAccount });
-    expect(danger.className).toContain(
-      "border-[var(--color-border-default-negative-primary)]",
-    );
-    const deleteAccount = within(danger).getByRole("button", {
+    const deleteAccount = within(options).getByRole("button", {
       name: copy.deleteAccount,
     });
     const deleteTitle = within(deleteAccount).getByText(copy.deleteAccount);
@@ -103,6 +100,59 @@ describe("ProfilePageView", () => {
     expect(deleteAccount.lastElementChild?.className).not.toContain(
       "negative-primary",
     );
+  });
+
+  test("shows the No Rules card when the person has no owned Rule", async () => {
+    const user = userEvent.setup();
+    const onStartNewCustomRule = vi.fn();
+    render(
+      <ProfilePageView {...viewProps({ onStartNewCustomRule })} />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: copy.welcomeTitleReturn.replace("{{name}}", "dani@example.com"),
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(copy.welcomeBodyFirstRule)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: copy.emptyCardTitle }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(copy.emptyCardBody)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: copy.emptyCardBrowse }),
+    ).toHaveAttribute("href", "/templates?fromFlow=1");
+
+    await user.click(
+      screen.getByRole("button", { name: copy.emptyCardCreate }),
+    );
+    expect(onStartNewCustomRule).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps the No Rules card hidden when a failed load warning is dismissed", () => {
+    const { rerender } = render(
+      <ProfilePageView
+        {...viewProps({ rulesLoaded: false, rulesError: true })}
+      />,
+    );
+
+    expect(screen.getByText(copy.rulesLoadBannerTitle)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: copy.emptyCardTitle }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <ProfilePageView
+        {...viewProps({ rulesLoaded: false, rulesError: false })}
+      />,
+    );
+
+    expect(
+      screen.queryByText(copy.rulesLoadBannerTitle),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: copy.emptyCardTitle }),
+    ).not.toBeInTheDocument();
   });
 
   test("asks for confirmation before deleting the account", async () => {
@@ -191,6 +241,104 @@ describe("ProfilePageView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: copy.deleteRule }),
+    ).toBeInTheDocument();
+  });
+
+  test("lists invited Rules under Rules you belong to, not Your Rules", () => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          rules: [
+            {
+              id: "rule-owned",
+              title: "Garden coop",
+              summary: "How we share the plots.",
+              createdAt: "2026-11-01T00:00:00.000Z",
+              updatedAt: "2026-11-01T00:00:00.000Z",
+              role: "owner",
+            },
+            {
+              id: "rule-invited",
+              title: "Hawthorn Row Seed Library",
+              summary: "Neighbors save seeds each fall.",
+              createdAt: "2026-10-01T00:00:00.000Z",
+              updatedAt: "2026-10-01T00:00:00.000Z",
+              role: "stakeholder",
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: copy.rulesYouBelongToHeading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Hawthorn Row Seed Library/ }),
+    ).toHaveAttribute("href", "/invite/rule-invited");
+    expect(
+      screen.queryByRole("button", { name: copy.viewPublic }),
+    ).not.toBeInTheDocument();
+
+    const yourRules = screen.getByRole("region", {
+      name: copy.yourRulesHeading,
+    });
+    expect(within(yourRules).getByText("Garden coop")).toBeInTheDocument();
+    expect(
+      within(yourRules).queryByText("Hawthorn Row Seed Library"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(yourRules).getByRole("button", { name: copy.inviteMembers }),
+    ).toBeInTheDocument();
+  });
+
+  test("hides Rules you belong to when nothing was shared with this address", () => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          rules: [
+            {
+              id: "rule-1",
+              title: "Garden coop",
+              summary: "How we share the plots.",
+              createdAt: "2026-11-01T00:00:00.000Z",
+              updatedAt: "2026-11-01T00:00:00.000Z",
+              role: "owner",
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("heading", { name: copy.rulesYouBelongToHeading }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("uses the return-visit greeting when a draft is in progress", () => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          showDraftCard: true,
+          draft: {
+            hasDraft: true,
+            updatedAt: "2026-11-01T00:00:00.000Z",
+            state: { title: "Alder Court Tenants Union" },
+          } as ProfilePageViewProps["draft"],
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: copy.welcomeTitleReturn.replace("{{name}}", "dani@example.com"),
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(copy.welcomeBodyReturn)).toBeInTheDocument();
+    expect(screen.getByText("Alder Court Tenants Union")).toBeInTheDocument();
+    expect(screen.getByText(copy.draftInProgressBadge)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: copy.continueDraft }),
     ).toBeInTheDocument();
   });
 });
