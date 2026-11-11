@@ -6,6 +6,7 @@ import {
   type WorkshopInquiryMailInput,
 } from "../workshopSignupMail";
 import { MAGIC_LINK_TTL_MINUTES } from "../privacyRetention";
+import { buildMagicLinkMail } from "./magicLinkMail";
 import { getSmtpUrl } from "./env";
 import {
   buildRuleStakeholderInviteMail,
@@ -87,16 +88,12 @@ async function sendHtmlMail(opts: {
 export async function sendMagicLinkEmail(
   to: string,
   verifyUrl: string,
+  origin: string,
 ): Promise<void> {
-  const { text, html } = buildVerifyLinkParts(
-    verifyUrl,
-    `Open this link to log in (it expires in ${MAGIC_LINK_TTL_MINUTES} minutes):`,
-    "If you did not request this, you can ignore this email.\n\nSent because you saved a draft at communityrule.info",
-    "Log in",
-  );
+  const { subject, text, html } = buildMagicLinkMail({ verifyUrl, origin });
   await sendHtmlMail({
     to,
-    subject: "Log in to Community Rule",
+    subject,
     text,
     html,
     devLog: `[dev] Magic link for ${to}: ${verifyUrl}`,

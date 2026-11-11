@@ -41,6 +41,8 @@ export function CreateView({
   kebabMenuAriaLabel,
   kebabMenuItems,
   belowCard,
+  presentation,
+  viewportHeight,
 }: CreateViewProps) {
   return (
     <CreateModalFrameView
@@ -53,6 +55,8 @@ export function CreateView({
       overlayRef={overlayRef}
       dialogRef={createRef}
       belowCard={belowCard}
+      presentation={presentation}
+      viewportHeight={viewportHeight}
     >
       <ModalHeader
         onClose={onClose}

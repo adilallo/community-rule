@@ -28,6 +28,9 @@ function LoginLoadingFallback() {
 function LoginWithSearchParams() {
   const router = useRouter();
   const t = useTranslation("pages.login");
+  const closeToHome = () => {
+    router.push("/");
+  };
 
   return (
     <div className={loginPageBgClass}>
@@ -35,9 +38,7 @@ function LoginWithSearchParams() {
         isOpen
         usePortal={false}
         backdropVariant="solid"
-        onClose={() => {
-          router.push("/");
-        }}
+        onClose={closeToHome}
         ariaLabelledBy="login-modal-heading"
         belowCard={
           <Link
@@ -48,7 +49,7 @@ function LoginWithSearchParams() {
           </Link>
         }
       >
-        <LoginForm />
+        <LoginForm onClose={closeToHome} />
       </Login>
     </div>
   );

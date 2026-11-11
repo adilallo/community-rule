@@ -4,8 +4,8 @@ import { MAGIC_LINK_TTL_MINUTES } from "../../lib/privacyRetention";
 
 describe("privacy retention copy", () => {
   it("states the login link lifetime in the sent state", () => {
-    expect(login.successBody).toContain(
-      `works for ${MAGIC_LINK_TTL_MINUTES} minutes`,
-    );
+    expect(
+      login.sentBody.replace("{minutes}", String(MAGIC_LINK_TTL_MINUTES)),
+    ).toContain(`works for ${MAGIC_LINK_TTL_MINUTES} minutes`);
   });
 });

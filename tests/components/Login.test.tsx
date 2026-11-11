@@ -156,8 +156,8 @@ describe("Login", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     expect(
-      screen.getByRole("link", { name: /back to home/i }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("link", { name: /back to home/i }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("does not render a more-options kebab", async () => {

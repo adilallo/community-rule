@@ -1,5 +1,8 @@
 import type { RefObject } from "react";
-import type { CreateModalBackdropVariant } from "./CreateModalFrame.view";
+import type {
+  CreateModalBackdropVariant,
+  CreateModalPresentationValue,
+} from "./CreateModalFrame.view";
 import type { ModalHeaderMenuItem } from "../ModalHeader/ModalHeader.types";
 
 export interface CreateProps {
@@ -51,6 +54,8 @@ export interface CreateProps {
   kebabMenuItems?: ModalHeaderMenuItem[];
   /** Rendered below the dialog card on the backdrop (e.g. “Back to home”). */
   belowCard?: React.ReactNode;
+  /** `sheet` is the phone full-viewport layout used by Ask an organizer. */
+  presentation?: CreateModalPresentationValue;
 }
 
 export interface CreateViewProps {
@@ -88,4 +93,6 @@ export interface CreateViewProps {
   kebabMenuAriaLabel?: string;
   kebabMenuItems?: ModalHeaderMenuItem[];
   belowCard?: React.ReactNode;
+  presentation: CreateModalPresentationValue;
+  viewportHeight?: number;
 }

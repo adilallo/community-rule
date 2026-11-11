@@ -177,7 +177,7 @@ describe("AuthModalProvider (header overlay)", () => {
       "guest@example.com",
     );
     await user.click(
-      screen.getByRole("button", { name: /send me a magic link/i }),
+      screen.getByRole("button", { name: /send login link/i }),
     );
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
@@ -211,7 +211,7 @@ describe("AuthModalProvider (header overlay)", () => {
       "guest@example.com",
     );
     await user.click(
-      screen.getByRole("button", { name: /send me a magic link/i }),
+      screen.getByRole("button", { name: /send login link/i }),
     );
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
@@ -285,14 +285,14 @@ describe("AuthModalProvider (header overlay)", () => {
       screen.getByRole("heading", { name: /log in to invite your members/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /back to your rule/i }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("button", { name: /back to your rule/i }).length,
+    ).toBeGreaterThan(0);
     await user.type(
       screen.getByRole("textbox", { name: /email address/i }),
       "guest@example.com",
     );
     await user.click(
-      screen.getByRole("button", { name: /send me a magic link/i }),
+      screen.getByRole("button", { name: /send login link/i }),
     );
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
