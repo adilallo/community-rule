@@ -8,8 +8,10 @@ export interface AskOrganizerInquiryModalCopy {
   description: string;
   emailLabel: string;
   emailPlaceholder: string;
+  emailInvalid: string;
   questionLabel: string;
   questionPlaceholder: string;
+  questionTooShort: string;
   submitButton: string;
   closeAfterSuccess: string;
   successTitle: string;

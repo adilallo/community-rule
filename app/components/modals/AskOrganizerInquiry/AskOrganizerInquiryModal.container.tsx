@@ -23,8 +23,10 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         description: t("description"),
         emailLabel: t("emailLabel"),
         emailPlaceholder: t("emailPlaceholder"),
+        emailInvalid: t("emailInvalid"),
         questionLabel: t("questionLabel"),
         questionPlaceholder: t("questionPlaceholder"),
+        questionTooShort: t("questionTooShort"),
         submitButton: t("submitButton"),
         closeAfterSuccess: t("closeAfterSuccess"),
         successTitle: t("successTitle"),
@@ -58,6 +60,16 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         setQuestionError(false);
       }
     }, [isOpen]);
+
+    const onEmailChange = useCallback((value: string) => {
+      setEmail(value);
+      setEmailError(false);
+    }, []);
+
+    const onMessageChange = useCallback((value: string) => {
+      setMessage(value);
+      setQuestionError(false);
+    }, []);
 
     const onSubmit = useCallback(
       async (e: FormEvent<HTMLFormElement>) => {
@@ -149,8 +161,8 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         sendFailed={sendFailed}
         emailError={emailError}
         questionError={questionError}
-        onEmailChange={setEmail}
-        onMessageChange={setMessage}
+        onEmailChange={onEmailChange}
+        onMessageChange={onMessageChange}
         onHoneypotChange={setHoneypot}
         onSubmit={onSubmit}
         onDismissFailed={() => setSendFailed(false)}

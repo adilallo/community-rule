@@ -48,7 +48,7 @@ const CreateContainer = memo<CreateProps>(
   }) => {
     const createRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
-    const viewportHeight = useVisualViewportHeight(
+    const viewport = useVisualViewportHeight(
       isOpen && presentation === "sheet",
     );
 
@@ -92,7 +92,8 @@ const CreateContainer = memo<CreateProps>(
         kebabMenuItems={kebabMenuItems}
         belowCard={belowCard}
         presentation={presentation}
-        viewportHeight={viewportHeight}
+        viewportHeight={viewport?.height}
+        viewportOffsetTop={viewport?.offsetTop}
       />
     );
   },

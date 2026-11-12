@@ -158,6 +158,7 @@ export default function LoginForm({
     setFormError("");
     const trimmed = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(trimmed)) {
+      setSent(false);
       setEmailError(t("errors.emailInvalid"));
       return;
     }
@@ -173,6 +174,7 @@ export default function LoginForm({
           : undefined;
       const result = await requestMagicLink(trimmed, nextPath, draft);
       if (result.ok === false) {
+        setSent(false);
         if (result.retryAfterMs != null && result.retryAfterMs > 0) {
           const seconds = Math.ceil(result.retryAfterMs / 1000);
           setFormError(
@@ -190,6 +192,7 @@ export default function LoginForm({
       setLinkExpired(false);
       setSent(true);
     } catch {
+      setSent(false);
       setFormError(t("errors.network"));
     } finally {
       setSubmitting(false);

@@ -125,6 +125,7 @@ export function AskOrganizerInquiryModalView({
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             error={emailError}
+            textHint={emailError ? copy.emailInvalid : false}
             inputSize="medium"
             showHelpIcon={false}
           />
@@ -136,6 +137,7 @@ export function AskOrganizerInquiryModalView({
             value={message}
             onChange={(e) => onMessageChange(e.target.value)}
             error={questionError}
+            textHint={questionError ? copy.questionTooShort : false}
             size="medium"
             appearance="embedded"
             rows={4}

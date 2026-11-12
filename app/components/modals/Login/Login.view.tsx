@@ -24,13 +24,19 @@ export function LoginView({
   usePortal,
   backdropVariant,
   viewportHeight,
+  viewportOffsetTop,
 }: LoginViewProps) {
   if (!isOpen) return null;
   if (usePortal && !portalReady) return null;
 
   const phoneSheetStyle =
     viewportHeight != null
-      ? { height: viewportHeight, maxHeight: viewportHeight }
+      ? {
+          top: viewportOffsetTop ?? 0,
+          bottom: "auto" as const,
+          height: viewportHeight,
+          maxHeight: viewportHeight,
+        }
       : undefined;
 
   const belowCardLink = belowCard ? (

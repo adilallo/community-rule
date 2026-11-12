@@ -43,6 +43,7 @@ export function CreateView({
   belowCard,
   presentation,
   viewportHeight,
+  viewportOffsetTop,
 }: CreateViewProps) {
   return (
     <CreateModalFrameView
@@ -57,6 +58,7 @@ export function CreateView({
       belowCard={belowCard}
       presentation={presentation}
       viewportHeight={viewportHeight}
+      viewportOffsetTop={viewportOffsetTop}
     >
       <ModalHeader
         onClose={onClose}

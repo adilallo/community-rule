@@ -35,4 +35,6 @@ export interface LoginViewProps {
   backdropVariant: LoginBackdropVariant;
   /** Visible viewport height on phones so the footer rides above the keyboard. */
   viewportHeight?: number;
+  /** `visualViewport.offsetTop`, so the sheet tracks the visible region on iOS. */
+  viewportOffsetTop?: number;
 }

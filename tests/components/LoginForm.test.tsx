@@ -424,4 +424,29 @@ describe("LoginForm", () => {
       expect(requestMagicLink).toHaveBeenCalledTimes(2);
     });
   });
+
+  it("shows the email field again when send it again fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(requestMagicLink)
+      .mockResolvedValueOnce({ ok: true })
+      .mockRejectedValueOnce(new Error("network"));
+    renderLoginForm();
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "pat@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /send login link/i }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /send it again/i }),
+    );
+
+    expect(
+      await screen.findByRole("textbox", { name: /email address/i }),
+    ).toHaveValue("pat@example.com");
+    expect(
+      screen.getByText(/check your connection/i),
+    ).toBeInTheDocument();
+  });
 });

@@ -95,4 +95,6 @@ export interface CreateViewProps {
   belowCard?: React.ReactNode;
   presentation: CreateModalPresentationValue;
   viewportHeight?: number;
+  /** `visualViewport.offsetTop`, so a phone sheet tracks the visible region on iOS. */
+  viewportOffsetTop?: number;
 }

@@ -26,7 +26,7 @@ const LoginContainer = memo<LoginProps>(
     const backdropRef = useRef<HTMLDivElement>(null);
     const previousActiveElementRef = useRef<HTMLElement | null>(null);
     const [portalReady, setPortalReady] = useState(() => !usePortal);
-    const viewportHeight = useVisualViewportHeight(isOpen);
+    const viewport = useVisualViewportHeight(isOpen);
 
     // Defer enabling the portal until after the layout commit so we don’t sync-setState
     // inside the effect (eslint react-hooks/set-state-in-effect) while still mounting
@@ -135,7 +135,8 @@ const LoginContainer = memo<LoginProps>(
         portalReady={portalReady}
         usePortal={usePortal}
         backdropVariant={backdropVariant}
-        viewportHeight={viewportHeight}
+        viewportHeight={viewport?.height}
+        viewportOffsetTop={viewport?.offsetTop}
       >
         {children}
       </LoginView>
