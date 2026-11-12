@@ -18,7 +18,8 @@ chown -R node:node /app/data
 mkdir -p /tmp/next-cache
 chown -R node:node /tmp/next-cache
 
-# Drop privileges, apply any pending migrations, then exec the server.
+# Drop privileges, apply any pending migrations, write the adopted team Rule
+# (document included) before anything listens, then exec the server.
 # Inner `exec` ensures SIGTERM from Cloudron reaches node for clean shutdown.
 exec gosu node:node sh -c \
-  'prisma migrate deploy && exec node server.js'
+  'prisma migrate deploy && node team-rule.bundle.cjs && exec node server.js'

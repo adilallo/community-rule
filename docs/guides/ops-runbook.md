@@ -94,7 +94,8 @@ credentials on the host), restarts the container, and runs
 
 1. `chown`s `/app/data` (localstorage mount),
 2. runs **`prisma migrate deploy`**,
-3. execs the Next.js standalone server.
+3. writes the adopted team Rule (document and visibility together),
+4. execs the Next.js standalone server.
 
 Watch the app **Logs** tab in the Cloudron dashboard for a clean migration and
 `Listening on port 3000`.
@@ -121,7 +122,9 @@ deploying a new image. See [`backend-roadmap.md` §8](backend-roadmap.md#8-prism
 ### 3.4 Seed data (not every deploy)
 
 Template + facet seed (`MethodFacet` rows for create-flow “Recommended” tags)
-is **not** applied at boot. Run once per environment after first install, or
+is **not** applied at boot. The adopted team Rule is the exception: container
+start writes that one row so the public catalog does not keep the old draft
+body. Run the template seed once per environment after first install, or
 when recommendations return all-zero scores:
 
 ```bash
