@@ -24,19 +24,34 @@ export function LoginView({
   usePortal,
   backdropVariant,
   viewportHeight,
+  viewportOffsetTop,
 }: LoginViewProps) {
   if (!isOpen) return null;
   if (usePortal && !portalReady) return null;
 
   const phoneSheetStyle =
     viewportHeight != null
-      ? { height: viewportHeight, maxHeight: viewportHeight }
+      ? {
+          top: viewportOffsetTop ?? 0,
+          bottom: "auto" as const,
+          height: viewportHeight,
+          maxHeight: viewportHeight,
+        }
       : undefined;
+
+  const belowCardLink = belowCard ? (
+    <div
+      className="shrink-0 text-center"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {belowCard}
+    </div>
+  ) : null;
 
   const content = (
     <div
       ref={backdropRef}
-      className={`fixed inset-0 z-[9998] flex flex-col items-center gap-6 overflow-y-auto px-4 py-8 max-md:justify-end max-md:overflow-hidden max-md:px-0 max-md:py-0 md:justify-center ${backdropClasses[backdropVariant]}`}
+      className={`fixed inset-0 z-[9998] flex flex-col items-center gap-6 overflow-y-auto px-4 py-8 max-md:items-stretch max-md:justify-end max-md:overflow-hidden max-md:px-0 max-md:py-0 md:justify-center ${backdropClasses[backdropVariant]}`}
       style={phoneSheetStyle}
       onPointerDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -50,21 +65,19 @@ export function LoginView({
         aria-modal="true"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        className={`flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] max-md:max-h-full max-md:rounded-b-none ${className}`}
+        className={`flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] max-md:h-full max-md:max-h-full max-md:max-w-none max-md:rounded-none ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         <ModalHeader onClose={onClose} showMoreOptionsButton={false} />
-        <div className="scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-6 pb-8 pt-0">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-8 pt-0">
           {children}
+          {belowCardLink ? (
+            <div className="shrink-0 pt-4 md:hidden">{belowCardLink}</div>
+          ) : null}
         </div>
       </div>
-      {belowCard ? (
-        <div
-          className="shrink-0 max-md:w-full max-md:bg-[var(--color-surface-default-primary)] max-md:px-6 max-md:pb-6"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {belowCard}
-        </div>
+      {belowCardLink ? (
+        <div className="hidden md:block">{belowCardLink}</div>
       ) : null}
     </div>
   );

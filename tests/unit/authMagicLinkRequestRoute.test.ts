@@ -111,6 +111,7 @@ describe("POST /api/auth/magic-link/request", () => {
     expect(sendMagicLinkEmailMock).toHaveBeenCalledWith(
       "member@example.com",
       expect.stringContaining("/api/auth/magic-link/verify?token="),
+      "https://x.test",
     );
   });
 
@@ -130,6 +131,7 @@ describe("POST /api/auth/magic-link/request", () => {
     expect(sendMagicLinkEmailMock).toHaveBeenCalledWith(
       email,
       expect.stringContaining("/api/auth/magic-link/verify?token="),
+      "https://x.test",
     );
   });
 

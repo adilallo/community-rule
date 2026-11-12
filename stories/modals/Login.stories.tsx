@@ -109,7 +109,7 @@ export const HeaderOverlayBlurred = {
         ariaLabelledBy="login-modal-heading"
       >
         <Suspense fallback={<p className="p-6 text-small-paragraph">Loading…</p>}>
-          <LoginForm />
+          <LoginForm onClose={() => {}} />
         </Suspense>
       </Login>
     </FakeMarketingPageBehindOverlay>
@@ -154,7 +154,53 @@ export const FullPageRouteSolid = {
       }
     >
       <Suspense fallback={<p className="p-6 text-small-paragraph">Loading…</p>}>
-        <LoginForm />
+        <LoginForm onClose={() => {}} />
+      </Suspense>
+    </Login>
+  ),
+};
+
+export const LinkExpired = {
+  name: "Link expired",
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: "/login",
+        query: { error: "expired_link" },
+      },
+    },
+    docs: {
+      description: {
+        story:
+          "Expired or used login links land on this heading, with Send a new link.",
+      },
+    },
+  },
+  decorators: [
+    (Story: () => React.ReactNode) => (
+      <div className="min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Login
+      isOpen
+      onClose={() => {}}
+      backdropVariant="solid"
+      usePortal={false}
+      ariaLabelledBy="login-modal-heading"
+      belowCard={
+        <a
+          href="/"
+          className="text-center text-small-paragraph text-[var(--color-content-invert-tertiary)] hover:opacity-90"
+        >
+          {backToHome}
+        </a>
+      }
+    >
+      <Suspense fallback={<p className="p-6 text-small-paragraph">Loading…</p>}>
+        <LoginForm onClose={() => {}} />
       </Suspense>
     </Login>
   ),

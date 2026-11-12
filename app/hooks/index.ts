@@ -19,6 +19,7 @@ export { useMediaQuery,
 export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
 export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";
+export { useVisualViewportHeight } from "./useVisualViewportHeight";
 export type {
   SchemaOrganization,
   SchemaWebSite,

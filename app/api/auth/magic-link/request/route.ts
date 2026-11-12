@@ -104,7 +104,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const verifyUrl = `${origin}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendMagicLinkEmail(email, verifyUrl);
+    await sendMagicLinkEmail(email, verifyUrl, origin);
   } catch (err) {
     logRouteError(SCOPE, requestId, err, { phase: "sendMagicLinkEmail" });
     await prisma.magicLinkToken.deleteMany({ where: { email } });

@@ -94,6 +94,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
           variant={opts.variant ?? "default"}
           magicLinkNextPath={opts.nextPath}
           onDismiss={keepRuleDismiss}
+          onClose={closeLogin}
         />
       </Login>
     </AuthModalContext.Provider>

@@ -5,6 +5,7 @@
  */
 
 import { memo, useRef } from "react";
+import { useVisualViewportHeight } from "../../../hooks";
 import { CreateView } from "./Create.view";
 import type { CreateProps } from "./Create.types";
 import { useCreateModalA11y } from "./useCreateModalA11y";
@@ -43,9 +44,13 @@ const CreateContainer = memo<CreateProps>(
     kebabMenuAriaLabel,
     kebabMenuItems,
     belowCard,
+    presentation = "dialog",
   }) => {
     const createRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
+    const viewport = useVisualViewportHeight(
+      isOpen && presentation === "sheet",
+    );
 
     useCreateModalA11y(isOpen, onClose, createRef);
 
@@ -86,6 +91,9 @@ const CreateContainer = memo<CreateProps>(
         kebabMenuAriaLabel={kebabMenuAriaLabel}
         kebabMenuItems={kebabMenuItems}
         belowCard={belowCard}
+        presentation={presentation}
+        viewportHeight={viewport?.height}
+        viewportOffsetTop={viewport?.offsetTop}
       />
     );
   },

@@ -289,12 +289,10 @@ describe("Create", () => {
       </Create>,
     );
 
-    const closeButton = screen.getByLabelText("Close");
-    screen.getByLabelText("Test Input"); // Verify input is rendered
+    const input = screen.getByLabelText("Test Input");
 
-    // Focus should start on first focusable element (close button)
     await waitFor(() => {
-      expect(closeButton).toHaveFocus();
+      expect(input).toHaveFocus();
     });
 
     // Tab should move focus to next element
