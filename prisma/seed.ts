@@ -1,5 +1,6 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { seedMethodFacets } from "./seed/methodFacets";
+import { seedTeamRule } from "./seed/teamRule";
 import { seedTemplateFacets } from "./seed/templateFacets";
 
 /**
@@ -401,6 +402,12 @@ async function main() {
   // eslint-disable-next-line no-console -- seed CLI feedback
   console.log(
     `Seeded TemplateFacet rows: ${templateFacetSeed.rowCount}`,
+  );
+
+  const teamRuleSeed = await seedTeamRule(prisma);
+  // eslint-disable-next-line no-console -- seed CLI feedback
+  console.log(
+    `Seeded team Rule: ${teamRuleSeed.action} ${teamRuleSeed.title} (${teamRuleSeed.id})`,
   );
 }
 
