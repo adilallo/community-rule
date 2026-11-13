@@ -1,0 +1,14 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Shape" clip-path="url(#clip-sortition)">
+<path id="Vector" d="M24 45.8C36.0398 45.8 45.8 36.0398 45.8 24C45.8 11.9602 36.0398 2.2 24 2.2C11.9602 2.2 2.2 11.9602 2.2 24C2.2 36.0398 11.9602 45.8 24 45.8Z" stroke="currentColor" stroke-opacity="0.5" stroke-width="4.4"/>
+<path id="Vector_2" d="M30 13H18C15.2386 13 13 15.2386 13 18V30C13 32.7614 15.2386 35 18 35H30C32.7614 35 35 32.7614 35 30V18C35 15.2386 32.7614 13 30 13Z" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Vector_3" d="M19.2 21.7C20.5807 21.7 21.7 20.5807 21.7 19.2C21.7 17.8193 20.5807 16.7 19.2 16.7C17.8193 16.7 16.7 17.8193 16.7 19.2C16.7 20.5807 17.8193 21.7 19.2 21.7Z" fill="currentColor"/>
+<path id="Vector_4" d="M24 26.5C25.3807 26.5 26.5 25.3807 26.5 24C26.5 22.6193 25.3807 21.5 24 21.5C22.6193 21.5 21.5 22.6193 21.5 24C21.5 25.3807 22.6193 26.5 24 26.5Z" fill="currentColor"/>
+<path id="Vector_5" d="M28.8 31.3C30.1807 31.3 31.3 30.1807 31.3 28.8C31.3 27.4193 30.1807 26.3 28.8 26.3C27.4193 26.3 26.3 27.4193 26.3 28.8C26.3 30.1807 27.4193 31.3 28.8 31.3Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip-sortition">
+<rect width="48" height="48" fill="currentColor"/>
+</clipPath>
+</defs>
+</svg>

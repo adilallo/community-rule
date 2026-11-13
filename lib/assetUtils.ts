@@ -122,6 +122,11 @@ export function featurePanelPath(key: FeaturePanelKey): string {
   return `assets/marketing/feature-${key}.svg`;
 }
 
+/** Flow-screen figures on `/how-it-works`. */
+export function howItWorksFigureAssetPath(slug: string): string {
+  return `assets/marketing/how-it-works/${slug}.png`;
+}
+
 /** Feature-grid card glyphs in `public/assets/icons/` (Figma **18632:10668**). */
 export type FeatureIconKey =
   | "git-branch"

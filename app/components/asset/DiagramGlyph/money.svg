@@ -1,0 +1,12 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Shape" clip-path="url(#clip-money)">
+<path id="Vector" d="M24 45.8C36.0398 45.8 45.8 36.0398 45.8 24C45.8 11.9602 36.0398 2.2 24 2.2C11.9602 2.2 2.2 11.9602 2.2 24C2.2 36.0398 11.9602 45.8 24 45.8Z" stroke="currentColor" stroke-opacity="0.5" stroke-width="4.4"/>
+<path id="Vector_2" d="M34 16H14C12.3431 16 11 17.3431 11 19V29C11 30.6569 12.3431 32 14 32H34C35.6569 32 37 30.6569 37 29V19C37 17.3431 35.6569 16 34 16Z" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Vector_3" d="M24 28C26.2091 28 28 26.2091 28 24C28 21.7909 26.2091 20 24 20C21.7909 20 20 21.7909 20 24C20 26.2091 21.7909 28 24 28Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip-money">
+<rect width="48" height="48" fill="currentColor"/>
+</clipPath>
+</defs>
+</svg>

@@ -24,16 +24,16 @@ const mockBlogPost = {
 const guidePost = {
   slug: "__how-it-works__",
   frontmatter: {
-    title: "A Guide to CommunityRule",
+    title: "When your community sits down to write its Rule",
     description:
-      "CommunityRule is a modular governance toolkit designed to help democratic groups build, customize, and publish their own Operating Manual.",
-    author: "CommunityRule",
-    date: "2026-01-15",
+      "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",
+    author: "CommunityRule Creative Team",
+    date: "2027-02-18",
   },
   content: "",
   htmlContent: "",
   filePath: "messages/en/pages/howItWorks.json",
-  lastModified: new Date("2026-01-15"),
+  lastModified: new Date("2027-02-18"),
 };
 
 export default {
