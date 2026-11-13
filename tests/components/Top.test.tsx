@@ -173,6 +173,18 @@ describe("Top header chrome", () => {
     ).toHaveAttribute("href", "/workshops");
   });
 
+  it("labels the signed-out control Log in, not Sign in", () => {
+    renderWithProviders(<Top folderTop={false} />);
+    const logInControls = screen.getAllByRole("menuitem", {
+      name: /log in to your account/i,
+    });
+    expect(logInControls.length).toBeGreaterThan(0);
+    logInControls.forEach((control) => {
+      expect(control).toHaveTextContent("Log in");
+    });
+    expect(screen.queryByText("Sign in")).not.toBeInTheDocument();
+  });
+
   it("shows Profile instead of Log in when signed in", () => {
     renderWithProviders(<Top folderTop={false} loggedIn />);
     expect(
