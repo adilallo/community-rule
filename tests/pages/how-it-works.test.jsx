@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import HowItWorksPage from "../../app/(marketing)/how-it-works/page";
 import messages from "../../messages/en/index";
+import { howItWorksReadMinutes } from "../../lib/howItWorksGuide";
 
 vi.mock("next/dynamic", () => ({
   default: (importFn) => {
@@ -11,6 +12,10 @@ vi.mock("next/dynamic", () => ({
     ));
     return Component;
   },
+}));
+
+vi.mock("../../lib/requestSiteOrigin", () => ({
+  getRequestSiteOrigin: async () => "https://communityrule.info",
 }));
 
 vi.mock("../../app/components/sections/ContentBanner", () => ({
@@ -32,11 +37,16 @@ vi.mock("../../app/components/sections/AskOrganizer", () => ({
   ),
 }));
 
+async function renderPage() {
+  const ui = await HowItWorksPage();
+  return render(ui);
+}
+
 describe("HowItWorksPage", () => {
   const page = messages.pages.howItWorks;
 
-  test("renders banner, body sections, related articles, and ask organizer", async () => {
-    render(<HowItWorksPage />);
+  test("renders banner, guide sections, related articles, and ask organizer", async () => {
+    await renderPage();
 
     expect(screen.getByTestId("content-banner")).toBeInTheDocument();
     expect(
@@ -48,6 +58,31 @@ describe("HowItWorksPage", () => {
     );
     expect(screen.getByText(page.banner.description)).toBeInTheDocument();
 
+    expect(
+      screen.getByRole("heading", { name: "What you will have by the end" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Sketch it in CommunityRule" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(page.teamRule.caption),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: page.closing.createRule }),
+    ).toHaveAttribute("href", page.closing.createRuleHref);
+    expect(
+      screen.getByRole("link", { name: page.closing.downloadKit }),
+    ).toHaveAttribute("href", page.closing.downloadKitHref);
+    expect(
+      screen.getByRole("link", { name: page.byline.beforeYouStart }),
+    ).toHaveAttribute("href", "#before-you-start");
+    expect(
+      screen.getByText(
+        `By ${page.banner.author}. 18 February 2027. ${howItWorksReadMinutes(page)} minute read.`,
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+
     await waitFor(() => {
       expect(screen.getByTestId("related-articles")).toBeInTheDocument();
     });
@@ -57,15 +92,35 @@ describe("HowItWorksPage", () => {
       screen.getByText(messages.pages.home.askOrganizer.title),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/How the Platform Works: From Chaos to Clarity/),
+      screen.queryByText(/How the Platform Works: From Chaos to Clarity/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/The Four Pillars of Governance/),
+    ).not.toBeInTheDocument();
+  });
+
+  test("gives each flow screen a one-sentence caption", async () => {
+    await renderPage();
+
+    expect(
+      screen.getByText(
+        "A value in CommunityRule with one row for what it means and one for the signs it is slipping.",
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/mutual aid network, manage an open-source project/),
+      screen.getByText(
+        "A screen of cards for how you decide with the suggested cards tagged Recommended.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Final review in CommunityRule with the Rule as one card and a chip for each part.",
+      ),
     ).toBeInTheDocument();
   });
 
-  test("clips body ornaments at the page frame and keeps them behind copy", () => {
-    const { container } = render(<HowItWorksPage />);
+  test("clips body ornaments at the page frame and keeps them behind copy", async () => {
+    const { container } = await renderPage();
 
     const page = container.querySelector("div.min-h-screen");
     expect(page).toHaveClass("overflow-x-clip");
