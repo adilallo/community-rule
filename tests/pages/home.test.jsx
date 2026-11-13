@@ -124,6 +124,53 @@ describe("Page", () => {
       name: "Explore the patterns",
     });
     expect(learnMore[0]).toHaveAttribute("href", "/templates");
+    expect(
+      screen.getByRole("link", { name: /Choose how you decide/ }),
+    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
+    expect(
+      screen.getByRole("link", { name: /Name your values/ }),
+    ).toHaveAttribute("href", "/how-it-works");
+    expect(
+      screen.getByRole("link", { name: /Define membership/ }),
+    ).toHaveAttribute(
+      "href",
+      "/blog/integrating-new-members-without-dilution",
+    );
+    expect(
+      screen.getByRole("link", { name: /Plan for conflict/ }),
+    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
+  });
+
+  test("keeps a single page heading and leaves Card Steps unlinked", async () => {
+    render(<Page />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Build structure" }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", {
+          name: "Tools for the parts that get hard",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Tools for the parts that get hard",
+      }).tagName,
+    ).toBe("H2");
+    expect(
+      screen.getByRole("heading", { name: "Still have questions?" }).tagName,
+    ).toBe("H2");
+    expect(
+      screen.queryByRole("link", {
+        name: /See what has worked for other communities/,
+      }),
+    ).not.toBeInTheDocument();
   });
 
   test("renders ask organizer section with correct data", () => {

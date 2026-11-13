@@ -47,9 +47,12 @@ describe("AskOrganizer (behavioral tests)", () => {
 
   it("renders subtitle when provided", () => {
     render(<AskOrganizer title="Test" subtitle="Subtitle" />);
+    const subtitle = screen.getByText("Subtitle");
+    expect(subtitle).toBeInTheDocument();
+    expect(subtitle.tagName).toBe("P");
     expect(
-      screen.getByRole("heading", { name: "Subtitle" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: "Subtitle" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders CTA button with default label", () => {

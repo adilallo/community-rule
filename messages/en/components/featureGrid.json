@@ -1,20 +1,24 @@
 {
-  "_comment": "FeatureGrid component defaults (shared across pages). Explore the patterns goes to /templates. Feature cards link only when a matching page exists.",
+  "_comment": "FeatureGrid component defaults (shared across pages). Explore the patterns goes to /templates. Each feature card links to the page that covers it.",
   "linkText": "Explore the patterns",
   "linkHref": "/templates",
   "ariaLabel": "Feature tools and services",
   "features": {
     "decisionMaking": {
-      "ariaLabel": "Choose how you decide"
+      "ariaLabel": "Choose how you decide",
+      "href": "/blog/making-decisions-without-hierarchy"
     },
     "valuesAlignment": {
-      "ariaLabel": "Name your values"
+      "ariaLabel": "Name your values",
+      "href": "/how-it-works"
     },
     "membershipGuidance": {
-      "ariaLabel": "Define membership"
+      "ariaLabel": "Define membership",
+      "href": "/blog/integrating-new-members-without-dilution"
     },
     "conflictResolution": {
-      "ariaLabel": "Plan for conflict"
+      "ariaLabel": "Plan for conflict",
+      "href": "/blog/resolving-active-conflicts"
     }
   }
 }

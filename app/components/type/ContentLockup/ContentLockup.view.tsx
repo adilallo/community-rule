@@ -51,7 +51,13 @@ function ContentLockupView({
               </TitleTag>
             ) : null}
           </div>
-          {subtitle ? <h2 className={styles.subtitle}>{subtitle}</h2> : null}
+          {subtitle ? (
+            variant === "ask" || variant === "ask-inverse" ? (
+              <p className={styles.subtitle}>{subtitle}</p>
+            ) : (
+              <h2 className={styles.subtitle}>{subtitle}</h2>
+            )
+          ) : null}
           {(variant === "modal" || variant === "login") && description && (
             <p className={styles.description}>{description}</p>
           )}

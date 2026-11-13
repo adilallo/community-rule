@@ -59,13 +59,7 @@ test.describe("Critical User Journeys", () => {
     ];
 
     for (const feature of features) {
-      const featureElement = page.locator(`text=${feature}`);
-      if (
-        (await featureElement.count()) > 0 &&
-        (await featureElement.first().isVisible())
-      ) {
-        await featureElement.first().click();
-      }
+      await expect(page.getByText(feature).first()).toBeVisible();
     }
 
     // 8. User reads testimonial
@@ -134,16 +128,16 @@ test.describe("Critical User Journeys", () => {
     ).toHaveCount(0);
     await expect(
       featureSection.getByRole("link", { name: "Choose how you decide" }),
-    ).toHaveCount(0);
-    await expect(
-      featureSection.getByRole("link", { name: "Plan for conflict" }),
-    ).toHaveCount(0);
+    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
     await expect(
       featureSection.getByRole("link", { name: "Name your values" }),
     ).toHaveAttribute("href", "/how-it-works");
     await expect(
       featureSection.getByRole("link", { name: "Define membership" }),
     ).toHaveAttribute("href", "/blog/integrating-new-members-without-dilution");
+    await expect(
+      featureSection.getByRole("link", { name: "Plan for conflict" }),
+    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
     await expect(
       featureSection.getByRole("link", { name: "Explore the patterns" }),
     ).toHaveAttribute("href", "/templates");

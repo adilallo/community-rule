@@ -47,16 +47,11 @@ describe("FeatureGrid (behavioral tests)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links the two features that have pages and leaves the others as tiles", () => {
+  it("links each feature card to the page that covers it", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
-    expect(screen.getByText("Choose how you decide")).toBeInTheDocument();
-    expect(screen.getByText("Plan for conflict")).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Choose how you decide/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /Plan for conflict/ }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("link", { name: /Choose how you decide/ }),
+    ).toHaveAttribute("href", "/blog/making-decisions-without-hierarchy");
     expect(
       screen.getByRole("link", { name: /Name your values/ }),
     ).toHaveAttribute("href", "/how-it-works");
@@ -66,6 +61,9 @@ describe("FeatureGrid (behavioral tests)", () => {
       "href",
       "/blog/integrating-new-members-without-dilution",
     );
+    expect(
+      screen.getByRole("link", { name: /Plan for conflict/ }),
+    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
   });
 
   it("sends Explore the patterns to the templates page", () => {
@@ -96,25 +94,17 @@ describe("FeatureGrid (behavioral tests)", () => {
   it("uses Figma invert surface colors on feature cards", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     expect(
-      document.querySelector(
-        '[class*="bg-[var(--color-surface-invert-brand-lavender)]"]',
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /Choose how you decide/ }).className,
+    ).toContain("brand-lavender");
     expect(
-      document.querySelector(
-        '[class*="bg-[var(--color-surface-invert-brand-lime)]"]',
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /Name your values/ }).className,
+    ).toContain("brand-lime");
     expect(
-      document.querySelector(
-        '[class*="bg-[var(--color-surface-invert-brand-rust)]"]',
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /Define membership/ }).className,
+    ).toContain("brand-teal");
     expect(
-      document.querySelector(
-        '[class*="bg-[var(--color-surface-invert-brand-teal)]"]',
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /Plan for conflict/ }).className,
+    ).toContain("brand-red");
   });
 
   it("marks the content block with the Figma node id", () => {

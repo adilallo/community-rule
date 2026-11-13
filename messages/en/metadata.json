@@ -51,7 +51,7 @@
   },
   "login": {
     "title": "Log in",
-    "description": "Enter your email and we'll send you a magic link to sign in. No password needed!"
+    "description": "Enter your email and we'll send you a login link. No password needed."
   },
   "invite": {
     "title": "Invitation",
