@@ -38,6 +38,8 @@ Rotating responsibilities prevents the accumulation of informal power. Your grou
 
 Name the roles explicitly. Note-taker, treasurer, communications coordinator, whatever you need. Write down what each role does. This isn't about creating a bureaucracy, it's about making power visible so it can be shared.
 
+Rotate them. Six months, a year, whatever makes sense. This prevents anyone from accumulating informal power through being the only person who knows how things work. It also distributes skills across the group.
+
 When someone rotates out, they document what they did and train their replacement. Knowledge can't be hoarded. If only one person understands the finances or the website or the coalition relationships, they have structural power whether you acknowledge it or not.
 
 Keep records. Meeting notes, decisions made, rationales discussed. This isn't paranoia, it's memory. Without records, the people who were there control the narrative.
@@ -64,12 +66,10 @@ When your worker coop can't make decisions, when your mutual aid network splinte
 
 The choice isn't between structure and freedom. It's between explicit structures that can be challenged and changed, and implicit structures that operate in the shadows. One enables democracy. The other prevents it.
 
-Build structures. Make them visible. Change them when they don't work. That's not selling out, that's how you build something that lasts.
-
 Name who can bring proposals and how they get on the agenda. Otherwise the people who are most comfortable speaking up or who talk to the right people beforehand set the agenda by default.
-
-Rotate them. Six months, a year, whatever makes sense. This prevents anyone from accumulating informal power through being the only person who knows how things work. It also distributes skills across the group.
 
 Information access is crucial because hidden information is hidden power. If discussions happen in private chats, if decisions get made in informal hangouts, if context lives in the heads of a few long-timers, you have an invisible hierarchy.
 
 Make information accessible. Use shared documents, public channels, whatever works. The point is that anyone in the group can access what they need to participate fully.
+
+Build structures. Make them visible. Change them when they don't work. That's not selling out, that's how you build something that lasts.
