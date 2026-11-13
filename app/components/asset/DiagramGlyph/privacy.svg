@@ -1,0 +1,12 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Shape" clip-path="url(#clip-privacy)">
+<path id="Vector" d="M24 45.8C36.0398 45.8 45.8 36.0398 45.8 24C45.8 11.9602 36.0398 2.2 24 2.2C11.9602 2.2 2.2 11.9602 2.2 24C2.2 36.0398 11.9602 45.8 24 45.8Z" stroke="currentColor" stroke-opacity="0.5" stroke-width="4.4"/>
+<path id="Vector_2" d="M18.5 22V18.5C18.5 15.2 21 13 24 13C27 13 29.5 15.2 29.5 18.5V22" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Vector_3" fill-rule="evenodd" clip-rule="evenodd" d="M17 21H31C32.7 21 34 22.3 34 24V33C34 34.7 32.7 36 31 36H17C15.3 36 14 34.7 14 33V24C14 22.3 15.3 21 17 21ZM24 26C22.8 26 21.8 27 21.8 28.2C21.8 29.1 22.3 29.8 23 30.2V32H25V30.2C25.7 29.8 26.2 29.1 26.2 28.2C26.2 27 25.2 26 24 26Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip-privacy">
+<rect width="48" height="48" fill="currentColor"/>
+</clipPath>
+</defs>
+</svg>

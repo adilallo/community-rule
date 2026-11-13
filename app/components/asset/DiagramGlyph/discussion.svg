@@ -1,0 +1,13 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Shape" clip-path="url(#clip-discussion)">
+<path id="Vector" d="M24 45.8C36.0398 45.8 45.8 36.0398 45.8 24C45.8 11.9602 36.0398 2.2 24 2.2C11.9602 2.2 2.2 11.9602 2.2 24C2.2 36.0398 11.9602 45.8 24 45.8Z" stroke="currentColor" stroke-opacity="0.5" stroke-width="4.4"/>
+<path id="Vector_2" d="M17.5 13.5H30.5C33.5 13.5 35.5 15.5 35.5 18.5V24.5C35.5 27.5 33.5 29.5 30.5 29.5H22L16 35V29.5C14 29 12.5 27 12.5 24.5V18.5C12.5 15.5 14.5 13.5 17.5 13.5Z" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Vector_3" d="M19.5 23.7C20.715 23.7 21.7 22.715 21.7 21.5C21.7 20.285 20.715 19.3 19.5 19.3C18.285 19.3 17.3 20.285 17.3 21.5C17.3 22.715 18.285 23.7 19.5 23.7Z" fill="currentColor"/>
+<path id="Vector_4" d="M28.5 23.7C29.715 23.7 30.7 22.715 30.7 21.5C30.7 20.285 29.715 19.3 28.5 19.3C27.285 19.3 26.3 20.285 26.3 21.5C26.3 22.715 27.285 23.7 28.5 23.7Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip-discussion">
+<rect width="48" height="48" fill="currentColor"/>
+</clipPath>
+</defs>
+</svg>
