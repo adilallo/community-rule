@@ -15,13 +15,19 @@ describe("howItWorksGuide", () => {
     expect(formatHowItWorksDate(page.banner.date)).toBe("18 February 2027");
     const minutes = howItWorksReadMinutes(page);
     expect(minutes).toBeGreaterThanOrEqual(10);
-    expect(formatHowItWorksByline(page, minutes)).toBe(
-      `By CommunityRule Creative Team. 18 February 2027. ${minutes} minute read. `,
+    expect(formatHowItWorksByline(page, 1)).toBe(
+      "By CommunityRule Creative Team. 18 February 2027. 1 minute read. ",
     );
-    expect(collectHowItWorksGuideText(page)).toContain(
+    expect(formatHowItWorksByline(page, minutes)).toBe(
+      `By CommunityRule Creative Team. 18 February 2027. ${minutes} minutes read. `,
+    );
+    const guideText = collectHowItWorksGuideText(page);
+    expect(guideText).toContain(
       "A Rule is a short document your community can read aloud in a few minutes.",
     );
-    expect(collectHowItWorksGuideText(page)).not.toContain("](/kit)");
+    expect(guideText).toContain("Resolving Active Conflicts");
+    expect(guideText).not.toContain("](/kit)");
+    expect(guideText).not.toMatch(/\[[^\]]*\]/);
   });
 
   it("builds wiki markdown from the title, description and URL", () => {

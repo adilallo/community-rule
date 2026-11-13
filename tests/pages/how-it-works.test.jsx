@@ -3,7 +3,10 @@ import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import HowItWorksPage from "../../app/(marketing)/how-it-works/page";
 import messages from "../../messages/en/index";
-import { howItWorksReadMinutes } from "../../lib/howItWorksGuide";
+import {
+  formatHowItWorksByline,
+  howItWorksReadMinutes,
+} from "../../lib/howItWorksGuide";
 
 vi.mock("next/dynamic", () => ({
   default: (importFn) => {
@@ -78,10 +81,20 @@ describe("HowItWorksPage", () => {
     ).toHaveAttribute("href", "#before-you-start");
     expect(
       screen.getByText(
-        `By ${page.banner.author}. 18 February 2027. ${howItWorksReadMinutes(page)} minute read.`,
+        formatHowItWorksByline(page, howItWorksReadMinutes(page)).trim(),
         { exact: false },
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Resolving Active Conflicts" }),
+    ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
+    expect(screen.queryByText(/\[Confirm how long/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Dated entries from groups/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Updates from groups" }),
+    ).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId("related-articles")).toBeInTheDocument();

@@ -7,7 +7,9 @@
     "date": "2027-02-18"
   },
   "byline": {
-    "template": "By {author}. {date}. {minutes} minute read. ",
+    "template": "By {author}. {date}. {minutes} {unit} read. ",
+    "minute": "minute",
+    "minutes": "minutes",
     "beforeYouStart": "Before you start"
   },
   "relatedArticles": {
@@ -81,7 +83,7 @@
       "blocks": [
         {
           "type": "p",
-          "text": "A Rule is a short document your community can read aloud in a few minutes. [Confirm how long a typical Rule runs.] It has five parts. The first part names what your community values and the plain signs that a value is slipping. CommunityRule calls those signs signals of violation. The other four parts say how you talk, who belongs, how you decide and what happens when you disagree. Every community has answers to those four already, written or not."
+          "text": "A Rule is a short document your community can read aloud in a few minutes. It has five parts. The first part names what your community values and the plain signs that a value is slipping. CommunityRule calls those signs signals of violation. The other four parts say how you talk, who belongs, how you decide and what happens when you disagree. Every community has answers to those four already, written or not."
         },
         {
           "type": "p",
@@ -100,7 +102,7 @@
         },
         {
           "type": "p",
-          "text": "A Rule is an agreement between people and it sits beside your bylaws if you have them. [One line for co-ops on what to do when practice and bylaws differ.]"
+          "text": "A Rule is an agreement between people and it sits beside your bylaws if you have them."
         }
       ]
     },
@@ -129,7 +131,7 @@
         {
           "type": "p",
           "lead": "Check that your community is not in the middle of a dispute.",
-          "text": "A community in a dispute cannot write fair rules. Everyone is arguing about an outcome and a Rule is about method. Write it after the dispute and start with [the conflict guide's title] for now."
+          "text": "A community in a dispute cannot write fair rules. Everyone is arguing about an outcome and a Rule is about method. Write it after the dispute and start with [Resolving Active Conflicts](/blog/resolving-active-conflicts) for now."
         },
         {
           "type": "p",
@@ -149,7 +151,7 @@
         {
           "type": "p",
           "lead": "Decide what stays out.",
-          "text": "Leave out rosters, meeting places and legal names if your community's work puts people at risk. Every Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a group asks us in writing. [Say who can see a draft and an upload and whether a group can delete them.]"
+          "text": "Leave out rosters, meeting places and legal names if your community's work puts people at risk. Every Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a group asks us in writing."
         }
       ]
     },
@@ -159,7 +161,7 @@
       "blocks": [
         {
           "type": "p",
-          "text": "The screens are the quick part. One or two people can sketch a whole Rule in one sitting, and nothing is shared until you invite people. [Confirm by timing a sketch through the screens.] Answer for the community you are today and pick what is closest to what you do now. The meetings are where your community decides whether to keep it."
+          "text": "The screens are the quick part. One or two people can sketch a whole Rule in one sitting, and nothing is shared until you invite people. Answer for the community you are today and pick what is closest to what you do now. The meetings are where your community decides whether to keep it."
         },
         {
           "type": "p",
@@ -363,10 +365,6 @@
       "id": "updates-from-groups",
       "heading": "Updates from groups",
       "blocks": [
-        {
-          "type": "p",
-          "text": "[Dated entries from groups. Empty at launch.]"
-        },
         {
           "type": "shareRow"
         }

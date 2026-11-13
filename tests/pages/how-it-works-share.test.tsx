@@ -19,7 +19,7 @@ describe("HowItWorksShareRow", () => {
     });
   });
 
-  it("copies wiki markdown and prints the page", async () => {
+  it("copies wiki markdown and prints only the rule card", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
 
     render(
@@ -48,6 +48,11 @@ describe("HowItWorksShareRow", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Print the card" }));
     expect(print).toHaveBeenCalled();
+    const printStyle = document.getElementById("how-it-works-card-print");
+    expect(printStyle?.textContent).toContain("#how-it-works-rule-card");
+    expect(printStyle?.textContent).toContain("visibility: hidden");
+    window.dispatchEvent(new Event("afterprint"));
+    expect(document.getElementById("how-it-works-card-print")).toBeNull();
     print.mockRestore();
   });
 });

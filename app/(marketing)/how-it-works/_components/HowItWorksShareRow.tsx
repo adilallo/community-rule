@@ -3,6 +3,28 @@
 import { useCallback, useState } from "react";
 import Alert from "../../../components/modals/Alert";
 import Button from "../../../components/buttons/Button";
+import { HOW_IT_WORKS_RULE_CARD_ID } from "../../../../lib/howItWorksGuide";
+
+const CARD_PRINT_STYLE_ID = "how-it-works-card-print";
+
+function installCardPrintStyle(): () => void {
+  document.getElementById(CARD_PRINT_STYLE_ID)?.remove();
+  const style = document.createElement("style");
+  style.id = CARD_PRINT_STYLE_ID;
+  style.textContent = `@media print {
+    body * { visibility: hidden; }
+    #${HOW_IT_WORKS_RULE_CARD_ID},
+    #${HOW_IT_WORKS_RULE_CARD_ID} * { visibility: visible; }
+    #${HOW_IT_WORKS_RULE_CARD_ID} {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+    }
+  }`;
+  document.head.appendChild(style);
+  return () => style.remove();
+}
 
 type HowItWorksShareRowProps = {
   sendLabel: string;
@@ -35,6 +57,12 @@ export default function HowItWorksShareRow({
   }, [wikiMarkdown]);
 
   const handlePrint = useCallback(() => {
+    const removeStyle = installCardPrintStyle();
+    const cleanup = () => {
+      removeStyle();
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
     window.print();
   }, []);
 
