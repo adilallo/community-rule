@@ -84,6 +84,29 @@ describe("ContentLockup", () => {
     expect(link.className).toMatch(/focus-visible:outline/);
   });
 
+  it("renders the ask subtitle as a paragraph, not a heading", () => {
+    renderWithProviders(
+      <ContentLockup
+        variant="ask"
+        headingLevel="h2"
+        title="Still have questions?"
+        subtitle="Get answers from an experienced organizer"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Still have questions?" }).tagName,
+    ).toBe("H2");
+    expect(
+      screen.queryByRole("heading", {
+        name: "Get answers from an experienced organizer",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Get answers from an experienced organizer").tagName,
+    ).toBe("P");
+  });
+
   it("renders the title as h2 when headingLevel is h2", () => {
     renderWithProviders(
       <ContentLockup

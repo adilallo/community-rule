@@ -187,6 +187,7 @@ describe("Page Flow Integration", () => {
 
     const headings = screen.getAllByRole("heading");
     expect(headings.length).toBeGreaterThan(4);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 
     const mainContent = screen.getByText(
       /Strong communities agree on four things early/,
