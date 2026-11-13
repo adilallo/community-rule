@@ -321,8 +321,8 @@ the base image's `node` user (uid 1000), installs `gosu` for the
 privilege drop, and symlinks `.next/cache → /tmp/next-cache` so
 Next.js ISR works on Cloudron's read-only rootfs. `start.sh` runs as
 root to chown `/app/data` (localstorage mount), then drops to
-`node:node`, applies `prisma migrate deploy`, and execs the Next.js
-standalone server.
+`node:node`, applies `prisma migrate deploy`, writes the adopted team
+Rule, and execs the Next.js standalone server.
 
 ### One-time setup (per operator)
 
@@ -438,7 +438,8 @@ production env vars, and verify the vertical slice before apex cutover
    already installed.) Cloudron provisions **postgresql**, **sendmail**, and
    **localstorage** addons from the manifest, pulls the image (no registry
    credentials needed), and starts the container. `scripts/start.sh` chowns
-   `/app/data`, runs `prisma migrate deploy`, then execs the Next.js server.
+   `/app/data`, runs `prisma migrate deploy`, writes the adopted team Rule,
+   then execs the Next.js server.
 4. **Set manual env vars** (Cloudron does not inject these):
    ```bash
    cloudron env set --app staging.communityrule.info \
