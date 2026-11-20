@@ -35,6 +35,10 @@ describe("isPrivacyPolicyEnabled", () => {
 
     delete process.env.ENABLE_PRIVACY_POLICY;
     process.env.NEXT_PUBLIC_ENABLE_PRIVACY_POLICY = "true";
+    expect(isPrivacyPolicyEnabled()).toBe(false);
+    expect(privacyPolicyUrl("https://communityrule.info")).toBeNull();
+
+    process.env.ENABLE_PRIVACY_POLICY = "true";
     expect(isPrivacyPolicyEnabled()).toBe(true);
   });
 });
