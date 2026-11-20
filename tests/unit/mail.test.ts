@@ -100,14 +100,22 @@ describe("resolveMailFrom", () => {
   it("prefers SMTP_FROM, then CLOUDRON_MAIL_FROM", () => {
     delete process.env.SMTP_FROM;
     delete process.env.CLOUDRON_MAIL_FROM;
-    expect(resolveMailFrom()).toBe("noreply@localhost");
+    expect(resolveMailFrom()).toBe("CommunityRule <noreply@localhost>");
 
     process.env.CLOUDRON_MAIL_FROM = "staging.app@communityrule.info";
-    expect(resolveMailFrom()).toBe("staging.app@communityrule.info");
+    expect(resolveMailFrom()).toBe(
+      "CommunityRule <staging.app@communityrule.info>",
+    );
 
     process.env.SMTP_FROM = "Community Rule <hello@communityrule.info>";
     expect(resolveMailFrom()).toBe(
-      "Community Rule <hello@communityrule.info>",
+      "CommunityRule <hello@communityrule.info>",
     );
+  });
+
+  it("puts CommunityRule on a bare mailbox", () => {
+    delete process.env.SMTP_FROM;
+    process.env.CLOUDRON_MAIL_FROM = "hello@communityrule.info";
+    expect(resolveMailFrom()).toBe("CommunityRule <hello@communityrule.info>");
   });
 });

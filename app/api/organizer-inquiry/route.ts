@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendOrganizerInquiryNotification } from "../../../lib/server/mail";
+import {
+  resolveMailFrom,
+  sendOrganizerInquiryNotification,
+} from "../../../lib/server/mail";
 import { rateLimitKey } from "../../../lib/server/rateLimit";
 import {
   errorJson,
@@ -66,7 +69,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     return serverMisconfigured("ORGANIZER_INQUIRY_TO is not configured");
   }
 
-  const from = process.env.SMTP_FROM ?? "noreply@localhost";
+  const from = resolveMailFrom();
 
   try {
     await sendOrganizerInquiryNotification({

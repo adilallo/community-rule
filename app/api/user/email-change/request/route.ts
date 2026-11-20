@@ -120,7 +120,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const verifyUrl = `${origin}/api/user/email-change/verify?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendEmailChangeEmail(newEmail, verifyUrl);
+    await sendEmailChangeEmail(newEmail, verifyUrl, origin);
   } catch (err) {
     logRouteError(SCOPE, requestId, err, { phase: "sendEmailChangeEmail" });
     await prisma.emailChangeToken.deleteMany({ where: { userId: user.id } });

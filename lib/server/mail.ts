@@ -5,8 +5,7 @@ import {
   buildWorkshopInboxMail,
   type WorkshopInquiryMailInput,
 } from "../workshopSignupMail";
-import { MAGIC_LINK_TTL_MINUTES } from "../privacyRetention";
-import { buildMagicLinkMail } from "./magicLinkMail";
+import { buildEmailChangeMail, buildMagicLinkMail } from "./magicLinkMail";
 import { getSmtpUrl } from "./env";
 import {
   buildRuleStakeholderInviteMail,
@@ -26,12 +25,22 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Display name is CommunityRule, one word, even if SMTP_FROM still has a space. */
+function formatMailFrom(from: string): string {
+  const trimmed = from
+    .trim()
+    .replace(/^"?Community Rule"?(\s*<)/, "CommunityRule$1");
+  if (trimmed.includes("<")) return trimmed;
+  if (trimmed.includes("@")) return `CommunityRule <${trimmed}>`;
+  return trimmed;
+}
+
 export function resolveMailFrom(): string {
-  return (
+  const raw =
     process.env.SMTP_FROM?.trim() ||
     process.env.CLOUDRON_MAIL_FROM?.trim() ||
-    "noreply@localhost"
-  );
+    "noreply@localhost";
+  return formatMailFrom(raw);
 }
 
 /** Avoid quoted-printable `token=3D` wrapping that some webmail clients do not decode. */
@@ -187,16 +196,12 @@ export async function sendWorkshopInquiryConfirmation(input: {
 export async function sendEmailChangeEmail(
   to: string,
   verifyUrl: string,
+  origin: string,
 ): Promise<void> {
-  const { text, html } = buildVerifyLinkParts(
-    verifyUrl,
-    `You asked to change the email on your Community Rule account.\n\nOpen this link to confirm the new address (it expires in ${MAGIC_LINK_TTL_MINUTES} minutes):`,
-    "If you did not request this change, you can ignore this email. Your current login is unchanged until you confirm.",
-    "Confirm email",
-  );
+  const { subject, text, html } = buildEmailChangeMail({ verifyUrl, origin });
   await sendHtmlMail({
     to,
-    subject: "Confirm your new Community Rule email",
+    subject,
     text,
     html,
     devLog: `[dev] Email change verify for ${to}: ${verifyUrl}`,

@@ -3,5 +3,5 @@ export function useCaseTemplateDuplicateTitle(sourceTitle: string): string {
   const trimmed = sourceTitle.trim();
   return trimmed.length > 0
     ? `${trimmed} Template (Copy)`
-    : "Community Rule Template (Copy)";
+    : "CommunityRule Template (Copy)";
 }

@@ -6,6 +6,7 @@ import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import messages from "../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
+import { isPrivacyPolicyEnabled } from "../../lib/privacyPolicyEnabled";
 import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <MessagesProvider messages={messages}>
-      <AuthModalProvider>
+      <AuthModalProvider privacyEnabled={isPrivacyPolicyEnabled()}>
         <SkipToContent />
         <Suspense fallback={null}>
           <ConditionalNavigation />

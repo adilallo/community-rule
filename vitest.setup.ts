@@ -1,4 +1,7 @@
 import "@testing-library/jest-dom/vitest";
+
+// Tests exercise the policy as staging will: on. Production leaves this unset.
+process.env.ENABLE_PRIVACY_POLICY ??= "true";
 import "./tests/mocks/navigation";
 import React from "react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";

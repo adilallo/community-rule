@@ -17,4 +17,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => testRouter,
   usePathname: () => testPathname(),
   useSearchParams: vi.fn(() => new URLSearchParams()),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
 }));

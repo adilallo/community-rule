@@ -8,6 +8,7 @@ import {
 } from "../../../lib/legalSyntheticPost";
 import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl } from "../../../lib/siteMetadata";
+import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
 import ContentBanner from "../../components/sections/ContentBanner";
 
 type LegalDocumentPageProps = {
@@ -45,7 +46,9 @@ function LegalInlineText({ text }: { text: string }) {
 
     const label = match[1];
     const href = match[2];
-    if (isSafeHref(href)) {
+    if (href === "/privacy" && !isPrivacyPolicyEnabled()) {
+      nodes.push(label);
+    } else if (isSafeHref(href)) {
       const isInternal = href.startsWith("/") && !href.startsWith("//");
       nodes.push(
         isInternal ? (

@@ -6,6 +6,7 @@ const sendOrganizerInquiryNotificationMock = vi.fn();
 vi.mock("../../lib/server/mail", () => ({
   sendOrganizerInquiryNotification: (...args: unknown[]) =>
     sendOrganizerInquiryNotificationMock(...args),
+  resolveMailFrom: () => "CommunityRule <noreply@localhost>",
 }));
 
 const rateLimitKeyMock = vi.hoisted(() =>
@@ -54,6 +55,7 @@ describe("POST /api/organizer-inquiry", () => {
     expect(body).toEqual({ ok: true });
     expect(sendOrganizerInquiryNotificationMock).toHaveBeenCalledTimes(1);
     const arg = sendOrganizerInquiryNotificationMock.mock.calls[0][0];
+    expect(arg.fromEmail).toBe("CommunityRule <noreply@localhost>");
     expect(arg.visitorEmail).toBe("visitor@example.com");
     expect(arg.message).toBe("How do we run consensus meetings?");
   });

@@ -40,7 +40,7 @@
   },
   "create": {
     "title": "Create",
-    "description": "This flow will give you recommendations to improve your community and help you put together a proposal for your group to consider."
+    "description": "Start a Rule for your community. CommunityRule recommends templates from the details you enter, then you put a proposal together for your group."
   },
   "blog": {
     "title": "Blog",
@@ -63,11 +63,11 @@
   },
   "profile": {
     "title": "Profile",
-    "description": "Manage your CommunityRules, saved progress, and account."
+    "description": "Manage the Rules you have finished, saved progress, and your account."
   },
   "monitor": {
     "title": "Monitor",
-    "description": "Real-time monitoring of Core Web Vitals and performance metrics for Community Rule 3.0"
+    "description": "Real-time monitoring of Core Web Vitals and performance metrics for CommunityRule 3.0"
   },
   "notFound": {
     "title": "Page not found",
@@ -117,8 +117,8 @@
   },
   "useCasesCompletedRule": {
     "mutualAidColorado": {
-      "title": "Mutual Aid Colorado community rule",
-      "description": "Read the completed community rule Mutual Aid Colorado built with CommunityRule.",
+      "title": "Mutual Aid Colorado CommunityRule",
+      "description": "Read the completed Rule Mutual Aid Colorado built with CommunityRule.",
       "keywords": [
         "mutual aid",
         "community rule",
@@ -127,8 +127,8 @@
       ]
     },
     "foodNotBombs": {
-      "title": "Food Not Bombs Boulder community rule",
-      "description": "Read the completed community rule Food Not Bombs Boulder built with CommunityRule.",
+      "title": "Food Not Bombs Boulder CommunityRule",
+      "description": "Read the completed Rule Food Not Bombs Boulder built with CommunityRule.",
       "keywords": [
         "food not bombs",
         "community rule",
@@ -137,8 +137,8 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "Boulder Street Medics community rule",
-      "description": "Read the completed community rule Boulder Street Medics built with CommunityRule.",
+      "title": "Boulder Street Medics CommunityRule",
+      "description": "Read the completed Rule Boulder Street Medics built with CommunityRule.",
       "keywords": [
         "street medics",
         "community rule",
@@ -179,7 +179,7 @@
   },
   "cookies": {
     "title": "Cookies",
-    "description": "CommunityRule uses cookies to keep you logged in and to let you claim a rule you finished without logging in.",
+    "description": "CommunityRule uses cookies to keep you logged in and to let you claim a Rule you finished without logging in.",
     "keywords": ["cookies", "session", "privacy", "communityrule"]
   }
 }

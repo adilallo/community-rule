@@ -39,7 +39,13 @@ type AuthModalContextValue = {
 
 const AuthModalContext = createContext<AuthModalContextValue | null>(null);
 
-export function AuthModalProvider({ children }: { children: ReactNode }) {
+export function AuthModalProvider({
+  children,
+  privacyEnabled = false,
+}: {
+  children: ReactNode;
+  privacyEnabled?: boolean;
+}) {
   const tLogin = useTranslation("pages.login");
   const [open, setOpen] = useState(false);
   const [opts, setOpts] = useState<OpenLoginOptions>({});
@@ -93,6 +99,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         <LoginForm
           variant={opts.variant ?? "default"}
           magicLinkNextPath={opts.nextPath}
+          privacyEnabled={privacyEnabled}
           onDismiss={keepRuleDismiss}
           onClose={closeLogin}
         />
