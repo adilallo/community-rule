@@ -1,0 +1,55 @@
+{
+  "_comment": "Kit page at /kit. Figma C8 Kit page (25218:120616) on the Content page Template. Facilitator guide and FigJam board are live; printed cards, poster and zine are named without download links until those files exist. Office hours start 22 February 2027; the page names no weekday until two people can commit to one.",
+  "banner": {
+    "title": "The kit",
+    "description": "Everything your community needs to write its Rule together over five short meetings you already hold. Free for volunteer-run groups.",
+    "author": "Media Economies Design Lab",
+    "date": "2027-01-19"
+  },
+  "updated": "Last updated January 19, 2027.",
+  "intro": [
+    "The kit is how a community writes its Rule without us in the room. Any member can run it. It spreads the work over five short meetings your community already holds, and it starts on paper."
+  ],
+  "sections": [
+    {
+      "heading": "What is in it",
+      "paragraphs": [
+        "The facilitator guide, with a printable worksheet for each meeting. [Download the facilitator guide](https://colorado-mutual-aid.notion.site/Workshop-facilitator-guide-40fb9b9e2d3b81b683c0ca15de007f2a).",
+        "The FigJam board, for communities that meet online. [Open the board](https://www.figma.com/board/gnQ55HnX7EtOV9nwlZcW1V?node-id=32-80).",
+        "Thirteen template cards, one for each template.",
+        "The four questions poster.",
+        "The zine.",
+        "No form and no account. [Download the kit](https://colorado-mutual-aid.notion.site/Workshop-facilitator-guide-40fb9b9e2d3b81b683c0ca15de007f2a)."
+      ]
+    },
+    {
+      "heading": "How the five meetings run",
+      "paragraphs": [
+        "The first meeting runs an hour. It opens with the question nobody has asked out loud, then takes the first of the four questions. How you talk, who belongs, how you decide and what happens when you disagree.",
+        "The next three meetings take one question each, in forty-five minutes.",
+        "The last meeting takes your values and the signs that one is slipping. Then someone reads the draft aloud and it goes to every member.",
+        "A community with more time can take two questions in one meeting of ninety minutes.",
+        "Every meeting opens by reading aloud how the room decides, and closes the same way. Only the close puts anything into CommunityRule.",
+        "The draft becomes your Rule once every member has read it and has had at least seven days to object. Objections close the day before your next regular meeting, and that meeting settles them the way the draft says. [Create rule](/create/informational)."
+      ]
+    },
+    {
+      "heading": "Office hours",
+      "paragraphs": [
+        "Bring your draft, your Rule or a question. No signup. Office hours start 22 February 2027. They run every week through 20 March 2027, then every month. Times are listed here once they are set."
+      ]
+    },
+    {
+      "heading": "Stuck between meetings",
+      "paragraphs": [
+        "[Ask an organizer](/#ask-organizer). A person writes back within two working days."
+      ]
+    },
+    {
+      "heading": "A larger organization",
+      "paragraphs": [
+        "Credit unions, mutuals and co-ops with thousands of members can bring a facilitator. [Talk to a facilitator](/workshops#workshop-signup)."
+      ]
+    }
+  ]
+}

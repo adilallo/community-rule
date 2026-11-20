@@ -91,7 +91,7 @@ export function legalPageMetadata(
 }
 
 /**
- * Public legal documents (`/privacy`, `/terms`, `/cookies`).
+ * Public Content page Template documents (`/privacy`, `/terms`, `/cookies`, `/kit`).
  *
  * Figma: "Content page Template" (19003:23305) — ContentBanner guide
  * (22078:806964) + article column (19003:23574). Body stacks follow

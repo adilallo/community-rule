@@ -9,6 +9,7 @@ describe("legalSyntheticPost", () => {
     expect(legalPathForSlug("privacy")).toBe("/privacy");
     expect(legalPathForSlug("terms")).toBe("/terms");
     expect(legalPathForSlug("cookies")).toBe("/cookies");
+    expect(legalPathForSlug("kit")).toBe("/kit");
   });
 
   it("builds a guide-shaped post from page messages", () => {

@@ -147,6 +147,11 @@
       ]
     }
   },
+  "kit": {
+    "title": "The kit",
+    "description": "Everything your community needs to write its Rule together over five short meetings you already hold. Free for volunteer-run groups.",
+    "keywords": ["kit", "facilitator guide", "office hours", "communityrule"]
+  },
   "howItWorks": {
     "title": "When your community sits down to write its Rule",
     "description": "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",

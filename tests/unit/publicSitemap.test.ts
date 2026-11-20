@@ -16,6 +16,7 @@ describe("buildPublicSitemap", () => {
     expect(urls).toContain(sitemapUrl("/blog"));
     expect(urls).not.toContain(sitemapUrl("/use-cases"));
     expect(urls).toContain(sitemapUrl("/how-it-works"));
+    expect(urls).toContain(sitemapUrl("/kit"));
     expect(urls).toContain(sitemapUrl("/privacy"));
     expect(urls).toContain(sitemapUrl("/terms"));
     expect(urls).toContain(sitemapUrl("/cookies"));
@@ -36,7 +37,6 @@ describe("buildPublicSitemap", () => {
     expect(urls.some((url) => url.includes("/create"))).toBe(false);
     expect(urls.some((url) => url.includes("/monitor"))).toBe(false);
     expect(urls.some((url) => url.includes("/rule-counts"))).toBe(false);
-    expect(urls.some((url) => url.includes("/kit"))).toBe(false);
     expect(urls.some((url) => url.includes("/api/"))).toBe(false);
   });
 

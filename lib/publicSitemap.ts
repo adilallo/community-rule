@@ -11,6 +11,7 @@ const STATIC_PUBLIC_PATHS = [
   "/templates",
   "/blog",
   "/how-it-works",
+  "/kit",
   "/privacy",
   "/terms",
   "/cookies",
