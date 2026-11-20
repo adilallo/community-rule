@@ -152,6 +152,11 @@
     "description": "Everything your community needs to write its Rule together over five short meetings you already hold. Free for volunteer-run groups.",
     "keywords": ["kit", "facilitator guide", "office hours", "communityrule"]
   },
+  "press": {
+    "title": "Press",
+    "description": "Press materials for CommunityRule, licensed CC BY-SA 4.0. Contact, embargo dates, and the story behind the tool.",
+    "keywords": ["press", "press kit", "communityrule", "media"]
+  },
   "howItWorks": {
     "title": "When your community sits down to write its Rule",
     "description": "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",

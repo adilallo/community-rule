@@ -1,0 +1,67 @@
+{
+  "_comment": "Press page at /press. Figma Press / Embargoed (24810:39764). The release and Boulder count join this page when the embargo lifts at 6am Mountain time on 18 February 2027. Downloadable kit files are named without links until those files exist.",
+  "banner": {
+    "title": "Press",
+    "description": "Everything on this page is licensed CC BY-SA 4.0. Use it.",
+    "author": "Media Economies Design Lab",
+    "date": "2027-02-05"
+  },
+  "updated": "Last updated February 5, 2027. Embargoed until 6am Mountain time on Thursday, February 18, 2027.",
+  "intro": [
+    "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
+    "CU Boulder's news office sends the release to journalists under embargo on Tuesday, February 16. It goes public here at 6am Mountain time on Thursday, February 18, with the Boulder count of Rules written by kind of group."
+  ],
+  "sections": [
+    {
+      "heading": "Contact",
+      "paragraphs": [
+        "One contact for press is Nathan Schneider at [medlab@colorado.edu](mailto:medlab@colorado.edu).",
+        "Writing about CommunityRule? We can put you in touch with a pilot group. [Email the press contact](mailto:medlab@colorado.edu)."
+      ]
+    },
+    {
+      "heading": "The story",
+      "paragraphs": [
+        "We asked organizers from co-ops, mutual aid groups and open source projects around the world how their groups really work. The ones that lasted had settled four things early: how they decide, who belongs, how they talk, and what happens when they disagree. CommunityRule turns that finding into a Rule a group writes together, from one of 13 tested templates, with signals that show when a value is slipping. It is free and open source, built at the Media Economies Design Lab at CU Boulder. Volunteer-run groups can run a Rule-writing session for free. Larger organizations bring a facilitator, which keeps it free for everyone else."
+      ]
+    },
+    {
+      "heading": "Dates",
+      "paragraphs": [
+        "Launch: Thursday, February 18, 2027.",
+        "Boulder launch party: Saturday, February 20, 2027. Snow date Saturday, February 27.",
+        "Seminar: an online seminar with Metagov from January 11 to February 14, with a live capstone on February 17."
+      ]
+    },
+    {
+      "heading": "Where does the finding come from?",
+      "paragraphs": [
+        "From a UX research and service design study run inside the Media Economies Design Lab at the University of Colorado Boulder. We asked organizers from co-ops, mutual aid groups and open source projects how their groups really work. The groups that lasted had settled four things early. How they decide, who belongs, how they talk and what happens when they disagree."
+      ]
+    },
+    {
+      "heading": "Who makes CommunityRule and what does it cost?",
+      "paragraphs": [
+        "CommunityRule is made at the Media Economies Design Lab at the University of Colorado Boulder. It is free and open source. Volunteer-run groups run their own session with the kit. Larger organizations bring a facilitator, and that is what keeps the kit free."
+      ]
+    },
+    {
+      "heading": "Who can see a group's Rule?",
+      "paragraphs": [
+        "Only the people you share it with. Rules are private by default. A Rule is public and featured only when a community asks us in writing."
+      ]
+    },
+    {
+      "heading": "Does CommunityRule use AI?",
+      "paragraphs": [
+        "No. When you choose community details such as size or organization type, we use those answers to reorder templates and methods. Ranking is a matching table we maintain. It is not an AI or machine-learning model, it does not train on your drafts, and we do not send your data to an AI service."
+      ]
+    },
+    {
+      "heading": "Who can we interview?",
+      "paragraphs": [
+        "Write to [medlab@colorado.edu](mailto:medlab@colorado.edu). We can put you in touch with a pilot group."
+      ]
+    }
+  ]
+}
