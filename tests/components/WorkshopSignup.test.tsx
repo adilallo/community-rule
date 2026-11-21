@@ -19,6 +19,7 @@ describe("Workshops page sections", () => {
     for (const link of links) {
       expect(link).toHaveAttribute("href", "#workshop-signup");
     }
+    expect(links[0]).toHaveClass("self-start");
   });
 
   it("shows the full field set, one optional marker, and the settled challenge line", () => {
