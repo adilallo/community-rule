@@ -52,6 +52,7 @@ export const GET = apiRoute<RouteContext>(
         document: true,
         createdAt: true,
         userId: true,
+        exportTokenVersion: true,
       },
     });
     if (!row) return notFound();
@@ -60,7 +61,12 @@ export const GET = apiRoute<RouteContext>(
     let tokenOk = false;
     if (token.length > 0) {
       try {
-        tokenOk = ruleExportTokenMatches(row.id, token, getSessionPepper());
+        tokenOk = ruleExportTokenMatches(
+          row.id,
+          token,
+          getSessionPepper(),
+          row.exportTokenVersion,
+        );
       } catch {
         tokenOk = false;
       }

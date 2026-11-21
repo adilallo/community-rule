@@ -10,6 +10,15 @@ vi.mock("next/navigation", () => ({
   notFound: () => notFoundMock(),
 }));
 
+vi.mock("next/headers", () => ({
+  headers: async () =>
+    new Headers({ "x-forwarded-for": "203.0.113.8" }),
+}));
+
+vi.mock("../../lib/server/rateLimit", () => ({
+  rateLimitKey: () => ({ ok: true }),
+}));
+
 vi.mock("../../lib/server/publishedRules", () => ({
   getReadablePublishedRule: (...args: unknown[]) =>
     getReadablePublishedRuleMock(...args),

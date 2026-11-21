@@ -52,6 +52,7 @@ function row() {
     },
     createdAt: new Date("2026-11-08T00:00:00.000Z"),
     userId: "user-1",
+    exportTokenVersion: 0,
   };
 }
 
@@ -86,7 +87,7 @@ describe("GET /api/rules/[id]/export/[format]", () => {
   });
 
   it("returns a PDF attachment when the export token matches", async () => {
-    const token = ruleExportToken("rule-1", PEPPER);
+    const token = ruleExportToken("rule-1", PEPPER, 0);
     const res = await GET(
       new NextRequest(
         `https://x.test/api/rules/rule-1/export/pdf?t=${token}`,
@@ -116,5 +117,20 @@ describe("GET /api/rules/[id]/export/[format]", () => {
     const text = await res.text();
     expect(text).toContain("# Garden Norms");
     expect(text).toContain("## Shared terms");
+  });
+
+  it("rejects a mailed token after the share link is turned off", async () => {
+    const token = ruleExportToken("rule-1", PEPPER, 0);
+    findUniqueMock.mockResolvedValueOnce({
+      ...row(),
+      exportTokenVersion: 1,
+    });
+    const res = await GET(
+      new NextRequest(
+        `https://x.test/api/rules/rule-1/export/pdf?t=${token}`,
+      ),
+      makeContext("rule-1", "pdf"),
+    );
+    expect(res.status).toBe(401);
   });
 });

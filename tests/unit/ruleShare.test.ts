@@ -221,6 +221,7 @@ describe("patchOwnedRuleShare", () => {
         data: {
           visibility: RULE_VISIBILITY.private,
           shareSlug: null,
+          exportTokenVersion: { increment: 1 },
         },
       }),
     );

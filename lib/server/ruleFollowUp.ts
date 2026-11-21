@@ -46,6 +46,7 @@ export async function sendDueRuleFollowUpEmails(
     select: {
       id: true,
       title: true,
+      exportTokenVersion: true,
       user: { select: { email: true } },
     },
   });
@@ -66,7 +67,7 @@ export async function sendDueRuleFollowUpEmails(
       continue;
     }
 
-    const token = ruleExportToken(row.id, pepper);
+    const token = ruleExportToken(row.id, pepper, row.exportTokenVersion);
     try {
       await sendRuleFollowUpEmail({
         to: email,
