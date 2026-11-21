@@ -26,7 +26,8 @@ export interface SelectInputViewProps {
   onButtonKeyDown: (_e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onButtonMouseDown?: () => void;
   onButtonFocus?: () => void;
-  onButtonBlur?: () => void;
+  onButtonBlur?: (_event: React.FocusEvent<HTMLButtonElement>) => void;
+  onMenuMouseDown?: (_event: React.MouseEvent<HTMLDivElement>) => void;
   onOptionClick: (_value: string, _text: string) => void;
   // Refs
   selectRef: React.RefObject<HTMLButtonElement>;
@@ -67,6 +68,7 @@ export function SelectInputView({
   onButtonMouseDown,
   onButtonFocus,
   onButtonBlur,
+  onMenuMouseDown,
   onOptionClick,
   selectRef,
   menuRef,
@@ -257,6 +259,7 @@ export function SelectInputView({
                 ref={menuRef}
                 className="fixed z-[10050]"
                 style={menuStyle}
+                onMouseDown={onMenuMouseDown}
               >
                 <SelectDropdown id={listboxId} ariaLabel={selectAriaLabel}>
                   {optionEntries.map((option, index) => (

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const isDatabaseConfiguredMock = vi.fn();
 const findUniqueMock = vi.fn();
 const rateLimitKeyMock = vi.fn();
+const rateLimitCoolingDownMock = vi.fn();
 const findManyMock = vi.fn();
 const stakeholderFindManyMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
@@ -15,6 +16,8 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (...args: unknown[]) => rateLimitKeyMock(...args),
+  rateLimitCoolingDown: (...args: unknown[]) =>
+    rateLimitCoolingDownMock(...args),
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -77,10 +80,12 @@ beforeEach(() => {
   isRuleAdminEmailMock.mockReset();
   logAdminRuleReadMock.mockReset();
   rateLimitKeyMock.mockReset();
+  rateLimitCoolingDownMock.mockReset();
   browserHoldsClaimForHashMock.mockResolvedValue(false);
   isRuleAdminEmailMock.mockReturnValue(false);
   logAdminRuleReadMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true });
+  rateLimitCoolingDownMock.mockReturnValue(false);
 });
 
 describe("getReadablePublishedRule", () => {
@@ -244,6 +249,38 @@ describe("getReadablePublishedRule", () => {
       "share-lookup-miss:203.0.113.8",
       1_000,
     );
+  });
+
+  it("does not query when a share-slug miss is still cooling down", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    rateLimitCoolingDownMock.mockReturnValue(true);
+    expect(
+      await getReadablePublishedRule({
+        idOrSlug: "k7f2-9qxm",
+        user: null,
+        viaShareSlug: true,
+        requestPath: "/r/k7f2-9qxm",
+        failedLookupKey: "203.0.113.8",
+      }),
+    ).toBeNull();
+    expect(findUniqueMock).not.toHaveBeenCalled();
+    expect(rateLimitKeyMock).not.toHaveBeenCalled();
+  });
+
+  it("returns null when the miss limit refuses after a lookup", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce(null);
+    rateLimitKeyMock.mockReturnValue({ ok: false, retryAfterMs: 400 });
+    expect(
+      await getReadablePublishedRule({
+        idOrSlug: "k7f2-9qxm",
+        user: null,
+        viaShareSlug: true,
+        requestPath: "/r/k7f2-9qxm",
+        failedLookupKey: "203.0.113.8",
+      }),
+    ).toBeNull();
+    expect(findUniqueMock).toHaveBeenCalledTimes(1);
   });
 });
 

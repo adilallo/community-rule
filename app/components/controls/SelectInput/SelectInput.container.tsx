@@ -260,6 +260,9 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
           return;
         }
         if (e.key === "Escape") {
+          if (!isOpen) return;
+          e.preventDefault();
+          e.stopPropagation();
           closeMenu();
         }
       },
@@ -287,14 +290,23 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
       }
     }, [disabled, shouldAutoManageFocus]);
 
-    // Handle blur
-    const handleBlur = useCallback(() => {
-      if (shouldAutoManageFocus) {
-        setIsFocused(false);
-        setFocusMethod(null);
-        wasMouseDownRef.current = false;
-      }
-    }, [shouldAutoManageFocus]);
+    const handleMenuMouseDown = useCallback((event: React.MouseEvent) => {
+      event.preventDefault();
+    }, []);
+
+    const handleBlur = useCallback(
+      (event: React.FocusEvent<HTMLButtonElement>) => {
+        if (shouldAutoManageFocus) {
+          setIsFocused(false);
+          setFocusMethod(null);
+          wasMouseDownRef.current = false;
+        }
+        const next = event.relatedTarget;
+        if (next instanceof Node && menuRef.current?.contains(next)) return;
+        closeMenu();
+      },
+      [closeMenu, shouldAutoManageFocus],
+    );
 
     // Determine actual state:
     // - Active: when clicked (mouse focus) or when dropdown is open
@@ -362,6 +374,7 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
         onButtonMouseDown={handleMouseDown}
         onButtonFocus={handleFocus}
         onButtonBlur={handleBlur}
+        onMenuMouseDown={handleMenuMouseDown}
         onOptionClick={handleOptionSelect}
         selectRef={selectRef}
         menuRef={menuRef}

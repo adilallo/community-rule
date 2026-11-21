@@ -18,3 +18,12 @@ export function rateLimitKey(
   windows.set(key, now);
   return { ok: true };
 }
+
+/** True when `key` is still inside the interval started by the last allowed call. */
+export function rateLimitCoolingDown(
+  key: string,
+  minIntervalMs: number,
+): boolean {
+  const last = windows.get(key) ?? 0;
+  return Date.now() - last < minIntervalMs;
+}
