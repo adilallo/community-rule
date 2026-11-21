@@ -153,6 +153,7 @@ describe("POST /api/user/email-change/request", () => {
     expect(sendEmailChangeEmailMock).toHaveBeenCalledWith(
       "new@x.com",
       expect.stringContaining("/api/user/email-change/verify?token="),
+      "https://x.test",
     );
   });
 

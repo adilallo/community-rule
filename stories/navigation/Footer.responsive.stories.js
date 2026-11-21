@@ -188,6 +188,9 @@ export const FullHD = {
 
 // Interactive story for testing user interactions
 export const Interactive = {
+  args: {
+    privacyEnabled: true,
+  },
   parameters: {
     docs: {
       description: {

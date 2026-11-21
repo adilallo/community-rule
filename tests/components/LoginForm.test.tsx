@@ -78,13 +78,27 @@ describe("LoginForm", () => {
   });
 
   it("links terms and privacy to the legal pages", () => {
-    renderLoginForm();
+    renderWithProviders(
+      <Suspense fallback={null}>
+        <LoginForm privacyEnabled />
+      </Suspense>,
+    );
     expect(
       screen.getByRole("link", { name: "Terms of Service" }),
     ).toHaveAttribute("href", "/terms");
     expect(
       screen.getByRole("link", { name: "Privacy Policy" }),
     ).toHaveAttribute("href", "/privacy");
+  });
+
+  it("links terms only when the privacy policy is off", () => {
+    renderLoginForm();
+    expect(
+      screen.getByRole("link", { name: "Terms of Service" }),
+    ).toHaveAttribute("href", "/terms");
+    expect(
+      screen.queryByRole("link", { name: "Privacy Policy" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows validation error when email is invalid", async () => {

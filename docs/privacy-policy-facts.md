@@ -1,8 +1,8 @@
 # Privacy policy facts
 
 Numbers and hosting details the new privacy policy leaves in brackets.
-Live `/privacy` stays on the current page until university counsel has
-read this text. Do not switch the route on from this file.
+Live `/privacy` stays behind `ENABLE_PRIVACY_POLICY` until university
+counsel has read this text. Do not switch the route on from this file.
 
 ## How long things are kept
 
@@ -53,6 +53,7 @@ See [`docs/guides/ops-runbook.md`](guides/ops-runbook.md) §9.3.
 
 - `/privacy` can show the new policy only after university counsel has
   read it, including the Colorado Open Records Act line, Terms, Cookies,
-  the legal cards, and CC0 for cards and templates.
+  the legal cards, and CC0 for cards and templates. Flipping
+  `ENABLE_PRIVACY_POLICY=true` on production is that switch.
 - An email to every account holder before a change to who can read Rules
   is after launch. Nothing about who can read Rules changes at launch.

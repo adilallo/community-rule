@@ -10,7 +10,7 @@ describe("useCaseTemplateDuplicateTitle", () => {
 
   it("falls back when the source title is empty", () => {
     expect(useCaseTemplateDuplicateTitle("   ")).toBe(
-      "Community Rule Template (Copy)",
+      "CommunityRule Template (Copy)",
     );
   });
 });

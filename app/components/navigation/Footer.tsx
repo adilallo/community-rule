@@ -13,7 +13,13 @@ import { PRODUCTION_SITE_ORIGIN } from "../../../lib/siteMetadata";
  * Tiers: smallest viewports (below `md`), `md` through `lg`, `lg` and up.
  * Matches `--breakpoint-md: 640px`, `--breakpoint-lg: 1024px` in `app/tailwind.css`.
  */
-const Footer = memo(({ siteOrigin = PRODUCTION_SITE_ORIGIN }: { siteOrigin?: string }) => {
+const Footer = memo(({
+  siteOrigin = PRODUCTION_SITE_ORIGIN,
+  privacyEnabled = false,
+}: {
+  siteOrigin?: string;
+  privacyEnabled?: boolean;
+}) => {
   const t = useTranslation("footer");
   const tChrome = useTranslation("controlsChrome");
 
@@ -213,9 +219,11 @@ const Footer = memo(({ siteOrigin = PRODUCTION_SITE_ORIGIN }: { siteOrigin?: str
               <Link href={t("takeawayHref")} className={legalLinkClass}>
                 {t("takeaway")}
               </Link>
-              <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
-                {t("legal.privacyPolicy")}
-              </Link>
+              {privacyEnabled ? (
+                <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
+                  {t("legal.privacyPolicy")}
+                </Link>
+              ) : null}
               <Link href={t("legal.termsOfServiceHref")} className={legalLinkClass}>
                 {t("legal.termsOfService")}
               </Link>

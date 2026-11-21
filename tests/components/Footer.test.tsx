@@ -118,7 +118,7 @@ describe("Footer (behavioral tests)", () => {
   });
 
   it("renders legal links to privacy and terms pages", () => {
-    render(<Footer />);
+    render(<Footer privacyEnabled />);
     expect(
       screen.getAllByRole("link", { name: "Privacy Policy" })[0],
     ).toHaveAttribute("href", "/privacy");
@@ -128,5 +128,15 @@ describe("Footer (behavioral tests)", () => {
     expect(
       screen.queryByRole("link", { name: "Cookies Settings" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("omits the privacy link when the policy is off", () => {
+    render(<Footer privacyEnabled={false} />);
+    expect(
+      screen.queryByRole("link", { name: "Privacy Policy" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: "Terms of Service" })[0],
+    ).toHaveAttribute("href", "/terms");
   });
 });

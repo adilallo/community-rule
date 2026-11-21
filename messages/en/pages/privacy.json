@@ -1,5 +1,5 @@
 {
-  "_comment": "Privacy policy currently on /privacy. Owns personal data, hosting, and how ranking works. API usage and licenses live on Terms. Grounded in MEDLab Cloudron + SES mail relay + facet-matrix recommendations. Periods and hosting facts for the new policy live in docs/privacy-policy-facts.md. Do not switch /privacy to that text until university counsel has read it.",
+  "_comment": "Privacy policy currently on /privacy, behind ENABLE_PRIVACY_POLICY. Owns personal data, hosting, and how ranking works. API usage and licenses live on Terms. Grounded in MEDLab Cloudron + SES mail relay + facet-matrix recommendations. Periods and hosting facts for the new policy live in docs/privacy-policy-facts.md. Do not switch /privacy to that text until university counsel has read it.",
   "banner": {
     "title": "Privacy Policy",
     "description": "What we collect, where it is stored, and how template recommendations work.",
@@ -14,7 +14,7 @@
     {
       "heading": "What we collect",
       "paragraphs": [
-        "Your email, to log you in, change your email, or invite a stakeholder. In-progress drafts in your browser and, after you save, on our servers. Files you attach to a Rule. Messages you send through the organizer form, which go to MEDLab by email. Page performance metrics (URL, timing, and browser), which are written to our server logs and are not tied to your account. If you finish a Rule without logging in, a claim cookie on this browser so a later login can attach that Rule to your account. We count page views with Umami, self-hosted beside this app. It sets no cookies and stores aggregate counts only.",
+        "Your email, to log you in, change your email, or invite the people in your community. In-progress drafts in your browser and, after you save, on our servers. Files you attach to a Rule. Messages you send through the organizer form, which go to MEDLab by email. Page performance metrics (URL, timing, and browser), which are written to our server logs and are not tied to your account. If you finish a Rule without logging in, a claim cookie on this browser so a later login can attach that Rule to your account. We count page views with Umami, self-hosted beside this app. It sets no cookies and stores aggregate counts only.",
         "We do not sell this information or use it for advertising. As a public university project, some records may be subject to the Colorado Open Records Act."
       ]
     },
@@ -28,7 +28,7 @@
     {
       "heading": "Recommendations",
       "paragraphs": [
-        "When you choose community details in the wizard (such as size or organization type), we use those answers to reorder templates and methods. The same ranking is available when those filters are sent to the templates API.",
+        "Your answers about your community’s size, kind, scale and stage reorder the templates and methods you see. The same ranking is available when those filters are sent to the templates API.",
         "Ranking is a matching table we maintain. It is not an AI or machine-learning model, it does not train on your drafts, and we do not send your data to an AI service."
       ]
     },

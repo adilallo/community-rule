@@ -16,6 +16,8 @@ describe("buildPublicSitemap", () => {
     expect(urls).toContain(sitemapUrl("/blog"));
     expect(urls).not.toContain(sitemapUrl("/use-cases"));
     expect(urls).toContain(sitemapUrl("/how-it-works"));
+    expect(urls).toContain(sitemapUrl("/kit"));
+    expect(urls).toContain(sitemapUrl("/press"));
     expect(urls).toContain(sitemapUrl("/privacy"));
     expect(urls).toContain(sitemapUrl("/terms"));
     expect(urls).toContain(sitemapUrl("/cookies"));
@@ -36,7 +38,6 @@ describe("buildPublicSitemap", () => {
     expect(urls.some((url) => url.includes("/create"))).toBe(false);
     expect(urls.some((url) => url.includes("/monitor"))).toBe(false);
     expect(urls.some((url) => url.includes("/rule-counts"))).toBe(false);
-    expect(urls.some((url) => url.includes("/kit"))).toBe(false);
     expect(urls.some((url) => url.includes("/api/"))).toBe(false);
   });
 
@@ -53,5 +54,25 @@ describe("buildPublicSitemap", () => {
       url: sitemapUrl("/rules/rule-1"),
       lastModified: updatedAt,
     });
+  });
+
+  it("omits /privacy while the policy flag is off", () => {
+    const previous = process.env.ENABLE_PRIVACY_POLICY;
+    const previousPublic = process.env.NEXT_PUBLIC_ENABLE_PRIVACY_POLICY;
+    delete process.env.ENABLE_PRIVACY_POLICY;
+    delete process.env.NEXT_PUBLIC_ENABLE_PRIVACY_POLICY;
+    try {
+      const urls = buildPublicSitemap().map((entry) => entry.url);
+      expect(urls).not.toContain(sitemapUrl("/privacy"));
+      expect(urls).toContain(sitemapUrl("/terms"));
+    } finally {
+      if (previous === undefined) delete process.env.ENABLE_PRIVACY_POLICY;
+      else process.env.ENABLE_PRIVACY_POLICY = previous;
+      if (previousPublic === undefined) {
+        delete process.env.NEXT_PUBLIC_ENABLE_PRIVACY_POLICY;
+      } else {
+        process.env.NEXT_PUBLIC_ENABLE_PRIVACY_POLICY = previousPublic;
+      }
+    }
   });
 });

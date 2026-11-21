@@ -5,12 +5,13 @@ import SkipToContent from "../components/navigation/SkipToContent";
 import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
+import { isPrivacyPolicyEnabled } from "../../lib/privacyPolicyEnabled";
 import marketingMessages from "../../messages/en/marketing";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <MessagesProvider messages={marketingMessages}>
-      <AuthModalProvider>
+      <AuthModalProvider privacyEnabled={isPrivacyPolicyEnabled()}>
         {/*
          * Same session-aware shell as `(app)` / `(admin)`: `ConditionalNavigation`
          * reads the cookie behind Suspense so the static page shell can prerender

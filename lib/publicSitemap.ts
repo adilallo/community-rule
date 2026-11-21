@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllBlogPosts } from "./content";
+import { isPrivacyPolicyEnabled } from "./privacyPolicyEnabled";
 import { sitemapUrl } from "./siteMetadata";
 import { USE_CASE_DETAIL_SLUGS } from "./useCaseSyntheticPost";
 
@@ -11,6 +12,8 @@ const STATIC_PUBLIC_PATHS = [
   "/templates",
   "/blog",
   "/how-it-works",
+  "/kit",
+  "/press",
   "/privacy",
   "/terms",
   "/cookies",
@@ -24,7 +27,9 @@ const STATIC_PUBLIC_PATHS = [
 export function buildPublicSitemap(
   listedRules: ReadonlyArray<{ id: string; updatedAt: Date }> = [],
 ): MetadataRoute.Sitemap {
-  const entries: MetadataRoute.Sitemap = STATIC_PUBLIC_PATHS.map((path) => ({
+  const entries: MetadataRoute.Sitemap = STATIC_PUBLIC_PATHS.filter(
+    (path) => path !== "/privacy" || isPrivacyPolicyEnabled(),
+  ).map((path) => ({
     url: sitemapUrl(path),
   }));
 
