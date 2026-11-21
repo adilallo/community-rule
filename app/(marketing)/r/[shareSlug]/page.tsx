@@ -30,10 +30,7 @@ export async function generateMetadata({
   const { shareSlug } = await params;
   const resolved = await loadSharedRule(shareSlug);
   if (!resolved) {
-    return {
-      title: messages.pages.ruleDetail.notFoundTitle,
-      description: "The requested CommunityRule could not be found.",
-    };
+    notFound();
   }
   const { rule } = resolved;
   const description =

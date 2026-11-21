@@ -97,7 +97,7 @@ const Avatar = memo<AvatarProps>(
     const fallbackChrome =
       variant === "outlined"
         ? "border-[1.5px] border-solid border-[var(--color-content-default-brand-primary)] bg-transparent text-[var(--color-content-default-brand-primary)]"
-        : "bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-default-primary)]";
+        : "bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)]";
     // White 30% ring on small photos: no DS token (opacity scale is black-alpha).
     const smallImageBorder =
       size === "small" && showImage && loaded

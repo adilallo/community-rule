@@ -81,4 +81,19 @@ describe("TextInput (size tests)", () => {
     expect(input).toBeRequired();
     expect(input).toHaveAttribute("form", "create-flow-community-save");
   });
+
+  it("keeps read-only values at full contrast", () => {
+    const { container } = render(
+      <TextInput
+        label="Share link"
+        value="communityrule.info/r/k7f2-9qxm"
+        readOnly
+      />,
+    );
+    const input = container.querySelector("input");
+    expect(input).toHaveAttribute("readonly");
+    expect(input).not.toBeDisabled();
+    expect(input).toHaveClass("text-[var(--color-content-default-primary)]");
+    expect(container.querySelector(".opacity-40")).not.toBeInTheDocument();
+  });
 });

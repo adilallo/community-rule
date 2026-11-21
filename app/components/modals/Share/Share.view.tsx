@@ -170,7 +170,7 @@ export const ShareView = memo(function ShareView({
             buttonType="outline"
             palette="default"
             size="small"
-            disabled={inviteBusy || inviteValue.trim().length === 0}
+            disabled={inviteBusy}
             onClick={onInvite}
           >
             {copy.invite}
@@ -252,7 +252,7 @@ export const ShareView = memo(function ShareView({
               showHelpIcon={false}
               label={copy.anyoneWithLink}
               value={shareUrlDisplay}
-              disabled
+              readOnly
               textHint={copy.linkHint}
             />
             <Button
@@ -303,7 +303,10 @@ export const ShareView = memo(function ShareView({
           </div>
         ) : null}
 
-        {linkCopied ? (
+      </div>
+
+      {linkCopied ? (
+        <div className="shrink-0 px-6 pb-2">
           <Alert
             type="toast"
             status="positive"
@@ -314,8 +317,8 @@ export const ShareView = memo(function ShareView({
             hasTrailingIcon={false}
             className="w-full"
           />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <div className="flex shrink-0 items-center justify-between border-t border-solid border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-6 py-4">
         <Button
