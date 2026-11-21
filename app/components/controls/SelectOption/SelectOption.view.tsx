@@ -11,6 +11,7 @@ export const SelectOptionView = forwardRef<
       selected,
       disabled,
       itemClasses,
+      optionId,
       handleClick,
       handleKeyDown,
       ...props
@@ -20,9 +21,10 @@ export const SelectOptionView = forwardRef<
     return (
       <div
         ref={ref}
+        id={optionId}
         className={itemClasses}
         role="option"
-        tabIndex={disabled ? -1 : 0}
+        tabIndex={-1}
         aria-selected={selected}
         aria-disabled={disabled}
         onClick={handleClick}

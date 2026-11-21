@@ -206,7 +206,7 @@ export const ShareView = memo(function ShareView({
           ) : null}
         </div>
 
-        <div className="flex w-full flex-col items-start gap-2 overflow-hidden">
+        <div className="flex w-full flex-col items-start gap-2 overflow-visible">
           <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
             {copy.whoCanRead}
           </p>

@@ -201,6 +201,28 @@ describe("Share modal", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows both access options and picks one with arrow keys", async () => {
+    const user = userEvent.setup();
+    openShare();
+    const trigger = screen.getByRole("button", {
+      name: /Only people you invite/i,
+    });
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    const inviteOnly = await screen.findByRole("option", {
+      name: "Only people you invite",
+    });
+    const anyone = screen.getByRole("option", { name: "Anyone with the link" });
+    expect(inviteOnly).toBeVisible();
+    expect(anyone).toBeVisible();
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(
+      screen.getByText(
+        "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("calls onClose when Done is clicked", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

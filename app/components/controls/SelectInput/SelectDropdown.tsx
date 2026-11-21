@@ -16,8 +16,8 @@ const SelectDropdown = forwardRef<HTMLDivElement, SelectDropdownProps>(
       rounded-[var(--radius-400)]
       shadow-lg
       p-[4px]
+      w-full
       min-w-[200px]
-      max-w-[300px]
       ${className}
     `
       .trim()
