@@ -41,7 +41,7 @@ function PersonRow(props: {
   roleLabel: string;
 }) {
   return (
-    <div className="flex w-full items-center gap-3 overflow-hidden">
+    <div className="flex w-full shrink-0 items-center gap-3 overflow-hidden">
       <Avatar
         alt=""
         initials={props.initials}
@@ -142,7 +142,8 @@ export const ShareView = memo(function ShareView({
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-auto px-6 pb-6 pt-6">
+      <div className="scrollbar-design min-h-0 flex-1 overflow-x-clip overflow-y-auto">
+        <div className="flex flex-col gap-5 px-6 pb-6 pt-6">
         <div className="flex w-full items-center gap-2">
           <div className="min-w-0 flex-1">
             <TextInput
@@ -182,7 +183,7 @@ export const ShareView = memo(function ShareView({
           </p>
         ) : null}
 
-        <div className="flex w-full flex-col items-start gap-3 overflow-hidden">
+        <div className="flex w-full shrink-0 flex-col items-start gap-3">
           <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
             {copy.peopleWithAccess}
           </p>
@@ -303,6 +304,7 @@ export const ShareView = memo(function ShareView({
           </div>
         ) : null}
 
+        </div>
       </div>
 
       {linkCopied ? (

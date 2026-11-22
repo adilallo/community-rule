@@ -86,6 +86,9 @@ describe("Share modal", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Juniper Street Food Share")).toBeInTheDocument();
     expect(screen.getByText("You")).toBeInTheDocument();
+    const people = screen.getByText("People with access").parentElement;
+    expect(people).not.toHaveClass("overflow-hidden");
+    expect(people?.parentElement?.parentElement).toHaveClass("scrollbar-design");
     expect(screen.getByText("N")).toBeInTheDocument();
     expect(screen.getByText("R")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
