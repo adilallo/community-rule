@@ -101,6 +101,9 @@ model PublishedRule {
   /// Set when the 48-hour print follow-up has been sent, or when a Rule
   /// finished more than seven days before this mail existed and will not be sent.
   followUpEmailSentAt DateTime?
+  /// Bumped when a share link is turned off or a reader is removed so mailed
+  /// export links stop working.
+  exportTokenVersion Int @default(0)
 
   stakeholders RuleStakeholder[]
   uploads      Upload[]

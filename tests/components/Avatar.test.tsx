@@ -117,6 +117,15 @@ describe("Avatar (behavioral tests)", () => {
     );
   });
 
+  it("paints filled initials in invert ink on the yellow field", () => {
+    render(
+      <Avatar alt="Ada Lovelace" initials="N" variant="filled" />,
+    );
+    expect(screen.getByText("N")).toHaveClass(
+      "text-[var(--color-content-invert-primary)]",
+    );
+  });
+
   it("renders a button with hover treatment when onClick is set", () => {
     const onClick = vi.fn();
     render(

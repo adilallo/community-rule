@@ -147,11 +147,18 @@ export async function patchOwnedRuleShare(opts: {
     shareSlug = await allocateShareSlug();
   }
 
+  const turningLinkOff =
+    opts.visibility === RULE_VISIBILITY.private &&
+    row.visibility !== RULE_VISIBILITY.private;
+
   await prisma.publishedRule.update({
     where: { id: row.id },
     data: {
       visibility: opts.visibility,
       shareSlug,
+      ...(turningLinkOff
+        ? { exportTokenVersion: { increment: 1 } }
+        : {}),
     },
   });
 

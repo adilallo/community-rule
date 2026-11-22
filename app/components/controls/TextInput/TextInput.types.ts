@@ -16,6 +16,7 @@ export interface TextInputProps extends Omit<
    */
   inputSize?: TextInputSizeValue;
   disabled?: boolean;
+  readOnly?: boolean;
   error?: boolean;
   label?: string;
   placeholder?: string;
@@ -43,6 +44,7 @@ export interface TextInputViewProps {
   labelId: string;
   state: "default" | "active" | "hover" | "focus";
   disabled: boolean;
+  readOnly: boolean;
   error: boolean;
   label?: string;
   placeholder?: string;

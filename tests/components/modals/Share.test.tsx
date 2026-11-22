@@ -86,9 +86,31 @@ describe("Share modal", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Juniper Street Food Share")).toBeInTheDocument();
     expect(screen.getByText("You")).toBeInTheDocument();
+    const people = screen.getByText("People with access").parentElement;
+    expect(people).not.toHaveClass("overflow-hidden");
+    expect(people?.parentElement?.parentElement).toHaveClass("scrollbar-design");
+    expect(screen.getByText("N")).toBeInTheDocument();
+    expect(screen.getByText("R")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
     expect(screen.getByText("Five more people can read it")).toBeInTheDocument();
     expect(screen.getByText("Only people you invite can open it.")).toBeInTheDocument();
+  });
+
+  it("confirms a copy when the clipboard API is denied", async () => {
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    const exec = vi.fn().mockReturnValue(true);
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: exec,
+    });
+    openShare();
+    fireEvent.click(screen.getByRole("button", { name: /Copy link/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Link copied")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /Copied/i })).toBeInTheDocument();
+    expect(exec).toHaveBeenCalledWith("copy");
   });
 
   it("copies the private Rule URL", async () => {
@@ -141,9 +163,11 @@ describe("Share modal", () => {
       }),
     );
     await user.click(screen.getByRole("button", { name: "Turn on link" }));
-    expect(
-      screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
-    ).toBeInTheDocument();
+    const linkField = screen.getByDisplayValue(
+      "communityrule.info/r/k7f2-9qxm",
+    );
+    expect(linkField).toHaveAttribute("readonly");
+    expect(linkField).not.toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
@@ -198,6 +222,28 @@ describe("Share modal", () => {
     expect(await screen.findByText("That change didn’t save")).toBeInTheDocument();
     expect(
       screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows both access options and picks one with arrow keys", async () => {
+    const user = userEvent.setup();
+    openShare();
+    const trigger = screen.getByRole("button", {
+      name: /Only people you invite/i,
+    });
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    const inviteOnly = await screen.findByRole("option", {
+      name: "Only people you invite",
+    });
+    const anyone = screen.getByRole("option", { name: "Anyone with the link" });
+    expect(inviteOnly).toBeVisible();
+    expect(anyone).toBeVisible();
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(
+      screen.getByText(
+        "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
+      ),
     ).toBeInTheDocument();
   });
 

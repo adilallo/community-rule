@@ -41,7 +41,7 @@ function PersonRow(props: {
   roleLabel: string;
 }) {
   return (
-    <div className="flex w-full items-center gap-3 overflow-hidden">
+    <div className="flex w-full shrink-0 items-center gap-3 overflow-hidden">
       <Avatar
         alt=""
         initials={props.initials}
@@ -142,7 +142,8 @@ export const ShareView = memo(function ShareView({
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-auto px-6 pb-6 pt-6">
+      <div className="scrollbar-design min-h-0 flex-1 overflow-x-clip overflow-y-auto">
+        <div className="flex flex-col gap-5 px-6 pb-6 pt-6">
         <div className="flex w-full items-center gap-2">
           <div className="min-w-0 flex-1">
             <TextInput
@@ -170,7 +171,7 @@ export const ShareView = memo(function ShareView({
             buttonType="outline"
             palette="default"
             size="small"
-            disabled={inviteBusy || inviteValue.trim().length === 0}
+            disabled={inviteBusy}
             onClick={onInvite}
           >
             {copy.invite}
@@ -182,7 +183,7 @@ export const ShareView = memo(function ShareView({
           </p>
         ) : null}
 
-        <div className="flex w-full flex-col items-start gap-3 overflow-hidden">
+        <div className="flex w-full shrink-0 flex-col items-start gap-3">
           <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
             {copy.peopleWithAccess}
           </p>
@@ -206,7 +207,7 @@ export const ShareView = memo(function ShareView({
           ) : null}
         </div>
 
-        <div className="flex w-full flex-col items-start gap-2 overflow-hidden">
+        <div className="flex w-full flex-col items-start gap-2 overflow-visible">
           <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
             {copy.whoCanRead}
           </p>
@@ -252,7 +253,7 @@ export const ShareView = memo(function ShareView({
               showHelpIcon={false}
               label={copy.anyoneWithLink}
               value={shareUrlDisplay}
-              disabled
+              readOnly
               textHint={copy.linkHint}
             />
             <Button
@@ -303,7 +304,11 @@ export const ShareView = memo(function ShareView({
           </div>
         ) : null}
 
-        {linkCopied ? (
+        </div>
+      </div>
+
+      {linkCopied ? (
+        <div className="shrink-0 px-6 pb-2">
           <Alert
             type="toast"
             status="positive"
@@ -314,8 +319,8 @@ export const ShareView = memo(function ShareView({
             hasTrailingIcon={false}
             className="w-full"
           />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <div className="flex shrink-0 items-center justify-between border-t border-solid border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-6 py-4">
         <Button

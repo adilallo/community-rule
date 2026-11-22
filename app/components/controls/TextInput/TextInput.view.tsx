@@ -13,6 +13,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
       name,
       type,
       disabled,
+      readOnly = false,
       error = false,
       className: _className,
       containerClasses,
@@ -90,6 +91,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
               onKeyDown={onKeyDown}
               onMouseDown={handleMouseDown}
               disabled={disabled}
+              readOnly={readOnly}
               maxLength={maxLength}
               autoComplete={autoComplete}
               inputMode={inputMode}

@@ -49,6 +49,7 @@ describe("sendDueRuleFollowUpEmails", () => {
       {
         id: "rule-1",
         title: "Garden Norms",
+        exportTokenVersion: 0,
         user: { email: "pen@example.com" },
       },
     ]);
@@ -85,7 +86,7 @@ describe("sendDueRuleFollowUpEmails", () => {
 
   it("skips rows with no mailbox and does not mark them sent", async () => {
     findManyMock.mockResolvedValueOnce([
-      { id: "rule-2", title: "Guest", user: { email: "" } },
+      { id: "rule-2", title: "Guest", exportTokenVersion: 0, user: { email: "" } },
     ]);
     const result = await sendDueRuleFollowUpEmails(db as never);
     expect(result.skipped).toBe(1);
@@ -98,6 +99,7 @@ describe("sendDueRuleFollowUpEmails", () => {
       {
         id: "rule-4",
         title: "Race",
+        exportTokenVersion: 0,
         user: { email: "pen@example.com" },
       },
     ]);
@@ -112,6 +114,7 @@ describe("sendDueRuleFollowUpEmails", () => {
       {
         id: "rule-3",
         title: "Retry",
+        exportTokenVersion: 0,
         user: { email: "pen@example.com" },
       },
     ]);

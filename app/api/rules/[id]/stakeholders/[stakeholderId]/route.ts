@@ -42,6 +42,10 @@ export const DELETE = apiRoute<RouteContext>(
     }
 
     await prisma.ruleStakeholder.delete({ where: { id: row.id } });
+    await prisma.publishedRule.update({
+      where: { id: ruleId },
+      data: { exportTokenVersion: { increment: 1 } },
+    });
 
     return NextResponse.json({ ok: true });
   },

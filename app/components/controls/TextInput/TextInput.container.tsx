@@ -16,6 +16,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
       state: externalStateProp = "default",
       inputSize: inputSizeProp = "medium",
       disabled = false,
+      readOnly = false,
       error = false,
       label,
       placeholder,
@@ -103,6 +104,16 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
         return {
           input:
             "bg-[var(--color-surface-default-secondary)] text-[var(--color-content-invert-tertiary)] border border-solid border-[var(--color-border-default-primary)] cursor-not-allowed",
+          label: "text-[var(--color-content-default-secondary)]",
+          inputWrapper: "relative",
+          focusRing: "",
+        };
+      }
+
+      if (readOnly) {
+        return {
+          input:
+            "bg-[var(--color-surface-default-secondary)] text-[var(--color-content-default-primary)] border border-solid border-[var(--color-border-default-primary)] cursor-default",
           label: "text-[var(--color-content-default-secondary)]",
           inputWrapper: "relative",
           focusRing: "",
@@ -231,6 +242,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
         labelId={labelId}
         state={actualState}
         disabled={disabled}
+        readOnly={readOnly}
         error={error}
         label={label}
         placeholder={placeholder}

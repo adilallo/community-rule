@@ -8,6 +8,7 @@ import {
 } from "../publishedRuleAccess";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
+import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
 import { browserHoldsClaimForHash } from "./guestRuleClaim";
 import { isRuleAdminEmail } from "./ruleAdmins";
 import { logAdminRuleRead } from "./adminRuleReadLog";
@@ -140,17 +141,31 @@ async function resolveAccessForRow(opts: {
  * invalidates it. Returns `null` for missing rows, denied readers, and DB
  * failures — callers render the same 404 as a missing Rule.
  */
+export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
+
 export async function getReadablePublishedRule(opts: {
   idOrSlug: string;
   user: User | null;
   viaShareSlug: boolean;
   requestPath: string;
   lookup?: "id" | "shareSlug";
+  /** Client IP (or similar) used to slow failed `/r/{slug}` guesses. */
+  failedLookupKey?: string;
 }): Promise<ReadablePublishedRule | null> {
   if (!isDatabaseConfigured()) return null;
   const idOrSlug = opts.idOrSlug.trim();
   if (idOrSlug.length === 0) return null;
   const lookup = opts.lookup ?? (opts.viaShareSlug ? "shareSlug" : "id");
+  const missKey =
+    lookup === "shareSlug" && opts.failedLookupKey
+      ? `share-lookup-miss:${opts.failedLookupKey}`
+      : null;
+  if (
+    missKey &&
+    rateLimitCoolingDown(missKey, SHARE_LOOKUP_MISS_INTERVAL_MS)
+  ) {
+    return null;
+  }
   try {
     const row =
       lookup === "shareSlug"
@@ -162,7 +177,13 @@ export async function getReadablePublishedRule(opts: {
             where: { id: idOrSlug },
             select: RULE_ACCESS_SELECT,
           });
-    if (!row) return null;
+    if (!row) {
+      if (missKey) {
+        const limited = rateLimitKey(missKey, SHARE_LOOKUP_MISS_INTERVAL_MS);
+        if (!limited.ok) return null;
+      }
+      return null;
+    }
     return resolveAccessForRow({
       row,
       viaShareSlug: opts.viaShareSlug,

@@ -13,8 +13,10 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
     {
       children,
       selected = false,
+      highlighted = false,
       disabled = false,
       className = "",
+      id,
       onClick,
       size: sizeProp = "medium",
       ...props
@@ -35,15 +37,17 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
       }
     };
 
+    const active = selected || highlighted;
     const itemClasses = `
       flex items-center justify-between
-      px-[8px] py-[4px]
+      min-h-11 px-[8px] py-2
+      md:min-h-0 md:py-[4px]
       text-[var(--color-content-default-brand-primary)]
       ${getTextSize()}
       cursor-pointer
       transition-colors duration-150
       ${
-        selected
+        active
           ? "bg-[var(--color-surface-default-secondary)] rounded-[var(--radius-300)]"
           : ""
       }
@@ -85,6 +89,7 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
         disabled={disabled}
         className={className}
         itemClasses={itemClasses}
+        optionId={id}
         handleClick={handleClick}
         handleKeyDown={handleKeyDown}
         {...props}
