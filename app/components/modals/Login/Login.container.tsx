@@ -76,6 +76,13 @@ const LoginContainer = memo<LoginProps>(
             emailField.focus();
             return;
           }
+          const submitButton = dialog.querySelector<HTMLButtonElement>(
+            'button[type="submit"]:not([disabled])',
+          );
+          if (submitButton) {
+            submitButton.focus();
+            return;
+          }
           const focusableElements = dialog.querySelectorAll(focusableSelector);
           const firstElement = focusableElements[0] as HTMLElement;
           if (firstElement) {

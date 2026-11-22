@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { prisma } from "../../../../../lib/server/db";
 import {
   getSessionPepper,
@@ -16,11 +16,24 @@ import {
   getOrCreateRequestId,
   logRouteError,
 } from "../../../../../lib/server/requestId";
-import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
+import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
+import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
+import { emailChangeConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
 
 const SCOPE = "user.emailChange.verify";
 
 export async function GET(request: NextRequest) {
+  return handleEmailChangeVerify(request, "get");
+}
+
+export async function POST(request: NextRequest) {
+  return handleEmailChangeVerify(request, "post");
+}
+
+async function handleEmailChangeVerify(
+  request: NextRequest,
+  mode: "get" | "post",
+) {
   const requestId = getOrCreateRequestId(request);
 
   if (!isDatabaseConfigured()) {
@@ -30,12 +43,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const token = request.nextUrl.searchParams.get("token");
-    if (!token || token.length < 10) {
+    const token = await readOneTimeLinkToken(request);
+    if (!token) {
       return redirectWithRequestId(
         request,
         "/profile?error=email_change_invalid",
         requestId,
+        redirectStatus(mode),
       );
     }
 
@@ -48,6 +62,7 @@ export async function GET(request: NextRequest) {
         request,
         "/profile?error=email_change_server",
         requestId,
+        redirectStatus(mode),
       );
     }
 
@@ -60,6 +75,15 @@ export async function GET(request: NextRequest) {
       return redirectWithRequestId(
         request,
         "/profile?error=email_change_expired",
+        requestId,
+        redirectStatus(mode),
+      );
+    }
+
+    if (mode === "get") {
+      return redirectWithRequestId(
+        request,
+        emailChangeConfirmPath(token),
         requestId,
       );
     }
@@ -118,6 +142,7 @@ export async function GET(request: NextRequest) {
           request,
           "/profile?error=email_change_taken",
           requestId,
+          303,
         );
       }
       if (
@@ -130,6 +155,7 @@ export async function GET(request: NextRequest) {
           request,
           "/profile?error=email_change_expired",
           requestId,
+          303,
         );
       }
       logRouteError(SCOPE, requestId, err, { phase: "transaction" });
@@ -137,6 +163,7 @@ export async function GET(request: NextRequest) {
         request,
         "/profile?error=email_change_server",
         requestId,
+        303,
       );
     }
 
@@ -151,6 +178,7 @@ export async function GET(request: NextRequest) {
       request,
       "/profile?email_change=ok",
       requestId,
+      303,
     );
   } catch (err) {
     logRouteError(SCOPE, requestId, err);
@@ -158,16 +186,11 @@ export async function GET(request: NextRequest) {
       request,
       "/profile?error=email_change_server",
       requestId,
+      redirectStatus(mode),
     );
   }
 }
 
-function redirectWithRequestId(
-  request: NextRequest,
-  path: string,
-  requestId: string,
-): NextResponse {
-  const res = NextResponse.redirect(new URL(path, getPublicOrigin(request)));
-  res.headers.set(REQUEST_ID_HEADER, requestId);
-  return res;
+function redirectStatus(mode: "get" | "post"): 303 | 307 {
+  return mode === "post" ? 303 : 307;
 }

@@ -46,6 +46,7 @@ export const POST = apiRoute<RouteContext>(
         email: true,
         inviteTokenHash: true,
         inviteExpiresAt: true,
+        acceptedAt: true,
         rule: { select: { userId: true, title: true, summary: true, document: true } },
       },
     });
@@ -56,7 +57,7 @@ export const POST = apiRoute<RouteContext>(
     if (row.rule.userId !== user.id) {
       return forbidden();
     }
-    if (row.inviteTokenHash === null) {
+    if (row.acceptedAt) {
       return errorJson(
         "validation_error",
         "This stakeholder has already accepted the invite",

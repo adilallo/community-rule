@@ -61,7 +61,6 @@ export const GET = apiRoute<RouteContext>(
         email: true,
         invitedAt: true,
         acceptedAt: true,
-        inviteTokenHash: true,
       },
     });
 
@@ -72,7 +71,7 @@ export const GET = apiRoute<RouteContext>(
         invitedAt: r.invitedAt.toISOString(),
         acceptedAt: r.acceptedAt?.toISOString() ?? null,
         status:
-          r.inviteTokenHash !== null ? ("pending" as const) : ("accepted" as const),
+          r.acceptedAt != null ? ("accepted" as const) : ("pending" as const),
       })),
     });
   },

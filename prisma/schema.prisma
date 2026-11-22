@@ -159,7 +159,8 @@ model RuleStakeholder {
   /// Set when the invitee completes the verify link (same account as `email`).
   userId    String?
   user      User? @relation("RuleStakeholderUser", fields: [userId], references: [id], onDelete: SetNull)
-  /// One-time invite token (hashed); null after accept or revoke path (consume on verify).
+  /// One-time invite token (hashed). Kept after accept so a used link can still
+  /// send a new one from the expired screen. `acceptedAt` is the accepted marker.
   inviteTokenHash String? @unique
   inviteExpiresAt DateTime?
   invitedAt DateTime @default(now())

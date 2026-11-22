@@ -192,8 +192,9 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
     findFirstStakeholderMock.mockResolvedValueOnce({
       id: "st-1",
       email: "inv@example.com",
-      inviteTokenHash: null,
+      inviteTokenHash: "kept-after-accept",
       inviteExpiresAt: null,
+      acceptedAt: new Date("2026-01-03T00:00:00Z"),
       rule: { userId: owner.id, title: "My rule" },
     });
     const res = await POST_RESEND(
@@ -214,6 +215,7 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
       email: "inv@example.com",
       inviteTokenHash: "old-hash",
       inviteExpiresAt: new Date("2026-01-01T00:00:00Z"),
+      acceptedAt: null,
       rule: { userId: owner.id, title: "My rule" },
     });
     const res = await POST_RESEND(

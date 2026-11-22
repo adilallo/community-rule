@@ -47,8 +47,8 @@ export async function deleteExpiredWorkshopInquiries(
  *
  * Does not delete stakeholder rows, accounts, or invitation token hashes.
  * Verify already rejects an invite once `inviteExpiresAt` has passed. The
- * hash is how `/invite/expired` finds that row to send a new link, and a
- * null hash is treated as an accepted invite.
+ * hash is how `/invite/expired` finds that row to send a new link, including
+ * after the original link was used. `acceptedAt` marks an accepted invite.
  */
 export async function pruneExpiredRecords(
   db: PruneStore,
