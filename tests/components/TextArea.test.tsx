@@ -41,6 +41,7 @@ describe("TextArea appearance", () => {
     const textarea = screen.getByRole("textbox", { name: /notes/i });
     expect(textarea).toBeInTheDocument();
     expect(textarea).toHaveClass("border-0");
+    expect(textarea).toHaveClass("appearance-none");
   });
 
   it("keeps a programmatic label when the visible header is off", () => {

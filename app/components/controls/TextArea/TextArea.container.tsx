@@ -175,7 +175,7 @@ const TextAreaContainer = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         : `${currentSize.label} `;
 
     const textareaClasses = `
-       scrollbar-design w-full transition-all duration-200 ease-in-out resize-none
+       appearance-none scrollbar-design w-full transition-all duration-200 ease-in-out resize-none
        ${appearance === "embedded" || appearance === "compose" ? "rounded-[var(--radius-300)]" : "border"}
        ${appearance === "compose" ? "text-medium-paragraph" : currentSize.textarea}
        ${stateStyles.textarea}
