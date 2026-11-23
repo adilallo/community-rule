@@ -37,9 +37,9 @@ import {
 } from "../create/utils/flowSteps";
 import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftStorage";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
-import { clearCoreValueDetailsLocalStorage } from "../create/utils/coreValueDetailsLocalStorage";
 import { createRuleEntryPath } from "../create/utils/createRuleEntry";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
+import { seedContinuedDraftLocalStorage } from "../create/utils/seedContinuedDraftLocalStorage";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   ProfilePageSignedOutView,
@@ -294,9 +294,8 @@ export default function ProfilePageClient() {
   const handleContinueDraft = useCallback(() => {
     if (draft == null || !draft.hasDraft) return;
     const step = resumeCreateFlowStep(draft.state);
-    clearAnonymousCreateFlowStorage();
-    clearCoreValueDetailsLocalStorage();
-    router.push(`/create/${step}`);
+    seedContinuedDraftLocalStorage(draft.state);
+    router.push(createFlowStepPath(step));
   }, [draft, router]);
 
   const handleStartNewCustomRule = useCallback(() => {

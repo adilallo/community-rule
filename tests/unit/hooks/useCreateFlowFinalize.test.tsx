@@ -56,7 +56,7 @@ describe("useCreateFlowFinalize", () => {
     vi.mocked(publishRule).mockReset();
     vi.mocked(updatePublishedRule).mockReset();
     vi.mocked(deleteServerDraft).mockReset();
-    vi.mocked(deleteServerDraft).mockResolvedValue(undefined);
+    vi.mocked(deleteServerDraft).mockResolvedValue(true);
     vi.mocked(writeLastPublishedRule).mockReset();
     vi.mocked(stateWithPendingCommunityAvatar).mockReset();
     vi.mocked(stateWithPendingCommunityAvatar).mockImplementation(
@@ -109,6 +109,34 @@ describe("useCreateFlowFinalize", () => {
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
     expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries clearing the server draft when the first delete fails", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    vi.mocked(deleteServerDraft)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(deleteServerDraft).toHaveBeenCalledTimes(2);
   });
 
   it("does not publish while the session is unresolved", async () => {
