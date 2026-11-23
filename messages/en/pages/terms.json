@@ -1,36 +1,14 @@
 {
-  "_comment": "Terms of service. Owns licenses, API use, and acceptable use. Privacy owns data, hosting, and ranking. Not a substitute for university counsel review.",
+  "_comment": "Interim terms notice while university counsel reviews the policy. No licensing claims about Rules, cards, or templates. Counsel-read copy ships at the 19 Jan 2027 cutover.",
   "banner": {
-    "title": "Terms of Service",
-    "description": "How you may use CommunityRule, including licenses and the templates API.",
+    "title": "Our terms are being reviewed",
+    "description": "University counsel is reviewing CommunityRule's terms of service.",
     "author": "Media Economies Design Lab",
-    "date": "2026-08-15"
+    "date": "2026-11-21"
   },
-  "updated": "Last updated August 15, 2026.",
+  "updated": "Last updated November 21, 2026.",
   "intro": [
-    "CommunityRule is a toolkit for drafting and publishing community governance documents (“Rules”). It is a project of the [Media Economies Design Lab](https://www.colorado.edu/lab/medlab/) at the University of Colorado Boulder. It is not legal advice."
+    "University counsel is reviewing CommunityRule's terms of service. The reviewed terms will be posted here before CommunityRule launches. Until then, every Rule starts private, and only the people you invite can read it until the person who holds the pen turns on a link. Questions? [Ask an organizer](dialog:ask-organizer)."
   ],
-  "sections": [
-    {
-      "heading": "Licenses",
-      "paragraphs": [
-        "Guides, template copy, and other materials we publish here, and Rules you publish, are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Do not publish material you cannot share under that license.",
-        "CommunityRule is open source. Application source code is [GPL-3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html). You can read and fork it on [Gitea](https://git.medlab.host/CommunityRule/community-rule)."
-      ]
-    },
-    {
-      "heading": "Templates API",
-      "paragraphs": [
-        "The curated template library is available as JSON without signing in. [GET /api/templates](/api/templates) lists templates; GET /api/templates/{slug} returns one template. Reuse that copy under CC BY-SA.",
-        "Do not overload this hosted API. If you need your own copy, run the GPL-licensed source yourself."
-      ]
-    },
-    {
-      "heading": "Using the service",
-      "paragraphs": [
-        "Do not break, overload, or misuse the site or its APIs. We may suspend access to protect it or other people. The service is offered as-is for research and education; to the extent the law allows, MEDLab and the University of Colorado are not liable for your use of it or of a Rule created here.",
-        "Questions: [medlab@colorado.edu](mailto:medlab@colorado.edu)."
-      ]
-    }
-  ]
+  "sections": []
 }

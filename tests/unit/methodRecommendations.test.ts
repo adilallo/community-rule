@@ -55,6 +55,17 @@ describe("listMethodRecommendations", () => {
     expect(findManyMock).not.toHaveBeenCalled();
   });
 
+  it("still ranks when only size is set and the main kind is missing", async () => {
+    const result = await listMethodRecommendations({
+      section: "decisionApproaches",
+      facets: {
+        size: ["sixToTwelve"],
+      },
+    });
+    expect(result?.rankedSlugs.length).toBeGreaterThan(0);
+    expect(findManyMock).not.toHaveBeenCalled();
+  });
+
   it("uses only the main kind for eligibility", async () => {
     const result = await listMethodRecommendations({
       section: "decisionApproaches",

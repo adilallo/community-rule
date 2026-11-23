@@ -10,6 +10,7 @@ import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl } from "../../../lib/siteMetadata";
 import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
 import ContentBanner from "../../components/sections/ContentBanner";
+import LegalAskOrganizerLink from "./LegalAskOrganizerLink";
 
 type LegalDocumentPageProps = {
   slug: LegalDocumentSlug;
@@ -46,7 +47,10 @@ function LegalInlineText({ text }: { text: string }) {
 
     const label = match[1];
     const href = match[2];
-    if (href === "/privacy" && !isPrivacyPolicyEnabled()) {
+    if (href === "dialog:ask-organizer") {
+      nodes.push(<LegalAskOrganizerLink key={key} label={label} />);
+      key += 1;
+    } else if (href === "/privacy" && !isPrivacyPolicyEnabled()) {
       nodes.push(label);
     } else if (isSafeHref(href)) {
       const isInternal = href.startsWith("/") && !href.startsWith("//");
