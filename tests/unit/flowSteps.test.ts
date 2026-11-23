@@ -259,24 +259,38 @@ describe("flowSteps", () => {
     expect(parseReviewReturnSearchParam(null)).toBeNull();
   });
 
-  it("offers Save and exit from community-save through final-review and on edit-rule", () => {
+  it("offers Save and exit from community-save only after Save your progress", () => {
     expect(shouldOfferCreateFlowSaveAndExit("informational")).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("community-name")).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("community-structure")).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("setup-questions")).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit("community-upload")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("community-save")).toBe(true);
-    expect(shouldOfferCreateFlowSaveAndExit("review")).toBe(true);
-    expect(shouldOfferCreateFlowSaveAndExit("final-review")).toBe(true);
-    expect(shouldOfferCreateFlowSaveAndExit("edit-rule")).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit("community-save")).toBe(false);
+    expect(shouldOfferCreateFlowSaveAndExit("community-save", null)).toBe(
+      false,
+    );
+    expect(shouldOfferCreateFlowSaveAndExit("final-review", null)).toBe(false);
+    expect(shouldOfferCreateFlowSaveAndExit("edit-rule", null)).toBe(false);
+    expect(
+      shouldOfferCreateFlowSaveAndExit("community-save", { id: "user-1" }),
+    ).toBe(true);
+    expect(
+      shouldOfferCreateFlowSaveAndExit("review", { id: "user-1" }),
+    ).toBe(true);
+    expect(
+      shouldOfferCreateFlowSaveAndExit("final-review", { id: "user-1" }),
+    ).toBe(true);
+    expect(
+      shouldOfferCreateFlowSaveAndExit("edit-rule", { id: "user-1" }),
+    ).toBe(true);
   });
 
-  it("offers Save & Exit on completed only for guests", () => {
+  it("keeps Exit on completed for guests and signed-in users", () => {
     expect(shouldOfferCreateFlowSaveAndExit("completed")).toBe(false);
     expect(
       shouldOfferCreateFlowSaveAndExit("completed", { id: "user-1" }),
     ).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("completed", null)).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit("completed", null)).toBe(false);
     expect(shouldOfferCreateFlowSaveAndExit(null)).toBe(false);
   });
 

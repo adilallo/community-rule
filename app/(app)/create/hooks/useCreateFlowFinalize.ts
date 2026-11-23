@@ -9,7 +9,6 @@ import {
   updatePublishedRule,
 } from "../../../../lib/create/api";
 import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
-import { writePendingKeepRuleLogin } from "../../../../lib/create/pendingKeepRuleLogin";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
 import {
@@ -142,7 +141,6 @@ export function useCreateFlowFinalize({
           document: ruleDocument,
         });
         updateState({ editingPublishedRuleId: undefined });
-        writePendingKeepRuleLogin();
         onGuestPublished?.({ skippedInvites: false });
         router.push(createFlowStepPath("completed"));
         return;
@@ -215,7 +213,6 @@ export function useCreateFlowFinalize({
             : {}),
         });
         if (isGuest) {
-          writePendingKeepRuleLogin();
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
         } else {
           void deleteServerDraftAfterPublish();

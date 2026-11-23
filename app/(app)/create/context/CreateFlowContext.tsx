@@ -38,9 +38,9 @@ interface CreateFlowProviderProps {
    * `create-flow-anonymous` in localStorage so refresh / dev-restart never wipes
    * progress. When false, in-memory only (e.g. unit tests, pre-session-resolve).
    *
-   * Signed-in users additionally get an explicit "Save & Exit" that PUTs to the
-   * server (`useCreateFlowExit`); the server draft is the cross-device snapshot,
-   * localStorage is the on-every-keystroke buffer.
+   * Signed-in users additionally get an explicit "Save and exit" that PUTs to
+   * the server (`useCreateFlowExit`); the server draft is the cross-device
+   * snapshot, localStorage is the on-every-keystroke buffer.
    */
   enableLocalDraftMirroring?: boolean;
 }
