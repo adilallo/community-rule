@@ -67,16 +67,13 @@ describe('Top "Create rule" button', () => {
     window.localStorage.clear();
   });
 
-  /**
-   * Guards against localStorage stickiness on the marketing homepage: hitting
-   * the top-nav "Create rule" from anywhere outside `/create` must wipe the
-   * in-flight anonymous draft so the wizard always starts fresh. See
-   * handleCreateRuleClick in Top.container.tsx for the contract.
-   */
-  it("clears anonymous draft + core-value-details localStorage before routing to /create/informational", async () => {
+  it("keeps the browser draft and resumes the step it was left on", async () => {
     window.localStorage.setItem(
       CREATE_FLOW_ANONYMOUS_KEY,
-      JSON.stringify({ title: "Stale community" }),
+      JSON.stringify({
+        title: "Stale community",
+        currentStep: "community-name",
+      }),
     );
     window.localStorage.setItem(
       CORE_VALUE_DETAILS_STORAGE_KEY,
@@ -91,12 +88,14 @@ describe('Top "Create rule" button', () => {
     await userEvent.click(btn);
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/create/informational");
+      expect(pushMock).toHaveBeenCalledWith("/create/community-name");
     });
-    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
+    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
+      "Stale community",
+    );
     expect(
       window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY),
-    ).toBeNull();
+    ).not.toBeNull();
   });
 
   it("pads the standard header to hug Create rule", () => {
