@@ -61,7 +61,7 @@ export async function issueGuestRuleClaimCookie(token: string): Promise<void> {
   );
 }
 
-async function clearGuestRuleClaimCookie(): Promise<void> {
+export async function clearGuestRuleClaimCookie(): Promise<void> {
   const store = await cookies();
   store.set(GUEST_RULE_CLAIM_COOKIE_NAME, "", {
     ...cookieOptions(),

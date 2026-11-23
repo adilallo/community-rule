@@ -35,6 +35,7 @@ vi.mock("../../lib/logger", () => ({
 
 import {
   claimGuestRulesForUser,
+  clearGuestRuleClaimCookie,
   issueGuestRuleClaimCookie,
 } from "../../lib/server/guestRuleClaim";
 
@@ -72,6 +73,21 @@ describe("issueGuestRuleClaimCookie", () => {
       "cr_rule_claim",
       JSON.stringify(["token-aaaaaaaaaaaaaaaa", "token-bbbbbbbbbbbbbbbb"]),
       expect.any(Object),
+    );
+  });
+});
+
+describe("clearGuestRuleClaimCookie", () => {
+  it("expires the claim cookie", async () => {
+    await clearGuestRuleClaimCookie();
+    expect(cookieSetMock).toHaveBeenCalledWith(
+      "cr_rule_claim",
+      "",
+      expect.objectContaining({
+        httpOnly: true,
+        path: "/",
+        maxAge: 0,
+      }),
     );
   });
 });
