@@ -7,7 +7,6 @@
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { logger } from "../../../../lib/logger";
-import { prepareFreshCreateFlowEntrySync } from "../../../(app)/create/utils/prepareFreshCreateFlowEntry";
 import { buildTemplateReviewHref } from "../../../(app)/create/utils/flowSteps";
 import {
   fetchTemplates,
@@ -96,10 +95,6 @@ const RuleStackContainer = memo<RuleStackProps>(
       }
     }
     logger.debug(`${slug} template clicked`);
-    // Marketing home “Popular templates”: same fresh start as Top “Create rule”.
-    // `signedIn: true` because this surface has no session in hand; DELETE is
-    // best-effort and the sentinel blocks stale-draft hydration.
-    prepareFreshCreateFlowEntrySync({ signedIn: true });
   };
 
   return (
