@@ -12,6 +12,9 @@ describe("security headers", () => {
     );
     expect(byKey["Content-Security-Policy"]).toContain("default-src 'self'");
     expect(byKey["Content-Security-Policy"]).toContain("script-src 'self'");
+    expect(byKey["Content-Security-Policy"]).toContain(
+      "https://analytics.communityrule.info",
+    );
     expect(byKey["Content-Security-Policy"]).toContain("style-src 'self'");
     expect(byKey["Content-Security-Policy"]).toContain("font-src 'self'");
     expect(byKey["Content-Security-Policy"]).toContain("img-src 'self'");

@@ -250,10 +250,10 @@ persist across image updates unless changed:
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
 | `NEXT_PUBLIC_ENABLE_BACKEND_SYNC` | `true` in staging/production — Postgres draft persistence. |
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
-| `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune`. Unset hides the route. Optional; the daily scheduler runs the prune inside the container without it. |
+| `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
-| `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules and `/rule-counts`. |
-| `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. |
+| `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules and `/rule-counts`. Every admin read of a private Rule is logged. |
+| `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
 Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-variables).
@@ -267,6 +267,8 @@ Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-v
 | Container crash on start | Migration failure | App logs around `prisma migrate deploy`; fix forward with new migration |
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
+| `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set both. Strangers then get 401; a named admin or the bearer token gets 200. |
+| No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
 | No “Recommended” on method cards | Seed not run | §3.4 — `node prisma/seed.bundle.cjs` |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
 
@@ -369,11 +371,19 @@ Sign-in mail failures log a request id, not the email address.
 
 ### 9.3 Umami (site counts)
 
-Umami is a **second Cloudron app**, not this image. Install the Umami
-Cloudron package (or Docker) on a hostname such as
-`analytics.communityrule.info`. Create a website for this app’s public
-origin. In Umami → website settings, **turn off cookies** (tracker
-collects aggregate page views only).
+Umami is a **second Cloudron app**, not this image. Install the store
+package with Cloudron SSO off so logged-out visitors can load the
+tracker:
+
+```bash
+cloudron install --appstore-id is.umami.cloudronapp \
+  --location analytics.communityrule.info --no-sso
+```
+
+Create a website for this app’s public origin (staging:
+`https://staging.communityrule.info`). Umami 3’s tracker **sets no
+cookies** by default; leave session replay off. Change the package
+default admin password on first login. Copy the website id.
 
 Then on this CommunityRule app:
 
@@ -384,9 +394,10 @@ cloudron env set --app staging.communityrule.info \
   NEXT_PUBLIC_UMAMI_WEBSITE_ID=<website-id>
 ```
 
-Unset both to ship no tracker. The snippet sets `data-do-not-track` and
-`data-exclude-search` so query strings (share and export tokens) are not
-sent to Umami.
+The app reads those two names at request time. Unset both to ship no
+tracker. The snippet sets `data-do-not-track` and `data-exclude-search`
+so query strings (share and export tokens) are not sent to Umami. The
+content security policy always allows `https://analytics.communityrule.info`.
 
 ### 9.4 Backups
 

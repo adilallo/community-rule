@@ -24,22 +24,26 @@ const svgrLoaderOptions = {
   },
 };
 
-function umamiOrigin() {
+/** Companion Umami app. Allowed even when the tracker is off so Cloudron can turn it on without a rebuild. */
+const UMAMI_ORIGIN = "https://analytics.communityrule.info";
+
+function umamiOrigins() {
+  const origins = new Set([UMAMI_ORIGIN]);
   const src = process.env.NEXT_PUBLIC_UMAMI_SRC?.trim() ?? "";
-  if (!src) return "";
-  try {
-    return new URL(src).origin;
-  } catch {
-    return "";
+  if (src) {
+    try {
+      origins.add(new URL(src).origin);
+    } catch {
+      // ignore invalid tracker URLs
+    }
   }
+  return [...origins].join(" ");
 }
 
 function contentSecurityPolicy() {
-  const umami = umamiOrigin();
-  const scriptSrc = umami
-    ? `'self' 'unsafe-inline' ${umami}`
-    : `'self' 'unsafe-inline'`;
-  const connectSrc = umami ? `'self' ${umami}` : `'self'`;
+  const umami = umamiOrigins();
+  const scriptSrc = `'self' 'unsafe-inline' ${umami}`;
+  const connectSrc = `'self' ${umami}`;
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
