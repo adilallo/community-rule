@@ -485,10 +485,13 @@ function CreateFlowLayoutContent({
      * Still merge {@link methodSectionsPinsFromPublishedHydratePatch}: selections
      * may already match draft state while compact CardStack pins stayed false
      * (pins are normally set only on facet **Confirm**).
+     *
+     * An empty id with that same content is a finished edit. Writing the id
+     * back would make the next Finish update the old Rule.
      */
     if (
       titleOk &&
-      editingId === last.id &&
+      (editingId === last.id || editingId.length === 0) &&
       sectionsClear &&
       !isPublishedRuleHydratePatchIncomplete(state, patch)
     ) {

@@ -132,28 +132,14 @@ export function useCreateFlowFinalize({
           ? state.editingPublishedRuleId.trim()
           : "";
 
-      if (editingId.length > 0 && sessionUser === null) {
-        setIsPublishing(false);
-        writeLastPublishedRule({
-          id: editingId,
-          title,
-          summary: summary ?? null,
-          document: ruleDocument,
-        });
-        updateState({ editingPublishedRuleId: undefined });
-        onGuestPublished?.({ skippedInvites: false });
-        router.push(createFlowStepPath("completed"));
-        return;
-      }
-
       if (editingId.length > 0) {
         const updateResult = await updatePublishedRule(editingId, {
           title,
           summary: summary ?? null,
           document: ruleDocument,
         });
-        setIsPublishing(false);
         if (updateResult.ok === true) {
+          setIsPublishing(false);
           writeLastPublishedRule({
             id: editingId,
             title,
@@ -161,28 +147,39 @@ export function useCreateFlowFinalize({
             document: ruleDocument,
           });
           updateState({ editingPublishedRuleId: undefined });
-          void deleteServerDraftAfterPublish();
+          if (sessionUser === null) {
+            onGuestPublished?.({ skippedInvites: false });
+          } else {
+            void deleteServerDraftAfterPublish();
+          }
           router.push(createFlowStepPath("completed"));
           return;
         }
-        if (updateResult.status === 401) {
-          openLogin({
-            variant: sessionUser === null ? "keepRule" : "default",
-            nextPath:
-              sessionUser === null
-                ? createFlowStepPath("completed")
-                : loginReturnPath,
-            backdropVariant: "blurredYellow",
-          });
+        // A leftover id must not block a new Rule. This browser cannot update
+        // that id, so publish a new one instead of pretending the edit saved.
+        const guestCannotUpdate =
+          sessionUser === null &&
+          (updateResult.status === 401 ||
+            updateResult.status === 403 ||
+            updateResult.status === 404);
+        if (!guestCannotUpdate) {
+          setIsPublishing(false);
+          if (updateResult.status === 401) {
+            openLogin({
+              variant: "default",
+              nextPath: loginReturnPath,
+              backdropVariant: "blurredYellow",
+            });
+            return;
+          }
+          showFailedBanner(
+            updateResult.error.trim() !== ""
+              ? updateResult.error
+              : messages.create.reviewAndComplete.publish.genericPublishFailed,
+            false,
+          );
           return;
         }
-        showFailedBanner(
-          updateResult.error.trim() !== ""
-            ? updateResult.error
-            : messages.create.reviewAndComplete.publish.genericPublishFailed,
-          false,
-        );
-        return;
       }
 
       const isGuest = sessionUser === null;
@@ -212,6 +209,7 @@ export function useCreateFlowFinalize({
             ? { finishedAt: publishResult.createdAt }
             : {}),
         });
+        updateState({ editingPublishedRuleId: undefined });
         if (isGuest) {
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
         } else {

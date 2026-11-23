@@ -8,6 +8,7 @@ import {
   notFound,
   unauthorized,
 } from "../../../../lib/server/responses";
+import { browserHoldsClaimForHash } from "../../../../lib/server/guestRuleClaim";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
@@ -54,20 +55,25 @@ export const PATCH = apiRoute<RouteContext>(
     }
 
     const user = await getSessionUser();
-    if (!user) {
-      return unauthorized();
-    }
-
     const { id } = await context.params;
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, claimTokenHash: true },
     });
+    // This browser published the Rule and nobody has claimed it yet.
+    const claimUpdate =
+      row != null &&
+      row.userId == null &&
+      (await browserHoldsClaimForHash(row.claimTokenHash));
+
     if (!row) {
-      return notFound();
+      return user ? notFound() : unauthorized();
     }
-    if (row.userId !== user.id) {
+    if (!user && !claimUpdate) {
+      return unauthorized();
+    }
+    if (user && row.userId !== user.id && !claimUpdate) {
       return forbidden("You do not have permission to update this rule");
     }
 
@@ -95,7 +101,7 @@ export const PATCH = apiRoute<RouteContext>(
     await linkUploadsToRule({
       ruleId: row.id,
       document,
-      userId: user.id,
+      userId: user?.id ?? null,
     });
 
     return NextResponse.json({ ok: true });
