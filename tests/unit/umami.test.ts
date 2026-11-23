@@ -38,4 +38,17 @@ describe("umamiTracker", () => {
     process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = "site-1";
     expect(umamiTracker()).toBeNull();
   });
+
+  it("reads env at call time so Cloudron can set it after the image is built", () => {
+    delete process.env.NEXT_PUBLIC_UMAMI_SRC;
+    delete process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+    expect(umamiTracker()).toBeNull();
+    process.env.NEXT_PUBLIC_UMAMI_SRC =
+      "https://analytics.communityrule.info/script.js";
+    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = "staging-site";
+    expect(umamiTracker()).toEqual({
+      src: "https://analytics.communityrule.info/script.js",
+      websiteId: "staging-site",
+    });
+  });
 });
