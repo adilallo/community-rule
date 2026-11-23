@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../../../../lib/server/db";
 import {
@@ -16,12 +16,25 @@ import {
   getOrCreateRequestId,
   logRouteError,
 } from "../../../../../lib/server/requestId";
+import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
+import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
-import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
+import { magicLinkConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
 
 const SCOPE = "auth.magicLink.verify";
 
 export async function GET(request: NextRequest) {
+  return handleMagicLinkVerify(request, "get");
+}
+
+export async function POST(request: NextRequest) {
+  return handleMagicLinkVerify(request, "post");
+}
+
+async function handleMagicLinkVerify(
+  request: NextRequest,
+  mode: "get" | "post",
+) {
   const requestId = getOrCreateRequestId(request);
 
   if (!isDatabaseConfigured()) {
@@ -31,12 +44,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const token = request.nextUrl.searchParams.get("token");
-    if (!token || token.length < 10) {
+    const token = await readOneTimeLinkToken(request);
+    if (!token) {
       return redirectWithRequestId(
         request,
         "/login?error=invalid_link",
         requestId,
+        redirectStatus(mode),
       );
     }
 
@@ -45,7 +59,12 @@ export async function GET(request: NextRequest) {
       pepper = getSessionPepper();
     } catch (err) {
       logRouteError(SCOPE, requestId, err, { phase: "getSessionPepper" });
-      return redirectWithRequestId(request, "/login?error=server", requestId);
+      return redirectWithRequestId(
+        request,
+        "/login?error=server",
+        requestId,
+        redirectStatus(mode),
+      );
     }
 
     const tokenHash = hashSessionToken(token, pepper);
@@ -59,6 +78,7 @@ export async function GET(request: NextRequest) {
         request,
         "/login?error=invalid_link",
         requestId,
+        redirectStatus(mode),
       );
     }
 
@@ -66,6 +86,15 @@ export async function GET(request: NextRequest) {
       return redirectWithRequestId(
         request,
         "/login?error=expired_link",
+        requestId,
+        redirectStatus(mode),
+      );
+    }
+
+    if (mode === "get") {
+      return redirectWithRequestId(
+        request,
+        magicLinkConfirmPath(token),
         requestId,
       );
     }
@@ -97,19 +126,18 @@ export async function GET(request: NextRequest) {
     await setSessionCookie(sessionToken, expiresAt);
 
     const dest = safeInternalPath(row.nextPath);
-    return redirectWithRequestId(request, dest, requestId);
+    return redirectWithRequestId(request, dest, requestId, 303);
   } catch (err) {
     logRouteError(SCOPE, requestId, err);
-    return redirectWithRequestId(request, "/login?error=server", requestId);
+    return redirectWithRequestId(
+      request,
+      "/login?error=server",
+      requestId,
+      redirectStatus(mode),
+    );
   }
 }
 
-function redirectWithRequestId(
-  request: NextRequest,
-  path: string,
-  requestId: string,
-): NextResponse {
-  const res = NextResponse.redirect(new URL(path, getPublicOrigin(request)));
-  res.headers.set(REQUEST_ID_HEADER, requestId);
-  return res;
+function redirectStatus(mode: "get" | "post"): 303 | 307 {
+  return mode === "post" ? 303 : 307;
 }

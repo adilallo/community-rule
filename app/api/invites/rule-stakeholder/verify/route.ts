@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { prisma } from "../../../../../lib/server/db";
 import {
   getSessionPepper,
@@ -16,7 +16,9 @@ import {
   getSessionUser,
   setSessionCookie,
 } from "../../../../../lib/server/session";
-import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
+import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
+import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
+import { inviteConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
 import {
   INVITE_COPY_QUERY,
   INVITE_COPY_VALUE,
@@ -27,6 +29,17 @@ import {
 const SCOPE = "invites.ruleStakeholder.verify";
 
 export async function GET(request: NextRequest) {
+  return handleStakeholderInviteVerify(request, "get");
+}
+
+export async function POST(request: NextRequest) {
+  return handleStakeholderInviteVerify(request, "post");
+}
+
+async function handleStakeholderInviteVerify(
+  request: NextRequest,
+  mode: "get" | "post",
+) {
   const requestId = getOrCreateRequestId(request);
 
   if (!isDatabaseConfigured()) {
@@ -36,12 +49,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const token = request.nextUrl.searchParams.get("token");
-    if (!token || token.length < 10) {
+    const token = await readOneTimeLinkToken(request);
+    if (!token) {
       return redirectWithRequestId(
         request,
         "/login?error=invalid_link",
         requestId,
+        redirectStatus(mode),
       );
     }
 
@@ -50,10 +64,17 @@ export async function GET(request: NextRequest) {
       pepper = getSessionPepper();
     } catch (err) {
       logRouteError(SCOPE, requestId, err, { phase: "getSessionPepper" });
-      return redirectWithRequestId(request, "/login?error=server", requestId);
+      return redirectWithRequestId(
+        request,
+        "/login?error=server",
+        requestId,
+        redirectStatus(mode),
+      );
     }
 
     const tokenHash = hashSessionToken(token, pepper);
+    const copy =
+      request.nextUrl.searchParams.get(INVITE_COPY_QUERY) === INVITE_COPY_VALUE;
 
     const row = await prisma.ruleStakeholder.findUnique({
       where: { inviteTokenHash: tokenHash },
@@ -62,18 +83,16 @@ export async function GET(request: NextRequest) {
         email: true,
         ruleId: true,
         inviteExpiresAt: true,
+        acceptedAt: true,
       },
     });
 
-    if (
-      !row ||
-      !row.inviteExpiresAt ||
-      row.inviteExpiresAt < new Date()
-    ) {
+    if (!row) {
       return redirectWithRequestId(
         request,
         inviteExpiredPath(token),
         requestId,
+        redirectStatus(mode),
       );
     }
 
@@ -85,6 +104,43 @@ export async function GET(request: NextRequest) {
       return redirectWithRequestId(
         request,
         "/login?error=stakeholder_wrong_account",
+        requestId,
+        redirectStatus(mode),
+      );
+    }
+
+    const dest = invitedRulePath(row.ruleId, { copy });
+
+    if (row.acceptedAt) {
+      if (existingSession) {
+        return redirectWithRequestId(
+          request,
+          dest,
+          requestId,
+          redirectStatus(mode),
+        );
+      }
+      return redirectWithRequestId(
+        request,
+        inviteExpiredPath(token),
+        requestId,
+        redirectStatus(mode),
+      );
+    }
+
+    if (!row.inviteExpiresAt || row.inviteExpiresAt < new Date()) {
+      return redirectWithRequestId(
+        request,
+        inviteExpiredPath(token),
+        requestId,
+        redirectStatus(mode),
+      );
+    }
+
+    if (mode === "get") {
+      return redirectWithRequestId(
+        request,
+        inviteConfirmPath(token, { copy }),
         requestId,
       );
     }
@@ -100,8 +156,6 @@ export async function GET(request: NextRequest) {
       data: {
         userId: user.id,
         acceptedAt: new Date(),
-        inviteTokenHash: null,
-        inviteExpiresAt: null,
       },
     });
 
@@ -110,22 +164,18 @@ export async function GET(request: NextRequest) {
     );
     await setSessionCookie(sessionToken, expiresAt);
 
-    const copy =
-      request.nextUrl.searchParams.get(INVITE_COPY_QUERY) === INVITE_COPY_VALUE;
-    const dest = invitedRulePath(row.ruleId, { copy });
-    return redirectWithRequestId(request, dest, requestId);
+    return redirectWithRequestId(request, dest, requestId, 303);
   } catch (err) {
     logRouteError(SCOPE, requestId, err);
-    return redirectWithRequestId(request, "/login?error=server", requestId);
+    return redirectWithRequestId(
+      request,
+      "/login?error=server",
+      requestId,
+      redirectStatus(mode),
+    );
   }
 }
 
-function redirectWithRequestId(
-  request: NextRequest,
-  path: string,
-  requestId: string,
-): NextResponse {
-  const res = NextResponse.redirect(new URL(path, getPublicOrigin(request)));
-  res.headers.set(REQUEST_ID_HEADER, requestId);
-  return res;
+function redirectStatus(mode: "get" | "post"): 303 | 307 {
+  return mode === "post" ? 303 : 307;
 }

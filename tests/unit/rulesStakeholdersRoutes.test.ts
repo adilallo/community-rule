@@ -61,7 +61,7 @@ describe("GET /api/rules/[id]/stakeholders", () => {
         email: "x@y.z",
         invitedAt: new Date("2026-01-02T00:00:00Z"),
         acceptedAt: new Date("2026-01-03T00:00:00Z"),
-        inviteTokenHash: null,
+        inviteTokenHash: "kept-after-accept",
       },
     ]);
     const res = await GET(

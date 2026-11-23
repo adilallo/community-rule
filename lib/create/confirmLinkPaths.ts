@@ -1,0 +1,39 @@
+import { INVITE_COPY_QUERY, INVITE_COPY_VALUE } from "./invitePaths";
+
+export function magicLinkConfirmPath(token: string): string {
+  return `/login/confirm?token=${encodeURIComponent(token)}`;
+}
+
+export function magicLinkVerifyPath(token: string): string {
+  return `/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
+}
+
+export function inviteConfirmPath(
+  token: string,
+  opts?: { copy?: boolean },
+): string {
+  const params = new URLSearchParams({ token });
+  if (opts?.copy) {
+    params.set(INVITE_COPY_QUERY, INVITE_COPY_VALUE);
+  }
+  return `/invite/confirm?${params.toString()}`;
+}
+
+export function inviteVerifyPath(
+  token: string,
+  opts?: { copy?: boolean },
+): string {
+  const params = new URLSearchParams({ token });
+  if (opts?.copy) {
+    params.set(INVITE_COPY_QUERY, INVITE_COPY_VALUE);
+  }
+  return `/api/invites/rule-stakeholder/verify?${params.toString()}`;
+}
+
+export function emailChangeConfirmPath(token: string): string {
+  return `/email-change/confirm?token=${encodeURIComponent(token)}`;
+}
+
+export function emailChangeVerifyPath(token: string): string {
+  return `/api/user/email-change/verify?token=${encodeURIComponent(token)}`;
+}

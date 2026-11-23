@@ -11,7 +11,9 @@ export function isChromelessNavigationPath(
   if (
     pathname.startsWith("/create") ||
     pathname === "/login" ||
-    pathname.startsWith("/invite")
+    pathname.startsWith("/login/") ||
+    pathname.startsWith("/invite") ||
+    pathname.startsWith("/email-change")
   ) {
     return true;
   }
