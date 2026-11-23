@@ -61,6 +61,37 @@ describe("inviteRuleCountsLabel", () => {
       }),
     ).toBe("3 VALUES AND 2 CARDS");
   });
+
+  it("counts titled cards that still have no words", () => {
+    expect(
+      inviteRuleCountsLabel({
+        methodSelections: {
+          communication: [
+            {
+              id: "signal",
+              label: "Signal",
+              sections: {
+                corePrinciple: "",
+                logisticsAdmin: "",
+                codeOfConduct: "",
+              },
+            },
+          ],
+          membership: [
+            {
+              id: "open-admission",
+              label: "Open admission",
+              sections: {
+                eligibility: "",
+                joiningProcess: "",
+                expectations: "",
+              },
+            },
+          ],
+        },
+      }),
+    ).toBe("0 VALUES AND 2 CARDS");
+  });
 });
 
 describe("inviteRuleCountsSpoken", () => {

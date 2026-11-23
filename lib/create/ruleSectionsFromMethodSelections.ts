@@ -221,8 +221,7 @@ export function communityRuleEntryFromMethodChip(
   const blocks = [...presetBlocks, ...wizardBlocks];
   const description = nonEmptyTrimmed(options?.supportText);
   if (blocks.length === 0) {
-    if (!description) return null;
-    return { title, body: description };
+    return { title, body: description ?? "" };
   }
   return {
     title,
@@ -387,8 +386,8 @@ export function sectionFromConflict(
 }
 
 /**
- * Swap template `sections` method rows for fully-resolved entries built from
- * `methodSelections` (preset + overrides).
+ * Swap template `sections` method rows for entries built from
+ * `methodSelections`.
  */
 export function replaceMethodSectionsWithMethodSelections(
   sections: CommunityRuleSection[],
