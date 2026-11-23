@@ -65,6 +65,11 @@ import {
 import { METHOD_FACET_API_SECTION_IDS } from "../../../lib/create/customRuleFacets";
 import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
 import {
+  createFlowStateForEditingPublishedRule,
+  publishedRuleEditWouldReplaceDraft,
+} from "../../../lib/create/beginEditingPublishedRule";
+import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
+import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../lib/create/invitePaths";
@@ -225,6 +230,7 @@ function CreateFlowLayoutContent({
   } | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const [completedHasPublishedRule, setCompletedHasPublishedRule] =
     useState(false);
   const [completedCopiedReady, setCompletedCopiedReady] = useState(false);
@@ -889,6 +895,7 @@ function CreateFlowLayoutContent({
         backdropVariant="blurredYellow"
         ariaLabel={messages.create.topNav.leaveConfirmTitle}
       />
+      {confirmDialog}
       <TemplateCustomizeDialog
         isOpen={customizeDialog !== null}
         templateTitle={customizeDialog?.templateTitle ?? ""}
@@ -926,13 +933,24 @@ function CreateFlowLayoutContent({
         onEdit={
           isCompletedStep
             ? () => {
-                const last = readLastPublishedRule();
-                if (!last) return;
-                updateState({
-                  editingPublishedRuleId: last.id,
-                  sections: [],
-                });
-                router.push(createFlowStepPath("final-review"));
+                void (async () => {
+                  const last = readLastPublishedRule();
+                  if (!last) return;
+                  if (publishedRuleEditWouldReplaceDraft(state, last)) {
+                    const agreed = await requestConfirm({
+                      title: messages.create.topNav.editReplaceDraftTitle,
+                      description:
+                        messages.create.topNav.editReplaceDraftDescription,
+                      proceedText:
+                        messages.create.topNav.editReplaceDraftProceed,
+                      cancelText:
+                        messages.create.topNav.editReplaceDraftCancel,
+                    });
+                    if (!agreed) return;
+                  }
+                  replaceState(createFlowStateForEditingPublishedRule(last));
+                  router.push(createFlowStepPath("final-review"));
+                })();
               }
             : undefined
         }
