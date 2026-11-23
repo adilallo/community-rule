@@ -33,4 +33,12 @@ describe("publishedRuleAnalyticsFromState", () => {
       }),
     ).toEqual({ communityLocation: "Denver", orgType: "mutualAid" });
   });
+
+  it("records a catalog other kind when the main kind was typed", () => {
+    expect(
+      publishedRuleAnalyticsFromState({
+        selectedOrganizationTypeIds: ["custom-tenants-union", "workersCoop"],
+      }),
+    ).toEqual({ orgType: "workersCoop" });
+  });
 });

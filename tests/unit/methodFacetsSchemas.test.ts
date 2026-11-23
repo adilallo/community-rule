@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TYPED_ORG_TYPE_MARKER } from "../../lib/create/deckTypes";
 import {
   flattenRequestedFacets,
   methodFacetsSchema,
@@ -66,6 +67,17 @@ describe("parseRequestedFacetsFromSearchParams", () => {
     params.append("foo", "bar");
     expect(parseRequestedFacetsFromSearchParams(params)).toEqual({});
   });
+
+  it("keeps a typed main-kind marker ahead of catalog kinds", () => {
+    const params = new URLSearchParams();
+    params.append("facet.orgType", TYPED_ORG_TYPE_MARKER);
+    params.append("facet.orgType", "not-a-kind");
+    params.append("facet.orgType", "workersCoop");
+    expect(parseRequestedFacetsFromSearchParams(params).orgType).toEqual([
+      TYPED_ORG_TYPE_MARKER,
+      "workersCoop",
+    ]);
+  });
 });
 
 describe("flattenRequestedFacets", () => {
@@ -79,5 +91,13 @@ describe("flattenRequestedFacets", () => {
       { group: "size", value: "twoToFive" },
       { group: "orgType", value: "dao" },
     ]);
+  });
+
+  it("omits the typed main-kind marker from scoring pairs", () => {
+    expect(
+      flattenRequestedFacets({
+        orgType: [TYPED_ORG_TYPE_MARKER, "workersCoop"],
+      }),
+    ).toEqual([{ group: "orgType", value: "workersCoop" }]);
   });
 });
