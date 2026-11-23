@@ -7,6 +7,7 @@
 #   ./scripts/staging-smoke.sh communityrule.info
 #   EMAIL=you@example.com ./scripts/staging-smoke.sh staging.communityrule.info
 #   OPS_PRUNE_TOKEN=... ./scripts/staging-smoke.sh   # also checks /api/ops/rule-counts with the bearer token
+#   EXPECT_UMAMI=1 ./scripts/staging-smoke.sh        # fail if the homepage has no Umami tracker
 #
 # Manual follow-up (not automated here): click magic link in inbox, publish a rule,
 # optional upload with UPLOAD_ROOT set.
@@ -68,7 +69,22 @@ check_json_contains 'templates seeded (non-empty)' '"slug":'
 check_http "GET /api/rules" "$BASE/api/rules" "200"
 check_json_contains 'rules list shape' '"rules":['
 
-check_http "GET /api/ops/rule-counts (logged out)" "$BASE/api/ops/rule-counts" "401"
+# 401: route is live and the caller is logged out.
+# 404: hidden because neither RULE_ADMIN_EMAILS nor OPS_PRUNE_TOKEN is set.
+# A supplied OPS_PRUNE_TOKEN means the route should exist, so 404 fails.
+status="$(curl -sS -o /tmp/staging-smoke-body.$$ -w '%{http_code}' \
+  "$BASE/api/ops/rule-counts" || echo '000')"
+if [ "$status" = "401" ]; then
+  pass "GET /api/ops/rule-counts (logged out) (HTTP 401)"
+elif [ "$status" = "404" ] && [ -z "${OPS_PRUNE_TOKEN:-}" ]; then
+  printf 'SKIP  GET /api/ops/rule-counts (logged out) (HTTP 404, hidden until RULE_ADMIN_EMAILS or OPS_PRUNE_TOKEN is set)\n'
+else
+  fail "GET /api/ops/rule-counts (logged out) (expected HTTP 401, got $status)"
+  if [ -f "/tmp/staging-smoke-body.$$" ]; then
+    head -c 500 "/tmp/staging-smoke-body.$$" 1>&2 || true
+    printf '\n' 1>&2
+  fi
+fi
 
 if [ -n "${OPS_PRUNE_TOKEN:-}" ]; then
   status="$(curl -sS -o /tmp/staging-smoke-body.$$ -w '%{http_code}' \
@@ -89,8 +105,10 @@ fi
 check_http "GET / (homepage)" "$BASE/" "200"
 if grep -Fq 'data-website-id' "/tmp/staging-smoke-body.$$" 2>/dev/null; then
   pass "Umami tracker on homepage"
-else
+elif [ "${EXPECT_UMAMI:-}" = "1" ]; then
   fail "Umami tracker on homepage (missing data-website-id)"
+else
+  printf 'SKIP  Umami tracker on homepage (optional; set EXPECT_UMAMI=1 to require data-website-id)\n'
 fi
 
 if [ -n "${EMAIL:-}" ]; then
