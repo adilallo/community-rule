@@ -14,6 +14,7 @@ import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateF
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
 import {
+  clearTransferPendingFlag,
   readAnonymousCreateFlowState,
   setTransferPendingFlag,
 } from "../../../(app)/create/utils/anonymousDraftStorage";
@@ -212,6 +213,7 @@ export default function LoginForm({
   useEffect(() => {
     if (isExpiredLinkError(errorParam)) {
       setLinkExpired(true);
+      clearTransferPendingFlag();
     }
   }, [errorParam]);
 

@@ -84,6 +84,16 @@ export function hasTransferPendingFlag(): boolean {
   }
 }
 
+/** Drop the transfer flag without touching the stored draft. */
+export function clearTransferPendingFlag(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 /** One-time cleanup of pre–anonymous-draft keys. */
 export function clearLegacyCreateFlowKeysOnce(): void {
   if (typeof window === "undefined") return;
