@@ -121,7 +121,7 @@ describe("ProfilePageView", () => {
     expect(screen.getByText(copy.emptyCardBody)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: copy.emptyCardBrowse }),
-    ).toHaveAttribute("href", "/templates?fromFlow=1");
+    ).toHaveAttribute("href", "/templates");
 
     await user.click(
       screen.getByRole("button", { name: copy.emptyCardCreate }),

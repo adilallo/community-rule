@@ -21,7 +21,11 @@ import {
   isCreateFlowTemplatesPickerPath,
   parseCreateFlowScreenFromPathname,
 } from "./utils/flowSteps";
-import { hasFreshEntryPending } from "./utils/prepareFreshCreateFlowEntry";
+import {
+  hasFreshEntryPending,
+  hasTemplateApplyLatch,
+  clearTemplateApplyLatch,
+} from "./utils/prepareFreshCreateFlowEntry";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
 
@@ -91,6 +95,12 @@ export function SignedInDraftHydration({
     }
 
     if (freshEntryPending) {
+      return;
+    }
+
+    if (hasTemplateApplyLatch()) {
+      finishedUserIdRef.current = userId;
+      clearTemplateApplyLatch();
       return;
     }
 

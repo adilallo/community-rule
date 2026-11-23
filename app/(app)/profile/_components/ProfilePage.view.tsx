@@ -258,7 +258,7 @@ export function ProfilePageView({
         id: "create-template",
         title: t("optionCreateTemplate"),
         description: "",
-        href: "/templates?fromFlow=1",
+        href: "/templates",
         leadingIcon: "content_copy",
         showDescription: false,
       },
@@ -356,7 +356,7 @@ export function ProfilePageView({
                     createLabel={t("emptyCardCreate")}
                     browseLabel={t("emptyCardBrowse")}
                     onCreate={onStartNewCustomRule}
-                    browseHref="/templates?fromFlow=1"
+                    browseHref="/templates"
                   />
                 ) : (
                   <div className="flex flex-col gap-3">
