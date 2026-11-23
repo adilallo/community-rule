@@ -33,10 +33,8 @@ import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
-  FIRST_STEP,
-  isValidStep,
+  resumeCreateFlowStep,
 } from "../create/utils/flowSteps";
-import type { CreateFlowStep } from "../create/types";
 import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftStorage";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
 import { clearCoreValueDetailsLocalStorage } from "../create/utils/coreValueDetailsLocalStorage";
@@ -47,14 +45,6 @@ import {
   ProfilePageSignedOutView,
   ProfilePageView,
 } from "./_components/ProfilePage.view";
-
-function resolveContinueStepState(
-  state: { currentStep?: CreateFlowStep } & Record<string, unknown>,
-): CreateFlowStep {
-  const s = state.currentStep;
-  if (s && isValidStep(s)) return s;
-  return FIRST_STEP;
-}
 
 export default function ProfilePageClient() {
   const t = useTranslation("pages.profile");
@@ -303,7 +293,7 @@ export default function ProfilePageClient() {
 
   const handleContinueDraft = useCallback(() => {
     if (draft == null || !draft.hasDraft) return;
-    const step = resolveContinueStepState(draft.state);
+    const step = resumeCreateFlowStep(draft.state);
     clearAnonymousCreateFlowStorage();
     clearCoreValueDetailsLocalStorage();
     router.push(`/create/${step}`);

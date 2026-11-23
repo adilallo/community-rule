@@ -35,6 +35,7 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
+import { deleteRuleDraftForUser } from "../../../lib/server/ruleDrafts";
 
 /** One anonymous publish per IP per minute (in-memory limiter). */
 const ANONYMOUS_PUBLISH_IP_MIN_INTERVAL_MS = 60_000;
@@ -170,6 +171,13 @@ export const POST = apiRoute(
         document,
         userId: user.id,
       });
+      try {
+        await deleteRuleDraftForUser(user.id);
+      } catch (err) {
+        logRouteError("rules.publish", requestId, err, {
+          phase: "deleteRuleDraftForUser",
+        });
+      }
 
       return NextResponse.json({
         rule: {
@@ -261,6 +269,13 @@ export const POST = apiRoute(
       document,
       userId: user.id,
     });
+    try {
+      await deleteRuleDraftForUser(user.id);
+    } catch (err) {
+      logRouteError("rules.publish", requestId, err, {
+        phase: "deleteRuleDraftForUser",
+      });
+    }
 
     return NextResponse.json({
       rule: {

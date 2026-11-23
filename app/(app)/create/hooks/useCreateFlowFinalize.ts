@@ -3,7 +3,11 @@
 import { useCallback, useState } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
-import { publishRule, updatePublishedRule } from "../../../../lib/create/api";
+import {
+  deleteServerDraft,
+  publishRule,
+  updatePublishedRule,
+} from "../../../../lib/create/api";
 import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { writePendingKeepRuleLogin } from "../../../../lib/create/pendingKeepRuleLogin";
 import messages from "../../../../messages/en/index";
@@ -150,6 +154,7 @@ export function useCreateFlowFinalize({
             document: ruleDocument,
           });
           updateState({ editingPublishedRuleId: undefined });
+          void deleteServerDraft();
           router.push(createFlowStepPath("completed"));
           return;
         }
@@ -203,6 +208,8 @@ export function useCreateFlowFinalize({
         if (isGuest) {
           writePendingKeepRuleLogin();
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
+        } else {
+          void deleteServerDraft();
         }
         router.push(
           createFlowStepPath("completed", {

@@ -225,6 +225,11 @@ describe("ProfilePageView", () => {
     );
 
     expect(
+      screen.getByRole("heading", {
+        name: copy.welcomeTitle.replace("{{name}}", "dani@example.com"),
+      }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(copy.welcomeBodyFirstRule),
     ).toBeInTheDocument();
     expect(screen.getByText(copy.finishedBadge)).toBeInTheDocument();
@@ -343,5 +348,11 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("button", { name: copy.continueDraft }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: copy.deleteRule }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: copy.inviteMembers }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -48,6 +48,12 @@ vi.mock("../../lib/server/uploads/linkUploads", () => ({
   linkUploadsToRule: vi.fn().mockResolvedValue(undefined),
 }));
 
+const deleteRuleDraftForUserMock = vi.fn();
+vi.mock("../../lib/server/ruleDrafts", () => ({
+  deleteRuleDraftForUser: (...args: unknown[]) =>
+    deleteRuleDraftForUserMock(...args),
+}));
+
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
@@ -72,6 +78,8 @@ beforeEach(() => {
   sendInviteMock.mockReset();
   rateLimitKeyMock.mockReset();
   issueGuestRuleClaimCookieMock.mockReset();
+  deleteRuleDraftForUserMock.mockReset();
+  deleteRuleDraftForUserMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
   getSessionUserMock.mockResolvedValue({
     id: "user-1",
@@ -112,6 +120,7 @@ describe("POST /api/rules", () => {
     ).toBeUndefined();
     expect(issueGuestRuleClaimCookieMock).not.toHaveBeenCalled();
     expect(sendInviteMock).not.toHaveBeenCalled();
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
 
   it("stores place and group type from the published document", async () => {
@@ -196,6 +205,7 @@ describe("POST /api/rules", () => {
       }),
     );
     expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
 
   it("rolls back publish when mail fails", async () => {
@@ -238,6 +248,7 @@ describe("POST /api/rules", () => {
     expect(publishedRuleDeleteMock).toHaveBeenCalledWith({
       where: { id: "rule-new" },
     });
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
   it("keeps the rule when a later invite send fails after one succeeded", async () => {
@@ -329,6 +340,7 @@ describe("POST /api/rules", () => {
     expect(sendInviteMock).not.toHaveBeenCalled();
     const body = (await res.json()) as { rule: { id: string } };
     expect(body.rule.id).toBe("rule-guest");
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
   it("rate-limits anonymous publish by IP", async () => {

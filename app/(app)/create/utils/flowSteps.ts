@@ -247,6 +247,15 @@ export function isValidStep(
   );
 }
 
+/** Resume a saved draft on the screen it was left on. */
+export function resumeCreateFlowStep(
+  state: { currentStep?: CreateFlowStep } | null | undefined,
+): CreateFlowStep {
+  const step = state?.currentStep;
+  if (step && isValidStep(step)) return step;
+  return FIRST_STEP;
+}
+
 /**
  * Parses `/create/{screenId}` (and optional trailing segments) from pathname.
  * Returns null for non-wizard paths (e.g. `/create/review-template/...`).
