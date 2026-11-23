@@ -121,7 +121,7 @@ describe("ProfilePageView", () => {
     expect(screen.getByText(copy.emptyCardBody)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: copy.emptyCardBrowse }),
-    ).toHaveAttribute("href", "/templates?fromFlow=1");
+    ).toHaveAttribute("href", "/templates");
 
     await user.click(
       screen.getByRole("button", { name: copy.emptyCardCreate }),
@@ -225,6 +225,11 @@ describe("ProfilePageView", () => {
     );
 
     expect(
+      screen.getByRole("heading", {
+        name: copy.welcomeTitle.replace("{{name}}", "dani@example.com"),
+      }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(copy.welcomeBodyFirstRule),
     ).toBeInTheDocument();
     expect(screen.getByText(copy.finishedBadge)).toBeInTheDocument();
@@ -242,6 +247,9 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("button", { name: copy.deleteRule }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Garden coop" }),
+    ).toHaveAttribute("href", "/create/completed?ruleId=rule-1");
   });
 
   test("lists invited Rules under Rules you belong to, not Your Rules", () => {
@@ -274,8 +282,8 @@ describe("ProfilePageView", () => {
       screen.getByRole("heading", { name: copy.rulesYouBelongToHeading }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Hawthorn Row Seed Library/ }),
-    ).toHaveAttribute("href", "/invite/rule-invited");
+      screen.getByRole("link", { name: "Hawthorn Row Seed Library" }),
+    ).toHaveAttribute("href", "/rules/rule-invited");
     expect(
       screen.queryByRole("button", { name: copy.viewPublic }),
     ).not.toBeInTheDocument();
@@ -340,5 +348,11 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("button", { name: copy.continueDraft }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: copy.deleteRule }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: copy.inviteMembers }),
+    ).not.toBeInTheDocument();
   });
 });

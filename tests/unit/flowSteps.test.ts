@@ -5,6 +5,7 @@ import {
   getNextStep,
   getPreviousStep,
   isValidStep,
+  resumeCreateFlowStep,
   getStepIndex,
   parseReviewReturnSearchParam,
   parseCreateFlowScreenFromPathname,
@@ -44,6 +45,14 @@ describe("flowSteps", () => {
     expect(getPreviousStep("confirm-stakeholders")).toBe("final-review");
     expect(getPreviousStep("informational")).toBeNull();
     expect(getPreviousStep(null)).toBeNull();
+  });
+
+  it("resumeCreateFlowStep opens the screen the draft was left on", () => {
+    expect(resumeCreateFlowStep({ currentStep: "core-values" })).toBe(
+      "core-values",
+    );
+    expect(resumeCreateFlowStep({})).toBe("informational");
+    expect(resumeCreateFlowStep(null)).toBe("informational");
   });
 
   it("isValidStep allows branch-only edit-rule URL segment", () => {

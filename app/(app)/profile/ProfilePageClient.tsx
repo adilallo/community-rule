@@ -23,7 +23,9 @@ import {
   downloadStoredRuleAsPdf,
 } from "../../../lib/create/ruleExport";
 import {
+  clearLastPublishedRule,
   finishedAtIso,
+  readLastPublishedRule,
   writeLastPublishedRule,
   type StoredLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
@@ -31,27 +33,18 @@ import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
-  FIRST_STEP,
-  isValidStep,
+  resumeCreateFlowStep,
 } from "../create/utils/flowSteps";
-import type { CreateFlowStep } from "../create/types";
 import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftStorage";
-import { clearCoreValueDetailsLocalStorage } from "../create/utils/coreValueDetailsLocalStorage";
-import { prepareFreshCreateFlowEntrySync } from "../create/utils/prepareFreshCreateFlowEntry";
+import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
+import { createRuleEntryPath } from "../create/utils/createRuleEntry";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
+import { seedContinuedDraftLocalStorage } from "../create/utils/seedContinuedDraftLocalStorage";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   ProfilePageSignedOutView,
   ProfilePageView,
 } from "./_components/ProfilePage.view";
-
-function resolveContinueStepState(
-  state: { currentStep?: CreateFlowStep } & Record<string, unknown>,
-): CreateFlowStep {
-  const s = state.currentStep;
-  if (s && isValidStep(s)) return s;
-  return FIRST_STEP;
-}
 
 export default function ProfilePageClient() {
   const t = useTranslation("pages.profile");
@@ -203,6 +196,7 @@ export default function ProfilePageClient() {
   const handleSignOut = useCallback(async () => {
     setActionError(null);
     await logout();
+    clearBrowserRuleData();
     setUser(null);
     setRules([]);
     setDraft(null);
@@ -228,6 +222,8 @@ export default function ProfilePageClient() {
     const res = await deletePublishedRule(id);
     setRuleDeleteBusy(false);
     if (res.ok === true) {
+      const stored = readLastPublishedRule();
+      if (stored?.id === id) clearLastPublishedRule();
       setRuleDeleteTargetId(null);
       void load();
       return;
@@ -297,15 +293,13 @@ export default function ProfilePageClient() {
 
   const handleContinueDraft = useCallback(() => {
     if (draft == null || !draft.hasDraft) return;
-    const step = resolveContinueStepState(draft.state);
-    clearAnonymousCreateFlowStorage();
-    clearCoreValueDetailsLocalStorage();
-    router.push(`/create/${step}`);
+    const step = resumeCreateFlowStep(draft.state);
+    seedContinuedDraftLocalStorage(draft.state);
+    router.push(createFlowStepPath(step));
   }, [draft, router]);
 
   const handleStartNewCustomRule = useCallback(() => {
-    prepareFreshCreateFlowEntrySync({ signedIn: true });
-    router.push("/create/informational");
+    router.push(createRuleEntryPath());
   }, [router]);
 
   const handleRequestDeleteDraft = useCallback(() => {
@@ -392,6 +386,7 @@ export default function ProfilePageClient() {
     const res = await deleteAccount();
     setAccountDeleteBusy(false);
     if (res.ok) {
+      clearBrowserRuleData();
       setAccountDeleteOpen(false);
       setUser(null);
       setRules([]);

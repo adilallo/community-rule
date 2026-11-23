@@ -3,7 +3,11 @@
 import { useCallback, useState } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
-import { publishRule, updatePublishedRule } from "../../../../lib/create/api";
+import {
+  deleteServerDraft,
+  publishRule,
+  updatePublishedRule,
+} from "../../../../lib/create/api";
 import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { writePendingKeepRuleLogin } from "../../../../lib/create/pendingKeepRuleLogin";
 import messages from "../../../../messages/en/index";
@@ -13,6 +17,15 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../utils/flowSteps";
 import { createFlowStepPath } from "../utils/createFlowPaths";
+
+const DRAFT_DELETE_ATTEMPTS = 3;
+
+/** The rule is saved. Keep trying until the source draft is actually gone. */
+async function deleteServerDraftAfterPublish(): Promise<void> {
+  for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
+    if (await deleteServerDraft()) return;
+  }
+}
 
 type AppRouterLike = { push: (_href: string) => void };
 
@@ -150,6 +163,7 @@ export function useCreateFlowFinalize({
             document: ruleDocument,
           });
           updateState({ editingPublishedRuleId: undefined });
+          void deleteServerDraftAfterPublish();
           router.push(createFlowStepPath("completed"));
           return;
         }
@@ -203,6 +217,8 @@ export function useCreateFlowFinalize({
         if (isGuest) {
           writePendingKeepRuleLogin();
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
+        } else {
+          void deleteServerDraftAfterPublish();
         }
         router.push(
           createFlowStepPath("completed", {

@@ -30,6 +30,10 @@
     "title": "Binding arbitration needs each member’s own yes",
     "description": "Open admission and membership by token do not record that yes. Each member still has to agree separately before binding arbitration applies to them."
   },
+  "missingWordsWarning": {
+    "title": "Add words before you finish",
+    "description": "These still need words: {labels}."
+  },
   "categories": [
     {
       "name": "Values",

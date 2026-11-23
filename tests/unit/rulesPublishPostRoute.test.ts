@@ -48,6 +48,12 @@ vi.mock("../../lib/server/uploads/linkUploads", () => ({
   linkUploadsToRule: vi.fn().mockResolvedValue(undefined),
 }));
 
+const deleteRuleDraftForUserMock = vi.fn();
+vi.mock("../../lib/server/ruleDrafts", () => ({
+  deleteRuleDraftForUser: (...args: unknown[]) =>
+    deleteRuleDraftForUserMock(...args),
+}));
+
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
@@ -72,6 +78,8 @@ beforeEach(() => {
   sendInviteMock.mockReset();
   rateLimitKeyMock.mockReset();
   issueGuestRuleClaimCookieMock.mockReset();
+  deleteRuleDraftForUserMock.mockReset();
+  deleteRuleDraftForUserMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
   getSessionUserMock.mockResolvedValue({
     id: "user-1",
@@ -112,6 +120,61 @@ describe("POST /api/rules", () => {
     ).toBeUndefined();
     expect(issueGuestRuleClaimCookieMock).not.toHaveBeenCalled();
     expect(sendInviteMock).not.toHaveBeenCalled();
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
+  });
+
+  it("retries draft deletion after publish and still returns the rule", async () => {
+    publishedRuleCreateMock.mockResolvedValueOnce({
+      id: "rule-solo",
+      title: "T",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+    deleteRuleDraftForUserMock
+      .mockRejectedValueOnce(new Error("draft delete failed"))
+      .mockResolvedValueOnce(undefined);
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        body: JSON.stringify({
+          title: "T",
+          summary: null,
+          document: {},
+        }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("publishes when draft deletion keeps failing", async () => {
+    publishedRuleCreateMock.mockResolvedValueOnce({
+      id: "rule-solo",
+      title: "T",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+    deleteRuleDraftForUserMock.mockRejectedValue(
+      new Error("draft delete failed"),
+    );
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        body: JSON.stringify({
+          title: "T",
+          summary: null,
+          document: {},
+        }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledTimes(3);
   });
 
   it("stores place and group type from the published document", async () => {
@@ -196,6 +259,7 @@ describe("POST /api/rules", () => {
       }),
     );
     expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
 
   it("rolls back publish when mail fails", async () => {
@@ -238,6 +302,7 @@ describe("POST /api/rules", () => {
     expect(publishedRuleDeleteMock).toHaveBeenCalledWith({
       where: { id: "rule-new" },
     });
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
   it("keeps the rule when a later invite send fails after one succeeded", async () => {
@@ -248,12 +313,7 @@ describe("POST /api/rules", () => {
       createdAt: new Date("2026-01-02T00:00:00.000Z"),
     };
     transactionMock.mockImplementation(
-      async (
-        fn: (tx: {
-          publishedRule: { create: typeof vi.fn };
-          ruleStakeholder: { create: typeof vi.fn };
-        }) => Promise<unknown>,
-      ) => {
+      async (fn: (tx: { publishedRule: { create: typeof vi.fn }; ruleStakeholder: { create: typeof vi.fn } }) => Promise<unknown>) => {
         const tx = {
           publishedRule: {
             create: vi.fn().mockResolvedValue(created),
@@ -329,6 +389,7 @@ describe("POST /api/rules", () => {
     expect(sendInviteMock).not.toHaveBeenCalled();
     const body = (await res.json()) as { rule: { id: string } };
     expect(body.rule.id).toBe("rule-guest");
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
   it("rate-limits anonymous publish by IP", async () => {

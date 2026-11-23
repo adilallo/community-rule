@@ -1,6 +1,10 @@
 import { useSearchParams } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import {
+  renderWithProviders as render,
+  screen,
+  waitFor,
+} from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { CompletedScreen } from "../../app/(app)/create/screens/completed/CompletedScreen";
 import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
@@ -8,6 +12,14 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../app/(app)/create/utils/flowSteps";
+import { testRouter } from "../mocks/navigation";
+
+const fetchPublishedRuleDetail = vi.hoisted(() => vi.fn());
+
+vi.mock("../../lib/create/api", () => ({
+  fetchPublishedRuleDetail: (...args: unknown[]) =>
+    fetchPublishedRuleDetail(...args),
+}));
 
 const storedRuleFixture = {
   id: "rule-fixture-1",
@@ -48,6 +60,8 @@ function mockSearchParams(record?: Record<string, string>) {
 describe("CompletedScreen", () => {
   beforeEach(() => {
     sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
+    fetchPublishedRuleDetail.mockReset();
+    testRouter.replace.mockReset();
     mockSearchParams();
   });
 
@@ -164,5 +178,53 @@ describe("CompletedScreen", () => {
         el.textContent?.includes("Your Rule is finished"),
       ),
     ).toBe(true);
+  });
+
+  it("loads an owned Rule from ?ruleId= and stores it", async () => {
+    fetchPublishedRuleDetail.mockResolvedValue({
+      viewerIsOwner: true,
+      rule: {
+        id: "rule-owned",
+        title: "QA Tenants Union",
+        summary: "How we share the building.",
+        document: storedRuleFixture.document,
+        createdAt: "2026-11-01T00:00:00.000Z",
+      },
+    });
+    mockSearchParams({ ruleId: "rule-owned" });
+    render(<CompletedScreen />);
+
+    expect(
+      await screen.findByRole("heading", { name: "QA Tenants Union" }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(testRouter.replace).toHaveBeenCalledWith("/create/completed");
+    });
+    const stored = JSON.parse(
+      sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY) ?? "null",
+    );
+    expect(stored).toMatchObject({
+      id: "rule-owned",
+      title: "QA Tenants Union",
+    });
+  });
+
+  it("sends a non-owner ?ruleId= load to the reader page", async () => {
+    fetchPublishedRuleDetail.mockResolvedValue({
+      viewerIsOwner: false,
+      rule: {
+        id: "rule-other",
+        title: "Someone else's Rule",
+        summary: null,
+        document: storedRuleFixture.document,
+      },
+    });
+    mockSearchParams({ ruleId: "rule-other" });
+    render(<CompletedScreen />);
+
+    await waitFor(() => {
+      expect(testRouter.replace).toHaveBeenCalledWith("/rules/rule-other");
+    });
+    expect(sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY)).toBeNull();
   });
 });

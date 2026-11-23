@@ -2,8 +2,8 @@ import type { CopiedNameHit } from "./copiedRuleDocument";
 
 /**
  * Bridges final-review → completed without query strings, and re-opens a rule
- * from profile (`/create/completed?ruleId=…`) after GET /api/rules/[id]. Profile
- * "Manage" links here; stakeholder "View" uses `/invite/[id]`.
+ * from profile (`/create/completed?ruleId=…`) after GET /api/rules/[id].
+ * Stakeholder cards on Profile open the reader page at `/rules/[id]`.
  */
 export const CREATE_FLOW_LAST_PUBLISHED_KEY = "createFlow.lastPublished";
 
@@ -33,6 +33,11 @@ export function finishedAtIso(value: unknown): string | undefined {
 export function writeLastPublishedRule(data: StoredLastPublishedRule): void {
   if (typeof sessionStorage === "undefined") return;
   sessionStorage.setItem(CREATE_FLOW_LAST_PUBLISHED_KEY, JSON.stringify(data));
+}
+
+export function clearLastPublishedRule(): void {
+  if (typeof sessionStorage === "undefined") return;
+  sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
 }
 
 export function readLastPublishedRule(): StoredLastPublishedRule | null {

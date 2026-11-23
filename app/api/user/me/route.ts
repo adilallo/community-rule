@@ -6,6 +6,7 @@ import {
   internalError,
   unauthorized,
 } from "../../../../lib/server/responses";
+import { clearGuestRuleClaimCookie } from "../../../../lib/server/guestRuleClaim";
 import {
   clearSessionCookie,
   getSessionUser,
@@ -37,6 +38,7 @@ export const DELETE = apiRoute("user.me.delete", async () => {
   }
 
   await clearSessionCookie();
+  await clearGuestRuleClaimCookie();
 
   return NextResponse.json({ ok: true });
 });

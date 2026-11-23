@@ -1,10 +1,14 @@
-import { describe, it, expect } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, it, expect } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import {
   CreateFlowProvider,
   useCreateFlow,
 } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  CREATE_FLOW_TRANSFER_PENDING_KEY,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
 
 /**
  * Harness: mounts a consumer that renders the state we want to assert on and
@@ -45,6 +49,15 @@ function Harness() {
       </div>
       <div data-testid="pin-method">
         {state.methodSectionsPinCommitted?.communication ? "yes" : "no"}
+      </div>
+      <div data-testid="size">
+        {(state.selectedCommunitySizeIds ?? []).join(",")}
+      </div>
+      <div data-testid="kind">
+        {(state.selectedOrganizationTypeIds ?? []).join(",")}
+      </div>
+      <div data-testid="maturity">
+        {(state.selectedMaturityIds ?? []).join(",")}
       </div>
     </>
   );
@@ -127,5 +140,58 @@ describe("CreateFlowContext — resetCustomRuleSelections", () => {
 
     expect(screen.getByTestId("title").textContent).toBe("Just a Community");
     expect(screen.getByTestId("core").textContent).toBe("");
+  });
+});
+
+describe("CreateFlowContext — draft hydration after Save your progress", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("loads the stored draft when mirroring turns on, even with the transfer flag", async () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Juniper Street Tenants",
+        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedOrganizationTypeIds: ["housing"],
+        selectedMaturityIds: ["forming"],
+      }),
+    );
+    window.localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
+
+    const { rerender } = render(
+      <CreateFlowProvider enableLocalDraftMirroring={false}>
+        <Harness />
+      </CreateFlowProvider>,
+    );
+    rerender(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Harness />
+      </CreateFlowProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("title").textContent).toBe(
+        "Juniper Street Tenants",
+      );
+    });
+    expect(screen.getByTestId("size").textContent).toBe("thirteenToOneHundred");
+    expect(screen.getByTestId("kind").textContent).toBe("housing");
+    expect(screen.getByTestId("maturity").textContent).toBe("forming");
+
+    act(() => {
+      getUpdateState()({ title: "Juniper Street Tenants Union" });
+    });
+
+    await waitFor(() => {
+      const stored = JSON.parse(
+        window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
+      ) as Record<string, unknown>;
+      expect(stored.title).toBe("Juniper Street Tenants Union");
+      expect(stored.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+      expect(stored.selectedOrganizationTypeIds).toEqual(["housing"]);
+      expect(stored.selectedMaturityIds).toEqual(["forming"]);
+    });
   });
 });

@@ -11,6 +11,9 @@ import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled"
  */
 export const FRESH_ENTRY_PENDING_KEY = "create:fresh-entry-pending";
 
+/** Set when a template is applied so server-draft hydration cannot replace it. */
+export const TEMPLATE_APPLY_LATCH_KEY = "create:template-apply-latch";
+
 export type PrepareFreshCreateFlowEntryOptions = {
   /**
    * When `true`, and backend sync is on, also `DELETE /api/drafts/me`.
@@ -25,6 +28,33 @@ export function hasFreshEntryPending(): boolean {
     return window.sessionStorage.getItem(FRESH_ENTRY_PENDING_KEY) === "1";
   } catch {
     return false;
+  }
+}
+
+export function latchTemplateApply(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(TEMPLATE_APPLY_LATCH_KEY, "1");
+  } catch {
+    /* ignore — sessionStorage may be unavailable */
+  }
+}
+
+export function hasTemplateApplyLatch(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(TEMPLATE_APPLY_LATCH_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearTemplateApplyLatch(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(TEMPLATE_APPLY_LATCH_KEY);
+  } catch {
+    /* ignore */
   }
 }
 

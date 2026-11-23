@@ -18,7 +18,6 @@ import type {
 import {
   clearAnonymousCreateFlowStorage,
   clearLegacyCreateFlowKeysOnce,
-  hasTransferPendingFlag,
   readAnonymousCreateFlowState,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
@@ -65,6 +64,7 @@ export function CreateFlowProvider({
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
+  const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
 
   useEffect(() => {
@@ -115,13 +115,6 @@ export function CreateFlowProvider({
     const wasOff = !prevPersistRef.current;
     prevPersistRef.current = true;
     if (!wasOff) return;
-    if (hasTransferPendingFlag()) return;
-    if (
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("syncDraft") === "1"
-    ) {
-      return;
-    }
     const from = readAnonymousCreateFlowState();
     if (Object.keys(from).length === 0) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate local draft when mirroring turns on
@@ -160,8 +153,16 @@ export function CreateFlowProvider({
 
   /** Meaning/signals for core values: survives refresh for signed-in users; merged with anonymous draft when both exist. */
   useEffect(() => {
+    if (!enableLocalDraftMirroring) {
+      coreValueWriteSkipRef.current = true;
+      return;
+    }
+    if (coreValueWriteSkipRef.current) {
+      coreValueWriteSkipRef.current = false;
+      return;
+    }
     writeCoreValueDetailsToLocalStorage(state.coreValueDetailsByChipId);
-  }, [state.coreValueDetailsByChipId]);
+  }, [state.coreValueDetailsByChipId, enableLocalDraftMirroring]);
 
   const markCreateFlowInteraction = useCallback(() => {
     setInteractionTouched(true);

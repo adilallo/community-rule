@@ -233,7 +233,7 @@ export function facetDetailsToWizardFieldBlocks(
   return mapFacetPrefillToWizardFieldBlocks(prefill);
 }
 
-function facetBlockHasContent(block: CustomMethodCardFieldBlock): boolean {
+export function facetBlockHasContent(block: CustomMethodCardFieldBlock): boolean {
   switch (block.kind) {
     case "text":
       return hasTrimmedText(block.placeholderText);

@@ -1,7 +1,7 @@
 {
   "intro": {
     "title": "CommunityRule Template",
-    "description": "These templates can get you started with a proven approach to governance and decision-making. As useful as these templates are, they are not one size fit all solutions though. We recommend that you use them as a starting place for your community to adapt and customize according to your group's specific needs."
+    "description": "These templates can get you started with a proven approach to governance and decision-making. As useful as these templates are, they are not one size fits all solutions though. We recommend that you use them as a starting place for your community to adapt and customize according to your group's specific needs."
   },
   "footer": {
     "useWithoutChanges": "Use without changes",
@@ -11,6 +11,12 @@
     "loadFailed": "We could not load this template. Try again or pick another template from the home page.",
     "notFound": "This template was not found.",
     "applyFailed": "Something went wrong. Please try again."
+  },
+  "replaceDraft": {
+    "title": "Replace the draft in progress?",
+    "description": "Starting this template replaces the draft you have been working on.",
+    "proceed": "Use this template",
+    "cancel": "Keep my draft"
   },
   "loading": "Loading template…",
   "chipDetailModal": {

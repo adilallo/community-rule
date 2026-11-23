@@ -69,6 +69,14 @@ export function useCreateFlowNavigation(
   const validStep = parseCreateFlowScreenFromPathname(pathname ?? null);
 
   useLayoutEffect(() => {
+    if (!validStep || validStep === "completed" || validStep === "edit-rule") {
+      return;
+    }
+    if (state.currentStep === validStep) return;
+    updateState({ currentStep: validStep });
+  }, [validStep, state.currentStep, updateState]);
+
+  useLayoutEffect(() => {
     if (!pathname?.includes("/create/review-template/")) return;
     if (
       searchParams.get(TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY) !==

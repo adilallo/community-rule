@@ -45,6 +45,16 @@ describe("withoutUnpublishedDecisionConsensus", () => {
 });
 
 describe("communityRuleEntryFromMethodChip", () => {
+  it("keeps a titled card when there are no words yet", () => {
+    expect(
+      communityRuleEntryFromMethodChip(
+        "Signal",
+        { corePrinciple: "" },
+        { corePrinciple: "Core Principle" },
+      ),
+    ).toEqual({ title: "Signal", body: "" });
+  });
+
   it("publishes supportText as body when there are no labeled blocks", () => {
     expect(
       communityRuleEntryFromMethodChip(

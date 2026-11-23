@@ -15,6 +15,7 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
   clearAnonymousCreateFlowStorage,
+  clearTransferPendingFlag,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 
 describe("clearAnonymousCreateFlowStorage", () => {
@@ -39,5 +40,21 @@ describe("clearAnonymousCreateFlowStorage", () => {
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
     expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
     expect(forgetFlushedCommunityAvatarUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearTransferPendingFlag", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, "{\"title\":\"Garden\"}");
+    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
+  });
+
+  it("removes the flag and leaves the stored draft", () => {
+    clearTransferPendingFlag();
+    expect(localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY)).toBeNull();
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(
+      "{\"title\":\"Garden\"}",
+    );
   });
 });

@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FRESH_ENTRY_PENDING_KEY,
+  TEMPLATE_APPLY_LATCH_KEY,
+  clearTemplateApplyLatch,
   hasFreshEntryPending,
+  hasTemplateApplyLatch,
+  latchTemplateApply,
   prepareFreshCreateFlowEntry,
   prepareFreshCreateFlowEntrySync,
 } from "../../app/(app)/create/utils/prepareFreshCreateFlowEntry";
@@ -63,6 +67,25 @@ describe("prepareFreshCreateFlowEntrySync", () => {
 
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(hasFreshEntryPending()).toBe(false);
+  });
+});
+
+describe("template apply latch", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("sets, reads, and clears the session flag", () => {
+    expect(hasTemplateApplyLatch()).toBe(false);
+    latchTemplateApply();
+    expect(window.sessionStorage.getItem(TEMPLATE_APPLY_LATCH_KEY)).toBe("1");
+    expect(hasTemplateApplyLatch()).toBe(true);
+    clearTemplateApplyLatch();
+    expect(hasTemplateApplyLatch()).toBe(false);
   });
 });
 

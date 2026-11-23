@@ -4,11 +4,10 @@
  * Figma: "Section / Hero Banner" (18477:15473)
  */
 
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
-import { fetchAuthSession } from "../../../../lib/create/api";
-import { prepareFreshCreateFlowEntrySync } from "../../../(app)/create/utils/prepareFreshCreateFlowEntry";
+import { createRuleEntryPath } from "../../../(app)/create/utils/createRuleEntry";
 import type { Category } from "../../cards/Rule";
 import type { ChipOption } from "../../controls/MultiSelect/MultiSelect.types";
 import HeroBannerView from "./HeroBanner.view";
@@ -28,26 +27,10 @@ const HeroBannerContainer = memo<HeroBannerProps>(
     const messages = useMessages();
     const tHome = useTranslation("pages.home.heroBanner");
     const tHero = useTranslation("heroBanner");
-    const [signedIn, setSignedIn] = useState(false);
-
-    useEffect(() => {
-      let cancelled = false;
-      void fetchAuthSession()
-        .then(({ user }) => {
-          if (!cancelled) setSignedIn(Boolean(user));
-        })
-        .catch(() => {
-          /* guest fallback */
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, []);
 
     const handleCreateRule = useCallback(() => {
-      prepareFreshCreateFlowEntrySync({ signedIn });
-      router.push("/create/informational");
-    }, [router, signedIn]);
+      router.push(createRuleEntryPath());
+    }, [router]);
 
     const ruleCategories = useMemo<Category[]>(() => {
       const groups = messages.heroBanner.ruleCard.categories;

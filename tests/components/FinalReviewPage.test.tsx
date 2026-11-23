@@ -241,6 +241,14 @@ describe("FinalReviewScreen — prefilled selections", () => {
     expect(
       screen.getByRole("button", { name: "Signal, missing words" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Add words before you finish"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /These still need words: Accessibility, Signal, Open admission/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("warns when binding arbitration sits next to a join that records no yes", async () => {

@@ -35,9 +35,35 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
+import { deleteRuleDraftForUser } from "../../../lib/server/ruleDrafts";
 
 /** One anonymous publish per IP per minute (in-memory limiter). */
 const ANONYMOUS_PUBLISH_IP_MIN_INTERVAL_MS = 60_000;
+
+const DRAFT_DELETE_ATTEMPTS = 3;
+
+/**
+ * The rule is already saved. Retry clearing the source draft so Profile does
+ * not keep showing it as in progress. A leftover draft is logged, not a
+ * failed publish.
+ */
+async function deleteDraftAfterPublish(
+  userId: string,
+  requestId: string,
+): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
+    try {
+      await deleteRuleDraftForUser(userId);
+      return;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  logRouteError("rules.publish", requestId, lastError, {
+    phase: "deleteRuleDraftForUser",
+  });
+}
 
 function clientIp(request: NextRequest): string {
   return (
@@ -170,6 +196,7 @@ export const POST = apiRoute(
         document,
         userId: user.id,
       });
+      await deleteDraftAfterPublish(user.id, requestId);
 
       return NextResponse.json({
         rule: {
@@ -261,6 +288,7 @@ export const POST = apiRoute(
       document,
       userId: user.id,
     });
+    await deleteDraftAfterPublish(user.id, requestId);
 
     return NextResponse.json({
       rule: {

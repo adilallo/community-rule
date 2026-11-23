@@ -56,9 +56,16 @@ export interface RuleProps {
   onClick?: () => void;
   /**
    * When set, the card is a real link (focusable, Enter, open in a new tab)
-   * instead of a click-only `role="button"` surface.
+   * instead of a click-only `role="button"` surface. Combined with
+   * {@link hasBottomLinks}, the link is a stretched overlay so Invite /
+   * Duplicate / Delete stay separate controls.
    */
   href?: string;
+  /**
+   * Accessible name for the card or its overlay link. Defaults to the
+   * `ruleCard` “Learn more about {title}…” string.
+   */
+  ariaLabel?: string;
   expanded?: boolean;
   size?: RuleSizeValue;
   categories?: Category[];

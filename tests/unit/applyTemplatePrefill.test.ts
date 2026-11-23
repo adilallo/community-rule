@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAppliedTemplateCreateFlowState,
   buildCoreValuesPrefillFromTemplateBody,
   buildTemplateCustomizePrefill,
   templatePresetDetailsFromPrefill,
@@ -221,6 +222,31 @@ describe("buildTemplateCustomizePrefill from templateChips.json", () => {
       "community-care",
       "horizontalism",
     ]);
+  });
+});
+
+describe("buildAppliedTemplateCreateFlowState", () => {
+  it("starts from the template and drops leftover draft identity", () => {
+    const seeded = buildAppliedTemplateCreateFlowState({
+      slug: "mutual-aid-mondays",
+      body: {
+        sections: [
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Signal" }],
+          },
+        ],
+      },
+      mode: "useWithoutChanges",
+    });
+    expect(seeded.title).toBeUndefined();
+    expect(seeded.communityAvatarUrl).toBeUndefined();
+    expect(seeded.setupTraits).toBeUndefined();
+    expect(seeded.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(seeded.pendingTemplateAction).toEqual({
+      slug: "mutual-aid-mondays",
+      mode: "useWithoutChanges",
+    });
   });
 });
 
