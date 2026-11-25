@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getUploadRootFromEnvMock = vi.fn();
 const findManyMock = vi.fn();
 const createMock = vi.fn();
+const deleteManyMock = vi.fn();
 const updateRuleMock = vi.fn();
 let uploadRoot: string | null = null;
 
@@ -24,6 +25,7 @@ vi.mock("../../lib/server/db", () => ({
     upload: {
       findMany: (...args: unknown[]) => findManyMock(...args),
       create: (...args: unknown[]) => createMock(...args),
+      deleteMany: (...args: unknown[]) => deleteManyMock(...args),
     },
     publishedRule: {
       update: (...args: unknown[]) => updateRuleMock(...args),
@@ -47,7 +49,9 @@ describe("copyNamedUploadsForRule", () => {
     getUploadRootFromEnvMock.mockImplementation(() => uploadRoot);
     findManyMock.mockReset();
     createMock.mockReset();
+    deleteManyMock.mockReset();
     updateRuleMock.mockReset();
+    deleteManyMock.mockResolvedValue({ count: 0 });
     createMock.mockImplementation(async ({ data }: { data: { id: string } }) => data);
     updateRuleMock.mockResolvedValue({});
   });
@@ -83,7 +87,10 @@ describe("copyNamedUploadsForRule", () => {
 
     expect(findManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: { in: [SOURCE_ID, OTHER_ID] }, ruleId: "rule-src" },
+        where: {
+          id: { in: [SOURCE_ID, OTHER_ID] },
+          OR: [{ ruleId: "rule-src" }, { ruleId: null }],
+        },
       }),
     );
     expect(createMock).toHaveBeenCalledTimes(1);
@@ -123,5 +130,35 @@ describe("copyNamedUploadsForRule", () => {
     expect(result).toBe(document);
     expect(createMock).not.toHaveBeenCalled();
     expect(updateRuleMock).not.toHaveBeenCalled();
+  });
+
+  it("drops the copies and throws when the rewritten document cannot be saved", async () => {
+    await writeFile(path.join(uploadRoot!, `${SOURCE_ID}.png`), PNG_1X1);
+    findManyMock.mockResolvedValueOnce([
+      {
+        id: SOURCE_ID,
+        mimeType: "image/png",
+        byteLength: PNG_1X1.length,
+        purpose: "communityAvatar",
+      },
+    ]);
+    updateRuleMock.mockRejectedValueOnce(new Error("persist failed"));
+
+    await expect(
+      copyNamedUploadsForRule({
+        document: { communityAvatarUrl: `/api/uploads/${SOURCE_ID}` },
+        sourceRuleId: "rule-src",
+        destRuleId: "rule-dest",
+        userId: "user-1",
+      }),
+    ).rejects.toThrow("persist failed");
+
+    const createdId = createMock.mock.calls[0]![0].data.id as string;
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: { id: { in: [createdId] } },
+    });
+    const files = await readdir(uploadRoot!);
+    expect(files).toContain(`${SOURCE_ID}.png`);
+    expect(files).not.toContain(`${createdId}.png`);
   });
 });

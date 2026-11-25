@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findFirstStakeholderMock = vi.fn();
 const createRuleMock = vi.fn();
+const deleteRuleMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const rateLimitKeyMock = vi.fn(
   (
@@ -31,6 +32,7 @@ vi.mock("../../lib/server/db", () => ({
     },
     publishedRule: {
       create: (...args: unknown[]) => createRuleMock(...args),
+      delete: (...args: unknown[]) => deleteRuleMock(...args),
     },
   },
 }));
@@ -50,7 +52,9 @@ const routeCtx = { params: Promise.resolve({ id: "rule-1" }) };
 beforeEach(() => {
   findFirstStakeholderMock.mockReset();
   createRuleMock.mockReset();
+  deleteRuleMock.mockReset();
   getSessionUserMock.mockReset();
+  deleteRuleMock.mockResolvedValue({});
   rateLimitKeyMock.mockReset();
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
   getSessionUserMock.mockResolvedValue(viewer);
@@ -233,5 +237,41 @@ describe("POST /api/rules/[id]/make-copy", () => {
         },
       ],
     });
+    expect(deleteRuleMock).not.toHaveBeenCalled();
+  });
+
+  it("removes the new rule when copying its uploads fails", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      id: "st-1",
+      rule: {
+        id: "rule-1",
+        title: "Juniper Street Food Share",
+        userId: "owner-1",
+        document: {
+          sections: [{ categoryName: "Values", entries: [] }],
+        },
+      },
+    });
+    createRuleMock.mockResolvedValueOnce({
+      id: "rule-copy",
+      title: "New group",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    vi.mocked(copyNamedUploadsForRule).mockRejectedValueOnce(
+      new Error("persist failed"),
+    );
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/rule-1/make-copy", {
+        method: "POST",
+        body: JSON.stringify({ title: "New group" }),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+    expect(res.status).toBe(500);
+    expect(deleteRuleMock).toHaveBeenCalledWith({ where: { id: "rule-copy" } });
   });
 });
