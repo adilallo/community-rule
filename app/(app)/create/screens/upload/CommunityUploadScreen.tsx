@@ -13,20 +13,17 @@ import { useCreateFlow } from "../../context/CreateFlowContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowLayoutTokens";
-import { fetchAuthSession } from "../../../../../lib/create/api";
 import {
   createFlowUploadFailureMessageKey,
   uploadCreateFlowFile,
 } from "../../../../../lib/create/uploadToServer";
 import {
   COMMUNITY_AVATAR_ACCEPT,
-  messageKeyForCreateFlowUploadReason,
   validateCreateFlowUploadFile,
 } from "../../../../../lib/create/createFlowUploadValidation";
 import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
-  storePendingCommunityAvatarFile,
 } from "../../../../../lib/create/pendingCommunityAvatarUpload";
 
 function hasCommunityAvatarUrl(url: string | undefined): boolean {
@@ -41,21 +38,10 @@ export function CommunityUploadScreen() {
   const tUpload = useTranslation("create.upload");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [localFileName, setLocalFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetchAuthSession().then(({ user }) => {
-      if (!cancelled) setSignedIn(Boolean(user));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(
     () => () => {
@@ -133,60 +119,25 @@ export function CommunityUploadScreen() {
       if (!file) return;
       markCreateFlowInteraction();
       setErrorMessage(null);
-
-      if (signedIn === true) {
-        setBusy(true);
-        try {
-          const { url } = await uploadCreateFlowFile(file, "communityAvatar");
-          setLocalPreviewUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return null;
-          });
-          setLocalFileName(file.name);
-          updateState({
-            communityAvatarUrl: url,
-            communityAvatarFileName: file.name,
-          });
-        } catch (err) {
-          setErrorMessage(resolveUploadError(err));
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-
-      const validated = await validateCreateFlowUploadFile(
-        file,
-        "communityAvatar",
-      );
-      if (validated.ok === false) {
-        setErrorMessage(
-          validated.reason === "tooLarge"
-            ? u.fileTooLarge
-            : tUpload(messageKeyForCreateFlowUploadReason(validated.reason)),
-        );
-        return;
-      }
+      setBusy(true);
       try {
-        await storePendingCommunityAvatarFile(file);
+        const { url } = await uploadCreateFlowFile(file, "communityAvatar");
         setLocalPreviewUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
-          return URL.createObjectURL(file);
+          return null;
         });
         setLocalFileName(file.name);
-        updateState({ communityAvatarFileName: file.name });
-      } catch {
-        setErrorMessage(tUpload("errors.generic"));
+        updateState({
+          communityAvatarUrl: url,
+          communityAvatarFileName: file.name,
+        });
+      } catch (err) {
+        setErrorMessage(resolveUploadError(err));
+      } finally {
+        setBusy(false);
       }
     },
-    [
-      markCreateFlowInteraction,
-      resolveUploadError,
-      signedIn,
-      tUpload,
-      u.fileTooLarge,
-      updateState,
-    ],
+    [markCreateFlowInteraction, resolveUploadError, updateState],
   );
 
   const handlePickFile = useCallback(() => {

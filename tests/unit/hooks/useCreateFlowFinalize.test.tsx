@@ -109,6 +109,9 @@ describe("useCreateFlowFinalize", () => {
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
     expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+    expect(updateState).toHaveBeenCalledWith({
+      editingPublishedRuleId: undefined,
+    });
   });
 
   it("retries clearing the server draft when the first delete fails", async () => {
@@ -192,7 +195,7 @@ describe("useCreateFlowFinalize", () => {
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
     expect(openLogin).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBe("1");
+    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBeNull();
     expect(router.push).toHaveBeenCalledWith(
       `/create/completed?${CREATE_FLOW_COMPLETED_CELEBRATE_QUERY}=${CREATE_FLOW_COMPLETED_CELEBRATE_VALUE}`,
     );
@@ -304,7 +307,7 @@ describe("useCreateFlowFinalize", () => {
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(openLogin).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBe("1");
+    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBeNull();
     expect(router.push).toHaveBeenCalledWith(
       `/create/completed?${CREATE_FLOW_COMPLETED_CELEBRATE_QUERY}=${CREATE_FLOW_COMPLETED_CELEBRATE_VALUE}`,
     );
@@ -450,7 +453,9 @@ describe("useCreateFlowFinalize", () => {
     });
   });
 
-  it("does not PATCH when a guest publishes an already-published rule", async () => {
+  it("PATCHes when a guest finishes an edit of a rule this browser published", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
         state: {
@@ -470,8 +475,16 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(updatePublishedRule).not.toHaveBeenCalled();
+    expect(updatePublishedRule).toHaveBeenCalledWith(
+      "guest-rule-1",
+      expect.objectContaining({
+        title: "Published title",
+        summary: "Published summary",
+        document: {},
+      }),
+    );
     expect(publishRule).not.toHaveBeenCalled();
+    expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(openLogin).not.toHaveBeenCalled();
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(writeLastPublishedRule).toHaveBeenCalledWith({
@@ -480,8 +493,90 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: {},
     });
-    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBe("1");
+    expect(updateState).toHaveBeenCalledWith({
+      editingPublishedRuleId: undefined,
+    });
+    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBeNull();
     expect(router.push).toHaveBeenCalledWith("/create/completed");
+  });
+
+  it("publishes a new rule when a guest cannot update the leftover id", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: false,
+      error: "Unauthorized",
+      status: 401,
+    });
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-guest-rule",
+      title: "Published title",
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "stale-rule",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review?syncDraft=1",
+        sessionUser: null,
+        onGuestPublished,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(updatePublishedRule).toHaveBeenCalledWith(
+      "stale-rule",
+      expect.anything(),
+    );
+    expect(publishRule).toHaveBeenCalled();
+    expect(openLogin).not.toHaveBeenCalled();
+    expect(writeLastPublishedRule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "new-guest-rule" }),
+    );
+    expect(updateState).toHaveBeenCalledWith({
+      editingPublishedRuleId: undefined,
+    });
+    expect(router.push).toHaveBeenCalledWith(
+      `/create/completed?${CREATE_FLOW_COMPLETED_CELEBRATE_QUERY}=${CREATE_FLOW_COMPLETED_CELEBRATE_VALUE}`,
+    );
+  });
+
+  it("does not publish a second rule when a guest update fails on the server", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({
+      ok: false,
+      error: "Database unavailable",
+      status: 500,
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "guest-rule-1",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review?syncDraft=1",
+        sessionUser: null,
+        onGuestPublished,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(publishRule).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(result.current.publishBannerMessage).toBe("Database unavailable");
   });
 
   it("opens keepRule login when a guest publish is unauthorized", async () => {

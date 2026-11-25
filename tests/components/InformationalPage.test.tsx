@@ -17,7 +17,7 @@ describe("InformationalScreen", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByText(
-        /Work through it together or on your own/i,
+        /you don’t need an account to write or finish it/i,
       ),
     ).toBeInTheDocument();
   });
