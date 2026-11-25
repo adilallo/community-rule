@@ -221,9 +221,9 @@ export interface CreateFlowState {
   /**
    * Set when a user starts from a template (Customize or Use without changes).
    * Kept for the rest of the wizard so community setup is skipped, decks skip
-   * the engine, and final-review Back / identity fields know which path it is.
-   * Customize walks values and the four decks; Use without changes lands on
-   * final review. Cleared when the flow is reset.
+   * the engine, and Back knows which path it is. Customize walks values and
+   * the four decks; Use without changes runs name, description, and photo,
+   * then final review. Cleared when the flow is reset.
    */
   pendingTemplateAction?: {
     slug: string;
@@ -231,7 +231,7 @@ export interface CreateFlowState {
   };
   /**
    * Template-review slug to return to from Customize values or from
-   * Use-without-changes final review. Cleared when the flow state is cleared.
+   * Use-without-changes name. Cleared when the flow state is cleared.
    */
   templateReviewBackSlug?: string;
   /**

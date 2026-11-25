@@ -57,9 +57,10 @@ export type UseTemplateReviewActionsResult = {
    */
   handleCustomize: () => Promise<void>;
   /**
-   * Use without changes: seed the template's cards and go to final review.
-   * Direct entry clears leftover identity so the Rule card can collect name,
-   * photo, and description. In-flow keeps the community answers already given.
+   * Use without changes: seed the template's cards and go to the name screen,
+   * then description and photo, then final review. Direct entry clears leftover
+   * identity. In-flow keeps the community answers already given so those
+   * screens are pre-filled.
    */
   handleUseWithoutChanges: () => Promise<void>;
   customizeDialog: TemplateCustomizeDialogModel | null;
@@ -144,8 +145,7 @@ export function useTemplateReviewActions({
     pathname?.includes("/create/review-template/"),
   );
 
-  const keepInFlowIdentity =
-    fromCreateWizard && state.templateReviewEntryFromCreateFlow === true;
+  const keepInFlowIdentity = fromCreateWizard;
 
   const confirmReplaceDraft = useCallback(async (): Promise<boolean> => {
     if (!requestConfirm) return true;
@@ -252,17 +252,19 @@ export function useTemplateReviewActions({
               title: state.title,
               communityContext: state.communityContext,
               communityLocation: state.communityLocation,
+              communityAvatarUrl: state.communityAvatarUrl,
             }
           : undefined,
       }),
     );
-    router.push(createFlowStepPath("final-review"));
+    router.push(createFlowStepPath("community-name"));
   }, [
     confirmReplaceDraft,
     keepInFlowIdentity,
     markCreateFlowInteraction,
     replaceState,
     router,
+    state.communityAvatarUrl,
     state.communityContext,
     state.communityLocation,
     signedIn,

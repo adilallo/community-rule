@@ -256,8 +256,9 @@ description dialog, prefills cards via
 [`buildTemplateCustomizePrefill`](../../lib/create/applyTemplatePrefill.ts),
 and routes to `core-values` (setup questions skipped). Template **Use
 without changes** writes the template’s cards and routes to
-`final-review`. Identity is collected in the dialog or on the
-final-review Rule card. The pin
+`community-name`, then description and photo, then `final-review`.
+Identity is collected in the dialog or on those three screens. Final
+review shows the name and description as text. The pin
 `pendingTemplateAction: { slug, mode: "customize" | "useWithoutChanges" }`
 stays for the rest of the wizard so decks skip the engine. See
 [`docs/create-flow.md`](../create-flow.md). The user exits via

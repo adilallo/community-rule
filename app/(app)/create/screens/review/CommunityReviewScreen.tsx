@@ -95,8 +95,8 @@ export function CommunityReviewScreen() {
 
   /**
    * Leftover pin from an older draft: bounce off community review onto the
-   * template path. Customize walks the decks; Use without changes lands on
-   * final review. The pin stays so decks skip the engine.
+   * template path. Customize walks the decks; Use without changes opens
+   * name, then description and photo. The pin stays so decks skip the engine.
    *
    * Ref guard covers React 18 StrictMode's double-mount in dev so we don't
    * fire `router.replace` twice on the same transition.
@@ -109,7 +109,7 @@ export function CommunityReviewScreen() {
     firedRedirectRef.current = true;
     router.replace(
       createFlowStepPath(
-        pending.mode === "customize" ? "core-values" : "final-review",
+        pending.mode === "customize" ? "core-values" : "community-name",
       ),
     );
   }, [router, state.pendingTemplateAction]);

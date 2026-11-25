@@ -13,8 +13,8 @@ export type TemplateChipSet = Record<DeckId | "coreValues", string[]>;
 
 /**
  * Persistent template-path pin. Kept for the rest of the wizard so decks skip
- * the engine, final review shows identity fields, and Back knows whether to
- * return to the template or to the conflict deck.
+ * the engine and Back knows whether to return to the template, the photo
+ * screen, or the conflict deck.
  */
 export function templatePathFromState(
   state: Pick<CreateFlowState, "pendingTemplateAction">,

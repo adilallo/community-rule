@@ -248,6 +248,28 @@ describe("buildAppliedTemplateCreateFlowState", () => {
       mode: "useWithoutChanges",
     });
   });
+
+  it("keeps an in-flow photo when identity includes it", () => {
+    const seeded = buildAppliedTemplateCreateFlowState({
+      slug: "mutual-aid-mondays",
+      body: {
+        sections: [
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Signal" }],
+          },
+        ],
+      },
+      mode: "useWithoutChanges",
+      identity: {
+        title: "Neighborhood",
+        communityAvatarUrl: "  /api/uploads/logo  ",
+      },
+    });
+    expect(seeded.title).toBe("Neighborhood");
+    expect(seeded.communityAvatarUrl).toBe("/api/uploads/logo");
+    expect(seeded.templateReviewEntryFromCreateFlow).toBe(true);
+  });
 });
 
 describe("templatePresetDetailsFromPrefill", () => {
