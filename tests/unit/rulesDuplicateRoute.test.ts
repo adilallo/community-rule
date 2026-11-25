@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const isDatabaseConfiguredMock = vi.fn();
 const findUniqueMock = vi.fn();
 const createMock = vi.fn();
+const deleteMock = vi.fn();
 const getSessionUserMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -15,6 +16,7 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       create: (...args: unknown[]) => createMock(...args),
+      delete: (...args: unknown[]) => deleteMock(...args),
     },
   },
 }));
@@ -23,7 +25,12 @@ vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
 }));
 
+vi.mock("../../lib/server/uploads/copyNamedUploads", () => ({
+  copyNamedUploadsForRule: vi.fn().mockResolvedValue({}),
+}));
+
 import { POST } from "../../app/api/rules/[id]/duplicate/route";
+import { copyNamedUploadsForRule } from "../../lib/server/uploads/copyNamedUploads";
 
 function makeContext(id: string) {
   return { params: Promise.resolve({ id }) };
@@ -33,7 +40,11 @@ beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
   findUniqueMock.mockReset();
   createMock.mockReset();
+  deleteMock.mockReset();
   getSessionUserMock.mockReset();
+  deleteMock.mockResolvedValue({});
+  vi.mocked(copyNamedUploadsForRule).mockReset();
+  vi.mocked(copyNamedUploadsForRule).mockResolvedValue({});
 });
 
 describe("POST /api/rules/[id]/duplicate", () => {
@@ -101,5 +112,40 @@ describe("POST /api/rules/[id]/duplicate", () => {
     const body = (await res.json()) as { rule: { id: string; title: string } };
     expect(body.rule.id).toBe("r2");
     expect(body.rule.title).toBe("Original (Copy)");
+    expect(copyNamedUploadsForRule).toHaveBeenCalledWith({
+      document: { x: 1 },
+      sourceRuleId: "r1",
+      destRuleId: "r2",
+      userId: "u1",
+    });
+    expect(deleteMock).not.toHaveBeenCalled();
+  });
+
+  it("removes the new rule when copying its uploads fails", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: "u1",
+      title: "Original",
+      summary: "S",
+      document: { x: 1 },
+    });
+    createMock.mockResolvedValueOnce({
+      id: "r2",
+      title: "Original (Copy)",
+      summary: "S",
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    vi.mocked(copyNamedUploadsForRule).mockRejectedValueOnce(
+      new Error("persist failed"),
+    );
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/r1/duplicate"),
+      makeContext("r1"),
+    );
+    expect(res.status).toBe(500);
+    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r2" } });
   });
 });

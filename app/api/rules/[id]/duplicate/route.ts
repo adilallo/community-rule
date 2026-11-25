@@ -9,12 +9,14 @@ import {
 } from "../../../../../lib/server/responses";
 import { getSessionUser } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
+import { logRouteError } from "../../../../../lib/server/requestId";
+import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export const POST = apiRoute<RouteContext>(
   "rules.byId.duplicate",
-  async (_request, context) => {
+  async (_request, context, { requestId }) => {
     if (!isDatabaseConfigured()) {
       return dbUnavailable();
     }
@@ -44,6 +46,23 @@ export const POST = apiRoute<RouteContext>(
         document: source.document,
       },
     });
+    try {
+      await copyNamedUploadsForRule({
+        document: source.document,
+        sourceRuleId: source.id,
+        destRuleId: newRule.id,
+        userId: user.id,
+      });
+    } catch (err) {
+      try {
+        await prisma.publishedRule.delete({ where: { id: newRule.id } });
+      } catch (delErr) {
+        logRouteError("rules.byId.duplicate", requestId, delErr, {
+          phase: "rollbackDuplicateAfterCopyFailure",
+        });
+      }
+      throw err;
+    }
 
     return NextResponse.json({
       rule: {

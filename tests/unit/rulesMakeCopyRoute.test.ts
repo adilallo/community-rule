@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findFirstStakeholderMock = vi.fn();
 const createRuleMock = vi.fn();
+const deleteRuleMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const rateLimitKeyMock = vi.fn(
   (
@@ -31,11 +32,19 @@ vi.mock("../../lib/server/db", () => ({
     },
     publishedRule: {
       create: (...args: unknown[]) => createRuleMock(...args),
+      delete: (...args: unknown[]) => deleteRuleMock(...args),
     },
   },
 }));
 
+vi.mock("../../lib/server/uploads/copyNamedUploads", () => ({
+  copyNamedUploadsForRule: vi.fn(
+    async ({ document }: { document: unknown }) => document,
+  ),
+}));
+
 import { POST } from "../../app/api/rules/[id]/make-copy/route";
+import { copyNamedUploadsForRule } from "../../lib/server/uploads/copyNamedUploads";
 
 const viewer = { id: "user-2", email: "reader@example.com" };
 const routeCtx = { params: Promise.resolve({ id: "rule-1" }) };
@@ -43,10 +52,16 @@ const routeCtx = { params: Promise.resolve({ id: "rule-1" }) };
 beforeEach(() => {
   findFirstStakeholderMock.mockReset();
   createRuleMock.mockReset();
+  deleteRuleMock.mockReset();
   getSessionUserMock.mockReset();
+  deleteRuleMock.mockResolvedValue({});
   rateLimitKeyMock.mockReset();
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
   getSessionUserMock.mockResolvedValue(viewer);
+  vi.mocked(copyNamedUploadsForRule).mockReset();
+  vi.mocked(copyNamedUploadsForRule).mockImplementation(
+    async ({ document }: { document: unknown }) => document,
+  );
 });
 
 describe("POST /api/rules/[id]/make-copy", () => {
@@ -141,5 +156,122 @@ describe("POST /api/rules/[id]/make-copy", () => {
     expect(body.rule.id).toBe("rule-copy");
     expect(body.rule.copiedFromTitle).toBe("Juniper Street Food Share");
     expect(body.rule.copiedNameHit?.entryTitle).toBe("Care");
+    expect(copyNamedUploadsForRule).toHaveBeenCalledWith({
+      document: expect.not.objectContaining({
+        communityAvatarUrl: "https://example.test/a.png",
+      }),
+      sourceRuleId: "rule-1",
+      destRuleId: "rule-copy",
+      userId: viewer.id,
+    });
+  });
+
+  it("returns copied attachment paths from the new Rule's files", async () => {
+    const ATTACH = "550e8400-e29b-41d4-a716-446655440000";
+    const COPIED = "550e8400-e29b-41d4-a716-446655440099";
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      id: "st-1",
+      rule: {
+        id: "rule-1",
+        title: "Juniper Street Food Share",
+        userId: "owner-1",
+        document: {
+          sections: [
+            {
+              categoryName: "Values",
+              entries: [
+                {
+                  title: "Care",
+                  body: "We care.",
+                  blocks: [{ assetUrl: `/api/uploads/${ATTACH}` }],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+    createRuleMock.mockResolvedValueOnce({
+      id: "rule-copy",
+      title: "New group",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    vi.mocked(copyNamedUploadsForRule).mockResolvedValueOnce({
+      sections: [
+        {
+          categoryName: "Values",
+          entries: [
+            {
+              title: "Care",
+              body: "We care.",
+              blocks: [{ assetUrl: `/api/uploads/${COPIED}` }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/rule-1/make-copy", {
+        method: "POST",
+        body: JSON.stringify({ title: "New group" }),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { rule: { document: unknown } };
+    expect(body.rule.document).toEqual({
+      sections: [
+        {
+          categoryName: "Values",
+          entries: [
+            {
+              title: "Care",
+              body: "We care.",
+              blocks: [{ assetUrl: `/api/uploads/${COPIED}` }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(deleteRuleMock).not.toHaveBeenCalled();
+  });
+
+  it("removes the new rule when copying its uploads fails", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      id: "st-1",
+      rule: {
+        id: "rule-1",
+        title: "Juniper Street Food Share",
+        userId: "owner-1",
+        document: {
+          sections: [{ categoryName: "Values", entries: [] }],
+        },
+      },
+    });
+    createRuleMock.mockResolvedValueOnce({
+      id: "rule-copy",
+      title: "New group",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    vi.mocked(copyNamedUploadsForRule).mockRejectedValueOnce(
+      new Error("persist failed"),
+    );
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/rule-1/make-copy", {
+        method: "POST",
+        body: JSON.stringify({ title: "New group" }),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+    expect(res.status).toBe(500);
+    expect(deleteRuleMock).toHaveBeenCalledWith({ where: { id: "rule-copy" } });
   });
 });
