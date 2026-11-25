@@ -36,8 +36,9 @@ const blurActiveElement = (): void => {
  * {@link parseCreateFlowScreenFromPathname} (flowSteps). Footer Back uses
  * {@link resolveCreateFlowBackTarget}: template **Customize** walks values
  * then the four decks, and Back from `core-values` returns to
- * `/create/review-template/{slug}`. **Use without changes** lands on
- * `final-review`; Back from that step returns to the template.
+ * `/create/review-template/{slug}`. **Use without changes** opens name,
+ * description, and photo, then `final-review`. Back from name returns to
+ * the template; Back from final review returns to the photo screen.
  *
  * Template review footer Back uses {@link buildTemplateReviewHref}’s
  * `?fromFlow=1` marker (and persisted `templateReviewEntryFromCreateFlow`) so

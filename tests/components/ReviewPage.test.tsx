@@ -196,10 +196,10 @@ describe("CommunityReviewScreen — pendingTemplateAction redirect", () => {
     expect(testRouter.push).not.toHaveBeenCalled();
   });
 
-  it("redirects Use without changes leftover pins to final review", async () => {
+  it("redirects Use without changes leftover pins to the name screen", async () => {
     render(<ReviewWithPendingAction mode="useWithoutChanges" />);
     await waitFor(() => {
-      expect(testRouter.replace).toHaveBeenCalledWith("/create/final-review");
+      expect(testRouter.replace).toHaveBeenCalledWith("/create/community-name");
     });
     expect(testRouter.push).not.toHaveBeenCalled();
   });

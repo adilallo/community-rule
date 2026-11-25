@@ -126,14 +126,14 @@ describe("useTemplateReviewActions", () => {
     expect(applied?.templateReviewBackSlug).toBe("mutual-aid-mondays");
   });
 
-  it("direct Use without changes goes to final review and clears leftover identity", async () => {
+  it("direct Use without changes goes to the name screen and clears leftover identity", async () => {
     const { result } = renderActions({ title: "Neighborhood" });
 
     await act(async () => {
       await result.current.handleUseWithoutChanges();
     });
 
-    expect(router.push).toHaveBeenCalledWith("/create/final-review");
+    expect(router.push).toHaveBeenCalledWith("/create/community-name");
     expect(applied?.title).toBeUndefined();
     expect(applied?.communityContext).toBeUndefined();
     expect(applied?.communityAvatarUrl).toBeUndefined();
@@ -159,7 +159,7 @@ describe("useTemplateReviewActions", () => {
       await result.current.handleUseWithoutChanges();
     });
 
-    expect(router.push).toHaveBeenCalledWith("/create/final-review");
+    expect(router.push).toHaveBeenCalledWith("/create/community-name");
     expect(applied?.title).toBe("Neighborhood");
     expect(applied?.communityContext).toBe("We meet weekly");
     expect(applied?.setupTraits).toBeUndefined();
