@@ -145,12 +145,13 @@ describe("useTemplateReviewActions", () => {
     });
   });
 
-  it("in-flow Use without changes keeps the community name and pins the template path", async () => {
+  it("in-flow Use without changes keeps the community name, photo, and pins the template path", async () => {
     const { result } = renderActions(
       {
         title: "Neighborhood",
         communityContext: "We meet weekly",
-        templateReviewEntryFromCreateFlow: true,
+        communityLocation: "Oakland",
+        communityAvatarUrl: "/api/uploads/logo",
       },
       true,
     );
@@ -162,12 +163,32 @@ describe("useTemplateReviewActions", () => {
     expect(router.push).toHaveBeenCalledWith("/create/community-name");
     expect(applied?.title).toBe("Neighborhood");
     expect(applied?.communityContext).toBe("We meet weekly");
+    expect(applied?.communityLocation).toBe("Oakland");
+    expect(applied?.communityAvatarUrl).toBe("/api/uploads/logo");
     expect(applied?.setupTraits).toBeUndefined();
     expect(applied?.pendingTemplateAction).toEqual({
       slug: "mutual-aid-mondays",
       mode: "useWithoutChanges",
     });
     expect(applied?.templateReviewBackSlug).toBe("mutual-aid-mondays");
+  });
+
+  it("a persisted in-flow flag without ?fromFlow=1 clears leftover identity", async () => {
+    const { result } = renderActions(
+      {
+        title: "Neighborhood",
+        communityAvatarUrl: "/api/uploads/logo",
+        templateReviewEntryFromCreateFlow: true,
+      },
+      false,
+    );
+
+    await act(async () => {
+      await result.current.handleUseWithoutChanges();
+    });
+
+    expect(applied?.title).toBeUndefined();
+    expect(applied?.communityAvatarUrl).toBeUndefined();
   });
 
   it("asks before replacing a draft in progress", async () => {

@@ -866,24 +866,18 @@ function CreateFlowLayoutContent({
         valuesCount={customizeDialog?.valuesCount ?? 0}
         cardsCount={customizeDialog?.cardsCount ?? 0}
         initialTitle={
-          fromCreateWizard && state.templateReviewEntryFromCreateFlow === true
-            ? typeof state.title === "string"
-              ? state.title
-              : ""
+          fromCreateWizard && typeof state.title === "string"
+            ? state.title
             : ""
         }
         initialDescription={
-          fromCreateWizard && state.templateReviewEntryFromCreateFlow === true
-            ? typeof state.communityContext === "string"
-              ? state.communityContext
-              : ""
+          fromCreateWizard && typeof state.communityContext === "string"
+            ? state.communityContext
             : ""
         }
         initialLocation={
-          fromCreateWizard && state.templateReviewEntryFromCreateFlow === true
-            ? typeof state.communityLocation === "string"
-              ? state.communityLocation
-              : ""
+          fromCreateWizard && typeof state.communityLocation === "string"
+            ? state.communityLocation
             : ""
         }
         onClose={closeCustomizeDialog}

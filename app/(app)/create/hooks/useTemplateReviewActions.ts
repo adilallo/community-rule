@@ -145,8 +145,7 @@ export function useTemplateReviewActions({
     pathname?.includes("/create/review-template/"),
   );
 
-  const keepInFlowIdentity =
-    fromCreateWizard && state.templateReviewEntryFromCreateFlow === true;
+  const keepInFlowIdentity = fromCreateWizard;
 
   const confirmReplaceDraft = useCallback(async (): Promise<boolean> => {
     if (!requestConfirm) return true;
@@ -253,6 +252,7 @@ export function useTemplateReviewActions({
               title: state.title,
               communityContext: state.communityContext,
               communityLocation: state.communityLocation,
+              communityAvatarUrl: state.communityAvatarUrl,
             }
           : undefined,
       }),
@@ -264,6 +264,7 @@ export function useTemplateReviewActions({
     markCreateFlowInteraction,
     replaceState,
     router,
+    state.communityAvatarUrl,
     state.communityContext,
     state.communityLocation,
     signedIn,
