@@ -22,6 +22,7 @@ import {
   findCopiedNameHit,
   stripCopiedRuleDocument,
 } from "../../../../../lib/create/copiedRuleDocument";
+import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -88,13 +89,19 @@ export const POST = apiRoute<RouteContext>(
         document: documentParsed.data as Prisma.InputJsonValue,
       },
     });
+    const document = await copyNamedUploadsForRule({
+      document: documentParsed.data,
+      sourceRuleId: stakeholder.rule.id,
+      destRuleId: newRule.id,
+      userId: user.id,
+    });
 
     return NextResponse.json({
       rule: {
         id: newRule.id,
         title: newRule.title,
         summary: newRule.summary,
-        document: documentParsed.data,
+        document,
         copiedFromTitle: stakeholder.rule.title,
         copiedNameHit,
         createdAt: newRule.createdAt,

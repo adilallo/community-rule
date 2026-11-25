@@ -9,6 +9,7 @@ import {
 } from "../../../../../lib/server/responses";
 import { getSessionUser } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
+import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -43,6 +44,12 @@ export const POST = apiRoute<RouteContext>(
         summary: source.summary,
         document: source.document,
       },
+    });
+    await copyNamedUploadsForRule({
+      document: source.document,
+      sourceRuleId: source.id,
+      destRuleId: newRule.id,
+      userId: user.id,
     });
 
     return NextResponse.json({

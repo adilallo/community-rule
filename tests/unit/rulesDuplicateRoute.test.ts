@@ -23,7 +23,12 @@ vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
 }));
 
+vi.mock("../../lib/server/uploads/copyNamedUploads", () => ({
+  copyNamedUploadsForRule: vi.fn().mockResolvedValue({}),
+}));
+
 import { POST } from "../../app/api/rules/[id]/duplicate/route";
+import { copyNamedUploadsForRule } from "../../lib/server/uploads/copyNamedUploads";
 
 function makeContext(id: string) {
   return { params: Promise.resolve({ id }) };
@@ -34,6 +39,8 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   createMock.mockReset();
   getSessionUserMock.mockReset();
+  vi.mocked(copyNamedUploadsForRule).mockReset();
+  vi.mocked(copyNamedUploadsForRule).mockResolvedValue({});
 });
 
 describe("POST /api/rules/[id]/duplicate", () => {
@@ -101,5 +108,11 @@ describe("POST /api/rules/[id]/duplicate", () => {
     const body = (await res.json()) as { rule: { id: string; title: string } };
     expect(body.rule.id).toBe("r2");
     expect(body.rule.title).toBe("Original (Copy)");
+    expect(copyNamedUploadsForRule).toHaveBeenCalledWith({
+      document: { x: 1 },
+      sourceRuleId: "r1",
+      destRuleId: "r2",
+      userId: "u1",
+    });
   });
 });
