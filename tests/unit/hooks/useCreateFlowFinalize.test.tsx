@@ -195,7 +195,9 @@ describe("useCreateFlowFinalize", () => {
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
     expect(openLogin).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBeNull();
+    expect(
+      sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
+    ).toBeNull();
     expect(router.push).toHaveBeenCalledWith(
       `/create/completed?${CREATE_FLOW_COMPLETED_CELEBRATE_QUERY}=${CREATE_FLOW_COMPLETED_CELEBRATE_VALUE}`,
     );
@@ -307,7 +309,9 @@ describe("useCreateFlowFinalize", () => {
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
     expect(openLogin).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBeNull();
+    expect(
+      sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
+    ).toBeNull();
     expect(router.push).toHaveBeenCalledWith(
       `/create/completed?${CREATE_FLOW_COMPLETED_CELEBRATE_QUERY}=${CREATE_FLOW_COMPLETED_CELEBRATE_VALUE}`,
     );
@@ -406,11 +410,12 @@ describe("useCreateFlowFinalize", () => {
       messages.create.reviewAndComplete.confirmStakeholders.sendFailedTitle,
     );
     expect(result.current.publishBannerMessage).toBe(
-      messages.create.reviewAndComplete.confirmStakeholders.sendFailedDescription,
+      messages.create.reviewAndComplete.confirmStakeholders
+        .sendFailedDescription,
     );
   });
 
-  it("routes to /create/completed without celebrate after PATCH update", async () => {
+  it("saves an edit of a finished Rule without deleting a different saved draft", async () => {
     vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
 
     const { result } = renderHook(() =>
@@ -447,7 +452,7 @@ describe("useCreateFlowFinalize", () => {
       summary: "Published summary",
       document: {},
     });
-    expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+    expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
@@ -496,7 +501,9 @@ describe("useCreateFlowFinalize", () => {
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
-    expect(sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY)).toBeNull();
+    expect(
+      sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
+    ).toBeNull();
     expect(router.push).toHaveBeenCalledWith("/create/completed");
   });
 
