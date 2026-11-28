@@ -77,6 +77,8 @@ export type ProfilePageViewProps = {
   onDuplicateRule: (id: string) => void;
   onInviteMembers: (id: string) => void;
   onContinueDraft: () => void;
+  /** Continue is already reading the account draft or waiting on confirm. */
+  continueDraftBusy?: boolean;
   onDeleteDraft: () => void;
   onCloseDeleteDraft: () => void;
   onConfirmDeleteDraft: () => void;
@@ -203,6 +205,7 @@ export function ProfilePageView({
   onDuplicateRule,
   onInviteMembers,
   onContinueDraft,
+  continueDraftBusy = false,
   onDeleteDraft,
   onCloseDeleteDraft,
   onConfirmDeleteDraft,
@@ -377,6 +380,7 @@ export function ProfilePageView({
                             id: "continue",
                             label: t("continueDraft"),
                             onClick: onContinueDraft,
+                            disabled: continueDraftBusy,
                           },
                           {
                             id: "delete-draft",

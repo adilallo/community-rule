@@ -79,6 +79,8 @@ export default function ProfilePageClient() {
     string | null
   >(null);
   const emailChangeQueryHandledRef = useRef(false);
+  const continueDraftBusyRef = useRef(false);
+  const [continueDraftBusy, setContinueDraftBusy] = useState(false);
 
   const load = useCallback(async () => {
     setActionError(null);
@@ -293,17 +295,31 @@ export default function ProfilePageClient() {
   );
 
   const handleContinueDraft = useCallback(() => {
+    if (continueDraftBusyRef.current) return;
     if (draft == null || !draft.hasDraft) return;
-    const serverState = draft.state;
+    continueDraftBusyRef.current = true;
+    setContinueDraftBusy(true);
     void (async () => {
-      const applied = await continueSavedDraftFromProfile(
-        serverState,
-        requestConfirm,
-      );
-      if (!applied) return;
-      router.push(createFlowStepPath(resumeCreateFlowStep(serverState)));
+      try {
+        const fresh = await fetchServerDraftForProfile();
+        if (fresh == null) {
+          setActionError(t("actionError"));
+          return;
+        }
+        setDraft(fresh);
+        if (!fresh.hasDraft) return;
+        const applied = await continueSavedDraftFromProfile(
+          fresh.state,
+          requestConfirm,
+        );
+        if (!applied) return;
+        router.push(createFlowStepPath(resumeCreateFlowStep(fresh.state)));
+      } finally {
+        continueDraftBusyRef.current = false;
+        setContinueDraftBusy(false);
+      }
     })();
-  }, [draft, requestConfirm, router]);
+  }, [draft, requestConfirm, router, t]);
 
   const handleStartNewCustomRule = useCallback(() => {
     router.push(createRuleEntryPath());
@@ -473,6 +489,7 @@ export default function ProfilePageClient() {
           void handleInviteMembers(id);
         }}
         onContinueDraft={handleContinueDraft}
+        continueDraftBusy={continueDraftBusy}
         onDeleteDraft={handleRequestDeleteDraft}
         onCloseDeleteDraft={handleCloseDeleteDraftDialog}
         onConfirmDeleteDraft={handleConfirmDeleteDraft}

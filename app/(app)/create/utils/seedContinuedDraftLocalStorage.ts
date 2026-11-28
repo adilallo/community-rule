@@ -8,9 +8,9 @@ import {
 import { writeCoreValueDetailsToLocalStorage } from "./coreValueDetailsLocalStorage";
 
 /**
- * Profile already has the server draft. Write that snapshot into the browser
- * before opening the wizard so the create flow can mount it immediately,
- * including when backend sync is off and hydration will not refetch.
+ * Write the account draft the caller just read into the browser before
+ * opening the wizard so the create flow can mount it immediately, including
+ * when backend sync is off and hydration will not refetch.
  */
 export function seedContinuedDraftLocalStorage(state: CreateFlowState): void {
   writeAnonymousCreateFlowState(state);
