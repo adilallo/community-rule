@@ -39,7 +39,8 @@ import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftS
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
 import { createRuleEntryPath } from "../create/utils/createRuleEntry";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
-import { seedContinuedDraftLocalStorage } from "../create/utils/seedContinuedDraftLocalStorage";
+import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
+import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   ProfilePageSignedOutView,
@@ -50,14 +51,14 @@ export default function ProfilePageClient() {
   const t = useTranslation("pages.profile");
   const router = useRouter();
   const { openLogin } = useAuthModal();
+  const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [rules, setRules] = useState<MyPublishedRule[]>([]);
   const [rulesLoaded, setRulesLoaded] = useState(false);
   const [rulesError, setRulesError] = useState(false);
-  const [draft, setDraft] = useState<
-    Awaited<ReturnType<typeof fetchServerDraftForProfile>>
-  >(null);
+  const [draft, setDraft] =
+    useState<Awaited<ReturnType<typeof fetchServerDraftForProfile>>>(null);
   const [ruleDeleteTargetId, setRuleDeleteTargetId] = useState<string | null>(
     null,
   );
@@ -293,10 +294,16 @@ export default function ProfilePageClient() {
 
   const handleContinueDraft = useCallback(() => {
     if (draft == null || !draft.hasDraft) return;
-    const step = resumeCreateFlowStep(draft.state);
-    seedContinuedDraftLocalStorage(draft.state);
-    router.push(createFlowStepPath(step));
-  }, [draft, router]);
+    const serverState = draft.state;
+    void (async () => {
+      const applied = await continueSavedDraftFromProfile(
+        serverState,
+        requestConfirm,
+      );
+      if (!applied) return;
+      router.push(createFlowStepPath(resumeCreateFlowStep(serverState)));
+    })();
+  }, [draft, requestConfirm, router]);
 
   const handleStartNewCustomRule = useCallback(() => {
     router.push(createRuleEntryPath());
@@ -422,63 +429,64 @@ export default function ProfilePageClient() {
     );
   }
 
-  const showDraftCard = Boolean(
-    draft && draft.hasDraft,
-  );
+  const showDraftCard = Boolean(draft && draft.hasDraft);
 
   return (
-    <ProfilePageView
-      userEmail={user.email}
-      ruleCardSize={isProfileLgUp ? "L" : "M"}
-      profileLgUp={isProfileLgUp}
-      profileListSize={isProfileXlUp ? "l" : "m"}
-      rules={rules}
-      rulesLoaded={rulesLoaded}
-      rulesError={rulesError}
-      draft={draft}
-      showDraftCard={showDraftCard}
-      ruleDeleteOpen={ruleDeleteTargetId !== null}
-      ruleDeleteBusy={ruleDeleteBusy}
-      draftDeleteOpen={draftDeleteOpen}
-      draftDeleteBusy={draftDeleteBusy}
-      accountDeleteOpen={accountDeleteOpen}
-      accountDeleteBusy={accountDeleteBusy}
-      actionError={actionError}
-      profileSuccessMessage={profileSuccessMessage}
-      emailChangeOpen={emailChangeOpen}
-      emailChangeValue={emailChangeInput}
-      onEmailChangeValueChange={(value) => setEmailChangeInput(value)}
-      emailChangeBusy={emailChangeBusy}
-      emailChangeRequestSent={emailChangeRequestSent}
-      emailChangeModalError={emailChangeModalError}
-      onDismissProfileSuccess={handleDismissProfileSuccess}
-      onDismissActionError={handleDismissActionError}
-      onDismissRulesError={handleDismissRulesError}
-      onDismissEmailChangeModalError={handleDismissEmailChangeModalError}
-      onOpenEmailChange={handleOpenEmailChange}
-      onCloseEmailChange={handleCloseEmailChange}
-      onSubmitEmailChange={handleSubmitEmailChange}
-      onSignOut={handleSignOut}
-      onDeleteRule={handleRequestDeleteRule}
-      onCloseDeleteRule={handleCloseDeleteRuleDialog}
-      onConfirmDeleteRule={handleConfirmDeleteRule}
-      onDuplicateRule={handleDuplicateRule}
-      onInviteMembers={(id) => {
-        void handleInviteMembers(id);
-      }}
-      onContinueDraft={handleContinueDraft}
-      onDeleteDraft={handleRequestDeleteDraft}
-      onCloseDeleteDraft={handleCloseDeleteDraftDialog}
-      onConfirmDeleteDraft={handleConfirmDeleteDraft}
-      onOpenDeleteAccount={() => {
-        setActionError(null);
-        setAccountDeleteOpen(true);
-      }}
-      onCloseDeleteAccount={() => setAccountDeleteOpen(false)}
-      onConfirmDeleteAccount={handleConfirmDeleteAccount}
-      onExportRulePdf={(id) => void handleExportRulePdf(id)}
-      onExportRuleMarkdown={(id) => void handleExportRuleMarkdown(id)}
-      onStartNewCustomRule={handleStartNewCustomRule}
-    />
+    <>
+      <ProfilePageView
+        userEmail={user.email}
+        ruleCardSize={isProfileLgUp ? "L" : "M"}
+        profileLgUp={isProfileLgUp}
+        profileListSize={isProfileXlUp ? "l" : "m"}
+        rules={rules}
+        rulesLoaded={rulesLoaded}
+        rulesError={rulesError}
+        draft={draft}
+        showDraftCard={showDraftCard}
+        ruleDeleteOpen={ruleDeleteTargetId !== null}
+        ruleDeleteBusy={ruleDeleteBusy}
+        draftDeleteOpen={draftDeleteOpen}
+        draftDeleteBusy={draftDeleteBusy}
+        accountDeleteOpen={accountDeleteOpen}
+        accountDeleteBusy={accountDeleteBusy}
+        actionError={actionError}
+        profileSuccessMessage={profileSuccessMessage}
+        emailChangeOpen={emailChangeOpen}
+        emailChangeValue={emailChangeInput}
+        onEmailChangeValueChange={(value) => setEmailChangeInput(value)}
+        emailChangeBusy={emailChangeBusy}
+        emailChangeRequestSent={emailChangeRequestSent}
+        emailChangeModalError={emailChangeModalError}
+        onDismissProfileSuccess={handleDismissProfileSuccess}
+        onDismissActionError={handleDismissActionError}
+        onDismissRulesError={handleDismissRulesError}
+        onDismissEmailChangeModalError={handleDismissEmailChangeModalError}
+        onOpenEmailChange={handleOpenEmailChange}
+        onCloseEmailChange={handleCloseEmailChange}
+        onSubmitEmailChange={handleSubmitEmailChange}
+        onSignOut={handleSignOut}
+        onDeleteRule={handleRequestDeleteRule}
+        onCloseDeleteRule={handleCloseDeleteRuleDialog}
+        onConfirmDeleteRule={handleConfirmDeleteRule}
+        onDuplicateRule={handleDuplicateRule}
+        onInviteMembers={(id) => {
+          void handleInviteMembers(id);
+        }}
+        onContinueDraft={handleContinueDraft}
+        onDeleteDraft={handleRequestDeleteDraft}
+        onCloseDeleteDraft={handleCloseDeleteDraftDialog}
+        onConfirmDeleteDraft={handleConfirmDeleteDraft}
+        onOpenDeleteAccount={() => {
+          setActionError(null);
+          setAccountDeleteOpen(true);
+        }}
+        onCloseDeleteAccount={() => setAccountDeleteOpen(false)}
+        onConfirmDeleteAccount={handleConfirmDeleteAccount}
+        onExportRulePdf={(id) => void handleExportRulePdf(id)}
+        onExportRuleMarkdown={(id) => void handleExportRuleMarkdown(id)}
+        onStartNewCustomRule={handleStartNewCustomRule}
+      />
+      {confirmDialog}
+    </>
   );
 }
