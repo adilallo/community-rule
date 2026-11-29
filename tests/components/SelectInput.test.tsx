@@ -139,4 +139,26 @@ describe("SelectInput listbox keyboard", () => {
     });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
+
+  it("keeps the listbox inside an open dialog", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <div role="dialog" aria-modal="true" aria-label="Share">
+        <SelectInput
+          labelledBy="who-can-read"
+          showLabel={false}
+          value="option1"
+          options={[
+            { value: "option1", label: "Option 1" },
+            { value: "option2", label: "Option 2" },
+          ]}
+        />
+        <p id="who-can-read">Who can read</p>
+      </div>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /who can read/i }));
+    const listbox = await screen.findByRole("listbox");
+    expect(screen.getByRole("dialog").contains(listbox)).toBe(true);
+  });
 });

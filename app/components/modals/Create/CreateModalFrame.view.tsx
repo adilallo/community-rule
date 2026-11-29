@@ -64,8 +64,8 @@ export function CreateModalFrameView({
   const sheetHeight =
     viewportHeight != null ? "h-full max-h-full" : "h-dvh max-h-dvh";
   const dialogShell = isSheet
-    ? `flex ${sheetHeight} min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-none bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] md:h-auto md:max-h-[90vh] md:w-[546px] md:max-w-[546px] md:rounded-[var(--radius-500)]`
-    : "flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999]";
+    ? `flex ${sheetHeight} min-h-0 w-full shrink-0 flex-col overflow-visible rounded-none bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] md:h-auto md:max-h-[90vh] md:w-[546px] md:max-w-[546px] md:rounded-[var(--radius-500)]`
+    : "flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-visible rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999]";
   const overlayStyle =
     isSheet && viewportHeight != null
       ? {
@@ -93,7 +93,9 @@ export function CreateModalFrameView({
         className={`${dialogShell} ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {children}
+        <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden rounded-[inherit]">
+          {children}
+        </div>
       </div>
       {belowCard ? (
         <div

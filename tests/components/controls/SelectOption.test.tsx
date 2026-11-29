@@ -9,6 +9,9 @@ describe("SelectOption", () => {
       <SelectOption selected={false}>Option one</SelectOption>,
     );
 
-    expect(screen.getByRole("option", { name: "Option one" })).toBeInTheDocument();
+    const option = screen.getByRole("option", { name: "Option one" });
+    expect(option).toBeInTheDocument();
+    expect(option).toHaveClass("text-[var(--color-content-default-primary)]");
+    expect(option).toHaveClass("min-h-11");
   });
 });

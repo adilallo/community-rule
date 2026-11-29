@@ -8,7 +8,7 @@ import Button from "../../buttons/Button";
 import TextInput from "../../controls/TextInput";
 import ContentLockup from "../../type/ContentLockup";
 import Alert from "../Alert";
-import { requestMagicLink } from "../../../../lib/create/api";
+import { logout, requestMagicLink } from "../../../../lib/create/api";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
@@ -144,8 +144,21 @@ export default function LoginForm({
 
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
+  const invitedEmail = searchParams.get("invited") ?? "";
+  const signedInEmail = searchParams.get("signedIn") ?? "";
+  const isWrongAccount = errorParam === "stakeholder_wrong_account";
 
-  const heading = loginFormHeading(variant, sent, linkExpired, email, t);
+  const heading = isWrongAccount
+    ? {
+        title: t("wrongAccountTitle"),
+        description:
+          invitedEmail && signedInEmail
+            ? t("wrongAccountBody")
+                .replace("{invited}", invitedEmail)
+                .replace("{signedIn}", signedInEmail)
+            : t("errors.stakeholderWrongAccount"),
+      }
+    : loginFormHeading(variant, sent, linkExpired, email, t);
 
   /** Drop `error` from the URL so URL-driven messages don’t linger after a new attempt. */
   const stripErrorQuery = useCallback(() => {
@@ -218,11 +231,25 @@ export default function LoginForm({
   }, [errorParam]);
 
   const urlErrorMessage =
-    errorParam === "stakeholder_wrong_account"
-      ? t("errors.stakeholderWrongAccount")
-      : errorParam === "server"
-        ? t("errors.serverError")
-        : "";
+    errorParam === "server" ? t("errors.serverError") : "";
+
+  const handleLogoutAndContinue = useCallback(async () => {
+    setFormError("");
+    setSubmitting(true);
+    try {
+      const result = await logout();
+      if (!result.ok) {
+        setFormError(t("errors.generic"));
+        return;
+      }
+      router.push(safeInternalPath(nextParam));
+      router.refresh();
+    } catch {
+      setFormError(t("errors.network"));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [nextParam, router, t]);
 
   const titleId = "login-modal-heading";
   const submitLabel = linkExpired ? t("sendNewLink") : t("sendMagicLink");
@@ -278,7 +305,7 @@ export default function LoginForm({
           </div>
         )}
 
-        {!sent ? (
+        {!sent && !isWrongAccount ? (
           <form
             id={LOGIN_FORM_ID}
             className="flex flex-col gap-4"
@@ -336,6 +363,20 @@ export default function LoginForm({
               {t("sendAgain")}
             </button>
           </>
+        ) : isWrongAccount ? (
+          <Button
+            type="button"
+            size="large"
+            buttonType="filled"
+            palette="default"
+            disabled={submitting}
+            onClick={() => {
+              void handleLogoutAndContinue();
+            }}
+            className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+          >
+            {t("logoutAndContinue")}
+          </Button>
         ) : (
           <>
             <Button

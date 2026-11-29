@@ -72,4 +72,6 @@ export interface SelectInputProps {
   value?: string;
   onChange?: (_data: { target: { value: string; text: string } }) => void;
   options?: SelectOptionData[];
+  /** Ties a visible label outside this control to the menu button. */
+  labelledBy?: string;
 }

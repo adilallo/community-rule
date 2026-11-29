@@ -23,6 +23,7 @@ export type ShareCopy = {
   addPeoplePlaceholder: string;
   invite: string;
   inviteInvalid: string;
+  inviteRateLimited: string;
   peopleWithAccess: string;
   you: string;
   holdsThePen: string;

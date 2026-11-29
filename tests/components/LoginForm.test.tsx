@@ -12,15 +12,17 @@ const { navMock } = vi.hoisted(() => ({
     pathname: "/",
     searchParams: new URLSearchParams(),
     replace: vi.fn(),
+    push: vi.fn(),
+    refresh: vi.fn(),
   },
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     replace: navMock.replace,
-    push: vi.fn(),
+    push: navMock.push,
     prefetch: vi.fn(),
-    refresh: vi.fn(),
+    refresh: navMock.refresh,
     back: vi.fn(),
     forward: vi.fn(),
   }),
@@ -30,6 +32,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("../../lib/create/api", () => ({
   requestMagicLink: vi.fn(),
+  logout: vi.fn(),
 }));
 
 vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOriginal) => {
@@ -44,7 +47,7 @@ vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOrigi
 });
 
 import { EMAIL_MAX_LEN } from "../../lib/create/isValidCreateFlowSaveEmail";
-import { requestMagicLink } from "../../lib/create/api";
+import { logout, requestMagicLink } from "../../lib/create/api";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
@@ -62,8 +65,12 @@ function renderLoginForm() {
 describe("LoginForm", () => {
   beforeEach(() => {
     vi.mocked(requestMagicLink).mockReset();
+    vi.mocked(logout).mockReset();
+    vi.mocked(logout).mockResolvedValue({ ok: true });
     vi.mocked(setTransferPendingFlag).mockReset();
     navMock.replace.mockReset();
+    navMock.push.mockReset();
+    navMock.refresh.mockReset();
     navMock.pathname = "/";
     navMock.searchParams = new URLSearchParams();
     window.localStorage.clear();
@@ -399,6 +406,83 @@ describe("LoginForm", () => {
     expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
       "Garden coop",
     );
+  });
+
+  it("offers log out and continue when the invitation is for another email", async () => {
+    const user = userEvent.setup();
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      invited: "a@example.com",
+      signedIn: "b@example.com",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm();
+    expect(
+      screen.getByRole("heading", {
+        name: /this invitation is for another email/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/sent to a@example.com/i)).toBeInTheDocument();
+    expect(screen.getByText(/logged in as b@example.com/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: /email address/i }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    await waitFor(() => {
+      expect(logout).toHaveBeenCalledTimes(1);
+    });
+    expect(navMock.push).toHaveBeenCalledWith(
+      "/invite/confirm?token=abcdefghijkl",
+    );
+    expect(navMock.refresh).toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).toBeEnabled();
+  });
+
+  it("stays signed in when log out fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(logout).mockResolvedValue({ ok: false });
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      invited: "a@example.com",
+      signedIn: "b@example.com",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm();
+    await user.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    expect(
+      await screen.findByText("Something went wrong. Try again."),
+    ).toBeInTheDocument();
+    expect(navMock.push).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).toBeEnabled();
+  });
+
+  it("stays signed in when log out cannot reach the server", async () => {
+    const user = userEvent.setup();
+    vi.mocked(logout).mockRejectedValue(new Error("offline"));
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      invited: "a@example.com",
+      signedIn: "b@example.com",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm();
+    await user.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    expect(
+      await screen.findByText(
+        "Something went wrong. Check your connection and try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(navMock.push).not.toHaveBeenCalled();
   });
 
   it("shows URL-driven error for invalid_link", () => {

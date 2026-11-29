@@ -232,6 +232,15 @@ const ShareContainer = memo<ShareProps>((props) => {
     const res = await addRuleStakeholder(ruleId, email);
     if (res.ok === false) {
       setInviteBusy(false);
+      if (res.retryAfterMs != null && res.retryAfterMs > 0) {
+        const seconds = Math.ceil(res.retryAfterMs / 1000);
+        setInviteError(
+          seconds === 1
+            ? copy.inviteRateLimitedOne
+            : copy.inviteRateLimited.replace("{seconds}", String(seconds)),
+        );
+        return;
+      }
       setInviteError(res.error);
       return;
     }
@@ -241,7 +250,15 @@ const ShareContainer = memo<ShareProps>((props) => {
       setSettings(next.share);
       setInviteValue("");
     }
-  }, [copy.inviteInvalid, inviteBusy, inviteValue, ruleId, settings]);
+  }, [
+    copy.inviteInvalid,
+    copy.inviteRateLimited,
+    copy.inviteRateLimitedOne,
+    inviteBusy,
+    inviteValue,
+    ruleId,
+    settings,
+  ]);
 
   const handleCopyLink = useCallback(async () => {
     if (!settings) return;

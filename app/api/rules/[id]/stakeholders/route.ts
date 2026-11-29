@@ -28,6 +28,8 @@ import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+const STAKEHOLDER_ADD_MIN_INTERVAL_MS = 1_000;
+
 async function ownedRuleMeta(ruleId: string, userId: string) {
   return prisma.publishedRule.findFirst({
     where: { id: ruleId, userId },
@@ -132,11 +134,10 @@ export const POST = apiRoute<RouteContext>(
       );
     }
 
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      request.headers.get("x-real-ip") ??
-      "unknown";
-    const rl = rateLimitKey(`rule-stakeholders-add-ip:${ip}`, 60_000);
+    const rl = rateLimitKey(
+      `rule-stakeholders-add:${user.id}`,
+      STAKEHOLDER_ADD_MIN_INTERVAL_MS,
+    );
     if (rl.ok === false) {
       return rateLimited(rl.retryAfterMs);
     }

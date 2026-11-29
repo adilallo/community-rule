@@ -56,6 +56,7 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
       value,
       onChange,
       options,
+      labelledBy,
       ...props
     },
     ref,
@@ -391,7 +392,15 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
         listboxId={listboxId}
         highlightedIndex={highlightedIndex}
         menuStyle={menuStyle}
-        ariaLabelledby={shouldShowLabel ? labelId : undefined}
+        ariaLabelledby={
+          [
+            labelledBy,
+            shouldShowLabel ? labelId : null,
+            labelledBy || shouldShowLabel ? selectId : null,
+          ]
+            .filter((id): id is string => Boolean(id))
+            .join(" ") || undefined
+        }
         ariaInvalid={error}
         asterisk={asterisk}
         iconHelp={iconHelp}

@@ -6,6 +6,7 @@ import {
   inviteVerifyPath,
   magicLinkConfirmPath,
   magicLinkVerifyPath,
+  stakeholderWrongAccountLoginPath,
 } from "../../lib/create/confirmLinkPaths";
 
 describe("confirmLinkPaths", () => {
@@ -28,6 +29,19 @@ describe("confirmLinkPaths", () => {
     );
     expect(inviteVerifyPath("abc1234567", { copy: true })).toBe(
       "/api/invites/rule-stakeholder/verify?token=abc1234567&copy=1",
+    );
+  });
+
+  it("keeps the invite on login so log out can open it again", () => {
+    expect(
+      stakeholderWrongAccountLoginPath({
+        token: "a+b",
+        invitedEmail: "a@example.com",
+        signedInEmail: "b@example.com",
+        copy: true,
+      }),
+    ).toBe(
+      "/login?error=stakeholder_wrong_account&invited=a%40example.com&signedIn=b%40example.com&next=%2Finvite%2Fconfirm%3Ftoken%3Da%252Bb%26copy%3D1",
     );
   });
 });

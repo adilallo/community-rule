@@ -12,6 +12,7 @@ const SelectDropdown = forwardRef<HTMLDivElement, SelectDropdownProps>(
   ({ className = "", children, ariaLabel, ...props }, ref) => {
     const menuClasses = `
       bg-[var(--color-surface-default-primary)]
+      text-[var(--color-content-default-primary)]
       border border-[var(--color-border-default-tertiary)]
       rounded-[var(--radius-400)]
       shadow-lg
