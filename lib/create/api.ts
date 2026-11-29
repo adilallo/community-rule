@@ -87,11 +87,13 @@ export async function requestMagicLink(
   return { ok: true };
 }
 
-export async function logout(): Promise<void> {
-  await fetch("/api/auth/logout", {
+export async function logout(): Promise<{ ok: true } | { ok: false }> {
+  const res = await fetch("/api/auth/logout", {
     method: "POST",
     credentials: "include",
   });
+  if (!res.ok) return { ok: false };
+  return { ok: true };
 }
 
 /** CR-103: send verify link to `newEmail` for the signed-in user. */

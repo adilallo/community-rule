@@ -235,7 +235,9 @@ const ShareContainer = memo<ShareProps>((props) => {
       if (res.retryAfterMs != null && res.retryAfterMs > 0) {
         const seconds = Math.ceil(res.retryAfterMs / 1000);
         setInviteError(
-          copy.inviteRateLimited.replace("{seconds}", String(seconds)),
+          seconds === 1
+            ? copy.inviteRateLimitedOne
+            : copy.inviteRateLimited.replace("{seconds}", String(seconds)),
         );
         return;
       }
@@ -251,6 +253,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   }, [
     copy.inviteInvalid,
     copy.inviteRateLimited,
+    copy.inviteRateLimitedOne,
     inviteBusy,
     inviteValue,
     ruleId,

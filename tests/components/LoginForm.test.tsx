@@ -66,7 +66,7 @@ describe("LoginForm", () => {
   beforeEach(() => {
     vi.mocked(requestMagicLink).mockReset();
     vi.mocked(logout).mockReset();
-    vi.mocked(logout).mockResolvedValue(undefined);
+    vi.mocked(logout).mockResolvedValue({ ok: true });
     vi.mocked(setTransferPendingFlag).mockReset();
     navMock.replace.mockReset();
     navMock.push.mockReset();
@@ -437,6 +437,52 @@ describe("LoginForm", () => {
       "/invite/confirm?token=abcdefghijkl",
     );
     expect(navMock.refresh).toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).toBeEnabled();
+  });
+
+  it("stays signed in when log out fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(logout).mockResolvedValue({ ok: false });
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      invited: "a@example.com",
+      signedIn: "b@example.com",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm();
+    await user.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    expect(
+      await screen.findByText("Something went wrong. Try again."),
+    ).toBeInTheDocument();
+    expect(navMock.push).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).toBeEnabled();
+  });
+
+  it("stays signed in when log out cannot reach the server", async () => {
+    const user = userEvent.setup();
+    vi.mocked(logout).mockRejectedValue(new Error("offline"));
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      invited: "a@example.com",
+      signedIn: "b@example.com",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm();
+    await user.click(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    );
+    expect(
+      await screen.findByText(
+        "Something went wrong. Check your connection and try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(navMock.push).not.toHaveBeenCalled();
   });
 
   it("shows URL-driven error for invalid_link", () => {

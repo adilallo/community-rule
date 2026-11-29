@@ -283,6 +283,34 @@ describe("Share modal", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("uses the singular wait message when the next invite is one second away", async () => {
+    vi.mocked(addRuleStakeholder).mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      error: "Too many requests",
+      retryAfterMs: 1_000,
+    });
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={previewSettings}
+      />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /add people by email/i }),
+      "pat@example.com",
+    );
+    await user.click(screen.getByRole("button", { name: "Invite" }));
+    expect(
+      await screen.findByText(
+        "Wait 1 second before inviting another person.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("calls onClose when Done is clicked", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

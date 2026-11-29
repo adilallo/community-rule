@@ -237,11 +237,16 @@ export default function LoginForm({
     setFormError("");
     setSubmitting(true);
     try {
-      await logout();
+      const result = await logout();
+      if (!result.ok) {
+        setFormError(t("errors.generic"));
+        return;
+      }
       router.push(safeInternalPath(nextParam));
       router.refresh();
     } catch {
       setFormError(t("errors.network"));
+    } finally {
       setSubmitting(false);
     }
   }, [nextParam, router, t]);
