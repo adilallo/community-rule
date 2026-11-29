@@ -105,6 +105,19 @@ describe("isFinalReviewContinueBlocked", () => {
       }),
     ).toBe(false);
   });
+
+  it("does not block when a custom card has a title and no fields", () => {
+    const customId = "00000000-0000-4000-8000-000000000194";
+    expect(
+      isFinalReviewContinueBlocked({
+        ...completeCardsWithWords,
+        selectedCommunicationMethodIds: [customId],
+        customMethodCardMetaById: {
+          [customId]: { label: "S13 comms card", supportText: "" },
+        },
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("finalReviewChipHasWarning", () => {
@@ -166,6 +179,21 @@ describe("finalReviewChipHasWarning", () => {
       ),
     ).toBe(false);
   });
+
+  it("does not warn on a custom card that has a title and no fields", () => {
+    const customId = "00000000-0000-4000-8000-000000000192";
+    expect(
+      finalReviewChipHasWarning(
+        {
+          customMethodCardMetaById: {
+            [customId]: { label: "S13 comms card", supportText: "" },
+          },
+        },
+        "communication",
+        customId,
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("finalReviewChipBlocksContinue", () => {
@@ -206,6 +234,21 @@ describe("finalReviewChipBlocksContinue", () => {
         customId,
       ),
     ).toBe(true);
+  });
+
+  it("does not block a custom card that has a title and no fields", () => {
+    const customId = "00000000-0000-4000-8000-000000000193";
+    expect(
+      finalReviewChipBlocksContinue(
+        {
+          customMethodCardMetaById: {
+            [customId]: { label: "S13 comms card", supportText: "" },
+          },
+        },
+        "communication",
+        customId,
+      ),
+    ).toBe(false);
   });
 });
 

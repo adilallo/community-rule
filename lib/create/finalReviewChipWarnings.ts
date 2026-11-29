@@ -9,7 +9,9 @@ import {
   buildFinalReviewCategoryRowsDetailed,
   type FinalReviewCategoryNames,
 } from "./buildFinalReviewCategories";
+import { isCatalogMethodCardId } from "./customRuleFacets";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
+import { isCustomMethodCardId } from "./isCustomMethodCardId";
 import { facetBlockHasContent } from "./methodCardWizardPrefill";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 import { usesWizardFieldBlocksModalBody } from "./usesWizardFieldBlocksModalBody";
@@ -90,15 +92,31 @@ function methodUsesCustomFieldBlocks(
   });
 }
 
+/**
+ * Same cards whose final-review dialog shows custom fields (or "no custom
+ * fields yet") instead of catalog parts. A title-only custom card has no
+ * parts to fill, so it is not missing words.
+ */
+function methodCardUsesCustomFieldWords(
+  state: CreateFlowState,
+  overrideKey: string,
+): boolean {
+  if (methodUsesCustomFieldBlocks(state, overrideKey)) return true;
+  return (
+    isCustomMethodCardId(overrideKey, state.customMethodCardMetaById) &&
+    !isCatalogMethodCardId(overrideKey)
+  );
+}
+
 function methodCardMissingWords(
   state: CreateFlowState,
   groupKey: Exclude<TemplateFacetGroupKey, "coreValues">,
   overrideKey: string,
 ): boolean {
-  if (methodUsesCustomFieldBlocks(state, overrideKey)) {
-    return !customFieldBlocksHaveWords(
-      state.customMethodCardFieldBlocksById?.[overrideKey],
-    );
+  if (methodCardUsesCustomFieldWords(state, overrideKey)) {
+    const blocks = state.customMethodCardFieldBlocksById?.[overrideKey];
+    if (!blocks || blocks.length === 0) return false;
+    return !customFieldBlocksHaveWords(blocks);
   }
   switch (groupKey) {
     case "communication":
