@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import { renderWithProviders as render, screen, waitFor } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { ConfirmLinkScreen } from "../../app/(app)/_components/ConfirmLinkScreen";
 
@@ -60,6 +60,15 @@ describe("ConfirmLinkScreen", () => {
       "type",
       "submit",
     );
+  });
+
+  it("focuses Continue when the page opens", async () => {
+    render(<ConfirmLinkScreen {...baseProps} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
+    });
+    expect(screen.queryByLabelText("Close")).not.toBeInTheDocument();
   });
 
   it("offers a way back when the token is missing", () => {

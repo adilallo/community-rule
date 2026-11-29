@@ -6,6 +6,8 @@ export interface LoginProps {
   children?: React.ReactNode;
   /** Rendered below the dialog card (e.g. “Back to home”) on the dimmed backdrop */
   belowCard?: React.ReactNode;
+  /** Close control in the modal header. Default true. */
+  showCloseButton?: boolean;
   className?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
@@ -24,6 +26,7 @@ export interface LoginViewProps {
   onClose: () => void;
   children?: React.ReactNode;
   belowCard?: React.ReactNode;
+  showCloseButton: boolean;
   className: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;

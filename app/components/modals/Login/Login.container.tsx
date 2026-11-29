@@ -16,6 +16,7 @@ const LoginContainer = memo<LoginProps>(
     onClose,
     children,
     belowCard,
+    showCloseButton = true,
     className = "",
     ariaLabel,
     ariaLabelledBy,
@@ -93,15 +94,20 @@ const LoginContainer = memo<LoginProps>(
           }
         };
 
-        requestAnimationFrame(() => {
-          requestAnimationFrame(focusInitial);
-        });
+        if (usePortal) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(focusInitial);
+          });
+        } else {
+          focusInitial();
+        }
       }
 
       const handleTab = (e: KeyboardEvent) => {
-        if (e.key !== "Tab" || !dialogRef.current) return;
+        const root = backdropRef.current ?? dialogRef.current;
+        if (e.key !== "Tab" || !root) return;
 
-        const focusableElements = dialogRef.current.querySelectorAll(
+        const focusableElements = root.querySelectorAll(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
         ) as NodeListOf<HTMLElement>;
         const firstElement = focusableElements[0] as HTMLElement;
@@ -134,6 +140,7 @@ const LoginContainer = memo<LoginProps>(
         isOpen={isOpen}
         onClose={onClose}
         belowCard={belowCard}
+        showCloseButton={showCloseButton}
         className={className}
         ariaLabel={ariaLabel}
         ariaLabelledBy={ariaLabelledBy}
