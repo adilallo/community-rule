@@ -169,6 +169,23 @@ describe("Login", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("hides the header close control when showCloseButton is false", async () => {
+    renderWithProviders(
+      <Login
+        isOpen
+        onClose={vi.fn()}
+        ariaLabelledBy="login-modal-heading"
+        showCloseButton={false}
+      >
+        <p id="login-modal-heading">Body</p>
+      </Login>,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText("Close")).not.toBeInTheDocument();
+  });
+
   it("does not render a more-options kebab", async () => {
     renderWithProviders(
       <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">

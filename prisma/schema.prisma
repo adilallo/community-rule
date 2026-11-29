@@ -160,7 +160,8 @@ model RuleStakeholder {
   userId    String?
   user      User? @relation("RuleStakeholderUser", fields: [userId], references: [id], onDelete: SetNull)
   /// One-time invite token (hashed). Kept after accept so a used link can still
-  /// send a new one from the expired screen. `acceptedAt` is the accepted marker.
+  /// send a new one from the expired screen. Resend clears `acceptedAt` so the
+  /// new token is unused.
   inviteTokenHash String? @unique
   inviteExpiresAt DateTime?
   invitedAt DateTime @default(now())

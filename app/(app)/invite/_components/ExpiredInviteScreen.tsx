@@ -64,6 +64,7 @@ export function ExpiredInviteScreen() {
         isOpen
         usePortal={false}
         backdropVariant="solid"
+        showCloseButton={false}
         onClose={() => {
           router.push("/");
         }}

@@ -54,6 +54,7 @@ export function ConfirmLinkScreen({
         isOpen
         usePortal={false}
         backdropVariant="solid"
+        showCloseButton={false}
         onClose={() => {
           router.push(backHref);
         }}

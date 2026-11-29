@@ -70,6 +70,7 @@ export const POST = apiRoute(
         email: true,
         inviteTokenHash: true,
         inviteExpiresAt: true,
+        acceptedAt: true,
         invitedBy: { select: { email: true } },
         rule: {
           select: {
@@ -88,6 +89,7 @@ export const POST = apiRoute(
 
     const prevHash = row.inviteTokenHash;
     const prevExp = row.inviteExpiresAt;
+    const prevAcceptedAt = row.acceptedAt;
     const nextToken = newSessionToken();
     const newHash = hashSessionToken(nextToken, pepper);
     const newExp = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
@@ -97,6 +99,7 @@ export const POST = apiRoute(
       data: {
         inviteTokenHash: newHash,
         inviteExpiresAt: newExp,
+        acceptedAt: null,
       },
     });
 
@@ -126,6 +129,7 @@ export const POST = apiRoute(
           data: {
             inviteTokenHash: prevHash,
             inviteExpiresAt: prevExp,
+            acceptedAt: prevAcceptedAt,
           },
         })
         .catch(() => {});

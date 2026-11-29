@@ -124,6 +124,38 @@ describe("GET /api/user/email-change/verify", () => {
     expect(getValidatedSessionTokenHashForUserMock).not.toHaveBeenCalled();
     expect(createSessionForUserMock).not.toHaveBeenCalled();
   });
+
+  it("leaves the address unchanged after two scanner GETs", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    emailChangeFindUniqueMock.mockResolvedValue({
+      id: "tok1",
+      userId: "u1",
+      newEmail: "new@x.com",
+      expiresAt: new Date(Date.now() + 60_000),
+      tokenHash: "token-hash",
+    });
+    const token = "long-enough-token";
+    const scannerGet = () =>
+      GET(
+        new NextRequest(
+          `https://x.test/api/user/email-change/verify?token=${encodeURIComponent(token)}`,
+          {
+            headers: {
+              "user-agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Microsoft Office Outlook",
+            },
+          },
+        ),
+      );
+
+    const first = await scannerGet();
+    const second = await scannerGet();
+    expect(first.headers.get("location")).toContain("/email-change/confirm");
+    expect(second.headers.get("location")).toContain("/email-change/confirm");
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(createSessionForUserMock).not.toHaveBeenCalled();
+    expect(setSessionCookieMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/user/email-change/verify", () => {
