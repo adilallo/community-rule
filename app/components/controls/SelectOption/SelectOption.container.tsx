@@ -37,17 +37,15 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
       }
     };
 
-    const active = selected || highlighted;
     const itemClasses = `
       flex items-center justify-between
       min-h-11 px-[8px] py-2
-      md:min-h-0 md:py-[4px]
-      text-[var(--color-content-default-brand-primary)]
+      text-[var(--color-content-default-primary)]
       ${getTextSize()}
       cursor-pointer
       transition-colors duration-150
       ${
-        active
+        highlighted
           ? "bg-[var(--color-surface-default-secondary)] rounded-[var(--radius-300)]"
           : ""
       }

@@ -276,7 +276,7 @@ export function SelectInputView({
                   ))}
                 </SelectDropdown>
               </div>,
-              document.body,
+              selectRef.current?.closest('[role="dialog"]') ?? document.body,
             )
           : null}
       </div>

@@ -208,7 +208,10 @@ export const ShareView = memo(function ShareView({
         </div>
 
         <div className="flex w-full flex-col items-start gap-2 overflow-visible">
-          <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
+          <p
+            id={`${titleId}-who-can-read`}
+            className="w-full text-small-label text-[var(--color-content-default-secondary)]"
+          >
             {copy.whoCanRead}
           </p>
           <div className="flex w-full items-center gap-3">
@@ -217,6 +220,7 @@ export const ShareView = memo(function ShareView({
               <SelectInput
                 showLabel={false}
                 iconHelp={false}
+                labelledBy={`${titleId}-who-can-read`}
                 value={selectValue}
                 onChange={(data) => onSelectValue(data.target.value)}
                 options={[
@@ -304,11 +308,7 @@ export const ShareView = memo(function ShareView({
           </div>
         ) : null}
 
-        </div>
-      </div>
-
-      {linkCopied ? (
-        <div className="shrink-0 px-6 pb-2">
+        {linkCopied ? (
           <Alert
             type="toast"
             status="positive"
@@ -319,8 +319,10 @@ export const ShareView = memo(function ShareView({
             hasTrailingIcon={false}
             className="w-full"
           />
+        ) : null}
+
         </div>
-      ) : null}
+      </div>
 
       <div className="flex shrink-0 items-center justify-between border-t border-solid border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-6 py-4">
         <Button

@@ -10,6 +10,7 @@ export const SelectOptionView = forwardRef<
       children,
       selected,
       disabled,
+      className: _className,
       itemClasses,
       optionId,
       handleClick,
