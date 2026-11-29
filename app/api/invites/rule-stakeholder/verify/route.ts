@@ -18,7 +18,10 @@ import {
 } from "../../../../../lib/server/session";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
-import { inviteConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
+import {
+  inviteConfirmPath,
+  stakeholderWrongAccountLoginPath,
+} from "../../../../../lib/create/confirmLinkPaths";
 import {
   INVITE_COPY_QUERY,
   INVITE_COPY_VALUE,
@@ -103,7 +106,12 @@ async function handleStakeholderInviteVerify(
     ) {
       return redirectWithRequestId(
         request,
-        "/login?error=stakeholder_wrong_account",
+        stakeholderWrongAccountLoginPath({
+          token,
+          invitedEmail: row.email,
+          signedInEmail: existingSession.email,
+          copy,
+        }),
         requestId,
         redirectStatus(mode),
       );

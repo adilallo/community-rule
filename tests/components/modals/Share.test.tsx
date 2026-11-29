@@ -8,7 +8,7 @@ import {
 } from "../../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import Share from "../../../app/components/modals/Share";
-import { patchRuleShare } from "../../../lib/create/api";
+import { addRuleStakeholder, patchRuleShare } from "../../../lib/create/api";
 import type { RuleShareSettings } from "../../../lib/ruleShareTypes";
 
 vi.mock("../../../lib/create/api", () => ({
@@ -60,6 +60,7 @@ beforeEach(() => {
   writeText.mockReset();
   writeText.mockResolvedValue(undefined);
   vi.mocked(patchRuleShare).mockReset();
+  vi.mocked(addRuleStakeholder).mockReset();
   Object.defineProperty(window.navigator, "clipboard", {
     configurable: true,
     value: { writeText },
@@ -239,12 +240,47 @@ describe("Share modal", () => {
     const anyone = screen.getByRole("option", { name: "Anyone with the link" });
     expect(inviteOnly).toBeVisible();
     expect(anyone).toBeVisible();
+    expect(screen.getByRole("dialog").contains(inviteOnly)).toBe(true);
+    expect(
+      trigger.getAttribute("aria-labelledby")?.split(" ").length,
+    ).toBeGreaterThan(1);
     await user.keyboard("{ArrowDown}{Enter}");
     expect(
       screen.getByText(
         "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says when to try again when an invite is refused as too many", async () => {
+    vi.mocked(addRuleStakeholder).mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      error: "Too many requests",
+      retryAfterMs: 12_000,
+    });
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={previewSettings}
+      />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /add people by email/i }),
+      "pat@example.com",
+    );
+    await user.click(screen.getByRole("button", { name: "Invite" }));
+    expect(
+      await screen.findByText(
+        "Wait 12 seconds before inviting another person.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Too many requests"),
+    ).not.toBeInTheDocument();
   });
 
   it("calls onClose when Done is clicked", async () => {

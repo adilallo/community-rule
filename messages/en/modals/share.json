@@ -4,6 +4,7 @@
   "addPeoplePlaceholder": "Add people by email",
   "invite": "Invite",
   "inviteInvalid": "Enter an email address.",
+  "inviteRateLimited": "Wait {seconds} seconds before inviting another person.",
   "peopleWithAccess": "People with access",
   "you": "You",
   "holdsThePen": "Holds the pen",

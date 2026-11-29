@@ -91,9 +91,12 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
       ),
     );
 
-    expect(res.headers.get("location")).toContain(
-      "error=stakeholder_wrong_account",
-    );
+    const location = res.headers.get("location") ?? "";
+    expect(location).toContain("error=stakeholder_wrong_account");
+    expect(location).toContain("invited=inv%40example.com");
+    expect(location).toContain("signedIn=other%40example.com");
+    expect(location).toContain("next=");
+    expect(decodeURIComponent(location)).toContain("/invite/confirm?token=");
     expect(upsertMock).not.toHaveBeenCalled();
   });
 

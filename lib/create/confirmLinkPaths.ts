@@ -30,6 +30,21 @@ export function inviteVerifyPath(
   return `/api/invites/rule-stakeholder/verify?${params.toString()}`;
 }
 
+export function stakeholderWrongAccountLoginPath(opts: {
+  token: string;
+  invitedEmail: string;
+  signedInEmail: string;
+  copy?: boolean;
+}): string {
+  const params = new URLSearchParams({
+    error: "stakeholder_wrong_account",
+    invited: opts.invitedEmail,
+    signedIn: opts.signedInEmail,
+    next: inviteConfirmPath(opts.token, { copy: opts.copy }),
+  });
+  return `/login?${params.toString()}`;
+}
+
 export function emailChangeConfirmPath(token: string): string {
   return `/email-change/confirm?token=${encodeURIComponent(token)}`;
 }

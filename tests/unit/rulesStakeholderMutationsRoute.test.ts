@@ -53,8 +53,16 @@ vi.mock("../../lib/server/mail", () => ({
     sendInviteEmailMock(...args),
 }));
 
+const rateLimitKeyMock = vi.fn(
+  (
+    _key: string,
+    _minIntervalMs: number,
+  ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
+);
+
 vi.mock("../../lib/server/rateLimit", () => ({
-  rateLimitKey: () => ({ ok: true }),
+  rateLimitKey: (key: string, minIntervalMs: number) =>
+    rateLimitKeyMock(key, minIntervalMs),
 }));
 
 import { DELETE } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
@@ -86,6 +94,8 @@ beforeEach(() => {
   updateMock.mockResolvedValue(undefined);
   deleteMock.mockResolvedValue(undefined);
   countMock.mockResolvedValue(0);
+  rateLimitKeyMock.mockReset();
+  rateLimitKeyMock.mockReturnValue({ ok: true });
 });
 
 describe("POST /api/rules/[id]/stakeholders", () => {
@@ -145,6 +155,33 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     };
     expect(body.stakeholder.email).toBe("inv@example.com");
     expect(body.stakeholder.status).toBe("pending");
+    expect(rateLimitKeyMock).toHaveBeenCalledWith(
+      "rule-stakeholders-add:owner-1",
+      1_000,
+    );
+  });
+
+  it("returns 429 when a second invite arrives too soon", async () => {
+    rateLimitKeyMock.mockReturnValueOnce({
+      ok: false as const,
+      retryAfterMs: 12_000,
+    });
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/rule-1/stakeholders", {
+        method: "POST",
+        body: JSON.stringify({ email: "two@example.com" }),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+    expect(res.status).toBe(429);
+    expect(createInviteMock).not.toHaveBeenCalled();
+    const body = (await res.json()) as {
+      error: { code: string };
+      details?: { retryAfterMs: number };
+    };
+    expect(body.error.code).toBe("rate_limited");
+    expect(body.details?.retryAfterMs).toBe(12_000);
   });
 });
 
