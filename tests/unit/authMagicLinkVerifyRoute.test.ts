@@ -111,6 +111,50 @@ describe("GET /api/auth/magic-link/verify", () => {
     expect(createSessionForUserMock).not.toHaveBeenCalled();
     expect(setSessionCookieMock).not.toHaveBeenCalled();
   });
+
+  it("leaves the token unspent after two scanner GETs so POST can still spend it", async () => {
+    const token = "a-token-value-long-enough";
+    findUniqueMock.mockResolvedValue({
+      id: "row-1",
+      email: "a@b.c",
+      expiresAt: new Date(Date.now() + 60_000),
+      nextPath: "/create/review",
+      draftPayload: null,
+    });
+    const scannerGet = () =>
+      GET(
+        new NextRequest(
+          `https://x.test/api/auth/magic-link/verify?token=${token}`,
+          {
+            headers: {
+              "user-agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Microsoft Office Outlook",
+            },
+          },
+        ),
+      );
+
+    const first = await scannerGet();
+    const second = await scannerGet();
+    expect(first.headers.get("location")).toContain("/login/confirm");
+    expect(second.headers.get("location")).toContain("/login/confirm");
+    expect(deleteMock).not.toHaveBeenCalled();
+    expect(createSessionForUserMock).not.toHaveBeenCalled();
+
+    upsertMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    createSessionForUserMock.mockResolvedValue({
+      token: "sess",
+      expiresAt: new Date(),
+    });
+    const post = await POST(
+      new NextRequest(
+        `https://x.test/api/auth/magic-link/verify?token=${token}`,
+        { method: "POST" },
+      ),
+    );
+    expect(post.status).toBe(303);
+    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "row-1" } });
+  });
 });
 
 describe("POST /api/auth/magic-link/verify", () => {

@@ -167,6 +167,54 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
     expect(setCookieMock).not.toHaveBeenCalled();
   });
 
+  it("leaves the invite unspent after two scanner GETs so POST can still spend it", async () => {
+    getSessionUserMock.mockResolvedValue(null);
+    findUniqueMock.mockResolvedValue({
+      id: "st1",
+      email: "inv@example.com",
+      ruleId: "rule-1",
+      inviteExpiresAt: new Date(Date.now() + 60_000),
+      acceptedAt: null,
+    });
+    const token = "x".repeat(12);
+    const scannerGet = () =>
+      GET(
+        new NextRequest(
+          `https://x.test/api/invites/rule-stakeholder/verify?token=${token}`,
+          {
+            headers: {
+              "user-agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Microsoft Office Outlook",
+            },
+          },
+        ),
+      );
+
+    const first = await scannerGet();
+    const second = await scannerGet();
+    expect(first.headers.get("location")).toContain("/invite/confirm");
+    expect(second.headers.get("location")).toContain("/invite/confirm");
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(setCookieMock).not.toHaveBeenCalled();
+
+    upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
+    updateMock.mockResolvedValue({});
+    createSessionMock.mockResolvedValue({
+      token: "sess",
+      expiresAt: new Date(),
+    });
+    const post = await POST(
+      new NextRequest(
+        `https://x.test/api/invites/rule-stakeholder/verify?token=${token}`,
+        { method: "POST" },
+      ),
+    );
+    expect(post.status).toBe(303);
+    expect(post.headers.get("location")).toContain("/invite/rule-1");
+    expect(updateMock).toHaveBeenCalled();
+  });
+
   it("sends a used link to the expired screen when the invitee is signed out", async () => {
     getSessionUserMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
