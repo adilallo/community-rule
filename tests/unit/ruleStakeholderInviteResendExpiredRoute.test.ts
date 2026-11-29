@@ -102,6 +102,14 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
       undefined,
     );
     expect(res.status).toBe(200);
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "st-1" },
+      data: {
+        inviteTokenHash: "hash-new-token",
+        inviteExpiresAt: expect.any(Date),
+        acceptedAt: null,
+      },
+    });
     expect(sendInviteMock).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "inv@example.com",
@@ -144,6 +152,47 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         inviterEmail: "owner@example.com",
       }),
     );
+  });
+
+  it("restores acceptedAt when sending the new link fails", async () => {
+    const acceptedAt = new Date("2026-01-03T00:00:00Z");
+    findUniqueMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      inviteTokenHash: "hash-old",
+      inviteExpiresAt: null,
+      acceptedAt,
+      invitedBy: { email: "owner@example.com" },
+      rule: {
+        title: "Juniper Street Food Share",
+        summary: null,
+        document: {},
+        user: { email: "owner@example.com" },
+      },
+    });
+    sendInviteMock.mockRejectedValueOnce(new Error("smtp"));
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "a".repeat(12),
+          email: "inv@example.com",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(502);
+    expect(updateMock).toHaveBeenNthCalledWith(2, {
+      where: { id: "st-1" },
+      data: {
+        inviteTokenHash: "hash-old",
+        inviteExpiresAt: null,
+        acceptedAt,
+      },
+    });
   });
 
   it("does not use a fake mailbox when the inviter and owner have no email", async () => {
