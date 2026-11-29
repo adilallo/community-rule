@@ -19,7 +19,9 @@ export type AsyncConfirmOptions = {
  * Promise-based confirm dialog backed by the Create modal shell.
  *
  * @returns `requestConfirm` resolves true when the user proceeds, false on cancel.
- * Render `confirmDialog` once near the root of the consuming component tree.
+ * A second call while a dialog is already open resolves `false` immediately
+ * and leaves that dialog in place. Render `confirmDialog` once near the root
+ * of the consuming component tree.
  *
  * @example
  * const { requestConfirm, confirmDialog } = useAsyncConfirm();
@@ -33,6 +35,10 @@ export function useAsyncConfirm() {
 
   const requestConfirm = useCallback((opts: AsyncConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
+      if (resolverRef.current) {
+        resolve(false);
+        return;
+      }
       resolverRef.current = resolve;
       setOptions(opts);
       setOpen(true);

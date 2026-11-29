@@ -26,6 +26,8 @@ export interface RuleBottomLink {
   label: string;
   href?: string;
   onClick?: () => void;
+  /** Ignore clicks while the action is already in flight. */
+  disabled?: boolean;
 }
 
 export interface RuleProps {

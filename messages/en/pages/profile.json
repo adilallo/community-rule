@@ -26,6 +26,12 @@
   "finishedBadge": "Finished",
   "inviteMembers": "Invite your members",
   "continueDraft": "Continue",
+  "replaceDraft": {
+    "title": "Replace the draft in progress?",
+    "description": "Continue opens the saved draft. The draft you have been working on will be replaced in this browser.",
+    "proceed": "Continue saved draft",
+    "cancel": "Keep my draft"
+  },
   "createHeading": "Create",
   "createCustomDescription": "Start a new custom rule from the beginning.",
   "createCustomCta": "Create a rule",

@@ -290,7 +290,9 @@ export function RuleView({
       variant: "paragraph" as const,
       type: "primary" as const,
       theme: "light" as const,
-      className: "shrink-0",
+      className: link.disabled
+        ? "shrink-0 pointer-events-none opacity-50"
+        : "shrink-0",
       children: link.label,
     };
     if (link.href) {
@@ -298,7 +300,7 @@ export function RuleView({
         <NavigationLink
           key={link.id}
           {...shared}
-          className={`${shared.className} pointer-events-auto relative z-10`}
+          className={`${shared.className} relative z-10${link.disabled ? "" : " pointer-events-auto"}`}
           href={link.href}
           onClick={(e) => e.stopPropagation()}
         />
@@ -308,9 +310,10 @@ export function RuleView({
       <NavigationLink
         key={link.id}
         {...shared}
-        className={`${shared.className} pointer-events-auto relative z-10`}
+        className={`${shared.className} relative z-10${link.disabled ? "" : " pointer-events-auto"}`}
         onClick={(e) => {
           e.stopPropagation();
+          if (link.disabled) return;
           link.onClick?.();
         }}
       />

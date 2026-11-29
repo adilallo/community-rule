@@ -147,10 +147,10 @@ export function useCreateFlowFinalize({
             document: ruleDocument,
           });
           updateState({ editingPublishedRuleId: undefined });
+          // Leave /api/drafts/me alone. This save is an edit of a finished
+          // Rule, not a publish of the account's in-progress draft.
           if (sessionUser === null) {
             onGuestPublished?.({ skippedInvites: false });
-          } else {
-            void deleteServerDraftAfterPublish();
           }
           router.push(createFlowStepPath("completed"));
           return;
