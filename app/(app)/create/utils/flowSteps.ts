@@ -60,6 +60,8 @@ export type CreateFlowNavigationOptions = {
 
 /**
  * Community questionnaire skipped on both template-path modes.
+ * `community-save` stays in Continue order so the template path does not
+ * walk the email step, but Exit → Save my progress still opens it.
  */
 const TEMPLATE_PATH_COMMUNITY_SKIP = new Set<CreateFlowStep>([
   "informational",
@@ -117,13 +119,15 @@ function shouldSkipStep(
 /**
  * Where to send a template-path draft that reopened on a community setup
  * step. Customize resumes at values; Use without changes resumes at name.
- * Deck steps stay put so final-review + Add can open one.
+ * Deck steps stay put so final-review + Add can open one. `community-save`
+ * stays put so a guest who chose Save my progress can reach the email step.
  */
 export function templatePathSkippedCommunityRedirect(
   currentStep: CreateFlowStep | null | undefined,
   mode: CreateFlowNavigationOptions["templatePathMode"],
 ): CreateFlowStep | null {
   if (!currentStep || !mode) return null;
+  if (currentStep === "community-save") return null;
   if (!isTemplatePathSkippedCommunityStep(currentStep, mode)) return null;
   return mode === "customize" ? "core-values" : "community-name";
 }
