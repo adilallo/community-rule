@@ -1027,6 +1027,9 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
       within(dialog).getByText(/no custom fields yet/i),
     ).toBeInTheDocument();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Custom Comm, missing words" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows custom communication chip when template sections exist (customize-from-template)", async () => {
