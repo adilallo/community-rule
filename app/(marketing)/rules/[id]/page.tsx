@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import messages from "../../../../messages/en/index";
+import { invitedRulePath } from "../../../../lib/create/invitePaths";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getSessionUser } from "../../../../lib/server/session";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
+import { createCompletedPath } from "../../../(app)/create/utils/createFlowPaths";
 import {
   robotsForPublishedRule,
   routeMetadata,
@@ -67,7 +69,14 @@ export default async function PublicRuleDetailPage({ params }: PageProps) {
   if (!resolved) {
     notFound();
   }
-  const { rule } = resolved;
+  const { rule, viewerIsOwner, viewerIsInvited } = resolved;
+
+  if (viewerIsOwner) {
+    redirect(createCompletedPath({ ruleId: rule.id }));
+  }
+  if (viewerIsInvited) {
+    redirect(invitedRulePath(rule.id));
+  }
 
   const sections = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const description =
