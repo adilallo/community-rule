@@ -69,7 +69,9 @@ ENV SEED_DATA_DIR=/app/seed-data
 
 # Prisma CLI (devDependency) is not in the Next.js standalone trace. Install
 # globally in the runner so start.sh can run `prisma migrate deploy`.
-RUN npm install -g prisma@6.19.3
+RUN npm install -g prisma@6.19.3 \
+  && npm cache clean --force \
+  && rm -rf /root/.npm /root/.cache
 
 # Cloudron's runtime rootfs is read-only except /tmp, /run, /app/data.
 # Three marketing routes use ISR (`revalidate`) and write to .next/cache;
