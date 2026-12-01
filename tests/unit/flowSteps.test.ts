@@ -159,6 +159,15 @@ describe("flowSteps", () => {
     expect(
       templatePathSkippedCommunityRedirect("setup-questions", undefined),
     ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect(
+        "community-save",
+        "useWithoutChanges",
+      ),
+    ).toBeNull();
+    expect(
+      templatePathSkippedCommunityRedirect("community-save", "customize"),
+    ).toBeNull();
   });
 
   it("templatePathMode composes with skipCommunitySave", () => {
