@@ -125,7 +125,10 @@ async function resolveAccessForRow(opts: {
       path: requestPath,
     });
   }
-  const viewerIsOwner = user != null && row.userId === user.id;
+  const signedInOwner = user != null && row.userId === user.id;
+  const guestStillHoldsUnclaimedRule =
+    holdsGuestClaim && row.userId == null;
+  const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
     rule: toPublicRule(row),
     viewerIsOwner,

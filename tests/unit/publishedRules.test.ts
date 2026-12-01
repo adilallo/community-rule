@@ -136,7 +136,24 @@ describe("getReadablePublishedRule", () => {
       requestPath: "/rules/owned-1",
     });
     expect(resolved?.rule.id).toBe("owned-1");
+    expect(resolved?.viewerIsOwner).toBe(true);
+    expect(resolved?.viewerIsInvited).toBe(false);
     expect(browserHoldsClaimForHashMock).toHaveBeenCalledWith("claim-hash");
+  });
+
+  it("does not treat a guest claim as ownership after the Rule has an owner", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    browserHoldsClaimForHashMock.mockResolvedValue(true);
+    findUniqueMock.mockResolvedValueOnce(
+      row({ userId: "user-1", claimTokenHash: "claim-hash" }),
+    );
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: null,
+      viaShareSlug: false,
+      requestPath: "/rules/owned-1",
+    });
+    expect(resolved?.viewerIsOwner).toBe(false);
   });
 
   it("marks an accepted stakeholder as invited and not the owner", async () => {
