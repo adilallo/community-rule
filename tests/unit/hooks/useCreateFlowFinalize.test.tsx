@@ -39,9 +39,14 @@ vi.mock("../../../lib/create/flushPendingCommunityAvatar", () => ({
   })),
 }));
 
-vi.mock("../../../lib/create/lastPublishedRule", () => ({
-  writeLastPublishedRule: vi.fn(),
-}));
+vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../lib/create/lastPublishedRule")>();
+  return {
+    ...actual,
+    writeLastPublishedRule: vi.fn(),
+  };
+});
 
 const emptyState = {} as CreateFlowState;
 const signedIn = { id: "user-1", email: "owner@example.com" };
@@ -51,6 +56,7 @@ describe("useCreateFlowFinalize", () => {
   const updateState = vi.fn();
   const openLogin = vi.fn();
   const onGuestPublished = vi.fn();
+  const onPublished = vi.fn();
 
   beforeEach(() => {
     vi.mocked(publishRule).mockReset();
@@ -66,6 +72,7 @@ describe("useCreateFlowFinalize", () => {
     updateState.mockReset();
     openLogin.mockReset();
     onGuestPublished.mockReset();
+    onPublished.mockReset();
     sessionStorage.clear();
   });
 
@@ -112,6 +119,60 @@ describe("useCreateFlowFinalize", () => {
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
+    expect(onPublished).not.toHaveBeenCalled();
+  });
+
+  it("clears the in-progress draft after a successful first publish", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+    expect(onPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the browser draft after a saved edit without deleting a server draft", async () => {
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(deleteServerDraft).not.toHaveBeenCalled();
+    expect(onPublished).toHaveBeenCalledTimes(1);
   });
 
   it("retries clearing the server draft when the first delete fails", async () => {
@@ -194,6 +255,12 @@ describe("useCreateFlowFinalize", () => {
       document: {},
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: true });
+    expect(writeLastPublishedRule).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "guest-rule-id",
+        guestBanner: "invitesSkipped",
+      }),
+    );
     expect(openLogin).not.toHaveBeenCalled();
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
@@ -308,6 +375,12 @@ describe("useCreateFlowFinalize", () => {
       document: {},
     });
     expect(onGuestPublished).toHaveBeenCalledWith({ skippedInvites: false });
+    expect(writeLastPublishedRule).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "guest-rule-id",
+        guestBanner: "claimHint",
+      }),
+    );
     expect(openLogin).not.toHaveBeenCalled();
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
@@ -456,6 +529,7 @@ describe("useCreateFlowFinalize", () => {
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
+    expect(onPublished).not.toHaveBeenCalled();
   });
 
   it("PATCHes when a guest finishes an edit of a rule this browser published", async () => {
@@ -497,6 +571,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      guestBanner: "claimHint",
     });
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,

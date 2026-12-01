@@ -11,8 +11,10 @@ import { fetchPublishedRuleDetail } from "../../../../../lib/create/api";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
   finishedAtIso,
+  GUEST_COMPLETED_BANNER,
   readLastPublishedRule,
   writeLastPublishedRule,
+  type GuestCompletedBanner,
 } from "../../../../../lib/create/lastPublishedRule";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
@@ -91,6 +93,7 @@ export function CompletedScreen() {
   const storedForCopy = ruleIdParam ? null : readLastPublishedRule();
   const copiedFromTitle = storedForCopy?.copiedFromTitle;
   const copiedNameHit = storedForCopy?.copiedNameHit ?? null;
+  const initialGuestBanner = storedForCopy?.guestBanner ?? null;
   const mdUp = useCreateFlowMdUp();
   const m = useMessages();
   const completed = m.create.reviewAndComplete.completed;
@@ -106,6 +109,9 @@ export function CompletedScreen() {
   >(initial.headerDescription);
   const [documentSections, setDocumentSections] =
     useState<CommunityRuleSection[]>(initial.documentSections);
+  const [guestBanner, setGuestBanner] = useState<GuestCompletedBanner | null>(
+    initialGuestBanner,
+  );
 
   useEffect(() => {
     if (!ruleIdParam) return;
@@ -238,6 +244,35 @@ export function CompletedScreen() {
               aria-hidden
             />
             <div className="w-full min-w-0 py-0 md:pb-8">
+              {guestBanner ? (
+                <div className="mb-[var(--space-400)]">
+                  <Alert
+                    type="banner"
+                    status="warning"
+                    title={
+                      guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped
+                        ? completed.guestInvitesSkippedTitle
+                        : completed.guestClaimHintTitle
+                    }
+                    description={
+                      guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped
+                        ? completed.guestInvitesSkippedDescription
+                        : completed.guestClaimHintDescription
+                    }
+                    hasLeadingIcon
+                    hasBodyText
+                    onClose={() => {
+                      const stored = readLastPublishedRule();
+                      if (stored?.guestBanner) {
+                        const { guestBanner: _dropped, ...rest } = stored;
+                        writeLastPublishedRule(rest);
+                      }
+                      setGuestBanner(null);
+                    }}
+                    className="w-full"
+                  />
+                </div>
+              ) : null}
               {copiedNameHit && copiedFromTitle ? (
                 <div className="mb-[var(--space-400)]">
                   <Alert

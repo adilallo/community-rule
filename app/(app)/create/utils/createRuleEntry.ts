@@ -15,6 +15,7 @@ export function hasBrowserCreateFlowDraft(): boolean {
 /**
  * Path for header / Home / Profile **Create rule**. Never clears the browser
  * draft or `DELETE`s `/api/drafts/me` — resume where the draft was left.
+ * Finish of a Rule clears that draft first, so the next Create rule is empty.
  */
 export function createRuleEntryPath(): string {
   const local = readAnonymousCreateFlowState();

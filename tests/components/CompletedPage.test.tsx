@@ -209,6 +209,29 @@ describe("CompletedScreen", () => {
     });
   });
 
+  it("shows the guest claim hint in the Rule column above Values", () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        ...storedRuleFixture,
+        guestBanner: "claimHint",
+      }),
+    );
+    render(<CompletedScreen />);
+    const banner = screen.getByText(
+      "Log in to keep this rule on your profile",
+    );
+    expect(banner.closest("[class*='fixed']")).toBeNull();
+    const values = screen.getByText("Values");
+    const ruleColumn = values.closest("div[class*='overflow-y-auto']");
+    expect(ruleColumn).toBeTruthy();
+    expect(ruleColumn?.contains(banner)).toBe(true);
+    expect(
+      banner.compareDocumentPosition(values) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("sends a non-owner ?ruleId= load to the reader page", async () => {
     fetchPublishedRuleDetail.mockResolvedValue({
       viewerIsOwner: false,

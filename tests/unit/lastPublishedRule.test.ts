@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
+  GUEST_COMPLETED_BANNER,
   clearLastPublishedRule,
   finishedAtIso,
+  readLastPublishedRule,
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
 
@@ -20,6 +22,37 @@ describe("finishedAtIso", () => {
     expect(finishedAtIso("")).toBeUndefined();
     expect(finishedAtIso("not-a-date")).toBeUndefined();
     expect(finishedAtIso(null)).toBeUndefined();
+  });
+});
+
+describe("guest completed banner", () => {
+  afterEach(() => {
+    sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
+  });
+
+  it("round-trips the claim hint", () => {
+    writeLastPublishedRule({
+      id: "rule-1",
+      title: "Garden coop",
+      document: { sections: [] },
+      guestBanner: GUEST_COMPLETED_BANNER.claimHint,
+    });
+    expect(readLastPublishedRule()?.guestBanner).toBe(
+      GUEST_COMPLETED_BANNER.claimHint,
+    );
+  });
+
+  it("drops an unknown guestBanner value", () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        id: "rule-1",
+        title: "Garden coop",
+        document: { sections: [] },
+        guestBanner: "nope",
+      }),
+    );
+    expect(readLastPublishedRule()?.guestBanner).toBeUndefined();
   });
 });
 
