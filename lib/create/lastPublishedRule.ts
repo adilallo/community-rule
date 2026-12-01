@@ -3,9 +3,18 @@ import type { CopiedNameHit } from "./copiedRuleDocument";
 /**
  * Bridges final-review → completed without query strings, and re-opens a rule
  * from profile (`/create/completed?ruleId=…`) after GET /api/rules/[id].
- * Stakeholder cards on Profile open the reader page at `/rules/[id]`.
+ * Stakeholder cards on Profile open `/rules/[id]`, which sends accepted
+ * readers to `/invite/[id]`.
  */
 export const CREATE_FLOW_LAST_PUBLISHED_KEY = "createFlow.lastPublished";
+
+export const GUEST_COMPLETED_BANNER = {
+  claimHint: "claimHint",
+  invitesSkipped: "invitesSkipped",
+} as const;
+
+export type GuestCompletedBanner =
+  (typeof GUEST_COMPLETED_BANNER)[keyof typeof GUEST_COMPLETED_BANNER];
 
 export type StoredLastPublishedRule = {
   id: string;
@@ -17,6 +26,8 @@ export type StoredLastPublishedRule = {
   /** Present after Make a copy; drives the copy-ready banner and lavender surface. */
   copiedFromTitle?: string;
   copiedNameHit?: CopiedNameHit | null;
+  /** Guest-finish hint, shown in the Rule column so it cannot cover Values. */
+  guestBanner?: GuestCompletedBanner;
 };
 
 export function finishedAtIso(value: unknown): string | undefined {
@@ -86,6 +97,13 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
         };
       }
     }
+    let guestBanner: GuestCompletedBanner | undefined;
+    if (
+      o.guestBanner === GUEST_COMPLETED_BANNER.claimHint ||
+      o.guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped
+    ) {
+      guestBanner = o.guestBanner;
+    }
     return {
       id: o.id,
       title: o.title,
@@ -94,6 +112,7 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
       ...(finishedAt ? { finishedAt } : {}),
       ...(copiedFromTitle ? { copiedFromTitle } : {}),
       ...(copiedNameHit ? { copiedNameHit } : {}),
+      ...(guestBanner ? { guestBanner } : {}),
     };
   } catch {
     return null;

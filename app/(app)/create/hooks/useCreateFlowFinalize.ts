@@ -8,7 +8,11 @@ import {
   publishRule,
   updatePublishedRule,
 } from "../../../../lib/create/api";
-import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
+import {
+  GUEST_COMPLETED_BANNER,
+  writeLastPublishedRule,
+  type GuestCompletedBanner,
+} from "../../../../lib/create/lastPublishedRule";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
 import {
@@ -58,6 +62,7 @@ export function useCreateFlowFinalize({
   loginReturnPath,
   sessionUser,
   onGuestPublished,
+  onPublished,
 }: {
   state: CreateFlowState;
   router: AppRouterLike;
@@ -72,6 +77,12 @@ export function useCreateFlowFinalize({
   sessionUser: SessionUser | null | undefined;
   /** Guest publish succeeded; `skippedInvites` when stakeholder emails were not sent. */
   onGuestPublished?: (_info: { skippedInvites: boolean }) => void;
+  /**
+   * First publish or a saved edit of a finished Rule. Clears the in-progress
+   * wizard draft so the next Create rule starts empty instead of reopening
+   * Invite your members.
+   */
+  onPublished?: () => void;
 }): UseCreateFlowFinalizeResult {
   const [publishBannerTitle, setPublishBannerTitle] = useState<string | null>(
     null,
@@ -145,8 +156,15 @@ export function useCreateFlowFinalize({
             title,
             summary: summary ?? null,
             document: ruleDocument,
+            ...(sessionUser === null
+              ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
+              : {}),
           });
-          updateState({ editingPublishedRuleId: undefined });
+          if (onPublished) {
+            onPublished();
+          } else {
+            updateState({ editingPublishedRuleId: undefined });
+          }
           // Leave /api/drafts/me alone. This save is an edit of a finished
           // Rule, not a publish of the account's in-progress draft.
           if (sessionUser === null) {
@@ -200,6 +218,11 @@ export function useCreateFlowFinalize({
       });
       setIsPublishing(false);
       if (publishResult.ok === true) {
+        const guestBanner: GuestCompletedBanner | undefined = isGuest
+          ? skippedGuestInvites
+            ? GUEST_COMPLETED_BANNER.invitesSkipped
+            : GUEST_COMPLETED_BANNER.claimHint
+          : undefined;
         writeLastPublishedRule({
           id: publishResult.id,
           title,
@@ -208,12 +231,17 @@ export function useCreateFlowFinalize({
           ...(publishResult.createdAt
             ? { finishedAt: publishResult.createdAt }
             : {}),
+          ...(guestBanner ? { guestBanner } : {}),
         });
-        updateState({ editingPublishedRuleId: undefined });
         if (isGuest) {
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
         } else {
-          void deleteServerDraftAfterPublish();
+          await deleteServerDraftAfterPublish();
+        }
+        if (onPublished) {
+          onPublished();
+        } else {
+          updateState({ editingPublishedRuleId: undefined });
         }
         router.push(
           createFlowStepPath("completed", {
@@ -249,6 +277,7 @@ export function useCreateFlowFinalize({
       loginReturnPath,
       sessionUser,
       onGuestPublished,
+      onPublished,
       showFailedBanner,
     ],
   );

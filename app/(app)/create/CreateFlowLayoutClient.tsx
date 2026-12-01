@@ -291,24 +291,7 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
-    onGuestPublished: ({ skippedInvites }) => {
-      const completedCopy = create.reviewAndComplete.completed;
-      if (skippedInvites) {
-        setCompletedFlowBanner({
-          key: "guestInvitesSkipped",
-          status: "warning",
-          title: completedCopy.guestInvitesSkippedTitle,
-          description: completedCopy.guestInvitesSkippedDescription,
-        });
-      } else {
-        setCompletedFlowBanner({
-          key: "guestClaimHint",
-          status: "warning",
-          title: completedCopy.guestClaimHintTitle,
-          description: completedCopy.guestClaimHintDescription,
-        });
-      }
-    },
+    onPublished: clearState,
   });
 
   const fromCreateWizard =

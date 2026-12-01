@@ -42,6 +42,8 @@ export type PublicPublishedRule = {
 export type ReadablePublishedRule = {
   rule: PublicPublishedRule;
   viewerIsOwner: boolean;
+  /** Accepted stakeholder (`userId` on the invite row), and not the owner. */
+  viewerIsInvited: boolean;
   visibility: RuleVisibility;
   shareSlug: string | null;
 };
@@ -123,9 +125,15 @@ async function resolveAccessForRow(opts: {
       path: requestPath,
     });
   }
+  const signedInOwner = user != null && row.userId === user.id;
+  const guestStillHoldsUnclaimedRule =
+    holdsGuestClaim && row.userId == null;
+  const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
     rule: toPublicRule(row),
-    viewerIsOwner: user != null && row.userId === user.id,
+    viewerIsOwner,
+    viewerIsInvited:
+      user != null && invitedUserIds.includes(user.id) && !viewerIsOwner,
     visibility: row.visibility,
     shareSlug: row.shareSlug,
   };

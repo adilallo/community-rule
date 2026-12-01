@@ -384,6 +384,9 @@ describe("POST /api/rules", () => {
         claimTokenHash: `claim-${"x".repeat(32)}`,
       }),
     });
+    expect(publishedRuleCreateMock.mock.calls[0]?.[0]?.data).not.toHaveProperty(
+      "visibility",
+    );
     expect(issueGuestRuleClaimCookieMock).toHaveBeenCalledWith("x".repeat(32));
     expect(transactionMock).not.toHaveBeenCalled();
     expect(sendInviteMock).not.toHaveBeenCalled();

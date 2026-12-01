@@ -195,6 +195,8 @@ describe("GET /api/rules/[id]", () => {
       makeContext("rule-1"),
     );
     expect(res.status).toBe(200);
+    const body = (await res.json()) as { viewerIsOwner: boolean };
+    expect(body.viewerIsOwner).toBe(true);
   });
 
   it("logs named-admin reads of a private Rule", async () => {

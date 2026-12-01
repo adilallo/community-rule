@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useLayoutEffect, useMemo } from "react";
+import { createFlowStateHasKeys } from "../../../../lib/create/draftHydrationUtils";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
 import {
@@ -68,14 +69,18 @@ export function useCreateFlowNavigation(
   const { state, updateState } = useCreateFlow();
 
   const validStep = parseCreateFlowScreenFromPathname(pathname ?? null);
+  const draftHasKeys = createFlowStateHasKeys(state);
 
   useLayoutEffect(() => {
     if (!validStep || validStep === "completed" || validStep === "edit-rule") {
       return;
     }
     if (state.currentStep === validStep) return;
+    // Finish clears the wizard draft while this screen is still mounted.
+    // Writing only `currentStep` would resurrect Invite your members.
+    if (!draftHasKeys) return;
     updateState({ currentStep: validStep });
-  }, [validStep, state.currentStep, updateState]);
+  }, [validStep, state.currentStep, draftHasKeys, updateState]);
 
   useLayoutEffect(() => {
     if (!pathname?.includes("/create/review-template/")) return;

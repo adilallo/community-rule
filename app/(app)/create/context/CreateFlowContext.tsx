@@ -21,6 +21,7 @@ import {
   readAnonymousCreateFlowState,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
+import { createFlowStateHasKeys } from "../../../../lib/create/draftHydrationUtils";
 import { stripCustomRuleSelectionFields } from "../../../../lib/create/stripCustomRuleSelectionFields";
 import {
   clearCoreValueDetailsLocalStorage,
@@ -148,6 +149,9 @@ export function CreateFlowProvider({
       persistWriteSkipRef.current = false;
       return;
     }
+    // Finish clears storage then setState({}). Migrating a persisted `{}`
+    // adds empty chip arrays, which looks like a resume-able draft.
+    if (!createFlowStateHasKeys(state)) return;
     writeAnonymousCreateFlowState(state);
   }, [state, enableLocalDraftMirroring]);
 
