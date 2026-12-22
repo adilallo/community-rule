@@ -1,4 +1,4 @@
-/** Deck engine types. Shape matches the 2 Nov 2026 deck package. */
+/** Deck engine types. Shape matches the 2 Nov 2026 deck package, plus version 4. */
 
 export const DECK_IDS = [
   "decisionApproaches",
@@ -17,7 +17,8 @@ export const SIZE_BANDS = [
 ] as const;
 export type SizeBand = (typeof SIZE_BANDS)[number];
 
-export const KINDS = [
+/** Facet orgType columns. Tenant union, collective and other live on kindColumns / kindDefaults. */
+export const CATALOG_KINDS = [
   "workersCoop",
   "mutualAid",
   "nonprofit",
@@ -25,6 +26,12 @@ export const KINDS = [
   "openSource",
   "dao",
 ] as const;
+export type CatalogKind = (typeof CATALOG_KINDS)[number];
+
+export const COLUMN_KINDS = ["tenantUnion", "collective"] as const;
+export type ColumnKind = (typeof COLUMN_KINDS)[number];
+
+export const KINDS = [...CATALOG_KINDS, ...COLUMN_KINDS, "other"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /**
@@ -54,6 +61,16 @@ export const TRAIT_KEYS = [
 ] as const;
 export type TraitKey = (typeof TRAIT_KEYS)[number];
 
+export const ALTERNATIVE_ANSWER_KEYS = [
+  "earlyStage",
+  "growthStage",
+  "established",
+  "nationalOrGlobal",
+  "localOnly",
+  "risky",
+] as const;
+export type AlternativeAnswerKey = (typeof ALTERNATIVE_ANSWER_KEYS)[number];
+
 export const DISPLAY_TIERS = [
   "frame",
   "safety",
@@ -66,7 +83,7 @@ export type RankTier = Exclude<DisplayTier, "none"> | "answers";
 
 export interface CardFacets {
   size: Record<SizeBand, boolean>;
-  orgType: Record<Kind, boolean>;
+  orgType: Record<CatalogKind, boolean>;
   scale: Record<Scale, boolean>;
   maturity: Record<Stage, boolean>;
 }
@@ -100,6 +117,21 @@ export interface DeckEngine {
   cards: Record<string, CardEngineEntry>;
 }
 
+export interface AlternativeForRule {
+  answer: AlternativeAnswerKey;
+  job: string;
+  cards: string[];
+}
+
+export interface DeliberateSkip {
+  jobs: string[];
+  when: {
+    size?: SizeBand;
+    kinds?: Kind[];
+    opens?: TraitKey;
+  };
+}
+
 export interface JobsFile {
   about: string;
   version: string;
@@ -108,6 +140,14 @@ export interface JobsFile {
   tierOrder: RankTier[];
   traitKeys: TraitKey[];
   sizeAnswers: Record<string, SizeBand>;
+  kindColumns?: Partial<Record<Kind, string[]>>;
+  kindDefaults?: Partial<Record<Kind, Record<string, string[]>>>;
+  kindDefaultWhen?: Partial<Record<Kind, { minSize: SizeBand }>>;
+  sizeDefaults?: Partial<Record<SizeBand, Record<string, string[]>>>;
+  covers?: Record<string, string[]>;
+  deliberateSkips?: DeliberateSkip[];
+  alternativeFor?: AlternativeForRule[];
+  everyRuleHasReplaces?: Record<string, Partial<Record<Kind, string>>>;
   decks: Record<DeckId, DeckEngine>;
 }
 
@@ -127,6 +167,14 @@ export type RecommendationReason =
   | { kind: "opened"; matched: MatchedFacet[]; answer: TraitKey }
   | { kind: "added"; answer: TraitKey };
 
+export type DecidedBy =
+  | "only"
+  | "score"
+  | "sizeDefault"
+  | "kindDefault"
+  | "otherKinds"
+  | "rowOrder";
+
 export interface RecommendedCard {
   id: string;
   job: string;
@@ -135,8 +183,9 @@ export interface RecommendedCard {
   tag: "recommended" | "everyRuleHas";
   reason: RecommendationReason;
   alternative?: string;
+  alternativeAnswer?: AlternativeAnswerKey;
   score?: number;
-  decidedBy?: "only" | "score" | "otherKinds" | "rowOrder";
+  decidedBy?: DecidedBy;
 }
 
 export interface DeckRecommendation {

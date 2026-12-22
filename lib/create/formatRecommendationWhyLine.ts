@@ -1,4 +1,9 @@
-import type { GroupAnswers, RecommendationReason, TraitKey } from "./deckTypes";
+import type {
+  AlternativeAnswerKey,
+  GroupAnswers,
+  RecommendationReason,
+  TraitKey,
+} from "./deckTypes";
 
 export type RecommendationWhyCopy = {
   why: {
@@ -16,6 +21,7 @@ export type RecommendationWhyCopy = {
   };
   answerThirdPerson: Record<string, string>;
   answerYouSaid: Record<string, string>;
+  alternativeReason: Record<AlternativeAnswerKey, string>;
 };
 
 export function formatGroupPhrase(
@@ -34,10 +40,7 @@ export function formatGroupPhrase(
   return "";
 }
 
-function answerPhrase(
-  key: TraitKey,
-  phrases: Record<string, string>,
-): string {
+function answerPhrase(key: TraitKey, phrases: Record<string, string>): string {
   return phrases[key] ?? key;
 }
 
@@ -70,4 +73,13 @@ export function formatRecommendationWhyLine(
       .replace("{answer}", answerPhrase(reason.answer, copy.answerThirdPerson));
   }
   return copy.why.fit.replace("{group}", group);
+}
+
+/** Reason line under an alternative the community's answers chose. */
+export function formatAlternativeReasonLine(
+  answer: AlternativeAnswerKey | undefined,
+  copy: RecommendationWhyCopy,
+): string {
+  if (!answer) return "";
+  return copy.alternativeReason[answer] ?? "";
 }

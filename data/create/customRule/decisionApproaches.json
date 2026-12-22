@@ -265,7 +265,7 @@
       "oneMember": false,
       "twoToFive": false,
       "sixToTwelve": false,
-      "thirteenToOneHundred": true,
+      "thirteenToOneHundred": false,
       "oneHundredToOneHundredK": true
     },
     "orgType": {
@@ -280,10 +280,10 @@
       "global": true,
       "national": true,
       "regional": true,
-      "local": false
+      "local": true
     },
     "maturity": {
-      "earlyStage": false,
+      "earlyStage": true,
       "growthStage": true,
       "established": true,
       "enterprise": true
@@ -466,7 +466,7 @@
   "decisions-about-one-person": {
     "size": {
       "oneMember": false,
-      "twoToFive": true,
+      "twoToFive": false,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
       "oneHundredToOneHundredK": true
@@ -573,7 +573,7 @@
       "local": true
     },
     "maturity": {
-      "earlyStage": true,
+      "earlyStage": false,
       "growthStage": true,
       "established": true,
       "enterprise": true
@@ -617,10 +617,10 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
+      "dao": true,
       "forProfit": false,
       "nonprofit": true,
-      "openSource": false,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -1169,7 +1169,7 @@
     },
     "orgType": {
       "dao": false,
-      "forProfit": false,
+      "forProfit": true,
       "nonprofit": false,
       "openSource": false,
       "mutualAid": true,

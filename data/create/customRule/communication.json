@@ -11,7 +11,7 @@
       "dao": true,
       "forProfit": true,
       "nonprofit": true,
-      "openSource": false,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -385,10 +385,10 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
-      "forProfit": false,
+      "dao": true,
+      "forProfit": true,
       "nonprofit": true,
-      "openSource": false,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -501,10 +501,10 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
+      "dao": true,
       "forProfit": true,
       "nonprofit": true,
-      "openSource": false,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -588,10 +588,10 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
-      "forProfit": false,
+      "dao": true,
+      "forProfit": true,
       "nonprofit": true,
-      "openSource": false,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },

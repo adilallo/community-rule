@@ -378,7 +378,7 @@
   },
   "managerial-decision": {
     "size": {
-      "oneMember": false,
+      "oneMember": true,
       "twoToFive": true,
       "sixToTwelve": true,
       "thirteenToOneHundred": true,
@@ -472,10 +472,10 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
+      "dao": true,
       "forProfit": false,
       "nonprofit": true,
-      "openSource": false,
+      "openSource": true,
       "mutualAid": true,
       "workersCoop": true
     },
@@ -559,7 +559,7 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
+      "dao": true,
       "forProfit": true,
       "nonprofit": true,
       "openSource": true,

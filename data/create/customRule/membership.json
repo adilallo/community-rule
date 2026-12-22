@@ -124,7 +124,7 @@
       "oneHundredToOneHundredK": true
     },
     "orgType": {
-      "dao": false,
+      "dao": true,
       "forProfit": false,
       "nonprofit": false,
       "openSource": true,
