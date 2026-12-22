@@ -88,14 +88,14 @@ describe("CommunityReviewScreen", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(
       screen.getByText(
-        /Next you will write your Rule/i,
+        /The cards that fit a community like yours come first and no card is hidden/i,
       ),
     ).toBeInTheDocument();
   });
 
   it("renders Rule with the community name from state", () => {
     render(<ReviewWithTitle title="Garden Club" />);
-    expect(screen.getByText("Garden Club")).toBeInTheDocument();
+    expect(screen.getAllByText("Garden Club").length).toBeGreaterThanOrEqual(1);
   });
 
   it("shows a guest logo staged in the browser on the rule card", async () => {
@@ -134,15 +134,19 @@ describe("CommunityReviewScreen", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lists kind, size, and maturity with Edit controls", () => {
+  it("lists every community answer with Edit controls", () => {
     render(<ReviewWithAnswers />);
+    expect(screen.getByText("Name")).toBeInTheDocument();
     expect(screen.getByText("Kind")).toBeInTheDocument();
     expect(screen.getByText("Mutual aid")).toBeInTheDocument();
+    expect(screen.getByText("Also fits")).toBeInTheDocument();
+    expect(screen.getByText("Scale")).toBeInTheDocument();
     expect(screen.getByText("Size")).toBeInTheDocument();
     expect(screen.getByText("13 to 100 people")).toBeInTheDocument();
     expect(screen.getByText("Maturity")).toBeInTheDocument();
     expect(screen.getByText("Established")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(3);
+    expect(screen.getByText("A few more things")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(9);
   });
 
   it("renders Rule as a button when a community name exists", () => {

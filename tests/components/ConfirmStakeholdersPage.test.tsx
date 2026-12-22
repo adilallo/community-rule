@@ -50,6 +50,16 @@ describe("ConfirmStakeholdersScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("turns autocomplete off and uses 16px text on Add someone by email", () => {
+    render(<ConfirmStakeholdersScreen />);
+    const field = screen.getByRole("textbox", {
+      name: /Add someone by email/i,
+    });
+    expect(field).toHaveAttribute("autocomplete", "off");
+    expect(field.className).toMatch(/text-\[16px\]/);
+    expect(field.className).toMatch(/h-\[40px\]/);
+  });
+
   it("does not show the old draft toast", () => {
     render(<ConfirmStakeholdersScreen />);
     expect(

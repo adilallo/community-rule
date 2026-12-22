@@ -44,6 +44,7 @@ import {
   isStoredAnonymousDraftNewer,
   readAnonymousCreateFlowStateUntracked,
 } from "../../utils/anonymousDraftStorage";
+import { decisionChecklistHasUntickedJob } from "../../../../../lib/create/decisionJobCoverage";
 import {
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
@@ -132,12 +133,19 @@ export function FinalReviewScreen({
       const reviewReturn =
         variant === "editPublished" ? ("edit-rule" as const) : ("final-review" as const);
       const isEmpty = row.entries.length === 0;
+      const missingDecisionJobs =
+        effectiveGroupKey === "decisionApproaches" &&
+        decisionChecklistHasUntickedJob(
+          state.selectedDecisionApproachIds ?? [],
+        );
       const flag =
         isEmpty && effectiveGroupKey === "coreValues"
           ? copy.flags.noValues
-          : isEmpty && effectiveGroupKey != null
-            ? copy.flags.noCard
-            : undefined;
+          : missingDecisionJobs
+            ? copy.flags.missingJobs
+            : isEmpty && effectiveGroupKey != null
+              ? copy.flags.noCard
+              : undefined;
       const addButtonText = isEmpty
         ? effectiveGroupKey === "coreValues"
           ? copy.addValue

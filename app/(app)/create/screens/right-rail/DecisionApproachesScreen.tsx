@@ -13,6 +13,7 @@
  */
 
 import { useState, useCallback, useMemo, useRef } from "react";
+import { decisionChecklistCheckedIds } from "../../../../../lib/create/decisionJobCoverage";
 import CardStack from "../../../../components/cards/CardStack";
 import HeaderLockup from "../../../../components/type/HeaderLockup";
 import InlineTextButton from "../../../../components/buttons/InlineTextButton";
@@ -30,11 +31,6 @@ import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoCo
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
 import { decisionApproachPresetFor, emptyDecisionApproachTextFields } from "../../../../../lib/create/finalReviewChipPresets";
-import {
-  applyDecisionApproachKeyResources,
-  decisionApproachKeyResourceCheckboxIds,
-  selectedKeyResourceLabelsFromCheckedIds,
-} from "../../../../../lib/create/decisionApproachKeyResources";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -100,12 +96,7 @@ export function DecisionApproachesScreen() {
   );
 
   const selectedIds = state.selectedDecisionApproachIds ?? [];
-  const messageBoxCheckedIds = decisionApproachKeyResourceCheckboxIds({
-    detailsById: state.decisionApproachDetailsById,
-    selectedApproachIds: selectedIds,
-    reminderIds: state.selectedDecisionKeyResourceIds,
-    openDraft: pendingDraft,
-  });
+  const messageBoxCheckedIds = decisionChecklistCheckedIds(selectedIds);
 
   const messageBoxItems: InfoMessageBoxItem[] = useMemo(
     () =>
@@ -149,32 +140,6 @@ export function DecisionApproachesScreen() {
       </InlineTextButton>
       {da.sidebar.descriptionAfter}
     </>
-  );
-
-  const handleMessageBoxCheckboxChange = useCallback(
-    (id: string, checked: boolean) => {
-      markCreateFlowInteraction();
-      const nextCheckedIds = checked
-        ? [...messageBoxCheckedIds, id]
-        : messageBoxCheckedIds.filter((x) => x !== id);
-      const nextLabels =
-        selectedKeyResourceLabelsFromCheckedIds(nextCheckedIds);
-      if (pendingDraft) {
-        setPendingDraft(
-          applyDecisionApproachKeyResources(pendingDraft, nextLabels),
-        );
-        return;
-      }
-      updateState({
-        selectedDecisionKeyResourceIds: nextCheckedIds,
-      });
-    },
-    [
-      markCreateFlowInteraction,
-      messageBoxCheckedIds,
-      pendingDraft,
-      updateState,
-    ],
   );
 
   const seedDraft = useCallback(
@@ -764,7 +729,6 @@ export function DecisionApproachesScreen() {
             title={da.messageBox.title}
             items={messageBoxItems}
             checkedIds={messageBoxCheckedIds}
-            onCheckboxChange={handleMessageBoxCheckboxChange}
           />
         </div>
       }

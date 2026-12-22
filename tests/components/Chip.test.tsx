@@ -45,7 +45,9 @@ describe("Chip", () => {
     render(<Chip label="Worker cooperative" state="unselected" />);
     const chip = screen.getByRole("button", { name: "Worker cooperative" });
     expect(chip).toHaveAttribute("aria-pressed", "false");
-    expect(chip.querySelector("svg")).toBeNull();
+    const mark = chip.querySelector("svg");
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveClass("invisible");
   });
 
   it("paints unselected chips on the element so native button styles cannot win", () => {

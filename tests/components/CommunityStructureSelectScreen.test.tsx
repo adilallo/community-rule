@@ -18,7 +18,7 @@ describe("CommunityStructureSelectScreen", () => {
       screen.getByText(/Your answers shape which cards we suggest/i),
     ).toBeInTheDocument();
     expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
-    expect(screen.getByText("Pick one")).toBeInTheDocument();
+    expect(screen.getAllByText("Pick one").length).toBeGreaterThanOrEqual(2);
   });
 
   it("gives structure chips Select/Deselect accessible names", () => {
@@ -33,5 +33,21 @@ describe("CommunityStructureSelectScreen", () => {
     expect(
       screen.getByRole("button", { name: "Select Early stage" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers Tenant union or housing, Collective, and Other on the main kind list", () => {
+    renderWithProviders(<CommunityStructureSelectScreen />);
+    expect(
+      screen.getByRole("button", { name: "Select Tenant union or housing" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select Collective" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select Other" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole("button", { name: "Select Other" }).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 });

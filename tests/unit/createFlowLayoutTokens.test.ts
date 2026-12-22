@@ -53,7 +53,7 @@ describe("createFlowLayoutTokens", () => {
 
   it("aligns the action bar max-width with the step content column", () => {
     expect(getCreateFlowContentMaxClass({ step: "community-name" })).toBe(
-      CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS,
+      CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
     );
     expect(getCreateFlowContentMaxClass({ step: "community-structure" })).toBe(
       CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,

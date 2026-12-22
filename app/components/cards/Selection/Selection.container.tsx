@@ -29,6 +29,7 @@ const SelectionContainer = memo<SelectionProps>(
     orientation,
     showInfoIcon = false,
     id,
+    part = "",
     className = "",
     onClick,
   }) => {
@@ -54,6 +55,7 @@ const SelectionContainer = memo<SelectionProps>(
         size={size}
         showInfoIcon={showInfoIcon}
         id={id}
+        part={part}
         className={className}
         onClick={handleClick}
         onKeyDown={handleKeyDown}

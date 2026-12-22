@@ -85,12 +85,16 @@ export function getCreateFlowContentMaxClass(options: {
   if (!options.step) {
     return CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS;
   }
-  switch (CREATE_FLOW_SCREEN_REGISTRY[options.step].layoutKind) {
+  const layoutKind = CREATE_FLOW_SCREEN_REGISTRY[options.step].layoutKind;
+  switch (layoutKind) {
     case "select":
     case "right-rail":
     case "card":
     case "completed":
     case "review":
+    case "text":
+    case "upload":
+    case "informational":
       return CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS;
     default:
       return CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS;

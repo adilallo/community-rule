@@ -288,13 +288,15 @@ function ChipView({
           size={isSmall ? 12 : 16}
           className="shrink-0 text-current"
         />
-      ) : isSelected ? (
+      ) : (
         <svg
           aria-hidden
           viewBox="0 0 12 12"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className={`shrink-0 ${isSmall ? "size-[12px]" : "size-[16px]"}`}
+          className={`shrink-0 ${isSmall ? "size-[12px]" : "size-[16px]"} ${
+            isSelected ? "" : "invisible"
+          }`}
         >
           <path
             d="M10 3L4.5 8.5L2 6"
@@ -304,7 +306,7 @@ function ChipView({
             strokeLinejoin="round"
           />
         </svg>
-      ) : null}
+      )}
       <span
         className="min-w-0 truncate"
         style={{

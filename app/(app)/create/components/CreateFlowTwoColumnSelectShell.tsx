@@ -79,6 +79,7 @@ export function CreateFlowTwoColumnSelectShell({
             `overflow-x-hidden lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${CREATE_FLOW_SCROLL_END_PAD_CLASS} ` +
             `${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`
           }
+          data-create-flow-keep-place-scroll
         >
           {children}
         </div>

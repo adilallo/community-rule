@@ -1,7 +1,7 @@
 {
   "header": {
     "title": "Here is your community",
-    "description": "Next you will write your Rule — the values, ways of talking, membership, decisions, and conflict practices your group wants to try."
+    "description": "The cards that fit a community like yours come first and no card is hidden."
   },
   "empty": {
     "title": "No community in progress yet",
@@ -9,11 +9,17 @@
     "startLabel": "Start creating"
   },
   "rows": {
+    "name": "Name",
+    "description": "Description",
+    "place": "Place",
     "kind": "Kind",
+    "otherKind": "Also fits",
+    "scale": "Scale",
     "size": "Size",
     "maturity": "Maturity",
     "setup": "A few more things",
     "edit": "Edit",
-    "sizePeople": "{label} people"
+    "sizePeople": "{label} people",
+    "notAnswered": "Not answered"
   }
 }

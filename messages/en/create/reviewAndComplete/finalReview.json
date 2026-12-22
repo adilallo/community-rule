@@ -8,7 +8,8 @@
   "addCard": "Add card",
   "flags": {
     "noValues": "No values yet. You can add them any time.",
-    "noCard": "No card yet. Add one before you finish."
+    "noCard": "No card yet. Add one before you finish.",
+    "missingJobs": "Some jobs have no card."
   },
   "chipEditModal": {
     "saveButton": "Save",

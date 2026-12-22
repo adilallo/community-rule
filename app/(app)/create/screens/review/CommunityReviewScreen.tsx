@@ -22,6 +22,7 @@ import {
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
 import { CREATE_FLOW_REVIEW_RETURN_QUERY_KEY } from "../../utils/flowSteps";
 import type { CreateFlowStep } from "../../types";
+import { tickedSetupTraitIds } from "../../../../../lib/create/setupTraits";
 
 function firstId(ids: readonly string[] | undefined): string | undefined {
   return ids?.find((id) => id.length > 0);
@@ -132,21 +133,70 @@ export function CommunityReviewScreen() {
 
   const structure = messages.create.community.communityStructure;
   const sizes = messages.create.community.communitySize.communitySizes;
-  const kindValue = chipLabel(
-    firstId(state.selectedOrganizationTypeIds),
-    structure.organizationTypes,
-    state.communityStructureChipSnapshots?.organizationTypes,
-  );
-  const sizeValue = reviewSizeValue(
-    firstId(state.selectedCommunitySizeIds),
-    sizes,
-    t("rows.sizePeople"),
-  );
-  const maturityValue = chipLabel(
-    firstId(state.selectedMaturityIds),
-    structure.maturityOptions,
-    state.communityStructureChipSnapshots?.maturity,
-  );
+  const setupQuestions = messages.create.community.setupQuestions.questions;
+  const nameValue =
+    typeof state.title === "string" && state.title.trim().length > 0
+      ? state.title.trim()
+      : t("rows.notAnswered");
+  const descriptionValue =
+    typeof state.communityContext === "string" &&
+    state.communityContext.trim().length > 0
+      ? state.communityContext.trim()
+      : t("rows.notAnswered");
+  const placeValue =
+    typeof state.communityLocation === "string" &&
+    state.communityLocation.trim().length > 0
+      ? state.communityLocation.trim()
+      : t("rows.notAnswered");
+  const kindValue =
+    chipLabel(
+      firstId(state.selectedOrganizationTypeIds),
+      structure.organizationTypes,
+      state.communityStructureChipSnapshots?.organizationTypes,
+    ) ?? t("rows.notAnswered");
+  const otherKindIds = (state.selectedOrganizationTypeIds ?? []).slice(1);
+  const otherKindValue =
+    otherKindIds
+      .map(
+        (id) =>
+          chipLabel(
+            id,
+            structure.organizationTypes,
+            state.communityStructureChipSnapshots?.otherOrganizationTypes,
+          ) ?? chipLabel(id, structure.organizationTypes, undefined),
+      )
+      .filter((label): label is string => Boolean(label))
+      .join(", ") || t("rows.notAnswered");
+  const scaleValue =
+    (state.selectedScaleIds ?? [])
+      .map(
+        (id) =>
+          chipLabel(
+            id,
+            structure.scaleOptions,
+            state.communityStructureChipSnapshots?.scale,
+          ),
+      )
+      .filter((label): label is string => Boolean(label))
+      .join(", ") || t("rows.notAnswered");
+  const sizeValue =
+    reviewSizeValue(
+      firstId(state.selectedCommunitySizeIds),
+      sizes,
+      t("rows.sizePeople"),
+    ) ?? t("rows.notAnswered");
+  const maturityValue =
+    chipLabel(
+      firstId(state.selectedMaturityIds),
+      structure.maturityOptions,
+      state.communityStructureChipSnapshots?.maturity,
+    ) ?? t("rows.notAnswered");
+  const tickedSetup = new Set<string>(tickedSetupTraitIds(state.setupTraits));
+  const setupValue =
+    setupQuestions
+      .filter((question) => tickedSetup.has(question.id))
+      .map((question) => question.label)
+      .join("; ") || t("rows.notAnswered");
 
   const goEdit = (step: CreateFlowStep) => {
     router.push(
@@ -216,30 +266,60 @@ export function CommunityReviewScreen() {
             className="rounded-[24px]"
           />
           <div className="mt-[var(--space-600)] flex w-full flex-col divide-y divide-[var(--color-border-default-secondary)]">
-            {kindValue ? (
-              <CommunityReviewAnswerRow
-                label={t("rows.kind")}
-                value={kindValue}
-                editLabel={t("rows.edit")}
-                onEdit={() => goEdit("community-structure")}
-              />
-            ) : null}
-            {sizeValue ? (
-              <CommunityReviewAnswerRow
-                label={t("rows.size")}
-                value={sizeValue}
-                editLabel={t("rows.edit")}
-                onEdit={() => goEdit("community-size")}
-              />
-            ) : null}
-            {maturityValue ? (
-              <CommunityReviewAnswerRow
-                label={t("rows.maturity")}
-                value={maturityValue}
-                editLabel={t("rows.edit")}
-                onEdit={() => goEdit("community-structure")}
-              />
-            ) : null}
+            <CommunityReviewAnswerRow
+              label={t("rows.name")}
+              value={nameValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-name")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.description")}
+              value={descriptionValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-context")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.place")}
+              value={placeValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-context")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.kind")}
+              value={kindValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-structure")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.otherKind")}
+              value={otherKindValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-structure")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.scale")}
+              value={scaleValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-structure")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.size")}
+              value={sizeValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-size")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.maturity")}
+              value={maturityValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("community-structure")}
+            />
+            <CommunityReviewAnswerRow
+              label={t("rows.setup")}
+              value={setupValue}
+              editLabel={t("rows.edit")}
+              onEdit={() => goEdit("setup-questions")}
+            />
           </div>
         </div>
       </div>

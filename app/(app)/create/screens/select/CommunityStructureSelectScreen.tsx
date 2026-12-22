@@ -131,6 +131,15 @@ function organizationIdsForPersist(
   return [mainId, ...otherIds.filter((id) => id !== mainId)];
 }
 
+/** Main-kind-only answers (Figma Type). They do not appear under Anything else. */
+const MAIN_KIND_ONLY_IDS = new Set(["tenantUnion", "collective", "other"]);
+
+function otherKindPresetRows(
+  organizationTypes: readonly { id: string; label: string }[],
+): { id: string; label: string }[] {
+  return organizationTypes.filter((row) => !MAIN_KIND_ONLY_IDS.has(row.id));
+}
+
 /** Create Community type step — Figma `25224:105767`. */
 export function CommunityStructureSelectScreen() {
   const m = useMessages();
@@ -161,7 +170,7 @@ export function CommunityStructureSelectScreen() {
     );
     if (fromSnap) return fromSnap;
     return applySavedSelection(
-      chipRowsFromLabels(cs.organizationTypes),
+      chipRowsFromLabels(otherKindPresetRows(cs.organizationTypes)),
       savedOtherIds,
     );
   });
@@ -217,8 +226,14 @@ export function CommunityStructureSelectScreen() {
       setOtherKindOptions(fromSnap);
       return;
     }
-    setOtherKindOptions((prev) => applySavedSelection(prev, otherIds));
+    setOtherKindOptions(
+      applySavedSelection(
+        chipRowsFromLabels(otherKindPresetRows(cs.organizationTypes)),
+        otherIds,
+      ),
+    );
   }, [
+    cs.organizationTypes,
     state.communityStructureChipSnapshots?.otherOrganizationTypes,
     state.selectedOrganizationTypeIds,
   ]);
@@ -360,18 +375,31 @@ export function CommunityStructureSelectScreen() {
   const showMaturityError =
     attempted && firstSelectedId(maturityOptions) == null;
 
+  useEffect(() => {
+    if (!showMainError && !showMaturityError) return;
+    const groupId = showMainError
+      ? "create-flow-main-kind"
+      : "create-flow-maturity";
+    const group = document.getElementById(groupId);
+    group?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const firstChip = group?.querySelector<HTMLElement>("button, [tabindex]");
+    firstChip?.focus();
+  }, [showMainError, showMaturityError]);
+
   const multiSelectBlock = (
     <>
-      <MultiSelect
-        label={cs.mainKindMultiSelect.label}
-        helperText={cs.mainKindMultiSelect.helperText}
-        size="s"
-        options={mainKindOptions}
-        onChipClick={handleMainKindClick}
-        {...mainKindCustomHandlers}
-        addButton
-        errorMessage={showMainError ? cs.pickOneError : undefined}
-      />
+      <div id="create-flow-main-kind" className="w-full min-w-0">
+        <MultiSelect
+          label={cs.mainKindMultiSelect.label}
+          helperText={cs.mainKindMultiSelect.helperText}
+          size="s"
+          options={mainKindOptions}
+          onChipClick={handleMainKindClick}
+          {...mainKindCustomHandlers}
+          addButton
+          errorMessage={showMainError ? cs.pickOneError : undefined}
+        />
+      </div>
       <MultiSelect
         label={cs.otherKindMultiSelect.label}
         size="s"
@@ -387,19 +415,23 @@ export function CommunityStructureSelectScreen() {
         onChipClick={handleScaleClick}
         addButton={false}
       />
-      <MultiSelect
-        label={cs.maturityMultiSelect.label}
-        size="s"
-        options={maturityOptions}
-        onChipClick={handleMaturityClick}
-        addButton={false}
-        errorMessage={showMaturityError ? cs.pickOneError : undefined}
-      />
+      <div id="create-flow-maturity" className="w-full min-w-0">
+        <MultiSelect
+          label={cs.maturityMultiSelect.label}
+          helperText={cs.maturityMultiSelect.helperText}
+          size="s"
+          options={maturityOptions}
+          onChipClick={handleMaturityClick}
+          addButton={false}
+          errorMessage={showMaturityError ? cs.pickOneError : undefined}
+        />
+      </div>
     </>
   );
 
   return (
     <CreateFlowTwoColumnSelectShell
+      lgVerticalAlign="start"
       header={
         <CreateFlowHeaderLockup
           title={cs.header.title}

@@ -27,6 +27,8 @@ export interface SelectionProps {
   showInfoIcon?: boolean;
   /** Optional id for the root (e.g. `data-card-id` for focus after modal close). */
   id?: string;
+  /** Figma Has Part — communication deck part label (Chat, Meetings, Records, Keys). */
+  part?: string;
   className?: string;
   onClick?: () => void;
 }
@@ -39,6 +41,7 @@ export interface SelectionViewProps {
   size: SelectionSizeValue;
   showInfoIcon: boolean;
   id: string | undefined;
+  part: string;
   className: string;
   onClick: () => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;

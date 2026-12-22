@@ -40,6 +40,39 @@ describe("Create flow communication-methods page", () => {
     expect(within(dialog).getByText("Add to Rule")).toBeInTheDocument();
   });
 
+  test("each card shows its part and picking Signal marks Chat", async () => {
+    const user = userEvent.setup();
+    render(<CommunicationMethodsScreen />);
+
+    expect(screen.getByText("Parts covered")).toBeInTheDocument();
+    const signalCards = screen.getAllByRole("button", {
+      name: /Signal: We coordinate in encrypted Signal groups/,
+    });
+    expect(signalCards[0]).toHaveTextContent("Chat");
+
+    const heading = screen.getByText("Parts covered");
+    const partRow = heading.nextElementSibling;
+    expect(partRow).not.toBeNull();
+    const chatMark = within(partRow).getByText("Chat");
+    expect(chatMark.className).toContain("tertiary");
+
+    await user.click(signalCards[0]);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Add to Rule",
+      }),
+    );
+    expect(within(partRow).getByText("Chat").className).toContain("primary");
+
+    await user.click(signalCards[0]);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Deselect",
+      }),
+    );
+    expect(within(partRow).getByText("Chat").className).toContain("tertiary");
+  });
+
   test("re-opening a selected method shows Save and footer Deselect; Remove stays in the kebab", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);

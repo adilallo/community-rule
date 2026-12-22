@@ -111,6 +111,7 @@ function StackCard({
         selected={selected}
         size={size}
         showInfoIcon={false}
+        part={item.part}
         className={className}
         onClick={() => onSelect(item.id)}
       />

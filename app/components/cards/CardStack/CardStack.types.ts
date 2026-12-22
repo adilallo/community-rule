@@ -10,6 +10,8 @@ export interface CardStackItem {
   compactSupportText?: string;
   /** One alternative per job, shown under the compact card. */
   alternative?: { id: string; label: string };
+  /** Communication Has Part label (Chat, Meetings, Records, Keys). */
+  part?: string;
 }
 
 export interface CardStackProps {

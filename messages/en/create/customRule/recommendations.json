@@ -25,13 +25,16 @@
     "kindAndSize": "{kind} of {size}",
     "kindOnly": "{kind}",
     "sizeOnly": "a group of {size}",
+    "communitySizeOnly": "a community of {size}",
     "kind": {
       "workersCoop": "a worker co-op",
       "mutualAid": "a mutual aid group",
       "nonprofit": "a nonprofit",
       "forProfit": "a business",
       "openSource": "an open source project",
-      "dao": "a DAO"
+      "dao": "a DAO",
+      "tenantUnion": "a tenant union",
+      "collective": "a collective"
     },
     "size": {
       "oneMember": "one person",

@@ -16,6 +16,12 @@
  */
 
 import { useState, useCallback, useMemo, useRef } from "react";
+import {
+  COMMUNICATION_PART_IDS,
+  communicationPartLabel,
+  communicationPartsCoveredByCards,
+  communicationPartsForCard,
+} from "../../../../../lib/create/communicationParts";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
@@ -121,6 +127,8 @@ export function CommunicationMethodsScreen() {
   }, [markCreateFlowInteraction]);
 
   const title = comm.page.compactTitle;
+  const coveredPartIds = communicationPartsCoveredByCards(selectedIds);
+  const coveredPartSet = new Set(coveredPartIds);
 
   const description = (
     <>
@@ -130,6 +138,18 @@ export function CommunicationMethodsScreen() {
       </InlineTextButton>
       {comm.page.compactDescriptionAfter}
     </>
+  );
+
+  const cardsWithParts = useMemo(
+    () =>
+      sampleCards.map((card) => ({
+        ...card,
+        part: communicationPartLabel(
+          communicationPartsForCard(card.id),
+          comm.parts,
+        ),
+      })),
+    [comm.parts, sampleCards],
   );
 
   const seedDraft = useCallback(
@@ -694,11 +714,32 @@ export function CommunicationMethodsScreen() {
       contentTopBelowMd="space-800"
       lgVerticalAlign="start"
       header={
-        <CreateFlowHeaderLockup
-          title={title}
-          description={description}
-          justification="left"
-        />
+        <div className="flex w-full min-w-0 flex-col gap-3">
+          <CreateFlowHeaderLockup
+            title={title}
+            description={description}
+            justification="left"
+          />
+          <div className="flex w-full min-w-0 flex-col gap-1">
+            <p className="text-x-small-label text-[var(--color-content-default-secondary)]">
+              {comm.parts.coveredLabel}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {COMMUNICATION_PART_IDS.map((partId) => (
+                <span
+                  key={partId}
+                  className={`text-x-small-label ${
+                    coveredPartSet.has(partId)
+                      ? "text-[var(--color-content-default-primary)]"
+                      : "text-[var(--color-content-default-tertiary)]"
+                  }`}
+                >
+                  {comm.parts[partId]}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
       }
     >
       <div
@@ -707,7 +748,7 @@ export function CommunicationMethodsScreen() {
       >
         {recommendationsReady && (
           <CardStack
-            cards={sampleCards}
+            cards={cardsWithParts}
             selectedIds={selectedIds}
             onCardSelect={handleCardClick}
             expanded={expanded}

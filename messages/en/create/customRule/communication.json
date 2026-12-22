@@ -10,6 +10,14 @@
     "expandedDescriptionAfter": " your own.",
     "seeAllLink": "See all communication cards"
   },
+  "parts": {
+    "coveredLabel": "Parts covered",
+    "chat": "Chat",
+    "meetings": "Meetings",
+    "records": "Records",
+    "keys": "Keys",
+    "chatAndMeetings": "Chat and meetings"
+  },
   "confirmModal": {
     "title": "Confirm selection",
     "description": "Confirm to select this option.",
