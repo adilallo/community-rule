@@ -37,6 +37,7 @@ function viewProps(
     draftDeleteBusy: false,
     accountDeleteOpen: false,
     accountDeleteBusy: false,
+    accountDeleteError: null,
     actionError: null,
     profileSuccessMessage: null,
     emailChangeOpen: false,
@@ -203,6 +204,32 @@ describe("ProfilePageView", () => {
     expect(onConfirmDeleteAccount).toHaveBeenCalledTimes(1);
   });
 
+  test("shows a failed delete error inside the dialog and still lets Cancel run", async () => {
+    const user = userEvent.setup();
+    const onCloseDeleteAccount = vi.fn();
+    render(
+      <ProfilePageView
+        {...viewProps({
+          accountDeleteOpen: true,
+          accountDeleteBusy: true,
+          accountDeleteError: copy.actionError,
+          onCloseDeleteAccount,
+        })}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog", {
+      name: messages.modals.deleteAccount.title,
+    });
+    expect(within(dialog).getByText(copy.actionError)).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: messages.modals.deleteAccount.cancel,
+      }),
+    );
+    expect(onCloseDeleteAccount).toHaveBeenCalledTimes(1);
+  });
+
   test("finished owner cards offer Invite your members beside Duplicate and Delete", async () => {
     const user = userEvent.setup();
     const onInviteMembers = vi.fn();
@@ -237,9 +264,9 @@ describe("ProfilePageView", () => {
       screen.getByRole("heading", { name: copy.yourRulesHeading }),
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: copy.inviteMembers }),
-    );
+    const invite = screen.getByRole("button", { name: copy.inviteMembers });
+    expect(invite.closest(".overflow-x-auto")).toBeNull();
+    await user.click(invite);
     expect(onInviteMembers).toHaveBeenCalledWith("rule-1");
     expect(
       screen.getByRole("button", { name: copy.duplicate }),

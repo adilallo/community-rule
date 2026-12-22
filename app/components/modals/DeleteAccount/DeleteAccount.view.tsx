@@ -5,6 +5,7 @@ import Avatar from "../../asset/Avatar";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
+import Alert from "../Alert";
 import { CreateModalFrameView } from "../Create/CreateModalFrame.view";
 import ModalHeader from "../ModalHeader";
 import ContentLockup from "../../type/ContentLockup";
@@ -16,6 +17,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   onClose,
   onConfirm,
   busy,
+  error,
   rules,
   onExportPdf,
   onExportMarkdown,
@@ -31,7 +33,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   return (
     <CreateModalFrameView
       isOpen={isOpen}
-      onOverlayClick={busy ? () => undefined : onClose}
+      onOverlayClick={onClose}
       backdropVariant={backdropVariant}
       presentation="sheet"
       className={className}
@@ -41,7 +43,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
       dialogRef={dialogRef}
     >
       <ModalHeader
-        onClose={busy ? undefined : onClose}
+        onClose={onClose}
         showMoreOptionsButton={false}
         closeButtonAriaLabel={copy.closeDialogAriaLabel}
       />
@@ -57,6 +59,18 @@ export const DeleteAccountView = memo(function DeleteAccountView({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-clip overflow-y-auto px-6 pb-6 pt-6">
+        {error ? (
+          <Alert
+            type="banner"
+            status="danger"
+            size="s"
+            title={error}
+            hasBodyText={false}
+            hasLeadingIcon
+            hasTrailingIcon={false}
+            className="w-full"
+          />
+        ) : null}
         <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
           {copy.yourRules}
         </p>
@@ -115,7 +129,6 @@ export const DeleteAccountView = memo(function DeleteAccountView({
           buttonType="outline"
           palette="default"
           size="small"
-          disabled={busy}
           onClick={onClose}
         >
           {copy.cancel}

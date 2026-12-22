@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
@@ -50,6 +50,24 @@ function MailIconInline() {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
+export const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
+
+function readLastLoginEmail(): string {
+  if (typeof sessionStorage === "undefined") return "";
+  try {
+    return sessionStorage.getItem(LAST_LOGIN_EMAIL_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeLastLoginEmail(email: string): void {
+  try {
+    sessionStorage.setItem(LAST_LOGIN_EMAIL_KEY, email);
+  } catch {
+    /* private mode */
+  }
+}
 
 export type LoginFormVariant =
   | "default"
@@ -122,6 +140,8 @@ export type LoginFormProps = {
   onDismiss?: () => void;
   /** Sent-state Close, and the dialog chrome close. */
   onClose?: () => void;
+  /** Unique heading id shared with the dialog `aria-labelledby`. */
+  headingId?: string;
 };
 
 export default function LoginForm({
@@ -130,6 +150,7 @@ export default function LoginForm({
   privacyEnabled = false,
   onDismiss,
   onClose,
+  headingId,
 }: LoginFormProps) {
   const t = useTranslation("pages.login");
   const tFooter = useTranslation("footer");
@@ -137,7 +158,9 @@ export default function LoginForm({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [email, setEmail] = useState("");
+  const generatedHeadingId = useId();
+  const titleId = headingId ?? generatedHeadingId;
+  const [email, setEmail] = useState(() => readLastLoginEmail());
   const [submitting, setSubmitting] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
@@ -216,6 +239,7 @@ export default function LoginForm({
         setTransferPendingFlag();
       }
       setEmail(trimmed);
+      writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
     } catch {
@@ -270,7 +294,6 @@ export default function LoginForm({
     }
   }, [nextParam, router, t]);
 
-  const titleId = "login-modal-heading";
   const submitLabel = linkExpired ? t("sendNewLink") : t("sendMagicLink");
 
   return (

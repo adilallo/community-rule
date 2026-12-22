@@ -31,7 +31,7 @@
           {
             "text": "One of the Dead Sea Scrolls sets out how to join a Jewish community, how members should treat one another and what happens when someone breaks the rules. Scholars call it the Community Rule. Medieval monasteries called their own governing documents a "
           },
-          { "text": "regula", "emphasis": true },
+          { "text": "regula", "emphasis": true, "lang": "la" },
           { "text": ", a rule. Our name is a nod to both." }
         ]
       },

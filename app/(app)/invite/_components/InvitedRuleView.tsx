@@ -6,6 +6,7 @@ import Logo from "../../../components/asset/Logo";
 import Button from "../../../components/buttons/Button";
 import Alert from "../../../components/modals/Alert";
 import CommunityRule from "../../../components/type/CommunityRule";
+import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { makeCopyPublishedRule } from "../../../../lib/create/api";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
@@ -222,7 +223,8 @@ export function InvitedRuleView({
               />
             </div>
           </div>
-          <div
+          <RuleDocumentScrollRegion
+            label={`${communityPossessive(title)} Rule`}
             className={`relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto md:max-h-full md:self-stretch ${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
           >
             <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] py-0 md:pb-8">
@@ -301,7 +303,7 @@ export function InvitedRuleView({
                 {privacy}
               </p>
             </div>
-          </div>
+          </RuleDocumentScrollRegion>
         </div>
       </div>
 

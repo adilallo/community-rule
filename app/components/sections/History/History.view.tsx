@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { EmphasizedText } from "../../type/EmphasizedText";
 import type { HistoryAccent, HistoryItem, HistoryViewProps } from "./History.types";
 
 const ACCENT_CLASS: Record<HistoryAccent, string> = {
@@ -43,9 +44,9 @@ function HistoryItemView({ item }: { item: HistoryItem }) {
       <p className={`min-w-0 flex-1 ${BODY_CLASS}`}>
         {item.body.map((run, index) =>
           run.emphasis ? (
-            <em key={index} className="italic">
+            <EmphasizedText key={index} lang={run.lang}>
               {run.text}
-            </em>
+            </EmphasizedText>
           ) : (
             <span key={index}>{run.text}</span>
           ),

@@ -182,7 +182,7 @@ function inviteHtml(opts: {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e4e4e4;">
   <tr>
     <td align="center">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;word-break:break-word;">
         <tr>
           <td style="background:#000000;padding:24px 32px;">
             <table role="presentation" cellpadding="0" cellspacing="0">

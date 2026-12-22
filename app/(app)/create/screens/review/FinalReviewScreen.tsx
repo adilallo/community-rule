@@ -333,10 +333,18 @@ export function FinalReviewScreen({
         title={ruleCardTitle}
         description={ruleCardDescription}
         onTitleClick={() => setTitleModalOpen(true)}
-        titleEditAriaLabel={t("titleEditModal.ariaEditTitle")}
+        titleEditAriaLabel={t("titleEditModal.ariaEditTitle").replace(
+          "{name}",
+          ruleCardTitle,
+        )}
         onDescriptionClick={() => setCommunityContextModalOpen(true)}
         descriptionEmptyHint={descriptionEmptyHint}
-        descriptionEditAriaLabel={t("communityContextEditModal.ariaEditDescription")}
+        descriptionEditAriaLabel={t(
+          "communityContextEditModal.ariaEditDescription",
+        ).replace(
+          "{description}",
+          ruleCardDescription ?? descriptionEmptyHint,
+        )}
         size={mdUp ? "L" : "M"}
         expanded={true}
         descriptionAtBottom

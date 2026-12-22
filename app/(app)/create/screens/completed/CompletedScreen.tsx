@@ -44,6 +44,8 @@ import {
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../../../lib/create/invitePaths";
 import { communityPossessive } from "../../../../../lib/create/ruleInviteCardMeta";
+import messages from "../../../../../messages/en/index";
+import { RuleDocumentScrollRegion } from "../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 
 function emptyCompletedDocumentState(): {
   headerTitle: string;
@@ -145,6 +147,16 @@ export function CompletedScreen() {
   const [publishedRuleId, setPublishedRuleId] = useState<string | null>(
     initial.publishedRuleId,
   );
+  useEffect(() => {
+    if (!headerTitle) return;
+    const previous = document.title;
+    const pageTitle = `${communityPossessive(headerTitle)} Rule`;
+    document.title = messages.metadata.titleTemplate.replace("%s", pageTitle);
+    return () => {
+      document.title = previous;
+    };
+  }, [headerTitle]);
+
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordDate, setRecordDate] = useState("");
   const [recordHow, setRecordHow] = useState("");
@@ -315,7 +327,12 @@ export function CompletedScreen() {
               </p>
             ) : null}
           </div>
-          <div
+          <RuleDocumentScrollRegion
+            label={
+              headerTitle
+                ? `${communityPossessive(headerTitle)} Rule`
+                : "Rule"
+            }
             data-create-flow-rule-column
             className={`relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto md:max-h-full md:self-stretch ${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
           >
@@ -405,7 +422,7 @@ export function CompletedScreen() {
                 className={mdUp ? "min-w-0" : "w-full min-w-0 p-4"}
               />
             </div>
-          </div>
+          </RuleDocumentScrollRegion>
         </div>
       </div>
       {toast}

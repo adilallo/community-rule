@@ -50,6 +50,7 @@ describe("AboutPage", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("regula").tagName).toBe("EM");
+    expect(screen.getByText("regula")).toHaveAttribute("lang", "la");
     expect(
       screen.getByText(/few groups are known to have adopted a Rule and kept it/),
     ).toBeInTheDocument();

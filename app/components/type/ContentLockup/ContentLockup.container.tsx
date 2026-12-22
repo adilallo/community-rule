@@ -159,7 +159,7 @@ const ContentLockupContainer = memo<ContentLockupProps>(
         subtitle:
           "text-large-paragraph tracking-[0] text-[var(--color-content-default-tertiary)] text-left",
         description:
-          "text-large-paragraph tracking-[0] text-[var(--color-content-default-tertiary)] text-left",
+          "min-w-0 whitespace-normal break-words text-large-paragraph tracking-[0] text-[var(--color-content-default-tertiary)] text-left",
         shape: "w-[16px] h-[16px]",
       },
     };

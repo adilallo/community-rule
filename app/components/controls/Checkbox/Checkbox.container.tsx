@@ -6,34 +6,30 @@ import { CheckboxView } from "./Checkbox.view";
 import type { CheckboxProps } from "./Checkbox.types";
 
 /**
- * Figma: "Control / Checkbox". Single boolean checkbox with
- * optional label, supporting standard and inverse modes.
+ * Figma: "Control / Checkbox Group" (5944:59609). Single boolean checkbox with
+ * optional label. The native input is the only checkbox in the accessibility
+ * tree; a click on the words toggles it once.
  */
 const CheckboxContainer = memo<CheckboxProps>(
   ({
     checked = false,
     mode: modeProp = "standard",
-    state: stateProp = "default",
+    state: _stateProp = "default",
     disabled = false,
     label,
+    subtext,
     className = "",
     onChange,
     id,
     name,
     value,
     ariaLabel,
-    ...props
   }) => {
-    const mode = modeProp;
-    const state = stateProp;
+    const isInverse = modeProp === "inverse";
+    const isStandard = modeProp === "standard";
 
-    const isInverse = mode === "inverse";
-    const isStandard = mode === "standard";
-
-    // Generate unique ID for accessibility if not provided
     const { id: checkboxId, labelId } = useComponentId("checkbox", id);
 
-    // Base box styles per Figma
     const baseBox = `
       flex
       items-center
@@ -42,92 +38,54 @@ const CheckboxContainer = memo<CheckboxProps>(
       w-[24px]
       h-[24px]
       rounded-[4px]
-      transition-all
-      duration-200
-      ease-in-out
     `
       .trim()
       .replace(/\s+/g, " ");
 
-    // Get box styles based on state and checked status per Figma designs
-    const getBoxStyles = (): string => {
-      // Standard mode styles
-      if (isStandard) {
-        // Default state: tertiary border, with hover and focus states via CSS
-        // Hover changes border to brand primary color
-        // Focus removes border and shows shadow (double ring: 2px white inner, 4px dark outer)
-        return `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid border-[var(--color-border-default-control)] hover:border-[var(--color-border-default-brand-primary)] focus:border-transparent focus:shadow-[var(--shadow-focus-invert)] focus:outline-none`;
-      }
+    const combinedBoxStyles = isStandard
+      ? `${baseBox} bg-[var(--color-surface-default-primary)] border border-solid border-[var(--color-border-default-control)]`
+      : isInverse
+        ? `${baseBox} bg-transparent border border-solid border-[var(--color-border-invert-primary)]`
+        : baseBox;
 
-      // Inverse mode styles per Figma
-      if (isInverse) {
-        // Inverse: transparent background, white border
-        // Hover changes border to brand primary color
-        // Focus shows shadow (2px dark inner, 4px white outer) - note: reversed from standard
-        return `${baseBox} bg-transparent border border-solid border-[var(--color-border-invert-primary)] hover:border-[var(--color-border-default-brand-primary)] focus:shadow-[var(--shadow-focus-default)] focus:outline-none`;
-      }
+    const checkColor = isStandard
+      ? "var(--color-content-default-brand-primary)"
+      : "var(--color-content-invert-primary)";
 
-      return baseBox;
-    };
-
-    const combinedBoxStyles = getBoxStyles();
-
-    // Checkmark color per Figma
-    const checkGlyphColor = checked
-      ? isStandard
-        ? "var(--color-content-default-brand-primary)"
-        : "var(--color-content-invert-primary)"
-      : "transparent";
-
-    // Label color
     const labelColor = isInverse
       ? "var(--color-content-invert-primary)"
       : "var(--color-content-default-primary)";
 
-    const handleToggle = (e: React.MouseEvent | React.KeyboardEvent) => {
+    const subtextColor = isInverse
+      ? "var(--color-content-invert-secondary)"
+      : "var(--color-content-default-tertiary)";
+
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       if (disabled) return;
       onChange?.({
-        checked: !checked,
+        checked: event.target.checked,
         value,
-        event: e,
+        event,
       });
-    };
-
-    const accessibilityProps = {
-      role: "checkbox" as const,
-      "aria-checked": checked,
-      ...(disabled && { "aria-disabled": true, tabIndex: -1 }),
-      ...(!disabled && { tabIndex: 0 }),
-      ...(ariaLabel && { "aria-label": ariaLabel }),
-      ...(label && !ariaLabel && { "aria-labelledby": labelId }),
-      id: checkboxId,
-      ...props,
-    };
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLSpanElement>) => {
-      if (e.key === " " || e.key === "Enter") {
-        e.preventDefault();
-        handleToggle(e);
-      }
     };
 
     return (
       <CheckboxView
+        checkboxId={checkboxId}
         labelId={labelId}
         checked={checked}
-        mode={mode}
-        state={state}
         disabled={disabled}
         label={label}
+        subtext={subtext}
         name={name}
         value={value}
         className={className}
         combinedBoxStyles={combinedBoxStyles}
-        checkGlyphColor={checkGlyphColor}
         labelColor={labelColor}
-        accessibilityProps={accessibilityProps}
-        onToggle={handleToggle}
-        onKeyDown={handleKeyDown}
+        subtextColor={subtextColor}
+        checkColor={checkColor}
+        ariaLabel={ariaLabel}
+        onChange={handleChange}
       />
     );
   },
