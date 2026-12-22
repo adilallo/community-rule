@@ -27,10 +27,12 @@ function chipsFromLabels(
   labels: string[],
   onChipClick: (categoryName: string, chipId: string) => void,
   categoryName: string,
+  chipSelectAriaLabel: string,
 ): Category {
   return {
     name: categoryName,
     onChipClick,
+    chipSelectAriaLabel,
     chipOptions: labels.map((label) => ({
       id: label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       label,
@@ -178,7 +180,12 @@ const HeroBannerContainer = memo<HeroBannerProps>(
         groups.decisionMaking,
         groups.conflictManagement,
       ].map((group) =>
-        chipsFromLabels(group.chips, handleOpenPart, group.name),
+        chipsFromLabels(
+          group.chips,
+          handleOpenPart,
+          group.name,
+          messages.heroBanner.openPartAriaLabel,
+        ),
       );
     }, [handleOpenPart, messages]);
 

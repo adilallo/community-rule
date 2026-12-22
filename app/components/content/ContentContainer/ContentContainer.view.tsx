@@ -17,6 +17,8 @@ function ContentContainerView({
   authorClasses,
   dateClasses,
   formattedDate,
+  titleTag: TitleTag,
+  titleId,
 }: ContentContainerViewProps) {
   return (
     <div className={containerClasses} style={size === "xs" ? {} : { width }}>
@@ -36,7 +38,9 @@ function ContentContainerView({
         {/* Text Container */}
         <div className={textGapClasses}>
           {/* Title */}
-          <h3 className={titleClasses}>{post.frontmatter.title}</h3>
+          <TitleTag id={titleId} className={titleClasses}>
+            {post.frontmatter.title}
+          </TitleTag>
 
           {/* Description */}
           <p className={descriptionClasses}>{post.frontmatter.description}</p>

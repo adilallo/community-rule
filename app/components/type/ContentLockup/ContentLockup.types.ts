@@ -29,6 +29,11 @@ export interface ContentLockupProps {
   linkText?: string;
   linkHref?: string;
   /**
+   * Feature lockup: put `linkText` in the subtitle paragraph instead of
+   * a separate line under it.
+   */
+  linkInline?: boolean;
+  /**
    * Text alignment.
    */
   alignment?: ContentLockupAlignmentValue;
@@ -77,6 +82,7 @@ export interface ContentLockupViewProps {
     | "login";
   linkText?: string;
   linkHref?: string;
+  linkInline: boolean;
   alignment: "center" | "left";
   titleId?: string;
   titleContent?: ReactNode;

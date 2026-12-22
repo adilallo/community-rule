@@ -72,6 +72,17 @@ describe("Page", () => {
       name: "Talk to a facilitator",
     });
     expect(learnLinks[0]).toHaveAttribute("href", "/workshops");
+    expect(
+      screen.getAllByRole("button", { name: "Create rule" }).length,
+    ).toBeGreaterThan(0);
+    const heroHeading = screen.getByRole("heading", {
+      level: 1,
+      name: /Build structure\s+before you need it/,
+    });
+    expect(heroHeading).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /^before you need it$/ }),
+    ).not.toBeInTheDocument();
   });
 
   test("renders CardSteps section with correct data", async () => {
@@ -145,7 +156,10 @@ describe("Page", () => {
     render(<Page />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Build structure" }),
+      screen.getByRole("heading", {
+        level: 1,
+        name: /Build structure\s+before you need it/,
+      }),
     ).toBeInTheDocument();
 
     await waitFor(() => {

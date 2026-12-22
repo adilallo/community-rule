@@ -59,7 +59,8 @@ function WorkshopSignupView({
     <section
       id={WORKSHOP_SIGNUP_ANCHOR_ID}
       data-figma-node="24323-55538"
-      className={`scroll-mt-28 bg-[var(--color-surface-default-primary)] px-[var(--space-400)] py-[var(--space-1800)] md:px-[var(--space-1200)] lg:px-[96px] lg:py-[120px] ${className}`}
+      tabIndex={-1}
+      className={`scroll-mt-28 outline-none bg-[var(--color-surface-default-primary)] px-[var(--space-400)] py-[var(--space-1800)] md:px-[var(--space-1200)] lg:px-[96px] lg:py-[120px] ${className}`}
     >
       <div className="mx-auto grid w-full max-w-[1440px] gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
         <div className="relative min-w-0">

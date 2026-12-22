@@ -107,6 +107,45 @@ describe("ContentLockup", () => {
     ).toBe("P");
   });
 
+  it("stacks hero titleContent and wraps about titleContent", () => {
+    const { rerender } = renderWithProviders(
+      <ContentLockup
+        variant="hero"
+        titleContent={
+          <>
+            <span>Build structure</span>
+            <span>before you need it</span>
+          </>
+        }
+      />,
+    );
+
+    const heroHeading = screen.getByRole("heading", {
+      name: /Build structure/,
+    });
+    expect(heroHeading.className).toContain("flex-col");
+    expect(heroHeading.className).not.toContain("flex-wrap");
+
+    rerender(
+      <ContentLockup
+        variant="about"
+        titleContent={
+          <>
+            <span>CommunityRule</span>
+            <span>helps</span>
+          </>
+        }
+      />,
+    );
+
+    const aboutHeading = screen.getByRole("heading", {
+      name: /CommunityRule/,
+    });
+    expect(aboutHeading.className).toContain("flex-wrap");
+    expect(aboutHeading.className).toContain("gap-[var(--space-250)]");
+    expect(aboutHeading.className).not.toContain("flex-col");
+  });
+
   it("renders the title as h2 when headingLevel is h2", () => {
     renderWithProviders(
       <ContentLockup

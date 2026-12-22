@@ -13,6 +13,17 @@ import {
 import ContentContainerView from "./ContentContainer.view";
 import type { ContentContainerProps } from "./ContentContainer.types";
 
+function formatMonthYear(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})/.exec(isoDate);
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, 1)
+    : new Date(isoDate);
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+  });
+}
+
 const ContentContainerContainer = memo<ContentContainerProps>(
   ({
     post,
@@ -52,13 +63,7 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     const iconImage = leadingImageSrc ?? getIconImage(post.slug);
     const iconAlt = leadingImageAlt ?? "";
 
-    const formattedDate = new Date(post.frontmatter.date).toLocaleDateString(
-      "en-US",
-      {
-        year: "numeric",
-        month: "long",
-      },
-    );
+    const formattedDate = formatMonthYear(post.frontmatter.date);
 
     const isUseCase = size === "useCase";
 
@@ -87,28 +92,28 @@ const ContentContainerContainer = memo<ContentContainerProps>(
       size === "xs"
         ? `font-bricolage-grotesque font-medium text-[18px] leading-[22px] transition-colors ${titleColor}`
         : isUseCase
-          ? `w-full font-bricolage-grotesque font-medium text-[32px] leading-[110%] lg:text-medium-display transition-colors ${titleColor}`
+          ? `w-full font-bricolage-grotesque font-medium text-xx-small-display lg:text-medium-display transition-colors ${titleColor}`
           : `font-bricolage-grotesque font-medium text-xx-small-display sm:text-x-small-display md:text-[32px] md:leading-[110%] lg:text-medium-display xl:text-x-large-display transition-colors ${titleColor}`;
 
     const descriptionClasses =
       size === "xs"
         ? `text-x-small-paragraph max-w-md ${bodyColor}`
         : isUseCase
-          ? `w-full text-small-paragraph lg:text-large-paragraph ${bodyColor}`
+          ? `w-full text-x-small-paragraph lg:text-large-paragraph ${bodyColor}`
           : `text-x-small-paragraph sm:text-small-paragraph md:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph ${bodyColor}`;
 
     const authorClasses =
       size === "xs"
         ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `whitespace-normal break-words text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-xx-small-paragraph lg:text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     const dateClasses =
       size === "xs"
         ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `whitespace-normal break-words text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-xx-small-paragraph lg:text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     return (
@@ -129,6 +134,8 @@ const ContentContainerContainer = memo<ContentContainerProps>(
         authorClasses={authorClasses}
         dateClasses={dateClasses}
         formattedDate={formattedDate}
+        titleTag={isUseCase ? "h1" : "h3"}
+        titleId={isUseCase ? "content-banner-title" : undefined}
       />
     );
   },

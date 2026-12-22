@@ -82,7 +82,7 @@ describe("ContentContainer", () => {
       "font-bricolage-grotesque",
       "font-medium",
       "text-xx-small-display",
-      "text-[var(--color-content-invert-brand-royal)]",
+      "text-[var(--color-content-invert-brand-navy)]",
     );
   });
 
@@ -93,7 +93,7 @@ describe("ContentContainer", () => {
     expect(description).toBeInTheDocument();
     expect(description).toHaveClass(
       "text-x-small-paragraph",
-      "text-[var(--color-content-invert-brand-royal)]",
+      "text-[var(--color-content-invert-brand-navy)]",
     );
   });
 
@@ -124,8 +124,11 @@ describe("ContentContainer", () => {
     const container = document.querySelector("div[class*='relative z-20']");
     expect(container).toHaveStyle("width: 100%");
 
-    const title = screen.getByText("Test Article Title");
-    expect(title).toHaveClass("text-[32px]", "lg:text-medium-display");
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Test Article Title",
+    });
+    expect(title).toHaveClass("text-xx-small-display", "lg:text-medium-display");
     expect(title).not.toHaveClass("xl:text-x-large-display");
   });
 
@@ -161,14 +164,30 @@ describe("ContentContainer", () => {
     const author = screen.getByText("Test Author");
     expect(author).toHaveClass(
       "text-xx-small-paragraph",
-      "text-[var(--color-content-invert-brand-royal)]",
+      "text-[var(--color-content-invert-brand-navy)]",
     );
 
     const date = screen.getByText("April 2025");
     expect(date).toHaveClass(
       "text-xx-small-paragraph",
-      "text-[var(--color-content-invert-brand-royal)]",
+      "text-[var(--color-content-invert-brand-navy)]",
     );
+  });
+
+  it("formats YYYY-MM-DD bylines in local calendar months", () => {
+    render(
+      <ContentContainer
+        post={{
+          ...mockPost,
+          frontmatter: {
+            ...mockPost.frontmatter,
+            date: "2027-02-01",
+          },
+        }}
+        size="useCase"
+      />,
+    );
+    expect(screen.getByText("February 2027")).toBeInTheDocument();
   });
 
   it("uses per-article tag assets for catalog slugs", () => {

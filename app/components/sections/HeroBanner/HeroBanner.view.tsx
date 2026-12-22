@@ -4,7 +4,11 @@ import { memo } from "react";
 import Button from "../../buttons/Button";
 import Rule from "../../cards/Rule";
 import ContentLockup from "../../type/ContentLockup";
-import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
+import {
+  ASSETS,
+  contentLockupShapePath,
+  getAssetPath,
+} from "../../../../lib/assetUtils";
 import HeroDecor from "./HeroDecor";
 import {
   TeamRuleFullOverlay,
@@ -47,55 +51,41 @@ function HeroBannerView({
 
           <div className="relative z-10 flex w-full flex-col gap-[var(--space-150)] sm:gap-[var(--space-300)] md:gap-[var(--space-500)] lg:flex-1">
             <ContentLockup
-              title={title}
-              subtitle={subtitle}
+              titleContent={
+                <>
+                  <span className="inline-flex items-center gap-[10px]">
+                    {title}
+                    {/* eslint-disable-next-line @next/next/no-img-element -- decorative shape SVG */}
+                    <img
+                      src={getAssetPath(contentLockupShapePath())}
+                      alt=""
+                      className="size-[27px] shrink-0 sm:size-[33px]"
+                      role="presentation"
+                    />
+                  </span>
+                  <span>{subtitle}</span>
+                </>
+              }
               description={description}
             />
-            <div className="relative z-10 flex justify-start">
-              <div className="lg:hidden">
-                <div className="md:hidden">
-                  <Button
-                    buttonType="filled"
-                    palette="inverse"
-                    size="small"
-                    href={facilitatorHref}
-                  >
-                    {facilitatorCta}
-                  </Button>
-                </div>
-                <div className="hidden md:block">
-                  <Button
-                    buttonType="filled"
-                    palette="inverse"
-                    size="large"
-                    href={facilitatorHref}
-                  >
-                    {facilitatorCta}
-                  </Button>
-                </div>
-              </div>
-              <div className="hidden lg:block">
-                <div className="xl:hidden">
-                  <Button
-                    buttonType="filled"
-                    palette="inverse"
-                    size="large"
-                    onClick={onCreateRule}
-                  >
-                    {createRuleCta}
-                  </Button>
-                </div>
-                <div className="hidden xl:block">
-                  <Button
-                    buttonType="filled"
-                    palette="inverse"
-                    size="xlarge"
-                    onClick={onCreateRule}
-                  >
-                    {createRuleCta}
-                  </Button>
-                </div>
-              </div>
+            <div className="relative z-10 flex flex-wrap items-start justify-start gap-x-[var(--space-200)] gap-y-[var(--space-200)]">
+              <Button
+                buttonType="filled"
+                palette="inverse"
+                size="large"
+                href={facilitatorHref}
+                className="!bg-[var(--color-surface-default-secondary)]"
+              >
+                {facilitatorCta}
+              </Button>
+              <Button
+                buttonType="outline"
+                palette="inverse"
+                size="large"
+                onClick={onCreateRule}
+              >
+                {createRuleCta}
+              </Button>
             </div>
           </div>
 
@@ -130,6 +120,7 @@ function HeroBannerView({
               size="L"
               fluidWidth
               interactive={false}
+              ariaLabel={ruleAriaLabel}
               hideCategoryAddButton
               descriptionAtBottom
               backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"

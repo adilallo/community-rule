@@ -30,7 +30,7 @@ function AskOrganizerView({
   return (
     <section
       id={ASK_ORGANIZER_HASH}
-      className={`${sectionPadding} ${className}`}
+      className={`scroll-mt-28 ${sectionPadding} ${className}`}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : ctaAriaLabel}
       tabIndex={-1}
