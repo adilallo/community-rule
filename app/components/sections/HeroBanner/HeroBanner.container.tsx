@@ -43,20 +43,46 @@ function sectionsFromDocument(document: unknown): CommunityRuleSection[] {
   return parsePublishedDocumentForCommunityRuleDisplay(document);
 }
 
+function chipKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function entryMatchesChip(entryTitle: string, chipId: string): boolean {
+  const titleKey = chipKey(entryTitle);
+  if (!chipId || !titleKey) return false;
+  if (titleKey === chipId) return true;
+  return titleKey.startsWith(`${chipId}-`) || chipId.startsWith(`${titleKey}-`);
+}
+
+function entryForChip(
+  entries: CommunityRuleSection["entries"],
+  chipId: string,
+) {
+  const matches = entries.filter((item) => entryMatchesChip(item.title, chipId));
+  if (matches.length <= 1) return matches[0];
+  return matches.reduce((best, item) => {
+    const bestDelta = Math.abs(chipKey(best.title).length - chipId.length);
+    const itemDelta = Math.abs(chipKey(item.title).length - chipId.length);
+    return itemDelta < bestDelta ? item : best;
+  });
+}
+
 function partFromSections(
   sections: CommunityRuleSection[],
   categoryName: string,
+  chipId: string,
   chipLabel: string,
   forkabilityBody: string,
 ): TeamRulePartOverlayModel {
   const section = sections.find(
     (item) => item.categoryName.toLowerCase() === categoryName.toLowerCase(),
   );
-  const entry = section?.entries.find(
-    (item) => item.title.toLowerCase() === chipLabel.toLowerCase(),
-  );
+  const entry = entryForChip(section?.entries ?? [], chipId);
   const isValues = categoryName.toLowerCase() === "values";
-  const isForkability = chipLabel.toLowerCase() === "forkability";
+  const isForkability = chipId === "forkability";
   const bodyFromEntry =
     entry?.body?.trim() ||
     entry?.blocks?.find((block) => block.body.trim().length > 0)?.body.trim() ||
@@ -71,7 +97,7 @@ function partFromSections(
     body:
       isForkability && forkabilityBody.trim().length > 0
         ? forkabilityBody
-        : bodyFromEntry || forkabilityBody,
+        : bodyFromEntry,
     ...(signals?.trim() ? { signals: signals.trim() } : {}),
   };
 }
@@ -134,6 +160,7 @@ const HeroBannerContainer = memo<HeroBannerProps>(
           partFromSections(
             displaySections,
             categoryName,
+            chipId,
             label,
             messages.heroBanner.forkabilityBody,
           ),

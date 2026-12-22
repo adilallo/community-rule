@@ -5,7 +5,9 @@ import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload"
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
   deleteServerDraft,
+  fetchRuleStakeholders,
   publishRule,
+  resendRuleStakeholderInvite,
   updatePublishedRule,
 } from "../../../../lib/create/api";
 import { formatInviteSendFailedCopy } from "../../../../lib/create/inviteSendFailedCopy";
@@ -31,6 +33,38 @@ async function deleteServerDraftAfterPublish(): Promise<void> {
   for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
     if (await deleteServerDraft()) return;
   }
+}
+
+function trimmedInviteEmails(emails: string[] | undefined): string[] {
+  return (emails ?? []).filter(
+    (email) => typeof email === "string" && email.trim() !== "",
+  );
+}
+
+/**
+ * Pending rows already exist after a partial send. Resend mail; do not POST
+ * a second Rule or PATCH-and-complete as if the invites succeeded.
+ */
+async function resendFailedInviteMail(
+  ruleId: string,
+  emails: string[],
+): Promise<string[]> {
+  const list = await fetchRuleStakeholders(ruleId);
+  if (list === null) return emails;
+  const byEmail = new Map(
+    list.map((row) => [row.email.trim().toLowerCase(), row]),
+  );
+  const stillFailed: string[] = [];
+  for (const email of emails) {
+    const row = byEmail.get(email.trim().toLowerCase());
+    if (!row) {
+      stillFailed.push(email);
+      continue;
+    }
+    const result = await resendRuleStakeholderInvite(ruleId, row.id);
+    if (result.ok !== true) stillFailed.push(email);
+  }
+  return stillFailed;
 }
 
 type AppRouterLike = { push: (_href: string) => void };
@@ -156,6 +190,40 @@ export function useCreateFlowFinalize({
         typeof state.editingPublishedRuleId === "string"
           ? state.editingPublishedRuleId.trim()
           : "";
+      const failedRetryEmails = skipInvites
+        ? []
+        : trimmedInviteEmails(state.failedInviteEmails);
+
+      if (editingId.length > 0 && failedRetryEmails.length > 0) {
+        const stillFailed = await resendFailedInviteMail(
+          editingId,
+          failedRetryEmails,
+        );
+        setIsPublishing(false);
+        if (stillFailed.length > 0) {
+          updateState({ failedInviteEmails: stillFailed });
+          showInviteSendFailedBanner(stillFailed);
+          return;
+        }
+        if (sessionUser !== null) {
+          await deleteServerDraftAfterPublish();
+        }
+        if (onPublished) {
+          onPublished();
+        } else {
+          updateState({
+            editingPublishedRuleId: undefined,
+            failedInviteEmails: [],
+          });
+        }
+        router.push(
+          createFlowStepPath("completed", {
+            [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
+              CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+          }),
+        );
+        return;
+      }
 
       if (editingId.length > 0) {
         const updateResult = await updatePublishedRule(editingId, {

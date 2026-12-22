@@ -113,4 +113,23 @@ describe("HeroBanner (behavioral tests)", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("When it slips")).not.toBeInTheDocument();
   });
+
+  it("opens Consensus copy from the Consensus chip, not Forkability", async () => {
+    const user = userEvent.setup();
+    render(<HeroBanner title="Test" />);
+    await user.click(
+      screen.getByRole("button", { name: "Select Consensus" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Consensus" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Anyone can copy our work and take it somewhere new. Our content is openly licensed and the code runs without our servers.",
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/we move together or not at all/i),
+    ).toBeInTheDocument();
+  });
 });
