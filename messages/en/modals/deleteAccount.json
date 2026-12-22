@@ -5,7 +5,7 @@
   "yourRules": "Your Rules",
   "exportPdf": "PDF",
   "exportMarkdown": "RULE.md",
-  "confirmLabel": "I understand this can’t be undone",
+  "confirmLabel": "I understand this cannot be undone",
   "confirmHint": "Tick this to continue.",
   "cancel": "Cancel",
   "confirm": "Delete account",

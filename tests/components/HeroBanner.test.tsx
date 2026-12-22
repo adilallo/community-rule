@@ -1,6 +1,17 @@
 import React from "react";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+
+vi.mock("../../lib/create/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/create/api")>();
+  return {
+    ...actual,
+    fetchListedPublishedRules: vi.fn(async () => null),
+    fetchPublishedRuleDetail: vi.fn(async () => null),
+  };
+});
+
 import HeroBanner from "../../app/components/sections/HeroBanner";
 import {
   componentTestSuite,
@@ -72,5 +83,34 @@ describe("HeroBanner (behavioral tests)", () => {
     expect(
       screen.getAllByRole("button", { name: "Create rule" }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("opens the team Rule from the card and a part from a chip", async () => {
+    const user = userEvent.setup();
+    render(<HeroBanner title="Test" />);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Open CommunityRule Creative Team’s Rule",
+      }),
+    );
+    expect(
+      screen.getByRole("dialog", {
+        name: "CommunityRule Creative Team",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Back to Home")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back to Home" }));
+    await user.click(
+      screen.getByRole("button", { name: /forkability/i }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Forkability" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Anyone can copy our work and take it somewhere new. Our content is openly licensed and the code runs without our servers.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("When it slips")).not.toBeInTheDocument();
   });
 });

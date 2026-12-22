@@ -79,10 +79,10 @@ export function buildRuleStakeholderInviteMail(
   const intro = `${inviterEmail} sent the invitation. Their Rule sets out how they talk, who belongs, how they decide and what happens when they disagree.`;
   const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
-    "Your own link. Forwarding this email shares it. Ask the community to invite anyone else who should read the Rule.";
+    "Your own link. It works once and logs in whoever opens it. Keep this email to yourself. Ask the community to invite anyone else who should read the Rule.";
   const copyLead =
     "Writing a Rule for another community? Make a copy of this one and change what does not fit.";
-  const why = `You got this email because ${inviterEmail} added your address to ${possessive} Rule on CommunityRule. If you do not know the community, you can ignore this email.`;
+  const why = `You got this email because ${inviterEmail} invited this address to read ${possessive} Rule. If you do not know the community, you can ignore this email.`;
   const madeBy =
     "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder.";
   const { privacyUrl } = mailLegalFooterUrls(origin);

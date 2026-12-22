@@ -113,17 +113,19 @@ describe("Footer (behavioral tests)", () => {
   it("renders the takeaway line to Ask an organizer", () => {
     render(<Footer />);
     expect(
-      screen.getAllByRole("link", { name: "Tell us what this Rule changed" })[0],
+      screen.getAllByRole("link", {
+        name: "Rules stay private until you share them.",
+      })[0],
     ).toHaveAttribute("href", "/#ask-organizer");
   });
 
   it("renders legal links to privacy and terms pages", () => {
     render(<Footer privacyEnabled />);
     expect(
-      screen.getAllByRole("link", { name: "Privacy Policy" })[0],
+      screen.getAllByRole("link", { name: "Privacy policy" })[0],
     ).toHaveAttribute("href", "/privacy");
     expect(
-      screen.getAllByRole("link", { name: "Terms of Service" })[0],
+      screen.getAllByRole("link", { name: "Terms of service" })[0],
     ).toHaveAttribute("href", "/terms");
     expect(
       screen.queryByRole("link", { name: "Cookies Settings" }),
@@ -133,10 +135,10 @@ describe("Footer (behavioral tests)", () => {
   it("omits the privacy link when the policy is off", () => {
     render(<Footer privacyEnabled={false} />);
     expect(
-      screen.queryByRole("link", { name: "Privacy Policy" }),
+      screen.queryByRole("link", { name: "Privacy policy" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: "Terms of Service" })[0],
+      screen.getAllByRole("link", { name: "Terms of service" })[0],
     ).toHaveAttribute("href", "/terms");
   });
 });

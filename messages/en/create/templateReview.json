@@ -1,7 +1,7 @@
 {
   "intro": {
     "title": "CommunityRule Template",
-    "description": "These templates can get you started with a proven approach to governance and decision-making. As useful as these templates are, they are not one size fits all solutions though. We recommend that you use them as a starting place for your community to adapt and customize according to your group's specific needs.",
+    "description": "Each template is one way groups decide. Start from it and change what does not fit your community.",
     "recommendedSize": "For {range} members.",
     "recommendedSizeOne": "For one member.",
     "recommendedSizeMoreThan": "For more than 100 members."

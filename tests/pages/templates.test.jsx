@@ -50,7 +50,9 @@ describe("Templates page (/templates)", () => {
       screen.getByRole("heading", { name: "Templates", level: 1 }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/mutual aid and open source communities/i),
+      screen.getByText(
+        /Thirteen patterns groups use to decide. Use one as it is or change it until it fits your community/,
+      ),
     ).toBeInTheDocument();
 
     for (const entry of GOVERNANCE_TEMPLATE_CATALOG) {

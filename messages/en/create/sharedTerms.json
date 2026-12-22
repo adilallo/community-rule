@@ -63,8 +63,8 @@
       "whenNoCardCoversIt": "Two members the group names keep it, and only they can see it."
     },
     {
-      "term": "our bylaws",
-      "meaning": "The legal documents of our organization, if it has any. Where the law or our bylaws require something different from this Rule, they govern and we change this Rule to match.",
+      "term": "our governing documents",
+      "meaning": "The legal documents of our organization, if it has any. Where the law or our governing documents require something different from this Rule, they govern and we change this Rule to match.",
       "setBy": "Changing this Rule",
       "whenNoCardCoversIt": "A group with no bylaws has this Rule as its only governing document."
     },

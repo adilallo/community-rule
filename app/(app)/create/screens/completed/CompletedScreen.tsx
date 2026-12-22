@@ -261,7 +261,7 @@ export function CompletedScreen() {
     >
       <Alert
         type="toast"
-        status="default"
+        status={showCopiedReady ? "default" : "positive"}
         title={
           showCopiedReady
             ? completed.copyReadyToastTitle

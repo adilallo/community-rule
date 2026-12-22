@@ -106,7 +106,9 @@ export function CreateFlowTextFieldScreen({
   const errorCopy = nameError
     ? t("errorMessage")
     : emailError
-      ? t("errorMessage")
+      ? value.trim().length === 0
+        ? t("emptyErrorMessage")
+        : t("errorMessage")
       : "";
 
   const characterCount = value.length;

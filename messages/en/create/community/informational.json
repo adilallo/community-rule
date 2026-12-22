@@ -1,15 +1,21 @@
 {
   "title": "Write your community’s Rule",
-  "description": "Work through it together or on your own. Nothing is shared until you invite people, and you don’t need an account to write or finish it.",
+  "description": "Work through it together or on your own. Nothing is shared until you invite people, and you do not need an account to write or finish it.",
   "steps": {
     "0": {
-      "title": "Tell us about your community"
+      "title": "Tell us about your community",
+      "description": "Start with its name, what kind of community it is, what it does and how big it is. You can add a logo and an email to save your progress."
     },
     "1": {
-      "title": "Write your Rule"
+      "title": "Write your Rule",
+      "description": "Pick your values. Then choose how you talk, who belongs, how you decide and what happens when you disagree."
     },
     "2": {
-      "title": "Review and finish"
+      "title": "Review and finish",
+      "description": "Look over your Rule. Then invite members to read it and finish."
     }
-  }
+  },
+  "kitLine": "Rather write it together, in the room? The workshop kit takes your community through the same questions over five short meetings.",
+  "kitLink": "Get the workshop kit",
+  "kitLinkAriaLabel": "Get the workshop kit, opens in a new tab"
 }

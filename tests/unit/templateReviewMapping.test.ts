@@ -226,9 +226,10 @@ describe("templateReviewDataForSlug", () => {
 });
 
 describe("template review intro", () => {
-  it("reads one size fits all", () => {
-    expect(templateReviewMessages.intro.description).toContain(
-      "one size fits all",
+  it("uses plain English and does not say one size fits all", () => {
+    expect(templateReviewMessages.intro.description).toBe(
+      "Each template is one way groups decide. Start from it and change what does not fit your community.",
     );
+    expect(templateReviewMessages.intro.description).not.toContain("though");
   });
 });

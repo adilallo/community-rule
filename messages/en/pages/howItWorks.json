@@ -73,7 +73,7 @@
   "closing": {
     "createRule": "Create rule",
     "createRuleHref": "/create/informational",
-    "downloadKit": "Download the kit",
+    "downloadKit": "Get the kit",
     "downloadKitHref": "/kit"
   },
   "sections": [

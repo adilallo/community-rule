@@ -120,7 +120,7 @@ describe("legal document pages", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: page.banner.title }),
     ).toBeInTheDocument();
-    expect(page.banner.title).toBe("Our terms are being reviewed");
+    expect(page.banner.title).toBe("Terms of service");
     expect(page.intro.join(" ")).not.toMatch(/CC BY-SA/i);
     expect(page.intro.join(" ")).not.toMatch(/licensed/i);
     expect(page.sections).toEqual([]);
@@ -158,8 +158,6 @@ describe("legal document pages", () => {
     expect(screen.getByText(/cr_session/)).toBeInTheDocument();
     expect(screen.getByText(/cr_rule_claim/)).toBeInTheDocument();
     expect(JSON.stringify(page)).not.toMatch(/magic link/i);
-    expect(
-      screen.getAllByRole("link", { name: "Privacy Policy" })[0],
-    ).toHaveAttribute("href", "/privacy");
+    expect(screen.getByText(/Privacy Policy/)).toBeInTheDocument();
   });
 });

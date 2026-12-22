@@ -216,7 +216,13 @@ export async function publishRule(input: {
   document: Record<string, unknown>;
   stakeholderEmails?: string[];
 }): Promise<
-  | { ok: true; id: string; title: string; createdAt?: string }
+  | {
+      ok: true;
+      id: string;
+      title: string;
+      createdAt?: string;
+      failedEmails?: string[];
+    }
   | { ok: false; error: string; status?: number; retryAfterMs?: number }
 > {
   try {
@@ -236,6 +242,7 @@ export async function publishRule(input: {
     const data = (await safeParseJsonResponse(res)) as {
       error?: string | { message?: string };
       rule?: { id: string; title: string; createdAt?: string };
+      failedEmails?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
     if (!res.ok || !rule) {
@@ -252,6 +259,12 @@ export async function publishRule(input: {
         retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
+    const failedEmails = Array.isArray(data?.failedEmails)
+      ? data.failedEmails.filter(
+          (email): email is string =>
+            typeof email === "string" && email.trim().length > 0,
+        )
+      : [];
     return {
       ok: true,
       id: rule.id,
@@ -259,6 +272,7 @@ export async function publishRule(input: {
       ...(typeof rule.createdAt === "string" && rule.createdAt.length > 0
         ? { createdAt: rule.createdAt }
         : {}),
+      ...(failedEmails.length > 0 ? { failedEmails } : {}),
     };
   } catch {
     return {
@@ -324,6 +338,48 @@ export type MyPublishedRule = {
  * Lists the signed-in user’s published rules (**last updated first**, stable by id).
  * Returns `null` on network failure or unauthenticated response.
  */
+export type ListedPublishedRule = {
+  id: string;
+  title: string;
+  summary: string | null;
+};
+
+/**
+ * Public listed Rules (`GET /api/rules`). Returns `null` when the backend
+ * is down or the response is not a list.
+ */
+export async function fetchListedPublishedRules(): Promise<
+  ListedPublishedRule[] | null
+> {
+  try {
+    const res = await fetch("/api/rules", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await safeParseJsonResponse(res)) as {
+      rules?: unknown;
+    } | null;
+    if (!data || !Array.isArray(data.rules)) return null;
+    const rules: ListedPublishedRule[] = [];
+    for (const raw of data.rules) {
+      if (
+        raw &&
+        typeof raw === "object" &&
+        typeof (raw as { id?: unknown }).id === "string" &&
+        typeof (raw as { title?: unknown }).title === "string"
+      ) {
+        const summary = (raw as { summary?: unknown }).summary;
+        rules.push({
+          id: (raw as { id: string }).id,
+          title: (raw as { title: string }).title,
+          summary: typeof summary === "string" ? summary : null,
+        });
+      }
+    }
+    return rules;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchMyPublishedRules(): Promise<
   MyPublishedRule[] | null
 > {

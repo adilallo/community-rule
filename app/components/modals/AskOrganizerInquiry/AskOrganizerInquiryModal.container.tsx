@@ -20,7 +20,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
     const copy = useMemo(
       () => ({
         title: t("title"),
-        description: t("description"),
+        description: `${t("description")} ${t("emergencyHint")}`,
         emailLabel: t("emailLabel"),
         emailPlaceholder: t("emailPlaceholder"),
         emailInvalid: t("emailInvalid"),

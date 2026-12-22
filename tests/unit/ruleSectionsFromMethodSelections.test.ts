@@ -131,7 +131,7 @@ describe("sectionFromDecision", () => {
     const blocks = section?.entries[0]?.blocks ?? [];
     expect(blocks).toContainEqual({
       label: "Consensus level",
-      body: "100%",
+      body: "Every active member. Silence counts as consent.",
     });
   });
 

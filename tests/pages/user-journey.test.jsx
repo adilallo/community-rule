@@ -38,7 +38,7 @@ describe("User Journey Integration", () => {
     renderPageWithFooter();
 
     expect(
-      screen.getByText(/Strong communities agree on four things early/),
+      screen.getByText(/Strong groups agree on four things early/),
     ).toBeInTheDocument();
 
     const learnLinks = screen.getAllByRole("link", {
@@ -156,7 +156,7 @@ describe("User Journey Integration", () => {
     });
     expect(
       screen.getByText(
-        "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
       ),
     ).toBeInTheDocument();
 

@@ -486,11 +486,49 @@ describe("useCreateFlowFinalize", () => {
     });
 
     expect(result.current.publishBannerTitle).toBe(
-      messages.create.reviewAndComplete.confirmStakeholders.sendFailedTitle,
+      "One invitation did not send",
     );
     expect(result.current.publishBannerMessage).toBe(
-      messages.create.reviewAndComplete.confirmStakeholders
-        .sendFailedDescription,
+      "Check invitee@example.com and send again.",
+    );
+  });
+
+  it("stays on invite and names the addresses when some invitations fail", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+      failedEmails: ["a@example.com", "b@example.com"],
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          stakeholderEmails: ["a@example.com", "b@example.com"],
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize({ skipInvites: false });
+    });
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(updateState).toHaveBeenCalledWith({
+      editingPublishedRuleId: "new-rule-id",
+      failedInviteEmails: ["a@example.com", "b@example.com"],
+    });
+    expect(result.current.publishBannerTitle).toBe(
+      "Two invitations did not send",
+    );
+    expect(result.current.publishBannerMessage).toBe(
+      "Check a@example.com and b@example.com and send again.",
     );
   });
 

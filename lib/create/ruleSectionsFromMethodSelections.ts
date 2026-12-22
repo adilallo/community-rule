@@ -86,6 +86,8 @@ export type CommunityRuleEntryFromChipOptions = {
   customFieldBlocks?: CustomMethodCardFieldBlock[];
   /** Wizard step-2 policy description (`customMethodCardMetaById.supportText`). */
   supportText?: string;
+  /** Catalog method id, used when stored consensus copy is not a percentage. */
+  methodId?: string;
 };
 
 /** Canonical `categoryName` strings for method groups in published documents. */
@@ -127,8 +129,10 @@ const CM_LABELS: Record<string, string> = {
 function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
+  methodId?: string,
 ): string | null {
   const copy = decisionApproachesMessages.consensusLevelDisplay;
+  if (methodId === "lazy-consensus") return copy.lazyConsensus;
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
   if (value === 0) return copy.noSetShare;
   return `${value}%`;
@@ -175,6 +179,7 @@ export function blocksFromKeyedRecord(
   options?: {
     consensusLevelKey?: string;
     missingConsensusBody?: string | null;
+    methodId?: string;
   },
 ): CommunityRuleLabeledBlock[] {
   const blocks: CommunityRuleLabeledBlock[] = [];
@@ -184,7 +189,11 @@ export function blocksFromKeyedRecord(
       : options.missingConsensusBody;
   for (const [key, label] of Object.entries(labelByKey)) {
     if (options?.consensusLevelKey === key) {
-      const body = consensusLevelBody(sections[key], whenMissing);
+      const body = consensusLevelBody(
+        sections[key],
+        whenMissing,
+        options.methodId,
+      );
       if (body) blocks.push({ label, body });
       continue;
     }
@@ -211,6 +220,7 @@ export function communityRuleEntryFromMethodChip(
       ? {
           consensusLevelKey: options.consensusLevelKey,
           missingConsensusBody: options.missingConsensusBody,
+          methodId: options.methodId,
         }
       : undefined,
   );
@@ -351,6 +361,7 @@ export function sectionFromDecision(
             : undefined,
         customFieldBlocks: customFieldBlocksById?.[m.id],
         supportText: m.supportText,
+        methodId: m.id,
       },
     );
     if (e) entries.push(e);

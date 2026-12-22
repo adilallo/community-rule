@@ -82,5 +82,6 @@ describe("ConfirmLinkScreen", () => {
       "href",
       "/login",
     );
+    expect(document.title).toBe("This login link is missing — CommunityRule");
   });
 });

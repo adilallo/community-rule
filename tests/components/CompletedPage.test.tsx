@@ -135,12 +135,12 @@ describe("CompletedScreen", () => {
     render(<CompletedScreen />);
     expect(
       screen.queryByText(
-        "Your Rule is finished",
+        "Your sketch is ready",
       ),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
-        "This is what the people you invite will see.",
+        "This is what your community will see. Talk it through together to make it your Rule.",
       ),
     ).not.toBeInTheDocument();
   });
@@ -170,16 +170,18 @@ describe("CompletedScreen", () => {
     });
     render(<CompletedScreen />);
     expect(
-      screen.getByText("Your Rule is finished"),
+      screen.getByText("Your sketch is ready"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("This is what the people you invite will see."),
+      screen.getByText(
+        "This is what your community will see. Talk it through together to make it your Rule.",
+      ),
     ).toBeInTheDocument();
     const statusRegions = screen.getAllByRole("status");
     expect(statusRegions.length).toBeGreaterThanOrEqual(1);
     expect(
       statusRegions.some((el) =>
-        el.textContent?.includes("Your Rule is finished"),
+        el.textContent?.includes("Your sketch is ready"),
       ),
     ).toBe(true);
   });

@@ -1,10 +1,10 @@
 {
-  "_comment": "About page. Three sentences stay out until they are approved: cards and templates in the public domain, a Rule staying private unless it is shared, and co-op lawyers designing the Rule format.",
+  "_comment": "About page. Copy from Prototype 3.0 Rebuild, Copy review finished 21 Dec.",
   "centeredHeader": {
-    "accessibleName": "Every community has rules written or not",
+    "accessibleName": "Every group has rules written or not",
     "segments": [
       { "type": "word", "text": "Every" },
-      { "type": "word", "text": "community" },
+      { "type": "word", "text": "group" },
       { "type": "word", "text": "has" },
       { "type": "word", "text": "rules" },
       { "type": "icon", "icon": "arrow" },
@@ -13,12 +13,12 @@
       { "type": "word", "text": "not" },
       { "type": "icon", "icon": "ring" }
     ],
-    "subhead": "CommunityRule helps communities write down, together, how they talk, who belongs, how they decide and what happens when they disagree.",
+    "subhead": "CommunityRule helps communities write down together how they talk, who belongs, how they decide and what happens when they disagree.",
     "credit": "From the Media Economies Design Lab at the University of Colorado Boulder"
   },
   "openingStatement": {
-    "paragraph1": "Too many of our communities end up with rules nobody chose, run by whoever set up the group chat. Other people often do all the work so the first real disagreement turns into a painful split.",
-    "paragraph2": "Our communities deserve better."
+    "paragraph1": "Too many groups end up with rules nobody chose, run by whoever set up the group chat. A few people do all the work and the first real disagreement splits the community in two.",
+    "paragraph2": "A group can choose its rules before the first fight chooses them for it."
   },
   "history": {
     "heading": "The idea is old. Our first tries fell short",
@@ -41,7 +41,7 @@
         "accent": "brand",
         "body": [
           {
-            "text": "Jo Freeman, writing from inside the women's movement, argued that groups without written rules still have rules, just hidden ones. “The rules of decision-making must be open and available to everyone, and this can happen only if they are formalized.”"
+            "text": "Jo Freeman wrote from inside the women’s movement that groups without written rules still have rules, just hidden ones. “The rules of decision-making must be open and available to everyone, and this can happen only if they are formalized.”"
           }
         ]
       },
@@ -51,7 +51,7 @@
         "accent": "brand",
         "body": [
           {
-            "text": "Nathan Schneider started the first CommunityRule at the lab in the mutual aid surge during Covid. It was a palette of templates, from dictatorship to various flavors of democracy, that any community could adapt and adopt. Mutual aid communities were forming in weeks, so the lab offered to help them use it, for free."
+            "text": "Nathan Schneider started the first CommunityRule at the lab in the mutual aid surge during Covid. It was a set of templates that any group could adapt and adopt, among them dictatorship and several kinds of democracy. Mutual aid groups were forming in weeks. The lab helped them use it at no cost to them."
           }
         ]
       },
@@ -71,14 +71,14 @@
         "accent": "brand",
         "body": [
           {
-            "text": "The lab rebuilt it around modules with Deacon Rodda and Drew Hornbein, so a community could mix practices instead of picking one fixed model. Later, communities could log in, save a Rule and change it as they grew."
+            "text": "The lab rebuilt it around modules with Deacon Rodda and Drew Hornbein, so a community could mix practices instead of picking one fixed model. Later a community could log in, save a Rule and change it as it grew."
           }
         ]
       },
       {
         "kind": "callout",
-        "title": "We found that people came to read, and far fewer stayed to write. Many people tried the editor, often alone or in a workshop, and few communities are known to have adopted a Rule and kept it.",
-        "body": "Reading about governance was not the hard part. Something happened between the template and the room, and we did not know what."
+        "title": "Many people tried the editor, often alone or in a workshop, and few groups are known to have adopted a Rule and kept it.",
+        "body": "Reading the templates was easy. Something went wrong between the template and the room. We did not know what."
       },
       {
         "kind": "entry",
@@ -86,19 +86,19 @@
         "accent": "positive",
         "body": [
           {
-            "text": "Two community fellows at the lab set out to learn what was holding people back and how to fix it. Dani Shipley designed a study, interviewed organizers and built prototypes of a new experience. In parallel, Andy DiLallo started rebuilding the tool around what organizers said."
+            "text": "Two community fellows at the lab set out to learn what was holding people back and how to fix it. Dani Shipley designed a study, interviewed organizers and built prototypes of a new tool. At the same time Andy DiLallo started rebuilding the tool around what organizers said."
           }
         ]
       }
     ]
   },
   "participantSelection": {
-    "heading": "We went looking for communities that had figured it out",
-    "body": "We talked with the people who hold communities together about how they actually do it: organizers from worker and housing co-ops, mutual aid networks, street medic crews and open source projects, in different countries and at very different sizes. We are still talking with them.",
+    "heading": "Groups that had already worked it out",
+    "body": "We talked with the people who hold communities together about how they do it. They organize worker and housing co-ops, mutual aid networks, street medic crews and open source projects in different countries and at very different sizes. We are still talking with them.",
     "groups": [
       "A mutual aid network that formed during a flood and never stopped",
       "A decades-old worker co-op of co-ops started by staff",
-      "A community fridge organizer that serves a large metro area",
+      "A community fridge organizer who serves a large metro area",
       "An open source project with maintainers on three continents",
       "A housing co-op on its second generation of members",
       "A food share that has served every Saturday for at least nine years"
@@ -106,36 +106,35 @@
     "footnote": "Names appear only for pilot communities"
   },
   "fourQuestions": {
-    "heading": "Across these conversations, the communities that lasted had settled four things early",
+    "heading": "The groups that lasted settled four things early",
     "cards": [
       {
         "tone": "yellow",
         "question": "How do you talk?",
-        "line": "Where do discussions happen, how is information logged and what channels stay open to everyone?"
+        "line": "Where do members talk and where do you write things down?"
       },
       {
         "tone": "teal",
         "question": "Who belongs?",
-        "line": "How does someone join the community, how do they take on roles and what are the boundaries of membership?"
+        "line": "How does someone join, take on a role and step away?"
       },
       {
         "tone": "lavender",
         "question": "How do you decide?",
-        "line": "Who has the authority to make decisions, what processes are used and how are agreements formalized?"
+        "line": "Who decides what and where is it written down?"
       },
       {
         "tone": "red",
         "question": "What happens when you disagree?",
-        "line": "What are the steps for peer mediation, conflict management and handling core value collisions?"
+        "line": "What do two members do when they clash? Who helps them?"
       }
     ],
-    "wishHeading": "What did communities wish they had settled sooner?",
+    "wishHeading": "What groups wished they had settled sooner",
     "wishParagraphs": [
-      "Through interviews, workshops and digital ethnography we built empathy with people that we hoped would use the tool. This research produced many insights.",
-      "We found that written rules can harden too, and they can favor whoever writes well and has the most time. So a good Rule stays short, names who holds the keys, from the bank account to the group chat, and says how it changes and how someone can leave."
+      "Written rules can harden too. They can favor whoever writes well and has the most time. So a good Rule stays short. It names who holds the keys to the bank account and the group chat. It says how the Rule changes and how someone can leave."
     ],
     "statsHeading": "What unwritten rules cost",
-    "statsSource": "From interviews with members of forty communities from April 2025 to February 2026.",
+    "statsSource": "From interviews with members of forty groups from April 2025 to February 2026.",
     "stats": [
       {
         "value": "9 in 10",
@@ -153,15 +152,15 @@
   },
   "rebuildProcess": {
     "heading": "We rebuilt the tool around what organizers told us",
-    "body": "Organizers told us the old tool was confusing. They could not see their options, and writing a whole Rule at once felt like too much. So we sketched each idea, put it in front of organizers, founders and co-op developers, ran a pilot with local mutual aid communities and co-ops and fixed whatever tripped people up. Now your options are laid out as cards other communities use. You pick the ones that fit and write your Rule one part at a time."
+    "body": "Organizers told us the old tool was confusing. They could not see their options, and writing a whole Rule at once felt like too much. So we sketched each idea and put it in front of organizers, founders and co-op developers. We ran a pilot with local mutual aid groups and co-ops and fixed whatever tripped people up. Now your options are laid out as cards other communities use. You pick the ones that fit and write your Rule one part at a time."
   },
   "narrativeBlock": {
     "heading": "What organizers gave, we give back",
     "paragraphs": [
-      "The study exists because organizers gave their time and their stories. We commit to ensuring they receive the direct value of our collective knowledge first, with access to the findings before anyone else, alongside a free, dedicated governance workshop for their community.",
-      "What it produced is shared. The tool is free for every community, and its code is open source under the GNU General Public License version 3. The guides, the zines and the findings are published under CC BY-SA 4.0, so you can copy them, adapt them and republish them. A tool that asks your community to be transparent should not be a black box itself.",
-      "Some things are not shared. The notes from each conversation stay private, and nothing a community tells us is quoted or used without its permission. Send your members a link, or export it and publish it yourself. With a community's consent, and only then, what we learn in workshops goes back into the templates and guides for the next community.",
-      "Our templates output plain text markdown that you can commit right into your git repository next to your code."
+      "The study exists because organizers gave their time and their stories. They see the findings before anyone else. Each of their communities can have a workshop with us at no cost to them.",
+      "What it produced is shared. The tool is free for every community, and its code is open source under the GNU General Public License version 3. The guides, the zines and the findings are published under CC BY-SA 4.0, so you can copy them, adapt them and republish them. The cards and templates are dedicated to the public domain under CC0, so the Rule your community writes from them belongs to your community alone. A tool that asks your community to be transparent should not be a black box itself.",
+      "Some things are not shared. The notes from each conversation stay private, and nothing a community tells us is quoted or used without its permission. Your Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link. You can also export it and publish it yourself. With a community’s consent, and only then, what we learn in workshops goes back into the templates and guides for the next community.",
+      "Every Rule exports as plain text markdown. You can commit it to your git repository beside your code."
     ],
     "addHeading": "Add to it",
     "addLine": "The patterns come from communities. Add yours.",
@@ -170,8 +169,8 @@
     "helpBuildHref": "https://git.medlab.host"
   },
   "yourTurn": {
-    "heading": "Every community has rules. Write yours down, together",
-    "body": "It is also practice. Each time a community settles something together, it gets better at governing itself. The tool is free for every community, and the kit is free for volunteer-run communities. Try it together, then tell us how your community really works, so the next version fits it better.",
+    "heading": "Every group has rules. Write yours down together",
+    "body": "Writing it down is practice too. Each time a community settles something together it gets better at running itself. The tool is free for every community, and the kit is free for volunteer-run groups. Try it together. Then tell us how your community really works so the next version fits it better.",
     "createRule": "Create rule",
     "facilitator": "Talk to a facilitator",
     "facilitatorHref": "/workshops",
@@ -179,8 +178,8 @@
     "faq": "Read the FAQ",
     "faqHref": "/learn#faq",
     "or": "or",
-    "askOrganizer": "ask an organizer",
-    "illustrationCaption": "[People sitting around a circular table discussing drafts]"
+    "askOrganizer": "ask an organizer.",
+    "illustrationCaption": "Six organizers around a round table mark up printed drafts of their Rule"
   },
   "credits": {
     "heading": "Who made this",

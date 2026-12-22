@@ -8,7 +8,11 @@ import Button from "../../buttons/Button";
 import TextInput from "../../controls/TextInput";
 import ContentLockup from "../../type/ContentLockup";
 import Alert from "../Alert";
-import { logout, requestMagicLink } from "../../../../lib/create/api";
+import {
+  fetchAuthSession,
+  logout,
+  requestMagicLink,
+} from "../../../../lib/create/api";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
@@ -141,6 +145,7 @@ export default function LoginForm({
   const [linkExpired, setLinkExpired] = useState(() =>
     isExpiredLinkError(searchParams.get("error")),
   );
+  const [loggedInOnSpentLink, setLoggedInOnSpentLink] = useState(false);
 
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
@@ -148,7 +153,12 @@ export default function LoginForm({
   const signedInEmail = searchParams.get("signedIn") ?? "";
   const isWrongAccount = errorParam === "stakeholder_wrong_account";
 
-  const heading = isWrongAccount
+  const heading = loggedInOnSpentLink
+    ? {
+        title: t("spentLoggedInTitle"),
+        description: t("spentLoggedInDescription"),
+      }
+    : isWrongAccount
     ? {
         title: t("wrongAccountTitle"),
         description:
@@ -227,7 +237,16 @@ export default function LoginForm({
     if (isExpiredLinkError(errorParam)) {
       setLinkExpired(true);
       clearTransferPendingFlag();
+      let cancelled = false;
+      void fetchAuthSession().then(({ user }) => {
+        if (!cancelled && user) setLoggedInOnSpentLink(true);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
+    setLoggedInOnSpentLink(false);
+    return undefined;
   }, [errorParam]);
 
   const urlErrorMessage =
@@ -305,7 +324,7 @@ export default function LoginForm({
           </div>
         )}
 
-        {!sent && !isWrongAccount ? (
+        {!sent && !isWrongAccount && !loggedInOnSpentLink ? (
           <form
             id={LOGIN_FORM_ID}
             className="flex flex-col gap-4"
@@ -330,7 +349,14 @@ export default function LoginForm({
               }}
               disabled={submitting}
               error={Boolean(emailError)}
-              textHint={emailError || false}
+              textHint={
+                emailError ||
+                (variant === "saveProgress"
+                  ? t("saveProgressEmailHint")
+                  : variant === "invite"
+                    ? t("inviteEmailHint")
+                    : false)
+              }
               showHelpIcon={false}
               maxLength={EMAIL_MAX_LEN}
             />
@@ -377,6 +403,27 @@ export default function LoginForm({
           >
             {t("logoutAndContinue")}
           </Button>
+        ) : loggedInOnSpentLink ? (
+          <>
+            <Button
+              href="/profile"
+              size="large"
+              buttonType="filled"
+              palette="default"
+              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+            >
+              {t("spentLoggedInProfile")}
+            </Button>
+            <Button
+              href="/create/informational"
+              size="large"
+              buttonType="outline"
+              palette="default"
+              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+            >
+              {t("spentLoggedInCreate")}
+            </Button>
+          </>
         ) : (
           <>
             <Button

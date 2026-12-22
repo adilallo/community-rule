@@ -1,7 +1,7 @@
 {
   "_comment": "Privacy policy currently on /privacy, behind ENABLE_PRIVACY_POLICY. Owns personal data, hosting, and how ranking works. API usage and licenses live on Terms. Grounded in MEDLab Cloudron + SES mail relay + facet-matrix recommendations. Periods and hosting facts for the new policy live in docs/privacy-policy-facts.md. Do not switch /privacy to that text until university counsel has read it.",
   "banner": {
-    "title": "Privacy Policy",
+    "title": "Privacy policy",
     "description": "What we collect, where it is stored, and how template recommendations work.",
     "author": "Media Economies Design Lab",
     "date": "2026-08-15"
@@ -14,7 +14,8 @@
     {
       "heading": "What we collect",
       "paragraphs": [
-        "Your email, to log you in, change your email, or invite the people in your community. In-progress drafts in your browser and, after you save, on our servers. Files you attach to a Rule. Messages you send through the organizer form, which go to MEDLab by email. Page performance metrics (URL, timing, and browser), which are written to our server logs and are not tied to your account. If you finish a Rule without logging in, a claim cookie on this browser so a later login can attach that Rule to your account. We count page views with Umami, self-hosted beside this app. It sets no cookies and stores aggregate counts only.",
+        "Your email, to log you in, change your email, or invite the people in your community. In-progress drafts in your browser and, after you save, on our servers. Files you attach to a Rule. Messages you send through the organizer form, which go to MEDLab by email. Page performance metrics (URL, timing, and browser), which are written to our server logs and are not tied to your account. If you finish a Rule without logging in, a claim cookie on this browser so a later login can attach that Rule to your account.",
+        "Visit counts. We count visits to CommunityRule with Umami, which we run on our own servers beside CommunityRule. It sets no cookies and keeps only totals, such as how many visits a page had, with nothing that identifies you.",
         "We do not sell this information or use it for advertising. As a public university project, some records may be subject to the Colorado Open Records Act."
       ]
     },

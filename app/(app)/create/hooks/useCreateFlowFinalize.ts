@@ -8,6 +8,7 @@ import {
   publishRule,
   updatePublishedRule,
 } from "../../../../lib/create/api";
+import { formatInviteSendFailedCopy } from "../../../../lib/create/inviteSendFailedCopy";
 import {
   GUEST_COMPLETED_BANNER,
   readLastPublishedRule,
@@ -94,12 +95,23 @@ export function useCreateFlowFinalize({
   >(null);
   const [isPublishing, setIsPublishing] = useState(false);
 
+  const showInviteSendFailedBanner = useCallback((emails: string[]) => {
+    const inviteCopy = messages.create.reviewAndComplete.confirmStakeholders;
+    const formatted = formatInviteSendFailedCopy(emails, inviteCopy);
+    setPublishBannerTitle(formatted.title);
+    setPublishBannerMessage(formatted.description);
+  }, []);
+
   const showFailedBanner = useCallback(
-    (message: string, sendingInvites: boolean) => {
-      const inviteCopy = messages.create.reviewAndComplete.confirmStakeholders;
+    (message: string, sendingInvites: boolean, failedEmails?: string[]) => {
       if (sendingInvites) {
-        setPublishBannerTitle(inviteCopy.sendFailedTitle);
-        setPublishBannerMessage(inviteCopy.sendFailedDescription);
+        showInviteSendFailedBanner(
+          failedEmails && failedEmails.length > 0
+            ? failedEmails
+            : (state.stakeholderEmails ?? []).filter(
+                (email) => typeof email === "string" && email.trim() !== "",
+              ),
+        );
         return;
       }
       setPublishBannerTitle(
@@ -107,7 +119,7 @@ export function useCreateFlowFinalize({
       );
       setPublishBannerMessage(message);
     },
-    [],
+    [showInviteSendFailedBanner, state.stakeholderEmails],
   );
 
   const finalize = useCallback(
@@ -229,6 +241,7 @@ export function useCreateFlowFinalize({
       });
       setIsPublishing(false);
       if (publishResult.ok === true) {
+        const failedEmails = publishResult.failedEmails ?? [];
         const guestBanner: GuestCompletedBanner | undefined = isGuest
           ? skippedGuestInvites
             ? GUEST_COMPLETED_BANNER.invitesSkipped
@@ -248,6 +261,14 @@ export function useCreateFlowFinalize({
             : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
+        if (failedEmails.length > 0) {
+          updateState({
+            editingPublishedRuleId: publishResult.id,
+            failedInviteEmails: failedEmails,
+          });
+          showInviteSendFailedBanner(failedEmails);
+          return;
+        }
         if (isGuest) {
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
         } else {
@@ -296,6 +317,7 @@ export function useCreateFlowFinalize({
       onGuestPublished,
       onPublished,
       showFailedBanner,
+      showInviteSendFailedBanner,
     ],
   );
 

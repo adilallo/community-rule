@@ -91,6 +91,13 @@ function teamRuleCreateFlowState(): CreateFlowState {
     selectedMembershipMethodIds: [...TEAM_RULE_MEMBERSHIP_IDS],
     selectedDecisionApproachIds: [...TEAM_RULE_DECISION_IDS],
     selectedConflictManagementIds: [...TEAM_RULE_CONFLICT_IDS],
+    coreValueDetailsByChipId: {
+      forkability: {
+        meaning:
+          "Anyone can copy our work and take it somewhere new. Our content is openly licensed and the code runs without our servers.",
+        signals: "",
+      },
+    },
     decisionApproachDetailsById: Object.fromEntries(
       TEAM_RULE_DECISION_IDS.map((id) => [id, decisionDetailsFor(id)]),
     ),

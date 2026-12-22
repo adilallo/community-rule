@@ -158,7 +158,7 @@
     "sent": {
       "standardTitle": "Thank you. A facilitator will read this closely and write back within two working days.",
       "standardBody": "The kit has the four questions and the thirteen templates if you want a head start.",
-      "standardButton": "Download the kit",
+      "standardButton": "Get the kit",
       "largeTitle": "Thank you. A facilitator will read this closely and write back within two working days.",
       "largeBody": "Organizations of this size start with a call.",
       "largeButton": "Choose a time"
@@ -180,13 +180,13 @@
           "a": "Only the people who answer workshop inquiries. Nothing you tell us is quoted or used without your permission, and your organization’s Rule stays private unless you share it."
         }
       ],
-      "volunteerTitle": "Volunteer-run community?",
-      "volunteerBodyBefore": "You do not need this form. We have ",
-      "volunteerLink": "a free kit and office hours",
-      "volunteerBodyAfter": " for volunteer-run communities.",
-      "volunteerButton": "Download the kit",
+      "volunteerTitle": "Volunteer-run group?",
+      "volunteerBodyBefore": "You do not need this form. The kit and office hours are free for volunteer-run groups.",
+      "volunteerLink": "",
+      "volunteerBodyAfter": "",
+      "volunteerButton": "Get the kit",
       "kitHref": "/kit",
-      "nextTitle": "What happens when you submit",
+      "nextTitle": "What happens after you send it",
       "steps": [
         "Someone reads every form and writes back within two working days.",
         "A short call to hear what is going on. It commits you to nothing.",

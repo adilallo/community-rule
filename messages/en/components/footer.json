@@ -28,12 +28,12 @@
     "about": "About"
   },
   "legal": {
-    "privacyPolicy": "Privacy Policy",
+    "privacyPolicy": "Privacy policy",
     "privacyPolicyHref": "/privacy",
-    "termsOfService": "Terms of Service",
+    "termsOfService": "Terms of service",
     "termsOfServiceHref": "/terms"
   },
-  "takeaway": "Tell us what this Rule changed",
+  "takeaway": "Rules stay private until you share them.",
   "takeawayHref": "/#ask-organizer",
   "license": {
     "_comment": "Replaces Figma's '© All right reserved'. Covers user-facing content (guides, template copy, marketing) per README — not GPL-3.0 application source. Published user-authored rules are a separate grant.",
