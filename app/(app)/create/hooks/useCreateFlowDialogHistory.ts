@@ -14,6 +14,10 @@ let ignoreProgrammaticPop = false;
  * on the step. Nested wizards close first. Close / Escape still ask to
  * discard unsaved work; Back uses the same `onClose` so a declined discard
  * re-pushes history.
+ *
+ * `onClose` is read from a ref so typing (a new callback each render) does
+ * not re-run this effect. Cleanup only drops the history entry when the
+ * dialog actually closes, not when the callback identity changes.
  */
 export function useCreateFlowDialogHistory(
   isOpen: boolean,
@@ -21,6 +25,8 @@ export function useCreateFlowDialogHistory(
 ): void {
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -35,7 +41,7 @@ export function useCreateFlowDialogHistory(
       if (openLayers[openLayers.length - 1] !== layerId) return;
       ownsHistory = false;
       openLayers.pop();
-      void Promise.resolve(onClose()).then(() => {
+      void Promise.resolve(onCloseRef.current()).then(() => {
         requestAnimationFrame(() => {
           if (!isOpenRef.current) return;
           ownsHistory = true;
@@ -58,5 +64,5 @@ export function useCreateFlowDialogHistory(
         });
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 }

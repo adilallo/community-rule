@@ -108,7 +108,7 @@ import {
 } from "../../../lib/create/setupTraits";
 import { templatePathFromState } from "../../../lib/create/templatePath";
 import {
-  captureTemplateReviewBackTarget,
+  absorbTemplateReviewReferrer,
   readStoredTemplateReviewBackTarget,
 } from "../../../lib/create/templateReviewBackTarget";
 import { useAuthModal } from "../../contexts/AuthModalContext";
@@ -336,7 +336,7 @@ function CreateFlowLayoutContent({
 
   useEffect(() => {
     if (!isTemplateReviewRoute) return;
-    captureTemplateReviewBackTarget(document.referrer);
+    absorbTemplateReviewReferrer(document.referrer);
   }, [isTemplateReviewRoute]);
 
   useEffect(() => {

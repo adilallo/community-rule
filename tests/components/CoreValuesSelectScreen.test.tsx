@@ -50,6 +50,19 @@ describe("CoreValuesSelectScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("does not close the value dialog while typing meaning", async () => {
+    const back = vi.spyOn(window.history, "back");
+    renderWithProviders(<CoreValuesSelectScreen />);
+    await openValueDialog();
+    back.mockClear();
+    await editMeaningInOpenDialog("typed meaning");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(back).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: "Choose up to six core values" }),
+    ).toBeInTheDocument();
+  });
+
   it("opens a card of meaning and signals rows when a preset chip is clicked", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();

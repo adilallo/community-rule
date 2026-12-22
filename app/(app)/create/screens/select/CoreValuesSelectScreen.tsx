@@ -776,9 +776,7 @@ export function CoreValuesSelectScreen() {
         draft={draft}
         onDraftChange={handleDraftChange}
         generateDraft={getPresetTexts(modalChipLabel)}
-        onClose={() => {
-          void handleModalDismiss();
-        }}
+        onClose={handleModalDismiss}
         onConfirm={handleModalConfirm}
         onDeselect={
           modalSession === "editing" ? handleRemoveFromKebab : undefined

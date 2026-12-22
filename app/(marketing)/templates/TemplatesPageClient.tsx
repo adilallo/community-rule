@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import HeaderLockup from "../../components/type/HeaderLockup";
 import { GovernanceTemplateGrid } from "../../components/sections/GovernanceTemplateGrid";
 import type { TemplateGridCardEntry } from "../../../lib/templates/templateGridPresentation";
 import { buildTemplateReviewHref } from "../../(app)/create/utils/flowSteps";
+import { rememberTemplateReviewBackFromPath } from "../../../lib/create/templateReviewBackTarget";
 import { useTranslation } from "../../contexts/MessagesContext";
 
 export interface TemplatesPageClientProps {
@@ -83,12 +84,19 @@ function TemplatesGrid({
   entries: TemplateGridCardEntry[];
   fromFlow: boolean;
 }) {
+  useEffect(() => {
+    rememberTemplateReviewBackFromPath("/templates");
+  }, []);
+
   return (
     <GovernanceTemplateGrid
       entries={entries}
       hrefForTemplate={(slug) =>
         buildTemplateReviewHref(slug, { fromCreateWizard: fromFlow })
       }
+      onTemplateClick={() => {
+        rememberTemplateReviewBackFromPath("/templates");
+      }}
     />
   );
 }

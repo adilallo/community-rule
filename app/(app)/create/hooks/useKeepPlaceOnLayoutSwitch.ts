@@ -8,9 +8,33 @@ const LAYOUT_QUERIES = [
   "(min-width: 1024px)",
 ] as const;
 
+function keepPlaceKeyForElement(el: HTMLElement): string | null {
+  return (
+    el.getAttribute("data-card-id") ??
+    el.getAttribute("data-keep-place-id") ??
+    el.textContent?.trim().slice(0, 80) ??
+    null
+  );
+}
+
+function firstKeepPlaceElement(
+  root: HTMLElement,
+  itemSelector: string,
+): HTMLElement | undefined {
+  const rootTop = root.getBoundingClientRect().top;
+  const items = [...root.querySelectorAll<HTMLElement>(itemSelector)];
+  return (
+    items.find((item) => item.getBoundingClientRect().bottom > rootTop + 8) ??
+    items[0]
+  );
+}
+
 /**
  * Keep the first in-view chip, card, or heading in view when a create-flow
  * layout breakpoint flips (440 / 640 / 1024).
+ *
+ * Capture runs while the current layout is stable (mount + scroll). Breakpoint
+ * restore uses that key — never a key recaptured after CSS has already flipped.
  */
 export function useKeepPlaceOnLayoutSwitch({
   enabled,
@@ -36,22 +60,8 @@ export function useKeepPlaceOnLayoutSwitch({
         anchorKey = null;
         return;
       }
-      const rootTop = root.getBoundingClientRect().top;
-      const items = [
-        ...root.querySelectorAll<HTMLElement>(itemSelector),
-      ];
-      const firstVisible =
-        items.find((item) => item.getBoundingClientRect().bottom > rootTop + 8) ??
-        items[0];
-      if (!firstVisible) {
-        anchorKey = null;
-        return;
-      }
-      anchorKey =
-        firstVisible.getAttribute("data-card-id") ??
-        firstVisible.getAttribute("data-keep-place-id") ??
-        firstVisible.textContent?.trim().slice(0, 80) ??
-        null;
+      const firstVisible = firstKeepPlaceElement(root, itemSelector);
+      anchorKey = firstVisible ? keepPlaceKeyForElement(firstVisible) : null;
     };
 
     const restore = () => {
@@ -59,37 +69,30 @@ export function useKeepPlaceOnLayoutSwitch({
       if (!key) return;
       const root = scrollRoot();
       if (!root) return;
-      const items = [
-        ...root.querySelectorAll<HTMLElement>(itemSelector),
-      ];
-      const match = items.find((item) => {
-        const id =
-          item.getAttribute("data-card-id") ??
-          item.getAttribute("data-keep-place-id") ??
-          item.textContent?.trim().slice(0, 80);
-        return id === key;
-      });
+      const items = [...root.querySelectorAll<HTMLElement>(itemSelector)];
+      const match = items.find((item) => keepPlaceKeyForElement(item) === key);
       match?.scrollIntoView({ block: "nearest" });
     };
 
-    const onChange = () => {
+    const onBreakpointChange = () => {
       restore();
+      requestAnimationFrame(() => {
+        capture();
+      });
     };
 
     capture();
     for (const mq of media) {
-      mq.addEventListener("change", onChange);
+      mq.addEventListener("change", onBreakpointChange);
     }
     const root = scrollRoot();
     root?.addEventListener("scroll", capture, { passive: true });
-    window.addEventListener("resize", capture, { passive: true });
 
     return () => {
       for (const mq of media) {
-        mq.removeEventListener("change", onChange);
+        mq.removeEventListener("change", onBreakpointChange);
       }
       root?.removeEventListener("scroll", capture);
-      window.removeEventListener("resize", capture);
     };
   }, [enabled, itemSelector, scrollSelector]);
 }

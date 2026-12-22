@@ -16,6 +16,11 @@ import {
 } from "../../lib/templates/governanceTemplateCatalog";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
+import {
+  readStoredTemplateReviewBackTarget,
+  rememberTemplateReviewBackFromPath,
+  TEMPLATE_REVIEW_BACK_STORAGE_KEY,
+} from "../../lib/create/templateReviewBackTarget";
 
 const homeFeatured = getGovernanceTemplatesForHome();
 
@@ -215,6 +220,19 @@ describe("RuleStack Component", () => {
       .getByText("Do-ocracy")
       .closest('[class*="bg-[var(--color-surface-invert-brand-royal)]"]');
     expect(doOcracyCard).toBeInTheDocument();
+  });
+
+  test("template click from Home remembers Home as template-detail Back", async () => {
+    rememberTemplateReviewBackFromPath("/templates");
+    const user = userEvent.setup();
+    render(<RuleStack initialGridEntries={homeFeatured} />);
+
+    await user.click(screen.getByRole("link", { name: /Consensus/i }));
+
+    expect(readStoredTemplateReviewBackTarget()).toBe("/");
+    expect(
+      window.sessionStorage.getItem(TEMPLATE_REVIEW_BACK_STORAGE_KEY),
+    ).toBe("/");
   });
 
   test("handles template click events for featured templates", async () => {
