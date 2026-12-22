@@ -28,11 +28,12 @@ describe("Page Flow Integration", () => {
 
     // Hero Banner section
     expect(
-      screen.getByRole("heading", { name: "Build structure" }),
+      screen.getByRole("heading", {
+        level: 1,
+        name: /Build structure\s+before you need it/,
+      }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "before you need it" }),
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByText(
         "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",

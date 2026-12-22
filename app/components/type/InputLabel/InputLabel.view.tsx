@@ -33,7 +33,7 @@ function InputLabelView({
 
   // Palette-based colors
   const labelColor = isInverse
-    ? "text-[color:var(--color-content-invert-secondary,#1f1f1f)]"
+    ? "text-[color:var(--color-content-invert-primary,black)]"
     : "text-[color:var(--color-content-default-secondary,#d2d2d2)]";
 
   const helperTextColor =

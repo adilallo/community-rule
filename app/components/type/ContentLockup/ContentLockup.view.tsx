@@ -16,6 +16,7 @@ function ContentLockupView({
   variant,
   linkText,
   linkHref,
+  linkInline,
   alignment,
   titleId,
   titleContent,
@@ -72,7 +73,7 @@ function ContentLockupView({
               {titleContent ? (
                 <TitleTag
                   id={titleId}
-                  className={`${styles.title} flex flex-wrap items-center gap-[var(--space-250)] xl:gap-[var(--space-300)]`}
+                  className={`${styles.title} flex flex-col items-start`}
                 >
                   {titleContent}
                 </TitleTag>
@@ -81,7 +82,7 @@ function ContentLockupView({
                   {title}
                 </TitleTag>
               ) : null}
-              {variant === "hero" && (
+              {variant === "hero" && !titleContent && (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative shape SVG */}
                   <img
@@ -96,7 +97,20 @@ function ContentLockupView({
 
             {subtitle ? (
               variant === "feature" ? (
-                <p className={styles.subtitle}>{subtitle}</p>
+                <p className={styles.subtitle}>
+                  {subtitle}
+                  {linkInline && linkText && linkHref ? (
+                    <>
+                      {" "}
+                      <NextLink
+                        href={linkHref}
+                        className="underline decoration-solid [text-underline-position:from-font] text-[var(--color-content-default-primary)] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)]"
+                      >
+                        {linkText}
+                      </NextLink>
+                    </>
+                  ) : null}
+                </p>
               ) : (
                 <h2 className={styles.subtitle}>{subtitle}</h2>
               )
@@ -108,7 +122,7 @@ function ContentLockupView({
         </div>
       )}
 
-      {variant === "feature" && linkText && linkHref && (
+      {variant === "feature" && linkText && linkHref && !linkInline && (
         <NextLink
           href={linkHref}
           className="w-fit self-start cursor-pointer text-small-paragraph md:text-medium-paragraph text-[var(--color-content-default-primary)] underline decoration-solid [text-underline-position:from-font] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)]"

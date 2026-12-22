@@ -125,15 +125,18 @@ export function RuleView({
 
   // Title typography - use CSS responsive classes
   const showRecommendedTag = recommended && !expanded;
-  const titleClass = templateGridFigmaShell
-    ? `
-    font-bricolage-grotesque
+  const titleClass =
+    expanded && isLarge && !templateGridFigmaShell
+      ? "font-bricolage-grotesque font-bold text-x-large-heading"
+      : templateGridFigmaShell
+        ? `
+    font-bricolage-grotesque font-bold
     max-[639px]:text-small-heading
     min-[640px]:max-[767px]:text-x-large-heading
     min-[768px]:max-[1023px]:text-small-heading
     min-[1024px]:text-x-large-heading
   `
-    : `
+        : `
     max-[639px]:text-x-small-heading
     min-[640px]:max-[1023px]:font-bricolage-grotesque min-[640px]:max-[1023px]:text-medium-heading
     min-[1024px]:max-[1439px]:font-bricolage-grotesque min-[1024px]:max-[1439px]:text-small-heading
@@ -477,12 +480,18 @@ export function RuleView({
                 >
                   {title}
                 </InlineTextButton>
-              ) : (
+              ) : interactiveCard ? (
                 <h3
                   className={`${titleClass} cursor-inherit text-[var(--color-content-invert-primary)] whitespace-normal break-words w-full`}
                 >
                   {title}
                 </h3>
+              ) : (
+                <p
+                  className={`${titleClass} cursor-inherit text-[var(--color-content-invert-primary)] whitespace-normal break-words w-full`}
+                >
+                  {title}
+                </p>
               )}
             </div>
           </div>
@@ -545,6 +554,7 @@ export function RuleView({
                   showHelpIcon={false}
                   size="s"
                   palette="inverse"
+                  chipSelectAriaLabel={category.chipSelectAriaLabel}
                   options={category.chipOptions}
                   onChipClick={(chipId) => {
                     category.onChipClick?.(category.name, chipId);
@@ -637,8 +647,8 @@ export function RuleView({
       className={cardClassName}
       style={surfaceStyle}
       tabIndex={interactiveCard ? 0 : undefined}
-      role={interactiveCard ? "button" : "article"}
-      aria-label={ariaLabel}
+      role={interactiveCard ? "button" : undefined}
+      aria-label={interactiveCard ? ariaLabel : undefined}
       aria-expanded={interactiveCard ? expanded : undefined}
       onClick={interactiveCard ? onClick : undefined}
       onKeyDown={interactiveCard ? onKeyDown : undefined}

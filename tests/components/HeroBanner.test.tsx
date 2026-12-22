@@ -48,21 +48,27 @@ describe("HeroBanner (behavioral tests)", () => {
   it("renders title", () => {
     render(<HeroBanner title="Test Title" />);
     expect(
-      screen.getByRole("heading", { name: "Test Title" }),
+      screen.getByRole("heading", {
+        level: 1,
+        name: /Test Title\s+before you need it/,
+      }),
     ).toBeInTheDocument();
   });
 
-  it("renders subtitle when provided", () => {
+  it("renders subtitle in the same h1 as the title", () => {
     render(<HeroBanner title="Test" subtitle="Subtitle" />);
     expect(
-      screen.getByRole("heading", { name: "Subtitle" }),
+      screen.getByRole("heading", { level: 1, name: /Test\s+Subtitle/ }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: "Subtitle" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the team Rule card instead of a hero photograph", () => {
     render(<HeroBanner title="Test" />);
     expect(
-      screen.getByRole("heading", { name: "CommunityRule Creative Team" }),
+      screen.getByText("CommunityRule Creative Team"),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("img", { name: "Hero illustration" }),
@@ -74,12 +80,15 @@ describe("HeroBanner (behavioral tests)", () => {
     const cta = screen.getAllByRole("link", { name: "Talk to a facilitator" })[0];
     expect(cta).toHaveAttribute("href", "/workshops");
     expect(cta?.className).toContain(
-      "bg-[var(--color-surface-default-primary)]",
+      "bg-[var(--color-surface-default-secondary)]",
     );
   });
 
-  it("renders Create rule as a button for large screens", () => {
+  it("renders both Talk to a facilitator and Create rule", () => {
     render(<HeroBanner title="Test" />);
+    expect(
+      screen.getByRole("link", { name: "Talk to a facilitator" }),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "Create rule" }).length,
     ).toBeGreaterThan(0);
@@ -118,10 +127,10 @@ describe("HeroBanner (behavioral tests)", () => {
     const user = userEvent.setup();
     render(<HeroBanner title="Test" />);
     await user.click(
-      screen.getByRole("button", { name: "Select Consensus" }),
+      screen.getByRole("button", { name: "Open Consensus decision-making" }),
     );
     expect(
-      screen.getByRole("heading", { name: "Consensus" }),
+      screen.getByRole("heading", { name: "Consensus decision-making" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(

@@ -4,7 +4,7 @@
   "facilitatorHref": "/workshops",
   "createRuleCta": "Create rule",
   "openRuleAriaLabel": "Open {title}’s Rule",
-  "openPartAriaLabel": "Open {part}",
+  "openPartAriaLabel": "Open {label}",
   "partOverlayClose": "Close",
   "whenItSlips": "When it slips",
   "backToHome": "Back to Home",
@@ -40,7 +40,7 @@
       "decisionMaking": {
         "name": "Decision-making",
         "chips": [
-          "Consensus",
+          "Consensus decision-making",
           "Lazy consensus",
           "Do-ocracy",
           "Changing this Rule"

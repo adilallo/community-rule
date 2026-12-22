@@ -176,20 +176,18 @@ function ContentBannerUseCaseView({
     return null;
   }
 
-  const { title } = post.frontmatter;
-
   return (
     <section
       className="relative w-full overflow-clip"
-      aria-label={title}
+      aria-labelledby="content-banner-title"
     >
       <div
         data-figma-node="22015:42621"
-        className="mx-auto grid w-full max-w-[1024px] grid-cols-1 items-center gap-[var(--space-800)] px-[var(--space-1200)] py-[var(--space-1000)] lg:grid-cols-2 lg:items-center"
+        className="mx-auto flex w-full max-w-[1024px] flex-col items-start gap-4 px-[var(--space-500)] pb-[var(--space-600)] pt-[var(--space-400)] lg:grid lg:grid-cols-2 lg:items-center lg:gap-[27px] lg:px-[var(--space-1800)] lg:py-[var(--space-1000)]"
       >
         <div
           data-node-id="19189:9171"
-          className="flex w-full min-w-0 shrink-0 flex-col lg:max-w-[365px]"
+          className="flex w-full min-w-0 max-w-[189px] shrink-0 flex-col lg:max-w-[365px]"
         >
           <ContentContainer
             post={post}

@@ -77,6 +77,7 @@ describe("FeatureGrid (behavioral tests)", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     const shell = document.querySelector('[data-figma-node="18632-10668"]');
     expect(shell?.className).not.toContain("focus-within:ring-2");
+    expect(shell).toHaveClass("rounded-none", "bg-[#111111]");
   });
 
   it("has proper accessibility attributes", () => {

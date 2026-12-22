@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
 import HowItWorksPage from "../../app/(marketing)/how-it-works/page";
 import messages from "../../messages/en/index";
@@ -16,6 +17,15 @@ vi.mock("next/dynamic", () => ({
     return Component;
   },
 }));
+
+vi.mock("../../lib/create/api", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    fetchListedPublishedRules: vi.fn(async () => null),
+    fetchPublishedRuleDetail: vi.fn(async () => null),
+  };
+});
 
 vi.mock("../../lib/requestSiteOrigin", () => ({
   getRequestSiteOrigin: async () => "https://communityrule.info",
@@ -110,6 +120,20 @@ describe("HowItWorksPage", () => {
     expect(
       screen.queryByText(/The Four Pillars of Governance/),
     ).not.toBeInTheDocument();
+  });
+
+  test("team Rule chips open a part instead of being named Select Transparency", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    expect(
+      screen.queryByRole("button", { name: "Select Transparency" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Open Transparency" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Transparency" }),
+    ).toBeInTheDocument();
   });
 
   test("gives each flow screen a one-sentence caption", async () => {

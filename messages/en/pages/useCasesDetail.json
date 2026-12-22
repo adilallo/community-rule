@@ -3,9 +3,9 @@
     "pageBackground": "var(--color-content-default-brand-lavender)",
     "banner": {
       "title": "Mutual Aid Colorado",
-      "description": "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them.",
-      "author": "CommunityRule",
-      "date": "2026-01-10"
+      "description": "Mutual Aid Colorado wrote down how a statewide network decides while each local group keeps its own say.",
+      "author": "CommunityRule Creative Team",
+      "date": "2027-02-01"
     },
     "ruleCard": {
       "title": "Mutual Aid Colorado",
@@ -17,7 +17,7 @@
       "src": "assets/case-study/case-study-mutual-aid.svg",
       "alt": "Mutual Aid Colorado logo"
     },
-    "bodyMarkdown": "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them. Coordinating a statewide network of autonomous mutual aid groups introduces complex logistical challenges. When an organization scales to managing regional supply chains and shared physical infrastructure like print shops informal networking is no longer sufficient. Without explicit agreements regional hubs risk transforming into the very top-down bureaucracies they aim to subvert. Mutual Aid Colorado utilized CommunityRule to address this tension directly. The platform provided a modular vocabulary to design a legible governance framework. This allowed the network to establish reliable statewide coordination while fiercely protecting the autonomy of individual local chapters.\n\nA core advantage of this modular approach is the ability to engineer a polycentric system capable of operating at multiple scales. Mutual Aid Colorado used the platform to differentiate the decision-making speeds required for various projects. Managing a statewide logistics operation requires rapid coordination to move physical goods efficiently. Conversely establishing the shared values of the broader network necessitates a slow and deeply participatory consensus model. By explicitly mapping these different arenas the organization ensures that the volunteers running the print shop can make immediate operational choices without waiting for a statewide assembly to approve their paper orders.\n\nUltimately formalizing these structural relationships transforms a loose coalition into a highly resilient piece of civic infrastructure. Regional organizing frequently struggles with operational bottlenecks as the immense labor of coordinating across vast geographies falls onto a few central nodes. By documenting their resource sharing protocols and logistical agreements through CommunityRule the network constructed a durable commons. This explicit architecture ensures that knowledge regarding supply routes and shared assets is accessible to any participating community. It provides a practical blueprint for how distributed networks can build massive material power without centralizing authority.",
+    "bodyMarkdown": "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them. The network grew on relationships, and the core team wanted to keep it that way as more groups joined.\n\nSo they wrote down how the network decides. Big questions, like the network’s values or a change in strategy, go to the whole core team and take as long as real agreement takes. Day-to-day logistics sit with the working groups that run them. The volunteers at the print shop order paper without waiting for a statewide meeting, and anything costly or hard to undo comes back to the core.\n\nMembership works the same way. Groups that share the print shop and the supply routes agree to look after them. The core itself is small and grows slowly, by invitation, with a provisional stretch first.\n\nAll of it runs on Signal, with one channel for announcements and tactical channels kept clear for drivers. When people disagree, the Conflict ladder keeps it in the smallest room that can hold it.\n\nWriting it down means the next organizer can see how the network works without asking the one person who knows.",
     "bodyFooter": {
       "title": "Ready to document how your group operates?",
       "description": "Start from proven mutual aid patterns and customize them for your community."
@@ -25,7 +25,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an Organizer",
+      "buttonText": "Ask an organizer",
       "variant": "use-case-detail"
     }
   },
@@ -55,7 +55,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an Organizer",
+      "buttonText": "Ask an organizer",
       "variant": "use-case-detail"
     }
   },
@@ -85,7 +85,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an Organizer",
+      "buttonText": "Ask an organizer",
       "variant": "use-case-detail"
     }
   }
