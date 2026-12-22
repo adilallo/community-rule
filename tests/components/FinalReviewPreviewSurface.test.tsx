@@ -1,11 +1,16 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalReviewScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
-import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  CREATE_FLOW_ANONYMOUS_REV_KEY,
+  resetAnonymousDraftWriteTracking,
+  writeAnonymousCreateFlowState,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   dominantColorFromImageUrl,
   randomPreviewSurfaceColor,
@@ -63,6 +68,8 @@ function FinalReviewWithStateProbe({
 describe("Final review preview surface", () => {
   beforeEach(() => {
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+    window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    resetAnonymousDraftWriteTracking();
     vi.mocked(randomPreviewSurfaceColor).mockClear();
   });
   it("fills the card from the uploaded logo’s most common color", async () => {
@@ -148,5 +155,59 @@ describe("Final review preview surface", () => {
     expect(vi.mocked(randomPreviewSurfaceColor)).not.toHaveBeenCalled();
     const card = screen.getByRole("button", { name: /Oak Park Commons/i });
     expect(card.style.backgroundColor).not.toBe("rgb(12, 80, 40)");
+  });
+
+  it("does not write this tab’s older draft over a newer one when resolving the fill", async () => {
+    writeAnonymousCreateFlowState({
+      title: "Tab A",
+      communityContext: "From this tab.",
+    });
+
+    function StaleTabThenFinalReview() {
+      const { state, replaceState } = useCreateFlow();
+      const [showReview, setShowReview] = useState(false);
+      useLayoutEffect(() => {
+        replaceState({
+          title: "Tab A",
+          communityContext: "From this tab.",
+        });
+      }, [replaceState]);
+      useEffect(() => {
+        if (state.title !== "Tab A") return;
+        const rev = Number.parseInt(
+          window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY) ?? "0",
+          10,
+        );
+        window.localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_KEY,
+          JSON.stringify({
+            title: "Tab B",
+            communityContext: "From the other tab.",
+          }),
+        );
+        window.localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_REV_KEY,
+          String(rev + 1000),
+        );
+        setShowReview(true);
+      }, [state.title]);
+      if (!showReview) return null;
+      return <FinalReviewScreen />;
+    }
+
+    render(<StaleTabThenFinalReview />);
+
+    await waitFor(() => {
+      expect(
+        JSON.parse(
+          window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
+        ).title,
+      ).toBe("Tab B");
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Tab B/i }),
+      ).toBeInTheDocument();
+    });
   });
 });

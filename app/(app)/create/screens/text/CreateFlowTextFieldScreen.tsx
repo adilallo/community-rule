@@ -72,17 +72,15 @@ export function CreateFlowTextFieldScreen({
 
   useEffect(() => {
     const incoming = readFromState(stateField);
-    if (incoming.length === 0) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync when context hydrates from server/local
-    setValue((prev) => (prev === "" ? incoming : prev));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync when context hydrates or a template replaces the draft
+    setValue((prev) => (prev === incoming ? prev : incoming));
   }, [state, stateField]);
 
   useEffect(() => {
     if (!locationField) return;
     const incoming = readFromState("communityLocation");
-    if (incoming.length === 0) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync when context hydrates from server/local
-    setLocationValue((prev) => (prev === "" ? incoming : prev));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync when context hydrates or a template replaces the draft
+    setLocationValue((prev) => (prev === incoming ? prev : incoming));
   }, [locationField, state]);
 
   const isEmail = inputType === "email";

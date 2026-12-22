@@ -1,8 +1,15 @@
+import { useLayoutEffect } from "react";
 import { describe, it, expect } from "vitest";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import { fireEvent } from "@testing-library/react";
+import {
+  renderWithProviders as render,
+  screen,
+} from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
+import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../app/(app)/create/utils/createFlowPaths";
+import { buildAppliedTemplateCreateFlowState } from "../../lib/create/applyTemplatePrefill";
 
 describe("CreateFlowTextFieldScreen (community name)", () => {
   it("renders main heading", () => {
@@ -69,6 +76,61 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
     expect(
       screen.getByText("Optional. A city or region is enough."),
     ).toBeInTheDocument();
+  });
+
+  it("clears the old draft description after a template replace", () => {
+    function ReplaceDraftDescription() {
+      const { replaceState } = useCreateFlow();
+      useLayoutEffect(() => {
+        replaceState({
+          title: "Old draft",
+          communityContext: "Old description from the saved draft.",
+        });
+      }, [replaceState]);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              replaceState(
+                buildAppliedTemplateCreateFlowState({
+                  slug: "mutual-aid-mondays",
+                  body: {
+                    sections: [
+                      {
+                        categoryName: "Communication",
+                        entries: [{ title: "Signal" }],
+                      },
+                    ],
+                  },
+                  mode: "useWithoutChanges",
+                }),
+              )
+            }
+          >
+            apply template
+          </button>
+          <CreateFlowTextFieldScreen
+            messageNamespace="create.community.communityContext"
+            stateField="communityContext"
+            locationField
+            maxLength={200}
+            multiline
+          />
+        </>
+      );
+    }
+
+    render(<ReplaceDraftDescription />);
+    expect(
+      screen.getByRole("textbox", { name: "Community description" }),
+    ).toHaveValue("Old description from the saved draft.");
+
+    fireEvent.click(screen.getByRole("button", { name: "apply template" }));
+
+    expect(
+      screen.getByRole("textbox", { name: "Community description" }),
+    ).toHaveValue("");
   });
 });
 
