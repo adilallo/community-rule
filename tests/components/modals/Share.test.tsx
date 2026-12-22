@@ -435,6 +435,113 @@ describe("Share modal", () => {
     expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
   });
 
+  it("uses a 640px sheet edge, not 768", () => {
+    openShare();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).toContain("sm:w-[546px]");
+    expect(dialog.className).not.toContain("md:w-[546px]");
+  });
+
+  it("lists people and uses the singular leftover line", () => {
+    openShare({
+      readers: previewSettings.readers.slice(0, 2),
+    });
+    expect(
+      screen.getByRole("list", { name: "People with access" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+    expect(screen.getByText("One more person can read it")).toBeInTheDocument();
+    expect(
+      screen.queryByText("One more people can read it"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows a loading state until access is known", async () => {
+    let finish: (_value: {
+      ok: true;
+      share: RuleShareSettings;
+    }) => void = () => undefined;
+    vi.mocked(fetchRuleShare).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<Share isOpen onClose={vi.fn()} ruleId="rule-1" />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Share this Rule" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading sharing details",
+    );
+    expect(screen.queryByText("Only people you invite")).not.toBeInTheDocument();
+    expect(screen.queryByText("You")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Juniper Street Food Share"),
+    ).not.toBeInTheDocument();
+    finish({ ok: true, share: previewSettings });
+    expect(
+      await screen.findByText("Juniper Street Food Share"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Only people you invite/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("names the access list from the visible heading and keeps Escape on the menu", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Share isOpen onClose={onClose} previewSettings={previewSettings} />,
+    );
+    const trigger = screen.getByRole("button", {
+      name: /Only people you invite/i,
+    });
+    expect(trigger).not.toHaveAttribute("aria-activedescendant");
+    await user.click(trigger);
+    const listbox = await screen.findByRole("listbox", {
+      name: "Who can read this Rule",
+    });
+    expect(listbox).toBeVisible();
+    expect(listbox).toHaveAttribute("aria-activedescendant");
+    expect(trigger).not.toHaveAttribute("aria-activedescendant");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("draws a visible focus ring on the share link field", () => {
+    render(
+      <Share isOpen onClose={vi.fn()} previewSettings={sharedSettings} />,
+    );
+    const linkField = screen.getByDisplayValue(
+      "communityrule.info/r/k7f2-9qxm",
+    );
+    expect(linkField).not.toBeDisabled();
+    expect(linkField).toHaveAttribute("readonly");
+    expect(linkField).toHaveClass(
+      "border-[var(--color-border-default-control)]",
+    );
+    expect(linkField).toHaveClass("focus-visible:shadow-[var(--shadow-focus-default)]");
+    expect(linkField).toHaveClass("text-[16px]");
+    expect(linkField).toHaveClass("leading-[20px]");
+    expect(linkField).toHaveClass("font-medium");
+  });
+
+  it("sits the copied toast on the dialog margins at phone height 60", async () => {
+    render(
+      <Share isOpen onClose={vi.fn()} previewSettings={sharedSettings} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Copy link/i }));
+    const toast = await screen.findByRole("alert");
+    expect(toast).toHaveTextContent("Link copied");
+    expect(toast).toHaveClass("w-full");
+    expect(toast).toHaveClass("max-sm:h-[60px]");
+    expect(toast.className).not.toMatch(/w-\[\d+px\]/);
+  });
+
   it("treats a share payload without shareUrl as a load failure", async () => {
     vi.mocked(fetchRuleShare).mockResolvedValueOnce({
       ok: false,

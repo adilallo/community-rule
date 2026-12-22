@@ -57,6 +57,7 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
       onChange,
       options,
       labelledBy,
+      listboxAriaLabel,
       ...props
     },
     ref,
@@ -408,7 +409,8 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
         textData={textData}
         iconRight={iconRight}
         textHint={textHint}
-        selectAriaLabel={t("selectAriaLabel")}
+        selectAriaLabel={listboxAriaLabel ?? t("selectAriaLabel")}
+        listboxLabelledBy={labelledBy}
         hintDefault={t("hintDefault")}
         {...props}
       />

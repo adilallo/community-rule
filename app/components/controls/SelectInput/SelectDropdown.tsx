@@ -5,11 +5,23 @@ import { forwardRef, memo } from "react";
 interface SelectDropdownProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
   children?: React.ReactNode;
-  ariaLabel: string;
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  ariaActiveDescendant?: string;
 }
 
 const SelectDropdown = forwardRef<HTMLDivElement, SelectDropdownProps>(
-  ({ className = "", children, ariaLabel, ...props }, ref) => {
+  (
+    {
+      className = "",
+      children,
+      ariaLabel,
+      ariaLabelledBy,
+      ariaActiveDescendant,
+      ...props
+    },
+    ref,
+  ) => {
     const menuClasses = `
       bg-[var(--color-surface-default-primary)]
       text-[var(--color-content-default-primary)]
@@ -30,6 +42,8 @@ const SelectDropdown = forwardRef<HTMLDivElement, SelectDropdownProps>(
         className={menuClasses}
         role="listbox"
         aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-activedescendant={ariaActiveDescendant}
         {...props}
       >
         {children}

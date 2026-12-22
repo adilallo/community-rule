@@ -29,13 +29,19 @@ export interface AvatarProps {
 
 const SIZE_CLASS: Record<AvatarSizeValue, string> = {
   small:
-    "h-[var(--space-400)] w-[var(--space-400)] text-xx-small-label",
-  medium:
-    "h-[var(--sizing-450)] w-[var(--sizing-450)] text-xx-small-label",
+    "h-[var(--sizing-600)] w-[var(--sizing-600)] text-[10px] leading-[12px] font-medium",
+  medium: "h-[var(--sizing-800)] w-[var(--sizing-800)] text-small-label",
   large:
-    "h-[var(--space-600)] w-[var(--space-600)] text-xx-small-label",
+    "h-[var(--sizing-1200)] w-[var(--sizing-1200)] text-[18px] leading-[24px] font-medium",
   xlarge:
-    "h-[var(--space-800)] w-[var(--space-800)] text-x-small-label",
+    "h-[var(--sizing-1500)] w-[var(--sizing-1500)] text-[24px] leading-[28px] font-medium",
+};
+
+const OUTLINE_CLASS: Record<AvatarSizeValue, string> = {
+  small: "border border-solid",
+  medium: "border-[1.5px] border-solid",
+  large: "border-[1.75px] border-solid",
+  xlarge: "border-2 border-solid",
 };
 
 function formatAvatarInitials(value: string): string {
@@ -96,8 +102,8 @@ const Avatar = memo<AvatarProps>(
         : "rounded-[var(--radius-full)]";
     const fallbackChrome =
       variant === "outlined"
-        ? "border-[1.5px] border-solid border-[var(--color-content-default-brand-primary)] bg-transparent text-[var(--color-content-default-brand-primary)]"
-        : "bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)]";
+        ? `${OUTLINE_CLASS[size]} border-[var(--color-border-default-brand-primary)] bg-transparent text-[var(--color-content-default-brand-primary)]`
+        : "bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-brand-primary)]";
     // White 30% ring on small photos: no DS token (opacity scale is black-alpha).
     const smallImageBorder =
       size === "small" && showImage && loaded

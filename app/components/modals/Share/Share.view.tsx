@@ -15,7 +15,6 @@ import TextInput from "../../controls/TextInput";
 import Alert from "../Alert";
 import { CreateModalFrameView } from "../Create/CreateModalFrame.view";
 import ModalHeader from "../ModalHeader";
-import ContentLockup from "../../type/ContentLockup";
 import type { SharePerson } from "../../../../lib/ruleShareTypes";
 import type { ShareViewProps } from "./Share.types";
 
@@ -34,6 +33,27 @@ function ShareGlyph(props: { name: ShareIconName; size?: number }) {
   );
 }
 
+function ShareLinkField(props: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  return (
+    <div className="flex w-full flex-col items-start gap-2">
+      <label className="sr-only">{props.label}</label>
+      <input
+        readOnly
+        value={props.value}
+        aria-label={props.label}
+        className="h-[44px] w-full rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+      />
+      <p className="w-full text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+        {props.hint}
+      </p>
+    </div>
+  );
+}
+
 function PersonRow(props: {
   initials: string;
   title: string;
@@ -46,7 +66,7 @@ function PersonRow(props: {
       <Avatar
         alt=""
         initials={props.initials}
-        size="xlarge"
+        size="medium"
         shape="circle"
         variant="filled"
       />
@@ -139,6 +159,7 @@ export const ShareView = memo(function ShareView({
   linkCopied,
   onCopyLink,
   controlsDisabled,
+  isLoading,
   showLoadError,
   onRetryLoad,
   onRemoveReader,
@@ -163,24 +184,32 @@ export const ShareView = memo(function ShareView({
       overlayRef={overlayRef}
       dialogRef={dialogRef}
     >
-      <ModalHeader
-        onClose={onClose}
-        showMoreOptionsButton={false}
-        closeButtonAriaLabel={copy.closeDialogAriaLabel}
-      />
-
-      <div className="shrink-0 bg-[var(--color-surface-default-primary)] px-6">
-        <ContentLockup
-          title={
-            confirmRemove
-              ? copy.removeTitle.replace("{email}", removingReader.email)
-              : copy.title
-          }
-          description={confirmRemove ? copy.removeBody : communityName}
-          variant="modal"
-          alignment="left"
-          titleId={titleId}
+      <div
+        data-figma-node="24972-2094"
+        className="flex shrink-0 flex-col gap-6 bg-[var(--color-surface-default-primary)] pb-6"
+      >
+        <ModalHeader
+          onClose={onClose}
+          showMoreOptionsButton={false}
+          closeButtonAriaLabel={copy.closeDialogAriaLabel}
         />
+        <div className="flex h-[52px] flex-col items-start justify-center gap-1 px-6">
+          <h1
+            id={titleId}
+            className="w-full overflow-hidden text-ellipsis font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)]"
+          >
+            {confirmRemove
+              ? copy.removeTitle.replace("{email}", removingReader.email)
+              : copy.title}
+          </h1>
+          <p className="w-full overflow-hidden text-ellipsis text-small-paragraph text-[var(--color-content-default-tertiary)]">
+            {confirmRemove
+              ? copy.removeBody
+              : isLoading
+                ? copy.loading
+                : communityName}
+          </p>
+        </div>
       </div>
 
       {confirmRemove ? (
@@ -201,7 +230,7 @@ export const ShareView = memo(function ShareView({
         ) : null
       ) : (
       <div className="scrollbar-design min-h-0 flex-1 overflow-x-clip overflow-y-auto">
-        <div className="flex flex-col gap-5 px-6 pb-6 pt-6">
+        <div className="flex min-h-full flex-col gap-5 px-6 pb-6">
         {showLoadError ? (
           <Alert
             type="banner"
@@ -254,34 +283,53 @@ export const ShareView = memo(function ShareView({
           </p>
         ) : null}
 
+        {!isLoading ? (
         <div className="flex w-full shrink-0 flex-col items-start gap-3">
-          <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
+          <p
+            id={`${titleId}-people`}
+            className="w-full text-small-label text-[var(--color-content-default-secondary)]"
+          >
             {copy.peopleWithAccess}
           </p>
-          <PersonRow
-            initials={ownerInitials}
-            title={copy.you}
-            subtitle={ownerEmail}
-            roleLabel={copy.holdsThePen}
-          />
-          {shownReaders.map((reader) => (
-            <ReaderRow
-              key={reader.id ?? reader.email}
-              reader={reader}
-              roleLabel={copy.canRead}
-              removeLabel={copy.remove}
-              disabled={controlsDisabled}
-              onRemove={() => onRemoveReader(reader)}
-            />
-          ))}
+          <ul
+            aria-labelledby={`${titleId}-people`}
+            className="flex w-full flex-col items-start gap-3"
+          >
+            <li className="w-full">
+              <PersonRow
+                initials={ownerInitials}
+                title={copy.you}
+                subtitle={ownerEmail}
+                roleLabel={copy.holdsThePen}
+              />
+            </li>
+            {shownReaders.map((reader) => (
+              <li key={reader.id ?? reader.email} className="w-full">
+                <ReaderRow
+                  reader={reader}
+                  roleLabel={copy.canRead}
+                  removeLabel={copy.remove}
+                  disabled={controlsDisabled}
+                  onRemove={() => onRemoveReader(reader)}
+                />
+              </li>
+            ))}
+          </ul>
           {overflowLabel ? (
             <p className="w-full text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
               {overflowLabel}
             </p>
           ) : null}
         </div>
+        ) : (
+          <p role="status" className="sr-only">
+            {copy.loading}
+          </p>
+        )}
 
         <div className="flex w-full flex-col items-start gap-2 overflow-visible">
+          {!isLoading ? (
+          <>
           <p
             id={`${titleId}-who-can-read`}
             className="w-full text-small-label text-[var(--color-content-default-secondary)]"
@@ -295,6 +343,7 @@ export const ShareView = memo(function ShareView({
                 showLabel={false}
                 iconHelp={false}
                 labelledBy={`${titleId}-who-can-read`}
+                listboxAriaLabel={copy.whoCanRead}
                 value={selectValue}
                 disabled={controlsDisabled}
                 onChange={(data) => onSelectValue(data.target.value)}
@@ -309,6 +358,8 @@ export const ShareView = memo(function ShareView({
             <p className="w-full text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint}
             </p>
+          ) : null}
+          </>
           ) : null}
           {showSaveError ? (
             <Alert
@@ -327,13 +378,10 @@ export const ShareView = memo(function ShareView({
 
         {showLinkField ? (
           <div className="flex w-full flex-col items-start gap-3">
-            <TextInput
-              formHeader={false}
-              showHelpIcon={false}
+            <ShareLinkField
               label={copy.anyoneWithLink}
               value={shareUrlDisplay}
-              readOnly
-              textHint={copy.linkHint}
+              hint={copy.linkHint}
             />
             <Button
               type="button"
@@ -368,6 +416,7 @@ export const ShareView = memo(function ShareView({
             <Checkbox
               checked={communityAgreed}
               label={copy.communityAgreed}
+              className="!gap-3 [&>span.min-w-0>span]:font-medium [&>span.min-w-0>span]:!leading-[18px]"
               onChange={(data) => onCommunityAgreedChange(data.checked)}
             />
             <Button
@@ -392,7 +441,7 @@ export const ShareView = memo(function ShareView({
             hasLeadingIcon
             hasBodyText={false}
             hasTrailingIcon={false}
-            className="w-full"
+            className="w-full max-sm:mt-auto max-sm:h-[60px] max-sm:box-content"
           />
         ) : null}
 

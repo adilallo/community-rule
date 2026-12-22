@@ -74,4 +74,6 @@ export interface SelectInputProps {
   options?: SelectOptionData[];
   /** Ties a visible label outside this control to the menu button. */
   labelledBy?: string;
+  /** Accessible name for the listbox. Defaults to the shared select label. */
+  listboxAriaLabel?: string;
 }

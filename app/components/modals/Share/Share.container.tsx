@@ -407,6 +407,7 @@ const ShareContainer = memo<ShareProps>((props) => {
         linkCopied={false}
         onCopyLink={() => undefined}
         controlsDisabled
+        isLoading={!loadFailed}
         showLoadError={loadFailed}
         onRetryLoad={handleRetryLoad}
         onRemoveReader={() => undefined}
@@ -422,9 +423,14 @@ const ShareContainer = memo<ShareProps>((props) => {
   const selectValue = selectValueFor(settings.visibility, phase);
   const { shown, overflowCount } = visibleShareReaders(settings.readers);
   const overflowLabel =
-    overflowCount > 0
-      ? copy.overflowReaders.replace("{{count}}", titleCountWord(overflowCount))
-      : null;
+    overflowCount === 1
+      ? copy.overflowReadersOne
+      : overflowCount > 0
+        ? copy.overflowReaders.replace(
+            "{{count}}",
+            titleCountWord(overflowCount),
+          )
+        : null;
   const showLinkField =
     settings.visibility === RULE_VISIBILITY.shared_by_link && phase === "idle";
   const showConfirm = phase === "confirm" || phase === "error";
@@ -476,6 +482,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       linkCopied={linkCopied}
       onCopyLink={() => void handleCopyLink()}
       controlsDisabled={false}
+      isLoading={false}
       showLoadError={false}
       onRetryLoad={handleRetryLoad}
       onRemoveReader={handleRemoveReader}
