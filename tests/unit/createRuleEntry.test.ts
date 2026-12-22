@@ -20,6 +20,17 @@ describe("createRuleEntryPath", () => {
     expect(createRuleEntryPath()).toBe("/create/informational");
   });
 
+  it("ignores a step-and-fill remnant left after Save and exit", () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        currentStep: "final-review",
+        previewSurfaceColor: "hsl(12, 50%, 80%)",
+      }),
+    );
+    expect(hasBrowserCreateFlowDraft()).toBe(false);
+  });
+
   it("resumes the stored step", () => {
     window.localStorage.setItem(
       CREATE_FLOW_ANONYMOUS_KEY,

@@ -239,7 +239,35 @@ export type TemplateApplyIdentity = {
   communityContext?: string;
   communityLocation?: string;
   communityAvatarUrl?: string;
+  selectedCommunitySizeIds?: string[];
+  selectedOrganizationTypeIds?: string[];
+  selectedScaleIds?: string[];
+  selectedMaturityIds?: string[];
+  setupTraits?: CreateFlowState["setupTraits"];
+  communityStructureChipSnapshots?: CreateFlowState["communityStructureChipSnapshots"];
 };
+
+/** Kind, size, maturity, and setup flags already given before an in-flow template pick. */
+export function inFlowCommunitySetupFromState(
+  state: CreateFlowState,
+): Pick<
+  TemplateApplyIdentity,
+  | "selectedCommunitySizeIds"
+  | "selectedOrganizationTypeIds"
+  | "selectedScaleIds"
+  | "selectedMaturityIds"
+  | "setupTraits"
+  | "communityStructureChipSnapshots"
+> {
+  return {
+    selectedCommunitySizeIds: state.selectedCommunitySizeIds,
+    selectedOrganizationTypeIds: state.selectedOrganizationTypeIds,
+    selectedScaleIds: state.selectedScaleIds,
+    selectedMaturityIds: state.selectedMaturityIds,
+    setupTraits: state.setupTraits,
+    communityStructureChipSnapshots: state.communityStructureChipSnapshots,
+  };
+}
 
 /**
  * Fresh wizard state for a template. Does not spread a previous draft, so a
@@ -277,6 +305,26 @@ export function buildAppliedTemplateCreateFlowState(args: {
   }
   if (communityLocation) seeded.communityLocation = communityLocation;
   if (communityAvatarUrl) seeded.communityAvatarUrl = communityAvatarUrl;
+  if (args.identity?.selectedCommunitySizeIds?.length) {
+    seeded.selectedCommunitySizeIds = args.identity.selectedCommunitySizeIds;
+  }
+  if (args.identity?.selectedOrganizationTypeIds?.length) {
+    seeded.selectedOrganizationTypeIds =
+      args.identity.selectedOrganizationTypeIds;
+  }
+  if (args.identity?.selectedScaleIds?.length) {
+    seeded.selectedScaleIds = args.identity.selectedScaleIds;
+  }
+  if (args.identity?.selectedMaturityIds?.length) {
+    seeded.selectedMaturityIds = args.identity.selectedMaturityIds;
+  }
+  if (args.identity?.setupTraits) {
+    seeded.setupTraits = args.identity.setupTraits;
+  }
+  if (args.identity?.communityStructureChipSnapshots) {
+    seeded.communityStructureChipSnapshots =
+      args.identity.communityStructureChipSnapshots;
+  }
   if (args.identity) seeded.templateReviewEntryFromCreateFlow = true;
 
   if (args.mode === "useWithoutChanges") {

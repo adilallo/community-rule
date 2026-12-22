@@ -1,4 +1,5 @@
 import type { CreateFlowState } from "../types";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import {
   isPreviewSurfaceColor,
   randomPreviewSurfaceColor,
@@ -42,11 +43,13 @@ export function persistDraftPreviewSurfaceColor(
   if (!next) return;
   const current = readAnonymousCreateFlowState();
   const stored = validPreviewSurfaceColor(current.previewSurfaceColor);
-  writeAnonymousCreateFlowState({
+  const merged: CreateFlowState = {
     ...current,
     ...state,
     previewSurfaceColor: stored ?? next,
-  });
+  };
+  if (!createFlowStateHasProgress(merged)) return;
+  writeAnonymousCreateFlowState(merged);
 }
 
 /**

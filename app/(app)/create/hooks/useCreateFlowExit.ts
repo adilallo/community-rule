@@ -7,6 +7,7 @@ import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPen
 import { saveDraftToServer, updatePublishedRule } from "../../../../lib/create/api";
 import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import messages from "../../../../messages/en/index";
 
 export type CreateFlowExitClearState = () => void;
@@ -88,6 +89,12 @@ export function useCreateFlowExit({
             return;
           }
         } else {
+          if (!createFlowStateHasProgress(draftState)) {
+            setDraftSaveBannerMessage?.(null);
+            clearState();
+            router.push("/");
+            return;
+          }
           const payload: CreateFlowState = {
             ...draftState,
             ...(currentStep ? { currentStep } : {}),

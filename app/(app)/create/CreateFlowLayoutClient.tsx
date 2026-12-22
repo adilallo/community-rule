@@ -53,6 +53,7 @@ import {
 } from "../../../lib/create/api";
 import { safeInternalPath } from "../../../lib/safeInternalPath";
 import {
+  CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
   setTransferPendingFlag,
   writeAnonymousCreateFlowState,
@@ -195,7 +196,6 @@ function CreateFlowLayoutContent({
     state,
     clearState,
     updateState,
-    resetCustomRuleSelections,
     setMethodSectionsPinCommitted,
     replaceState,
     markCreateFlowInteraction,
@@ -226,6 +226,7 @@ function CreateFlowLayoutContent({
   } | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [tabConflictBanner, setTabConflictBanner] = useState(false);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const [completedHasPublishedRule, setCompletedHasPublishedRule] =
     useState(false);
@@ -414,6 +415,17 @@ function CreateFlowLayoutContent({
   useEffect(() => {
     clearAttempted();
   }, [currentStep, clearAttempted]);
+
+  useEffect(() => {
+    const onConflict = () => setTabConflictBanner(true);
+    window.addEventListener(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT, onConflict);
+    return () => {
+      window.removeEventListener(
+        CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
+        onConflict,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     const onOffline = () => setIsOffline(true);
@@ -743,6 +755,15 @@ function CreateFlowLayoutContent({
           actionLabel: communitySaveMessages.sentToastAction,
           onAction: () => void handleResendSaveLink(),
           onClose: () => setSaveSentEmail(null),
+        }
+      : null,
+    tabConflictBanner
+      ? {
+          key: "tabConflict",
+          status: "warning" as const,
+          title: messages.create.draftHydration.tabConflictTitle,
+          description: messages.create.draftHydration.tabConflictDescription,
+          onClose: () => setTabConflictBanner(false),
         }
       : null,
     isOffline
@@ -1090,9 +1111,6 @@ function CreateFlowLayoutContent({
                   disabled={isPublishing}
                   className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
                   onClick={() => {
-                    // Scrub any prior template-customize prefill so entering
-                    // the custom-rule stage from review is always a clean slate.
-                    resetCustomRuleSelections();
                     goToNextStep();
                   }}
                 >

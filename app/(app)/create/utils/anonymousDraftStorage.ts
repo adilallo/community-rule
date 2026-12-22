@@ -2,9 +2,21 @@ import type { CreateFlowState } from "../types";
 import { forgetFlushedCommunityAvatarUrl } from "../../../../lib/create/flushPendingCommunityAvatar";
 import { migrateLegacyCreateFlowState } from "../../../../lib/create/migrateLegacyCreateFlowState";
 import { clearPendingCommunityAvatarFile } from "../../../../lib/create/pendingCommunityAvatarUpload";
+import {
+  createFlowStateHasProgress,
+  sameCreateFlowDraftSnapshot,
+  wouldEmptyCreateFlowDraft,
+} from "../../../../lib/create/draftHydrationUtils";
 
 /** Anonymous in-progress create flow (local only until magic-link transfer). */
 export const CREATE_FLOW_ANONYMOUS_KEY = "create-flow-anonymous" as const;
+
+/**
+ * Monotonic clock for `create-flow-anonymous` writes in this browser.
+ * Sibling key so the draft blob shape stays a `CreateFlowState`.
+ */
+export const CREATE_FLOW_ANONYMOUS_REV_KEY =
+  "create-flow-anonymous-rev" as const;
 
 /**
  * Set when the user submits magic link from “Save your progress?” so after verify we PUT to server.
@@ -12,6 +24,13 @@ export const CREATE_FLOW_ANONYMOUS_KEY = "create-flow-anonymous" as const;
  */
 export const CREATE_FLOW_TRANSFER_PENDING_KEY =
   "create-flow-transfer-pending" as const;
+
+/** Profile Continue wrote the account draft into this tab’s storage. */
+export const CREATE_FLOW_DRAFT_SEEDED_EVENT = "create-flow-draft-seeded";
+
+/** This tab refused to overwrite a newer draft from another tab. */
+export const CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT =
+  "create-flow-draft-tab-conflict";
 
 /**
  * When signed-in + sync, local draft wins if non-empty; server draft applies when local is empty.
@@ -22,11 +41,23 @@ export const CREATE_FLOW_TRANSFER_PENDING_KEY =
 const LEGACY_LIVE_KEY = "create-flow-state";
 const LEGACY_DRAFT_KEY = "create-flow-draft";
 
-export function readAnonymousCreateFlowState(): CreateFlowState {
-  if (typeof window === "undefined") return {};
+let lastSeenRev = 0;
+
+function readStoredRev(): number {
+  if (typeof window === "undefined") return 0;
   try {
-    const raw = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
-    if (!raw) return {};
+    const raw = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    if (!raw) return 0;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function parseStoredState(raw: string | null): CreateFlowState {
+  if (!raw) return {};
+  try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     return typeof parsed === "object" && parsed !== null
       ? migrateLegacyCreateFlowState(parsed)
@@ -36,15 +67,61 @@ export function readAnonymousCreateFlowState(): CreateFlowState {
   }
 }
 
-export function writeAnonymousCreateFlowState(value: CreateFlowState): void {
-  if (typeof window === "undefined") return;
+function readAnonymousCreateFlowStateUntracked(): CreateFlowState {
+  if (typeof window === "undefined") return {};
   try {
+    return parseStoredState(
+      window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function readAnonymousCreateFlowState(): CreateFlowState {
+  const state = readAnonymousCreateFlowStateUntracked();
+  lastSeenRev = Math.max(lastSeenRev, readStoredRev());
+  return state;
+}
+
+export type AnonymousDraftWriteResult =
+  | { ok: true }
+  | { ok: false; reason: "stale" | "emptier" };
+
+export function writeAnonymousCreateFlowState(
+  value: CreateFlowState,
+  options?: { force?: boolean },
+): AnonymousDraftWriteResult {
+  if (typeof window === "undefined") return { ok: true };
+  try {
+    const current = readAnonymousCreateFlowStateUntracked();
+    const storedRev = readStoredRev();
+    if (!options?.force) {
+      if (!createFlowStateHasProgress(value)) {
+        return { ok: false, reason: "emptier" };
+      }
+      if (wouldEmptyCreateFlowDraft(value, current)) {
+        return { ok: false, reason: "emptier" };
+      }
+      if (
+        storedRev > lastSeenRev &&
+        createFlowStateHasProgress(current) &&
+        !sameCreateFlowDraftSnapshot(value, current)
+      ) {
+        lastSeenRev = storedRev;
+        return { ok: false, reason: "stale" };
+      }
+    }
+    const rev = Math.max(Date.now(), storedRev + 1);
     window.localStorage.setItem(
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify(value),
     );
+    window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev));
+    lastSeenRev = rev;
+    return { ok: true };
   } catch {
-    // quota / private mode
+    return { ok: true };
   }
 }
 
@@ -55,10 +132,12 @@ export function clearAnonymousCreateFlowStorage(options?: {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+    window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
     window.localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
   } catch {
     // ignore
   }
+  lastSeenRev = 0;
   if (options?.preservePendingAvatar) return;
   forgetFlushedCommunityAvatarUrl();
   void clearPendingCommunityAvatarFile();
@@ -92,6 +171,11 @@ export function clearTransferPendingFlag(): void {
   } catch {
     // ignore
   }
+}
+
+/** Test helper: this tab has not observed another tab’s write yet. */
+export function resetAnonymousDraftWriteTracking(): void {
+  lastSeenRev = 0;
 }
 
 /** One-time cleanup of pre–anonymous-draft keys. */

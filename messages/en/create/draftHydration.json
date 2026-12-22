@@ -1,4 +1,6 @@
 {
   "loadingSavedProgress": "Loading your saved progress…",
-  "conflictPrompt": "You have progress saved in this browser and a draft on your account.\n\nOK — load the account draft (discard the browser copy).\nCancel — keep this browser copy."
+  "conflictPrompt": "You have progress saved in this browser and a draft on your account.\n\nOK — load the account draft (discard the browser copy).\nCancel — keep this browser copy.",
+  "tabConflictTitle": "This draft was updated in another tab",
+  "tabConflictDescription": "Showing the latest version so that tab’s changes are not overwritten."
 }

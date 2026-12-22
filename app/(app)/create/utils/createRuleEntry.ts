@@ -1,4 +1,4 @@
-import { createFlowStateHasKeys } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import type { CreateFlowStep } from "../types";
 import { readAnonymousCreateFlowState } from "./anonymousDraftStorage";
 import { CREATE_ROUTES, createFlowStepPath } from "./createFlowPaths";
@@ -8,7 +8,7 @@ import { isValidStep } from "./flowSteps";
 const NON_RESUME_STEPS = new Set<CreateFlowStep>(["completed", "edit-rule"]);
 
 export function hasBrowserCreateFlowDraft(): boolean {
-  if (createFlowStateHasKeys(readAnonymousCreateFlowState())) return true;
+  if (createFlowStateHasProgress(readAnonymousCreateFlowState())) return true;
   return Object.keys(readCoreValueDetailsFromLocalStorage()).length > 0;
 }
 

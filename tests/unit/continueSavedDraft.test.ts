@@ -55,6 +55,17 @@ describe("continueSavedDraftWouldReplaceBrowserDraft", () => {
     expect(continueSavedDraftWouldReplaceBrowserDraft(savedDraft)).toBe(false);
   });
 
+  it("is false when Save and exit left only a step and preview fill", () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        currentStep: "final-review",
+        previewSurfaceColor: "hsl(12, 50%, 80%)",
+      }),
+    );
+    expect(continueSavedDraftWouldReplaceBrowserDraft(savedDraft)).toBe(false);
+  });
+
   it("is false when the browser already holds the saved draft", () => {
     localStorage.setItem(
       CREATE_FLOW_ANONYMOUS_KEY,

@@ -241,6 +241,7 @@ describe("buildAppliedTemplateCreateFlowState", () => {
     });
     expect(seeded.title).toBeUndefined();
     expect(seeded.communityAvatarUrl).toBeUndefined();
+    expect(seeded.communityContext).toBeUndefined();
     expect(seeded.setupTraits).toBeUndefined();
     expect(seeded.selectedCommunicationMethodIds).toEqual(["signal"]);
     expect(seeded.pendingTemplateAction).toEqual({
@@ -269,6 +270,32 @@ describe("buildAppliedTemplateCreateFlowState", () => {
     expect(seeded.title).toBe("Neighborhood");
     expect(seeded.communityAvatarUrl).toBe("/api/uploads/logo");
     expect(seeded.templateReviewEntryFromCreateFlow).toBe(true);
+  });
+
+  it("keeps in-flow setup answers when identity includes them", () => {
+    const seeded = buildAppliedTemplateCreateFlowState({
+      slug: "mutual-aid-mondays",
+      body: {
+        sections: [
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Signal" }],
+          },
+        ],
+      },
+      mode: "useWithoutChanges",
+      identity: {
+        title: "Neighborhood",
+        selectedOrganizationTypeIds: ["housing"],
+        selectedMaturityIds: ["forming"],
+        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        setupTraits: { employer: true },
+      },
+    });
+    expect(seeded.selectedOrganizationTypeIds).toEqual(["housing"]);
+    expect(seeded.selectedMaturityIds).toEqual(["forming"]);
+    expect(seeded.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+    expect(seeded.setupTraits).toEqual({ employer: true });
   });
 });
 

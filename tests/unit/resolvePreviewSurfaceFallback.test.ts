@@ -45,16 +45,24 @@ describe("resolvePreviewSurfaceFallback", () => {
     expect(randomPreviewSurfaceColor).not.toHaveBeenCalled();
   });
 
-  it("picks once and writes it onto the anonymous draft", () => {
+  it("picks a fill without writing a color-only remnant", () => {
     expect(resolvePreviewSurfaceFallback(undefined)).toBe(
       "hsl(12, 50%, 80%)",
     );
-    expect(randomPreviewSurfaceColor).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
+  });
+
+  it("writes the fill onto a draft that already has progress", () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Oak Park Commons" }),
+    );
+    persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)");
     expect(readDraftPreviewSurfaceColor()).toBe("hsl(12, 50%, 80%)");
-    expect(resolvePreviewSurfaceFallback(undefined)).toBe(
-      "hsl(12, 50%, 80%)",
-    );
-    expect(randomPreviewSurfaceColor).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}")
+        .title,
+    ).toBe("Oak Park Commons");
   });
 
   it("does not replace a fill already stored on the draft", () => {
