@@ -50,10 +50,12 @@ export interface ChipProps {
   onClose?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   /**
    * Figma Has Warning: show a warning icon in place of the selected check.
-   * Used on final review when a card or value is missing its words.
+   * Used on final review when a card or value is missing its words or signals.
    */
   hasWarning?: boolean;
   ariaLabel?: string;
+  /** When `radio`, the chip is one answer in a named group. */
+  role?: "radio";
 }
 
 export interface ChipViewProps {
@@ -73,6 +75,7 @@ export interface ChipViewProps {
   onInputKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   inputRef?: React.RefObject<HTMLInputElement>;
   ariaLabel?: string;
+  role?: "radio";
   confirmAriaLabel: string;
   typeToAddPlaceholder: string;
   closeAriaLabel: string;

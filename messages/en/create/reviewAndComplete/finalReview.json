@@ -6,6 +6,9 @@
   "ruleCardTitleFallback": "Your community",
   "addValue": "Add value",
   "addCard": "Add card",
+  "addValueAria": "Add a value",
+  "addCardAria": "Add a {section} card",
+  "noSignalsFlag": "No signals of violation yet. Add them so your community knows when this value is at risk.",
   "flags": {
     "noValues": "No values yet. You can add them any time.",
     "noCard": "No card yet. Add one before you finish.",

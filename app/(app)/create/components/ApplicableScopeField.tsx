@@ -11,6 +11,10 @@
 import { memo, useState } from "react";
 import Chip from "../../../components/controls/Chip";
 import InputLabel from "../../../components/type/InputLabel";
+import {
+  CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
+  clampCreateFlowField,
+} from "../../../../lib/create/createFlowFieldLimits";
 
 export interface ApplicableScopeFieldProps {
   /** Label rendered above the capsule row. */
@@ -55,7 +59,10 @@ function ApplicableScopeFieldComponent({
   const [isAdding, setIsAdding] = useState(false);
 
   const submitDraft = () => {
-    const trimmed = draft.trim();
+    const trimmed = clampCreateFlowField(
+      draft.trim(),
+      CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
+    );
     if (!trimmed) {
       setIsAdding(false);
       setDraft("");
@@ -98,7 +105,15 @@ function ApplicableScopeFieldComponent({
             type="text"
             autoFocus
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            maxLength={CREATE_FLOW_BADGE_OPTION_MAX_CHARS}
+            onChange={(e) =>
+              setDraft(
+                clampCreateFlowField(
+                  e.target.value,
+                  CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
+                ),
+              )
+            }
             onBlur={submitDraft}
             onKeyDown={(e) => {
               if (e.key === "Enter") {

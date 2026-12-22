@@ -10,6 +10,7 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
+import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
@@ -97,6 +98,7 @@ import {
 } from "./utils/customRuleConfirmFooterSteps";
 import {
   getDefaultFooterLabel,
+  isCommunityContextStepBlocked,
   isCommunityNameStepBlocked,
   isCommunitySizeStepBlocked,
   isCommunityStructureStepBlocked,
@@ -129,6 +131,18 @@ import {
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
 
+function productCopyForCreateFlowSaveError(
+  raw: string | undefined,
+  fallback: string,
+  lengthCopy: string,
+): string {
+  if (!raw) return fallback;
+  if (/must contain at most|too_big|String must contain/i.test(raw)) {
+    return lengthCopy;
+  }
+  return raw;
+}
+
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
     { id: string; email: string } | null | undefined
@@ -155,6 +169,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
     <CreateFlowProvider enableLocalDraftMirroring={enableLocalDraftMirroring}>
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
+        <CreateFlowUploadBusyProvider>
         <Suspense fallback={null}>
           <CreateFlowLayoutContent
             sessionUser={sessionUser}
@@ -163,6 +178,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
             {children}
           </CreateFlowLayoutContent>
         </Suspense>
+        </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
     </CreateFlowProvider>
@@ -217,6 +233,7 @@ function CreateFlowLayoutContent({
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
+  const { busy: uploadBusy } = useCreateFlowUploadBusy();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
@@ -635,7 +652,11 @@ function CreateFlowLayoutContent({
           );
         } else {
           setCommunitySaveMagicLinkError(
-            result.error || tLogin("errors.generic"),
+            productCopyForCreateFlowSaveError(
+              result.error,
+              tLogin("errors.generic"),
+              communitySaveMessages.lengthError,
+            ),
           );
         }
         return;
@@ -649,7 +670,14 @@ function CreateFlowLayoutContent({
     } finally {
       setCommunitySaveMagicLinkSubmitting(false);
     }
-  }, [state, currentStep, tLogin, updateState, goToNextStep]);
+  }, [
+    state,
+    currentStep,
+    tLogin,
+    updateState,
+    goToNextStep,
+    communitySaveMessages.lengthError,
+  ]);
 
   const handleResendSaveLink = useCallback(async () => {
     if (!saveSentEmail) return;
@@ -662,10 +690,20 @@ function CreateFlowLayoutContent({
     });
     if (result.ok === false) {
       setCommunitySaveMagicLinkError(
-        result.error || tLogin("errors.generic"),
+        productCopyForCreateFlowSaveError(
+          result.error,
+          tLogin("errors.generic"),
+          communitySaveMessages.lengthError,
+        ),
       );
     }
-  }, [saveSentEmail, state, currentStep, tLogin]);
+  }, [
+    saveSentEmail,
+    state,
+    currentStep,
+    tLogin,
+    communitySaveMessages.lengthError,
+  ]);
 
   const isCompletedStep = currentStep === "completed";
   const isRightRailStep = currentStep === "decision-approaches";
@@ -1150,16 +1188,17 @@ function CreateFlowLayoutContent({
               )
             ) : currentStep === "community-upload" && nextStep ? (
               <Button
-                buttonType={hasCommunityLogo ? "filled" : "outline"}
+                buttonType={hasCommunityLogo || uploadBusy ? "filled" : "outline"}
                 palette="default"
                 size="xsmall"
-                disabled={isPublishing}
+                disabled={isPublishing || uploadBusy}
                 className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
                 onClick={() => {
+                  if (uploadBusy) return;
                   goToNextStep();
                 }}
               >
-                {hasCommunityLogo ? footer.next : footer.skip}
+                {uploadBusy || hasCommunityLogo ? footer.next : footer.skip}
               </Button>
             ) : currentStep === "review" && nextStep ? (
               <Button
@@ -1307,7 +1346,12 @@ function CreateFlowLayoutContent({
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||
                   (currentStep === "final-review" &&
-                    isFinalReviewContinueBlocked(state))
+                    isFinalReviewContinueBlocked(state)) ||
+                  isCommunityContextStepBlocked(
+                    currentStep,
+                    state.communityContext,
+                    state.communityLocation,
+                  )
                 }
                 className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
                 onClick={() => {
@@ -1330,6 +1374,11 @@ function CreateFlowLayoutContent({
                     isCommunitySizeStepBlocked(
                       currentStep,
                       state.selectedCommunitySizeIds,
+                    ) ||
+                    isCommunityContextStepBlocked(
+                      currentStep,
+                      state.communityContext,
+                      state.communityLocation,
                     )
                   ) {
                     return;

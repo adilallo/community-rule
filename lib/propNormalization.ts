@@ -259,6 +259,8 @@ export const UPLOAD_STATE_OPTIONS = [
   "active",
   "disabled",
   "error",
+  "dragover",
+  "uploading",
 ] as const;
 export type UploadStateValue = (typeof UPLOAD_STATE_OPTIONS)[number];
 

@@ -20,9 +20,13 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     onAddClick,
     addButton: addButtonProp = true,
     addButtonText,
+    addButtonAriaLabel: addButtonAriaLabelProp,
+    chipAriaMode = "toggle",
     flag,
     formHeader = true,
     helperText,
+    groupName,
+    selectionMode = "multiple",
     errorMessage,
     onCustomChipConfirm,
     onCustomChipClose,
@@ -48,13 +52,19 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         addButtonText={addButtonText}
         flag={flag}
         addButtonAriaLabel={
-          addButtonText || t("multiSelectAddFallback")
+          addButtonAriaLabelProp ||
+          addButtonText ||
+          t("multiSelectAddFallback")
         }
+        chipAriaMode={chipAriaMode}
         chipSelectAriaLabel={t("chipSelect")}
         chipDeselectAriaLabel={t("chipDeselect")}
         chipMissingWordsAriaLabel={t("chipMissingWords")}
+        chipMissingSignalsAriaLabel={t("chipMissingSignals")}
         formHeader={formHeader}
         helperText={helperText}
+        groupName={groupName}
+        selectionMode={selectionMode}
         errorMessage={errorMessage}
         onCustomChipConfirm={onCustomChipConfirm}
         onCustomChipClose={onCustomChipClose}

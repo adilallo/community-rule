@@ -44,13 +44,8 @@ function CustomMethodCardUploadBlockRowContainerComponent({
     );
   }, [block.id, blocks, onPatch]);
 
-  const handleFileInputChange = useCallback<
-    React.ChangeEventHandler<HTMLInputElement>
-  >(
-    (e) => {
-      const file = e.target.files?.[0];
-      e.target.value = "";
-      if (!file) return;
+  const persistChosenFile = useCallback(
+    (file: File) => {
       setErrorMessage(null);
       setBusy(true);
       void (async () => {
@@ -81,6 +76,25 @@ function CustomMethodCardUploadBlockRowContainerComponent({
     [block.id, blocks, onPatch, tUpload],
   );
 
+  const handleFileInputChange = useCallback<
+    React.ChangeEventHandler<HTMLInputElement>
+  >(
+    (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (file) persistChosenFile(file);
+    },
+    [persistChosenFile],
+  );
+
+  const handleFilesDropped = useCallback(
+    (files: FileList) => {
+      const file = files[0];
+      if (file) persistChosenFile(file);
+    },
+    [persistChosenFile],
+  );
+
   const handleUploadClick = useCallback(() => {
     if (!busy) uploadInputRef.current?.click();
   }, [busy]);
@@ -102,6 +116,7 @@ function CustomMethodCardUploadBlockRowContainerComponent({
       errorMessage={errorMessage}
       onClearUpload={clearUpload}
       onFileInputChange={handleFileInputChange}
+      onFilesDropped={handleFilesDropped}
       onUploadClick={handleUploadClick}
     />
   );

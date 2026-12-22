@@ -11,6 +11,7 @@ export interface UploadProps {
   active?: boolean;
   /**
    * Figma state axis. Disabled dims the control and turns the button off.
+   * `dragover` and `uploading` are also visual states.
    */
   state?: UploadStateValue;
   /**
@@ -48,6 +49,14 @@ export interface UploadProps {
    */
   onClick?: () => void;
   /**
+   * Dropped files. Same checks as pick belong in the caller.
+   */
+  onFiles?: (_files: FileList) => void;
+  /**
+   * Polite live region for start/finish (WCAG 4.1.3).
+   */
+  statusMessage?: string;
+  /**
    * Additional CSS classes
    */
   className?: string;
@@ -65,5 +74,9 @@ export interface UploadViewProps {
   previewAlt: string;
   fileName?: string;
   onClick?: () => void;
+  onDragOver: (_event: React.DragEvent<HTMLDivElement>) => void;
+  onDragLeave: (_event: React.DragEvent<HTMLDivElement>) => void;
+  onDrop: (_event: React.DragEvent<HTMLDivElement>) => void;
+  statusMessage?: string;
   className: string;
 }

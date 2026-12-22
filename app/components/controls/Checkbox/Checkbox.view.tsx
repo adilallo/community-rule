@@ -28,6 +28,7 @@ export function CheckboxView({
   disabled,
   label,
   subtext,
+  subtextId,
   name,
   value,
   className,
@@ -55,6 +56,7 @@ export function CheckboxView({
           onChange={onChange}
           aria-label={ariaLabel}
           aria-labelledby={label && !ariaLabel ? labelId : undefined}
+          aria-describedby={subtext && subtextId ? subtextId : undefined}
           className="peer absolute inset-0 z-[1] m-0 size-full cursor-inherit opacity-0 disabled:cursor-not-allowed"
         />
         <span
@@ -75,6 +77,7 @@ export function CheckboxView({
           </span>
           {subtext ? (
             <span
+              id={subtextId}
               className="min-w-0 text-[14px] leading-[20px] whitespace-normal break-words"
               style={{ color: subtextColor }}
             >

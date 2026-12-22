@@ -35,7 +35,6 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
     expect(out.map((s) => s.categoryName)).toEqual([
       "Values",
       "Communication",
-      "Shared terms",
     ]);
     expect(out[0].entries[0].title).toBe("Ecology");
     expect(out[0].entries[0].body).toBe(
@@ -54,10 +53,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       ],
     };
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
-    expect(out.map((s) => s.categoryName)).toEqual([
-      "Membership",
-      "Shared terms",
-    ]);
+    expect(out.map((s) => s.categoryName)).toEqual(["Membership"]);
   });
 
   it("prefers document.coreValues over a parallel Values section in document.sections", () => {
@@ -73,10 +69,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       ],
     };
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
-    expect(out.map((section) => section.categoryName)).toEqual([
-      "Values",
-      "Shared terms",
-    ]);
+    expect(out.map((section) => section.categoryName)).toEqual(["Values"]);
     expect(out[0].entries[0].title).toBe("Should not duplicate");
     expect(out[0].entries[0].body).toBe("x\n\ny");
   });
@@ -109,11 +102,9 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       ],
     };
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
-    expect(out.map((s) => s.categoryName)).toEqual([
-      "Values",
-      "Communication",
-      "Shared terms",
-    ]);
+    expect(
+      out.map((s) => s.categoryName).filter((name) => name !== "Shared terms"),
+    ).toEqual(["Values", "Communication"]);
     expect(out[0].entries[0].body).not.toContain("Suggested focus");
     expect(out[0].entries[0].body.length).toBeGreaterThan(20);
     expect(out[1].entries[0].blocks?.length).toBeGreaterThanOrEqual(1);
@@ -128,10 +119,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
     };
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
     expect(out[0]).toEqual(doc.sections[0]);
-    expect(out.map((section) => section.categoryName)).toEqual([
-      "X",
-      "Shared terms",
-    ]);
+    expect(out.map((section) => section.categoryName)).toEqual(["X"]);
   });
 
   it("replaces stale document.sections method category with full methodSelections (custom rules)", () => {

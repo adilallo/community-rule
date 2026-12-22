@@ -11,9 +11,11 @@ describe("CommunityStructureSelectScreen", () => {
     expect(
       screen.getByText("What kind of community are you, mainly?"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Anything else that fits?")).toBeInTheDocument();
-    expect(screen.getByText("Scale")).toBeInTheDocument();
-    expect(screen.getByText("Maturity")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Anything else that fits?").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Scale").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Maturity").length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(/Your answers shape which cards we suggest/i),
     ).toBeInTheDocument();
@@ -25,29 +27,64 @@ describe("CommunityStructureSelectScreen", () => {
     renderWithProviders(<CommunityStructureSelectScreen />);
 
     expect(
-      screen.getAllByRole("button", { name: "Select Worker co-op" }).length,
-    ).toBeGreaterThanOrEqual(2);
+      screen.getByRole("radio", { name: "Select Worker co-op" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select Worker co-op" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Select Local" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Select Early stage" }),
+      screen.getByRole("radio", { name: "Select Early stage" }),
     ).toBeInTheDocument();
+  });
+
+  it("names each chip group by its question and says Pick one for single answers", () => {
+    renderWithProviders(<CommunityStructureSelectScreen />);
+
+    expect(
+      screen.getByRole("radiogroup", {
+        name: "What kind of community are you, mainly? Pick one",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Anything else that fits?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Scale" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", {
+        name: "Maturity. Pick one",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("names kind add chips by what they add", () => {
+    renderWithProviders(<CommunityStructureSelectScreen />);
+
+    expect(
+      screen.getByRole("button", { name: "Add a main kind" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add another kind" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add option" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers Tenant union or housing, Collective, and Other on the main kind list", () => {
     renderWithProviders(<CommunityStructureSelectScreen />);
     expect(
-      screen.getByRole("button", { name: "Select Tenant union or housing" }),
+      screen.getByRole("radio", { name: "Select Tenant union or housing" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Select Collective" }),
+      screen.getByRole("radio", { name: "Select Collective" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Select Other" }),
+      screen.getByRole("radio", { name: "Select Other" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryAllByRole("button", { name: "Select Other" }).length,
-    ).toBeGreaterThanOrEqual(1);
   });
 });

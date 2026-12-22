@@ -142,7 +142,11 @@ function ValueDialogComponent({
             stepBadgeLabel={t.stepBadge}
             title={t.signalsLabel}
             description={
-              signalsDone ? draft.signals : t.signalsDescription
+              signalsDone
+                ? draft.signals
+                : meaningDone
+                  ? t.noSignalsFlag
+                  : t.signalsDescription
             }
             done={signalsDone}
             onClick={() => setActiveStep("signals")}

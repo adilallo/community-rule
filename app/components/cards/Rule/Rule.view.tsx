@@ -56,7 +56,7 @@ export function RuleView({
   logoUploadAriaLabel,
 }: RuleViewProps) {
   const ariaLabel = cardAriaLabel;
-  const interactiveCard = interactive ?? !hasBottomLinks;
+  const interactiveCard = interactive ?? false;
 
   // Size-based styling
   const isLarge = size === "L";
@@ -566,6 +566,8 @@ export function RuleView({
                     !hideCategoryAddButton && category.addButton !== false
                   }
                   addButtonText={category.addButtonText ?? ""}
+                  addButtonAriaLabel={category.addButtonAriaLabel}
+                  chipAriaMode={category.chipAriaMode}
                   flag={category.flag}
                   className="w-full"
                 />
@@ -638,7 +640,7 @@ export function RuleView({
       style={surfaceStyle}
       tabIndex={interactiveCard ? 0 : undefined}
       role={interactiveCard ? "button" : "article"}
-      aria-label={ariaLabel}
+      aria-label={interactiveCard ? ariaLabel : undefined}
       aria-expanded={interactiveCard ? expanded : undefined}
       onClick={interactiveCard ? onClick : undefined}
       onKeyDown={interactiveCard ? onKeyDown : undefined}

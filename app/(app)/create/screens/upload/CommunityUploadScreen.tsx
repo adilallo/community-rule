@@ -10,6 +10,7 @@ import {
 import Upload from "../../../../components/controls/Upload";
 import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useCreateFlowUploadBusy } from "../../context/CreateFlowUploadBusyContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowLayoutTokens";
@@ -35,6 +36,7 @@ export function CommunityUploadScreen() {
   const m = useMessages();
   const u = m.create.community.communityUpload;
   const { markCreateFlowInteraction, state, updateState } = useCreateFlow();
+  const { setBusy: setUploadBusy } = useCreateFlowUploadBusy();
   const tUpload = useTranslation("create.upload");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -42,6 +44,7 @@ export function CommunityUploadScreen() {
   const [localFileName, setLocalFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
 
   useEffect(
     () => () => {
@@ -107,19 +110,19 @@ export function CommunityUploadScreen() {
     (err: unknown) => {
       const key = createFlowUploadFailureMessageKey(err);
       if (key === "errors.tooLarge") return u.fileTooLarge;
+      if (key === "errors.invalidType") return u.invalidType;
       return tUpload(key);
     },
-    [tUpload, u.fileTooLarge],
+    [tUpload, u.fileTooLarge, u.invalidType],
   );
 
-  const handleFileChange = useCallback(
-    async (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.target.value = "";
-      if (!file) return;
+  const handleChosenFile = useCallback(
+    async (file: File) => {
       markCreateFlowInteraction();
       setErrorMessage(null);
       setBusy(true);
+      setUploadBusy(true);
+      setStatusMessage(u.uploadingLabel);
       try {
         const { url } = await uploadCreateFlowFile(file, "communityAvatar");
         setLocalPreviewUrl((prev) => {
@@ -131,13 +134,42 @@ export function CommunityUploadScreen() {
           communityAvatarUrl: url,
           communityAvatarFileName: file.name,
         });
+        setStatusMessage(u.uploadedStatus);
       } catch (err) {
-        setErrorMessage(resolveUploadError(err));
+        const message = resolveUploadError(err);
+        setErrorMessage(message);
+        setStatusMessage(message);
       } finally {
         setBusy(false);
+        setUploadBusy(false);
       }
     },
-    [markCreateFlowInteraction, resolveUploadError, updateState],
+    [
+      markCreateFlowInteraction,
+      resolveUploadError,
+      setUploadBusy,
+      u.uploadedStatus,
+      u.uploadingLabel,
+      updateState,
+    ],
+  );
+
+  const handleFileChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      void handleChosenFile(file);
+    },
+    [handleChosenFile],
+  );
+
+  const handleFiles = useCallback(
+    (files: FileList) => {
+      const file = files[0];
+      if (file) void handleChosenFile(file);
+    },
+    [handleChosenFile],
   );
 
   const handlePickFile = useCallback(() => {
@@ -181,7 +213,7 @@ export function CommunityUploadScreen() {
           hasLabel={false}
           active={!busy}
           state={
-            errorMessage ? "error" : busy ? "disabled" : "default"
+            errorMessage ? "error" : busy ? "uploading" : "default"
           }
           hintText={
             errorMessage
@@ -193,8 +225,10 @@ export function CommunityUploadScreen() {
           buttonLabel={hasPreview ? u.replaceButton : undefined}
           previewSrc={hasPreview ? displaySrc ?? undefined : undefined}
           previewAlt={u.previewAlt}
-          fileName={hasPreview ? fileName : undefined}
+          fileName={errorMessage ? undefined : hasPreview ? fileName : undefined}
+          statusMessage={statusMessage}
           onClick={handlePickFile}
+          onFiles={handleFiles}
         />
       </div>
     </CreateFlowStepShell>

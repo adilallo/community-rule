@@ -29,6 +29,7 @@ const CheckboxContainer = memo<CheckboxProps>(
     const isStandard = modeProp === "standard";
 
     const { id: checkboxId, labelId } = useComponentId("checkbox", id);
+    const subtextId = `${checkboxId}-subtext`;
 
     const baseBox = `
       flex
@@ -77,6 +78,7 @@ const CheckboxContainer = memo<CheckboxProps>(
         disabled={disabled}
         label={label}
         subtext={subtext}
+        subtextId={subtextId}
         name={name}
         value={value}
         className={className}

@@ -21,6 +21,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
   errorMessage,
   onClearUpload,
   onFileInputChange,
+  onFilesDropped,
   onUploadClick,
 }: CustomMethodCardUploadBlockRowViewProps) {
   const displayName = block.fileName?.trim() ? block.fileName : noFileChosen;
@@ -78,18 +79,21 @@ function CustomMethodCardUploadBlockRowViewComponent({
         <Upload
           active={!busy}
           showHelpIcon={false}
-          hintText={busy ? uploadingHint : uploadHint}
+          state={
+            errorMessage ? "error" : busy ? "uploading" : "default"
+          }
+          hintText={
+            errorMessage
+              ? errorMessage
+              : busy
+                ? uploadingHint
+                : uploadHint
+          }
+          statusMessage={errorMessage ?? (busy ? uploadingHint : undefined)}
           onClick={onUploadClick}
+          onFiles={onFilesDropped}
         />
       )}
-      {errorMessage ? (
-        <p
-          className="font-[family-name:var(--font-body)] text-[length:var(--font-size-body-s)] text-[var(--color-content-default-secondary)]"
-          role="alert"
-        >
-          {errorMessage}
-        </p>
-      ) : null}
     </div>
   );
 }

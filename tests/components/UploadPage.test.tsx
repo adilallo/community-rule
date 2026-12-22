@@ -161,9 +161,8 @@ describe("CommunityUploadScreen", () => {
       },
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      uploadErrors.invalidType,
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(copy.invalidType);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("PDF");
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 

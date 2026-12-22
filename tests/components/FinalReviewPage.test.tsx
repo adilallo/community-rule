@@ -14,9 +14,7 @@ import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 function catalogChipName(label: string) {
-  return new RegExp(
-    `^((Select|Deselect) ${label}|${label}, missing words)$`,
-  );
+  return new RegExp(`^${label}(, missing (words|signals))?$`);
 }
 
 function openMethodStep(dialog: HTMLElement, name: string) {
@@ -154,7 +152,7 @@ describe("FinalReviewScreen", () => {
       />,
     );
     await waitFor(() => {
-      const card = screen.getByRole("button", { name: /Oak Park Commons/i });
+      const card = screen.getByRole("article");
       const raw = card.style.backgroundColor;
       expect(raw).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
       const channels = raw
@@ -168,13 +166,14 @@ describe("FinalReviewScreen", () => {
     });
   });
 
-  it("renders Rule as a button (card is interactive)", () => {
+  it("renders Rule as an article without a governance-pattern button name", () => {
     render(<FinalReviewScreen />);
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("article")).toHaveTextContent(FALLBACK_CARD_TITLE);
     expect(
-      buttons.some((el) => el.textContent?.includes(FALLBACK_CARD_TITLE)),
-    ).toBe(true);
+      screen.queryByRole("button", {
+        name: /Learn more about .+ governance pattern/,
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders expanded Rule with category labels", () => {
@@ -196,9 +195,12 @@ describe("FinalReviewScreen", () => {
     ).toBe(3);
     expect(screen.getByText("Some jobs have no card.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Add value" }),
+      screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Add card" })).toHaveLength(4);
+    expect(screen.getByText("Add value")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Add a .+ card/ })).toHaveLength(
+      4,
+    );
     expect(screen.queryByText("Consciousness")).not.toBeInTheDocument();
   });
 });
@@ -250,6 +252,83 @@ describe("FinalReviewScreen — prefilled selections", () => {
         /These still need words: Accessibility, Signal, Open admission/,
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Select Signal" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add a value" }),
+    ).toBeInTheDocument();
+  });
+
+  it("names a value with meaning and no signals for missing signals", async () => {
+    function ReviewWithMeaningNoSignals() {
+      const { replaceState } = useCreateFlow();
+      useLayoutEffect(() => {
+        replaceState({
+          title: "Oak Park Commons",
+          selectedCoreValueIds: ["1"],
+          coreValuesChipsSnapshot: [
+            { id: "1", label: "Accessibility", state: "selected" },
+          ],
+          coreValueDetailsByChipId: {
+            "1": { meaning: "We make room.", signals: "" },
+          },
+          selectedCommunicationMethodIds: ["signal"],
+          communicationMethodDetailsById: {
+            signal: {
+              corePrinciple: "a",
+              logisticsAdmin: "b",
+              codeOfConduct: "c",
+            },
+          },
+          selectedMembershipMethodIds: ["open-admission"],
+          membershipMethodDetailsById: {
+            "open-admission": {
+              eligibility: "a",
+              joiningProcess: "b",
+              expectations: "c",
+            },
+          },
+          selectedDecisionApproachIds: ["lazy-consensus"],
+          decisionApproachDetailsById: {
+            "lazy-consensus": {
+              corePrinciple: "a",
+              applicableScope: [],
+              selectedApplicableScope: [],
+              stepByStepInstructions: "b",
+              objectionsDeadlocks: "c",
+            },
+          },
+          selectedConflictManagementIds: ["conflict-ladder"],
+          conflictManagementDetailsById: {
+            "conflict-ladder": {
+              corePrinciple: "a",
+              applicableScope: [],
+              selectedApplicableScope: [],
+              processProtocol: "b",
+              restorationFallbacks: "c",
+            },
+          },
+        });
+      }, [replaceState]);
+      return <FinalReviewScreen />;
+    }
+    render(<ReviewWithMeaningNoSignals />);
+    expect(
+      await screen.findByRole("button", {
+        name: "Accessibility, missing signals",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "No signals of violation yet. Add them so your community knows when this value is at risk.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Accessibility, missing words",
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("warns when binding arbitration sits next to a join that records no yes", async () => {

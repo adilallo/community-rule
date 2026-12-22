@@ -116,7 +116,7 @@ describe("GET /api/rules/[id]/export/[format]", () => {
     expect(res.headers.get("content-type")).toContain("text/markdown");
     const text = await res.text();
     expect(text).toContain("# Garden Norms");
-    expect(text).toContain("## Shared terms");
+    expect(text).not.toContain("## Shared terms");
   });
 
   it("rejects a mailed token after the share link is turned off", async () => {

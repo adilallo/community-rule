@@ -69,7 +69,7 @@ describe("Templates page (/templates)", () => {
     for (const entry of GOVERNANCE_TEMPLATE_CATALOG) {
       expect(
         screen.getByRole("link", {
-          name: `Learn more about ${entry.title} governance pattern`,
+          name: entry.title,
         }),
       ).toHaveAttribute("href", `/create/review-template/${entry.slug}`);
     }
