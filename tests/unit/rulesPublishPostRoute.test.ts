@@ -440,7 +440,7 @@ describe("POST /api/rules", () => {
     expect(res.status).toBe(429);
     expect(publishedRuleCreateMock).not.toHaveBeenCalled();
     expect(issueGuestRuleClaimCookieMock).not.toHaveBeenCalled();
-    expect(rateLimitHitsMock).not.toHaveBeenCalled();
+    expect(rateLimitHitsMock).toHaveBeenCalled();
   });
 
   it("rate-limits anonymous publish per IP after the network allowance", async () => {
@@ -465,6 +465,7 @@ describe("POST /api/rules", () => {
 
     expect(res.status).toBe(429);
     expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+    expect(rateLimitKeyMock).not.toHaveBeenCalled();
   });
 
   it("lets five browsers on one network each finish a Rule", async () => {

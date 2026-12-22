@@ -44,7 +44,7 @@ export function storedRuleToExportSource(
     summary: stored.summary,
     document: stored.document,
     finishedAt: stored.finishedAt,
-    agreementRecorded: stored.agreement?.recorded,
+    agreementRecorded: stored.agreement?.recorded ?? false,
     agreementDate: stored.agreement?.date ?? null,
     agreementHow: stored.agreement?.how ?? null,
   };

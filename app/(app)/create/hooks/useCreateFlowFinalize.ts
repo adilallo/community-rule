@@ -10,9 +10,11 @@ import {
 } from "../../../../lib/create/api";
 import {
   GUEST_COMPLETED_BANNER,
+  readLastPublishedRule,
   writeLastPublishedRule,
   type GuestCompletedBanner,
 } from "../../../../lib/create/lastPublishedRule";
+import { emptyRuleAgreement } from "../../../../lib/ruleAgreement";
 import messages from "../../../../messages/en/index";
 import type { CreateFlowState } from "../types";
 import {
@@ -151,11 +153,17 @@ export function useCreateFlowFinalize({
         });
         if (updateResult.ok === true) {
           setIsPublishing(false);
+          const previous = readLastPublishedRule();
+          const sameRule = previous?.id === editingId ? previous : null;
           writeLastPublishedRule({
             id: editingId,
             title,
             summary: summary ?? null,
             document: ruleDocument,
+            ...(sameRule?.finishedAt
+              ? { finishedAt: sameRule.finishedAt }
+              : {}),
+            agreement: sameRule?.agreement ?? emptyRuleAgreement(),
             ...(sessionUser?.email
               ? { ownerEmail: sessionUser.email.trim().toLowerCase() }
               : {}),
@@ -234,6 +242,7 @@ export function useCreateFlowFinalize({
           ...(publishResult.createdAt
             ? { finishedAt: publishResult.createdAt }
             : {}),
+          agreement: emptyRuleAgreement(),
           ...(sessionUser?.email
             ? { ownerEmail: sessionUser.email.trim().toLowerCase() }
             : {}),

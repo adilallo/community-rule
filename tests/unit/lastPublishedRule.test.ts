@@ -5,6 +5,7 @@ import {
   clearLastPublishedRule,
   finishedAtIso,
   readLastPublishedRule,
+  storedRuleToExportSource,
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
 
@@ -103,5 +104,15 @@ describe("owner email and agreement", () => {
         how: "Show of hands",
       },
     });
+  });
+
+  it("treats a missing agreement as not yet agreed for export", () => {
+    expect(
+      storedRuleToExportSource({
+        id: "rule-1",
+        title: "Garden coop",
+        document: {},
+      }).agreementRecorded,
+    ).toBe(false);
   });
 });

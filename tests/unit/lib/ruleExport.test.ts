@@ -5,6 +5,7 @@ import {
   exportFilenameBase,
   exportStoredRuleAsMarkdown,
 } from "../../../lib/create/ruleExport";
+import { storedRuleToExportSource } from "../../../lib/create/lastPublishedRule";
 import {
   RULE_MD_FILENAME,
   exportPdfFilename,
@@ -169,6 +170,20 @@ describe("ruleExport", () => {
         agreementDate: null,
         agreementHow: null,
       },
+      origin,
+    );
+    expect(md).toContain("Not yet agreed");
+  });
+
+  it("exports not-yet-agreed from a stored snapshot that omitted agreement", () => {
+    const md = exportStoredRuleAsMarkdown(
+      storedRuleToExportSource({
+        id: source.id,
+        title: source.title,
+        summary: source.summary,
+        document: source.document,
+        finishedAt: source.finishedAt,
+      }),
       origin,
     );
     expect(md).toContain("Not yet agreed");

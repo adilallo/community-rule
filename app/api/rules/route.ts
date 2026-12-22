@@ -116,13 +116,6 @@ export const POST = apiRoute(
 
     if (!user) {
       const browserId = await anonymousPublishBrowserId();
-      const rlBrowser = rateLimitKey(
-        `publish-anonymous-browser:${browserId}`,
-        ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
-      );
-      if (rlBrowser.ok === false) {
-        return rateLimited(rlBrowser.retryAfterMs);
-      }
       const ip = clientIp(request);
       const rlIp = rateLimitHits(
         `publish-anonymous-ip:${ip}`,
@@ -131,6 +124,13 @@ export const POST = apiRoute(
       );
       if (rlIp.ok === false) {
         return rateLimited(rlIp.retryAfterMs);
+      }
+      const rlBrowser = rateLimitKey(
+        `publish-anonymous-browser:${browserId}`,
+        ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
+      );
+      if (rlBrowser.ok === false) {
+        return rateLimited(rlBrowser.retryAfterMs);
       }
 
       let pepper: string;

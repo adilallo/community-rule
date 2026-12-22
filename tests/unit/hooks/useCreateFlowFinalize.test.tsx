@@ -10,7 +10,11 @@ import {
 import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../lib/create/flushPendingCommunityAvatar";
 import messages from "../../../messages/en/index";
-import { writeLastPublishedRule } from "../../../lib/create/lastPublishedRule";
+import {
+  CREATE_FLOW_LAST_PUBLISHED_KEY,
+  writeLastPublishedRule,
+} from "../../../lib/create/lastPublishedRule";
+import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -111,6 +115,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      agreement: emptyRuleAgreement(),
       ownerEmail: "owner@example.com",
     });
     expect(
@@ -527,6 +532,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      agreement: emptyRuleAgreement(),
       ownerEmail: "owner@example.com",
     });
     expect(deleteServerDraft).not.toHaveBeenCalled();
@@ -534,6 +540,57 @@ describe("useCreateFlowFinalize", () => {
       editingPublishedRuleId: undefined,
     });
     expect(onPublished).not.toHaveBeenCalled();
+  });
+
+  it("keeps recorded agreement and finish date when an edit rewrites the snapshot", async () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        id: "existing-id",
+        title: "Older title",
+        document: { stale: true },
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        agreement: {
+          recorded: true,
+          date: "25 April 2027",
+          how: "Show of hands",
+        },
+        ownerEmail: "owner@example.com",
+      }),
+    );
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(writeLastPublishedRule).toHaveBeenCalledWith({
+      id: "existing-id",
+      title: "Published title",
+      summary: "Published summary",
+      document: {},
+      finishedAt: "2026-01-01T00:00:00.000Z",
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "Show of hands",
+      },
+      ownerEmail: "owner@example.com",
+    });
   });
 
   it("PATCHes when a guest finishes an edit of a rule this browser published", async () => {
@@ -575,6 +632,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      agreement: emptyRuleAgreement(),
       guestBanner: "claimHint",
     });
     expect(updateState).toHaveBeenCalledWith({
