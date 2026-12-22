@@ -227,7 +227,7 @@ export const ShareView = memo(function ShareView({
               value={inviteValue}
               error={Boolean(inviteError)}
               disabled={inviteBusy || controlsDisabled}
-              autoComplete="email"
+              autoComplete="off"
               onChange={(e) => onInviteValueChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {

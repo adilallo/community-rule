@@ -31,6 +31,15 @@ function optionAriaLabel(label: string, supportText: string): string {
   return supportText ? `${label}: ${supportText}` : label;
 }
 
+function PartLabel({ part }: { part: string }) {
+  if (!part) return null;
+  return (
+    <span className="shrink-0 text-xx-small-label text-[var(--color-content-invert-tertiary)]">
+      {part}
+    </span>
+  );
+}
+
 export function SelectionView({
   label,
   supportText,
@@ -39,6 +48,7 @@ export function SelectionView({
   size,
   showInfoIcon,
   id: selectionId,
+  part,
   className,
   onClick,
   onKeyDown,
@@ -79,7 +89,10 @@ export function SelectionView({
         onClick={onClick}
         onKeyDown={onKeyDown}
       >
-        <SelectionTag recommended={recommended} selected={selected} />
+        <div className="flex w-full items-center justify-between gap-2">
+          <SelectionTag recommended={recommended} selected={selected} />
+          <PartLabel part={part} />
+        </div>
         <span className="w-full text-medium-label text-[var(--color-content-invert-secondary)]">
           {label}
         </span>
@@ -119,7 +132,8 @@ export function SelectionView({
           </p>
         ) : null}
       </div>
-      <div className="shrink-0">
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <PartLabel part={part} />
         <SelectionTag recommended={recommended} selected={selected} />
       </div>
     </div>

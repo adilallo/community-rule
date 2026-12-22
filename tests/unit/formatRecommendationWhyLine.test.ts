@@ -27,6 +27,30 @@ describe("formatRecommendationWhyLine", () => {
     ).toBe("Fits a worker co-op of 6 to 12 people");
   });
 
+  it("names a tenant union in the why line", () => {
+    expect(
+      formatRecommendationWhyLine(
+        { kind: "fit", matched: ["kind"] },
+        {
+          ...emptyAnswers,
+          mainKind: "tenantUnion",
+          size: "thirteenToOneHundred",
+        },
+        copy,
+      ),
+    ).toBe("Fits a tenant union of 13 to 100 people");
+  });
+
+  it("skips kind when the answer is Other", () => {
+    expect(
+      formatRecommendationWhyLine(
+        { kind: "fit", matched: ["kind"] },
+        { ...emptyAnswers, mainKind: "other", size: "thirteenToOneHundred" },
+        copy,
+      ),
+    ).toBe("Fits a community of 13 to 100 people");
+  });
+
   it("builds an added line from the setup answer", () => {
     expect(
       formatRecommendationWhyLine(

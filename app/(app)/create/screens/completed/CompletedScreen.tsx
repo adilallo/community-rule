@@ -316,6 +316,7 @@ export function CompletedScreen() {
             ) : null}
           </div>
           <div
+            data-create-flow-rule-column
             className={`relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto md:max-h-full md:self-stretch ${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
           >
             <div

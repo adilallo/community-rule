@@ -8,6 +8,7 @@ import { memo, useEffect, useState } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { logger } from "../../../../lib/logger";
 import { buildTemplateReviewHref } from "../../../(app)/create/utils/flowSteps";
+import { rememberTemplateReviewBackFromPath } from "../../../../lib/create/templateReviewBackTarget";
 import {
   fetchTemplates,
   isTemplatesFetchAborted,
@@ -38,6 +39,10 @@ const RuleStackContainer = memo<RuleStackProps>(
   const [gridEntries, setGridEntries] = useState<TemplateGridCardEntry[] | null>(
     () => initialGridEntries ?? null,
   );
+
+  useEffect(() => {
+    rememberTemplateReviewBackFromPath("/");
+  }, []);
 
   useEffect(() => {
     if (initialGridEntries !== undefined) {
@@ -81,6 +86,7 @@ const RuleStackContainer = memo<RuleStackProps>(
   }, [initialGridEntries]);
 
   const handleTemplateClick = (slug: string) => {
+    rememberTemplateReviewBackFromPath("/");
     // Basic analytics tracking
     if (typeof window !== "undefined") {
       if (window.gtag) {

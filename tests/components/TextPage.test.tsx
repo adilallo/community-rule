@@ -78,6 +78,28 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps every typed character and counts the stored length", () => {
+    render(
+      <CreateFlowTextFieldScreen
+        messageNamespace="create.community.communityContext"
+        stateField="communityContext"
+        locationField
+        maxLength={200}
+        multiline
+      />,
+    );
+    const field = screen.getByRole("textbox", {
+      name: "Community description",
+    }) as HTMLTextAreaElement;
+    const typed =
+      "We cook and share free meals with neighbors every Sunday and we keep a roster.";
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: typed } });
+    expect(field.value).toBe(typed);
+    expect(field.value.length).toBe(typed.length);
+    expect(screen.getByText(`${typed.length}/200`)).toBeInTheDocument();
+  });
+
   it("clears the old draft description after a template replace", () => {
     function ReplaceDraftDescription() {
       const { replaceState } = useCreateFlow();

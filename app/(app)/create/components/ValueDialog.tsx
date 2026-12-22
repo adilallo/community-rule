@@ -13,6 +13,7 @@ import type { ModalHeaderMenuItem } from "../../../components/modals/ModalHeader
 import type { CoreValueDetailEntry } from "../types";
 import ModalTextAreaField from "./ModalTextAreaField";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
+import { useCreateFlowDialogHistory } from "../hooks/useCreateFlowDialogHistory";
 
 export type ValueDialogSession = "pending" | "editing";
 export type ValueDialogStep = "meaning" | "signals";
@@ -71,6 +72,8 @@ function ValueDialogComponent({
     }
     onClose();
   }, [activeStep, onClose]);
+
+  useCreateFlowDialogHistory(isOpen, onClose);
 
   const meaningDone = draft.meaning.trim().length > 0;
   const signalsDone = draft.signals.trim().length > 0;

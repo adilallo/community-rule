@@ -7,7 +7,6 @@ import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/Co
 const MEANING_STEP = "What does this value mean to your community?";
 const SIGNALS_STEP = "Signals of violation";
 const ADD_TO_RULE = "Add to Rule";
-const ADD_OWN = "add your own";
 
 describe("CoreValuesSelectScreen", () => {
   beforeEach(() => {
@@ -37,6 +36,32 @@ describe("CoreValuesSelectScreen", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   }
+
+  it("closes the value dialog on browser Back and stays on values", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    await openValueDialog();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("heading", { name: "Choose up to six core values" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not close the value dialog while typing meaning", async () => {
+    const back = vi.spyOn(window.history, "back");
+    renderWithProviders(<CoreValuesSelectScreen />);
+    await openValueDialog();
+    back.mockClear();
+    await editMeaningInOpenDialog("typed meaning");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(back).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: "Choose up to six core values" }),
+    ).toBeInTheDocument();
+  });
 
   it("opens a card of meaning and signals rows when a preset chip is clicked", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
@@ -89,8 +114,43 @@ describe("CoreValuesSelectScreen", () => {
     expect(
       screen.getByRole("heading", { name: "Choose up to six core values" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: ADD_OWN })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Pick the values your community already acts on or/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^add your own$/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add your own value" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("0 of 6 picked")).toBeInTheDocument();
+  });
+
+  it("filters chips as Search values is typed", () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search values" }), {
+      target: { value: "care" },
+    });
+    expect(
+      screen.getByRole("button", { name: "Select Community care" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Select Accessibility" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("places Shared leadership between Self-governance and Simplicity", () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    const chips = screen
+      .getAllByRole("button")
+      .map((el) => el.getAttribute("aria-label") ?? "")
+      .filter((name) => name.startsWith("Select "));
+    const selfGov = chips.indexOf("Select Self-governance");
+    const shared = chips.indexOf("Select Shared leadership");
+    const simplicity = chips.indexOf("Select Simplicity");
+    expect(selfGov).toBeGreaterThanOrEqual(0);
+    expect(shared).toBe(selfGov + 1);
+    expect(simplicity).toBe(shared + 1);
   });
 
   it("starts a meaning step empty and Generate draft inserts catalog copy", async () => {
@@ -408,7 +468,7 @@ describe("CoreValuesSelectScreen", () => {
     }
 
     async function completeAddValueWizard(label: string) {
-      fireEvent.click(screen.getByRole("button", { name: ADD_OWN }));
+      fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
       const nameInput = await screen.findByPlaceholderText("Policy name");
       fireEvent.change(nameInput, { target: { value: label } });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -430,7 +490,7 @@ describe("CoreValuesSelectScreen", () => {
 
     it("collapses the field-type picker after adding a custom field", async () => {
       renderWithProviders(<CoreValuesSelectScreen />);
-      fireEvent.click(screen.getByRole("button", { name: ADD_OWN }));
+      fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
       fireEvent.change(await screen.findByPlaceholderText("Policy name"), {
         target: { value: CUSTOM_LABEL },
       });
@@ -468,7 +528,7 @@ describe("CoreValuesSelectScreen", () => {
 
     it("opens the empty custom-policy wizard from add your own", async () => {
       renderWithProviders(<CoreValuesSelectScreen />);
-      fireEvent.click(screen.getByRole("button", { name: ADD_OWN }));
+      fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
       expect(
         await screen.findByPlaceholderText("Policy name"),
       ).toHaveValue("");
@@ -477,7 +537,7 @@ describe("CoreValuesSelectScreen", () => {
 
     it("leaves no chip when the add your own wizard is dismissed", async () => {
       renderWithProviders(<CoreValuesSelectScreen />);
-      fireEvent.click(screen.getByRole("button", { name: ADD_OWN }));
+      fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
       await screen.findByPlaceholderText("Policy name");
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => {
@@ -531,7 +591,9 @@ describe("CoreValuesSelectScreen", () => {
       expect(
         screen.getByRole("button", { name: "Select Capacity building" }),
       ).toBeDisabled();
-      expect(screen.getByRole("button", { name: ADD_OWN })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Add your own value" }),
+      ).toBeDisabled();
     });
   });
 });

@@ -20,6 +20,7 @@ import {
   CREATE_FLOW_MD_CENTERED_SHELL_CLASS,
 } from "../../components/createFlowLayoutTokens";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { templateRecommendedSizeLine } from "../../../../../lib/create/templateRecommendedSize";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -122,10 +123,19 @@ export default function ReviewTemplatePage({ params }: PageProps) {
     );
   }
 
+  const sizeLine = templateRecommendedSizeLine(slug, {
+    recommendedSize: t("intro.recommendedSize"),
+    recommendedSizeOne: t("intro.recommendedSizeOne"),
+    recommendedSizeMoreThan: t("intro.recommendedSizeMoreThan"),
+  });
+  const lockupDescription = sizeLine
+    ? `${sizeLine} ${t("intro.description")}`
+    : t("intro.description");
+
   return (
     <CreateFlowLockupCardStepShell
       lockupTitle={t("intro.title")}
-      lockupDescription={t("intro.description")}
+      lockupDescription={lockupDescription}
     >
       <TemplateReviewCard
         template={template}

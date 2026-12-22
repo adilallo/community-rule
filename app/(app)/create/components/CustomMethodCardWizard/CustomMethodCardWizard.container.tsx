@@ -16,6 +16,7 @@ import {
 import type { AddCustomFieldType } from "../../../../components/controls/AddCustomField/AddCustomField.types";
 import type { ModalHeaderMenuItem } from "../../../../components/modals/ModalHeader/ModalHeader.types";
 import { CustomMethodCardWizardView } from "./CustomMethodCardWizard.view";
+import { useCreateFlowDialogHistory } from "../../hooks/useCreateFlowDialogHistory";
 import type { CustomMethodCardWizardProps } from "./CustomMethodCardWizard.types";
 
 /**
@@ -356,6 +357,8 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       fieldModalDraftSignature,
       fieldTypeModal,
     ]);
+
+    useCreateFlowDialogHistory(isOpen, handleShellClose);
 
     const kebabMenuItems = useMemo<ModalHeaderMenuItem[]>(() => [], []);
 

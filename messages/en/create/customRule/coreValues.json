@@ -1,10 +1,12 @@
 {
   "header": {
     "title": "Choose up to six core values",
-    "descriptionLead": "Pick what your community holds most dear or ",
+    "descriptionLead": "Pick the values your community already acts on or ",
     "addLink": "add your own",
     "descriptionTrail": "."
   },
+  "searchPlaceholder": "Search values",
+  "addYourOwnValue": "Add your own value",
   "multiSelect": {
     "addButtonText": "Add value",
     "selectionCount": "{count} of {max} picked",
@@ -541,6 +543,13 @@
       "family": "share-power",
       "meaning": "We write our own rules and change them together, and nobody outside the group writes them for us. To us, this means members agree to our Rule, any member can propose a change to it and we change it only by the method it names, so our rules fit how we really work. We acknowledge a tension with Cooperation (Our own rules vs what partners and the law expect).",
       "signals": "Rules handed down by a founder, funder or parent group that members never agreed to, a Rule nobody can change, or written rules nobody follows in practice."
+    },
+    {
+      "id": "shared-leadership",
+      "label": "Shared leadership",
+      "family": "share-power",
+      "meaning": "Leadership is a job the group hands around, not a standing rank. To us, this means more than one person can lead a piece of work, every lead has a term and a hand-over, and no one holds the room by default. We acknowledge a tension with Horizontalism (Someone holding a lead vs staying equal).",
+      "signals": "The same person always speaking first, a lead with no term or deputy, or work that stops when one person is away."
     },
     {
       "id": "simplicity",

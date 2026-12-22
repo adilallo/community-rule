@@ -11,6 +11,7 @@ import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
 import type { ModalHeaderMenuItem } from "../../../components/modals/ModalHeader/ModalHeader.types";
 import { ValueDialogStepCard } from "./ValueDialogStepCard";
+import { useCreateFlowDialogHistory } from "../hooks/useCreateFlowDialogHistory";
 
 export type MethodCardPolicyStep = {
   id: string;
@@ -83,6 +84,8 @@ function MethodCardPolicyDialogComponent({
     }
     onClose();
   }, [activeStepId, onClose]);
+
+  useCreateFlowDialogHistory(isOpen, onClose);
 
   const handleNext = useCallback(() => {
     if (activeStepId != null) {

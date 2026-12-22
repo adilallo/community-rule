@@ -35,11 +35,6 @@ import {
 } from "../../../../../lib/create/methodCardWizardPrefill";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import {
-  orderIdsFirst,
-  templatePathFromState,
-  templateValueIdsForSlug,
-} from "../../../../../lib/create/templatePath";
 
 const MAX_CORE_VALUES = MAX_SELECTED_CORE_VALUES;
 
@@ -119,16 +114,13 @@ export function CoreValuesSelectScreen() {
   const initialDraftRef = useRef<CoreValueDetailEntry | null>(null);
   const pendingEphemeralCoreDuplicateRef = useRef<string | null>(null);
 
-  const [coreValueOptions, setCoreValueOptions] = useState<ChipOption[]>(() => {
-    const base = buildCoreValueChipOptionsFromDraft(
+  const [coreValueOptions, setCoreValueOptions] = useState<ChipOption[]>(() =>
+    buildCoreValueChipOptionsFromDraft(
       presets,
       state.coreValuesChipsSnapshot,
       state.selectedCoreValueIds,
-    );
-    const path = templatePathFromState(state);
-    if (!path) return base;
-    return orderIdsFirst(base, templateValueIdsForSlug(path.slug));
-  });
+    ),
+  );
 
   const [activeModalChipId, setActiveModalChipId] = useState<string | null>(
     null,
@@ -144,24 +136,19 @@ export function CoreValuesSelectScreen() {
   const [draftFieldBlocks, setDraftFieldBlocks] = useState<
     CustomMethodCardFieldBlock[] | null
   >(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const templatePathSlug = templatePathFromState(state)?.slug;
   useEffect(() => {
     const base = buildCoreValueChipOptionsFromDraft(
       presets,
       state.coreValuesChipsSnapshot,
       state.selectedCoreValueIds,
     );
-    setCoreValueOptions(
-      templatePathSlug
-        ? orderIdsFirst(base, templateValueIdsForSlug(templatePathSlug))
-        : base,
-    );
+    setCoreValueOptions(base);
   }, [
     presets,
     state.coreValuesChipsSnapshot,
     state.selectedCoreValueIds,
-    templatePathSlug,
   ]);
 
   /** Sync chips to create-flow draft. Never call `updateState` from inside a `setCoreValueOptions` updater — defer with `queueMicrotask`. */
@@ -599,6 +586,18 @@ export function CoreValuesSelectScreen() {
     () => coreValueOptions.filter((o) => o.state === "selected").length,
     [coreValueOptions],
   );
+
+  const visibleCoreValueOptions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = query
+      ? coreValueOptions.filter((option) =>
+          option.label.toLowerCase().includes(query),
+        )
+      : coreValueOptions;
+    return [...filtered].sort((a, b) =>
+      a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
+    );
+  }, [coreValueOptions, searchQuery]);
   const atSelectionLimit = selectedCount >= MAX_CORE_VALUES;
   const selectionCountText = cv.multiSelect.selectionCount
     .replace("{count}", String(selectedCount))
@@ -723,19 +722,52 @@ export function CoreValuesSelectScreen() {
         />
       }
     >
-      <MultiSelect
-        formHeader={false}
-        size="m"
-        options={coreValueOptions}
-        onChipClick={handleChipClick}
-        onAddClick={addHandlers.onAddClick}
-        onCustomChipConfirm={addHandlers.onCustomChipConfirm}
-        onCustomChipClose={addHandlers.onCustomChipClose}
-        addButton={false}
-        maxSelections={MAX_CORE_VALUES}
-        selectionCountText={selectionCountText}
-        limitReachedAnnouncement={cv.multiSelect.limitReached}
-      />
+      <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)]">
+        <div className="relative w-full shrink-0">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={cv.searchPlaceholder}
+            aria-label={cv.searchPlaceholder}
+            className="h-10 w-full rounded-[var(--radius-200)] border border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 pr-11 text-[16px] text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
+          />
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="pointer-events-none absolute right-3 top-1/2 size-6 -translate-y-1/2 text-[var(--color-content-default-tertiary)]"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.5" />
+            <path
+              d="M20 20l-3.5-3.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+        <InlineTextButton
+          onClick={addHandlers.onAddClick}
+          disabled={atSelectionLimit}
+        >
+          {cv.addYourOwnValue}
+        </InlineTextButton>
+        <MultiSelect
+          formHeader={false}
+          size="m"
+          options={visibleCoreValueOptions}
+          onChipClick={handleChipClick}
+          onAddClick={addHandlers.onAddClick}
+          onCustomChipConfirm={addHandlers.onCustomChipConfirm}
+          onCustomChipClose={addHandlers.onCustomChipClose}
+          addButton={false}
+          maxSelections={MAX_CORE_VALUES}
+          selectionCountText={selectionCountText}
+          limitReachedAnnouncement={cv.multiSelect.limitReached}
+        />
+      </div>
 
       <ValueDialog
         isOpen={activeModalChipId !== null && !addCustomWizardOpen}
@@ -744,9 +776,7 @@ export function CoreValuesSelectScreen() {
         draft={draft}
         onDraftChange={handleDraftChange}
         generateDraft={getPresetTexts(modalChipLabel)}
-        onClose={() => {
-          void handleModalDismiss();
-        }}
+        onClose={handleModalDismiss}
         onConfirm={handleModalConfirm}
         onDeselect={
           modalSession === "editing" ? handleRemoveFromKebab : undefined

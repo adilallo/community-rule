@@ -11,6 +11,8 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
+import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
+import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
@@ -105,6 +107,10 @@ import {
   hasTickedSetupTrait,
 } from "../../../lib/create/setupTraits";
 import { templatePathFromState } from "../../../lib/create/templatePath";
+import {
+  absorbTemplateReviewReferrer,
+  readStoredTemplateReviewBackTarget,
+} from "../../../lib/create/templateReviewBackTarget";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import { useMessages, useTranslation } from "../../contexts/MessagesContext";
 import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
@@ -256,6 +262,11 @@ function CreateFlowLayoutContent({
     resolve?.(choice);
   }, []);
 
+  const closeLeaveConfirmFromHistory = useCallback(() => {
+    closeLeaveConfirm("cancel");
+  }, [closeLeaveConfirm]);
+  useCreateFlowDialogHistory(leaveConfirmOpen, closeLeaveConfirmFromHistory);
+
   const { onSelectExportFormat: onCompletedExportFormat } =
     useCompletedRuleShareExport({
       setActionBanner: setCompletedFlowBanner,
@@ -322,6 +333,32 @@ function CreateFlowLayoutContent({
   });
   const isCreateTemplatesPickerRoute =
     isCreateFlowTemplatesPickerPath(pathname);
+
+  useEffect(() => {
+    if (!isTemplateReviewRoute) return;
+    absorbTemplateReviewReferrer(document.referrer);
+  }, [isTemplateReviewRoute]);
+
+  useEffect(() => {
+    if (currentStep !== "confirm-stakeholders") return;
+    const root = document.querySelector("[data-create-flow-main]");
+    if (root instanceof HTMLElement) root.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [currentStep]);
+
+  useKeepPlaceOnLayoutSwitch({
+    enabled:
+      createFlowStepUsesSelectSplitScroll(currentStep) ||
+      currentStep === "completed",
+    scrollSelector:
+      currentStep === "completed"
+        ? "[data-create-flow-rule-column]"
+        : "[data-create-flow-keep-place-scroll]",
+    itemSelector:
+      currentStep === "completed"
+        ? "h1, [data-keep-place-id]"
+        : "button[aria-pressed], [data-card-id]",
+  });
 
   const runAuthenticatedExit = useCreateFlowExit({
     state,
@@ -964,11 +1001,12 @@ function CreateFlowLayoutContent({
           }}
         />
       ) : null}
-      <main
+      <div
+        data-create-flow-main
         className={`flex min-h-0 min-w-0 flex-1 w-full max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         {templatePathRedirect ? null : children}
-      </main>
+      </div>
       {!isCompletedStep && !templatePathRedirect && (
         <CreateFlowFooter
           className="shrink-0"
@@ -1058,14 +1096,12 @@ function CreateFlowLayoutContent({
                 </Button>
               </div>
             ) : currentStep === "setup-questions" && nextStep ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              hasTickedSetupTrait(state.setupTraits) ? (
                 <Button
                   buttonType="filled"
                   palette="default"
                   size="xsmall"
-                  disabled={
-                    isPublishing || !hasTickedSetupTrait(state.setupTraits)
-                  }
+                  disabled={isPublishing}
                   className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
                   onClick={() => {
                     markCreateFlowInteraction();
@@ -1074,6 +1110,7 @@ function CreateFlowLayoutContent({
                 >
                   {footer.continue}
                 </Button>
+              ) : (
                 <Button
                   buttonType="outline"
                   palette="default"
@@ -1088,7 +1125,7 @@ function CreateFlowLayoutContent({
                 >
                   {footer.skip}
                 </Button>
-              </div>
+              )
             ) : currentStep === "community-upload" && nextStep ? (
               <Button
                 buttonType={hasCommunityLogo ? "filled" : "outline"}
@@ -1103,32 +1140,18 @@ function CreateFlowLayoutContent({
                 {hasCommunityLogo ? footer.next : footer.skip}
               </Button>
             ) : currentStep === "review" && nextStep ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
-                <Button
-                  buttonType="outline"
-                  palette="default"
-                  size="xsmall"
-                  disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
-                  onClick={() => {
-                    goToNextStep();
-                  }}
-                >
-                  {footer.createCustom}
-                </Button>
-                <Button
-                  buttonType="filled"
-                  palette="default"
-                  size="xsmall"
-                  disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
-                  onClick={() => {
-                    router.push(CREATE_ROUTES.templatesPicker);
-                  }}
-                >
-                  {footer.createFromTemplate}
-                </Button>
-              </div>
+              <Button
+                buttonType="filled"
+                palette="default"
+                size="xsmall"
+                disabled={isPublishing}
+                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                onClick={() => {
+                  goToNextStep();
+                }}
+              >
+                {footer.createCustom}
+              </Button>
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
               <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
@@ -1209,7 +1232,7 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex max-w-full flex-shrink-0 flex-wrap items-center justify-end gap-2 md:gap-4">
                 <Button
                   buttonType="ghost"
                   palette="default"
@@ -1322,7 +1345,7 @@ function CreateFlowLayoutContent({
                   router.push(
                     templateReviewFooterBackToCreateReview
                       ? CREATE_ROUTES.review
-                      : CREATE_ROUTES.root,
+                      : readStoredTemplateReviewBackTarget(),
                   )
               : reviewReturnTarget
                 ? () => {

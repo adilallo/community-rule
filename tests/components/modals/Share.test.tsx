@@ -95,6 +95,9 @@ describe("Share modal", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Juniper Street Food Share")).toBeInTheDocument();
     expect(screen.getByText("You")).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: /add people by email/i }),
+    ).toHaveAttribute("autocomplete", "off");
     const people = screen.getByText("People with access").parentElement;
     expect(people).not.toHaveClass("overflow-hidden");
     expect(people?.parentElement?.parentElement).toHaveClass("scrollbar-design");

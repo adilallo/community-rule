@@ -14,7 +14,7 @@ export function MembershipInvitePreviewCard({
   joiningLabel: string;
 }) {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-[var(--space-300)]">
+    <div className="flex w-full min-w-0 max-w-[568px] flex-col gap-[var(--space-300)]">
       <p className="text-small-label text-[var(--color-content-default-tertiary)]">
         {fromYourRuleLabel}
       </p>
@@ -22,7 +22,7 @@ export function MembershipInvitePreviewCard({
         <p className="text-small-label text-[var(--color-content-invert-secondary)]">
           {preview.categoryName}
         </p>
-        <p className="font-bricolage text-x-small-heading">
+        <p className="font-bricolage-grotesque text-x-small-heading">
           {preview.title}
         </p>
         {preview.eligibility ? (

@@ -193,7 +193,8 @@ describe("FinalReviewScreen", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByText("No card yet. Add one before you finish.").length,
-    ).toBe(4);
+    ).toBe(3);
+    expect(screen.getByText("Some jobs have no card.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add value" }),
     ).toBeInTheDocument();

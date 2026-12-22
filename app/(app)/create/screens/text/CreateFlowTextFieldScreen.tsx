@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type HTMLInputTypeAttribute } from "react";
+import { useState, useEffect, useRef, type HTMLInputTypeAttribute } from "react";
 import TextInput from "../../../../components/controls/TextInput";
 import TextArea from "../../../../components/controls/TextArea";
 import type { HeaderLockupJustificationValue } from "../../../../components/type/HeaderLockup/HeaderLockup.types";
@@ -60,28 +60,25 @@ export function CreateFlowTextFieldScreen({
   const mdUp = useCreateFlowMdUp();
   const t = useTranslation(messageNamespace);
 
-  const readFromState = (field: CreateFlowTextStateField): string => {
-    const raw = state[field];
-    return typeof raw === "string" ? raw : "";
-  };
+  const persistedValue =
+    typeof state[stateField] === "string" ? state[stateField] : "";
+  const persistedLocation =
+    typeof state.communityLocation === "string" ? state.communityLocation : "";
 
-  const [value, setValue] = useState(() => readFromState(stateField));
-  const [locationValue, setLocationValue] = useState(() =>
-    readFromState("communityLocation"),
-  );
-
-  useEffect(() => {
-    const incoming = readFromState(stateField);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync when context hydrates or a template replaces the draft
-    setValue((prev) => (prev === incoming ? prev : incoming));
-  }, [state, stateField]);
+  const [value, setValue] = useState(persistedValue);
+  const [locationValue, setLocationValue] = useState(persistedLocation);
+  const fieldFocusedRef = useRef(false);
+  const locationFocusedRef = useRef(false);
 
   useEffect(() => {
-    if (!locationField) return;
-    const incoming = readFromState("communityLocation");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync when context hydrates or a template replaces the draft
-    setLocationValue((prev) => (prev === incoming ? prev : incoming));
-  }, [locationField, state]);
+    if (fieldFocusedRef.current) return;
+    setValue(persistedValue);
+  }, [persistedValue]);
+
+  useEffect(() => {
+    if (!locationField || locationFocusedRef.current) return;
+    setLocationValue(persistedLocation);
+  }, [locationField, persistedLocation]);
 
   const isEmail = inputType === "email";
   const persistValue = (next: string) => {
@@ -151,7 +148,11 @@ export function CreateFlowTextFieldScreen({
               placeholder={t("placeholder")}
               value={value}
               onChange={(e) => persistValue(e.target.value)}
+              onFocus={() => {
+                fieldFocusedRef.current = true;
+              }}
               onBlur={() => {
+                fieldFocusedRef.current = false;
                 const trimmed = value.trim();
                 if (trimmed !== value) persistValue(trimmed);
               }}
@@ -173,7 +174,11 @@ export function CreateFlowTextFieldScreen({
               placeholder={t("placeholder")}
               value={value}
               onChange={(e) => persistValue(e.target.value)}
+              onFocus={() => {
+                fieldFocusedRef.current = true;
+              }}
               onBlur={() => {
+                fieldFocusedRef.current = false;
                 const trimmed = isEmail
                   ? value.trim().toLowerCase()
                   : value.trim();
@@ -209,7 +214,11 @@ export function CreateFlowTextFieldScreen({
               placeholder={t("locationPlaceholder")}
               value={locationValue}
               onChange={(e) => persistLocation(e.target.value)}
+              onFocus={() => {
+                locationFocusedRef.current = true;
+              }}
               onBlur={() => {
+                locationFocusedRef.current = false;
                 const trimmed = locationValue.trim();
                 if (trimmed !== locationValue) persistLocation(trimmed);
               }}

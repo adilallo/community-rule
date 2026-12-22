@@ -12,6 +12,10 @@ import { testRouter } from "../mocks/navigation";
 import { GOVERNANCE_TEMPLATE_CATALOG } from "../../lib/templates/governanceTemplateCatalog";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
+import {
+  readStoredTemplateReviewBackTarget,
+  rememberTemplateReviewBackFromPath,
+} from "../../lib/create/templateReviewBackTarget";
 
 /** Seed localStorage as if a stale anonymous draft were already in place. */
 function seedStaleDraft() {
@@ -67,6 +71,18 @@ describe("Templates page (/templates)", () => {
         }),
       ).toHaveAttribute("href", `/create/review-template/${entry.slug}`);
     }
+  });
+
+  test("opening a template from /templates remembers catalog Back, even after a Home referrer", async () => {
+    rememberTemplateReviewBackFromPath("/");
+    const user = userEvent.setup();
+    render(
+      <TemplatesPageClient initialGridEntries={GOVERNANCE_TEMPLATE_CATALOG} />,
+    );
+
+    await user.click(screen.getByRole("link", { name: /Consensus/i }));
+
+    expect(readStoredTemplateReviewBackTarget()).toBe("/templates");
   });
 
   test("direct entry (no ?fromFlow=1): wipes anonymous draft before navigating", async () => {

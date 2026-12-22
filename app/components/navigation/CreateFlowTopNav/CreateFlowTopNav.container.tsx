@@ -67,6 +67,22 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
       hasDuplicate ||
       hasManageStakeholders;
     const useKebabMenu = hasSecondaryActions && !sm2Up;
+    const prevSm2UpRef = useRef(sm2Up);
+
+    useEffect(() => {
+      if (prevSm2UpRef.current === sm2Up) return;
+      prevSm2UpRef.current = sm2Up;
+      if (!exportMenuOpen && !actionsMenuOpen) return;
+      requestAnimationFrame(() => {
+        if (sm2Up) {
+          const next = exportWrapRef.current?.querySelector("button");
+          next?.focus();
+          return;
+        }
+        const next = actionsWrapRef.current?.querySelector("button");
+        next?.focus();
+      });
+    }, [sm2Up, exportMenuOpen, actionsMenuOpen]);
 
     const actionMenuItems = useMemo((): CreateFlowTopNavActionMenuItem[] => {
       const items: CreateFlowTopNavActionMenuItem[] = [];

@@ -268,16 +268,16 @@ export function ConfirmStakeholdersScreen() {
           className="flex w-full items-start gap-[var(--space-200)]"
           onPasteCapture={handlePaste}
         >
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 [&_label]:font-normal">
             <TextInput
               id="invite-member-email"
               type="email"
-              inputSize="small"
+              inputSize="medium"
               showHelpIcon={false}
               label={t("emailLabel")}
               placeholder={t("emailPlaceholder")}
               value={draftEmail}
-              autoComplete="email"
+              autoComplete="off"
               autoFocus
               error={Boolean(fieldError)}
               textHint={fieldError || false}

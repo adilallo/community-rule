@@ -86,6 +86,10 @@ describe("Create custom from Here is your community", () => {
       expect(screen.getByTestId("core").textContent).toBe("solidarity");
     });
 
+    expect(
+      screen.queryByRole("button", { name: "Create from template" }),
+    ).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Create custom" }));
 
     expect(screen.getByTestId("core").textContent).toBe("solidarity");

@@ -47,6 +47,9 @@ const ORG_LABEL_ALIASES: Record<string, string> = {
   Nonprofit: "nonprofit",
   "For profit business": "forProfit",
   DAO: "dao",
+  "Tenant union or housing": "tenantUnion",
+  Collective: "collective",
+  Other: "other",
 };
 
 function fromPosition(

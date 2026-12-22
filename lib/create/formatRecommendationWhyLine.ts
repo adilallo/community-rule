@@ -16,6 +16,7 @@ export type RecommendationWhyCopy = {
     kindAndSize: string;
     kindOnly: string;
     sizeOnly: string;
+    communitySizeOnly?: string;
     kind: Record<string, string>;
     size: Record<string, string>;
   };
@@ -28,7 +29,9 @@ export function formatGroupPhrase(
   answers: GroupAnswers,
   copy: RecommendationWhyCopy,
 ): string {
-  const kind = answers.mainKind ? copy.group.kind[answers.mainKind] : "";
+  const skipKind = answers.mainKind === "other";
+  const kind =
+    !skipKind && answers.mainKind ? copy.group.kind[answers.mainKind] : "";
   const size = answers.size ? copy.group.size[answers.size] : "";
   if (kind && size) {
     return copy.group.kindAndSize
@@ -36,7 +39,13 @@ export function formatGroupPhrase(
       .replace("{size}", size);
   }
   if (kind) return copy.group.kindOnly.replace("{kind}", kind);
-  if (size) return copy.group.sizeOnly.replace("{size}", size);
+  if (size) {
+    const sizeOnly =
+      skipKind && copy.group.communitySizeOnly
+        ? copy.group.communitySizeOnly
+        : copy.group.sizeOnly;
+    return sizeOnly.replace("{size}", size);
+  }
   return "";
 }
 
