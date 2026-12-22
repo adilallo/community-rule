@@ -77,6 +77,7 @@ describe("seedTeamRule", () => {
         visibility: true,
         communityLocation: true,
         orgType: true,
+        seeded: true,
       },
     });
     expect(updateMock).toHaveBeenCalledWith({
@@ -87,6 +88,7 @@ describe("seedTeamRule", () => {
         document: adopted.document,
         visibility: RULE_VISIBILITY.public_and_featured,
         ...publishedRuleAnalyticsFromDocument(adopted.document),
+        seeded: true,
       },
     });
     expect(updateManyMock).not.toHaveBeenCalled();
@@ -129,6 +131,7 @@ describe("seedTeamRule", () => {
         document: adopted.document,
         visibility: RULE_VISIBILITY.public_and_featured,
         ...publishedRuleAnalyticsFromDocument(adopted.document),
+        seeded: true,
       },
       select: { id: true, title: true },
     });
@@ -172,6 +175,7 @@ describe("seedTeamRule", () => {
         visibility: RULE_VISIBILITY.public_and_featured,
         communityLocation: analytics.communityLocation,
         orgType: analytics.orgType,
+        seeded: true,
       },
     ]);
 

@@ -105,9 +105,19 @@ describe("pruneExpiredRecords", () => {
     expect(deleteUploadFiles).toHaveBeenCalledWith(["logo-1"]);
 
     const ruleWhere = ruleFindMany.mock.calls[0]?.[0] as {
-      where: { userId: null; createdAt: { lt: Date }; OR?: unknown };
+      where: {
+        userId: null;
+        createdAt: { lt: Date };
+        seeded?: boolean;
+        visibility?: { not: string };
+        OR?: unknown;
+      };
     };
     expect(ruleWhere.where.userId).toBeNull();
+    expect(ruleWhere.where.seeded).toBe(false);
+    expect(ruleWhere.where.visibility).toEqual({
+      not: "public_and_featured",
+    });
     expect(
       now.getTime() - ruleWhere.where.createdAt.lt.getTime(),
     ).toBe(GUEST_RULE_CLAIM_MAX_AGE_MS);
@@ -136,8 +146,86 @@ describe("pruneExpiredRecords", () => {
     expect(where).toEqual({
       userId: null,
       createdAt: { lt: new Date(now.getTime() - GUEST_RULE_CLAIM_MAX_AGE_MS) },
+      seeded: false,
+      visibility: { not: "public_and_featured" },
     });
     expect(ruleDeleteMany).not.toHaveBeenCalled();
+  });
+
+  it("keeps featured, seeded, and unfeatured seeded Rules and deletes a private guest Rule", async () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const cutoff = new Date(now.getTime() - GUEST_RULE_CLAIM_MAX_AGE_MS);
+    const rows = [
+      {
+        id: "guest-old",
+        userId: null,
+        visibility: "private",
+        seeded: false,
+        createdAt: new Date(cutoff.getTime() - 1),
+      },
+      {
+        id: "pilot-featured",
+        userId: null,
+        visibility: "public_and_featured",
+        seeded: true,
+        createdAt: new Date(cutoff.getTime() - 1),
+      },
+      {
+        id: "team-featured",
+        userId: null,
+        visibility: "public_and_featured",
+        seeded: true,
+        createdAt: new Date(cutoff.getTime() - 1),
+      },
+      {
+        id: "pilot-unfeatured",
+        userId: null,
+        visibility: "private",
+        seeded: true,
+        createdAt: new Date(cutoff.getTime() - 1),
+      },
+    ];
+    const ruleFindMany = vi.fn().mockImplementation(async (args: {
+      where: {
+        userId: null;
+        createdAt: { lt: Date };
+        seeded: boolean;
+        visibility: { not: string };
+      };
+    }) => {
+      return rows.filter(
+        (row) =>
+          row.userId === args.where.userId &&
+          row.createdAt < args.where.createdAt.lt &&
+          row.seeded === args.where.seeded &&
+          row.visibility !== args.where.visibility.not,
+      );
+    });
+    const ruleDeleteMany = vi.fn().mockImplementation(async (args: {
+      where: { id: { in: string[] } };
+    }) => ({ count: args.where.id.in.length }));
+    const mocks = store({});
+    const result = await pruneExpiredRecords(
+      {
+        ...mocks.db,
+        publishedRule: { findMany: ruleFindMany, deleteMany: ruleDeleteMany },
+      },
+      now,
+    );
+
+    expect(result.ownerlessRules).toBe(1);
+    expect(ruleDeleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["guest-old"] } },
+    });
+    expect(ruleDeleteMany.mock.calls[0][0].where.id.in).not.toContain(
+      "pilot-featured",
+    );
+    expect(ruleDeleteMany.mock.calls[0][0].where.id.in).not.toContain(
+      "team-featured",
+    );
+    expect(ruleDeleteMany.mock.calls[0][0].where.id.in).not.toContain(
+      "pilot-unfeatured",
+    );
   });
 
   it("does not look up tokens by hash or email", async () => {

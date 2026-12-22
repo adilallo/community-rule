@@ -112,6 +112,7 @@ describe("seedPilotRules", () => {
           visibility: RULE_VISIBILITY.public_and_featured,
           communityLocation: "Colorado",
           orgType: "mutualAid",
+          seeded: true,
         },
       ])
       .mockResolvedValueOnce([
@@ -123,6 +124,7 @@ describe("seedPilotRules", () => {
           visibility: RULE_VISIBILITY.public_and_featured,
           communityLocation: "Boulder",
           orgType: "mutualAid",
+          seeded: true,
         },
       ])
       .mockResolvedValueOnce([
@@ -134,6 +136,7 @@ describe("seedPilotRules", () => {
           visibility: RULE_VISIBILITY.public_and_featured,
           communityLocation: "Boulder",
           orgType: "mutualAid",
+          seeded: true,
         },
       ]);
 
@@ -156,6 +159,7 @@ describe("seedPilotRules", () => {
           visibility: RULE_VISIBILITY.public_and_featured,
           communityLocation: "Colorado",
           orgType: "mutualAid",
+          seeded: true,
         },
         {
           id: "mac-extra",

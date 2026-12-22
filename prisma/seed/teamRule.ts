@@ -33,6 +33,7 @@ export async function seedTeamRule(
     visibility: RULE_VISIBILITY.public_and_featured,
     communityLocation: analytics.communityLocation,
     orgType: analytics.orgType,
+    seeded: true,
   };
 
   const rows = await prisma.publishedRule.findMany({
@@ -48,6 +49,7 @@ export async function seedTeamRule(
       visibility: true,
       communityLocation: true,
       orgType: true,
+      seeded: true,
     },
   });
 
@@ -71,6 +73,7 @@ export async function seedTeamRule(
     canonical.visibility === data.visibility &&
     canonical.communityLocation === data.communityLocation &&
     canonical.orgType === data.orgType &&
+    canonical.seeded === true &&
     isDeepStrictEqual(canonical.document, data.document);
 
   let action: SeedTeamRuleResult["action"] = "unchanged";

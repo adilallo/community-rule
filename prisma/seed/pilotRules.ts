@@ -60,6 +60,7 @@ function dataFor(pilot: PilotSeed) {
     visibility: RULE_VISIBILITY.public_and_featured,
     communityLocation: pilot.communityLocation,
     orgType: pilot.orgType,
+    seeded: true,
   };
 }
 
@@ -79,6 +80,7 @@ async function upsertPilot(
       visibility: true,
       communityLocation: true,
       orgType: true,
+      seeded: true,
     },
   });
 
@@ -100,6 +102,7 @@ async function upsertPilot(
     canonical.visibility === data.visibility &&
     canonical.communityLocation === data.communityLocation &&
     canonical.orgType === data.orgType &&
+    canonical.seeded === true &&
     isDeepStrictEqual(canonical.document, data.document);
 
   let action: SeedPilotRulesResult["action"] = "unchanged";
