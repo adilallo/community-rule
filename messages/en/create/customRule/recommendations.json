@@ -12,6 +12,15 @@
     "opened": "Suggested because you said {answer}",
     "added": "Added because you said {answer}"
   },
+  "setupHelp": "Tick any that are true. Each one can add or change a suggested card. We keep your answers with your draft and never publish them.",
+  "alternativeReason": {
+    "earlyStage": "Suggested because you said your community is at an early stage",
+    "growthStage": "Suggested because you said your community is growing",
+    "established": "Suggested because you said your community is established",
+    "nationalOrGlobal": "Suggested because you said your community works across a country or the world",
+    "localOnly": "Suggested because you said your community is local",
+    "risky": "Suggested because you said your work carries physical risk, or needs a license, permit or inspection"
+  },
   "group": {
     "kindAndSize": "{kind} of {size}",
     "kindOnly": "{kind}",

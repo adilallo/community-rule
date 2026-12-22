@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import {
+  conflict,
   dbUnavailable,
   unauthorized,
 } from "../../../../lib/server/responses";
@@ -11,6 +12,9 @@ import { apiRoute } from "../../../../lib/server/apiRoute";
 import { putDraftBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
+import { wouldEmptyCreateFlowDraft } from "../../../../lib/create/draftHydrationUtils";
+import { migrateLegacyCreateFlowState } from "../../../../lib/create/migrateLegacyCreateFlowState";
+import type { CreateFlowState } from "../../../(app)/create/types";
 import { deleteRuleDraftForUser } from "../../../../lib/server/ruleDrafts";
 import { linkUploadsToDraft } from "../../../../lib/server/uploads/linkUploads";
 
@@ -56,6 +60,24 @@ export const PUT = apiRoute("drafts.me.put", async (request: NextRequest) => {
   }
 
   const { payload } = validated.data;
+
+  const existing = await prisma.ruleDraft.findUnique({
+    where: { userId: user.id },
+  });
+  if (
+    existing?.payload &&
+    typeof existing.payload === "object" &&
+    !Array.isArray(existing.payload)
+  ) {
+    const stored = migrateLegacyCreateFlowState(
+      existing.payload as Record<string, unknown>,
+    );
+    if (wouldEmptyCreateFlowDraft(payload as CreateFlowState, stored)) {
+      return conflict(
+        "This save would replace a fuller saved draft with an empty one.",
+      );
+    }
+  }
 
   const jsonPayload = payload as Prisma.InputJsonValue;
 

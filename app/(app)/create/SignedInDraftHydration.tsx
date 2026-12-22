@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { CreateFlowState } from "./types";
-import { createFlowStateHasKeys } from "../../../lib/create/draftHydrationUtils";
+import {
+  createFlowStateHasKeys,
+  createFlowStateHasProgress,
+} from "../../../lib/create/draftHydrationUtils";
 import {
   hasTransferPendingFlag,
   readAnonymousCreateFlowState,
@@ -107,7 +110,7 @@ export function SignedInDraftHydration({
     // Local draft wins over server: no fetch, no replaceState. The provider
     // already hydrated from localStorage at mount, so the user sees their
     // unsaved keystrokes immediately.
-    if (createFlowStateHasKeys(readAnonymousCreateFlowState())) {
+    if (createFlowStateHasProgress(readAnonymousCreateFlowState())) {
       finishedUserIdRef.current = userId;
       return;
     }

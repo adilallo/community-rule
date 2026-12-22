@@ -191,6 +191,44 @@ describe("useTemplateReviewActions", () => {
     expect(applied?.communityAvatarUrl).toBeUndefined();
   });
 
+  it("direct Use without changes does not keep a replaced draft's description", async () => {
+    const { result } = renderActions({
+      title: "Old draft",
+      communityContext: "Old description from the saved draft.",
+    });
+
+    await act(async () => {
+      await result.current.handleUseWithoutChanges();
+    });
+
+    expect(applied?.title).toBeUndefined();
+    expect(applied?.communityContext).toBeUndefined();
+    expect(applied?.summary).toBeUndefined();
+  });
+
+  it("in-flow Use without changes keeps kind, size, maturity, and setup flags", async () => {
+    const { result } = renderActions(
+      {
+        title: "Neighborhood",
+        communityContext: "We meet weekly",
+        selectedOrganizationTypeIds: ["housing"],
+        selectedMaturityIds: ["forming"],
+        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        setupTraits: { employer: true },
+      },
+      true,
+    );
+
+    await act(async () => {
+      await result.current.handleUseWithoutChanges();
+    });
+
+    expect(applied?.selectedOrganizationTypeIds).toEqual(["housing"]);
+    expect(applied?.selectedMaturityIds).toEqual(["forming"]);
+    expect(applied?.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
+    expect(applied?.setupTraits).toEqual({ employer: true });
+  });
+
   it("asks before replacing a draft in progress", async () => {
     requestConfirm.mockResolvedValueOnce(false);
     const { result } = renderActions({ title: "Juniper Street Tenants" });

@@ -1,5 +1,5 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { createFlowStateHasKeys } from "./draftHydrationUtils";
+import { createFlowStateHasProgress } from "./draftHydrationUtils";
 import {
   CUSTOM_RULE_FACETS,
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
@@ -112,7 +112,7 @@ export function publishedRuleEditWouldReplaceDraft(
   state: CreateFlowState,
   last: StoredLastPublishedRule,
 ): boolean {
-  if (!createFlowStateHasKeys(state)) return false;
+  if (!createFlowStateHasProgress(state)) return false;
   const editingId =
     typeof state.editingPublishedRuleId === "string"
       ? state.editingPublishedRuleId.trim()

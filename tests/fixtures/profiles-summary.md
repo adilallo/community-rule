@@ -185,7 +185,7 @@ The 27 Oct ruling on call 1 asks this run to report, job by job, how many picks 
 | Communication | Meetings and discussion | 2 | 0 | 34 | 56 |
 | All | All jobs | 1044 | 61 | 316 | 1044 |
 
-Of 2465 picks for the 92 groups, row order settled 1044, other kinds 316 and fit 61, and 1044 had one eligible card.
+Of 2464 picks for the 92 groups, row order settled 1056, other kinds 254, fit 42, size default 17, kind default 36, and 1059 had one eligible card.
 
 ## A whole Rule
 

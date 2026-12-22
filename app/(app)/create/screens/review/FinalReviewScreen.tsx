@@ -38,7 +38,12 @@ import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisp
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
+import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
+import {
+  isStoredAnonymousDraftNewer,
+  readAnonymousCreateFlowStateUntracked,
+} from "../../utils/anonymousDraftStorage";
 import {
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
@@ -242,17 +247,36 @@ export function FinalReviewScreen({
   const persistFallback = useCallback(
     (color: string) => {
       replaceState((prev) => {
-        persistDraftPreviewSurfaceColor(color, prev);
+        const stored = readAnonymousCreateFlowStateUntracked();
+        if (
+          isStoredAnonymousDraftNewer() &&
+          createFlowStateHasProgress(stored)
+        ) {
+          return stored;
+        }
+        const base = createFlowStateHasProgress(prev)
+          ? prev
+          : createFlowStateHasProgress(stored)
+            ? stored
+            : prev;
+        if (!createFlowStateHasProgress(base)) {
+          return prev;
+        }
+        const result = persistDraftPreviewSurfaceColor(color, base);
+        if (result.ok === false && result.reason === "stale") {
+          const latest = readAnonymousCreateFlowStateUntracked();
+          return createFlowStateHasProgress(latest) ? latest : prev;
+        }
         const keep =
-          (prev.previewSurfaceColor &&
-          isPreviewSurfaceColor(prev.previewSurfaceColor)
-            ? prev.previewSurfaceColor
+          (base.previewSurfaceColor &&
+          isPreviewSurfaceColor(base.previewSurfaceColor)
+            ? base.previewSurfaceColor
             : undefined) ??
           readDraftPreviewSurfaceColor() ??
           color;
-        return prev.previewSurfaceColor === keep
-          ? prev
-          : { ...prev, previewSurfaceColor: keep };
+        return base.previewSurfaceColor === keep
+          ? base
+          : { ...base, previewSurfaceColor: keep };
       });
     },
     [replaceState],
