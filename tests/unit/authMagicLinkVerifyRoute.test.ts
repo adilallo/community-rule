@@ -183,5 +183,38 @@ describe("POST /api/auth/magic-link/verify", () => {
     expect(deleteMock).toHaveBeenCalledWith({ where: { id: "row-1" } });
     expect(upsertMock).toHaveBeenCalled();
     expect(setSessionCookieMock).toHaveBeenCalled();
+    expect(createSessionForUserMock).toHaveBeenCalledWith("u1", {
+      kind: "login",
+      pendingGuestClaimHashes: [],
+    });
+  });
+
+  it("carries guest Rule hashes from the login request onto the session", async () => {
+    const hash = "b".repeat(64);
+    findUniqueMock.mockResolvedValue({
+      id: "row-1",
+      email: "a@b.c",
+      expiresAt: new Date(Date.now() + 60_000),
+      nextPath: "/",
+      draftPayload: null,
+      guestClaimHashes: [hash],
+    });
+    upsertMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    createSessionForUserMock.mockResolvedValue({
+      token: "sess",
+      expiresAt: new Date(),
+    });
+
+    const res = await POST(
+      new NextRequest(getWithToken("a-token-value-long-enough").url, {
+        method: "POST",
+      }),
+    );
+
+    expect(res.status).toBe(303);
+    expect(createSessionForUserMock).toHaveBeenCalledWith("u1", {
+      kind: "login",
+      pendingGuestClaimHashes: [hash],
+    });
   });
 });

@@ -92,13 +92,17 @@ export const GET = apiRoute<RouteContext>(
     }
 
     const body = await readFile(resolved.absolutePath);
+    const headers: Record<string, string> = {
+      "Content-Type": resolved.contentType,
+      "Cache-Control": cacheControlForVisibility(visibility),
+      "X-Content-Type-Options": "nosniff",
+    };
+    if (resolved.contentType === "application/pdf") {
+      headers["Content-Disposition"] = `attachment; filename="${row.id}.pdf"`;
+    }
     return new NextResponse(new Uint8Array(body), {
       status: 200,
-      headers: {
-        "Content-Type": resolved.contentType,
-        "Cache-Control": cacheControlForVisibility(visibility),
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers,
     });
   },
 );

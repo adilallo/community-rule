@@ -45,6 +45,8 @@ beforeEach(() => {
     magicLinkTokens: 2,
     emailChangeTokens: 0,
     workshopInquiries: 4,
+    unlinkedUploads: 0,
+    ownerlessRules: 0,
   });
   retryPendingWorkshopInquiryMailMock.mockResolvedValue(1);
 });
@@ -79,9 +81,13 @@ describe("POST /api/ops/prune", () => {
       magicLinkTokens: 2,
       emailChangeTokens: 0,
       workshopInquiries: 4,
+      unlinkedUploads: 0,
+      ownerlessRules: 0,
     });
     expect(pruneExpiredRecordsMock).toHaveBeenCalledWith(
       expect.objectContaining({ tag: "prisma" }),
+      expect.any(Date),
+      expect.objectContaining({ deleteUploadFiles: expect.any(Function) }),
     );
   });
 });

@@ -4,7 +4,10 @@ import {
   sendWorkshopInquiryConfirmation,
   sendWorkshopInquiryNotification,
 } from "./mail";
-import { rateLimitKey } from "./rateLimit";
+import {
+  WORKSHOP_SIGNUP_IP_PER_HOUR,
+} from "./accountCaps";
+import { rateLimitHits, rateLimitKey } from "./rateLimit";
 import { logger } from "../logger";
 import {
   WORKSHOP_MIN_FILL_MS,
@@ -63,6 +66,7 @@ function resultFromParse(
 export async function submitWorkshopSignup(
   raw: unknown,
   requestId: string,
+  opts: { ip?: string } = {},
 ): Promise<WorkshopSignupResult> {
   const parsed = parseWorkshopSignupPayload(raw);
 
@@ -83,6 +87,16 @@ export async function submitWorkshopSignup(
     EMAIL_MIN_INTERVAL_MS,
   );
   if (limited.ok === false) {
+    return resultFromParse(parsed, "rate_limited");
+  }
+
+  const ip = opts.ip?.trim() || "unknown";
+  const ipHits = rateLimitHits(
+    `workshop-signup-ip:${ip}`,
+    WORKSHOP_SIGNUP_IP_PER_HOUR,
+    60 * 60 * 1000,
+  );
+  if (ipHits.ok === false) {
     return resultFromParse(parsed, "rate_limited");
   }
 

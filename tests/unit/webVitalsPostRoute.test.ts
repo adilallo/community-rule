@@ -25,10 +25,13 @@ vi.mock("../../lib/server/webVitals/localFileStore", () => ({
 
 import { POST } from "../../app/api/web-vitals/route";
 
-function post(url: string) {
+function post(url: string, ip = "203.0.113.20") {
   return new NextRequest("https://x.test/api/web-vitals", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": ip,
+    },
     body: JSON.stringify({
       metric: "lcp",
       data: { value: 1200, rating: "good" },
@@ -79,5 +82,14 @@ describe("POST /api/web-vitals", () => {
         url: "https://example.test/create/name",
       }),
     );
+  });
+
+  it("caps posts per IP per minute", async () => {
+    const ip = "203.0.113.21";
+    let last = await POST(post("https://example.test/", ip), undefined);
+    for (let i = 0; i < 30; i += 1) {
+      last = await POST(post("https://example.test/", ip), undefined);
+    }
+    expect(last.status).toBe(429);
   });
 });

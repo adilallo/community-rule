@@ -23,6 +23,8 @@ vi.mock("../../lib/server/session", () => ({
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
+  rateLimitHits: () => ({ ok: true as const }),
+  rateLimitHitsConsume: () => ({ ok: true as const }),
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -33,6 +35,7 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       create: (...args: unknown[]) => createRuleMock(...args),
       delete: (...args: unknown[]) => deleteRuleMock(...args),
+      count: vi.fn().mockResolvedValue(0),
     },
   },
 }));

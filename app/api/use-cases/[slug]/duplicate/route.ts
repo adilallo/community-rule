@@ -4,6 +4,11 @@ import messages from "../../../../../messages/en/index";
 import { prisma } from "../../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../../lib/server/env";
 import {
+  ACCOUNT_RULE_CAP_MESSAGE,
+  capReached,
+  consumeAccountNewRule,
+} from "../../../../../lib/server/accountCaps";
+import {
   dbUnavailable,
   notFound,
   unauthorized,
@@ -40,6 +45,10 @@ export const POST = apiRoute<RouteContext>(
     );
     if (!resolved) {
       return notFound();
+    }
+
+    if (!(await consumeAccountNewRule(user.id))) {
+      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
     const { fixture } = resolved;

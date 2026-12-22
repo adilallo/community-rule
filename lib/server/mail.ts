@@ -223,3 +223,18 @@ export async function sendEmailChangeEmail(
     devLog: `[dev] Email change verify for ${to}: ${verifyUrl}`,
   });
 }
+
+/** Tell the current address that someone asked to change the login email. */
+export async function sendEmailChangeNoticeToCurrentAddress(
+  to: string,
+): Promise<void> {
+  const intro =
+    "Someone asked to change the login email on this CommunityRule account. If this was you, confirm from the new address. If it was not, you can ignore this. Your login is unchanged until the new address is confirmed.";
+  await sendHtmlMail({
+    to,
+    subject: "Your CommunityRule login email was asked to change",
+    text: intro,
+    html: `<p>${escapeHtml(intro)}</p>`,
+    devLog: `[dev] Email change notice for current address ${to}`,
+  });
+}

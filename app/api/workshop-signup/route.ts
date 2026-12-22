@@ -47,7 +47,11 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     raw = parsedBody.value;
   }
 
-  const result = await submitWorkshopSignup(raw, requestId);
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const result = await submitWorkshopSignup(raw, requestId, { ip });
 
   if (htmlForm) {
     const status =

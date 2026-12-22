@@ -35,6 +35,9 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) => rateLimitKeyMock(key, minIntervalMs),
+  rateLimitHits: () => ({ ok: true as const }),
+  rateLimitHitsConsume: () => ({ ok: true as const }),
+  rateLimitHitsCheck: () => ({ ok: true as const }),
 }));
 
 import { POST } from "../../app/api/workshop-signup/route";

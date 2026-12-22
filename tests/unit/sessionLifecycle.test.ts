@@ -39,14 +39,16 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("../../lib/server/guestRuleClaim", () => ({
-  claimGuestRulesForUser: vi.fn().mockResolvedValue(0),
+  parseClaimHashList: (value: unknown) =>
+    Array.isArray(value)
+      ? value.filter((item) => typeof item === "string")
+      : [],
 }));
 
 import {
   createSessionForUser,
   pruneExpiredSessions,
 } from "../../lib/server/session";
-import { claimGuestRulesForUser } from "../../lib/server/guestRuleClaim";
 
 beforeEach(() => {
   sessionCreateMock.mockReset();
@@ -55,9 +57,6 @@ beforeEach(() => {
   newSessionTokenMock.mockReset();
   hashSessionTokenMock.mockReset();
   loggerWarnMock.mockReset();
-  vi.mocked(claimGuestRulesForUser).mockReset();
-  vi.mocked(claimGuestRulesForUser).mockResolvedValue(0);
-
   getSessionPepperMock.mockReturnValue("test-pepper");
   newSessionTokenMock.mockReturnValue("token-raw");
   hashSessionTokenMock.mockReturnValue("token-hash");
@@ -116,7 +115,14 @@ describe("createSessionForUser cleanup behaviour", () => {
     expect(result.token).toBe("token-raw");
     expect(result.expiresAt).toBeInstanceOf(Date);
     expect(sessionCreateMock).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(claimGuestRulesForUser)).toHaveBeenCalledWith("user-1");
+    expect(sessionCreateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId: "user-1",
+          kind: "login",
+        }),
+      }),
+    );
     expect(sessionDeleteManyMock).toHaveBeenCalledTimes(1);
     const arg = sessionDeleteManyMock.mock.calls[0]?.[0] as {
       where: { userId?: string; expiresAt: { lt: Date } };

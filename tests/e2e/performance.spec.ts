@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { stubDestructiveApis } from "./helpers";
 
 // Performance budgets - simplified for E2E tests
 // Comprehensive performance testing is handled by Lighthouse CI
@@ -13,8 +14,9 @@ const PERFORMANCE_BUDGETS = {
 };
 
 test.describe("Performance Monitoring", () => {
-  test.beforeEach(async () => {
+  test.beforeEach(async ({ page }) => {
     if (process.env.CI) test.slow();
+    await stubDestructiveApis(page);
   });
 
   test("homepage load performance", async ({ page }) => {

@@ -20,6 +20,12 @@ import {
 import { getSessionUser } from "../../../../../lib/server/session";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import {
+  ACCOUNT_INVITE_CAP_MESSAGE,
+  capReached,
+  consumeAccountInvites,
+  readerCapReached,
+} from "../../../../../lib/server/accountCaps";
+import {
   MAX_STAKEHOLDER_EMAILS,
   postRuleStakeholderBodySchema,
 } from "../../../../../lib/server/validation/createFlowSchemas";
@@ -127,11 +133,11 @@ export const POST = apiRoute<RouteContext>(
       where: { ruleId: rule.id },
     });
     if (count >= MAX_STAKEHOLDER_EMAILS) {
-      return errorJson(
-        "validation_error",
-        `You can invite at most ${MAX_STAKEHOLDER_EMAILS} stakeholders per rule`,
-        400,
-      );
+      return readerCapReached();
+    }
+
+    if (!(await consumeAccountInvites(user.id, 1))) {
+      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
     }
 
     const rl = rateLimitKey(

@@ -8,18 +8,22 @@ import {
   hashSessionToken,
   newSessionToken,
 } from "../../../../../lib/server/hash";
-import { sendEmailChangeEmail } from "../../../../../lib/server/mail";
+import {
+  sendEmailChangeEmail,
+  sendEmailChangeNoticeToCurrentAddress,
+} from "../../../../../lib/server/mail";
 import { rateLimitKey } from "../../../../../lib/server/rateLimit";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import {
   dbUnavailable,
   errorJson,
+  forbidden,
   rateLimited,
   serverMisconfigured,
   unauthorized,
 } from "../../../../../lib/server/responses";
-import { getSessionUser } from "../../../../../lib/server/session";
+import { getSession } from "../../../../../lib/server/session";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
 import { emailChangeRequestBodySchema } from "../../../../../lib/server/validation/userEmailChangeSchemas";
@@ -35,10 +39,16 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     return dbUnavailable();
   }
 
-  const user = await getSessionUser();
-  if (!user) {
+  const session = await getSession();
+  if (!session) {
     return unauthorized();
   }
+  if (session.kind === "invite") {
+    return forbidden(
+      "Use a login link sent to your current email to change this account.",
+    );
+  }
+  const user = session.user;
 
   const limited = await readLimitedJson(request);
   if (limited.ok === false) {
@@ -125,6 +135,14 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     logRouteError(SCOPE, requestId, err, { phase: "sendEmailChangeEmail" });
     await prisma.emailChangeToken.deleteMany({ where: { userId: user.id } });
     return errorJson("mail_failed", "Could not send email", 502);
+  }
+
+  try {
+    await sendEmailChangeNoticeToCurrentAddress(user.email);
+  } catch (err) {
+    logRouteError(SCOPE, requestId, err, {
+      phase: "sendEmailChangeNoticeToCurrentAddress",
+    });
   }
 
   return NextResponse.json({ ok: true });

@@ -34,9 +34,12 @@ vi.mock("../../lib/logger", () => ({
 }));
 
 import {
+  claimGuestRulesByHashes,
   claimGuestRulesForUser,
   clearGuestRuleClaimCookie,
   issueGuestRuleClaimCookie,
+  parseClaimHashList,
+  snapshotGuestClaimHashesFromCookie,
 } from "../../lib/server/guestRuleClaim";
 
 beforeEach(() => {
@@ -124,6 +127,40 @@ describe("claimGuestRulesForUser", () => {
     );
   });
 
+  it("snapshots cookie tokens as hashes for a login request", async () => {
+    cookieGetMock.mockReturnValue({
+      value: JSON.stringify(["token-aaaaaaaaaaaaaaaa"]),
+    });
+    const hashes = await snapshotGuestClaimHashesFromCookie();
+    expect(hashes).toEqual(["h-token-aaaaaaaaaaaaaaaa"]);
+    expect(updateManyMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("claimGuestRulesByHashes", () => {
+  it("attaches by hashes from the login request, not the current cookie", async () => {
+    cookieGetMock.mockReturnValue({
+      value: JSON.stringify(["token-from-this-browser"]),
+    });
+    updateManyMock.mockResolvedValueOnce({ count: 1 });
+    const hash = "a".repeat(64);
+    const claimed = await claimGuestRulesByHashes("user-1", [hash]);
+    expect(claimed).toBe(1);
+    expect(updateManyMock).toHaveBeenCalledWith({
+      where: { claimTokenHash: hash, userId: null },
+      data: { userId: "user-1", claimTokenHash: null },
+    });
+    expect(cookieSetMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores values that are not claim hashes", () => {
+    expect(parseClaimHashList(["nope", "a".repeat(64)])).toEqual([
+      "a".repeat(64),
+    ]);
+  });
+});
+
+describe("claimGuestRulesForUser leftover cookie path", () => {
   it("does not attach a rule that already has an owner", async () => {
     cookieGetMock.mockReturnValue({
       value: JSON.stringify(["token-aaaaaaaaaaaaaaaa"]),

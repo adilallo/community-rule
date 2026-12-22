@@ -20,6 +20,7 @@ import { redirectWithRequestId } from "../../../../../lib/server/redirectWithReq
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { magicLinkConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
+import { parseClaimHashList } from "../../../../../lib/server/guestRuleClaim";
 
 const SCOPE = "auth.magicLink.verify";
 
@@ -122,6 +123,10 @@ async function handleMagicLinkVerify(
 
     const { token: sessionToken, expiresAt } = await createSessionForUser(
       user.id,
+      {
+        kind: "login",
+        pendingGuestClaimHashes: parseClaimHashList(row.guestClaimHashes),
+      },
     );
     await setSessionCookie(sessionToken, expiresAt);
 

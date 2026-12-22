@@ -1,6 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
+import { stubDestructiveApis } from "./helpers";
 
 test.describe("Visual Regression Tests", () => {
+  test.beforeEach(async ({ page }) => {
+    await stubDestructiveApis(page);
+  });
   async function settle(page: Page) {
     await page.evaluate(() => {
       window.scrollTo(0, window.scrollY); // ensure a frame boundary

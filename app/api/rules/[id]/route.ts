@@ -120,20 +120,24 @@ export const DELETE = apiRoute<RouteContext>(
     }
 
     const user = await getSessionUser();
-    if (!user) {
-      return unauthorized();
-    }
-
     const { id } = await context.params;
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, claimTokenHash: true },
     });
     if (!row) {
       return notFound();
     }
-    if (row.userId !== user.id) {
+
+    const guestDelete =
+      row.userId == null &&
+      (await browserHoldsClaimForHash(row.claimTokenHash));
+
+    if (!user && !guestDelete) {
+      return unauthorized();
+    }
+    if (user && row.userId !== user.id && !guestDelete) {
       return forbidden("You do not have permission to delete this rule");
     }
 

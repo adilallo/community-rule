@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { stubDestructiveApis } from "./helpers";
 
 test.describe("Edge Cases and Error Scenarios", () => {
   test.beforeEach(async ({ page }) => {
+    await stubDestructiveApis(page);
     await page.goto("/");
   });
 

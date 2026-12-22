@@ -1,4 +1,8 @@
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
+import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const UNLINKED_UPLOAD_MAX_AGE_MS = DAY_MS;
 
 export interface PruneStore {
   session: {
@@ -21,6 +25,24 @@ export interface PruneStore {
       where: { createdAt: { lt: Date } };
     }) => Promise<{ count: number }>;
   };
+  upload?: {
+    findMany: (args: {
+      where: Record<string, unknown>;
+      select: { id: true };
+    }) => Promise<Array<{ id: string }>>;
+    deleteMany: (args: {
+      where: Record<string, unknown>;
+    }) => Promise<{ count: number }>;
+  };
+  publishedRule?: {
+    findMany: (args: {
+      where: Record<string, unknown>;
+      select: { id: true };
+    }) => Promise<Array<{ id: string }>>;
+    deleteMany: (args: {
+      where: { id: { in: string[] } };
+    }) => Promise<{ count: number }>;
+  };
 }
 
 export interface PruneExpiredResult {
@@ -28,6 +50,8 @@ export interface PruneExpiredResult {
   magicLinkTokens: number;
   emailChangeTokens: number;
   workshopInquiries: number;
+  unlinkedUploads: number;
+  ownerlessRules: number;
 }
 
 export async function deleteExpiredWorkshopInquiries(
@@ -41,9 +65,14 @@ export async function deleteExpiredWorkshopInquiries(
   return result.count;
 }
 
+export interface PruneExpiredOpts {
+  deleteUploadFiles?: (ids: string[]) => Promise<void>;
+}
+
 /**
  * Delete expired sessions, login/save-progress tokens (and the draft they
- * carry), email-change tokens, and old workshop inquiries.
+ * carry), email-change tokens, old workshop inquiries, unlinked uploads, and
+ * ownerless guest Rules whose claim can no longer reach them.
  *
  * Does not delete stakeholder rows, accounts, or invitation token hashes.
  * Verify already rejects an invite once `inviteExpiresAt` has passed. The
@@ -54,6 +83,7 @@ export async function deleteExpiredWorkshopInquiries(
 export async function pruneExpiredRecords(
   db: PruneStore,
   now = new Date(),
+  opts: PruneExpiredOpts = {},
 ): Promise<PruneExpiredResult> {
   const sessions = await db.session.deleteMany({
     where: { expiresAt: { lt: now } },
@@ -65,11 +95,72 @@ export async function pruneExpiredRecords(
     where: { expiresAt: { lt: now } },
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
+  const unlinkedUploads = await pruneUnlinkedUploads(db, now, opts);
+  const ownerlessRules = await pruneOwnerlessGuestRules(db, now, opts);
 
   return {
     sessions: sessions.count,
     magicLinkTokens: magicLinkTokens.count,
     emailChangeTokens: emailChangeTokens.count,
     workshopInquiries,
+    unlinkedUploads,
+    ownerlessRules,
   };
+}
+
+async function pruneUnlinkedUploads(
+  db: PruneStore,
+  now: Date,
+  opts: PruneExpiredOpts,
+): Promise<number> {
+  if (!db.upload) return 0;
+  const cutoff = new Date(now.getTime() - UNLINKED_UPLOAD_MAX_AGE_MS);
+  const rows = await db.upload.findMany({
+    where: {
+      ruleId: null,
+      draftId: null,
+      createdAt: { lt: cutoff },
+    },
+    select: { id: true },
+  });
+  const ids = rows.map((row) => row.id);
+  if (ids.length === 0) return 0;
+  if (opts.deleteUploadFiles) {
+    await opts.deleteUploadFiles(ids);
+  }
+  const deleted = await db.upload.deleteMany({
+    where: { id: { in: ids } },
+  });
+  return deleted.count;
+}
+
+async function pruneOwnerlessGuestRules(
+  db: PruneStore,
+  now: Date,
+  opts: PruneExpiredOpts,
+): Promise<number> {
+  if (!db.publishedRule) return 0;
+  const claimCutoff = new Date(now.getTime() - GUEST_RULE_CLAIM_MAX_AGE_MS);
+  const rows = await db.publishedRule.findMany({
+    where: {
+      userId: null,
+      createdAt: { lt: claimCutoff },
+    },
+    select: { id: true },
+  });
+  const ids = rows.map((row) => row.id);
+  if (ids.length === 0) return 0;
+  if (db.upload) {
+    const uploads = await db.upload.findMany({
+      where: { ruleId: { in: ids } },
+      select: { id: true },
+    });
+    if (opts.deleteUploadFiles && uploads.length > 0) {
+      await opts.deleteUploadFiles(uploads.map((row) => row.id));
+    }
+  }
+  const deleted = await db.publishedRule.deleteMany({
+    where: { id: { in: ids } },
+  });
+  return deleted.count;
 }

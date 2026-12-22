@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 export function sha256Hex(input: string): string {
   return createHash("sha256").update(input, "utf8").digest("hex");
@@ -15,4 +15,25 @@ export function hashRuleClaimToken(token: string, pepper: string): string {
 
 export function newSessionToken(): string {
   return randomBytes(32).toString("base64url");
+}
+
+/** Compare secrets without leaking length or matching time. */
+export function timingSafeEqualString(left: string, right: string): boolean {
+  const leftHash = createHash("sha256").update(left, "utf8").digest();
+  const rightHash = createHash("sha256").update(right, "utf8").digest();
+  return timingSafeEqual(leftHash, rightHash);
+}
+
+/** True when `authorization` is `Bearer <token>`. */
+export function bearerTokenMatches(
+  authorization: string | null,
+  token: string,
+): boolean {
+  const header = authorization ?? "";
+  const provided = header.startsWith("Bearer ") ? header.slice(7) : header;
+  return timingSafeEqualString(provided, token);
+}
+
+export function hmacSha256Base64Url(payload: string, secret: string): string {
+  return createHmac("sha256", secret).update(payload, "utf8").digest("base64url");
 }

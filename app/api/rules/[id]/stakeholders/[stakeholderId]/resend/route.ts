@@ -21,6 +21,11 @@ import {
 } from "../../../../../../../lib/server/responses";
 import { getSessionUser } from "../../../../../../../lib/server/session";
 import { rateLimitKey } from "../../../../../../../lib/server/rateLimit";
+import {
+  ACCOUNT_INVITE_CAP_MESSAGE,
+  capReached,
+  consumeAccountInvites,
+} from "../../../../../../../lib/server/accountCaps";
 import { getPublicOrigin } from "../../../../../../../lib/server/publicOrigin";
 
 type RouteContext = { params: Promise<{ id: string; stakeholderId: string }> };
@@ -46,6 +51,7 @@ export const POST = apiRoute<RouteContext>(
         email: true,
         inviteTokenHash: true,
         inviteExpiresAt: true,
+        invitedAt: true,
         acceptedAt: true,
         rule: { select: { userId: true, title: true, summary: true, document: true } },
       },
@@ -70,6 +76,10 @@ export const POST = apiRoute<RouteContext>(
       return rateLimited(rl.retryAfterMs);
     }
 
+    if (!(await consumeAccountInvites(user.id, 1))) {
+      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
+    }
+
     let pepper: string;
     try {
       pepper = getSessionPepper();
@@ -82,15 +92,18 @@ export const POST = apiRoute<RouteContext>(
 
     const prevHash = row.inviteTokenHash;
     const prevExp = row.inviteExpiresAt;
+    const prevInvitedAt = row.invitedAt;
     const token = newSessionToken();
     const newHash = hashSessionToken(token, pepper);
     const newExp = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
+    const resentAt = new Date();
 
     await prisma.ruleStakeholder.update({
       where: { id: row.id },
       data: {
         inviteTokenHash: newHash,
         inviteExpiresAt: newExp,
+        invitedAt: resentAt,
       },
     });
 
@@ -116,6 +129,7 @@ export const POST = apiRoute<RouteContext>(
           data: {
             inviteTokenHash: prevHash,
             inviteExpiresAt: prevExp,
+            invitedAt: prevInvitedAt,
           },
         })
         .catch(() => {});

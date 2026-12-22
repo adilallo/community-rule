@@ -9,7 +9,17 @@ import {
 } from "../../../lib/server/responses";
 import { getSessionUser } from "../../../lib/server/session";
 import { apiRoute } from "../../../lib/server/apiRoute";
-import { rateLimitKey } from "../../../lib/server/rateLimit";
+import {
+  GUEST_UPLOAD_CAP_MESSAGE,
+  GUEST_UPLOAD_DAILY_BYTES,
+  GUEST_UPLOAD_DAILY_COUNT,
+  capReached,
+} from "../../../lib/server/accountCaps";
+import {
+  guestUploadQuotaAllows,
+  rateLimitKey,
+  recordGuestUpload,
+} from "../../../lib/server/rateLimit";
 import { saveCreateFlowUpload } from "../../../lib/server/uploads/saveCreateFlowUpload";
 import { issueGuestUploadGrantCookie } from "../../../lib/server/uploads/uploadGrantCookie";
 import { getUploadRootFromEnv } from "../../../lib/server/uploads/uploadRoot";
@@ -60,12 +70,46 @@ function messageForValidationReason(
   }
 }
 
+const GUEST_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+
 export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
   if (!isDatabaseConfigured()) {
     return dbUnavailable();
   }
 
   const user = await getSessionUser();
+  const ip = clientIp(request);
+
+  if (!user) {
+    const rawLength = request.headers.get("content-length");
+    const contentLength = rawLength == null ? Number.NaN : Number(rawLength);
+    if (!Number.isFinite(contentLength) || contentLength <= 0) {
+      return errorJson(
+        "payload_too_large",
+        "Upload size is required before the file is read.",
+        411,
+      );
+    }
+    if (
+      contentLength >
+      CREATE_FLOW_UPLOAD_MAX_BYTES + GUEST_MULTIPART_OVERHEAD_BYTES
+    ) {
+      return errorJson(
+        "payload_too_large",
+        messageForValidationReason("tooLarge"),
+        413,
+        { details: { reason: "tooLarge" } },
+      );
+    }
+    if (
+      !guestUploadQuotaAllows(ip, contentLength, {
+        count: GUEST_UPLOAD_DAILY_COUNT,
+        bytes: GUEST_UPLOAD_DAILY_BYTES,
+      })
+    ) {
+      return capReached(GUEST_UPLOAD_CAP_MESSAGE);
+    }
+  }
 
   let formData: FormData | null = null;
   try {
@@ -101,7 +145,7 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
   const rl = user
     ? rateLimitKey(`upload:${user.id}`, 5_000)
     : rateLimitKey(
-        `upload-anon:${clientIp(request)}`,
+        `upload-anon:${ip}`,
         ANONYMOUS_COMMUNITY_AVATAR_MIN_INTERVAL_MS,
       );
   if (rl.ok === false) {
@@ -174,6 +218,7 @@ export const POST = apiRoute("uploads.post", async (request: NextRequest) => {
   }
 
   if (!user) {
+    recordGuestUpload(ip, saved.byteLength);
     try {
       await issueGuestUploadGrantCookie(saved.id);
     } catch {

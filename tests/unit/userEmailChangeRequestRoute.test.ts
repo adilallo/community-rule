@@ -8,6 +8,7 @@ const emailChangeDeleteManyMock = vi.fn();
 const emailChangeCreateMock = vi.fn();
 const rateLimitKeyMock = vi.fn();
 const sendEmailChangeEmailMock = vi.fn();
+const sessionKindMock = { current: "login" as "login" | "invite" };
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -21,6 +22,7 @@ vi.mock("../../lib/server/rateLimit", () => ({
 vi.mock("../../lib/server/mail", () => ({
   sendEmailChangeEmail: (...args: unknown[]) =>
     sendEmailChangeEmailMock(...args),
+  sendEmailChangeNoticeToCurrentAddress: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -37,6 +39,16 @@ vi.mock("../../lib/server/db", () => ({
 
 vi.mock("../../lib/server/session", () => ({
   getSessionUser: () => getSessionUserMock(),
+  getSession: async () => {
+    const user = await getSessionUserMock();
+    if (!user) return null;
+    return {
+      user,
+      kind: sessionKindMock.current,
+      tokenHash: "session-hash",
+      pendingGuestClaimHashes: [],
+    };
+  },
 }));
 
 vi.mock("../../lib/server/hash", () => ({
@@ -62,6 +74,7 @@ beforeEach(() => {
   emailChangeCreateMock.mockReset();
   rateLimitKeyMock.mockReset();
   sendEmailChangeEmailMock.mockReset();
+  sessionKindMock.current = "login";
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
 });
 
@@ -155,6 +168,19 @@ describe("POST /api/user/email-change/request", () => {
       expect.stringContaining("/api/user/email-change/verify?token="),
       "https://x.test",
     );
+  });
+
+  it("refuses email change from an invitation session", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    sessionKindMock.current = "invite";
+    getSessionUserMock.mockResolvedValue({
+      id: "u1",
+      email: "old@x.com",
+    });
+    const res = await POST(postJson({ newEmail: "new@x.com" }), undefined);
+    expect(res.status).toBe(403);
+    expect(emailChangeCreateMock).not.toHaveBeenCalled();
+    expect(sendEmailChangeEmailMock).not.toHaveBeenCalled();
   });
 
   it("rolls back the token when mail send fails", async () => {

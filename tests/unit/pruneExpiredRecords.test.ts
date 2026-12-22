@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../../lib/privacyRetention";
+import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "../../lib/server/guestRuleClaim";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 
 function store(counts: {
@@ -54,6 +55,8 @@ describe("pruneExpiredRecords", () => {
       magicLinkTokens: 3,
       emailChangeTokens: 1,
       workshopInquiries: 5,
+      unlinkedUploads: 0,
+      ownerlessRules: 0,
     });
 
     expect(mocks.sessionDeleteMany).toHaveBeenCalledWith({
@@ -73,6 +76,68 @@ describe("pruneExpiredRecords", () => {
     expect(
       now.getTime() - workshopArg.where.createdAt.lt.getTime(),
     ).toBe(WORKSHOP_INQUIRY_RETENTION_MS);
+  });
+
+  it("deletes unlinked uploads older than a day and ownerless guest Rules", async () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const uploadFindMany = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: "up-1" }])
+      .mockResolvedValueOnce([{ id: "logo-1" }]);
+    const uploadDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const ruleFindMany = vi.fn().mockResolvedValue([{ id: "rule-guest" }]);
+    const ruleDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const deleteUploadFiles = vi.fn().mockResolvedValue(undefined);
+    const mocks = store({});
+    const result = await pruneExpiredRecords(
+      {
+        ...mocks.db,
+        upload: { findMany: uploadFindMany, deleteMany: uploadDeleteMany },
+        publishedRule: { findMany: ruleFindMany, deleteMany: ruleDeleteMany },
+      },
+      now,
+      { deleteUploadFiles },
+    );
+
+    expect(result.unlinkedUploads).toBe(1);
+    expect(result.ownerlessRules).toBe(1);
+    expect(deleteUploadFiles).toHaveBeenCalledWith(["up-1"]);
+    expect(deleteUploadFiles).toHaveBeenCalledWith(["logo-1"]);
+
+    const ruleWhere = ruleFindMany.mock.calls[0]?.[0] as {
+      where: { userId: null; createdAt: { lt: Date }; OR?: unknown };
+    };
+    expect(ruleWhere.where.userId).toBeNull();
+    expect(
+      now.getTime() - ruleWhere.where.createdAt.lt.getTime(),
+    ).toBe(GUEST_RULE_CLAIM_MAX_AGE_MS);
+    expect(ruleWhere.where).not.toHaveProperty("claimTokenHash");
+    expect(ruleWhere.where.OR).toBeUndefined();
+  });
+
+  it("does not treat a missing claim hash as an immediate delete", async () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const ruleFindMany = vi.fn().mockResolvedValue([]);
+    const ruleDeleteMany = vi.fn().mockResolvedValue({ count: 0 });
+    const mocks = store({});
+    await pruneExpiredRecords(
+      {
+        ...mocks.db,
+        publishedRule: { findMany: ruleFindMany, deleteMany: ruleDeleteMany },
+      },
+      now,
+    );
+    const where = (
+      ruleFindMany.mock.calls[0]?.[0] as {
+        where: Record<string, unknown>;
+      }
+    ).where;
+    expect(JSON.stringify(where)).not.toContain("claimTokenHash");
+    expect(where).toEqual({
+      userId: null,
+      createdAt: { lt: new Date(now.getTime() - GUEST_RULE_CLAIM_MAX_AGE_MS) },
+    });
+    expect(ruleDeleteMany).not.toHaveBeenCalled();
   });
 
   it("does not look up tokens by hash or email", async () => {

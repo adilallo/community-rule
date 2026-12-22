@@ -1,4 +1,22 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page, Route } from "@playwright/test";
+
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+async function stubMutating(route: Route): Promise<void> {
+  if (MUTATING.has(route.request().method())) {
+    await route.fulfill({ status: 204, body: "" });
+    return;
+  }
+  await route.continue();
+}
+
+/** Staging runs must not email inboxes or mutate live Rules. */
+export async function stubDestructiveApis(page: Page): Promise<void> {
+  await page.route("**/api/workshop-signup", stubMutating);
+  await page.route("**/api/organizer-inquiry", stubMutating);
+  await page.route("**/api/auth/magic-link/request", stubMutating);
+  await page.route("**/api/rules**", stubMutating);
+}
 
 export async function findVisibleButton(
   page: Page,
