@@ -107,6 +107,19 @@ export function writeAnonymousCreateFlowState(
       sameCreateFlowDraftSnapshot(value, current)
     ) {
       lastSeenRev = Math.max(lastSeenRev, storedRev);
+      const nextFill = value.previewSurfaceColor;
+      if (
+        typeof nextFill === "string" &&
+        nextFill !== current.previewSurfaceColor
+      ) {
+        window.localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_KEY,
+          JSON.stringify({
+            ...current,
+            previewSurfaceColor: nextFill,
+          }),
+        );
+      }
       return { ok: true };
     }
     if (!options?.force) {

@@ -2,10 +2,12 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
   cleanup,
+  fireEvent,
   renderWithProviders as render,
   screen,
   waitFor,
 } from "../utils/test-utils";
+import { PendingGuestClaimsPrompt } from "../../app/(app)/_components/PendingGuestClaimsPrompt";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import messages from "../../messages/en/index";
 
@@ -62,6 +64,52 @@ describe("Profile pending guest claims", () => {
     await waitFor(() => {
       expect(respondToPendingGuestClaims).toHaveBeenCalledWith("attach");
     });
+  });
+
+  test.each([
+    {
+      name: "Escape",
+      close: () => fireEvent.keyDown(document, { key: "Escape" }),
+    },
+    {
+      name: "Close",
+      close: () => fireEvent.click(screen.getByLabelText("Close")),
+    },
+    {
+      name: "overlay",
+      close: () => {
+        const overlay = document.querySelector('[role="presentation"]');
+        expect(overlay).toBeTruthy();
+        fireEvent.pointerDown(overlay!);
+        fireEvent.pointerUp(overlay!);
+      },
+    },
+  ] as const)("$name dismisses without declining", async ({ close }) => {
+    const onResolved = vi.fn();
+    const rules = [{ id: "r1", title: "Garden norms" }];
+    render(
+      <PendingGuestClaimsPrompt rules={rules} onResolved={onResolved} />,
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: copy.guestClaimsTitle }),
+    ).toBeInTheDocument();
+
+    close();
+
+    expect(
+      screen.queryByRole("dialog", { name: copy.guestClaimsTitle }),
+    ).not.toBeInTheDocument();
+    expect(respondToPendingGuestClaims).not.toHaveBeenCalled();
+    expect(onResolved).not.toHaveBeenCalled();
+
+    cleanup();
+    render(
+      <PendingGuestClaimsPrompt rules={rules} onResolved={onResolved} />,
+    );
+    expect(
+      await screen.findByRole("dialog", { name: copy.guestClaimsTitle }),
+    ).toBeInTheDocument();
   });
 
   test("declines without attaching", async () => {

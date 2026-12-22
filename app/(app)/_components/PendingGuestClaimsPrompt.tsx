@@ -52,7 +52,7 @@ export function PendingGuestClaimsPrompt({
       <Dialog
         isOpen
         onClose={() => {
-          if (!busy) void run("decline");
+          if (!busy) setDismissed(true);
         }}
         backdropVariant="blurredYellow"
         title={t("guestClaimsTitle")}

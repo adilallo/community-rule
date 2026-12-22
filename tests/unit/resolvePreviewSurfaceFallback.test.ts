@@ -60,16 +60,21 @@ describe("resolvePreviewSurfaceFallback", () => {
   });
 
   it("writes the fill onto a draft that already has progress", () => {
-    window.localStorage.setItem(
-      CREATE_FLOW_ANONYMOUS_KEY,
-      JSON.stringify({ title: "Oak Park Commons" }),
-    );
+    expect(
+      writeAnonymousCreateFlowState({ title: "Oak Park Commons" }).ok,
+    ).toBe(true);
+    const rev = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
     persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)");
     expect(readDraftPreviewSurfaceColor()).toBe("hsl(12, 50%, 80%)");
+    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(
+      rev,
+    );
     expect(
-      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}")
-        .title,
-    ).toBe("Oak Park Commons");
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toMatchObject({
+      title: "Oak Park Commons",
+      previewSurfaceColor: "hsl(12, 50%, 80%)",
+    });
   });
 
   it("does not write this tab’s older draft over a newer one", () => {
