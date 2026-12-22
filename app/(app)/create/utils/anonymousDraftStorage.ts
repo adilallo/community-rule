@@ -102,6 +102,13 @@ export function writeAnonymousCreateFlowState(
   try {
     const current = readAnonymousCreateFlowStateUntracked();
     const storedRev = readStoredRev();
+    if (
+      createFlowStateHasProgress(current) &&
+      sameCreateFlowDraftSnapshot(value, current)
+    ) {
+      lastSeenRev = Math.max(lastSeenRev, storedRev);
+      return { ok: true };
+    }
     if (!options?.force) {
       if (!createFlowStateHasProgress(value)) {
         return { ok: false, reason: "emptier" };

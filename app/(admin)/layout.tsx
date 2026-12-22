@@ -13,9 +13,10 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-// `force-dynamic` removed in favor of `experimental.cacheComponents` (Next 16).
-// See `(app)/layout.tsx` for the matching `<Suspense fallback={null}>` rationale
-// — the fallback can't access `usePathname()` since it sits in the static shell.
+export const dynamic = "force-dynamic";
+
+// Session chrome reads `cr_session`. Match `(app)/layout.tsx`: dynamic
+// layout so the header is request-aware without cacheComponents.
 //
 // Operator/admin dashboards (e.g. `/monitor`) intentionally render without the
 // public marketing footer. Auth/access is enforced upstream.

@@ -95,13 +95,10 @@ const nextConfig = {
   experimental: {
     optimizeCss: true,
     optimizePackageImports: ["react", "react-dom"],
-    // Cache Components (the Next 16 successor to `experimental.ppr`) — components
-    // without `"use cache"` are dynamic by default, and any cookies/headers
-    // access outside a `<Suspense>` boundary becomes a build-time error. The
-    // `(app)` and `(admin)` layouts wrap `<ConditionalNavigation />` in
-    // `<Suspense>` so the static shell prerenders while the session-aware nav
-    // streams in. Replaces the prior `force-dynamic` route-segment exports.
-    cacheComponents: true,
+    // cacheComponents (PPR) kept the create wizard in the document after
+    // Exit, so Continue in the same tab missed stored picks and earlier
+    // steps stayed hidden in the tree. Session chrome uses force-dynamic
+    // on `(app)` / `(admin)` instead.
   },
   // Compression
   compress: true,
