@@ -53,6 +53,7 @@ import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlow
 import {
   fetchAuthSession,
   requestMagicLink,
+  type PendingGuestRuleForClient,
 } from "../../../lib/create/api";
 import { safeInternalPath } from "../../../lib/safeInternalPath";
 import {
@@ -115,6 +116,7 @@ import {
 } from "../../../lib/create/templateReviewBackTarget";
 import { useAuthModal } from "../../contexts/AuthModalContext";
 import { useMessages, useTranslation } from "../../contexts/MessagesContext";
+import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
 import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
@@ -147,11 +149,16 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
     { id: string; email: string } | null | undefined
   >(undefined);
+  const [pendingGuestRules, setPendingGuestRules] = useState<
+    PendingGuestRuleForClient[]
+  >([]);
 
   useEffect(() => {
     let cancelled = false;
-    void fetchAuthSession().then(({ user }) => {
-      if (!cancelled) setSessionUser(user);
+    void fetchAuthSession().then(({ user, pendingGuestRules: pending }) => {
+      if (cancelled) return;
+      setSessionUser(user);
+      setPendingGuestRules(user ? (pending ?? []) : []);
     });
     return () => {
       cancelled = true;
@@ -177,6 +184,12 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
           >
             {children}
           </CreateFlowLayoutContent>
+          <PendingGuestClaimsPrompt
+            rules={pendingGuestRules}
+            onResolved={() => {
+              setPendingGuestRules([]);
+            }}
+          />
         </Suspense>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
