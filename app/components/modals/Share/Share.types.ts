@@ -24,11 +24,14 @@ export type ShareCopy = {
   invite: string;
   inviteInvalid: string;
   inviteRateLimited: string;
+  inviteRateLimitedOne: string;
   peopleWithAccess: string;
   you: string;
   holdsThePen: string;
   canRead: string;
   overflowReaders: string;
+  overflowReadersOne: string;
+  loading: string;
   whoCanRead: string;
   inviteOnly: string;
   inviteOnlyHint: string;
@@ -97,6 +100,7 @@ export type ShareViewProps = {
   linkCopied: boolean;
   onCopyLink: () => void;
   controlsDisabled: boolean;
+  isLoading: boolean;
   showLoadError: boolean;
   onRetryLoad: () => void;
   onRemoveReader: (_reader: SharePerson) => void;

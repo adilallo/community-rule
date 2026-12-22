@@ -1,0 +1,160 @@
+import { isDeepStrictEqual } from "node:util";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import completedRules from "../../messages/en/pages/useCasesCompletedRules.json";
+import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
+
+export const PILOT_RULE_TITLES = [
+  "Mutual Aid Colorado",
+  "Boulder Food Not Bombs",
+  "Boulder Street Medics",
+] as const;
+
+export type SeedPilotRulesResult = {
+  action: "created" | "updated" | "unchanged";
+  titles: string[];
+  ids: string[];
+};
+
+type PilotSeed = {
+  title: string;
+  aliases: string[];
+  summary: string;
+  document: Prisma.InputJsonValue;
+  communityLocation: string;
+  orgType: string;
+};
+
+const PILOTS: PilotSeed[] = [
+  {
+    title: PILOT_RULE_TITLES[0],
+    aliases: [PILOT_RULE_TITLES[0]],
+    summary: completedRules.mutualAidColorado.summary,
+    document: completedRules.mutualAidColorado.document as Prisma.InputJsonValue,
+    communityLocation: "Colorado",
+    orgType: "mutualAid",
+  },
+  {
+    title: PILOT_RULE_TITLES[1],
+    aliases: [PILOT_RULE_TITLES[1], completedRules.foodNotBombs.title],
+    summary: completedRules.foodNotBombs.summary,
+    document: completedRules.foodNotBombs.document as Prisma.InputJsonValue,
+    communityLocation: "Boulder",
+    orgType: "mutualAid",
+  },
+  {
+    title: PILOT_RULE_TITLES[2],
+    aliases: [PILOT_RULE_TITLES[2]],
+    summary: completedRules.boulderCountyStreetMedics.summary,
+    document: completedRules.boulderCountyStreetMedics
+      .document as Prisma.InputJsonValue,
+    communityLocation: "Boulder",
+    orgType: "mutualAid",
+  },
+];
+
+function dataFor(pilot: PilotSeed) {
+  return {
+    title: pilot.title,
+    summary: pilot.summary,
+    document: pilot.document,
+    visibility: RULE_VISIBILITY.public_and_featured,
+    communityLocation: pilot.communityLocation,
+    orgType: pilot.orgType,
+  };
+}
+
+async function upsertPilot(
+  prisma: PrismaClient,
+  pilot: PilotSeed,
+): Promise<{ action: SeedPilotRulesResult["action"]; id: string }> {
+  const data = dataFor(pilot);
+  const rows = await prisma.publishedRule.findMany({
+    where: { title: { in: pilot.aliases }, userId: null },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      title: true,
+      summary: true,
+      document: true,
+      visibility: true,
+      communityLocation: true,
+      orgType: true,
+    },
+  });
+
+  const canonical = rows[0];
+  if (!canonical) {
+    const row = await prisma.publishedRule.create({
+      data: {
+        userId: null,
+        ...data,
+      },
+      select: { id: true },
+    });
+    return { action: "created", id: row.id };
+  }
+
+  const matches =
+    canonical.title === data.title &&
+    canonical.summary === data.summary &&
+    canonical.visibility === data.visibility &&
+    canonical.communityLocation === data.communityLocation &&
+    canonical.orgType === data.orgType &&
+    isDeepStrictEqual(canonical.document, data.document);
+
+  let action: SeedPilotRulesResult["action"] = "unchanged";
+  if (!matches) {
+    await prisma.publishedRule.update({
+      where: { id: canonical.id },
+      data,
+    });
+    action = "updated";
+  }
+
+  const extraIds = rows
+    .filter(
+      (row) =>
+        row.id !== canonical.id &&
+        row.visibility === RULE_VISIBILITY.public_and_featured,
+    )
+    .map((row) => row.id);
+  if (extraIds.length > 0) {
+    await prisma.publishedRule.updateMany({
+      where: { id: { in: extraIds } },
+      data: { visibility: RULE_VISIBILITY.private },
+    });
+    action = "updated";
+  }
+
+  return { action, id: canonical.id };
+}
+
+/**
+ * Upserts the three consenting pilot Rules as public and featured.
+ * Other titles are left alone. Only catalog rows (userId null) are
+ * matched — a member-owned Rule with a pilot name is never overwritten.
+ * Extra catalog copies of a pilot title are taken out of the catalog so
+ * two featured rows cannot share a name.
+ */
+export async function seedPilotRules(
+  prisma: PrismaClient,
+): Promise<SeedPilotRulesResult> {
+  const results = [];
+  for (const pilot of PILOTS) {
+    results.push(await upsertPilot(prisma, pilot));
+  }
+
+  const created = results.some((row) => row.action === "created");
+  const updated = results.some((row) => row.action === "updated");
+  const action: SeedPilotRulesResult["action"] = created
+    ? "created"
+    : updated
+      ? "updated"
+      : "unchanged";
+
+  return {
+    action,
+    titles: [...PILOT_RULE_TITLES],
+    ids: results.map((row) => row.id),
+  };
+}

@@ -11,6 +11,8 @@
   "holdsThePen": "Holds the pen",
   "canRead": "Can read",
   "overflowReaders": "{{count}} more people can read it",
+  "overflowReadersOne": "One more person can read it",
+  "loading": "Loading sharing details",
   "whoCanRead": "Who can read this Rule",
   "inviteOnly": "Only people you invite",
   "inviteOnlyHint": "Only people you invite can open it.",

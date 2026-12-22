@@ -140,6 +140,49 @@ describe("SelectInput listbox keyboard", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
+  it("keeps aria-activedescendant on the listbox, not the button", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <p id="who-can-read">Who can read this Rule</p>
+        <SelectInput
+          labelledBy="who-can-read"
+          showLabel={false}
+          value="option1"
+          options={[
+            { value: "option1", label: "Option 1" },
+            { value: "option2", label: "Option 2" },
+          ]}
+        />
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: /who can read/i });
+    expect(trigger).toHaveClass("h-[44px]");
+    expect(trigger).not.toHaveAttribute("aria-activedescendant");
+    await user.click(trigger);
+    const listbox = await screen.findByRole("listbox", {
+      name: "Who can read this Rule",
+    });
+    expect(listbox).toHaveAttribute("aria-activedescendant");
+    expect(trigger).not.toHaveAttribute("aria-activedescendant");
+  });
+
+  it("paints disabled text without fading the field to 40%", () => {
+    renderWithProviders(
+      <SelectInput
+        labelText="Who can read"
+        showLabel
+        disabled
+        value="option1"
+        options={[{ value: "option1", label: "Option 1" }]}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: /Who can read/i });
+    expect(trigger).toBeDisabled();
+    expect(trigger).toHaveClass("text-[var(--color-content-invert-tertiary)]");
+    expect(trigger).not.toHaveClass("opacity-40");
+  });
+
   it("keeps the listbox inside an open dialog", async () => {
     const user = userEvent.setup();
     renderWithProviders(

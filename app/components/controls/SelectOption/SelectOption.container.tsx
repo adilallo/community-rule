@@ -45,14 +45,19 @@ const SelectOptionContainer = forwardRef<HTMLDivElement, SelectOptionProps>(
       cursor-pointer
       transition-colors duration-150
       ${
-        highlighted
+        selected
           ? "bg-[var(--color-surface-default-secondary)] rounded-[var(--radius-300)]"
+          : ""
+      }
+      ${
+        highlighted
+          ? "outline outline-2 outline-offset-[-2px] outline-[var(--color-border-invert-primary)] rounded-[var(--radius-200)]"
           : ""
       }
       ${
         disabled
           ? "opacity-50 cursor-not-allowed"
-          : "hover:!bg-[var(--color-surface-default-secondary)] hover:!rounded-[var(--radius-300)]"
+          : "hover:bg-[var(--color-surface-default-tertiary)] hover:rounded-[var(--radius-300)]"
       }
       ${className}
     `

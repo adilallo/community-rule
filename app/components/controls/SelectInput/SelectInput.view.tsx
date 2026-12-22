@@ -46,6 +46,7 @@ export interface SelectInputViewProps {
   iconRight?: boolean;
   textHint?: boolean;
   selectAriaLabel: string;
+  listboxLabelledBy?: string;
   hintDefault: string;
 }
 
@@ -84,6 +85,7 @@ export function SelectInputView({
   iconRight = true,
   textHint = false,
   selectAriaLabel,
+  listboxLabelledBy,
   hintDefault,
 }: SelectInputViewProps) {
   // Styles based on Figma design
@@ -95,10 +97,12 @@ export function SelectInputView({
   const getButtonClasses = (): string => {
     const baseClasses = `
       w-full
-      h-[40px]
+      h-[44px]
       px-[12px]
-      py-[8px]
-      text-medium-label
+      py-[10px]
+      text-[16px]
+      leading-[24px]
+      font-normal
       rounded-[8px]
       border
       border-solid
@@ -118,7 +122,7 @@ export function SelectInputView({
       .replace(/\s+/g, " ");
 
     if (disabled) {
-      return `${baseClasses} bg-[var(--color-surface-default-secondary)] text-[var(--color-content-invert-tertiary)] border-[var(--color-border-default-primary)] cursor-not-allowed opacity-40`;
+      return `${baseClasses} bg-[var(--color-surface-default-secondary)] text-[var(--color-content-invert-tertiary)] border-[var(--color-border-default-secondary)] cursor-not-allowed`;
     }
 
     if (error) {
@@ -165,12 +169,13 @@ export function SelectInputView({
     highlightedValue != null ? `${listboxId}-option-${highlightedIndex}` : undefined;
 
   // Text color based on filled state
-  const textColorClass = isFilled
-    ? "text-[var(--color-content-default-primary)]"
-    : "text-[var(--color-content-default-tertiary)]";
+  const textColorClass = disabled
+    ? "text-[var(--color-content-invert-tertiary)]"
+    : isFilled
+      ? "text-[var(--color-content-default-primary)]"
+      : "text-[var(--color-content-default-tertiary)]";
 
-  // Chevron icon
-  const chevronClasses = `w-5 h-5 text-[var(--color-content-default-primary)] transition-transform duration-200 ${
+  const chevronClasses = `w-5 h-5 text-[var(--color-content-default-secondary)] transition-transform duration-200 ${
     isOpen ? "rotate-180" : ""
   }`;
 
@@ -216,7 +221,6 @@ export function SelectInputView({
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-controls={isOpen ? listboxId : undefined}
-          aria-activedescendant={isOpen ? activeOptionId : undefined}
           onClick={onButtonClick}
           onKeyDown={onButtonKeyDown}
           onMouseDown={onButtonMouseDown}
@@ -261,7 +265,12 @@ export function SelectInputView({
                 style={menuStyle}
                 onMouseDown={onMenuMouseDown}
               >
-                <SelectDropdown id={listboxId} ariaLabel={selectAriaLabel}>
+                <SelectDropdown
+                  id={listboxId}
+                  ariaLabel={listboxLabelledBy ? undefined : selectAriaLabel}
+                  ariaLabelledBy={listboxLabelledBy}
+                  ariaActiveDescendant={activeOptionId}
+                >
                   {optionEntries.map((option, index) => (
                     <SelectOption
                       key={option.value}

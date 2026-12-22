@@ -113,17 +113,35 @@ describe("Avatar (behavioral tests)", () => {
     );
     const mark = screen.getByText("AL");
     expect(mark).toHaveClass(
-      "border-[var(--color-content-default-brand-primary)]",
+      "border-[var(--color-border-default-brand-primary)]",
     );
   });
 
-  it("paints filled initials in invert ink on the yellow field", () => {
+  it("paints filled initials in invert brand ink on the yellow field", () => {
     render(
       <Avatar alt="Ada Lovelace" initials="N" variant="filled" />,
     );
     expect(screen.getByText("N")).toHaveClass(
-      "text-[var(--color-content-invert-primary)]",
+      "text-[var(--color-content-invert-brand-primary)]",
     );
+  });
+
+  it("sizes M at 32px with Label/S and grows the outline", () => {
+    const { container: medium } = render(
+      <Avatar alt="Ada Lovelace" initials="AB" size="medium" />,
+    );
+    expect(medium.firstChild).toHaveClass("h-[var(--sizing-800)]");
+    expect(medium.firstChild).toHaveClass("text-small-label");
+    const { container: outlinedXl } = render(
+      <Avatar
+        alt="Ada Lovelace"
+        initials="XL"
+        size="xlarge"
+        variant="outlined"
+      />,
+    );
+    expect(outlinedXl.firstChild).toHaveClass("h-[var(--sizing-1500)]");
+    expect(screen.getByText("XL")).toHaveClass("border-2");
   });
 
   it("renders a button with hover treatment when onClick is set", () => {
