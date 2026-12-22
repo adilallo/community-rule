@@ -10,12 +10,9 @@ const STATIC_PUBLIC_PATHS = [
   "/workshops",
   "/learn",
   "/templates",
-  "/blog",
-  "/how-it-works",
   "/kit",
   "/press",
   "/privacy",
-  "/terms",
   "/cookies",
 ] as const;
 

@@ -31,7 +31,9 @@
     "privacyPolicy": "Privacy policy",
     "privacyPolicyHref": "/privacy",
     "termsOfService": "Terms of service",
-    "termsOfServiceHref": "/terms"
+    "termsOfServiceHref": "/terms",
+    "cookies": "Cookies",
+    "cookiesHref": "/cookies"
   },
   "takeaway": "Rules stay private until you share them.",
   "takeawayHref": "/#ask-organizer",

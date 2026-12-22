@@ -43,4 +43,6 @@ export interface ContentContainerViewProps {
   authorClasses: string;
   dateClasses: string;
   formattedDate: string;
+  titleTag: "h1" | "h3";
+  titleId?: string;
 }

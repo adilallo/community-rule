@@ -113,6 +113,8 @@ export interface MultiSelectProps {
   selectionCountText?: string;
   /** Announced when the selection limit is reached. */
   limitReachedAnnouncement?: string;
+  /** Overrides the default “Select {label}” accessible name. */
+  chipSelectAriaLabel?: string;
   className?: string;
 }
 

@@ -9,11 +9,17 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
 }));
 
+vi.mock("../../lib/requestSiteOrigin", () => ({
+  getRequestSiteOrigin: async () => "https://communityrule.info",
+}));
+
 vi.mock("../../app/components/sections/ContentBanner", () => ({
   default: ({ post, variant, rulePreview }) => (
     <section data-testid="content-banner" data-variant={variant}>
       <h1>{post.frontmatter.title}</h1>
       <p>{post.frontmatter.description}</p>
+      <p>{post.frontmatter.author}</p>
+      <p>{post.frontmatter.date}</p>
       {rulePreview ? (
         <>
           <p>{rulePreview.title}</p>
@@ -70,7 +76,7 @@ describe("UseCaseDetailPage", () => {
 
       const bodySnippet =
         slug === "mutual-aid-colorado"
-          ? /Coordinating a statewide network/
+          ? /The network grew on relationships/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
             : /A street medic crew has to decide two ways/;
@@ -84,8 +90,33 @@ describe("UseCaseDetailPage", () => {
         "use-case-detail",
       );
       expect(
-        screen.getByRole("button", { name: /ask an organizer/i }),
+        screen.getByRole("button", { name: "Ask an organizer" }),
       ).toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     },
   );
+
+  test("Mutual Aid Colorado lead, body, and byline match the story frame", async () => {
+    render(
+      await UseCaseDetailPage({
+        params: Promise.resolve({ slug: "mutual-aid-colorado" }),
+      }),
+    );
+
+    expect(
+      screen.getByText(
+        "Mutual Aid Colorado wrote down how a statewide network decides while each local group keeps its own say.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Writing it down means the next organizer can see how the network works without asking the one person who knows/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("CommunityRule Creative Team"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2027-02-01")).toBeInTheDocument();
+    expect(screen.queryByText(/BoCo Street Medics/)).not.toBeInTheDocument();
+  });
 });

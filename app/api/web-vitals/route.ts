@@ -13,7 +13,9 @@ import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { pathOnlyUrl } from "../../../lib/server/pathOnlyUrl";
 import { WEB_VITALS_POSTS_PER_MINUTE } from "../../../lib/server/accountCaps";
 import { rateLimitHits } from "../../../lib/server/rateLimit";
-import { rateLimited } from "../../../lib/server/responses";
+import { rateLimited, unauthorized } from "../../../lib/server/responses";
+import { isDatabaseConfigured } from "../../../lib/server/env";
+import { getSessionUser } from "../../../lib/server/session";
 
 function normalizeTimestamp(raw: string | number): string {
   if (typeof raw === "number" && Number.isFinite(raw)) {
@@ -86,6 +88,10 @@ export const POST = apiRoute("webVitals.post", async (request: NextRequest) => {
 });
 
 export const GET = apiRoute("webVitals.get", async () => {
+  if (!isDatabaseConfigured()) return unauthorized();
+  const user = await getSessionUser();
+  if (!user) return unauthorized();
+
   const mode = getWebVitalsStorageMode();
 
   if (mode === "external") {

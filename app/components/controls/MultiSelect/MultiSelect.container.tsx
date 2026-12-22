@@ -33,6 +33,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     maxSelections,
     selectionCountText,
     limitReachedAnnouncement,
+    chipSelectAriaLabel: chipSelectAriaLabelProp,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
@@ -57,7 +58,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
           t("multiSelectAddFallback")
         }
         chipAriaMode={chipAriaMode}
-        chipSelectAriaLabel={t("chipSelect")}
+        chipSelectAriaLabel={chipSelectAriaLabelProp ?? t("chipSelect")}
         chipDeselectAriaLabel={t("chipDeselect")}
         chipMissingWordsAriaLabel={t("chipMissingWords")}
         chipMissingSignalsAriaLabel={t("chipMissingSignals")}

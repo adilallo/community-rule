@@ -222,23 +222,23 @@ describe("Rule Component", () => {
     expect(card).toHaveClass("rounded-[var(--radius-300)]");
   });
 
-  it("maintains proper heading structure", () => {
+  it("keeps a static card title out of the heading outline", () => {
     render(<Rule {...defaultProps} />);
 
-    const heading = screen.getByRole("heading", { level: 3 });
-    expect(heading).toHaveTextContent("Test Rule");
-    expect(heading.tagName).toBe("H3");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    const title = screen.getByText("Test Rule");
+    expect(title.tagName).toBe("P");
   });
 
   it("applies proper font classes for title", () => {
     render(<Rule {...defaultProps} size="L" />);
 
-    const heading = screen.getByRole("heading", { level: 3 });
+    const title = screen.getByText("Test Rule");
     // Check for responsive font classes - at 1440px+ it should have font-bricolage-grotesque and X Large Heading
-    expect(heading?.className).toMatch(
+    expect(title.className).toMatch(
       /min-\[1440px\]:font-bricolage-grotesque/,
     );
-    expect(heading?.className).toMatch(/min-\[1440px\]:text-x-large-heading/);
+    expect(title.className).toMatch(/min-\[1440px\]:text-x-large-heading/);
   });
 
   it("applies template-grid title and description type scales", () => {
@@ -250,17 +250,17 @@ describe("Rule Component", () => {
       />,
     );
 
-    const heading = screen.getByRole("heading", { level: 3 });
-    expect(heading).toHaveClass("font-bricolage-grotesque");
-    expect(heading.className).toMatch(/max-\[639px\]:text-small-heading/);
-    expect(heading.className).toMatch(
+    const title = screen.getByText("Test Rule");
+    expect(title).toHaveClass("font-bricolage-grotesque");
+    expect(title.className).toMatch(/max-\[639px\]:text-small-heading/);
+    expect(title.className).toMatch(
       /min-\[640px\]:max-\[767px\]:text-x-large-heading/,
     );
-    expect(heading.className).toMatch(
+    expect(title.className).toMatch(
       /min-\[768px\]:max-\[1023px\]:text-small-heading/,
     );
-    expect(heading.className).toMatch(/min-\[1024px\]:text-x-large-heading/);
-    expect(heading.className).not.toMatch(/text-x-small-heading/);
+    expect(title.className).toMatch(/min-\[1024px\]:text-x-large-heading/);
+    expect(title.className).not.toMatch(/text-x-small-heading/);
 
     const description = screen.getByText(
       "Important decisions require unanimous agreement.",

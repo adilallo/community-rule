@@ -4,6 +4,8 @@ import type { RuleSizeValue } from "../../../../lib/propNormalization";
 export interface Category {
   name: string;
   chipOptions: ChipOption[];
+  /** Overrides MultiSelect’s “Select {label}” name when chips open a Rule part. */
+  chipSelectAriaLabel?: string;
   /** When `false`, hide the row’s + affordance. Default: show when the Rule allows adds. */
   addButton?: boolean;
   /** Label on the add control. Empty string keeps the icon-only circle. */

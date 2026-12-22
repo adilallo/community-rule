@@ -155,13 +155,16 @@ describe("ContentBanner", () => {
       />,
     );
 
-    const title = screen.getByRole("heading", { name: "Test Article" });
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Test Article",
+    });
     expect(title).toBeInTheDocument();
-    expect(title).toHaveClass("text-[32px]", "lg:text-medium-display");
+    expect(title).toHaveClass("text-xx-small-display", "lg:text-medium-display");
     expect(title).not.toHaveClass("xl:text-x-large-display");
     expect(screen.getByText("Sample Operating Manual")).toBeInTheDocument();
     const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
-    expect(copyColumn).toHaveClass("lg:max-w-[365px]");
+    expect(copyColumn).toHaveClass("max-w-[189px]", "lg:max-w-[365px]");
     expect(copyColumn).not.toHaveClass("max-w-[365px]");
     const copyLockup = title.closest("div.relative.z-20");
     expect(copyLockup).toHaveStyle({ width: "100%" });
