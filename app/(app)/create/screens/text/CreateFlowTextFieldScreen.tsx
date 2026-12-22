@@ -17,6 +17,10 @@ import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowL
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../utils/createFlowPaths";
 import { isValidCreateFlowSaveEmail } from "../../../../../lib/create/isValidCreateFlowSaveEmail";
 import type { CreateFlowTextStateField } from "../../types";
+import {
+  CREATE_FLOW_CITY_MAX_CHARS,
+  clampCreateFlowField,
+} from "../../../../../lib/create/createFlowFieldLimits";
 
 type Props = {
   messageNamespace: string;
@@ -82,14 +86,16 @@ export function CreateFlowTextFieldScreen({
 
   const isEmail = inputType === "email";
   const persistValue = (next: string) => {
-    setValue(next);
+    const clamped = clampCreateFlowField(next, maxLength);
+    setValue(clamped);
     markCreateFlowInteraction();
-    updateState({ [stateField]: next } as Record<string, string>);
+    updateState({ [stateField]: clamped } as Record<string, string>);
   };
   const persistLocation = (next: string) => {
-    setLocationValue(next);
+    const clamped = clampCreateFlowField(next, CREATE_FLOW_CITY_MAX_CHARS);
+    setLocationValue(clamped);
     markCreateFlowInteraction();
-    updateState({ communityLocation: next });
+    updateState({ communityLocation: clamped });
   };
 
   const nameError =
@@ -228,6 +234,7 @@ export function CreateFlowTextFieldScreen({
               formHeader
               showHelpIcon={false}
               textHint={t("locationHint")}
+              maxLength={CREATE_FLOW_CITY_MAX_CHARS}
             />
           ) : null}
         </div>

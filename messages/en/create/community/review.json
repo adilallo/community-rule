@@ -19,6 +19,7 @@
     "maturity": "Maturity",
     "setup": "A few more things",
     "edit": "Edit",
+    "editAria": "Edit {row}",
     "sizePeople": "{label} people",
     "notAnswered": "Not answered"
   }

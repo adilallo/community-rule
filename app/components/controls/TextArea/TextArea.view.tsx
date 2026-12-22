@@ -66,6 +66,11 @@ export const TextAreaView = forwardRef<HTMLTextAreaElement, TextAreaViewProps>(
       )
     ) : null;
 
+    const hintId = textHint ? `${textareaId}-hint` : undefined;
+    const describedBy = [props["aria-describedby"], hintId]
+      .filter((part): part is string => Boolean(part && String(part).length > 0))
+      .join(" ") || undefined;
+
     return (
       <div className={containerClasses}>
         {labelEl}
@@ -86,11 +91,13 @@ export const TextAreaView = forwardRef<HTMLTextAreaElement, TextAreaViewProps>(
             aria-disabled={disabled}
             aria-invalid={props["aria-invalid"]}
             {...props}
+            aria-describedby={describedBy}
           />
         </div>
         {textHint ? (
           <div className="flex items-start relative shrink-0 w-full">
             <p
+              id={hintId}
               className={`flex-[1_0_0] text-x-small-paragraph min-h-px min-w-px relative ${
                 error
                   ? "text-[color:var(--color-content-default-negative-primary)]"

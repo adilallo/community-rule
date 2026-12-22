@@ -29,6 +29,7 @@ export interface CheckboxViewProps {
   disabled: boolean;
   label?: string;
   subtext?: string;
+  subtextId?: string;
   name?: string;
   value?: string;
   className: string;

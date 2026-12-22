@@ -2,24 +2,20 @@ import type { ReactNode } from "react";
 import { EmphasizedText } from "../../../components/type/EmphasizedText";
 import Link from "next/link";
 import Button from "../../../components/buttons/Button";
-import Rule from "../../../components/cards/Rule";
-import type { Category } from "../../../components/cards/Rule";
-import type { ChipOption } from "../../../components/controls/MultiSelect/MultiSelect.types";
 import {
-  ASSETS,
   getAssetPath,
   howItWorksFigureAssetPath,
 } from "../../../../lib/assetUtils";
 import {
   asHowItWorksGuideBlock,
   formatHowItWorksByline,
-  HOW_IT_WORKS_RULE_CARD_ID,
   howItWorksReadMinutes,
   howItWorksWikiMarkdown,
   type HowItWorksGuideBlock,
 } from "../../../../lib/howItWorksGuide";
 import type howItWorksPage from "../../../../messages/en/pages/howItWorks.json";
 import HowItWorksShareRow from "./HowItWorksShareRow";
+import HowItWorksTeamRule from "./HowItWorksTeamRule";
 
 type HowItWorksMessages = typeof howItWorksPage;
 
@@ -112,29 +108,6 @@ function GuideInlineText({ text, lang }: { text: string; lang?: string }) {
   return nodes;
 }
 
-function chipsFromLabels(labels: string[]): ChipOption[] {
-  return labels.map((label) => ({
-    id: label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-    label,
-    state: "unselected" as const,
-  }));
-}
-
-function teamRuleCategories(
-  groups: HowItWorksMessages["teamRule"]["categories"],
-): Category[] {
-  return [
-    groups.values,
-    groups.communication,
-    groups.membership,
-    groups.decisionMaking,
-    groups.conflictManagement,
-  ].map((group) => ({
-    name: group.name,
-    chipOptions: chipsFromLabels(group.chips),
-  }));
-}
-
 function GuideParagraph({
   lead,
   text,
@@ -176,50 +149,6 @@ function FlowFigure({
   );
 }
 
-function TeamRuleFigure({
-  page,
-}: {
-  page: HowItWorksMessages;
-}) {
-  const { teamRule } = page;
-  return (
-    <figure
-      id={HOW_IT_WORKS_RULE_CARD_ID}
-      className="flex w-full flex-col gap-[var(--space-300)]"
-    >
-      <div className="flex justify-center overflow-clip rounded-[var(--radius-400)] border border-[color-mix(in_srgb,var(--color-content-default-primary)_30%,transparent)] px-[var(--space-400)] py-[var(--space-600)]">
-        <Rule
-          title={teamRule.title}
-          description={teamRule.description}
-          expanded
-          size="L"
-          fluidWidth
-          interactive={false}
-          hideCategoryAddButton
-          descriptionAtBottom
-          backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"
-          className="w-full max-w-[400px]"
-          categories={teamRuleCategories(teamRule.categories)}
-          icon={
-            // eslint-disable-next-line @next/next/no-img-element -- decorative brand mark beside the title
-            <img
-              src={getAssetPath(ASSETS.LOGO)}
-              alt=""
-              width={88}
-              height={88}
-              className="size-full object-contain brightness-0"
-              role="presentation"
-            />
-          }
-        />
-      </div>
-      <figcaption className="text-small-paragraph sm:text-medium-paragraph lg:text-large-paragraph">
-        {teamRule.caption}
-      </figcaption>
-    </figure>
-  );
-}
-
 function GuideBlockView({
   block,
   page,
@@ -236,7 +165,7 @@ function GuideBlockView({
     return <FlowFigure src={block.src} caption={block.caption} />;
   }
   if (block.type === "ruleFigure") {
-    return <TeamRuleFigure page={page} />;
+    return <HowItWorksTeamRule page={page} />;
   }
   if (block.type === "shareRow") {
     const wikiMarkdown = howItWorksWikiMarkdown(

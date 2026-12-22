@@ -5,10 +5,12 @@
   },
   "mainKindMultiSelect": {
     "label": "What kind of community are you, mainly?",
-    "helperText": "Pick one"
+    "helperText": "Pick one",
+    "addAriaLabel": "Add a main kind"
   },
   "otherKindMultiSelect": {
-    "label": "Anything else that fits?"
+    "label": "Anything else that fits?",
+    "addAriaLabel": "Add another kind"
   },
   "scaleMultiSelect": {
     "label": "Scale"

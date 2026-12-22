@@ -19,6 +19,7 @@ const ContentLockupContainer = memo<ContentLockupProps>(
     variant: variantProp = "hero",
     linkText,
     linkHref,
+    linkInline = false,
     alignment: alignmentProp = "center",
     titleId,
     titleContent,
@@ -37,13 +38,13 @@ const ContentLockupContainer = memo<ContentLockupProps>(
         titleContainer:
           "flex gap-[var(--space-200)] xl:gap-[var(--space-250)] items-center",
         title:
-          "font-bricolage-grotesque font-medium max-sm:text-[32px] max-sm:leading-[110%] sm:text-large-display md:text-medium-display lg:text-x-large-display xl:text-xx-large-display text-[var(--color-content-invert-primary)] [font-variation-settings:'opsz'_14,'wdth'_100]",
+          "font-bricolage-grotesque font-medium max-sm:text-[32px] max-sm:leading-[110%] sm:text-large-display text-[var(--color-content-invert-primary)] [font-variation-settings:'opsz'_14,'wdth'_100]",
         subtitle:
-          "font-bricolage-grotesque font-medium max-sm:text-[32px] max-sm:leading-[110%] sm:text-large-display md:text-medium-display lg:text-x-large-display xl:text-xx-large-display text-[var(--color-content-invert-primary)] [font-variation-settings:'opsz'_14,'wdth'_100]",
+          "font-bricolage-grotesque font-medium max-sm:text-[32px] max-sm:leading-[110%] sm:text-large-display text-[var(--color-content-invert-primary)] [font-variation-settings:'opsz'_14,'wdth'_100]",
         description:
           "text-small-paragraph sm:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph text-[var(--color-content-invert-primary)]",
         shape:
-          "w-[27.2px] h-[27.2px] md:w-[34px] md:h-[34px] lg:w-[50px] lg:h-[50px]",
+          "size-[27px] sm:size-[33px] shrink-0",
       },
       feature: {
         container: "flex flex-col gap-[var(--space-400)] md:gap-[var(--space-500)] relative z-10",
@@ -177,6 +178,7 @@ const ContentLockupContainer = memo<ContentLockupProps>(
         variant={variant}
         linkText={linkText}
         linkHref={linkHref}
+        linkInline={linkInline}
         alignment={alignment}
         titleId={titleId}
         titleContent={titleContent}

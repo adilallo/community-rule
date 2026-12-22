@@ -10,6 +10,10 @@ import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { createFlowUploadFailureMessageKey } from "../../../../../lib/create/uploadToServer";
 import {
+  CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
+  clampCreateFlowField,
+} from "../../../../../lib/create/createFlowFieldLimits";
+import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../../../lib/create/customMethodCardWizardConstants";
@@ -454,13 +458,12 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       [resetFieldTypeDrafts],
     );
 
-    const handleFileChosen = useCallback(
-      async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        setUploadFileName(file?.name);
+    const persistChosenUploadFile = useCallback(
+      async (file: File) => {
+        setUploadFileName(file.name);
         setUploadAssetUrl(undefined);
         setUploadFieldError(null);
-        if (!file || !onPersistCustomUploadFile) return;
+        if (!onPersistCustomUploadFile) return;
         setUploadFieldBusy(true);
         try {
           const { url } = await onPersistCustomUploadFile(file);
@@ -475,6 +478,23 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       [onPersistCustomUploadFile, tUpload],
     );
 
+    const handleFileChosen = useCallback(
+      (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (file) void persistChosenUploadFile(file);
+      },
+      [persistChosenUploadFile],
+    );
+
+    const handleFilesDropped = useCallback(
+      (files: FileList) => {
+        const file = files[0];
+        if (file) void persistChosenUploadFile(file);
+      },
+      [persistChosenUploadFile],
+    );
+
     const handleClearPendingUpload = useCallback(() => {
       setUploadFileName(undefined);
       setUploadAssetUrl(undefined);
@@ -486,8 +506,13 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
     }, []);
 
     const handleBadgeAddOption = useCallback((label: string) => {
+      const clamped = clampCreateFlowField(
+        label,
+        CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
+      );
+      if (!clamped) return;
       setBadgeOptions((prev) =>
-        prev.includes(label) ? prev : [...prev, label],
+        prev.includes(clamped) ? prev : [...prev, clamped],
       );
     }, []);
 
@@ -617,6 +642,7 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
           onUploadBlockTitleChange: setUploadBlockTitle,
           fileInputRef,
           onFileChosen: handleFileChosen,
+          onFilesDropped: handleFilesDropped,
           onClearPendingUpload: handleClearPendingUpload,
           uploadAssetPreviewUrl: uploadAssetUrl,
           uploadPersisting:

@@ -93,4 +93,11 @@ describe("Chip", () => {
     });
     expect(chip.querySelector("svg")).not.toBeNull();
   });
+
+  it("gives Type to add a label, not only a placeholder", () => {
+    render(<Chip label="" state="custom" />);
+    const input = screen.getByRole("textbox", { name: "Type to add" });
+    expect(input).toHaveAttribute("placeholder", "Type to add");
+    expect(input).toHaveAccessibleName("Type to add");
+  });
 });

@@ -55,11 +55,13 @@ function CommunityReviewAnswerRow({
   label,
   value,
   editLabel,
+  editAria,
   onEdit,
 }: {
   label: string;
   value: string;
   editLabel: string;
+  editAria: string;
   onEdit: () => void;
 }) {
   return (
@@ -72,7 +74,9 @@ function CommunityReviewAnswerRow({
           {value}
         </p>
       </div>
-      <InlineTextButton onClick={onEdit}>{editLabel}</InlineTextButton>
+      <InlineTextButton onClick={onEdit} ariaLabel={editAria}>
+        {editLabel}
+      </InlineTextButton>
     </div>
   );
 }
@@ -270,54 +274,72 @@ export function CommunityReviewScreen() {
               label={t("rows.name")}
               value={nameValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace("{row}", t("rows.name"))}
               onEdit={() => goEdit("community-name")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.description")}
               value={descriptionValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace(
+                "{row}",
+                t("rows.description"),
+              )}
               onEdit={() => goEdit("community-context")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.place")}
               value={placeValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace("{row}", t("rows.place"))}
               onEdit={() => goEdit("community-context")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.kind")}
               value={kindValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace("{row}", t("rows.kind"))}
               onEdit={() => goEdit("community-structure")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.otherKind")}
               value={otherKindValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace(
+                "{row}",
+                t("rows.otherKind"),
+              )}
               onEdit={() => goEdit("community-structure")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.scale")}
               value={scaleValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace("{row}", t("rows.scale"))}
               onEdit={() => goEdit("community-structure")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.size")}
               value={sizeValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace("{row}", t("rows.size"))}
               onEdit={() => goEdit("community-size")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.maturity")}
               value={maturityValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace(
+                "{row}",
+                t("rows.maturity"),
+              )}
               onEdit={() => goEdit("community-structure")}
             />
             <CommunityReviewAnswerRow
               label={t("rows.setup")}
               value={setupValue}
               editLabel={t("rows.edit")}
+              editAria={t("rows.editAria").replace("{row}", t("rows.setup"))}
               onEdit={() => goEdit("setup-questions")}
             />
           </div>

@@ -147,7 +147,10 @@ export function buildRuleExportDocument(
     if (cards.length === 0) continue;
     sections.push({ title: section.categoryName, cards });
   }
-  const terms: RuleExportTerm[] = sharedTermsSection().entries.map((entry) => ({
+  const terms: RuleExportTerm[] = (
+    display.find((section) => section.categoryName === sharedTitle)?.entries ??
+    []
+  ).map((entry) => ({
     term: entry.title,
     meaning: (entry.body ?? "").trim(),
   }));

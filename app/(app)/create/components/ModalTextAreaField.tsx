@@ -10,6 +10,11 @@
 import { memo, useId } from "react";
 import TextArea from "../../../components/controls/TextArea";
 import InputLabel from "../../../components/type/InputLabel";
+import {
+  CREATE_FLOW_CARD_PART_MAX_CHARS,
+  clampCreateFlowField,
+} from "../../../../lib/create/createFlowFieldLimits";
+import { useTranslation } from "../../../contexts/MessagesContext";
 
 export interface ModalTextAreaFieldProps {
   /** Label rendered above the text area. */
@@ -44,6 +49,7 @@ export interface ModalTextAreaFieldProps {
   filledHint?: string;
   autoFocus?: boolean;
   className?: string;
+  maxLength?: number;
 }
 
 function PlusGlyph() {
@@ -83,8 +89,10 @@ function ModalTextAreaFieldComponent({
   filledHint,
   autoFocus = false,
   className = "",
+  maxLength = CREATE_FLOW_CARD_PART_MAX_CHARS,
 }: ModalTextAreaFieldProps) {
   const labelId = useId();
+  const tDraft = useTranslation("create.draftField");
   const draftSource = generateDraftText?.trim() ?? "";
   const filled = value.trim().length > 0;
   const showFilledHint = filled && Boolean(filledHint) && !disabled;
@@ -111,13 +119,19 @@ function ModalTextAreaFieldComponent({
       <TextArea
         formHeader={false}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) =>
+          onChange(clampCreateFlowField(e.target.value, maxLength))
+        }
         size="large"
         rows={compose ? 12 : rows}
         appearance={compose ? "compose" : "embedded"}
         placeholder={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
+        maxLength={maxLength}
+        textHint={tDraft("characterCountTemplate")
+          .replace("{current}", String(value.length))
+          .replace("{max}", String(maxLength))}
         aria-label={hideLabel ? label : undefined}
         aria-labelledby={hideLabel ? undefined : labelId}
       />

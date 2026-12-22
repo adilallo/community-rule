@@ -5,6 +5,10 @@ import {
 } from "../../../../lib/create/buildFinalReviewCategories";
 import { finalReviewChipBlocksContinue } from "../../../../lib/create/finalReviewChipWarnings";
 import type { TemplateFacetGroupKey } from "../../../../lib/create/templateReviewMapping";
+import {
+  CREATE_FLOW_CITY_MAX_CHARS,
+  CREATE_FLOW_DESCRIPTION_MAX_CHARS,
+} from "../../../../lib/create/createFlowFieldLimits";
 import type { CreateFlowState, CreateFlowStep } from "../types";
 
 type FooterMessages = typeof footerMessages;
@@ -58,6 +62,22 @@ export function isCommunitySizeStepBlocked(
 ): boolean {
   if (step !== "community-size") return false;
   return !hasNonEmptyId(selectedCommunitySizeIds);
+}
+
+export function isCommunityContextStepBlocked(
+  step: CreateFlowStep | null | undefined,
+  communityContext: string | undefined,
+  communityLocation: string | undefined,
+): boolean {
+  if (step !== "community-context") return false;
+  const description =
+    typeof communityContext === "string" ? communityContext : "";
+  const location =
+    typeof communityLocation === "string" ? communityLocation : "";
+  return (
+    description.length > CREATE_FLOW_DESCRIPTION_MAX_CHARS ||
+    location.length > CREATE_FLOW_CITY_MAX_CHARS
+  );
 }
 
 const FINAL_REVIEW_BLOCK_NAMES: FinalReviewCategoryNames = {

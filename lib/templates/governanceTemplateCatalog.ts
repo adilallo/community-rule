@@ -97,7 +97,7 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
     slug: "devolution",
     title: "Devolution",
     description:
-      "Starts as a Dictatorship for speed, moving to a Board, and finally to full community ownership.",
+      "Starts as a Dictatorship for speed, moving to a Board and finally to full community ownership.",
     backgroundColor: "bg-[var(--color-surface-invert-negative-secondary)]",
     iconPath: governanceTemplateIconPath("devolution"),
   },

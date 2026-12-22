@@ -4,6 +4,41 @@ import { memo } from "react";
 import InputLabel from "../../type/InputLabel";
 import type { UploadViewProps } from "./Upload.types";
 
+function PublishIcon({ className }: { className: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden
+    >
+      <path
+        d="M12 19V5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 12l7-7 7 7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 21h14"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function UploadView({
   state,
   hasLabel,
@@ -16,28 +51,51 @@ function UploadView({
   previewAlt,
   fileName,
   onClick,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  statusMessage,
   className = "",
 }: UploadViewProps) {
-  const isActive = state !== "disabled";
   const isDisabled = state === "disabled";
+  const isUploading = state === "uploading";
+  const isDragOver = state === "dragover";
+  const isError = state === "error";
   const hasPreview =
     typeof previewSrc === "string" && previewSrc.length > 0;
+  const buttonEnabled = !isDisabled && !isUploading;
 
-  const buttonBgClass = isActive
+  const buttonBgClass = buttonEnabled
     ? "bg-[var(--color-surface-invert-primary)]"
     : "bg-[var(--color-surface-default-secondary)]";
 
-  const buttonTextColor = isActive
+  const buttonTextColor = buttonEnabled
     ? "text-[color:var(--color-content-invert-primary)]"
     : "text-[color:var(--color-content-invert-tertiary)]";
 
-  const descriptionTextColor = isActive
-    ? "text-[color:var(--color-content-default-primary)]"
-    : "text-[color:var(--color-content-default-tertiary)]";
+  const descriptionTextColor =
+    isUploading || isDragOver
+      ? "text-[color:var(--color-content-invert-primary)]"
+      : isDisabled
+        ? "text-[color:var(--color-content-default-tertiary)]"
+        : "text-[color:var(--color-content-default-primary)]";
 
-  const iconColor = isActive
+  const iconColor = buttonEnabled
     ? "text-[color:var(--color-content-invert-primary)]"
     : "text-[color:var(--color-content-invert-tertiary)]";
+
+  const zoneBorder = isDragOver
+    ? "border-2 border-dashed border-[#fdfaa8]"
+    : isError
+      ? "border-2 border-solid border-[var(--color-border-default-negative-primary)]"
+      : "";
+
+  const zoneHeight = hasPreview
+    ? "min-h-[176px] h-auto py-[var(--space-600)]"
+    : "h-[140px] py-0";
+
+  const hint =
+    isUploading || isError || !hasPreview || !fileName ? hintText : fileName;
 
   return (
     <div
@@ -55,11 +113,13 @@ function UploadView({
       ) : null}
 
       <div
-        className={`bg-[var(--color-surface-default-secondary)] mx-auto flex w-full max-w-[474px] min-w-0 shrink-0 flex-wrap items-center justify-center gap-[24px] rounded-[var(--radius-200)] px-[var(--space-600)] py-[var(--space-1200)] ${
-          state === "error"
-            ? "border-2 border-[var(--color-border-default-negative-primary)]"
-            : ""
-        } ${state === "focus" ? "shadow-[var(--shadow-focus-default)]" : ""}`}
+        className={`bg-[var(--color-surface-default-secondary)] mx-auto box-border flex w-full max-w-[474px] min-w-0 shrink-0 flex-wrap items-center justify-center gap-[24px] rounded-[var(--radius-200)] px-[var(--space-600)] ${zoneHeight} ${zoneBorder} ${
+          state === "focus" ? "shadow-[var(--shadow-focus-default)]" : ""
+        }`}
+        onDragOver={onDragOver}
+        onDragEnter={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
       >
         {hasPreview ? (
           <div
@@ -78,7 +138,7 @@ function UploadView({
         <button
           type="button"
           onClick={onClick}
-          disabled={isDisabled}
+          disabled={!buttonEnabled}
           className={`${buttonBgClass} flex gap-[var(--space-150)] items-center justify-center overflow-clip px-[var(--space-400)] py-[var(--space-300)] rounded-[var(--radius-full)] shrink-0 hover:opacity-80 transition-opacity ${
             state === "hover" ? "opacity-80" : ""
           } ${state === "active" ? "scale-[0.98]" : ""}`}
@@ -86,39 +146,7 @@ function UploadView({
         >
           {hasPreview ? null : (
             <div className={`relative shrink-0 size-[20px] ${iconColor}`}>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="size-full"
-              >
-                <path
-                  d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <polyline
-                  points="17 8 12 3 7 8"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <line
-                  x1="12"
-                  y1="3"
-                  x2="12"
-                  y2="15"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <PublishIcon className="size-full" />
             </div>
           )}
           <div
@@ -130,13 +158,18 @@ function UploadView({
 
         <div
           className={`flex min-w-0 flex-[1_1_160px] flex-col font-normal min-h-[32px] justify-center leading-[0] relative text-[length:var(--sizing-350)] ${descriptionTextColor}`}
-          role={state === "error" ? "alert" : undefined}
+          role={isError ? "alert" : undefined}
         >
           <p className="leading-[20px] whitespace-pre-wrap break-all">
-            {hasPreview && fileName ? fileName : hintText}
+            {hint}
           </p>
         </div>
       </div>
+      {statusMessage ? (
+        <p className="sr-only" role="status" aria-live="polite">
+          {statusMessage}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -227,6 +227,9 @@ const Footer = memo(({
               <Link href={t("legal.termsOfServiceHref")} className={legalLinkClass}>
                 {t("legal.termsOfService")}
               </Link>
+              <Link href={t("legal.cookiesHref")} className={legalLinkClass}>
+                {t("legal.cookies")}
+              </Link>
             </div>
           </div>
         </div>

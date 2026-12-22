@@ -289,6 +289,9 @@ export function TemplateCustomizeDialog({
           size="medium"
           formHeader
           showHelpIcon={false}
+          textHint={tContext("characterCountTemplate")
+            .replace("{current}", String(description.length))
+            .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))}
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
           rows={2}
         />

@@ -11,7 +11,6 @@ import {
   exportPdfFilename,
 } from "../../../lib/create/ruleExportModel";
 import exportCopy from "../../../messages/en/create/export.json";
-import sharedTerms from "../../../messages/en/create/sharedTerms.json";
 
 async function readBlobAsArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
   if (typeof blob.arrayBuffer === "function") {
@@ -77,9 +76,9 @@ describe("ruleExport", () => {
     expect(md).toContain("# Garden Norms");
     expect(md).toContain("## Values");
     expect(md).toContain("### Solidarity");
-    expect(md).toContain("## Shared terms");
-    expect(md).toContain("**active members**");
-    expect(md).toContain(sharedTerms.terms[0]?.meaning ?? "good standing");
+    expect(md).not.toContain("## Shared terms");
+    expect(md).not.toContain("our list for binding arbitration");
+    expect(md).not.toContain("the person who caused harm");
     expect(md).toContain(exportCopy.takeaway);
     expect(md).toContain("https://communityrule.info/#ask-organizer");
     expect(md).not.toContain("Maya Chen");
@@ -95,7 +94,7 @@ describe("ruleExport", () => {
     expect(html).toContain(exportCopy.credit);
     expect(html).toContain(exportCopy.takeaway);
     expect(html).toContain("https://communityrule.info/#ask-organizer");
-    expect(html).toContain("Shared terms");
+    expect(html).not.toContain("Shared terms");
     expect(html).not.toContain("Maya Chen");
     expect(html).not.toContain("maya@example.com");
     expect(html).not.toContain("<script>");
@@ -142,7 +141,7 @@ describe("ruleExport", () => {
       origin,
     );
     expect(md).toContain("# T");
-    expect(md).toContain("## Shared terms");
+    expect(md).not.toContain("## Shared terms");
   });
 
   it("carries agreement state, date, and how-line in RULE.md and print HTML", () => {

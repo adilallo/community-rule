@@ -45,6 +45,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
       required = false,
       form,
       onKeyDown,
+      "aria-describedby": ariaDescribedBy,
       ...props
     },
     ref,
@@ -55,6 +56,12 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
 
     // Generate unique ID for accessibility if not provided
     const { id: inputId, labelId } = useComponentId("text-input", id);
+    const hintId = `${inputId}-hint`;
+    const describedByFromProps =
+      typeof ariaDescribedBy === "string" ? ariaDescribedBy : undefined;
+    const describedBy = [textHint ? hintId : null, describedByFromProps]
+      .filter((part): part is string => Boolean(part && part.length > 0))
+      .join(" ") || undefined;
 
     // Internal state management: track if focused and how (mouse vs keyboard)
     const [isFocused, setIsFocused] = useState(false);
@@ -278,6 +285,8 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
         required={required}
         form={form}
         onKeyDown={onKeyDown}
+        hintId={textHint ? hintId : undefined}
+        describedBy={describedBy}
         {...props}
       />
     );

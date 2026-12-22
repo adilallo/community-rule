@@ -7,6 +7,7 @@ import { AuthModalProvider } from "../contexts/AuthModalContext";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import { isPrivacyPolicyEnabled } from "../../lib/privacyPolicyEnabled";
 import marketingMessages from "../../messages/en/marketing";
+import HashScroll from "./_components/HashScroll";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
          * while the header streams signed-in vs signed-out correctly.
          */}
         <SkipToContent />
+        <HashScroll />
         <Suspense fallback={null}>
           <ConditionalNavigation />
         </Suspense>

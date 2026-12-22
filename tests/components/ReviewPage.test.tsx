@@ -88,7 +88,7 @@ describe("CommunityReviewScreen", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(
       screen.getByText(
-        /The cards that fit a community like yours come first and no card is hidden/i,
+        /Next you will write your Rule\. It holds the values, ways of talking, membership, decisions and conflict practices your community wants to try\./i,
       ),
     ).toBeInTheDocument();
   });
@@ -146,16 +146,33 @@ describe("CommunityReviewScreen", () => {
     expect(screen.getByText("Maturity")).toBeInTheDocument();
     expect(screen.getByText("Established")).toBeInTheDocument();
     expect(screen.getByText("A few more things")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(9);
+    expect(screen.getByRole("button", { name: "Edit Name" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Description" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Place" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Kind" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Also fits" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Scale" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Size" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Maturity" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit A few more things" }),
+    ).toBeInTheDocument();
   });
 
-  it("renders Rule as a button when a community name exists", () => {
+  it("renders Rule as an article when a community name exists", () => {
     render(<ReviewWithTitle title="Garden Club" />);
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.length).toBeGreaterThanOrEqual(1);
-    expect(buttons.some((el) => el.textContent?.includes("Garden Club"))).toBe(
-      true,
-    );
+    expect(screen.getByRole("article")).toHaveTextContent("Garden Club");
+    expect(
+      screen.queryByRole("button", {
+        name: /Learn more about Garden Club governance pattern/,
+      }),
+    ).not.toBeInTheDocument();
   });
 });
 

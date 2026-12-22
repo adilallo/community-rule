@@ -4,6 +4,9 @@
   "hintText": "Add image from your device",
   "replaceButton": "Replace",
   "uploadingLabel": "Uploading your logo",
+  "uploadedStatus": "Logo uploaded",
+  "dragOverHint": "Drop your files to add them",
   "previewAlt": "Selected community logo preview",
-  "fileTooLarge": "That file is too large. Try a smaller one"
+  "fileTooLarge": "That file is too large. Try a smaller one.",
+  "invalidType": "That file isn't a supported image. Renaming the extension isn't enough."
 }

@@ -38,6 +38,8 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
       form,
       autoFocus,
       onKeyDown,
+      hintId,
+      describedBy,
       state: _state,
       isFilled: _isFilled,
     },
@@ -100,6 +102,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
               autoFocus={autoFocus}
               aria-invalid={error || undefined}
               aria-required={required || undefined}
+              aria-describedby={describedBy}
               className={inputClasses}
               style={{ borderRadius }}
             />
@@ -111,6 +114,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
         {textHint && (
           <div className="flex items-start relative shrink-0 w-full">
             <p
+              id={hintId}
               className={`flex-[1_0_0] text-x-small-paragraph min-h-px min-w-px relative ${
                 error
                   ? "text-[color:var(--color-content-default-negative-primary)]"

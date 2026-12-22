@@ -173,4 +173,17 @@ describe("ModalTextAreaField behavior", () => {
       screen.queryByRole("button", { name: "Generate draft" }),
     ).not.toBeInTheDocument();
   });
+
+  it("caps card parts at 8000 characters with a counter", () => {
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Core principle"
+        value={"x".repeat(8000)}
+        onChange={() => {}}
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: /Core principle/i });
+    expect(field).toHaveAttribute("maxLength", "8000");
+    expect(screen.getByText("8000/8000")).toBeInTheDocument();
+  });
 });

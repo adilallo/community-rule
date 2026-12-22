@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, type CSSProperties } from "react";
+import { memo, useId, type CSSProperties } from "react";
 import Icon from "../../asset/icon/Icon";
 import type { ChipViewProps } from "./Chip.types";
 
@@ -94,6 +94,7 @@ function ChipView({
   onInputKeyDown,
   inputRef,
   ariaLabel,
+  role,
   confirmAriaLabel,
   typeToAddPlaceholder,
   closeAriaLabel,
@@ -107,6 +108,7 @@ function ChipView({
 
   const isSmall = size === "s";
   const surfaceStyle = chipSurfaceStyle(state, palette, size);
+  const typeToAddInputId = useId();
 
   // Size-based styles from Figma tokens
   // Custom state has different padding
@@ -159,7 +161,11 @@ function ChipView({
 
   const sharedA11y = {
     ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
-    ...(isToggle ? { "aria-pressed": isSelected } : {}),
+    ...(role === "radio"
+      ? { role: "radio" as const, "aria-checked": isSelected }
+      : isToggle
+        ? { "aria-pressed": isSelected }
+        : {}),
   };
 
   // Custom state rendering with check/close buttons
@@ -219,13 +225,18 @@ function ChipView({
 
           {/* Input field */}
           <div className="flex items-center flex-1 min-w-0">
+            <label htmlFor={typeToAddInputId} className="sr-only">
+              {typeToAddPlaceholder}
+            </label>
             <input
               ref={inputRef}
+              id={typeToAddInputId}
               type="text"
               value={inputValue ?? ""}
               onChange={(e) => onInputChange?.(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={typeToAddPlaceholder}
+              aria-label={typeToAddPlaceholder}
               className="bg-transparent border-none outline-none flex-1 min-w-0 font-normal text-[color:var(--color-content-default-tertiary)] placeholder:text-[color:var(--color-content-default-tertiary)]"
               style={{
                 fontSize: isSmall

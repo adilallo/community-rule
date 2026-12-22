@@ -20,15 +20,20 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     onAddClick,
     addButton: addButtonProp = true,
     addButtonText,
+    addButtonAriaLabel: addButtonAriaLabelProp,
+    chipAriaMode = "toggle",
     flag,
     formHeader = true,
     helperText,
+    groupName,
+    selectionMode = "multiple",
     errorMessage,
     onCustomChipConfirm,
     onCustomChipClose,
     maxSelections,
     selectionCountText,
     limitReachedAnnouncement,
+    chipSelectAriaLabel: chipSelectAriaLabelProp,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
@@ -48,13 +53,19 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         addButtonText={addButtonText}
         flag={flag}
         addButtonAriaLabel={
-          addButtonText || t("multiSelectAddFallback")
+          addButtonAriaLabelProp ||
+          addButtonText ||
+          t("multiSelectAddFallback")
         }
-        chipSelectAriaLabel={t("chipSelect")}
+        chipAriaMode={chipAriaMode}
+        chipSelectAriaLabel={chipSelectAriaLabelProp ?? t("chipSelect")}
         chipDeselectAriaLabel={t("chipDeselect")}
         chipMissingWordsAriaLabel={t("chipMissingWords")}
+        chipMissingSignalsAriaLabel={t("chipMissingSignals")}
         formHeader={formHeader}
         helperText={helperText}
+        groupName={groupName}
+        selectionMode={selectionMode}
         errorMessage={errorMessage}
         onCustomChipConfirm={onCustomChipConfirm}
         onCustomChipClose={onCustomChipClose}

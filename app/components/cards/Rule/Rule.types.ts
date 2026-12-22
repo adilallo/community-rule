@@ -4,10 +4,18 @@ import type { RuleSizeValue } from "../../../../lib/propNormalization";
 export interface Category {
   name: string;
   chipOptions: ChipOption[];
+  /** Overrides MultiSelect’s “Select {label}” name when chips open a Rule part. */
+  chipSelectAriaLabel?: string;
   /** When `false`, hide the row’s + affordance. Default: show when the Rule allows adds. */
   addButton?: boolean;
   /** Label on the add control. Empty string keeps the icon-only circle. */
   addButtonText?: string;
+  /** Accessible name for the add control (includes the section). */
+  addButtonAriaLabel?: string;
+  /**
+   * When `label`, chips are named by their label instead of Select/Deselect.
+   */
+  chipAriaMode?: "toggle" | "label";
   /** Figma Has Flag: short line after the add chip in the same row. */
   flag?: string;
   onChipClick?: (categoryName: string, chipId: string) => void;
@@ -65,7 +73,7 @@ export interface RuleProps {
   href?: string;
   /**
    * Accessible name for the card or its overlay link. Defaults to the
-   * `ruleCard` “Learn more about {title}…” string.
+   * visible title. Do not use a “Learn more about … governance pattern” name.
    */
   ariaLabel?: string;
   expanded?: boolean;
