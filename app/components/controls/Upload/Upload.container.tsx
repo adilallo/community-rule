@@ -60,6 +60,10 @@ const UploadContainer = memo<UploadProps>(
     const handleDragLeave = useCallback(
       (event: React.DragEvent<HTMLDivElement>) => {
         preventBrowse(event);
+        const related = event.relatedTarget;
+        if (related instanceof Node && event.currentTarget.contains(related)) {
+          return;
+        }
         setDragOver(false);
       },
       [preventBrowse],

@@ -95,7 +95,7 @@ function UploadView({
     : "h-[140px] py-0";
 
   const hint =
-    isError || !hasPreview || !fileName ? hintText : fileName;
+    isUploading || isError || !hasPreview || !fileName ? hintText : fileName;
 
   return (
     <div

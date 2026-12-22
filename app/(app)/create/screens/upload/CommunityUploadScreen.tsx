@@ -15,6 +15,7 @@ import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup"
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowLayoutTokens";
 import {
+  CreateFlowUploadValidationError,
   createFlowUploadFailureMessageKey,
   uploadCreateFlowFile,
 } from "../../../../../lib/create/uploadToServer";
@@ -120,6 +121,24 @@ export function CommunityUploadScreen() {
     async (file: File) => {
       markCreateFlowInteraction();
       setErrorMessage(null);
+      const validated = await validateCreateFlowUploadFile(
+        file,
+        "communityAvatar",
+      );
+      if (validated.ok === false) {
+        const message = resolveUploadError(
+          new CreateFlowUploadValidationError(validated.reason),
+        );
+        setErrorMessage(message);
+        setStatusMessage(message);
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      setLocalPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return objectUrl;
+      });
+      setLocalFileName(file.name);
       setBusy(true);
       setUploadBusy(true);
       setStatusMessage(u.uploadingLabel);
@@ -129,7 +148,6 @@ export function CommunityUploadScreen() {
           if (prev) URL.revokeObjectURL(prev);
           return null;
         });
-        setLocalFileName(file.name);
         updateState({
           communityAvatarUrl: url,
           communityAvatarFileName: file.name,

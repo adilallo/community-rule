@@ -181,4 +181,41 @@ describe("Upload (behavioral tests)", () => {
     const hint = screen.getByText("Uploading your logo").parentElement;
     expect(hint).toHaveClass("text-[color:var(--color-content-invert-primary)]");
   });
+
+  it("shows the uploading hint, not the old file name, while replacing", () => {
+    render(
+      <Upload
+        state="uploading"
+        hintText="Uploading your logo"
+        previewSrc="blob:logo"
+        fileName="old-logo.png"
+        buttonLabel="Replace"
+      />,
+    );
+    expect(screen.getByText("Uploading your logo")).toBeInTheDocument();
+    expect(screen.queryByText("old-logo.png")).not.toBeInTheDocument();
+    expect(screen.getByText("Uploading your logo").parentElement).toHaveClass(
+      "text-[color:var(--color-content-invert-primary)]",
+    );
+  });
+
+  it("keeps drag-over while the pointer is still inside the zone", () => {
+    render(<Upload label="Upload" />);
+    const zone = screen.getByText(/Add image from your device/i).closest("div")
+      ?.parentElement;
+    expect(zone).toBeTruthy();
+    const button = screen.getByRole("button", { name: /upload/i });
+    fireEvent.dragOver(zone!);
+    expect(zone!.className).toContain("border-[#fdfaa8]");
+    const leaveInside = createEvent.dragLeave(zone!);
+    Object.defineProperty(leaveInside, "relatedTarget", { value: button });
+    fireEvent(zone!, leaveInside);
+    expect(zone!.className).toContain("border-[#fdfaa8]");
+    const leaveOutside = createEvent.dragLeave(zone!);
+    Object.defineProperty(leaveOutside, "relatedTarget", {
+      value: document.body,
+    });
+    fireEvent(zone!, leaveOutside);
+    expect(zone!.className).not.toContain("border-[#fdfaa8]");
+  });
 });

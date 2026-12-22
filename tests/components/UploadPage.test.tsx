@@ -106,6 +106,61 @@ describe("CommunityUploadScreen", () => {
     expect(screen.getByText("avatar.png")).toBeInTheDocument();
   });
 
+  it("previews the chosen image while uploading and does not show the file name", async () => {
+    let resolveUpload: (_value: {
+      url: string;
+      id: string;
+      mimeType: string;
+      byteLength: number;
+    }) => void = () => undefined;
+    vi.mocked(uploadCreateFlowFile).mockReturnValue(
+      new Promise((resolve) => {
+        resolveUpload = resolve;
+      }),
+    );
+
+    render(<CommunityUploadScreen />);
+    await screen.findByRole("heading", { name: copy.title });
+
+    fireEvent.change(fileInput(), {
+      target: {
+        files: [new File([pngBytes], "logo.png", { type: "image/png" })],
+      },
+    });
+
+    expect(
+      await screen.findByRole("img", { name: copy.previewAlt }),
+    ).toHaveAttribute("src", "blob:pending-avatar");
+    expect(
+      screen.getAllByText(copy.uploadingLabel).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("logo.png")).not.toBeInTheDocument();
+
+    resolveUpload({
+      url: "/api/uploads/guest-logo",
+      id: "11111111-1111-4111-8111-111111111111",
+      mimeType: "image/png",
+      byteLength: pngBytes.byteLength,
+    });
+    expect(await screen.findByText("logo.png")).toBeInTheDocument();
+  });
+
+  it("does not flash uploading when a dropped file fails validation", async () => {
+    render(<CommunityUploadScreen />);
+    await screen.findByRole("heading", { name: copy.title });
+
+    fireEvent.change(fileInput(), {
+      target: { files: [new File([], "empty.png", { type: "image/png" })] },
+    });
+
+    expect(screen.queryByText(copy.uploadingLabel)).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      uploadErrors.empty,
+    );
+    expect(screen.queryByText(copy.uploadingLabel)).not.toBeInTheDocument();
+    expect(uploadCreateFlowFile).not.toHaveBeenCalled();
+  });
+
   it("uploads a guest logo without signing in", async () => {
     vi.mocked(uploadCreateFlowFile).mockResolvedValue({
       url: "/api/uploads/guest-logo",
