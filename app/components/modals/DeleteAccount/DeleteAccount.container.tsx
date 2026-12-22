@@ -16,6 +16,7 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
     onClose,
     onConfirm,
     busy = false,
+    error = null,
     rules,
     onExportPdf,
     onExportMarkdown,
@@ -28,7 +29,7 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
   const copy = useMessages().modals.deleteAccount;
   const [understood, setUnderstood] = useState(false);
 
-  useCreateModalA11y(isOpen, busy ? () => undefined : onClose, dialogRef);
+  useCreateModalA11y(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen) setUnderstood(false);
@@ -40,6 +41,7 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
       onClose={onClose}
       onConfirm={onConfirm}
       busy={busy}
+      error={error}
       rules={rules}
       onExportPdf={onExportPdf}
       onExportMarkdown={onExportMarkdown}

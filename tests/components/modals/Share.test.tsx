@@ -225,7 +225,7 @@ describe("Share modal", () => {
     await user.click(
       await screen.findByRole("option", { name: "Only people you invite" }),
     );
-    expect(await screen.findByText("That change didn’t save")).toBeInTheDocument();
+    expect(await screen.findByText("That change did not save")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("Share modal", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
-    expect(await screen.findByText("That change didn’t save")).toBeInTheDocument();
+    expect(await screen.findByText("That change did not save")).toBeInTheDocument();
     expect(
       screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
     ).toBeInTheDocument();
@@ -417,7 +417,7 @@ describe("Share modal", () => {
       <Share isOpen onClose={vi.fn()} ruleId="rule-1" />,
     );
     expect(
-      await screen.findByText("Sharing details didn’t load"),
+      await screen.findByText("Sharing details did not load"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Check your connection and try again."),
@@ -445,7 +445,7 @@ describe("Share modal", () => {
       <Share isOpen onClose={vi.fn()} ruleId="rule-1" />,
     );
     expect(
-      await screen.findByText("Sharing details didn’t load"),
+      await screen.findByText("Sharing details did not load"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Invite" })).toBeDisabled();
   });

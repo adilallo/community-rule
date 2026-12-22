@@ -1,6 +1,8 @@
 "use client";
 
 import CommunityRule from "../../../../../components/type/CommunityRule";
+import { RuleDocumentScrollRegion } from "../../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
+import { communityPossessive } from "../../../../../../lib/create/ruleInviteCardMeta";
 import CreateFlowTopNav from "../../../../../components/navigation/CreateFlowTopNav";
 import Alert from "../../../../../components/modals/Alert";
 import { CreateFlowHeaderLockup } from "../../../../../(app)/create/components/CreateFlowHeaderLockup";
@@ -80,7 +82,8 @@ export function UseCaseCompletedRuleView({
               palette="inverse"
             />
           </div>
-          <div
+          <RuleDocumentScrollRegion
+            label={`${communityPossessive(fixture.title)} Rule`}
             className={`scrollbar-hide relative z-0 flex min-h-min flex-col overflow-x-hidden max-md:shrink-0 md:h-[calc(100dvh-4rem)] md:max-h-[calc(100dvh-4rem)] md:min-h-0 md:self-start md:overflow-y-auto ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
           >
             <div
@@ -98,7 +101,7 @@ export function UseCaseCompletedRuleView({
                 className={mdUp ? "min-w-0" : "w-full min-w-0 p-4"}
               />
             </div>
-          </div>
+          </RuleDocumentScrollRegion>
         </div>
       </div>
     </>

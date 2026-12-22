@@ -70,6 +70,17 @@
   transform: translateY(0);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /*
  * Dark text fields: drop OS chrome (Safari/Chrome inner bevel on focus)
  * and the yellow autofill wash. Utilities on each control still win.
@@ -115,8 +126,12 @@
   --breakpoint-lg2: 1150px;
   --breakpoint-xl: 1440px;
 
-  /* Reset Tailwind color defaults to avoid collisions */
+  /* Reset Tailwind color defaults to avoid collisions, then restore the
+     named utilities still used on marketing pages (Workshops, About). */
   --color-*: initial;
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-neutral-300: #d4d4d4;
 
   /* Font families */
   --font-sans:

@@ -51,11 +51,11 @@ function PersonRow(props: {
         variant="filled"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-        <p className="truncate text-small-label text-[var(--color-content-default-primary)]">
+        <p className="whitespace-normal break-all text-small-label text-[var(--color-content-default-primary)]">
           {props.title}
         </p>
         {props.subtitle ? (
-          <p className="truncate text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+          <p className="whitespace-normal break-all text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
             {props.subtitle}
           </p>
         ) : null}

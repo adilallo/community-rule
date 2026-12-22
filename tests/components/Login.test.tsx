@@ -18,6 +18,17 @@ describe("Login", () => {
     });
   });
 
+  it("centers the dialog card horizontally on md+", async () => {
+    renderWithProviders(
+      <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
+        <p id="login-modal-heading">Login content</p>
+      </Login>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.className).toMatch(/\bmx-auto\b/);
+    expect(dialog.parentElement).toHaveClass("items-center");
+  });
+
   it("uses blurredYellow backdrop by default (header overlay)", async () => {
     renderWithProviders(
       <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
@@ -119,7 +130,7 @@ describe("Login", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("closes on backdrop pointerdown, not a leftover click", async () => {
+  it("closes on backdrop pointerup only when the press started on the scrim", async () => {
     const onClose = vi.fn();
     renderWithProviders(
       <Login isOpen onClose={onClose} ariaLabelledBy="login-modal-heading">
@@ -134,8 +145,13 @@ describe("Login", () => {
     fireEvent.click(backdrop!);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(screen.getByRole("dialog"));
+    fireEvent.pointerUp(backdrop!);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(backdrop!);
+    fireEvent.pointerUp(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(backdrop!);
+    fireEvent.pointerUp(backdrop!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

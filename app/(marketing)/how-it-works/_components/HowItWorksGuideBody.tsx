@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EmphasizedText } from "../../../components/type/EmphasizedText";
 import Link from "next/link";
 import Button from "../../../components/buttons/Button";
 import Rule from "../../../components/cards/Rule";
@@ -37,7 +38,27 @@ function isSafeHref(href: string): boolean {
   );
 }
 
-function GuideInlineText({ text }: { text: string }) {
+function GuideEmphasis({
+  text,
+  lang,
+}: {
+  text: string;
+  lang?: string;
+}) {
+  const parts = text.split(/(\*[^*]+\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <EmphasizedText key={index} lang={lang}>
+          {part.slice(1, -1)}
+        </EmphasizedText>
+      );
+    }
+    return part;
+  });
+}
+
+function GuideInlineText({ text, lang }: { text: string; lang?: string }) {
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let key = 0;
@@ -45,7 +66,14 @@ function GuideInlineText({ text }: { text: string }) {
   for (const match of text.matchAll(INLINE_LINK)) {
     const matchIndex = match.index ?? 0;
     if (matchIndex > lastIndex) {
-      nodes.push(text.slice(lastIndex, matchIndex));
+      nodes.push(
+        <GuideEmphasis
+          key={`em-${key}`}
+          text={text.slice(lastIndex, matchIndex)}
+          lang={lang}
+        />,
+      );
+      key += 1;
     }
 
     const label = match[1];
@@ -72,7 +100,13 @@ function GuideInlineText({ text }: { text: string }) {
   }
 
   if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
+    nodes.push(
+      <GuideEmphasis
+        key={`em-${key}`}
+        text={text.slice(lastIndex)}
+        lang={lang}
+      />,
+    );
   }
 
   return nodes;

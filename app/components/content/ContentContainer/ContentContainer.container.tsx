@@ -99,16 +99,16 @@ const ContentContainerContainer = memo<ContentContainerProps>(
 
     const authorClasses =
       size === "xs"
-        ? `overflow-hidden text-ellipsis whitespace-nowrap text-xx-small-paragraph ${bodyColor}`
+        ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `overflow-hidden text-ellipsis whitespace-nowrap text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     const dateClasses =
       size === "xs"
-        ? `overflow-hidden text-ellipsis whitespace-nowrap text-xx-small-paragraph ${bodyColor}`
+        ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `overflow-hidden text-ellipsis whitespace-nowrap text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     return (

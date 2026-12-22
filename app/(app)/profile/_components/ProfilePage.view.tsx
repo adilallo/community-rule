@@ -58,6 +58,7 @@ export type ProfilePageViewProps = {
   draftDeleteBusy: boolean;
   accountDeleteOpen: boolean;
   accountDeleteBusy: boolean;
+  accountDeleteError: string | null;
   actionError: string | null;
   profileSuccessMessage: string | null;
   emailChangeOpen: boolean;
@@ -186,6 +187,7 @@ export function ProfilePageView({
   draftDeleteBusy,
   accountDeleteOpen,
   accountDeleteBusy,
+  accountDeleteError,
   actionError,
   profileSuccessMessage,
   emailChangeOpen,
@@ -564,11 +566,10 @@ export function ProfilePageView({
 
       <DeleteAccount
         isOpen={accountDeleteOpen}
-        onClose={() => {
-          if (!accountDeleteBusy) onCloseDeleteAccount();
-        }}
+        onClose={onCloseDeleteAccount}
         onConfirm={onConfirmDeleteAccount}
         busy={accountDeleteBusy}
+        error={accountDeleteError}
         rules={rules
           .filter((rule) => rule.role === "owner")
           .map((rule) => ({ id: rule.id, title: rule.title }))}

@@ -55,7 +55,7 @@ function PageHeaderView({
         >
           <h1
             id={titleId}
-            className={`${titleTypeClasses} ${h1Align}${collapseTitleAtLg ? " lg:whitespace-nowrap" : ""}`.trim()}
+            className={`${titleTypeClasses} ${h1Align} min-w-0 whitespace-normal break-words${collapseTitleAtLg ? " lg:whitespace-nowrap" : ""}`.trim()}
           >
             {titleLines.length === 1 ? (
               titleLines[0]

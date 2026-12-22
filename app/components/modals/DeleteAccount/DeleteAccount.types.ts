@@ -11,6 +11,7 @@ export type DeleteAccountProps = {
   onClose: () => void;
   onConfirm: () => void;
   busy?: boolean;
+  error?: string | null;
   rules: DeleteAccountRule[];
   onExportPdf: (_id: string) => void;
   onExportMarkdown: (_id: string) => void;
@@ -36,6 +37,7 @@ export type DeleteAccountViewProps = {
   onClose: () => void;
   onConfirm: () => void;
   busy: boolean;
+  error: string | null;
   rules: DeleteAccountRule[];
   onExportPdf: (_id: string) => void;
   onExportMarkdown: (_id: string) => void;

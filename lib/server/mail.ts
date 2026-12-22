@@ -25,6 +25,19 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Full HTML document with lang + title so notices reflow and name the message. */
+export function wrapHtmlMailDocument(subject: string, bodyHtml: string): string {
+  if (/^\s*<!DOCTYPE html/i.test(bodyHtml)) return bodyHtml;
+  return (
+    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1" />` +
+    `<title>${escapeHtml(subject)}</title></head>` +
+    `<body style="margin:0;padding:0;background:#e4e4e4;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;margin:0 auto;background:#ffffff;word-break:break-word;">` +
+    `<tr><td>${bodyHtml}</td></tr></table></body></html>`
+  );
+}
+
 /** Display name is CommunityRule, one word, even if SMTP_FROM still has a space. */
 function formatMailFrom(from: string): string {
   const trimmed = from
@@ -150,14 +163,17 @@ export async function sendOrganizerInquiryNotification(params: {
 }): Promise<void> {
   const { to, fromEmail, visitorEmail, message, requestId } = params;
   const text = `Request ID: ${requestId}\nFrom: ${visitorEmail}\n\n${message}\n`;
-  const html =
+  const subject = `Ask an organizer inquiry from ${visitorEmail}`;
+  const html = wrapHtmlMailDocument(
+    subject,
     `<p>Request ID: ${escapeHtml(requestId)}<br />From: ${escapeHtml(visitorEmail)}</p>` +
-    `<pre>${escapeHtml(message)}</pre>`;
+      `<pre style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(message)}</pre>`,
+  );
   await sendHtmlMail({
     to,
     from: fromEmail,
     replyTo: visitorEmail,
-    subject: `Ask an organizer inquiry from ${visitorEmail}`,
+    subject,
     text,
     html,
     devLog: `[dev] Organizer inquiry (request ${requestId}) from ${visitorEmail} to ${to}:\n${message}`,
@@ -188,7 +204,7 @@ export async function sendWorkshopInquiryConfirmation(input: {
     to: input.to,
     subject,
     text,
-    html,
+    html: wrapHtmlMailDocument(subject, html),
     devLog: `[dev] Workshop confirmation for ${input.to} (large=${input.largeOrganization})`,
   });
 }

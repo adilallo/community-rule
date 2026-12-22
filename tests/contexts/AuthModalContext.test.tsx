@@ -113,6 +113,7 @@ describe("AuthModalProvider (header overlay)", () => {
     navMock.replace.mockReset();
     navMock.pathname = "/";
     navMock.searchParams = new URLSearchParams();
+    window.sessionStorage.clear();
   });
 
   it("opens blurred overlay with LoginForm when openLogin is called", async () => {

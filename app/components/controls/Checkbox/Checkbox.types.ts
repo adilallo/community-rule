@@ -8,11 +8,13 @@ export interface CheckboxProps {
   state?: StateValue;
   disabled?: boolean;
   label?: string;
+  /** Hint under the label (Figma Checkbox Group Has Subtext). */
+  subtext?: string;
   className?: string;
   onChange?: (_data: {
     checked: boolean;
     value?: string;
-    event: React.MouseEvent | React.KeyboardEvent;
+    event: React.ChangeEvent<HTMLInputElement> | React.KeyboardEvent;
   }) => void;
   id?: string;
   name?: string;
@@ -21,19 +23,19 @@ export interface CheckboxProps {
 }
 
 export interface CheckboxViewProps {
+  checkboxId: string;
   labelId: string;
   checked: boolean;
-  mode: "standard" | "inverse";
-  state: "default" | "hover" | "focus" | "selected";
   disabled: boolean;
   label?: string;
+  subtext?: string;
   name?: string;
   value?: string;
   className: string;
   combinedBoxStyles: string;
-  checkGlyphColor: string;
   labelColor: string;
-  accessibilityProps: React.HTMLAttributes<HTMLSpanElement>;
-  onToggle: (_e: React.MouseEvent | React.KeyboardEvent) => void;
-  onKeyDown: (_e: React.KeyboardEvent<HTMLSpanElement>) => void;
+  subtextColor: string;
+  checkColor: string;
+  ariaLabel?: string;
+  onChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
 }

@@ -67,6 +67,10 @@ export default function ProfilePageClient() {
   const [draftDeleteBusy, setDraftDeleteBusy] = useState(false);
   const [accountDeleteOpen, setAccountDeleteOpen] = useState(false);
   const [accountDeleteBusy, setAccountDeleteBusy] = useState(false);
+  const [accountDeleteError, setAccountDeleteError] = useState<string | null>(
+    null,
+  );
+  const accountDeleteGeneration = useRef(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [emailChangeOpen, setEmailChangeOpen] = useState(false);
   const [emailChangeInput, setEmailChangeInput] = useState("");
@@ -78,6 +82,12 @@ export default function ProfilePageClient() {
   const [profileSuccessMessage, setProfileSuccessMessage] = useState<
     string | null
   >(null);
+  useEffect(() => {
+    return () => {
+      accountDeleteGeneration.current += 1;
+    };
+  }, []);
+
   const emailChangeQueryHandledRef = useRef(false);
   const continueDraftBusyRef = useRef(false);
   const [continueDraftBusy, setContinueDraftBusy] = useState(false);
@@ -404,13 +414,17 @@ export default function ProfilePageClient() {
   );
 
   const handleConfirmDeleteAccount = useCallback(async () => {
-    setActionError(null);
+    const generation = accountDeleteGeneration.current + 1;
+    accountDeleteGeneration.current = generation;
+    setAccountDeleteError(null);
     setAccountDeleteBusy(true);
     const res = await deleteAccount();
+    const dismissed = generation !== accountDeleteGeneration.current;
     setAccountDeleteBusy(false);
     if (res.ok) {
       clearBrowserRuleData();
       setAccountDeleteOpen(false);
+      setAccountDeleteError(null);
       setUser(null);
       setRules([]);
       setDraft(null);
@@ -418,8 +432,16 @@ export default function ProfilePageClient() {
       router.refresh();
       return;
     }
-    setActionError(t("actionError"));
+    if (dismissed) return;
+    setAccountDeleteError(t("actionError"));
   }, [router, t]);
+
+  const handleCloseDeleteAccount = useCallback(() => {
+    accountDeleteGeneration.current += 1;
+    setAccountDeleteBusy(false);
+    setAccountDeleteError(null);
+    setAccountDeleteOpen(false);
+  }, []);
 
   /** `lg`+ layout; matches `--breakpoint-lg` in `app/tailwind.css`. */
   const isProfileLgUp = useMediaQuery("(min-width: 1024px)");
@@ -465,6 +487,7 @@ export default function ProfilePageClient() {
         draftDeleteBusy={draftDeleteBusy}
         accountDeleteOpen={accountDeleteOpen}
         accountDeleteBusy={accountDeleteBusy}
+        accountDeleteError={accountDeleteError}
         actionError={actionError}
         profileSuccessMessage={profileSuccessMessage}
         emailChangeOpen={emailChangeOpen}
@@ -494,10 +517,10 @@ export default function ProfilePageClient() {
         onCloseDeleteDraft={handleCloseDeleteDraftDialog}
         onConfirmDeleteDraft={handleConfirmDeleteDraft}
         onOpenDeleteAccount={() => {
-          setActionError(null);
+          setAccountDeleteError(null);
           setAccountDeleteOpen(true);
         }}
-        onCloseDeleteAccount={() => setAccountDeleteOpen(false)}
+        onCloseDeleteAccount={handleCloseDeleteAccount}
         onConfirmDeleteAccount={handleConfirmDeleteAccount}
         onExportRulePdf={(id) => void handleExportRulePdf(id)}
         onExportRuleMarkdown={(id) => void handleExportRuleMarkdown(id)}

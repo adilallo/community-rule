@@ -83,7 +83,7 @@ describe('Top "Create rule" button', () => {
     renderWithProviders(<Top folderTop={false} />);
 
     const btn = screen.getByRole("button", {
-      name: /create a new rule/i,
+      name: /^create rule$/i,
     });
     await userEvent.click(btn);
 
@@ -109,7 +109,7 @@ describe('Top "Create rule" button', () => {
   it("uses a filled Create rule button on the standard header", () => {
     renderWithProviders(<Top folderTop={false} />);
     const button = screen.getByRole("button", {
-      name: /create a new rule/i,
+      name: /^create rule$/i,
     });
     expect(button.className).toContain(
       "bg-[var(--color-surface-invert-primary)]",
@@ -122,7 +122,7 @@ describe('Top "Create rule" button', () => {
   it("uses a ghost Create rule button on the folder header", () => {
     renderWithProviders(<Top folderTop />);
     const button = screen.getByRole("button", {
-      name: /create a new rule/i,
+      name: /^create rule$/i,
     });
     expect(button.className).toContain("bg-transparent");
     expect(button.className).toContain(
@@ -157,7 +157,7 @@ describe("Top header chrome", () => {
       ).toHaveLength(2);
       expect(
         screen.getAllByRole("button", {
-          name: /create a new rule/i,
+          name: /^create rule$/i,
           hidden: true,
         }),
       ).toHaveLength(1);
@@ -232,7 +232,7 @@ describe("Top header chrome", () => {
     expect(wordmark.className).toMatch(/\bhidden\b/);
     expect(wordmark.className).toContain("md:block");
     expect(
-      screen.getByRole("button", { name: /create a new rule/i }).className,
+      screen.getByRole("button", { name: /^create rule$/i }).className,
     ).toContain("md:text-x-small-label");
   });
 });

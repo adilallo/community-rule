@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useId,
   useMemo,
   useState,
   type ReactNode,
@@ -47,6 +48,7 @@ export function AuthModalProvider({
   privacyEnabled?: boolean;
 }) {
   const tLogin = useTranslation("pages.login");
+  const headingId = useId();
   const [open, setOpen] = useState(false);
   const [opts, setOpts] = useState<OpenLoginOptions>({});
 
@@ -83,7 +85,7 @@ export function AuthModalProvider({
         onClose={closeLogin}
         backdropVariant={backdropVariant}
         usePortal
-        ariaLabelledBy="login-modal-heading"
+        ariaLabelledBy={headingId}
         belowCard={
           opts.variant === "invite" ? (
             <button
@@ -102,6 +104,7 @@ export function AuthModalProvider({
           privacyEnabled={privacyEnabled}
           onDismiss={keepRuleDismiss}
           onClose={closeLogin}
+          headingId={headingId}
         />
       </Login>
     </AuthModalContext.Provider>

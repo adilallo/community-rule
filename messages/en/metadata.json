@@ -39,7 +39,7 @@
     "description": "These are popular patterns for making decisions in mutual aid and open source communities. You can use them as they are or as a starting place for customizing your own CommunityRule."
   },
   "create": {
-    "title": "Create",
+    "title": "Create rule",
     "description": "Start a Rule for your community. CommunityRule recommends templates from the details you enter, then you put a proposal together for your group."
   },
   "blog": {
@@ -74,7 +74,7 @@
     "description": "Press continue to change the login address on this account."
   },
   "profile": {
-    "title": "Profile",
+    "title": "Your Rules",
     "description": "Manage the Rules you have finished, saved progress, and your account."
   },
   "monitor": {
@@ -97,7 +97,7 @@
   },
   "useCasesDetail": {
     "mutualAidColorado": {
-      "title": "Mutual Aid Colorado",
+      "title": "How Mutual Aid Colorado wrote its Rule",
       "description": "How Mutual Aid Colorado used CommunityRule to clarify resource sharing, volunteer coordination, and decision-making.",
       "keywords": [
         "mutual aid",
@@ -107,7 +107,7 @@
       ]
     },
     "foodNotBombs": {
-      "title": "Food Not Bombs Boulder",
+      "title": "How Food Not Bombs Boulder wrote its Rule",
       "description": "How Food Not Bombs Boulder used CommunityRule to translate implicit organizing norms into explicit democratic processes.",
       "keywords": [
         "food not bombs",
@@ -117,7 +117,7 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "Boulder Street Medics",
+      "title": "How Boulder Street Medics wrote its Rule",
       "description": "How CommunityRule helped Boulder Street Medics define operational process on the streets and off.",
       "keywords": [
         "street medics",
@@ -129,7 +129,7 @@
   },
   "useCasesCompletedRule": {
     "mutualAidColorado": {
-      "title": "Mutual Aid Colorado CommunityRule",
+      "title": "Mutual Aid Colorado's Rule",
       "description": "Read the completed Rule Mutual Aid Colorado built with CommunityRule.",
       "keywords": [
         "mutual aid",
@@ -139,7 +139,7 @@
       ]
     },
     "foodNotBombs": {
-      "title": "Food Not Bombs Boulder CommunityRule",
+      "title": "Food Not Bombs Boulder's Rule",
       "description": "Read the completed Rule Food Not Bombs Boulder built with CommunityRule.",
       "keywords": [
         "food not bombs",
@@ -149,7 +149,7 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "Boulder Street Medics CommunityRule",
+      "title": "Boulder Street Medics’ Rule",
       "description": "Read the completed Rule Boulder Street Medics built with CommunityRule.",
       "keywords": [
         "street medics",

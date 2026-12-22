@@ -3,6 +3,7 @@ export type HistoryAccent = "brand" | "positive";
 export type HistoryRun = {
   text: string;
   emphasis?: boolean;
+  lang?: string;
 };
 
 export type HistoryItem =

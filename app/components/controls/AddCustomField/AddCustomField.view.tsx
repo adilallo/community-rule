@@ -31,7 +31,7 @@ function FieldTypeButton({
           className="text-[var(--color-content-default-brand-primary,#fefcc9)]"
         />
       </span>
-      <span className="w-full text-center text-[14px] font-medium leading-[18px] text-[var(--color-content-default-brand-primary,#fefcc9)]">
+      <span className="w-full whitespace-normal break-words text-center text-[14px] font-medium leading-[18px] text-[var(--color-content-default-brand-primary,#fefcc9)]">
         {label}
       </span>
     </Vertical>
@@ -81,7 +81,7 @@ function AddCustomFieldViewComponent({
 
   return (
     <div className={expandedShellClasses}>
-      <div className="grid w-full grid-cols-4 gap-3">
+      <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
         <FieldTypeButton
           type="text"
           label={fieldTypeLabels.text}

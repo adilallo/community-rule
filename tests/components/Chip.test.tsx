@@ -67,6 +67,23 @@ describe("Chip", () => {
     expect(chip.querySelector("svg[aria-hidden]")).not.toBeNull();
   });
 
+  it("lets size s labels wrap instead of clipping at a fixed 30px height", () => {
+    render(
+      <Chip
+        label="A long chip label that must wrap at phone width"
+        state="unselected"
+        size="s"
+      />,
+    );
+    const chip = screen.getByRole("button", {
+      name: "A long chip label that must wrap at phone width",
+    });
+    const classes = chip.className.split(/\s+/);
+    expect(classes).not.toContain("h-[30px]");
+    expect(classes).toContain("min-h-[30px]");
+    expect(classes).toContain("h-auto");
+  });
+
   it("shows a warning icon and names the missing words", () => {
     render(
       <Chip label="Signal" state="unselected" hasWarning />,

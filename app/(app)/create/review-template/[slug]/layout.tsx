@@ -18,7 +18,8 @@ export async function generateMetadata({
   const row = await getRuleTemplateBySlug(slug);
   const document = templateReviewDocument(slug, row);
 
-  const title = document?.title ?? messages.metadata.create.title;
+  const templateName = document?.title ?? messages.metadata.create.title;
+  const title = document?.title ? `${document.title} template` : templateName;
   const description =
     document?.description || messages.metadata.create.description;
   return routeMetadata(`/create/review-template/${encodeURIComponent(slug)}`, {
