@@ -13,13 +13,13 @@ describe("buildPublicSitemap", () => {
     expect(urls).toContain(sitemapUrl("/workshops"));
     expect(urls).toContain(sitemapUrl("/learn"));
     expect(urls).toContain(sitemapUrl("/templates"));
-    expect(urls).toContain(sitemapUrl("/blog"));
+    expect(urls).not.toContain(sitemapUrl("/blog"));
     expect(urls).not.toContain(sitemapUrl("/use-cases"));
-    expect(urls).toContain(sitemapUrl("/how-it-works"));
+    expect(urls).not.toContain(sitemapUrl("/how-it-works"));
+    expect(urls).not.toContain(sitemapUrl("/terms"));
     expect(urls).toContain(sitemapUrl("/kit"));
     expect(urls).toContain(sitemapUrl("/press"));
     expect(urls).toContain(sitemapUrl("/privacy"));
-    expect(urls).toContain(sitemapUrl("/terms"));
     expect(urls).toContain(sitemapUrl("/cookies"));
 
     for (const post of getAllBlogPosts()) {
@@ -64,7 +64,7 @@ describe("buildPublicSitemap", () => {
     try {
       const urls = buildPublicSitemap().map((entry) => entry.url);
       expect(urls).not.toContain(sitemapUrl("/privacy"));
-      expect(urls).toContain(sitemapUrl("/terms"));
+      expect(urls).not.toContain(sitemapUrl("/terms"));
     } finally {
       if (previous === undefined) delete process.env.ENABLE_PRIVACY_POLICY;
       else process.env.ENABLE_PRIVACY_POLICY = previous;

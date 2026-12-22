@@ -130,6 +130,9 @@ describe("Footer (behavioral tests)", () => {
     expect(
       screen.queryByRole("link", { name: "Cookies Settings" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: "Cookies" })[0],
+    ).toHaveAttribute("href", "/cookies");
   });
 
   it("omits the privacy link when the policy is off", () => {
