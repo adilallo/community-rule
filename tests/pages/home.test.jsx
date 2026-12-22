@@ -15,7 +15,7 @@ describe("Page", () => {
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -28,7 +28,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Here's a quick overview of the process, from start to finish.",
+        "Your community can take these three steps together or one person at a time.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -41,7 +41,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -62,7 +62,7 @@ describe("Page", () => {
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -85,7 +85,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Here's a quick overview of the process, from start to finish.",
+        "Your community can take these three steps together or one person at a time.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -117,7 +117,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
       ).length,
     ).toBeGreaterThan(0);
     const learnMore = screen.getAllByRole("link", {
@@ -243,7 +243,7 @@ describe("Page", () => {
     // Check main description (using getAllByText since there are multiple instances)
     expect(
       screen.getAllByText(
-        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -251,7 +251,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Here's a quick overview of the process, from start to finish.",
+          "Your community can take these three steps together or one person at a time.",
         ).length,
       ).toBeGreaterThan(0);
     });
@@ -260,7 +260,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+          "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
         ).length,
       ).toBeGreaterThan(0);
     });
@@ -327,14 +327,14 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Here's a quick overview of the process, from start to finish.",
+          "Your community can take these three steps together or one person at a time.",
         ).length,
       ).toBeGreaterThan(0);
     });
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+          "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
         ).length,
       ).toBeGreaterThan(0);
     });

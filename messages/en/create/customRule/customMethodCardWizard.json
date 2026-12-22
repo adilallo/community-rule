@@ -16,7 +16,7 @@
     },
     "3": {
       "title": "Custom policy details",
-      "description": "Configure a custom data structure for this policy by adding fields for text, proportions, multi-select options, or file uploads. This creates a reusable template with placeholders that allows your group to standardize how policy definitions are edited in the future."
+      "description": "Add the parts your card needs. A part can hold text, a share, a list of choices or a file."
     }
   },
   "step3BlocksList": {
@@ -66,11 +66,11 @@
     },
     "upload": {
       "title": "Add upload block",
-      "description": "Upload blocks allow users to add images, PDFs, and other files to the policy",
+      "description": "Add images, PDFs and other files to this card.",
       "blockTitleLabel": "Upload Block Title",
       "blockTitlePlaceholder": "Add your upload block title",
       "uploadFileInputAriaLabel": "Choose file for this upload block",
-      "uploadHint": "Add images, PDFs, and other files to the policy",
+      "uploadHint": "Add images, PDFs and other files to this card.",
       "uploadPreviewImageAlt": "Preview of uploaded file",
       "clearPendingUploadAriaLabel": "Remove uploaded file",
       "clearPendingUploadTooltip": "Remove file"

@@ -33,6 +33,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../lib/create/api", () => ({
   requestMagicLink: vi.fn(),
   logout: vi.fn(),
+  fetchAuthSession: vi.fn(async () => ({ user: null })),
 }));
 
 vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOriginal) => {
@@ -47,7 +48,11 @@ vi.mock("../../app/(app)/create/utils/anonymousDraftStorage", async (importOrigi
 });
 
 import { EMAIL_MAX_LEN } from "../../lib/create/isValidCreateFlowSaveEmail";
-import { logout, requestMagicLink } from "../../lib/create/api";
+import {
+  fetchAuthSession,
+  logout,
+  requestMagicLink,
+} from "../../lib/create/api";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
@@ -67,6 +72,8 @@ describe("LoginForm", () => {
     vi.mocked(requestMagicLink).mockReset();
     vi.mocked(logout).mockReset();
     vi.mocked(logout).mockResolvedValue({ ok: true });
+    vi.mocked(fetchAuthSession).mockReset();
+    vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
     vi.mocked(setTransferPendingFlag).mockReset();
     navMock.replace.mockReset();
     navMock.push.mockReset();
@@ -96,20 +103,20 @@ describe("LoginForm", () => {
       </Suspense>,
     );
     expect(
-      screen.getByRole("link", { name: "Terms of Service" }),
+      screen.getByRole("link", { name: "Terms of service" }),
     ).toHaveAttribute("href", "/terms");
     expect(
-      screen.getByRole("link", { name: "Privacy Policy" }),
+      screen.getByRole("link", { name: "Privacy policy" }),
     ).toHaveAttribute("href", "/privacy");
   });
 
   it("links terms only when the privacy policy is off", () => {
     renderLoginForm();
     expect(
-      screen.getByRole("link", { name: "Terms of Service" }),
+      screen.getByRole("link", { name: "Terms of service" }),
     ).toHaveAttribute("href", "/terms");
     expect(
-      screen.queryByRole("link", { name: "Privacy Policy" }),
+      screen.queryByRole("link", { name: "Privacy policy" }),
     ).not.toBeInTheDocument();
   });
 
@@ -153,10 +160,12 @@ describe("LoginForm", () => {
     expect(
       screen.getByText(/we sent a login link to pat@example.com/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/it works for 60 minutes/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/it works once, within 60 minutes/i),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /send it again/i }),
+      screen.getByRole("button", { name: /^resend$/i }),
     ).toBeInTheDocument();
   });
 
@@ -366,6 +375,26 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers Profile and Create rule when a spent link is opened while logged in", async () => {
+    vi.mocked(fetchAuthSession).mockResolvedValue({
+      user: { id: "u1", email: "maya@example.org" },
+    });
+    navMock.searchParams = new URLSearchParams("error=invalid_link");
+    renderLoginForm();
+    expect(
+      await screen.findByRole("heading", { name: /you are already logged in/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to Profile" }),
+    ).toHaveAttribute("href", "/profile");
+    expect(
+      screen.getByRole("link", { name: "Create rule" }),
+    ).toHaveAttribute("href", "/create/informational");
+    expect(
+      screen.queryByRole("textbox", { name: /email address/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows URL-driven error for expired_link", () => {
     navMock.searchParams = new URLSearchParams("error=expired_link");
     renderLoginForm();
@@ -536,7 +565,7 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("send it again requests another link from the sent state", async () => {
+  it("Resend requests another link from the sent state", async () => {
     const user = userEvent.setup();
     vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
     renderLoginForm();
@@ -548,15 +577,15 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     expect(
-      await screen.findByRole("button", { name: /send it again/i }),
+      await screen.findByRole("button", { name: /^resend$/i }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /send it again/i }));
+    await user.click(screen.getByRole("button", { name: /^resend$/i }));
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledTimes(2);
     });
   });
 
-  it("shows the email field again when send it again fails", async () => {
+  it("shows the email field again when Resend fails", async () => {
     const user = userEvent.setup();
     vi.mocked(requestMagicLink)
       .mockResolvedValueOnce({ ok: true })
@@ -570,7 +599,7 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     await user.click(
-      await screen.findByRole("button", { name: /send it again/i }),
+      await screen.findByRole("button", { name: /^resend$/i }),
     );
 
     expect(

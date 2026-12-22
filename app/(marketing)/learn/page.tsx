@@ -68,6 +68,7 @@ function asArray<T>(value: unknown): T[] {
 export default function LearnPage() {
   const page = messages.pages.learn;
   const summaries = page.articleSummaries as Record<string, string>;
+  const titles = page.articleTitles as Record<string, string>;
 
   const groupItems: GroupsItem[] = page.groups.items.map((item, index) => {
     const Mark = GROUP_MARKS[index] ?? GROUP_MARKS[0];
@@ -108,11 +109,27 @@ export default function LearnPage() {
     const post = postsBySlug.get(slug);
     if (!post) return [];
     const summary = summaries[slug];
-    if (!summary || summary === post.frontmatter.description) return [post];
+    const title = titles[slug];
+    const nextDescription =
+      summary && summary !== post.frontmatter.description
+        ? summary
+        : post.frontmatter.description;
+    const nextTitle =
+      title && title !== post.frontmatter.title ? title : post.frontmatter.title;
+    if (
+      nextDescription === post.frontmatter.description &&
+      nextTitle === post.frontmatter.title
+    ) {
+      return [post];
+    }
     return [
       {
         ...post,
-        frontmatter: { ...post.frontmatter, description: summary },
+        frontmatter: {
+          ...post.frontmatter,
+          title: nextTitle,
+          description: nextDescription,
+        },
       },
     ];
   });

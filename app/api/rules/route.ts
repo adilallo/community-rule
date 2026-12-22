@@ -262,6 +262,7 @@ export const POST = apiRoute(
 
     const origin = getPublicOrigin(request);
     let sent = 0;
+    const failedEmails: string[] = [];
     for (const inv of invites) {
       const verifyUrl = stakeholderInviteVerifyUrl(origin, inv.token);
       try {
@@ -276,6 +277,7 @@ export const POST = apiRoute(
         });
         sent += 1;
       } catch (err) {
+        failedEmails.push(inv.email);
         logRouteError("rules.publish", requestId, err, {
           phase: "sendRuleStakeholderInviteEmail",
         });
@@ -310,6 +312,7 @@ export const POST = apiRoute(
         summary: rule.summary,
         createdAt: rule.createdAt,
       },
+      ...(failedEmails.length > 0 ? { failedEmails } : {}),
     });
   },
 );

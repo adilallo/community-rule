@@ -2,7 +2,7 @@
   "mutualAidColorado": {
     "pageBackground": "var(--color-surface-invert-brand-lavender)",
     "title": "Mutual Aid Colorado",
-    "summary": "Mutual Aid Colorado is a statewide network that empowers frontline community efforts by connecting independent mutual aid groups and building shared logistical infrastructure like supply chains and print shops.",
+    "summary": "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them.",
     "document": {
       "sections": [
         {
@@ -376,7 +376,7 @@
                 },
                 {
                   "label": "Logistics, Admin & Norms",
-                  "body": "Structure: Official channels are prepended with the 🥗 emoji. Public Channels are for active volunteers; Core Channels are restricted to Core Members.\n\nAdministration: All Core Members are admins (strictly a technical role). All channels use a standard 4-week disappearing message timer.\n\nAccess: The Stewardship & Process Working Group manages rosters, removing inactive volunteers with a \"soft touch\" message so they know they are welcome back.\n\nNorms: Use emoji reactions for acknowledgments to prevent notification spam. Only join channels where you actively contribute; do not lurk."
+                  "body": "Public channels are for active volunteers. Core channels are for core members. All core members are admins, which is a technical role. Channels use a disappearing message timer."
                 },
                 {
                   "label": "Code of Conduct",
@@ -607,11 +607,11 @@
               "blocks": [
                 {
                   "label": "Core Principle & Scope",
-                  "body": "Digital security is physical safety. We operate in a legally precarious environment; these protocols exist to protect our patients and ourselves from surveillance and criminalization."
+                  "body": "We work where the law is against us. These steps protect our patients and us from surveillance and arrest."
                 },
                 {
                   "label": "Logistics, Admin & Norms",
-                  "body": "Official channels use the 🩹 emoji. Deployments utilize a dedicated Off-Site Dispatcher who holds legal names and triggers jail support protocols if a medic misses a check-in."
+                  "body": "During deployments an off-site dispatcher checks in with every medic on a set schedule."
                 },
                 {
                   "label": "Code of Conduct",
@@ -628,11 +628,11 @@
                 },
                 {
                   "label": "Logistics, Admin & Norms",
-                  "body": "Radio & Chatter: Radio operation requires proper training and licensing (inform the Bottom-Liner immediately if you cannot confidently use issued gear). Tactical channels must remain absolutely silent during deployments except for vital updates, as clutter hides calls for help.\n\nState EMS: The Bottom-Liner manages or delegates dispatch communication when activating state EMS to minimize police interception risks (unless it is a time-sensitive emergency)."
+                  "body": "During deployments an off-site dispatcher checks in with every medic on a set schedule."
                 },
                 {
                   "label": "Code of Conduct",
-                  "body": "Media: Strict No Comment policy in the field. Medics treat patients rather than give soundbites.\n\nLaw Enforcement: We do not consent to warrantless searches and we do not volunteer patient identities to police."
+                  "body": "Medics treat patients rather than give soundbites."
                 }
               ]
             }

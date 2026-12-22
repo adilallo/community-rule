@@ -118,7 +118,14 @@ describe("buildRuleStakeholderInviteMail", () => {
     expect(mail.html).toContain("https://communityrule.info/privacy");
     expect(mail.html).toContain("https://communityrule.info/about");
     expect(mail.text).toContain(
-      "Juniper Street Food Share’s Rule on CommunityRule",
+      "You got this email because maya@example.org invited this address to read Juniper Street Food Share’s Rule.",
     );
+    expect(mail.html).toContain(
+      "invited this address to read Juniper Street Food Share’s Rule",
+    );
+    expect(mail.text).toContain(
+      "Your own link. It works once and logs in whoever opens it. Keep this email to yourself.",
+    );
+    expect(mail.html).toContain("It works once and logs in whoever opens it.");
   });
 });

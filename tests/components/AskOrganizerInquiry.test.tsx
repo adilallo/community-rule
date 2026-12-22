@@ -34,6 +34,11 @@ describe("AskOrganizerInquiryModal", () => {
       screen.getByRole("heading", { name: "Ask an organizer" }),
     ).toBeInTheDocument();
     expect(
+      screen.getByText(
+        /This inbox is not watched for emergencies. If someone is in danger, call your local emergency number/,
+      ),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("button", { name: /send question/i }),
     ).toBeInTheDocument();
 

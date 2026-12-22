@@ -254,6 +254,8 @@ export interface CreateFlowState {
    * invites are sent at first publish (`POST /api/rules`).
    */
   stakeholderEmails?: string[];
+  /** Addresses whose invitations did not send on the last publish. */
+  failedInviteEmails?: string[];
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }

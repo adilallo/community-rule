@@ -83,6 +83,15 @@
     "digital-mediation-and-the-death-of-nuance",
     "knowledge-management-and-institutional-amnesia"
   ],
+  "articleTitles": {
+    "resolving-active-conflicts": "The Smallest Room",
+    "operational-security-mutual-aid": "Could We Leave Tomorrow?",
+    "making-decisions-without-hierarchy": "Yes. Bosses, No",
+    "integrating-new-members-without-dilution": "The Counter and the Ladder",
+    "avoiding-burnout-sustainability-in-the-ruins": "Nobody Is the Group",
+    "how-chaos-concentrates-control": "Roles",
+    "knowledge-management-and-institutional-amnesia": "The Person Who Knew"
+  },
   "articleSummaries": {
     "resolving-active-conflicts": "How a conflict gets managed, starting with two people in a room",
     "operational-security-mutual-aid": "Keeping your community's tools safe starts with who holds the keys",
@@ -94,23 +103,21 @@
     "knowledge-management-and-institutional-amnesia": "Keeping what your community knows when people move on"
   },
   "tripleTextBlock": {
-    "title": "Why horizontal communities need CommunityRule",
+    "title": "A horizontal group still has a structure",
     "ctaText": "Set up your community",
     "ctaHref": "/create/informational",
     "columns": [
       {
-        "title": "Share leadership and prevent burnout",
-        "description": "Rotating roles and setting clear expectations for contributions can prevent a few people from taking on too much. A living document outlining responsibilities and community values helps distribute labor fairly and avoids misunderstandings.",
-        "descriptionSecondary": "A transportation assistance community avoided burnout by introducing a weekly shift system, making participation more sustainable."
+        "title": "Share the work and prevent burnout",
+        "description": "Rotating roles and saying what each role covers keep a few people from carrying everything. Write down who does what and change it when people come and go."
       },
       {
-        "title": "Transparent, inclusive decisions",
-        "description": "Figuring out how your team makes decisions right from the start saves a lot of headaches. You can use full consensus, majority rules or let specific people make the call. Being open about this and checking in often keeps everyone involved and prevents secret power struggles. As an example, one disaster relief community sped things up by using a \"consensus-minus-one\" rule. It kept them aligned but stopped a single person from bringing everything to a halt."
+        "title": "Decide how you decide in the open",
+        "description": "Choose a way to decide before the hard call arrives. Consensus, majority vote and handing a choice to a named role all work when every member knows which one you use."
       },
       {
         "title": "Address conflicts before they grow",
-        "description": "A basic conflict management process can prevent disputes from escalating. Clear guidelines for resource distribution reduce misunderstandings and maintain trust. Assume good faith and use structured discussions to resolve issues.",
-        "descriptionSecondary": "Members noticed frustration when some folks felt unheard in decisions about new projects. By adding an anonymous feedback box, they created a space to address concerns early and make adjustments before conflicts escalated."
+        "description": "Agree on the steps for a disagreement while everyone is calm. A concern raised early is easier to handle than one that has hardened."
       }
     ]
   },

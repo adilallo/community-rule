@@ -15,7 +15,7 @@
   "actionsMenuAriaLabel": "Create flow actions",
   "leaveConfirmLoss": "Leave create flow? Your progress will be lost.",
   "leaveConfirmTitle": "Leave without saving?",
-  "leaveConfirmDescription": "Your answers are not saved yet. Add your email and you can come back to them.",
+  "leaveConfirmDescription": "Your answers stay in this browser. Add an email to reach them from another device.",
   "leaveConfirmProceed": "Leave anyway",
   "leaveConfirmSaveProgress": "Save my progress",
   "leaveConfirmCancel": "Stay",
@@ -23,8 +23,8 @@
   "editReplaceDraftDescription": "Edit opens this finished Rule. The draft you have been working on will be replaced in this browser.",
   "editReplaceDraftProceed": "Edit this Rule",
   "editReplaceDraftCancel": "Keep my draft",
-  "draftSaveBannerTitle": "Couldn't save draft",
+  "draftSaveBannerTitle": "Could not save draft",
   "postLoginSaveFailedWithReason": "Could not save your draft to your account. Your progress is still stored on this device.\n\n{reason}",
-  "offlineTitle": "You're offline",
-  "offlineDescription": "Your progress stays in this browser until you reconnect."
+  "offlineTitle": "You are offline",
+  "offlineDescription": "Your answers stay in this browser while you are offline."
 }

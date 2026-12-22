@@ -6,32 +6,32 @@
     {
       "id": "network",
       "label": "Some of our members or partners are organizations",
-      "help": "Such as crews in a network, organizations in a coalition or businesses in a co-op"
+      "help": "Such as crews in a network, organizations in a coalition or businesses in a co-op."
     },
     {
       "id": "nonvoters",
       "label": "Some people who do our work do not vote",
-      "help": "Such as volunteers who are not members, staff who are not owners or contractors"
+      "help": "Such as volunteers who are not members, staff who are not owners or contractors."
     },
     {
       "id": "employer",
       "label": "We pay some people to do our work",
-      "help": "Wages or salary, including worker-owners on payroll. Leave it unticked if everyone is a volunteer or a contractor"
+      "help": "Wages or salary, including worker-owners on payroll. Leave it unticked if everyone is a volunteer or a contractor."
     },
     {
       "id": "sponsor",
       "label": "Another organization holds our money or legal status",
-      "help": "Such as a fiscal sponsor, a parent nonprofit or a church that takes donations for us"
+      "help": "Such as a fiscal sponsor, a parent nonprofit or a church that takes donations for us."
     },
     {
       "id": "records",
       "label": "We keep information about the people we serve",
-      "help": "Such as names, addresses, needs, health details or intake notes. A list of our own members does not count"
+      "help": "Such as names, addresses, needs, health details or intake notes. A list of our own members does not count."
     },
     {
       "id": "risky",
       "label": "Our work carries physical risk, or needs a license, permit or inspection",
-      "help": "Such as medical care, building, driving, cooking for the public or caring for children"
+      "help": "Such as medical care, building, driving, cooking for the public or caring for children."
     }
   ]
 }

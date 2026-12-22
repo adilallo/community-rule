@@ -65,7 +65,8 @@
   },
   "consensusLevelDisplay": {
     "supermajorityShare": "Our supermajority share",
-    "noSetShare": "No set share"
+    "noSetShare": "No set share",
+    "lazyConsensus": "Every active member. Silence counts as consent."
   },
   "scopeAddButtonLabel": "Add a scope",
   "defaultScopeChips": [
@@ -103,7 +104,7 @@
           "Who can be a member",
           "Spending over $500"
         ],
-        "consensusLevel": 100,
+        "consensusLevel": 0,
         "stepByStepInstructions": "Any active member posts a proposal where every member will see it, saying what would change, who will do it and the deadline. Routine proposals get at least three days. A change to this Rule or to who can be a member, or spending over $500, gets at least fifteen days and is raised at the next meeting too. Support is welcome but not needed. If the deadline passes with no concern still standing, the proposal passes and goes into our records. Deadlines skip holidays and any closed weeks we keep, and a member who will be away can ask for one more week.",
         "objectionsDeadlocks": "Any active member can raise a concern before the deadline. The proposer talks with them, can change the proposal and restarts the clock once. If a concern still stands after two weeks of real effort, two members outside the disagreement, or any two if we are too few, confirm that in writing and call a vote. It then passes only with our supermajority share of the active members who vote, if our quorum votes. A failed proposal waits three months to return unless it has changed."
       }
@@ -296,7 +297,7 @@
           "Our methods"
         ],
         "stepByStepInstructions": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least fifteen days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote. If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
-        "objectionsDeadlocks": "A member who objects says which part harms the group and can offer other wording, and the fifteen days restart once for the new version. No change is made by an emergency decision, and no change applies to a conflict that has already started. No change can take away a member’s right to propose a change, to read this Rule or to leave. Where our bylaws or the law differ from this Rule, they govern. A change that fails twice waits six months before it comes back."
+        "objectionsDeadlocks": "A member who objects says which part harms the group and can offer other wording, and the fifteen days restart once for the new version. No change is made by an emergency decision, and no change applies to a conflict that has already started. No change can take away a member’s right to propose a change, to read this Rule or to leave. Where our governing documents or the law differ from this Rule, they govern. A change that fails twice waits six months before it comes back."
       }
     },
     {

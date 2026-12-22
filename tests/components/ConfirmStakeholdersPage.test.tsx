@@ -50,10 +50,10 @@ describe("ConfirmStakeholdersScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("turns autocomplete off and uses 16px text on Add someone by email", () => {
+  it("turns autocomplete off and uses 16px text on Add people by email", () => {
     render(<ConfirmStakeholdersScreen />);
     const field = screen.getByRole("textbox", {
-      name: /Add someone by email/i,
+      name: /Add people by email/i,
     });
     expect(field).toHaveAttribute("autocomplete", "off");
     expect(field.className).toMatch(/text-\[16px\]/);
@@ -74,7 +74,7 @@ describe("ConfirmStakeholdersScreen", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
 
     await user.type(
-      screen.getByRole("textbox", { name: /Add someone by email/i }),
+      screen.getByRole("textbox", { name: /Add people by email/i }),
       "rosa@example.org",
     );
     await user.click(screen.getByRole("button", { name: "Add" }));
@@ -94,7 +94,7 @@ describe("ConfirmStakeholdersScreen", () => {
     const user = userEvent.setup();
     render(<ConfirmStakeholdersScreen />);
     const field = await screen.findByRole("textbox", {
-      name: /Add someone by email/i,
+      name: /Add people by email/i,
     });
     field.focus();
     await user.paste("rosa@example.org, jo@example, sam@example.org");

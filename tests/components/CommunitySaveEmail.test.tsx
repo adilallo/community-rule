@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const errorCopy = "Check your email address. We need it to send your link.";
+const errorCopy = "Enter an email address like name@example.org.";
 
 function renderSaveStep() {
   return render(
@@ -39,6 +39,18 @@ function renderSaveStep() {
 }
 
 describe("community-save email", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ user: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+  });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -88,5 +100,14 @@ describe("community-save email", () => {
     fireEvent.change(input, { target: { value: "maya@example" } });
     fireEvent.click(await screen.findByRole("button", { name: "Submit email" }));
     expect(await screen.findByText(errorCopy)).toBeInTheDocument();
+  });
+
+  it("puts the shared-inbox note in the one hint under the field", async () => {
+    renderSaveStep();
+    expect(
+      await screen.findByText(
+        /This is optional. You can finish your Rule without an email. If you skip, your progress stays in this browser only. If your community has a shared inbox, you can use that address/,
+      ),
+    ).toBeInTheDocument();
   });
 });

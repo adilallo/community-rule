@@ -315,9 +315,11 @@ function WorkshopSignupView({
               </p>
               <p className="small-paragraph text-[var(--color-content-default-tertiary)]">
                 {copy.side.volunteerBodyBefore}
-                <a href={copy.side.kitHref} className="underline">
-                  {copy.side.volunteerLink}
-                </a>
+                {copy.side.volunteerLink ? (
+                  <a href={copy.side.kitHref} className="underline">
+                    {copy.side.volunteerLink}
+                  </a>
+                ) : null}
                 {copy.side.volunteerBodyAfter}
               </p>
               <Button href={copy.side.kitHref} buttonType="outline" palette="inverse" size="small" className="w-full">

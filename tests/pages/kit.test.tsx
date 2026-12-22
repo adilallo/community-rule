@@ -77,6 +77,9 @@ describe("kit page", () => {
     expect(
       screen.getByRole("link", { name: "Talk to a facilitator" }),
     ).toHaveAttribute("href", "/workshops#workshop-signup");
-    expect(screen.getByText(/22 February 2027/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Before the first meeting" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Wednesdays at 4pm Mountain time/)).toBeInTheDocument();
   });
 });

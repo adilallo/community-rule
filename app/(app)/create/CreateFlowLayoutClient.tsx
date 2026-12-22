@@ -921,6 +921,28 @@ function CreateFlowLayoutContent({
             ? state.communityLocation
             : ""
         }
+        hideName={
+          fromCreateWizard &&
+          typeof state.title === "string" &&
+          state.title.trim().length > 0
+        }
+        hideLogo={
+          fromCreateWizard &&
+          ((typeof state.communityAvatarUrl === "string" &&
+            state.communityAvatarUrl.trim().length > 0) ||
+            (typeof state.communityAvatarFileName === "string" &&
+              state.communityAvatarFileName.trim().length > 0))
+        }
+        hideDescription={
+          fromCreateWizard &&
+          typeof state.communityContext === "string" &&
+          state.communityContext.trim().length > 0
+        }
+        hideLocation={
+          fromCreateWizard &&
+          typeof state.communityLocation === "string" &&
+          state.communityLocation.trim().length > 0
+        }
         onClose={closeCustomizeDialog}
         onContinue={confirmCustomizeDialog}
       />

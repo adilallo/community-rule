@@ -35,7 +35,7 @@ describe("Page Flow Integration", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
       ),
     ).toBeInTheDocument();
     const ctaButtons = screen.getAllByRole("link", {
@@ -57,7 +57,7 @@ describe("Page Flow Integration", () => {
     });
     expect(
       screen.getByText(
-        "Here's a quick overview of the process, from start to finish.",
+        "Your community can take these three steps together or one person at a time.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -96,7 +96,7 @@ describe("Page Flow Integration", () => {
     });
     expect(
       screen.getByText(
-        "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
       ),
     ).toBeInTheDocument();
 
@@ -190,7 +190,7 @@ describe("Page Flow Integration", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 
     const mainContent = screen.getByText(
-      /Strong communities agree on four things early/,
+      /Strong groups agree on four things early/,
     );
     expect(mainContent).toBeInTheDocument();
   });
@@ -221,7 +221,7 @@ describe("Page Flow Integration", () => {
     renderPage();
 
     expect(
-      screen.getByText(/Strong communities agree on four things early/),
+      screen.getByText(/Strong groups agree on four things early/),
     ).toBeInTheDocument();
 
     await waitFor(() => {

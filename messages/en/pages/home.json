@@ -3,14 +3,14 @@
   "heroBanner": {
     "title": "Build structure",
     "subtitle": "before you need it",
-    "description": "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together."
+    "description": "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together."
   },
   "cardSteps": {
     "title": "How CommunityRule helps",
     "headingDesktopLine1": "How",
     "headingDesktopLine2": "CommunityRule",
     "headingDesktopLine3": "helps",
-    "subtitle": "Here's a quick overview of the process, from start to finish.",
+    "subtitle": "Your community can take these three steps together or one person at a time.",
     "cards": {
       "card1": {
         "text": "See what has worked for other communities",
@@ -27,7 +27,7 @@
   },
   "featureGrid": {
     "title": "Tools for the parts that get hard",
-    "subtitle": "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+    "subtitle": "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
     "features": {
       "decisionMaking": {
         "title": "Choose how you decide",
@@ -35,7 +35,7 @@
       },
       "valuesAlignment": {
         "title": "Name your values",
-        "description": "Short exercises that surface what your community agrees on before it's tested."
+        "description": "Pick up to six values and name what breaking each one looks like."
       },
       "membershipGuidance": {
         "title": "Define membership",
@@ -43,7 +43,7 @@
       },
       "conflictResolution": {
         "title": "Plan for conflict",
-        "description": "Agree on how you'll handle disagreement while everyone is still calm."
+        "description": "Agree on how you will handle disagreement while everyone is still calm."
       }
     }
   },

@@ -3,10 +3,11 @@
   "description": "We will email a link so you can come back to your Rule. Only the person with this email can edit it.",
   "inputLabel": "Email address",
   "placeholder": "email@domain.com",
-  "skipHint": "If you skip, your progress stays in this browser only.",
-  "errorMessage": "Check your email address. We need it to send your link.",
+  "skipHint": "This is optional. You can finish your Rule without an email. If you skip, your progress stays in this browser only. If your community has a shared inbox, you can use that address.",
+  "emptyErrorMessage": "Add an email address.",
+  "errorMessage": "Enter an email address like name@example.org.",
   "magicLinkErrorTitle": "Could not send link",
   "sentToastTitle": "Check your email",
   "sentToastDescription": "A link back to your Rule is on its way to {email}.",
-  "sentToastAction": "Send it again"
+  "sentToastAction": "Resend"
 }

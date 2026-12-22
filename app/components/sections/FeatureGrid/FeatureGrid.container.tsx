@@ -17,16 +17,6 @@ const FeatureGridContainer = memo<FeatureGridProps>(
     const features: Feature[] = useMemo(
       () => [
         {
-          backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
-          title: t("pages.home.featureGrid.features.decisionMaking.title"),
-          description: t(
-            "pages.home.featureGrid.features.decisionMaking.description",
-          ),
-          descriptionClassName: "text-[var(--color-content-invert-brand-lavender)]",
-          iconSrc: getAssetPath(featureIconPath("git-branch")),
-          href: t("featureGrid.features.decisionMaking.href") || undefined,
-        },
-        {
           backgroundColor: "bg-[var(--color-surface-invert-brand-lime)]",
           title: t("pages.home.featureGrid.features.valuesAlignment.title"),
           description: t(
@@ -45,6 +35,16 @@ const FeatureGridContainer = memo<FeatureGridProps>(
           descriptionClassName: "text-[var(--color-content-invert-brand-teal)]",
           iconSrc: getAssetPath(featureIconPath("door-open")),
           href: t("featureGrid.features.membershipGuidance.href") || undefined,
+        },
+        {
+          backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
+          title: t("pages.home.featureGrid.features.decisionMaking.title"),
+          description: t(
+            "pages.home.featureGrid.features.decisionMaking.description",
+          ),
+          descriptionClassName: "text-[var(--color-content-invert-brand-lavender)]",
+          iconSrc: getAssetPath(featureIconPath("git-branch")),
+          href: t("featureGrid.features.decisionMaking.href") || undefined,
         },
         {
           backgroundColor: "bg-[var(--color-surface-invert-brand-red)]",

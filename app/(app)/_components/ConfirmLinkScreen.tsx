@@ -1,11 +1,12 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Login from "../../components/modals/Login";
 import Button from "../../components/buttons/Button";
 import ContentLockup from "../../components/type/ContentLockup";
+import messages from "../../../messages/en/index";
 
 const confirmPageBgClass =
   "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
@@ -47,6 +48,17 @@ export function ConfirmLinkScreen({
   const heading = hasToken
     ? { title, description }
     : { title: missingTitle, description: missingDescription };
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = messages.metadata.titleTemplate.replace(
+      "%s",
+      heading.title,
+    );
+    return () => {
+      document.title = previous;
+    };
+  }, [heading.title]);
 
   return (
     <div className={confirmPageBgClass}>

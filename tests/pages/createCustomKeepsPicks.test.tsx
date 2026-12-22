@@ -90,7 +90,7 @@ describe("Create custom from Here is your community", () => {
       screen.queryByRole("button", { name: "Create from template" }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Create custom" }));
+    fireEvent.click(screen.getByRole("button", { name: "Write your Rule" }));
 
     expect(screen.getByTestId("core").textContent).toBe("solidarity");
     expect(screen.getByTestId("comm").textContent).toBe("signal");

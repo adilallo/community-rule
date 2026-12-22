@@ -6,6 +6,10 @@ import Rule from "../../cards/Rule";
 import ContentLockup from "../../type/ContentLockup";
 import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import HeroDecor from "./HeroDecor";
+import {
+  TeamRuleFullOverlay,
+  TeamRulePartOverlay,
+} from "./HeroTeamRuleOverlays";
 import type { HeroBannerViewProps } from "./HeroBanner.types";
 
 function HeroBannerView({
@@ -19,6 +23,13 @@ function HeroBannerView({
   ruleTitle,
   ruleDescription,
   ruleCategories,
+  ruleAriaLabel,
+  onOpenRule,
+  fullRuleOpen,
+  fullRuleSections,
+  onCloseFullRule,
+  partOverlay,
+  onClosePart,
 }: HeroBannerViewProps) {
   return (
     <section
@@ -88,7 +99,30 @@ function HeroBannerView({
             </div>
           </div>
 
-          <div className="relative z-10 flex w-full justify-center lg:w-[568px] lg:shrink-0">
+          <div
+            className="relative z-10 flex w-full justify-center lg:w-[568px] lg:shrink-0"
+            onClick={(event) => {
+              if (
+                (event.target as HTMLElement).closest(
+                  "button:not([data-hero-open-rule])",
+                )
+              ) {
+                return;
+              }
+              onOpenRule();
+            }}
+          >
+            <button
+              type="button"
+              className="sr-only"
+              data-hero-open-rule=""
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenRule();
+              }}
+            >
+              {ruleAriaLabel}
+            </button>
             <Rule
               title={ruleTitle}
               description={ruleDescription}
@@ -116,6 +150,14 @@ function HeroBannerView({
           </div>
         </div>
       </div>
+      <TeamRulePartOverlay part={partOverlay} onClose={onClosePart} />
+      <TeamRuleFullOverlay
+        open={fullRuleOpen}
+        title={ruleTitle}
+        description={ruleDescription}
+        sections={fullRuleSections}
+        onClose={onCloseFullRule}
+      />
     </section>
   );
 }

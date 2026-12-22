@@ -94,11 +94,11 @@ describe("LearnPage", () => {
     }
     expect(
       screen.getByRole("heading", {
-        name: "Why horizontal communities need CommunityRule",
+        name: "A horizontal group still has a structure",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Transparent, inclusive decisions"),
+      screen.getByText("Decide how you decide in the open"),
     ).toBeInTheDocument();
 
     const faq = screen.getByRole("region", {

@@ -75,6 +75,10 @@ export function TemplateCustomizeDialog({
   initialTitle,
   initialDescription,
   initialLocation,
+  hideName = false,
+  hideLogo = false,
+  hideDescription = false,
+  hideLocation = false,
   onClose,
   onContinue,
 }: {
@@ -85,6 +89,10 @@ export function TemplateCustomizeDialog({
   initialTitle: string;
   initialDescription: string;
   initialLocation: string;
+  hideName?: boolean;
+  hideLogo?: boolean;
+  hideDescription?: boolean;
+  hideLocation?: boolean;
   onClose: () => void;
   onContinue: (_fields: TemplateCustomizeFields) => void;
 }) {
@@ -128,8 +136,10 @@ export function TemplateCustomizeDialog({
     .replace("{cardsPhrase}", cardsPhrase);
 
   const trimmedTitle = title.trim();
-  const nameError = attempted && trimmedTitle.length === 0;
-  const canContinue = trimmedTitle.length > 0 && !avatar.busy;
+  const nameError = !hideName && attempted && trimmedTitle.length === 0;
+  const canContinue =
+    (hideName ? initialTitle.trim().length > 0 : trimmedTitle.length > 0) &&
+    !avatar.busy;
 
   const nameHint = nameError ? copy.nameRequired : copy.nameHint;
 
@@ -137,9 +147,13 @@ export function TemplateCustomizeDialog({
     setAttempted(true);
     if (!canContinue) return;
     onContinue({
-      title: trimmedTitle,
-      communityContext: description.trim(),
-      communityLocation: location.trim(),
+      title: hideName ? initialTitle.trim() : trimmedTitle,
+      communityContext: hideDescription
+        ? initialDescription.trim()
+        : description.trim(),
+      communityLocation: hideLocation
+        ? initialLocation.trim()
+        : location.trim(),
     });
   };
 
@@ -169,6 +183,7 @@ export function TemplateCustomizeDialog({
       onNext={handleContinue}
     >
       <div className="flex flex-col gap-[16px]">
+        {hideName ? null : (
         <TextInput
           className="!transition-none"
           type="text"
@@ -185,6 +200,8 @@ export function TemplateCustomizeDialog({
           required
           autoFocus
         />
+        )}
+        {hideLogo ? null : (
         <div className="flex flex-col gap-[8px]">
           <InputLabel
             label={copy.logoLabel}
@@ -222,6 +239,8 @@ export function TemplateCustomizeDialog({
             </p>
           </div>
         </div>
+        )}
+        {hideDescription ? null : (
         <TextArea
           className="!transition-none"
           label={tContext("title")}
@@ -234,6 +253,8 @@ export function TemplateCustomizeDialog({
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
           rows={2}
         />
+        )}
+        {hideLocation ? null : (
         <TextInput
           className="!transition-none"
           type="text"
@@ -247,6 +268,7 @@ export function TemplateCustomizeDialog({
           textHint={tContext("locationHint")}
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />
+        )}
         <p className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>

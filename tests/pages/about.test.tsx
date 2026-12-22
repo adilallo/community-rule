@@ -21,7 +21,7 @@ describe("AboutPage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Every community has rules written or not",
+        name: "Every group has rules written or not",
       }),
     ).toBeInTheDocument();
     expect(
@@ -30,7 +30,9 @@ describe("AboutPage", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Our communities deserve better."),
+      screen.getByText(
+        "A group can choose its rules before the first fight chooses them for it.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", {
@@ -49,16 +51,16 @@ describe("AboutPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("regula").tagName).toBe("EM");
     expect(
-      screen.getByText(/far fewer stayed to write/),
+      screen.getByText(/few groups are known to have adopted a Rule and kept it/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: "We went looking for communities that had figured it out",
+        name: "Groups that had already worked it out",
       }),
     ).toBeInTheDocument();
     const participant = screen
       .getByRole("heading", {
-        name: "We went looking for communities that had figured it out",
+        name: "Groups that had already worked it out",
       })
       .closest("section");
     expect(participant).not.toBeNull();
@@ -77,7 +79,7 @@ describe("AboutPage", () => {
     expect(screen.getByText("1 in 2")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "From interviews with members of forty communities from April 2025 to February 2026.",
+        "From interviews with members of forty groups from April 2025 to February 2026.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -98,7 +100,7 @@ describe("AboutPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("keeps unapproved narrative sentences off the page and wires the approved actions", () => {
+  test("wires the approved actions and keeps the counsel-held lawyer line off the page", () => {
     render(<AboutPage />);
 
     expect(
@@ -106,9 +108,10 @@ describe("AboutPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/GNU General Public License version 3/)).toBeInTheDocument();
     expect(screen.getByText(/CC BY-SA 4.0/)).toBeInTheDocument();
-    expect(screen.queryByText(/CC0/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/public domain/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/stays private unless you share/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/dedicated to the public domain under CC0/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your Rule starts private/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/co-op lawyers/i)).not.toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "Help build" })).toHaveAttribute(

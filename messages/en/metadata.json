@@ -180,12 +180,12 @@
     ]
   },
   "privacy": {
-    "title": "Privacy Policy",
+    "title": "Privacy policy",
     "description": "What we collect, where it is stored, and how template recommendations work.",
     "keywords": ["privacy", "personal information", "communityrule"]
   },
   "terms": {
-    "title": "Our terms are being reviewed",
+    "title": "Terms of service",
     "description": "University counsel is reviewing CommunityRule's terms of service.",
     "keywords": ["terms of service", "communityrule"]
   },

@@ -13,24 +13,44 @@ describe("InformationalScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders lockup description", () => {
+  it("says an account is not required, without a contraction", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByText(
-        /you don’t need an account to write or finish it/i,
+        /you do not need an account to write or finish it/i,
       ),
     ).toBeInTheDocument();
   });
 
-  it("does not offer a workshop link until a destination exists", () => {
-    render(<InformationalScreen />);
-    expect(screen.queryByRole("link", { name: "workshop" })).not.toBeInTheDocument();
-  });
-
-  it("renders first numbered list item title", () => {
+  it("lists what each of the three steps covers", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByText("Tell us about your community"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Start with its name, what kind of community it is, what it does and how big it is/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Look over your Rule. Then invite members to read it and finish.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("offers the workshop kit in a new tab", () => {
+    render(<InformationalScreen />);
+    expect(
+      screen.getByText(
+        /Rather write it together, in the room\? The workshop kit takes your community through the same questions over five short meetings/,
+      ),
+    ).toBeInTheDocument();
+    const kitLink = screen.getByRole("link", {
+      name: "Get the workshop kit, opens in a new tab",
+    });
+    expect(kitLink).toHaveAttribute("href", "/kit");
+    expect(kitLink).toHaveAttribute("target", "_blank");
+    expect(kitLink).toHaveTextContent("Get the workshop kit");
   });
 });

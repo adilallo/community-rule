@@ -37,11 +37,13 @@ const VISIBLE_WHEN_COLLAPSED = 6;
 function InvitePersonRow({
   email,
   youLabel,
+  notSentLabel,
   removeAria,
   onRemove,
 }: {
   email: string;
   youLabel?: string;
+  notSentLabel?: string;
   removeAria: string;
   onRemove?: () => void;
 }) {
@@ -54,6 +56,11 @@ function InvitePersonRow({
         {youLabel ? (
           <p className="shrink-0 text-small-label text-[var(--color-content-default-tertiary)]">
             {youLabel}
+          </p>
+        ) : null}
+        {notSentLabel ? (
+          <p className="shrink-0 text-small-label text-[var(--color-content-default-negative-primary)]">
+            {notSentLabel}
           </p>
         ) : null}
       </div>
@@ -137,11 +144,24 @@ export function ConfirmStakeholdersScreen() {
       ? t("countOne")
       : t("countMany").replace("{count}", String(rows.length));
 
+  const failedInviteEmails = useMemo(() => {
+    const raw = state.failedInviteEmails ?? [];
+    return new Set(
+      raw.map((email) => email.trim().toLowerCase()).filter((email) => email.length > 0),
+    );
+  }, [state.failedInviteEmails]);
+
   const persistInvitees = useCallback(
     (next: string[]) => {
-      updateState({ stakeholderEmails: next });
+      const remainingFailed = (state.failedInviteEmails ?? []).filter((email) =>
+        next.includes(email.trim().toLowerCase()),
+      );
+      updateState({
+        stakeholderEmails: next,
+        failedInviteEmails: remainingFailed,
+      });
     },
-    [updateState],
+    [state.failedInviteEmails, updateState],
   );
 
   const addOne = useCallback(
@@ -322,6 +342,11 @@ export function ConfirmStakeholdersScreen() {
                 key={row.isYou ? `you:${row.email}` : row.email}
                 email={row.email}
                 youLabel={row.isYou ? t("you") : undefined}
+                notSentLabel={
+                  !row.isYou && failedInviteEmails.has(row.email)
+                    ? t("notSent")
+                    : undefined
+                }
                 removeAria={t("removeAria").replace("{email}", row.email)}
                 onRemove={
                   row.isYou ? undefined : () => handleRemove(row.email)

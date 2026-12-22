@@ -72,8 +72,8 @@ describe("UseCaseDetailPage", () => {
         slug === "mutual-aid-colorado"
           ? /Coordinating a statewide network/
           : slug === "food-not-bombs"
-            ? /Food Not Bombs operates on a fundamentally decentralized model/
-            : /When communities like the BoCo Street Medics operate/;
+            ? /Boulder Food Not Bombs says it runs without bosses/
+            : /A street medic crew has to decide two ways/;
       expect(screen.getByText(bodySnippet)).toBeInTheDocument();
 
       expect(

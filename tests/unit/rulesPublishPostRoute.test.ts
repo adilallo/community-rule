@@ -363,8 +363,12 @@ describe("POST /api/rules", () => {
     expect(res.status).toBe(200);
     expect(sendInviteMock).toHaveBeenCalledTimes(2);
     expect(publishedRuleDeleteMock).not.toHaveBeenCalled();
-    const body = (await res.json()) as { rule: { id: string } };
+    const body = (await res.json()) as {
+      rule: { id: string };
+      failedEmails?: string[];
+    };
     expect(body.rule.id).toBe("rule-partial");
+    expect(body.failedEmails).toEqual(["second@example.com"]);
   });
 
   it("creates an unlisted rule when there is no session", async () => {

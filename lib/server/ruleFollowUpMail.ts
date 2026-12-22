@@ -46,7 +46,7 @@ export function buildRuleFollowUpMail(
   const host = originHost(origin);
   const subject = `${possessive} Rule, printed`;
   const previewText = `Here is ${possessive} Rule as a PDF, ready to print.`;
-  const intro = `Here is ${possessive} Rule as a PDF, ready to print or drop into your onboarding doc.`;
+  const intro = `Here is ${possessive} Rule as a PDF, ready to print or to add to the doc new members read.`;
   const putIt =
     "Put it where members will see it, on the wall where you meet or at the top of the doc new members read.";
   const fixNow =
