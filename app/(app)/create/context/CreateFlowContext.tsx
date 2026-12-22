@@ -16,14 +16,19 @@ import type {
   CreateFlowStep,
 } from "../types";
 import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  CREATE_FLOW_ANONYMOUS_REV_KEY,
+  CREATE_FLOW_DRAFT_SEEDED_EVENT,
+  CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
   clearLegacyCreateFlowKeysOnce,
   readAnonymousCreateFlowState,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
-import { createFlowStateHasKeys } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { stripCustomRuleSelectionFields } from "../../../../lib/create/stripCustomRuleSelectionFields";
 import {
+  CORE_VALUE_DETAILS_STORAGE_KEY,
   clearCoreValueDetailsLocalStorage,
   readCoreValueDetailsFromLocalStorage,
   writeCoreValueDetailsToLocalStorage,
@@ -67,6 +72,8 @@ export function CreateFlowProvider({
   const persistWriteSkipRef = useRef(true);
   const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     clearLegacyCreateFlowKeysOnce();
@@ -151,8 +158,17 @@ export function CreateFlowProvider({
     }
     // Finish clears storage then setState({}). Migrating a persisted `{}`
     // adds empty chip arrays, which looks like a resume-able draft.
-    if (!createFlowStateHasKeys(state)) return;
-    writeAnonymousCreateFlowState(state);
+    if (!createFlowStateHasProgress(state)) return;
+    const result = writeAnonymousCreateFlowState(state);
+    if (result.ok === false && result.reason === "stale") {
+      const stored = readAnonymousCreateFlowState();
+      if (!createFlowStateHasProgress(stored)) return;
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT));
+      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt the newer tab's draft
+      setState(stored);
+    }
   }, [state, enableLocalDraftMirroring]);
 
   /** Meaning/signals for core values: survives refresh for signed-in users; merged with anonymous draft when both exist. */
@@ -165,8 +181,55 @@ export function CreateFlowProvider({
       coreValueWriteSkipRef.current = false;
       return;
     }
-    writeCoreValueDetailsToLocalStorage(state.coreValueDetailsByChipId);
+    const details = state.coreValueDetailsByChipId;
+    const detailsEmpty = !details || Object.keys(details).length === 0;
+    if (detailsEmpty && !createFlowStateHasProgress(stateRef.current)) {
+      return;
+    }
+    writeCoreValueDetailsToLocalStorage(details);
   }, [state.coreValueDetailsByChipId, enableLocalDraftMirroring]);
+
+  useEffect(() => {
+    if (!enableLocalDraftMirroring) return;
+
+    const applyStoredDraft = () => {
+      const from = readAnonymousCreateFlowState();
+      const storedDetails = readCoreValueDetailsFromLocalStorage();
+      const detailsEmpty = Object.keys(storedDetails).length === 0;
+      if (!createFlowStateHasProgress(from) && detailsEmpty) return;
+      setState(() => {
+        const merged: CreateFlowState = { ...from };
+        if (!detailsEmpty) {
+          merged.coreValueDetailsByChipId = {
+            ...storedDetails,
+            ...(from.coreValueDetailsByChipId ?? {}),
+          };
+        }
+        return merged;
+      });
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key !== CREATE_FLOW_ANONYMOUS_KEY &&
+        event.key !== CREATE_FLOW_ANONYMOUS_REV_KEY &&
+        event.key !== CORE_VALUE_DETAILS_STORAGE_KEY
+      ) {
+        return;
+      }
+      applyStoredDraft();
+    };
+
+    window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(
+        CREATE_FLOW_DRAFT_SEEDED_EVENT,
+        applyStoredDraft,
+      );
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [enableLocalDraftMirroring]);
 
   const markCreateFlowInteraction = useCallback(() => {
     setInteractionTouched(true);

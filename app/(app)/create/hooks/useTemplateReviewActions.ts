@@ -3,10 +3,11 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   buildAppliedTemplateCreateFlowState,
+  inFlowCommunitySetupFromState,
   sectionsFromTemplateBody,
 } from "../../../../lib/create/applyTemplatePrefill";
 import { fetchDraftFromServer } from "../../../../lib/create/api";
-import { createFlowStateHasKeys } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { loadTemplateReviewBySlug } from "../../../../lib/create/loadTemplateReviewBySlug";
 import { templateChipCounts } from "../../../../lib/create/templatePath";
 import messages from "../../../../messages/en/index";
@@ -88,7 +89,7 @@ async function hasDraftToReplace(
   if (hasBrowserCreateFlowDraft()) return true;
   if (!signedIn) return false;
   const server = await fetchDraftFromServer();
-  return server != null && createFlowStateHasKeys(server);
+  return server != null && createFlowStateHasProgress(server);
 }
 
 /**
@@ -204,6 +205,9 @@ export function useTemplateReviewActions({
             title: fields.title,
             communityContext: fields.communityContext,
             communityLocation: fields.communityLocation,
+            ...(keepInFlowIdentity
+              ? inFlowCommunitySetupFromState(state)
+              : {}),
           },
         }),
       );
@@ -212,10 +216,12 @@ export function useTemplateReviewActions({
     },
     [
       customizeDialog,
+      keepInFlowIdentity,
       markCreateFlowInteraction,
       replaceState,
       router,
       signedIn,
+      state,
     ],
   );
 
@@ -253,6 +259,7 @@ export function useTemplateReviewActions({
               communityContext: state.communityContext,
               communityLocation: state.communityLocation,
               communityAvatarUrl: state.communityAvatarUrl,
+              ...inFlowCommunitySetupFromState(state),
             }
           : undefined,
       }),
@@ -264,11 +271,8 @@ export function useTemplateReviewActions({
     markCreateFlowInteraction,
     replaceState,
     router,
-    state.communityAvatarUrl,
-    state.communityContext,
-    state.communityLocation,
+    state,
     signedIn,
-    state.title,
     templateReviewSlug,
   ]);
 

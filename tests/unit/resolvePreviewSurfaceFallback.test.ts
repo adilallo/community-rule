@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  CREATE_FLOW_ANONYMOUS_REV_KEY,
+  resetAnonymousDraftWriteTracking,
+  writeAnonymousCreateFlowState,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
@@ -21,6 +26,8 @@ vi.mock("../../lib/create/previewSurfaceColor", async (importOriginal) => {
 describe("resolvePreviewSurfaceFallback", () => {
   beforeEach(() => {
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
+    window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    resetAnonymousDraftWriteTracking();
     vi.mocked(randomPreviewSurfaceColor).mockClear();
   });
 
@@ -45,16 +52,59 @@ describe("resolvePreviewSurfaceFallback", () => {
     expect(randomPreviewSurfaceColor).not.toHaveBeenCalled();
   });
 
-  it("picks once and writes it onto the anonymous draft", () => {
+  it("picks a fill without writing a color-only remnant", () => {
     expect(resolvePreviewSurfaceFallback(undefined)).toBe(
       "hsl(12, 50%, 80%)",
     );
-    expect(randomPreviewSurfaceColor).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
+  });
+
+  it("writes the fill onto a draft that already has progress", () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Oak Park Commons" }),
+    );
+    persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)");
     expect(readDraftPreviewSurfaceColor()).toBe("hsl(12, 50%, 80%)");
-    expect(resolvePreviewSurfaceFallback(undefined)).toBe(
-      "hsl(12, 50%, 80%)",
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}")
+        .title,
+    ).toBe("Oak Park Commons");
+  });
+
+  it("does not write this tab’s older draft over a newer one", () => {
+    writeAnonymousCreateFlowState({
+      title: "Tab A",
+      communityContext: "From this tab.",
+    });
+    const rev = Number.parseInt(
+      window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY) ?? "0",
+      10,
     );
-    expect(randomPreviewSurfaceColor).toHaveBeenCalledTimes(1);
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Tab B",
+        communityContext: "From the other tab.",
+      }),
+    );
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_REV_KEY,
+      String(rev + 1),
+    );
+
+    const result = persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)", {
+      title: "Tab A",
+      communityContext: "From this tab.",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "stale" });
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual({
+      title: "Tab B",
+      communityContext: "From the other tab.",
+    });
   });
 
   it("does not replace a fill already stored on the draft", () => {

@@ -79,4 +79,31 @@ describe("useCreateFlowExit", () => {
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith("/");
   });
+
+  it("does not PUT an empty remnant over a saved server draft", async () => {
+    saveDraftToServer.mockResolvedValue({ ok: true as const });
+
+    const { useCreateFlowExit } = await loadExitHook();
+
+    const { result } = renderHook(() =>
+      useCreateFlowExit({
+        state: {
+          currentStep: "final-review",
+          previewSurfaceColor: "hsl(12, 50%, 80%)",
+        },
+        currentStep: "final-review",
+        clearState,
+        router,
+        user,
+      }),
+    );
+
+    await act(async () => {
+      await result.current({ saveDraft: true });
+    });
+
+    expect(saveDraftToServer).not.toHaveBeenCalled();
+    expect(clearState).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
 });

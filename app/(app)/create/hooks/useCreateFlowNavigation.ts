@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useLayoutEffect, useMemo } from "react";
-import { createFlowStateHasKeys } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
 import {
@@ -69,7 +69,7 @@ export function useCreateFlowNavigation(
   const { state, updateState } = useCreateFlow();
 
   const validStep = parseCreateFlowScreenFromPathname(pathname ?? null);
-  const draftHasKeys = createFlowStateHasKeys(state);
+  const draftHasKeys = createFlowStateHasProgress(state);
 
   useLayoutEffect(() => {
     if (!validStep || validStep === "completed" || validStep === "edit-rule") {
