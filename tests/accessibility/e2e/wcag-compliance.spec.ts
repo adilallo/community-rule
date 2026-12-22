@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { stubDestructiveApis } from "../../e2e/helpers";
 
 test.describe("Accessibility Testing", () => {
   test.beforeEach(async ({ page }) => {
+    await stubDestructiveApis(page);
     await page.goto("/");
   });
 

@@ -36,6 +36,7 @@ vi.mock("../../lib/server/rateLimit", () => ({
     rateLimitKeyMock(key, minIntervalMs),
   rateLimitHits: (key: string, maxHits: number, windowMs: number) =>
     rateLimitHitsMock(key, maxHits, windowMs),
+  rateLimitHitsConsume: () => ({ ok: true as const }),
 }));
 
 vi.mock("../../lib/server/anonymousPublish", () => ({
@@ -75,9 +76,11 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       create: (...args: unknown[]) => publishedRuleCreateMock(...args),
       delete: (...args: unknown[]) => publishedRuleDeleteMock(...args),
+      count: vi.fn().mockResolvedValue(0),
     },
     ruleStakeholder: {
       create: vi.fn().mockResolvedValue({}),
+      count: vi.fn().mockResolvedValue(0),
     },
   },
 }));

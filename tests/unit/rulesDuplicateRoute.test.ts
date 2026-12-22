@@ -17,6 +17,7 @@ vi.mock("../../lib/server/db", () => ({
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       create: (...args: unknown[]) => createMock(...args),
       delete: (...args: unknown[]) => deleteMock(...args),
+      count: vi.fn().mockResolvedValue(0),
     },
   },
 }));

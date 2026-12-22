@@ -13,6 +13,7 @@ vi.mock("../../lib/server/db", () => ({
   prisma: {
     publishedRule: {
       create: (...args: unknown[]) => createMock(...args),
+      count: vi.fn().mockResolvedValue(0),
     },
   },
 }));

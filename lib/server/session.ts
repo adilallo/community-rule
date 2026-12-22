@@ -3,7 +3,7 @@ import type { User } from "@prisma/client";
 import { logger } from "../logger";
 import { prisma } from "./db";
 import { getSessionPepper } from "./env";
-import { claimGuestRulesForUser } from "./guestRuleClaim";
+import { parseClaimHashList } from "./guestRuleClaim";
 import { hashSessionToken, newSessionToken } from "./hash";
 
 /**
@@ -36,13 +36,31 @@ import { hashSessionToken, newSessionToken } from "./hash";
  *    device), all sessions are removed and the verify handler issues a new
  *    session cookie so that device is signed in. Other devices must sign in
  *    again.
+ * 5. **Invitation sessions.** A session started from a stakeholder invitation
+ *    is `invite`. Print, PDF, and Make a copy still work. Changing email or
+ *    deleting the account needs a login link to the current address.
+ * 6. **Guest claims.** New sessions do not attach guest Rules. Claims travel
+ *    with the login request and wait on the session until attach or decline.
  */
 
 export const SESSION_COOKIE_NAME = "cr_session";
 const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30;
 const SESSION_GLOBAL_PRUNE_PROB = 0.05;
 
-export async function getSessionUser(): Promise<User | null> {
+export type SessionKind = "login" | "invite";
+
+export type SessionInfo = {
+  user: User;
+  kind: SessionKind;
+  tokenHash: string;
+  pendingGuestClaimHashes: string[];
+};
+
+function asSessionKind(value: string | null | undefined): SessionKind {
+  return value === "invite" ? "invite" : "login";
+}
+
+export async function getSession(): Promise<SessionInfo | null> {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
@@ -63,7 +81,17 @@ export async function getSessionUser(): Promise<User | null> {
     return null;
   }
 
-  return session.user;
+  return {
+    user: session.user,
+    kind: asSessionKind(session.kind),
+    tokenHash: session.tokenHash,
+    pendingGuestClaimHashes: parseClaimHashList(session.pendingGuestClaimHashes),
+  };
+}
+
+export async function getSessionUser(): Promise<User | null> {
+  const session = await getSession();
+  return session?.user ?? null;
 }
 
 /**
@@ -74,26 +102,19 @@ export async function getSessionUser(): Promise<User | null> {
 export async function getValidatedSessionTokenHashForUser(
   userId: string,
 ): Promise<string | null> {
-  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
+  const session = await getSession();
+  if (!session || session.user.id !== userId) return null;
+  return session.tokenHash;
+}
 
-  let pepper: string;
-  try {
-    pepper = getSessionPepper();
-  } catch {
-    return null;
-  }
-
-  const tokenHash = hashSessionToken(token, pepper);
-  const session = await prisma.session.findUnique({
+export async function setPendingGuestClaimHashes(
+  tokenHash: string,
+  hashes: string[],
+): Promise<void> {
+  await prisma.session.update({
     where: { tokenHash },
+    data: { pendingGuestClaimHashes: hashes.length > 0 ? hashes : null },
   });
-
-  if (!session || session.expiresAt < new Date() || session.userId !== userId) {
-    return null;
-  }
-
-  return tokenHash;
 }
 
 /**
@@ -116,17 +137,24 @@ export async function pruneExpiredSessions(
 
 export async function createSessionForUser(
   userId: string,
+  opts: {
+    kind?: SessionKind;
+    pendingGuestClaimHashes?: string[];
+  } = {},
 ): Promise<{ token: string; expiresAt: Date }> {
   const pepper = getSessionPepper();
   const token = newSessionToken();
   const tokenHash = hashSessionToken(token, pepper);
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SEC * 1000);
+  const pending = parseClaimHashList(opts.pendingGuestClaimHashes);
 
   await prisma.session.create({
     data: {
       userId,
       tokenHash,
       expiresAt,
+      kind: opts.kind === "invite" ? "invite" : "login",
+      pendingGuestClaimHashes: pending.length > 0 ? pending : undefined,
     },
   });
 
@@ -137,12 +165,6 @@ export async function createSessionForUser(
     }
   } catch (err) {
     logger.warn("[session] expired-row cleanup failed", err);
-  }
-
-  try {
-    await claimGuestRulesForUser(userId);
-  } catch (err) {
-    logger.warn("[session] guest rule claim failed", err);
   }
 
   return { token, expiresAt };

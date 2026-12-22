@@ -54,6 +54,8 @@ describe("pruneExpiredRecords", () => {
       magicLinkTokens: 3,
       emailChangeTokens: 1,
       workshopInquiries: 5,
+      unlinkedUploads: 0,
+      ownerlessRules: 0,
     });
 
     expect(mocks.sessionDeleteMany).toHaveBeenCalledWith({
@@ -73,6 +75,33 @@ describe("pruneExpiredRecords", () => {
     expect(
       now.getTime() - workshopArg.where.createdAt.lt.getTime(),
     ).toBe(WORKSHOP_INQUIRY_RETENTION_MS);
+  });
+
+  it("deletes unlinked uploads older than a day and ownerless guest Rules", async () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const uploadFindMany = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: "up-1" }])
+      .mockResolvedValueOnce([{ id: "logo-1" }]);
+    const uploadDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const ruleFindMany = vi.fn().mockResolvedValue([{ id: "rule-guest" }]);
+    const ruleDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const deleteUploadFiles = vi.fn().mockResolvedValue(undefined);
+    const mocks = store({});
+    const result = await pruneExpiredRecords(
+      {
+        ...mocks.db,
+        upload: { findMany: uploadFindMany, deleteMany: uploadDeleteMany },
+        publishedRule: { findMany: ruleFindMany, deleteMany: ruleDeleteMany },
+      },
+      now,
+      { deleteUploadFiles },
+    );
+
+    expect(result.unlinkedUploads).toBe(1);
+    expect(result.ownerlessRules).toBe(1);
+    expect(deleteUploadFiles).toHaveBeenCalledWith(["up-1"]);
+    expect(deleteUploadFiles).toHaveBeenCalledWith(["logo-1"]);
   });
 
   it("does not look up tokens by hash or email", async () => {

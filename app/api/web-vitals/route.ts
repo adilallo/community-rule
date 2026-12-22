@@ -11,6 +11,9 @@ import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { webVitalIngestSchema } from "../../../lib/server/validation/webVitalsSchema";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { pathOnlyUrl } from "../../../lib/server/pathOnlyUrl";
+import { WEB_VITALS_POSTS_PER_MINUTE } from "../../../lib/server/accountCaps";
+import { rateLimitHits } from "../../../lib/server/rateLimit";
+import { rateLimited } from "../../../lib/server/responses";
 
 function normalizeTimestamp(raw: string | number): string {
   if (typeof raw === "number" && Number.isFinite(raw)) {
@@ -32,6 +35,19 @@ function logExternalIngest(body: WebVitalData): void {
 }
 
 export const POST = apiRoute("webVitals.post", async (request: NextRequest) => {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const hits = rateLimitHits(
+    `web-vitals:${ip}`,
+    WEB_VITALS_POSTS_PER_MINUTE,
+    60_000,
+  );
+  if (hits.ok === false) {
+    return rateLimited(hits.retryAfterMs);
+  }
+
   const limited = await readLimitedJson(request);
   if (limited.ok === false) {
     return limited.response;

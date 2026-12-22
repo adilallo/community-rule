@@ -35,7 +35,7 @@ export default defineConfig({
   },
   // Only start webServer in non-CI environments (CI starts its own server)
   // Use production server for E2E tests to match CI and ensure reliability
-  ...(process.env.CI
+  ...(process.env.CI || process.env.BASE_URL
     ? {}
     : {
         webServer: {

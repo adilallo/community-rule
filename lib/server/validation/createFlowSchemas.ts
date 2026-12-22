@@ -197,7 +197,7 @@ export const createFlowStateSchema = z
 export const publishRuleBodySchema = z.object({
   title: z
     .string()
-    .max(500)
+    .max(48)
     .transform((s) => s.trim())
     .refine((s) => s.length > 0, { message: "title required" }),
   summary: z

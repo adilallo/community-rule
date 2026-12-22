@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import { dbUnavailable } from "../../../../lib/server/responses";
-import { getSessionUser } from "../../../../lib/server/session";
+import { listGuestRulesByClaimHashes } from "../../../../lib/server/guestRuleClaim";
+import { getSession } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 
 export const GET = apiRoute("auth.session", async () => {
@@ -9,12 +10,18 @@ export const GET = apiRoute("auth.session", async () => {
     return dbUnavailable();
   }
 
-  const user = await getSessionUser();
-  if (!user) {
+  const session = await getSession();
+  if (!session) {
     return NextResponse.json({ user: null });
   }
 
+  const pendingGuestRules = await listGuestRulesByClaimHashes(
+    session.pendingGuestClaimHashes,
+  );
+
   return NextResponse.json({
-    user: { id: user.id, email: user.email },
+    user: { id: session.user.id, email: session.user.email },
+    sessionKind: session.kind,
+    pendingGuestRules,
   });
 });

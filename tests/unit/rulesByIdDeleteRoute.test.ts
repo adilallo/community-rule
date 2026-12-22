@@ -27,7 +27,12 @@ vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
   deleteUploadsForRule: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("../../lib/server/guestRuleClaim", () => ({
+  browserHoldsClaimForHash: vi.fn().mockResolvedValue(false),
+}));
+
 import { DELETE } from "../../app/api/rules/[id]/route";
+import { browserHoldsClaimForHash } from "../../lib/server/guestRuleClaim";
 
 function makeContext(id: string) {
   return { params: Promise.resolve({ id }) };
@@ -38,18 +43,25 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   deleteMock.mockReset();
   getSessionUserMock.mockReset();
+  vi.mocked(browserHoldsClaimForHash).mockReset();
+  vi.mocked(browserHoldsClaimForHash).mockResolvedValue(false);
 });
 
 describe("DELETE /api/rules/[id]", () => {
-  it("returns 401 when not signed in", async () => {
+  it("returns 401 when not signed in and this browser does not hold the claim", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue(null);
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: "u1",
+      claimTokenHash: null,
+    });
     const res = await DELETE(
       new NextRequest("https://x.test/api/rules/r1"),
       makeContext("r1"),
     );
     expect(res.status).toBe(401);
-    expect(findUniqueMock).not.toHaveBeenCalled();
+    expect(deleteMock).not.toHaveBeenCalled();
   });
 
   it("returns 404 when the rule does not exist", async () => {
@@ -76,6 +88,24 @@ describe("DELETE /api/rules/[id]", () => {
     );
     expect(res.status).toBe(403);
     expect(deleteMock).not.toHaveBeenCalled();
+  });
+
+  it("lets the finishing browser delete an ownerless guest Rule", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue(null);
+    vi.mocked(browserHoldsClaimForHash).mockResolvedValueOnce(true);
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: null,
+      claimTokenHash: "claim-hash",
+    });
+    deleteMock.mockResolvedValueOnce(undefined);
+    const res = await DELETE(
+      new NextRequest("https://x.test/api/rules/r1"),
+      makeContext("r1"),
+    );
+    expect(res.status).toBe(200);
+    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r1" } });
   });
 
   it("deletes and returns 200 when the user owns the rule", async () => {

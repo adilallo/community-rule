@@ -3,14 +3,12 @@ import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import {
   dbUnavailable,
+  forbidden,
   internalError,
   unauthorized,
 } from "../../../../lib/server/responses";
 import { clearGuestRuleClaimCookie } from "../../../../lib/server/guestRuleClaim";
-import {
-  clearSessionCookie,
-  getSessionUser,
-} from "../../../../lib/server/session";
+import { clearSessionCookie, getSession } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import { deleteUploadsForUser } from "../../../../lib/server/uploads/deleteUploadedFiles";
 
@@ -25,10 +23,16 @@ export const DELETE = apiRoute("user.me.delete", async () => {
     return dbUnavailable();
   }
 
-  const user = await getSessionUser();
-  if (!user) {
+  const session = await getSession();
+  if (!session) {
     return unauthorized();
   }
+  if (session.kind === "invite") {
+    return forbidden(
+      "Use a login link sent to your current email to delete this account.",
+    );
+  }
+  const user = session.user;
 
   try {
     await deleteUploadsForUser(user.id);

@@ -63,6 +63,8 @@ const rateLimitKeyMock = vi.fn(
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
+  rateLimitHits: () => ({ ok: true as const }),
+  rateLimitHitsConsume: () => ({ ok: true as const }),
 }));
 
 import { DELETE } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
@@ -159,6 +161,24 @@ describe("POST /api/rules/[id]/stakeholders", () => {
       "rule-stakeholders-add:owner-1",
       1_000,
     );
+  });
+
+  it("refuses the 301st reader with the organizer message", async () => {
+    countMock.mockResolvedValueOnce(300);
+    findFirstStakeholderMock.mockResolvedValueOnce(null);
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/rule-1/stakeholders", {
+        method: "POST",
+        body: JSON.stringify({ email: "301@example.com" }),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: { message: string } };
+    expect(body.error.message).toContain("You can invite up to 300 people");
+    expect(body.error.message).toContain("Ask an organizer");
+    expect(createInviteMock).not.toHaveBeenCalled();
   });
 
   it("returns 429 when a second invite arrives too soon", async () => {

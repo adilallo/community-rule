@@ -34,8 +34,13 @@ vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: () => ({ ok: true }),
 }));
 
+vi.mock("../../lib/server/guestRuleClaim", () => ({
+  snapshotGuestClaimHashesFromCookie: vi.fn().mockResolvedValue([]),
+}));
+
 import { logger } from "../../lib/logger";
 import { POST } from "../../app/api/auth/magic-link/request/route";
+import { snapshotGuestClaimHashesFromCookie } from "../../lib/server/guestRuleClaim";
 
 beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
@@ -48,6 +53,7 @@ beforeEach(() => {
   deleteManyMock.mockResolvedValue(undefined);
   createMock.mockResolvedValue(undefined);
   sendMagicLinkEmailMock.mockResolvedValue(undefined);
+  vi.mocked(snapshotGuestClaimHashesFromCookie).mockResolvedValue([]);
 });
 
 describe("POST /api/auth/magic-link/request", () => {
@@ -112,6 +118,30 @@ describe("POST /api/auth/magic-link/request", () => {
       "member@example.com",
       expect.stringContaining("/api/auth/magic-link/verify?token="),
       "https://x.test",
+    );
+  });
+
+  it("stores guest Rule hashes from this browser on the login request", async () => {
+    const hash = "a".repeat(64);
+    vi.mocked(snapshotGuestClaimHashesFromCookie).mockResolvedValueOnce([
+      hash,
+    ]);
+    const res = await POST(
+      new NextRequest("https://x.test/api/auth/magic-link/request", {
+        method: "POST",
+        body: JSON.stringify({ email: "a@b.c" }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+    expect(res.status).toBe(200);
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          email: "a@b.c",
+          guestClaimHashes: [hash],
+        }),
+      }),
     );
   });
 

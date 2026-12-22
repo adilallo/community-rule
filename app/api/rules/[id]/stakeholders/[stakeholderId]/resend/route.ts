@@ -21,6 +21,11 @@ import {
 } from "../../../../../../../lib/server/responses";
 import { getSessionUser } from "../../../../../../../lib/server/session";
 import { rateLimitKey } from "../../../../../../../lib/server/rateLimit";
+import {
+  ACCOUNT_INVITE_CAP_MESSAGE,
+  capReached,
+  consumeAccountInvites,
+} from "../../../../../../../lib/server/accountCaps";
 import { getPublicOrigin } from "../../../../../../../lib/server/publicOrigin";
 
 type RouteContext = { params: Promise<{ id: string; stakeholderId: string }> };
@@ -68,6 +73,10 @@ export const POST = apiRoute<RouteContext>(
     const rl = rateLimitKey(`rule-stakeholders-resend:${row.id}`, 60_000);
     if (rl.ok === false) {
       return rateLimited(rl.retryAfterMs);
+    }
+
+    if (!(await consumeAccountInvites(user.id, 1))) {
+      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
     }
 
     let pepper: string;

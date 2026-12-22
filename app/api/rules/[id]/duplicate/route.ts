@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "../../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../../lib/server/env";
 import {
+  ACCOUNT_RULE_CAP_MESSAGE,
+  capReached,
+  consumeAccountNewRule,
+} from "../../../../../lib/server/accountCaps";
+import {
   dbUnavailable,
   forbidden,
   notFound,
@@ -36,6 +41,10 @@ export const POST = apiRoute<RouteContext>(
     }
     if (source.userId !== user.id) {
       return forbidden("You do not have permission to duplicate this rule");
+    }
+
+    if (!(await consumeAccountNewRule(user.id))) {
+      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
     const newRule = await prisma.publishedRule.create({

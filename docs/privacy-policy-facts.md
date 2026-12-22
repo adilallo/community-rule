@@ -14,6 +14,7 @@ counsel has read this text. Do not switch the route on from this file.
 | Workshop inquiries that do not lead to a workshop | **12 months**, then deleted. | `WORKSHOP_INQUIRY_RETENTION_MS` |
 | Ask an organizer messages | **Not stored** on CommunityRule. They are emailed to MEDLab. MEDLab deletes mailbox copies after **12 months**. | Mail only |
 | Unused accounts | **Kept until the person deletes the account.** There is no unused-account timer at launch. | — |
+| Guest Rules and their logos | A Rule finished without logging in stays until **the browser that finished it deletes it**, or until the daily prune after **30 days**, when no claim cookie can still reach it. Its logo is deleted with it. Uploads never linked to a Rule or draft are deleted after **one day**. | `GUEST_RULE_CLAIM_MAX_AGE_MS`, `UNLINKED_UPLOAD_MAX_AGE_MS`, Cloudron scheduler `prune-expired` |
 | Server logs (app logs and Cloudron request logs) | **14 days.** Cloudron removes logs older than that. That is the shortest period the platform allows. | Cloudron log viewer |
 | Backups | **30 days** (`30 daily` on the Cloudron backup site). Cloudron also keeps a pre-update snapshot for up to three extra weeks. | Operator setting, see the runbook |
 | Reply to a data request | **30 days** | Process, not an app timer |

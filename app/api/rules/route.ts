@@ -37,6 +37,13 @@ import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
 import { deleteRuleDraftForUser } from "../../../lib/server/ruleDrafts";
+import {
+  ACCOUNT_INVITE_CAP_MESSAGE,
+  ACCOUNT_RULE_CAP_MESSAGE,
+  capReached,
+  consumeAccountInvites,
+  consumeAccountNewRule,
+} from "../../../lib/server/accountCaps";
 
 /** One anonymous publish per browser per minute. */
 const ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS = 60_000;
@@ -192,6 +199,13 @@ export const POST = apiRoute(
       if (rl.ok === false) {
         return rateLimited(rl.retryAfterMs);
       }
+      if (!(await consumeAccountInvites(user.id, inviteEmails.length))) {
+        return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
+      }
+    }
+
+    if (!(await consumeAccountNewRule(user.id))) {
+      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
     if (inviteEmails.length === 0) {

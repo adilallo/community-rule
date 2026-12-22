@@ -46,6 +46,10 @@ model Session {
   tokenHash String   @unique
   expiresAt DateTime
   createdAt DateTime @default(now())
+  /// `login` from a magic link; `invite` from a stakeholder invitation.
+  kind      String   @default("login")
+  /// Hashed guest-publish claims that travelled with the login request.
+  pendingGuestClaimHashes Json?
 
   @@index([userId])
 }
@@ -58,6 +62,8 @@ model MagicLinkToken {
   nextPath     String?
   /// Optional create-flow draft captured at magic-link request (save-progress).
   draftPayload Json?
+  /// Hashed guest-publish claims from the browser that asked for this link.
+  guestClaimHashes Json?
   createdAt    DateTime @default(now())
 
   @@index([email])

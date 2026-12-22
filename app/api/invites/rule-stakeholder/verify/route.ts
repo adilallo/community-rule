@@ -169,6 +169,7 @@ async function handleStakeholderInviteVerify(
 
     const { token: sessionToken, expiresAt } = await createSessionForUser(
       user.id,
+      { kind: "invite" },
     );
     await setSessionCookie(sessionToken, expiresAt);
 

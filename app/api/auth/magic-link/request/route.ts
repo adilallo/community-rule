@@ -24,6 +24,7 @@ import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { magicLinkRequestBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
+import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
 const IP_MIN_INTERVAL_MS = 20 * 1000;
@@ -89,6 +90,8 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const tokenHash = hashSessionToken(token, pepper);
   const expiresAt = new Date(Date.now() + MAGIC_LINK_TTL_MS);
 
+  const guestClaimHashes = await snapshotGuestClaimHashesFromCookie();
+
   await prisma.magicLinkToken.deleteMany({ where: { email } });
   await prisma.magicLinkToken.create({
     data: {
@@ -97,6 +100,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
       expiresAt,
       nextPath: nextPath ?? undefined,
       ...(draftPayload !== undefined ? { draftPayload } : {}),
+      ...(guestClaimHashes.length > 0 ? { guestClaimHashes } : {}),
     },
   });
 

@@ -264,6 +264,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
 
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toContain("/invite/rule-1");
+    expect(createSessionMock).toHaveBeenCalledWith("u1", { kind: "invite" });
     expect(setCookieMock).toHaveBeenCalled();
     expect(updateMock).toHaveBeenCalledWith({
       where: { id: "st1" },

@@ -19,6 +19,9 @@ vi.mock("../../lib/server/uploads/uploadRoot", () => ({
 
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: () => ({ ok: true }),
+  rateLimitHits: () => ({ ok: true }),
+  guestUploadQuotaAllows: () => true,
+  recordGuestUpload: vi.fn(),
 }));
 
 import { POST } from "../../app/api/uploads/route";
@@ -43,11 +46,13 @@ function multipartRequest(opts: {
     );
   }
   parts.push(`--${boundary}--\r\n`);
+  const body = parts.join("");
   return new NextRequest("https://x.test/api/uploads", {
     method: "POST",
-    body: parts.join(""),
+    body,
     headers: {
       "content-type": `multipart/form-data; boundary=${boundary}`,
+      "content-length": String(Buffer.byteLength(body)),
     },
   });
 }
@@ -71,13 +76,13 @@ describe("POST /api/uploads", () => {
     expect(res.status).toBe(503);
   });
 
-  it("returns 401 when unauthenticated", async () => {
+  it("refuses a guest upload before reading a body without content-length", async () => {
     getSessionUserMock.mockResolvedValueOnce(null);
     const res = await POST(
       new NextRequest("https://x.test/api/uploads", { method: "POST" }),
       undefined,
     );
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(411);
   });
 
   it("returns 401 when a guest uploads an attachment", async () => {

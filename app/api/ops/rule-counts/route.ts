@@ -11,6 +11,7 @@ import {
   notFound,
   unauthorized,
 } from "../../../../lib/server/responses";
+import { bearerTokenMatches } from "../../../../lib/server/hash";
 import { isRuleAdminEmail } from "../../../../lib/server/ruleAdmins";
 import { aggregateRuleLaunchCounts } from "../../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../../lib/server/session";
@@ -21,9 +22,9 @@ export const GET = apiRoute("ops.ruleCounts", async (request: NextRequest) => {
   }
   if (!isDatabaseConfigured()) return dbUnavailable();
 
-  const header = request.headers.get("authorization") ?? "";
   const opsToken = getOpsPruneToken();
-  const bearerOk = Boolean(opsToken) && header === `Bearer ${opsToken}`;
+  const bearerOk = Boolean(opsToken) &&
+    bearerTokenMatches(request.headers.get("authorization"), opsToken ?? "");
   if (!bearerOk) {
     const user = await getSessionUser();
     if (!user || !isRuleAdminEmail(user.email)) return unauthorized();

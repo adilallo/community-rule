@@ -3,12 +3,10 @@ import { apiRoute } from "../../../../lib/server/apiRoute";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import { prisma } from "../../../../lib/server/db";
 import { dbUnavailable, notFound, unauthorized } from "../../../../lib/server/responses";
-import { isWorkshopInquiryAdmin } from "../../../../lib/server/workshopInquiryAdmin";
-
-function csvCell(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
+import {
+  csvSafeCell,
+  isWorkshopInquiryAdmin,
+} from "../../../../lib/server/workshopInquiryAdmin";
 
 export const GET = apiRoute("workshop-inquiries.export", async (_request: NextRequest) => {
   if (!(await isWorkshopInquiryAdmin())) {
@@ -60,7 +58,7 @@ export const GET = apiRoute("workshop-inquiries.export", async (_request: NextRe
         row.sourcePage,
         row.sourceUrl ?? "",
       ]
-        .map((cell) => csvCell(String(cell)))
+        .map((cell) => csvSafeCell(String(cell)))
         .join(","),
     );
   }

@@ -13,8 +13,11 @@ describe("stripImageMetadata", () => {
     expect(out.includes(0x45)).toBe(false);
   });
 
-  it("leaves non-image bytes unchanged", () => {
-    const pdf = Buffer.from("%PDF-1.4");
-    expect(stripImageMetadata(pdf, "application/pdf")).toBe(pdf);
+  it("blanks a PDF Author string in place", () => {
+    const pdf = Buffer.from("%PDF-1.4\n/Author (Alice at 12.3,45.6)\n");
+    const out = stripImageMetadata(pdf, "application/pdf");
+    expect(out.toString("latin1")).toContain("/Author (");
+    expect(out.toString("latin1")).not.toContain("Alice");
+    expect(out.length).toBe(pdf.length);
   });
 });
