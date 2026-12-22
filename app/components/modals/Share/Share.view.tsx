@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import {
   getAssetPath,
   shareIconPath,
@@ -39,6 +39,7 @@ function PersonRow(props: {
   title: string;
   subtitle?: string;
   roleLabel: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex w-full shrink-0 items-center gap-3 overflow-hidden">
@@ -62,16 +63,41 @@ function PersonRow(props: {
       <p className="shrink-0 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
         {props.roleLabel}
       </p>
+      {props.action}
     </div>
   );
 }
 
-function ReaderRow({ reader, roleLabel }: { reader: SharePerson; roleLabel: string }) {
+function ReaderRow({
+  reader,
+  roleLabel,
+  removeLabel,
+  onRemove,
+  disabled,
+}: {
+  reader: SharePerson;
+  roleLabel: string;
+  removeLabel: string;
+  onRemove: () => void;
+  disabled: boolean;
+}) {
   return (
     <PersonRow
       initials={reader.initials}
       title={reader.email}
       roleLabel={roleLabel}
+      action={
+        <Button
+          type="button"
+          buttonType="ghost"
+          palette="default"
+          size="xsmall"
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          {removeLabel}
+        </Button>
+      }
     />
   );
 }
@@ -109,10 +135,21 @@ export const ShareView = memo(function ShareView({
   showError,
   showSaveError,
   copyEnabled,
+  showCopyLink,
   linkCopied,
   onCopyLink,
+  controlsDisabled,
+  showLoadError,
+  onRetryLoad,
+  onRemoveReader,
+  removingReader,
+  onCancelRemove,
+  onConfirmRemove,
+  removeBusy,
+  showRemoveError,
 }: ShareViewProps) {
   const linkOn = selectValue === "shared_by_link";
+  const confirmRemove = removingReader != null;
 
   return (
     <CreateModalFrameView
@@ -134,16 +171,50 @@ export const ShareView = memo(function ShareView({
 
       <div className="shrink-0 bg-[var(--color-surface-default-primary)] px-6">
         <ContentLockup
-          title={copy.title}
-          description={communityName}
+          title={
+            confirmRemove
+              ? copy.removeTitle.replace("{email}", removingReader.email)
+              : copy.title
+          }
+          description={confirmRemove ? copy.removeBody : communityName}
           variant="modal"
           alignment="left"
           titleId={titleId}
         />
       </div>
 
+      {confirmRemove ? (
+        showRemoveError ? (
+          <div className="flex min-h-0 flex-1 flex-col px-6 pb-6 pt-6">
+            <Alert
+              type="banner"
+              status="danger"
+              size="s"
+              title={copy.removeFailedTitle}
+              description={copy.removeFailedDescription}
+              hasLeadingIcon
+              hasBodyText
+              hasTrailingIcon={false}
+              className="w-full"
+            />
+          </div>
+        ) : null
+      ) : (
       <div className="scrollbar-design min-h-0 flex-1 overflow-x-clip overflow-y-auto">
         <div className="flex flex-col gap-5 px-6 pb-6 pt-6">
+        {showLoadError ? (
+          <Alert
+            type="banner"
+            status="danger"
+            size="s"
+            title={copy.loadErrorTitle}
+            description={copy.loadErrorDescription}
+            hasLeadingIcon
+            hasBodyText
+            hasTrailingIcon={false}
+            className="w-full"
+          />
+        ) : null}
         <div className="flex w-full items-center gap-2">
           <div className="min-w-0 flex-1">
             <TextInput
@@ -155,7 +226,7 @@ export const ShareView = memo(function ShareView({
               placeholder={copy.addPeoplePlaceholder}
               value={inviteValue}
               error={Boolean(inviteError)}
-              disabled={inviteBusy}
+              disabled={inviteBusy || controlsDisabled}
               autoComplete="email"
               onChange={(e) => onInviteValueChange(e.target.value)}
               onKeyDown={(e) => {
@@ -171,7 +242,7 @@ export const ShareView = memo(function ShareView({
             buttonType="outline"
             palette="default"
             size="small"
-            disabled={inviteBusy}
+            disabled={inviteBusy || controlsDisabled}
             onClick={onInvite}
           >
             {copy.invite}
@@ -195,9 +266,12 @@ export const ShareView = memo(function ShareView({
           />
           {shownReaders.map((reader) => (
             <ReaderRow
-              key={reader.email}
+              key={reader.id ?? reader.email}
               reader={reader}
               roleLabel={copy.canRead}
+              removeLabel={copy.remove}
+              disabled={controlsDisabled}
+              onRemove={() => onRemoveReader(reader)}
             />
           ))}
           {overflowLabel ? (
@@ -222,6 +296,7 @@ export const ShareView = memo(function ShareView({
                 iconHelp={false}
                 labelledBy={`${titleId}-who-can-read`}
                 value={selectValue}
+                disabled={controlsDisabled}
                 onChange={(data) => onSelectValue(data.target.value)}
                 options={[
                   { value: "private", label: copy.inviteOnly },
@@ -323,29 +398,81 @@ export const ShareView = memo(function ShareView({
 
         </div>
       </div>
+      )}
 
-      <div className="flex shrink-0 items-center justify-between border-t border-solid border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-6 py-4">
-        <Button
-          type="button"
-          buttonType="outline"
-          palette="default"
-          size="small"
-          disabled={!copyEnabled}
-          aria-pressed={linkCopied || undefined}
-          onClick={onCopyLink}
-        >
-          <ShareGlyph name={linkCopied ? "check" : "link"} size={14} />
-          {linkCopied ? copy.copied : copy.copyLink}
-        </Button>
-        <Button
-          type="button"
-          buttonType="filled"
-          palette="default"
-          size="small"
-          onClick={onClose}
-        >
-          {copy.done}
-        </Button>
+      <div
+        className={`flex shrink-0 items-center border-t border-solid border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-6 py-4 ${
+          confirmRemove
+            ? "justify-end gap-2"
+            : showCopyLink
+              ? "justify-between"
+              : "justify-start"
+        }`}
+      >
+        {confirmRemove ? (
+          <>
+            <Button
+              type="button"
+              buttonType="outline"
+              palette="default"
+              size="small"
+              disabled={removeBusy}
+              onClick={onCancelRemove}
+            >
+              {copy.removeCancel}
+            </Button>
+            <Button
+              type="button"
+              buttonType="outline"
+              palette="default"
+              size="small"
+              danger
+              disabled={removeBusy}
+              onClick={onConfirmRemove}
+            >
+              {copy.remove}
+            </Button>
+          </>
+        ) : (
+          <>
+            {showCopyLink ? (
+              <Button
+                type="button"
+                buttonType="outline"
+                palette="default"
+                size="small"
+                disabled={!copyEnabled}
+                aria-pressed={linkCopied || undefined}
+                onClick={onCopyLink}
+              >
+                <ShareGlyph name={linkCopied ? "check" : "link"} size={14} />
+                {linkCopied ? copy.copied : copy.copyLink}
+              </Button>
+            ) : null}
+            <div className="flex items-center gap-2">
+              {showLoadError ? (
+                <Button
+                  type="button"
+                  buttonType="outline"
+                  palette="default"
+                  size="small"
+                  onClick={onRetryLoad}
+                >
+                  {copy.retry}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                buttonType="filled"
+                palette="default"
+                size="small"
+                onClick={onClose}
+              >
+                {copy.done}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </CreateModalFrameView>
   );

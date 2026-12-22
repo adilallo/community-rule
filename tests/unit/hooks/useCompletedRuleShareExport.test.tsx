@@ -12,9 +12,14 @@ import {
   SLACK_NATIVE_OPEN_URL,
 } from "../../../lib/create/shareChannels";
 
-vi.mock("../../../lib/create/lastPublishedRule", () => ({
-  readLastPublishedRule: vi.fn(),
-}));
+vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../lib/create/lastPublishedRule")>();
+  return {
+    ...actual,
+    readLastPublishedRule: vi.fn(),
+  };
+});
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return <MessagesProvider messages={messages}>{children}</MessagesProvider>;

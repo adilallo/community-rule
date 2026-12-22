@@ -217,7 +217,7 @@ export async function publishRule(input: {
   stakeholderEmails?: string[];
 }): Promise<
   | { ok: true; id: string; title: string; createdAt?: string }
-  | { ok: false; error: string; status?: number }
+  | { ok: false; error: string; status?: number; retryAfterMs?: number }
 > {
   try {
     const res = await fetch("/api/rules", {
@@ -249,6 +249,7 @@ export async function publishRule(input: {
         ok: false as const,
         error: msg,
         status: res.status,
+        retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
     return {
@@ -355,6 +356,12 @@ export type PublishedRuleDetailForClient = {
   summary: string | null;
   document: unknown;
   createdAt?: string;
+  ownerEmail?: string | null;
+  agreement?: {
+    recorded: boolean;
+    date: string | null;
+    how: string | null;
+  };
 };
 
 export type FetchPublishedRuleDetailResult = {
@@ -372,6 +379,7 @@ export async function fetchPublishedRuleDetail(
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       credentials: "include",
+      cache: "no-store",
     });
     if (!res.ok) return null;
     const data = (await safeParseJsonResponse(res)) as {
@@ -387,7 +395,38 @@ export async function fetchPublishedRuleDetail(
     ) {
       return null;
     }
-    return { rule: data.rule, viewerIsOwner: data.viewerIsOwner };
+    const ownerEmailRaw = data.rule.ownerEmail;
+    const ownerEmail =
+      typeof ownerEmailRaw === "string" && ownerEmailRaw.trim().length > 0
+        ? ownerEmailRaw.trim().toLowerCase()
+        : ownerEmailRaw === null
+          ? null
+          : undefined;
+    const agreementRaw = data.rule.agreement;
+    const agreement =
+      agreementRaw &&
+      typeof agreementRaw === "object" &&
+      typeof (agreementRaw as { recorded?: unknown }).recorded === "boolean"
+        ? {
+            recorded: (agreementRaw as { recorded: boolean }).recorded,
+            date:
+              typeof (agreementRaw as { date?: unknown }).date === "string"
+                ? (agreementRaw as { date: string }).date
+                : null,
+            how:
+              typeof (agreementRaw as { how?: unknown }).how === "string"
+                ? (agreementRaw as { how: string }).how
+                : null,
+          }
+        : undefined;
+    return {
+      rule: {
+        ...data.rule,
+        ...(ownerEmail !== undefined ? { ownerEmail } : {}),
+        ...(agreement ? { agreement } : {}),
+      },
+      viewerIsOwner: data.viewerIsOwner,
+    };
   } catch {
     return null;
   }
@@ -861,6 +900,79 @@ export async function patchRuleShare(
       ok: false as const,
       status: 0,
       error: DRAFT_SAVE_NETWORK_ERROR,
+    };
+  }
+}
+
+export type PatchRuleAgreementResult =
+  | {
+      ok: true;
+      agreement: {
+        recorded: boolean;
+        date: string | null;
+        how: string | null;
+      };
+    }
+  | { ok: false; error: string; status: number };
+
+export async function patchRuleAgreement(
+  ruleId: string,
+  input: { date: string; how: string },
+): Promise<PatchRuleAgreementResult> {
+  try {
+    const res = await fetch(
+      `/api/rules/${encodeURIComponent(ruleId)}/agreement`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: jsonHeaders,
+        body: JSON.stringify({
+          date: input.date,
+          how: input.how,
+        }),
+      },
+    );
+    const data = await safeParseJsonResponse(res);
+    if (!res.ok) {
+      return {
+        ok: false as const,
+        error: readApiErrorMessage(data),
+        status: res.status,
+      };
+    }
+    const agreement =
+      data && typeof data === "object" && "agreement" in data
+        ? (data as { agreement: unknown }).agreement
+        : null;
+    if (
+      !agreement ||
+      typeof agreement !== "object" ||
+      typeof (agreement as { recorded?: unknown }).recorded !== "boolean"
+    ) {
+      return {
+        ok: false as const,
+        error: DRAFT_SAVE_NETWORK_ERROR,
+        status: res.status,
+      };
+    }
+    const a = agreement as {
+      recorded: boolean;
+      date?: unknown;
+      how?: unknown;
+    };
+    return {
+      ok: true as const,
+      agreement: {
+        recorded: a.recorded,
+        date: typeof a.date === "string" ? a.date : null,
+        how: typeof a.how === "string" ? a.how : null,
+      },
+    };
+  } catch {
+    return {
+      ok: false as const,
+      error: DRAFT_SAVE_NETWORK_ERROR,
+      status: 0,
     };
   }
 }

@@ -1,4 +1,7 @@
+import type { RuleAgreement } from "../ruleAgreement";
+import { parseRuleAgreement } from "../ruleAgreement";
 import type { CopiedNameHit } from "./copiedRuleDocument";
+import type { RuleExportSource } from "./ruleExportModel";
 
 /**
  * Bridges final-review → completed without query strings, and re-opens a rule
@@ -28,7 +31,24 @@ export type StoredLastPublishedRule = {
   copiedNameHit?: CopiedNameHit | null;
   /** Guest-finish hint, shown in the Rule column so it cannot cover Values. */
   guestBanner?: GuestCompletedBanner;
+  ownerEmail?: string | null;
+  agreement?: RuleAgreement;
 };
+
+export function storedRuleToExportSource(
+  stored: StoredLastPublishedRule,
+): RuleExportSource {
+  return {
+    id: stored.id,
+    title: stored.title,
+    summary: stored.summary,
+    document: stored.document,
+    finishedAt: stored.finishedAt,
+    agreementRecorded: stored.agreement?.recorded,
+    agreementDate: stored.agreement?.date ?? null,
+    agreementHow: stored.agreement?.how ?? null,
+  };
+}
 
 export function finishedAtIso(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim().length > 0) {
@@ -104,6 +124,13 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
     ) {
       guestBanner = o.guestBanner;
     }
+    let ownerEmail: string | null | undefined;
+    if (typeof o.ownerEmail === "string" && o.ownerEmail.trim().length > 0) {
+      ownerEmail = o.ownerEmail.trim().toLowerCase();
+    } else if (o.ownerEmail === null) {
+      ownerEmail = null;
+    }
+    const agreement = parseRuleAgreement(o.agreement) ?? undefined;
     return {
       id: o.id,
       title: o.title,
@@ -113,6 +140,8 @@ export function readLastPublishedRule(): StoredLastPublishedRule | null {
       ...(copiedFromTitle ? { copiedFromTitle } : {}),
       ...(copiedNameHit ? { copiedNameHit } : {}),
       ...(guestBanner ? { guestBanner } : {}),
+      ...(ownerEmail !== undefined ? { ownerEmail } : {}),
+      ...(agreement ? { agreement } : {}),
     };
   } catch {
     return null;

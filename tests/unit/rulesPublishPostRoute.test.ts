@@ -12,6 +12,14 @@ const rateLimitKeyMock = vi.fn(
     _minIntervalMs: number,
   ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
 );
+const rateLimitHitsMock = vi.fn(
+  (
+    _key: string,
+    _maxHits: number,
+    _windowMs: number,
+  ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
+);
+const anonymousPublishBrowserIdMock = vi.fn(async () => "browser-1");
 const issueGuestRuleClaimCookieMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -26,6 +34,12 @@ vi.mock("../../lib/server/session", () => ({
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
+  rateLimitHits: (key: string, maxHits: number, windowMs: number) =>
+    rateLimitHitsMock(key, maxHits, windowMs),
+}));
+
+vi.mock("../../lib/server/anonymousPublish", () => ({
+  anonymousPublishBrowserId: () => anonymousPublishBrowserIdMock(),
 }));
 
 vi.mock("../../lib/server/mail", () => ({
@@ -77,10 +91,14 @@ beforeEach(() => {
   publishedRuleDeleteMock.mockReset();
   sendInviteMock.mockReset();
   rateLimitKeyMock.mockReset();
+  rateLimitHitsMock.mockReset();
+  anonymousPublishBrowserIdMock.mockReset();
   issueGuestRuleClaimCookieMock.mockReset();
   deleteRuleDraftForUserMock.mockReset();
   deleteRuleDraftForUserMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
+  rateLimitHitsMock.mockReturnValue({ ok: true as const });
+  anonymousPublishBrowserIdMock.mockResolvedValue("browser-1");
   getSessionUserMock.mockResolvedValue({
     id: "user-1",
     email: "owner@example.com",
@@ -374,7 +392,12 @@ describe("POST /api/rules", () => {
 
     expect(res.status).toBe(200);
     expect(rateLimitKeyMock).toHaveBeenCalledWith(
+      "publish-anonymous-browser:browser-1",
+      60_000,
+    );
+    expect(rateLimitHitsMock).toHaveBeenCalledWith(
       "publish-anonymous-ip:203.0.113.10",
+      8,
       60_000,
     );
     expect(publishedRuleCreateMock).toHaveBeenCalledWith({
@@ -395,7 +418,7 @@ describe("POST /api/rules", () => {
     expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
-  it("rate-limits anonymous publish by IP", async () => {
+  it("rate-limits anonymous publish per browser", async () => {
     getSessionUserMock.mockResolvedValueOnce(null);
     rateLimitKeyMock.mockReturnValueOnce({
       ok: false as const,
@@ -417,5 +440,59 @@ describe("POST /api/rules", () => {
     expect(res.status).toBe(429);
     expect(publishedRuleCreateMock).not.toHaveBeenCalled();
     expect(issueGuestRuleClaimCookieMock).not.toHaveBeenCalled();
+    expect(rateLimitHitsMock).not.toHaveBeenCalled();
+  });
+
+  it("rate-limits anonymous publish per IP after the network allowance", async () => {
+    getSessionUserMock.mockResolvedValueOnce(null);
+    rateLimitHitsMock.mockReturnValueOnce({
+      ok: false as const,
+      retryAfterMs: 12_000,
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.10" },
+        body: JSON.stringify({
+          title: "Guest rule",
+          summary: null,
+          document: {},
+        }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(429);
+    expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("lets five browsers on one network each finish a Rule", async () => {
+    for (let i = 0; i < 5; i += 1) {
+      getSessionUserMock.mockResolvedValueOnce(null);
+      anonymousPublishBrowserIdMock.mockResolvedValueOnce(`browser-${i}`);
+      publishedRuleCreateMock.mockResolvedValueOnce({
+        id: `rule-guest-${i}`,
+        title: "Guest rule",
+        summary: null,
+        createdAt: new Date("2026-01-03T00:00:00.000Z"),
+      });
+
+      const res = await POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "x-forwarded-for": "203.0.113.10" },
+          body: JSON.stringify({
+            title: "Guest rule",
+            summary: null,
+            document: {},
+          }),
+        }),
+        undefined,
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(publishedRuleCreateMock).toHaveBeenCalledTimes(5);
+    expect(rateLimitHitsMock).toHaveBeenCalledTimes(5);
   });
 });

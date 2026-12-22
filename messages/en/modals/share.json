@@ -29,6 +29,15 @@
   "errorDescription": "Check your connection and try again.",
   "saveErrorTitle": "That change didn’t save",
   "saveErrorDescription": "Check your connection and try again.",
+  "loadErrorTitle": "Sharing details didn’t load",
+  "loadErrorDescription": "Check your connection and try again.",
+  "retry": "Try again",
+  "remove": "Remove",
+  "removeTitle": "Remove {email}?",
+  "removeBody": "They can no longer read this Rule. You can invite them again later.",
+  "removeCancel": "Cancel",
+  "removeFailedTitle": "That person wasn’t removed",
+  "removeFailedDescription": "Check your connection and try again.",
   "closeDialogAriaLabel": "Close",
   "accessSelectAriaLabel": "Who can read this Rule"
 }

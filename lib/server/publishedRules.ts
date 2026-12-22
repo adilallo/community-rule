@@ -28,6 +28,12 @@ const PUBLISHED_RULE_PUBLIC_SELECT = {
   updatedAt: true,
 } as const;
 
+export type RuleAgreementFields = {
+  recorded: boolean;
+  date: string | null;
+  how: string | null;
+};
+
 export type PublicPublishedRule = {
   id: string;
   title: string;
@@ -46,6 +52,8 @@ export type ReadablePublishedRule = {
   viewerIsInvited: boolean;
   visibility: RuleVisibility;
   shareSlug: string | null;
+  ownerEmail: string | null;
+  agreement: RuleAgreementFields;
 };
 
 const RULE_ACCESS_SELECT = {
@@ -54,10 +62,26 @@ const RULE_ACCESS_SELECT = {
   claimTokenHash: true,
   visibility: true,
   shareSlug: true,
+  agreementRecordedAt: true,
+  agreementDate: true,
+  agreementHow: true,
+  user: { select: { email: true } },
   stakeholders: {
     select: { email: true, userId: true },
   },
 } as const;
+
+function toAgreement(row: {
+  agreementRecordedAt: Date | null;
+  agreementDate: string | null;
+  agreementHow: string | null;
+}): RuleAgreementFields {
+  return {
+    recorded: row.agreementRecordedAt != null,
+    date: row.agreementDate,
+    how: row.agreementHow,
+  };
+}
 
 function toPublicRule(row: {
   id: string;
@@ -91,6 +115,10 @@ async function resolveAccessForRow(opts: {
     claimTokenHash: string | null;
     visibility: RuleVisibility;
     shareSlug: string | null;
+    agreementRecordedAt: Date | null;
+    agreementDate: string | null;
+    agreementHow: string | null;
+    user: { email: string } | null;
     stakeholders: Array<{ email: string; userId: string | null }>;
   };
   viaShareSlug: boolean;
@@ -136,6 +164,8 @@ async function resolveAccessForRow(opts: {
       user != null && invitedUserIds.includes(user.id) && !viewerIsOwner,
     visibility: row.visibility,
     shareSlug: row.shareSlug,
+    ownerEmail: row.user?.email.trim().toLowerCase() ?? null,
+    agreement: toAgreement(row),
   };
 }
 
@@ -372,6 +402,9 @@ export type StakeholderInviteView = {
   document: Record<string, unknown>;
   updatedAt: string;
   inviterEmail: string | null;
+  ownerEmail: string | null;
+  visibility: RuleVisibility;
+  agreement: RuleAgreementFields;
 };
 
 /**
@@ -398,6 +431,11 @@ export async function getAcceptedStakeholderInviteView(opts: {
             summary: true,
             document: true,
             updatedAt: true,
+            visibility: true,
+            agreementRecordedAt: true,
+            agreementDate: true,
+            agreementHow: true,
+            user: { select: { email: true } },
           },
         },
       },
@@ -416,6 +454,9 @@ export async function getAcceptedStakeholderInviteView(opts: {
       document,
       updatedAt: row.rule.updatedAt.toISOString(),
       inviterEmail: row.invitedBy?.email ?? null,
+      ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,
+      visibility: row.rule.visibility,
+      agreement: toAgreement(row.rule),
     };
   } catch {
     return null;

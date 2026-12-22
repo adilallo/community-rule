@@ -12,7 +12,8 @@ import {
   newSessionToken,
 } from "../../../lib/server/hash";
 import { sendRuleStakeholderInviteEmail } from "../../../lib/server/mail";
-import { rateLimitKey } from "../../../lib/server/rateLimit";
+import { anonymousPublishBrowserId } from "../../../lib/server/anonymousPublish";
+import { rateLimitHits, rateLimitKey } from "../../../lib/server/rateLimit";
 import {
   dbUnavailable,
   errorJson,
@@ -37,8 +38,11 @@ import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
 import { deleteRuleDraftForUser } from "../../../lib/server/ruleDrafts";
 
-/** One anonymous publish per IP per minute (in-memory limiter). */
-const ANONYMOUS_PUBLISH_IP_MIN_INTERVAL_MS = 60_000;
+/** One anonymous publish per browser per minute. */
+const ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS = 60_000;
+/** Workshop rooms share an IP; allow several tables without opening a flood. */
+const ANONYMOUS_PUBLISH_IP_MAX_HITS = 8;
+const ANONYMOUS_PUBLISH_IP_WINDOW_MS = 60_000;
 
 const DRAFT_DELETE_ATTEMPTS = 3;
 
@@ -111,13 +115,22 @@ export const POST = apiRoute(
     const { title, summary, document, stakeholderEmails } = validated.data;
 
     if (!user) {
-      const ip = clientIp(request);
-      const rl = rateLimitKey(
-        `publish-anonymous-ip:${ip}`,
-        ANONYMOUS_PUBLISH_IP_MIN_INTERVAL_MS,
+      const browserId = await anonymousPublishBrowserId();
+      const rlBrowser = rateLimitKey(
+        `publish-anonymous-browser:${browserId}`,
+        ANONYMOUS_PUBLISH_BROWSER_MIN_INTERVAL_MS,
       );
-      if (rl.ok === false) {
-        return rateLimited(rl.retryAfterMs);
+      if (rlBrowser.ok === false) {
+        return rateLimited(rlBrowser.retryAfterMs);
+      }
+      const ip = clientIp(request);
+      const rlIp = rateLimitHits(
+        `publish-anonymous-ip:${ip}`,
+        ANONYMOUS_PUBLISH_IP_MAX_HITS,
+        ANONYMOUS_PUBLISH_IP_WINDOW_MS,
+      );
+      if (rlIp.ok === false) {
+        return rateLimited(rlIp.retryAfterMs);
       }
 
       let pepper: string;

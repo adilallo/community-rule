@@ -156,6 +156,9 @@ export function useCreateFlowFinalize({
             title,
             summary: summary ?? null,
             document: ruleDocument,
+            ...(sessionUser?.email
+              ? { ownerEmail: sessionUser.email.trim().toLowerCase() }
+              : {}),
             ...(sessionUser === null
               ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
               : {}),
@@ -170,7 +173,7 @@ export function useCreateFlowFinalize({
           if (sessionUser === null) {
             onGuestPublished?.({ skippedInvites: false });
           }
-          router.push(createFlowStepPath("completed"));
+          router.push(createFlowStepPath("completed", { ruleId: editingId }));
           return;
         }
         // A leftover id must not block a new Rule. This browser cannot update
@@ -231,6 +234,9 @@ export function useCreateFlowFinalize({
           ...(publishResult.createdAt
             ? { finishedAt: publishResult.createdAt }
             : {}),
+          ...(sessionUser?.email
+            ? { ownerEmail: sessionUser.email.trim().toLowerCase() }
+            : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
         if (isGuest) {
@@ -263,9 +269,11 @@ export function useCreateFlowFinalize({
         return;
       }
       showFailedBanner(
-        publishResult.error.trim() !== ""
-          ? publishResult.error
-          : messages.create.reviewAndComplete.publish.genericPublishFailed,
+        publishResult.status === 429
+          ? messages.create.reviewAndComplete.publish.anonymousRateLimited
+          : publishResult.error.trim() !== ""
+            ? publishResult.error
+            : messages.create.reviewAndComplete.publish.genericPublishFailed,
         sendingInvites,
       );
     },

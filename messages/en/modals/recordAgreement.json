@@ -1,0 +1,14 @@
+{
+  "_comment": "Overlay / Modal / Record Agreement 26067:182969",
+  "title": "Record your agreement",
+  "description": "Both are optional. They show on your Rule, the reader’s view and the exports.",
+  "dateLabel": "Date your community agreed",
+  "datePlaceholder": "25 April 2027",
+  "howLabel": "How your community agreed",
+  "howPlaceholder": "Lazy consensus. Nobody raised a concern in seven days.",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saveFailedTitle": "That didn’t save",
+  "saveFailedDescription": "Check your connection and try again.",
+  "closeDialogAriaLabel": "Close"
+}

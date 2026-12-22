@@ -8,6 +8,7 @@ import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import {
   addRuleStakeholder,
+  deleteRuleStakeholder,
   fetchRuleShare,
   patchRuleShare,
 } from "../../../../lib/create/api";
@@ -20,6 +21,7 @@ import {
   emailInitials,
   visibleShareReaders,
   type RuleShareSettings,
+  type SharePerson,
 } from "../../../../lib/ruleShareTypes";
 import { RULE_VISIBILITY } from "../../../../lib/ruleVisibility";
 import { useCreateModalA11y } from "../Create/useCreateModalA11y";
@@ -66,6 +68,13 @@ const ShareContainer = memo<ShareProps>((props) => {
   const [turnOnBusy, setTurnOnBusy] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadNonce, setLoadNonce] = useState(0);
+  const [removingReader, setRemovingReader] = useState<SharePerson | null>(
+    null,
+  );
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeFailed, setRemoveFailed] = useState(false);
 
   useCreateModalA11y(isOpen, onClose, dialogRef);
 
@@ -78,11 +87,16 @@ const ShareContainer = memo<ShareProps>((props) => {
       setLinkCopied(false);
       setTurnOnBusy(false);
       setSaveFailed(false);
+      setLoadFailed(false);
+      setRemovingReader(null);
+      setRemoveBusy(false);
+      setRemoveFailed(false);
       if (!previewSettings) setSettings(null);
       return;
     }
     if (previewSettings) {
       setSettings(previewSettings);
+      setLoadFailed(false);
       return;
     }
     if (!ruleId) return;
@@ -94,15 +108,19 @@ const ShareContainer = memo<ShareProps>((props) => {
         if (res.status === 401) {
           onRequestLogin?.();
           onClose();
+          return;
         }
+        setSettings(null);
+        setLoadFailed(true);
         return;
       }
+      setLoadFailed(false);
       setSettings(res.share);
     })();
     return () => {
       cancelled = true;
     };
-  }, [isOpen, onClose, onRequestLogin, previewSettings, ruleId]);
+  }, [isOpen, loadNonce, onClose, onRequestLogin, previewSettings, ruleId]);
 
   const applySettings = useCallback((next: RuleShareSettings) => {
     setSettings(next);
@@ -222,7 +240,12 @@ const ShareContainer = memo<ShareProps>((props) => {
         ...settings,
         readers: [
           ...settings.readers,
-          { email, initials: emailInitials(email), role: "reader" },
+          {
+            id: `preview:${email}`,
+            email,
+            initials: emailInitials(email),
+            role: "reader",
+          },
         ],
       });
       setInviteValue("");
@@ -259,6 +282,65 @@ const ShareContainer = memo<ShareProps>((props) => {
     ruleId,
     settings,
   ]);
+
+  const handleRetryLoad = useCallback(() => {
+    setLoadFailed(false);
+    setSettings(null);
+    setLoadNonce((n) => n + 1);
+  }, []);
+
+  const handleRemoveReader = useCallback((reader: SharePerson) => {
+    setRemovingReader(reader);
+    setRemoveFailed(false);
+    setPhase("remove");
+  }, []);
+
+  const handleCancelRemove = useCallback(() => {
+    setRemovingReader(null);
+    setRemoveFailed(false);
+    setPhase("idle");
+  }, []);
+
+  const handleConfirmRemove = useCallback(async () => {
+    if (!settings || !removingReader || removeBusy) return;
+    if (!ruleId) {
+      setSettings({
+        ...settings,
+        readers: settings.readers.filter(
+          (r) =>
+            r.email !== removingReader.email && r.id !== removingReader.id,
+        ),
+      });
+      setRemovingReader(null);
+      setPhase("idle");
+      return;
+    }
+    const stakeholderId = removingReader.id;
+    if (!stakeholderId) {
+      setRemoveFailed(true);
+      return;
+    }
+    setRemoveBusy(true);
+    const res = await deleteRuleStakeholder(ruleId, stakeholderId);
+    if (res.ok === false) {
+      setRemoveBusy(false);
+      setRemoveFailed(true);
+      return;
+    }
+    const next = await fetchRuleShare(ruleId);
+    setRemoveBusy(false);
+    if (next.ok === false) {
+      setSettings({
+        ...settings,
+        readers: settings.readers.filter((r) => r.id !== stakeholderId),
+      });
+    } else {
+      setSettings(next.share);
+    }
+    setRemovingReader(null);
+    setRemoveFailed(false);
+    setPhase("idle");
+  }, [removeBusy, removingReader, ruleId, settings]);
 
   const handleCopyLink = useCallback(async () => {
     if (!settings) return;
@@ -321,8 +403,18 @@ const ShareContainer = memo<ShareProps>((props) => {
         showError={false}
         showSaveError={false}
         copyEnabled={false}
+        showCopyLink={false}
         linkCopied={false}
         onCopyLink={() => undefined}
+        controlsDisabled
+        showLoadError={loadFailed}
+        onRetryLoad={handleRetryLoad}
+        onRemoveReader={() => undefined}
+        removingReader={null}
+        onCancelRemove={() => undefined}
+        onConfirmRemove={() => undefined}
+        removeBusy={false}
+        showRemoveError={false}
       />
     );
   }
@@ -336,7 +428,12 @@ const ShareContainer = memo<ShareProps>((props) => {
   const showLinkField =
     settings.visibility === RULE_VISIBILITY.shared_by_link && phase === "idle";
   const showConfirm = phase === "confirm" || phase === "error";
-  const copyEnabled = phase !== "confirm" && phase !== "error";
+  const copyEnabled = phase === "idle";
+  const showCopyLink =
+    settings.visibility !== RULE_VISIBILITY.private &&
+    phase !== "remove" &&
+    phase !== "confirm" &&
+    phase !== "error";
 
   return (
     <ShareView
@@ -375,8 +472,18 @@ const ShareContainer = memo<ShareProps>((props) => {
       showError={phase === "error"}
       showSaveError={saveFailed}
       copyEnabled={copyEnabled}
+      showCopyLink={showCopyLink}
       linkCopied={linkCopied}
       onCopyLink={() => void handleCopyLink()}
+      controlsDisabled={false}
+      showLoadError={false}
+      onRetryLoad={handleRetryLoad}
+      onRemoveReader={handleRemoveReader}
+      removingReader={phase === "remove" ? removingReader : null}
+      onCancelRemove={handleCancelRemove}
+      onConfirmRemove={() => void handleConfirmRemove()}
+      removeBusy={removeBusy}
+      showRemoveError={removeFailed}
     />
   );
 });

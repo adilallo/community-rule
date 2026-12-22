@@ -226,6 +226,22 @@ export const patchRuleShareBodySchema = z.object({
 
 export type PatchRuleShareBody = z.infer<typeof patchRuleShareBodySchema>;
 
+const optionalAgreementLine = z
+  .union([z.string().max(500), z.null()])
+  .optional()
+  .transform((val) => {
+    if (val === undefined || val === null) return null;
+    const t = val.trim();
+    return t.length > 0 ? t : null;
+  });
+
+export const patchRuleAgreementBodySchema = z.object({
+  date: optionalAgreementLine,
+  how: optionalAgreementLine,
+});
+
+export type PatchRuleAgreementBody = z.infer<typeof patchRuleAgreementBodySchema>;
+
 export const postRuleStakeholderBodySchema = z.object({
   email: stakeholderEmailSchema,
 });

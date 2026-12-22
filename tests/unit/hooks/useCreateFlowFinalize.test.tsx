@@ -111,6 +111,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      ownerEmail: "owner@example.com",
     });
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
@@ -509,7 +510,9 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(router.push).toHaveBeenCalledWith("/create/completed");
+    expect(router.push).toHaveBeenCalledWith(
+      "/create/completed?ruleId=existing-id",
+    );
     expect(publishRule).not.toHaveBeenCalled();
     expect(updatePublishedRule).toHaveBeenCalledWith(
       "existing-id",
@@ -524,6 +527,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      ownerEmail: "owner@example.com",
     });
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
@@ -579,7 +583,9 @@ describe("useCreateFlowFinalize", () => {
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
-    expect(router.push).toHaveBeenCalledWith("/create/completed");
+    expect(router.push).toHaveBeenCalledWith(
+      "/create/completed?ruleId=guest-rule-1",
+    );
   });
 
   it("publishes a new rule when a guest cannot update the leftover id", async () => {
@@ -689,6 +695,39 @@ describe("useCreateFlowFinalize", () => {
       nextPath: "/create/completed",
       backdropVariant: "blurredYellow",
     });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("tells a guest how long to wait when anonymous publish is limited", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: false,
+      error: "Too many requests",
+      status: 429,
+      retryAfterMs: 12_000,
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        onGuestPublished,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(result.current.publishBannerTitle).toBe(
+      messages.create.reviewAndComplete.publish.publishBannerTitle,
+    );
+    expect(result.current.publishBannerMessage).toBe(
+      messages.create.reviewAndComplete.publish.anonymousRateLimited,
+    );
     expect(router.push).not.toHaveBeenCalled();
   });
 });

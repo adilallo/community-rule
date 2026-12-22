@@ -1,13 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CommunityRule from "../../../../components/type/CommunityRule";
 import type { CommunityRuleSection } from "../../../../components/type/CommunityRule/CommunityRule.types";
 import Link from "next/link";
 import Alert from "../../../../components/modals/Alert";
+import RecordAgreement from "../../../../components/modals/RecordAgreement";
+import { RuleAgreementStatus } from "../../../_components/RuleAgreementStatus";
 import { useMessages } from "../../../../contexts/MessagesContext";
-import { fetchPublishedRuleDetail } from "../../../../../lib/create/api";
+import {
+  fetchPublishedRuleDetail,
+  patchRuleAgreement,
+} from "../../../../../lib/create/api";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
   finishedAtIso,
@@ -15,7 +20,12 @@ import {
   readLastPublishedRule,
   writeLastPublishedRule,
   type GuestCompletedBanner,
+  type StoredLastPublishedRule,
 } from "../../../../../lib/create/lastPublishedRule";
+import {
+  emptyRuleAgreement,
+  type RuleAgreement,
+} from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
@@ -39,11 +49,38 @@ function emptyCompletedDocumentState(): {
   headerTitle: string;
   headerDescription: string | undefined;
   documentSections: CommunityRuleSection[];
+  ownerEmail: string | null;
+  agreement: RuleAgreement;
+  publishedRuleId: string | null;
 } {
   return {
     headerTitle: "",
     headerDescription: undefined,
     documentSections: [],
+    ownerEmail: null,
+    agreement: emptyRuleAgreement(),
+    publishedRuleId: null,
+  };
+}
+
+function uiFromStored(stored: StoredLastPublishedRule): {
+  headerTitle: string;
+  headerDescription: string | undefined;
+  documentSections: CommunityRuleSection[];
+  ownerEmail: string | null;
+  agreement: RuleAgreement;
+  publishedRuleId: string | null;
+} {
+  const parsed = parsePublishedDocumentForCommunityRuleDisplay(stored.document);
+  const sum =
+    typeof stored.summary === "string" ? stored.summary.trim() : "";
+  return {
+    headerTitle: stored.title,
+    headerDescription: sum.length > 0 ? sum : undefined,
+    documentSections: parsed,
+    ownerEmail: stored.ownerEmail ?? null,
+    agreement: stored.agreement ?? emptyRuleAgreement(),
+    publishedRuleId: stored.id,
   };
 }
 
@@ -53,10 +90,10 @@ function initialCompletedUi(
   headerTitle: string;
   headerDescription: string | undefined;
   documentSections: CommunityRuleSection[];
+  ownerEmail: string | null;
+  agreement: RuleAgreement;
+  publishedRuleId: string | null;
 } {
-  if (ruleIdFromUrl) {
-    return emptyCompletedDocumentState();
-  }
   if (typeof sessionStorage === "undefined") {
     return emptyCompletedDocumentState();
   }
@@ -64,21 +101,10 @@ function initialCompletedUi(
   if (!stored) {
     return emptyCompletedDocumentState();
   }
-  const parsed = parsePublishedDocumentForCommunityRuleDisplay(stored.document);
-  if (parsed.length === 0) {
-    return {
-      headerTitle: "",
-      headerDescription: undefined,
-      documentSections: [],
-    };
+  if (ruleIdFromUrl && stored.id !== ruleIdFromUrl) {
+    return emptyCompletedDocumentState();
   }
-  const sum =
-    typeof stored.summary === "string" ? stored.summary.trim() : "";
-  return {
-    headerTitle: stored.title,
-    headerDescription: sum.length > 0 ? sum : undefined,
-    documentSections: parsed,
-  };
+  return uiFromStored(stored);
 }
 
 export function CompletedScreen() {
@@ -112,6 +138,35 @@ export function CompletedScreen() {
   const [guestBanner, setGuestBanner] = useState<GuestCompletedBanner | null>(
     initialGuestBanner,
   );
+  const [ownerEmail, setOwnerEmail] = useState<string | null>(
+    initial.ownerEmail,
+  );
+  const [agreement, setAgreement] = useState<RuleAgreement>(initial.agreement);
+  const [publishedRuleId, setPublishedRuleId] = useState<string | null>(
+    initial.publishedRuleId,
+  );
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [recordDate, setRecordDate] = useState("");
+  const [recordHow, setRecordHow] = useState("");
+  const [recordBusy, setRecordBusy] = useState(false);
+  const [recordFailed, setRecordFailed] = useState(false);
+
+  const applyStored = useCallback((stored: StoredLastPublishedRule) => {
+    const next = uiFromStored(stored);
+    setHeaderTitle(next.headerTitle);
+    setHeaderDescription(next.headerDescription);
+    setDocumentSections(next.documentSections);
+    setOwnerEmail(next.ownerEmail);
+    setAgreement(next.agreement);
+    setPublishedRuleId(next.publishedRuleId);
+  }, []);
+
+  useEffect(() => {
+    const stored = readLastPublishedRule();
+    if (!stored) return;
+    if (ruleIdParam && stored.id !== ruleIdParam) return;
+    applyStored(stored);
+  }, [applyStored, ruleIdParam]);
 
   useEffect(() => {
     if (!ruleIdParam) return;
@@ -131,38 +186,66 @@ export function CompletedScreen() {
       }
       const doc = detail.rule.document as Record<string, unknown>;
       const finishedAt = finishedAtIso(detail.rule.createdAt);
-      writeLastPublishedRule({
+      const nextAgreement = detail.rule.agreement ?? emptyRuleAgreement();
+      const nextOwner =
+        typeof detail.rule.ownerEmail === "string"
+          ? detail.rule.ownerEmail
+          : detail.rule.ownerEmail === null
+            ? null
+            : undefined;
+      const stored: StoredLastPublishedRule = {
         id: detail.rule.id,
         title: detail.rule.title,
         summary: detail.rule.summary,
         document: doc,
         ...(finishedAt ? { finishedAt } : {}),
-      });
+        ...(nextOwner !== undefined ? { ownerEmail: nextOwner } : {}),
+        agreement: nextAgreement,
+      };
+      writeLastPublishedRule(stored);
       const parsed = parsePublishedDocumentForCommunityRuleDisplay(doc);
       if (parsed.length === 0) {
         router.replace(`/rules/${encodeURIComponent(ruleIdParam)}`);
         return;
       }
       queueMicrotask(() => {
-        setDocumentSections(parsed);
-        setHeaderTitle(detail.rule.title);
-        const sum =
-          typeof detail.rule.summary === "string"
-            ? detail.rule.summary.trim()
-            : "";
-        setHeaderDescription(sum.length > 0 ? sum : undefined);
+        applyStored(stored);
       });
       router.replace("/create/completed");
     })();
     return () => {
       cancelled = true;
     };
-  }, [ruleIdParam, router]);
+  }, [applyStored, ruleIdParam, router]);
 
   useEffect(() => {
     if (!celebrateInUrl && !copiedInUrl) return;
     router.replace("/create/completed");
   }, [celebrateInUrl, copiedInUrl, router]);
+
+  const handleSaveAgreement = useCallback(async () => {
+    if (!publishedRuleId || recordBusy) return;
+    setRecordBusy(true);
+    setRecordFailed(false);
+    const result = await patchRuleAgreement(publishedRuleId, {
+      date: recordDate,
+      how: recordHow,
+    });
+    setRecordBusy(false);
+    if (result.ok === false) {
+      setRecordFailed(true);
+      return;
+    }
+    setAgreement(result.agreement);
+    const stored = readLastPublishedRule();
+    if (stored && stored.id === publishedRuleId) {
+      writeLastPublishedRule({
+        ...stored,
+        agreement: result.agreement,
+      });
+    }
+    setRecordOpen(false);
+  }, [publishedRuleId, recordBusy, recordDate, recordHow]);
 
   const surfaceCopied = showCopiedReady || Boolean(copiedFromTitle);
   const surfaceClass = surfaceCopied
@@ -292,6 +375,29 @@ export function CompletedScreen() {
                   />
                 </div>
               ) : null}
+              {publishedRuleId || headerTitle ? (
+                <div className="mb-[var(--space-400)]">
+                  <RuleAgreementStatus
+                    agreement={agreement}
+                    ownerEmail={ownerEmail}
+                    canRecord={Boolean(publishedRuleId)}
+                    onRecord={() => {
+                      setRecordDate(agreement.date ?? "");
+                      setRecordHow(agreement.how ?? "");
+                      setRecordFailed(false);
+                      setRecordOpen(true);
+                    }}
+                    copy={{
+                      notYetAgreed: completed.notYetAgreed,
+                      agreementHelper: completed.agreementHelper,
+                      recordAgreement: completed.recordAgreement,
+                      agreed: completed.agreed,
+                      agreedOn: completed.agreedOn,
+                      penHolder: completed.penHolder,
+                    }}
+                  />
+                </div>
+              ) : null}
               <CommunityRule
                 sections={documentSections}
                 useCardStyle={!mdUp}
@@ -302,6 +408,19 @@ export function CompletedScreen() {
         </div>
       </div>
       {toast}
+      <RecordAgreement
+        isOpen={recordOpen}
+        onClose={() => {
+          if (!recordBusy) setRecordOpen(false);
+        }}
+        dateValue={recordDate}
+        howValue={recordHow}
+        onDateChange={setRecordDate}
+        onHowChange={setRecordHow}
+        onSave={() => void handleSaveAgreement()}
+        saveBusy={recordBusy}
+        saveFailed={recordFailed}
+      />
     </>
   );
 }

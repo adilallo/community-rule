@@ -56,6 +56,10 @@ function row(overrides: Record<string, unknown> = {}) {
     claimTokenHash: null,
     visibility: RULE_VISIBILITY.private,
     shareSlug: null,
+    agreementRecordedAt: null,
+    agreementDate: null,
+    agreementHow: null,
+    user: { email: "owner@example.com" },
     stakeholders: [],
     ...overrides,
   };
@@ -153,6 +157,12 @@ describe("GET /api/rules/[id]", () => {
     expect(body.rule.id).toBe("rule-1");
     expect(body.rule.isListed).toBe(true);
     expect(body.viewerIsOwner).toBe(false);
+    expect(
+      (body.rule as { ownerEmail?: string | null }).ownerEmail,
+    ).toBe("owner@example.com");
+    expect(
+      (body.rule as { agreement?: { recorded: boolean } }).agreement,
+    ).toEqual({ recorded: false, date: null, how: null });
   });
 
   it("returns viewerIsOwner true when the signed-in user owns the rule", async () => {

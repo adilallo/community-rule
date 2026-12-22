@@ -53,6 +53,9 @@ export const GET = apiRoute<RouteContext>(
         createdAt: true,
         userId: true,
         exportTokenVersion: true,
+        agreementRecordedAt: true,
+        agreementDate: true,
+        agreementHow: true,
       },
     });
     if (!row) return notFound();
@@ -91,6 +94,9 @@ export const GET = apiRoute<RouteContext>(
       summary: row.summary,
       document,
       finishedAt: row.createdAt,
+      agreementRecorded: row.agreementRecordedAt != null,
+      agreementDate: row.agreementDate,
+      agreementHow: row.agreementHow,
     };
 
     if (format === "pdf") {

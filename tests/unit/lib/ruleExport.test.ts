@@ -143,4 +143,34 @@ describe("ruleExport", () => {
     expect(md).toContain("# T");
     expect(md).toContain("## Shared terms");
   });
+
+  it("carries agreement state, date, and how-line in RULE.md and print HTML", () => {
+    const agreed = {
+      ...source,
+      agreementRecorded: true,
+      agreementDate: "25 April 2027",
+      agreementHow: "Show of hands at the April meeting.",
+    };
+    const md = exportStoredRuleAsMarkdown(agreed, origin);
+    expect(md).toContain("Agreed 25 April 2027");
+    expect(md).toContain("agreedHow:");
+    expect(md).toContain("Show of hands at the April meeting.");
+    expect(md).toContain("## Agreement");
+    const html = buildPrintableRuleHtmlDocument(agreed, origin);
+    expect(html).toContain("Agreed 25 April 2027");
+    expect(html).toContain("Show of hands at the April meeting.");
+  });
+
+  it("exports not-yet-agreed when recorded is false and fields are empty", () => {
+    const md = exportStoredRuleAsMarkdown(
+      {
+        ...source,
+        agreementRecorded: false,
+        agreementDate: null,
+        agreementHow: null,
+      },
+      origin,
+    );
+    expect(md).toContain("Not yet agreed");
+  });
 });
