@@ -4,6 +4,7 @@
  */
 
 const windows = new Map<string, number>();
+const hitWindows = new Map<string, number[]>();
 
 export function rateLimitKey(
   key: string,
@@ -16,6 +17,24 @@ export function rateLimitKey(
     return { ok: false, retryAfterMs: minIntervalMs - elapsed };
   }
   windows.set(key, now);
+  return { ok: true };
+}
+
+/** Allow `maxHits` calls per `windowMs`, then return how long to wait. */
+export function rateLimitHits(
+  key: string,
+  maxHits: number,
+  windowMs: number,
+): { ok: true } | { ok: false; retryAfterMs: number } {
+  const now = Date.now();
+  const windowStart = now - windowMs;
+  const prev = (hitWindows.get(key) ?? []).filter((t) => t > windowStart);
+  if (prev.length >= maxHits) {
+    const oldest = prev[0] ?? now;
+    return { ok: false, retryAfterMs: Math.max(1, oldest + windowMs - now) };
+  }
+  prev.push(now);
+  hitWindows.set(key, prev);
   return { ok: true };
 }
 

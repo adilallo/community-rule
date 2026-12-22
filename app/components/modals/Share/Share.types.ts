@@ -5,7 +5,7 @@ import type {
   SharePerson,
 } from "../../../../lib/ruleShareTypes";
 
-export type SharePhase = "idle" | "confirm" | "error";
+export type SharePhase = "idle" | "confirm" | "error" | "remove";
 
 export type ShareProps = {
   isOpen: boolean;
@@ -47,6 +47,15 @@ export type ShareCopy = {
   errorDescription: string;
   saveErrorTitle: string;
   saveErrorDescription: string;
+  loadErrorTitle: string;
+  loadErrorDescription: string;
+  retry: string;
+  remove: string;
+  removeTitle: string;
+  removeBody: string;
+  removeCancel: string;
+  removeFailedTitle: string;
+  removeFailedDescription: string;
   closeDialogAriaLabel: string;
   accessSelectAriaLabel: string;
 };
@@ -84,6 +93,16 @@ export type ShareViewProps = {
   showError: boolean;
   showSaveError: boolean;
   copyEnabled: boolean;
+  showCopyLink: boolean;
   linkCopied: boolean;
   onCopyLink: () => void;
+  controlsDisabled: boolean;
+  showLoadError: boolean;
+  onRetryLoad: () => void;
+  onRemoveReader: (_reader: SharePerson) => void;
+  removingReader: SharePerson | null;
+  onCancelRemove: () => void;
+  onConfirmRemove: () => void;
+  removeBusy: boolean;
+  showRemoveError: boolean;
 };

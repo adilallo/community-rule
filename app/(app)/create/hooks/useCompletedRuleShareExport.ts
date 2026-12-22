@@ -2,7 +2,10 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import { readLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
+import {
+  readLastPublishedRule,
+  storedRuleToExportSource,
+} from "../../../../lib/create/lastPublishedRule";
 import {
   buildMailtoShareHref,
   buildSlackWebShareUrl,
@@ -331,11 +334,12 @@ export function useCompletedRuleShareExport({
       }
 
       const origin = window.location.origin;
+      const exportSource = storedRuleToExportSource(rule);
       try {
         if (format === "pdf") {
-          downloadStoredRuleAsPdf(rule, origin);
+          downloadStoredRuleAsPdf(exportSource, origin);
         } else if (format === "print") {
-          const opened = printStoredRule(rule, origin);
+          const opened = printStoredRule(exportSource, origin);
           if (!opened) {
             setActionBanner({
               key: "completedPrintBlocked",
@@ -345,7 +349,7 @@ export function useCompletedRuleShareExport({
             });
           }
         } else {
-          downloadStoredRuleAsMarkdown(rule, origin);
+          downloadStoredRuleAsMarkdown(exportSource, origin);
         }
       } catch {
         setActionBanner({

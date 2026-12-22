@@ -6,6 +6,7 @@ const rateLimitKeyMock = vi.fn();
 const rateLimitCoolingDownMock = vi.fn();
 const findManyMock = vi.fn();
 const stakeholderFindManyMock = vi.fn();
+const stakeholderFindFirstMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
 const isRuleAdminEmailMock = vi.fn();
 const logAdminRuleReadMock = vi.fn();
@@ -28,6 +29,7 @@ vi.mock("../../lib/server/db", () => ({
     },
     ruleStakeholder: {
       findMany: (...args: unknown[]) => stakeholderFindManyMock(...args),
+      findFirst: (...args: unknown[]) => stakeholderFindFirstMock(...args),
     },
   },
 }));
@@ -46,6 +48,7 @@ vi.mock("../../lib/server/adminRuleReadLog", () => ({
 }));
 
 import {
+  getAcceptedStakeholderInviteView,
   getReadablePublishedRule,
   listListedPublishedRules,
   listListedPublishedRulesForSitemap,
@@ -66,6 +69,10 @@ function row(overrides: Record<string, unknown> = {}) {
     claimTokenHash: null,
     visibility: RULE_VISIBILITY.private,
     shareSlug: null,
+    agreementRecordedAt: null,
+    agreementDate: null,
+    agreementHow: null,
+    user: { email: "owner@example.com" },
     stakeholders: [],
     ...overrides,
   };
@@ -76,6 +83,7 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   findManyMock.mockReset();
   stakeholderFindManyMock.mockReset();
+  stakeholderFindFirstMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
   isRuleAdminEmailMock.mockReset();
   logAdminRuleReadMock.mockReset();
@@ -108,6 +116,38 @@ describe("getReadablePublishedRule", () => {
     });
     expect(resolved?.rule).not.toHaveProperty("userId");
     expect(resolved?.rule).not.toHaveProperty("claimTokenHash");
+    expect(resolved?.ownerEmail).toBe("owner@example.com");
+    expect(resolved?.agreement).toEqual({
+      recorded: false,
+      date: null,
+      how: null,
+    });
+  });
+
+  it("returns the current owner email and recorded agreement", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce(
+      row({
+        visibility: RULE_VISIBILITY.public_and_featured,
+        user: { email: "Pen@Example.com" },
+        agreementRecordedAt: new Date("2027-04-25T00:00:00.000Z"),
+        agreementDate: "25 April 2027",
+        agreementHow: "Show of hands",
+      }),
+    );
+
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: null,
+      viaShareSlug: false,
+      requestPath: "/rules/owned-1",
+    });
+    expect(resolved?.ownerEmail).toBe("pen@example.com");
+    expect(resolved?.agreement).toEqual({
+      recorded: true,
+      date: "25 April 2027",
+      how: "Show of hands",
+    });
   });
 
   it("hides private Rules from anonymous readers", async () => {
@@ -434,5 +474,49 @@ describe("listProfileRulesForUser", () => {
 
     const listed = await listProfileRulesForUser("user-1", 50);
     expect(listed).toEqual([{ ...owned, role: "owner" }]);
+  });
+});
+
+describe("getAcceptedStakeholderInviteView", () => {
+  it("includes owner email, visibility, and agreement", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    stakeholderFindFirstMock.mockResolvedValueOnce({
+      invitedBy: { email: "inviter@example.com" },
+      rule: {
+        id: "owned-1",
+        title: "Owned",
+        summary: "Hi",
+        document: {},
+        updatedAt: new Date("2026-01-02T00:00:00.000Z"),
+        visibility: RULE_VISIBILITY.shared_by_link,
+        agreementRecordedAt: null,
+        agreementDate: null,
+        agreementHow: null,
+        user: { email: "Pen@Example.com" },
+      },
+    });
+
+    const view = await getAcceptedStakeholderInviteView({
+      userId: "reader-1",
+      ruleId: "owned-1",
+    });
+    expect(view).toMatchObject({
+      ruleId: "owned-1",
+      inviterEmail: "inviter@example.com",
+      ownerEmail: "pen@example.com",
+      visibility: RULE_VISIBILITY.shared_by_link,
+      agreement: { recorded: false, date: null, how: null },
+    });
+  });
+
+  it("returns null when the reader is no longer invited", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    stakeholderFindFirstMock.mockResolvedValueOnce(null);
+    expect(
+      await getAcceptedStakeholderInviteView({
+        userId: "reader-1",
+        ruleId: "owned-1",
+      }),
+    ).toBeNull();
   });
 });

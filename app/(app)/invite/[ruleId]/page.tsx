@@ -42,6 +42,9 @@ export default async function InviteRulePage({
       document={view.document}
       updatedAt={view.updatedAt}
       inviterEmail={view.inviterEmail}
+      ownerEmail={view.ownerEmail}
+      visibility={view.visibility}
+      agreement={view.agreement}
       viewerEmail={user.email}
       countsSpoken={inviteRuleCountsSpoken(view.document)}
       openCopyDialog={copy}

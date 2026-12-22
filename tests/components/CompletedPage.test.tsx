@@ -1,5 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent } from "@testing-library/react";
 import {
   renderWithProviders as render,
   screen,
@@ -15,10 +16,12 @@ import {
 import { testRouter } from "../mocks/navigation";
 
 const fetchPublishedRuleDetail = vi.hoisted(() => vi.fn());
+const patchRuleAgreement = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: (...args: unknown[]) =>
     fetchPublishedRuleDetail(...args),
+  patchRuleAgreement: (...args: unknown[]) => patchRuleAgreement(...args),
 }));
 
 const storedRuleFixture = {
@@ -61,6 +64,7 @@ describe("CompletedScreen", () => {
   beforeEach(() => {
     sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
     fetchPublishedRuleDetail.mockReset();
+    patchRuleAgreement.mockReset();
     testRouter.replace.mockReset();
     mockSearchParams();
   });
@@ -249,5 +253,125 @@ describe("CompletedScreen", () => {
       expect(testRouter.replace).toHaveBeenCalledWith("/rules/rule-other");
     });
     expect(sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY)).toBeNull();
+  });
+
+  it("shows not yet agreed and names the pen holder", () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        ...storedRuleFixture,
+        ownerEmail: "pen@example.org",
+      }),
+    );
+    render(<CompletedScreen />);
+    expect(screen.getByText("Not yet agreed")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Add the date your community agreed to this Rule and how it agreed.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Record agreement" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "pen@example.org holds the pen. Only that address can edit this Rule.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("saves agreement fields and shows the date", async () => {
+    patchRuleAgreement.mockResolvedValue({
+      ok: true,
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "Show of hands",
+      },
+    });
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        ...storedRuleFixture,
+        ownerEmail: "pen@example.org",
+      }),
+    );
+    render(<CompletedScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Record agreement" }));
+    expect(
+      await screen.findByRole("heading", { name: "Record your agreement" }),
+    ).toBeInTheDocument();
+    fireEvent.change(
+      screen.getByLabelText("Date your community agreed"),
+      { target: { value: "25 April 2027" } },
+    );
+    fireEvent.change(
+      screen.getByLabelText("How your community agreed"),
+      { target: { value: "Show of hands" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText("Agreed 25 April 2027"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Show of hands")).toBeInTheDocument();
+    expect(patchRuleAgreement).toHaveBeenCalledWith("rule-fixture-1", {
+      date: "25 April 2027",
+      how: "Show of hands",
+    });
+  });
+
+  it("shows edited words from session without waiting for a reload", async () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        ...storedRuleFixture,
+        title: "Words after the edit",
+        document: {
+          sections: [
+            {
+              categoryName: "Values",
+              entries: [
+                {
+                  title: "Edited value",
+                  body: "New body after save.",
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    fetchPublishedRuleDetail.mockResolvedValue({
+      viewerIsOwner: true,
+      rule: {
+        id: "rule-fixture-1",
+        title: "Words after the edit",
+        summary: "A short summary for tests.",
+        document: {
+          sections: [
+            {
+              categoryName: "Values",
+              entries: [
+                {
+                  title: "Edited value",
+                  body: "New body after save.",
+                },
+              ],
+            },
+          ],
+        },
+        ownerEmail: "pen@example.org",
+        agreement: { recorded: false, date: null, how: null },
+      },
+    });
+    mockSearchParams({ ruleId: "rule-fixture-1" });
+    render(<CompletedScreen />);
+    expect(
+      screen.getByRole("heading", { name: "Words after the edit" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Edited value")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchPublishedRuleDetail).toHaveBeenCalledWith("rule-fixture-1");
+    });
   });
 });

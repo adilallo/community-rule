@@ -178,6 +178,30 @@ export function ruleExportDocumentToPdfBytes(docModel: RuleExportDocument): Uint
   }
   y = Math.max(headerBottom, y + 22);
 
+  if (docModel.agreement) {
+    const agreedLabel = docModel.agreement.recorded
+      ? docModel.agreement.date
+        ? exportCopy.agreementAgreedOn.replace(
+            "{date}",
+            docModel.agreement.date,
+          )
+        : exportCopy.agreementAgreed
+      : exportCopy.agreementNotYet;
+    writeWrapped(exportCopy.agreementHeading, {
+      size: 14,
+      style: "bold",
+      gap: 2,
+    });
+    writeWrapped(agreedLabel, { size: 9.5, style: "normal", gap: 2 });
+    if (docModel.agreement.recorded && docModel.agreement.how) {
+      writeWrapped(docModel.agreement.how, {
+        size: 9.5,
+        style: "normal",
+        gap: 3,
+      });
+    }
+  }
+
   for (const section of docModel.sections) {
     doc.setDrawColor(20, 20, 20);
     doc.setLineWidth(0.25);

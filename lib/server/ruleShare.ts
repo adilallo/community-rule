@@ -59,7 +59,7 @@ export async function getOwnedRuleShareSettings(opts: {
       shareSlug: true,
       user: { select: { email: true } },
       stakeholders: {
-        select: { email: true },
+        select: { id: true, email: true },
         orderBy: [{ invitedAt: "asc" }, { id: "asc" }],
       },
     },
@@ -74,11 +74,15 @@ export async function getOwnedRuleShareSettings(opts: {
     .trim()
     .toLowerCase();
   const readers: SharePerson[] = row.stakeholders
-    .map((s) => s.email.trim().toLowerCase())
-    .filter((email) => email.length > 0 && email !== ownerEmail)
-    .map((email) => ({
-      email,
-      initials: emailInitials(email),
+    .map((s) => ({
+      id: s.id,
+      email: s.email.trim().toLowerCase(),
+    }))
+    .filter((s) => s.email.length > 0 && s.email !== ownerEmail)
+    .map((s) => ({
+      id: s.id,
+      email: s.email,
+      initials: emailInitials(s.email),
       role: "reader" as const,
     }));
   return toShareSettings({

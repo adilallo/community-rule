@@ -38,9 +38,36 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
   if (doc.finishedOn) {
     front.push(`finished: ${doc.finishedOn}`);
   }
+  if (doc.agreement) {
+    if (doc.agreement.recorded) {
+      const agreedLabel = doc.agreement.date
+        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
+        : exportCopy.agreementAgreed;
+      front.push(`agreement: ${yamlQuote(agreedLabel)}`);
+      if (doc.agreement.how) {
+        front.push(`agreedHow: ${yamlQuote(doc.agreement.how)}`);
+      }
+    } else {
+      front.push(`agreement: ${yamlQuote(exportCopy.agreementNotYet)}`);
+    }
+  }
   front.push("---", "", `# ${doc.title}`, "");
   if (doc.summary.length > 0) {
     front.push(doc.summary, "");
+  }
+  if (doc.agreement) {
+    front.push(`## ${exportCopy.agreementHeading}`, "");
+    if (doc.agreement.recorded) {
+      const agreedLabel = doc.agreement.date
+        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
+        : exportCopy.agreementAgreed;
+      front.push(agreedLabel, "");
+      if (doc.agreement.how) {
+        front.push(doc.agreement.how, "");
+      }
+    } else {
+      front.push(exportCopy.agreementNotYet, "");
+    }
   }
   for (const section of doc.sections) {
     front.push(`## ${section.title}`, "");
@@ -84,6 +111,19 @@ export function ruleExportDocumentToPrintHtml(doc: RuleExportDocument): string {
     doc.summary.length > 0
       ? `<p class="summary">${escapeHtml(doc.summary)}</p>`
       : "";
+  let agreementHtml = "";
+  if (doc.agreement) {
+    const agreedLabel = doc.agreement.recorded
+      ? doc.agreement.date
+        ? exportCopy.agreementAgreedOn.replace("{date}", doc.agreement.date)
+        : exportCopy.agreementAgreed
+      : exportCopy.agreementNotYet;
+    const how =
+      doc.agreement.recorded && doc.agreement.how
+        ? `<p>${escapeHtml(doc.agreement.how)}</p>`
+        : "";
+    agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreedLabel)}</p>${how}</section>`;
+  }
   const sections = doc.sections
     .map((section) => {
       const cards = section.cards
@@ -137,7 +177,7 @@ p { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
 }
 `.replace(/\n/g, "");
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1>${escapeHtml(doc.title)}</h1>${summary}</div></header>${sections}${termsBlock}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayUrl)}</a></p><div class="footer"><span>${escapeHtml(doc.credit)}</span></div></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1>${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}${termsBlock}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayUrl)}</a></p><div class="footer"><span>${escapeHtml(doc.credit)}</span></div></body></html>`;
 }
 
 export function exportStoredRuleAsMarkdown(

@@ -5,6 +5,7 @@ import {
   clearLastPublishedRule,
   finishedAtIso,
   readLastPublishedRule,
+  storedRuleToExportSource,
   writeLastPublishedRule,
 } from "../../lib/create/lastPublishedRule";
 
@@ -75,5 +76,43 @@ describe("clearLastPublishedRule", () => {
   it("does nothing when the key is already missing", () => {
     expect(() => clearLastPublishedRule()).not.toThrow();
     expect(sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY)).toBeNull();
+  });
+});
+
+describe("owner email and agreement", () => {
+  afterEach(() => {
+    sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
+  });
+
+  it("round-trips the pen holder and agreement", () => {
+    writeLastPublishedRule({
+      id: "rule-1",
+      title: "Garden coop",
+      document: { sections: [] },
+      ownerEmail: "Pen@Example.com",
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "Show of hands",
+      },
+    });
+    expect(readLastPublishedRule()).toMatchObject({
+      ownerEmail: "pen@example.com",
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "Show of hands",
+      },
+    });
+  });
+
+  it("treats a missing agreement as not yet agreed for export", () => {
+    expect(
+      storedRuleToExportSource({
+        id: "rule-1",
+        title: "Garden coop",
+        document: {},
+      }).agreementRecorded,
+    ).toBe(false);
   });
 });

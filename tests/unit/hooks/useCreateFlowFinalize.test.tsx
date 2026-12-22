@@ -10,7 +10,11 @@ import {
 import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../lib/create/flushPendingCommunityAvatar";
 import messages from "../../../messages/en/index";
-import { writeLastPublishedRule } from "../../../lib/create/lastPublishedRule";
+import {
+  CREATE_FLOW_LAST_PUBLISHED_KEY,
+  writeLastPublishedRule,
+} from "../../../lib/create/lastPublishedRule";
+import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -111,6 +115,8 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      agreement: emptyRuleAgreement(),
+      ownerEmail: "owner@example.com",
     });
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
@@ -509,7 +515,9 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize();
     });
 
-    expect(router.push).toHaveBeenCalledWith("/create/completed");
+    expect(router.push).toHaveBeenCalledWith(
+      "/create/completed?ruleId=existing-id",
+    );
     expect(publishRule).not.toHaveBeenCalled();
     expect(updatePublishedRule).toHaveBeenCalledWith(
       "existing-id",
@@ -524,12 +532,65 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      agreement: emptyRuleAgreement(),
+      ownerEmail: "owner@example.com",
     });
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
     expect(onPublished).not.toHaveBeenCalled();
+  });
+
+  it("keeps recorded agreement and finish date when an edit rewrites the snapshot", async () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        id: "existing-id",
+        title: "Older title",
+        document: { stale: true },
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        agreement: {
+          recorded: true,
+          date: "25 April 2027",
+          how: "Show of hands",
+        },
+        ownerEmail: "owner@example.com",
+      }),
+    );
+    vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: {
+          ...emptyState,
+          editingPublishedRuleId: "existing-id",
+        },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/edit-rule",
+        sessionUser: signedIn,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(writeLastPublishedRule).toHaveBeenCalledWith({
+      id: "existing-id",
+      title: "Published title",
+      summary: "Published summary",
+      document: {},
+      finishedAt: "2026-01-01T00:00:00.000Z",
+      agreement: {
+        recorded: true,
+        date: "25 April 2027",
+        how: "Show of hands",
+      },
+      ownerEmail: "owner@example.com",
+    });
   });
 
   it("PATCHes when a guest finishes an edit of a rule this browser published", async () => {
@@ -571,6 +632,7 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      agreement: emptyRuleAgreement(),
       guestBanner: "claimHint",
     });
     expect(updateState).toHaveBeenCalledWith({
@@ -579,7 +641,9 @@ describe("useCreateFlowFinalize", () => {
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
-    expect(router.push).toHaveBeenCalledWith("/create/completed");
+    expect(router.push).toHaveBeenCalledWith(
+      "/create/completed?ruleId=guest-rule-1",
+    );
   });
 
   it("publishes a new rule when a guest cannot update the leftover id", async () => {
@@ -689,6 +753,39 @@ describe("useCreateFlowFinalize", () => {
       nextPath: "/create/completed",
       backdropVariant: "blurredYellow",
     });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("tells a guest how long to wait when anonymous publish is limited", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: false,
+      error: "Too many requests",
+      status: 429,
+      retryAfterMs: 12_000,
+    });
+
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: null,
+        onGuestPublished,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(result.current.publishBannerTitle).toBe(
+      messages.create.reviewAndComplete.publish.publishBannerTitle,
+    );
+    expect(result.current.publishBannerMessage).toBe(
+      messages.create.reviewAndComplete.publish.anonymousRateLimited,
+    );
     expect(router.push).not.toHaveBeenCalled();
   });
 });

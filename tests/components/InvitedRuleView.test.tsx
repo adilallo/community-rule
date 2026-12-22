@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { InvitedRuleView } from "../../app/(app)/invite/_components/InvitedRuleView";
+import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
+import { emptyRuleAgreement } from "../../lib/ruleAgreement";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -28,27 +30,30 @@ const document = {
   ],
 };
 
+const baseProps = {
+  ruleId: "rule-1",
+  title: "Juniper Street Food Share",
+  summary: "Neighbors sharing food.",
+  document,
+  updatedAt: "2026-11-03T00:00:00.000Z",
+  inviterEmail: "maya@example.com",
+  ownerEmail: "maya@example.com",
+  visibility: RULE_VISIBILITY.private,
+  agreement: emptyRuleAgreement(),
+  viewerEmail: "reader@example.com",
+  countsSpoken: "one value and zero cards",
+};
+
 describe("InvitedRuleView", () => {
   it("names the inviter by email and offers Make a copy", () => {
-    render(
-      <InvitedRuleView
-        ruleId="rule-1"
-        title="Juniper Street Food Share"
-        summary="Neighbors sharing food."
-        document={document}
-        updatedAt="2026-11-03T00:00:00.000Z"
-        inviterEmail="maya@example.com"
-        viewerEmail="reader@example.com"
-        countsSpoken="one value and zero cards"
-      />,
-    );
+    render(<InvitedRuleView {...baseProps} />);
 
     expect(
       screen.getByText("maya@example.com invited you to read this Rule"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Their Rule sets out how they talk, who belongs, how they decide and what happens when they disagree.",
+        "Only maya@example.com can edit this Rule. Bring any change to the community.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -64,5 +69,46 @@ describe("InvitedRuleView", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Care")).toBeInTheDocument();
+    expect(screen.getByText("Not yet agreed")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Record agreement" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says anyone with the link can read it when the share link is on", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        visibility={RULE_VISIBILITY.shared_by_link}
+      />,
+    );
+    expect(
+      screen.getByText("Anyone with the link can read the Rule"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Anyone with the link can read this Rule. They can pass it on.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the recorded agreement without a Record control", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        agreement={{
+          recorded: true,
+          date: "25 April 2027",
+          how: "Show of hands at the April meeting.",
+        }}
+      />,
+    );
+    expect(screen.getByText("Agreed 25 April 2027")).toBeInTheDocument();
+    expect(
+      screen.getByText("Show of hands at the April meeting."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Record agreement" }),
+    ).not.toBeInTheDocument();
   });
 });

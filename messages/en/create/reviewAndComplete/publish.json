@@ -2,5 +2,6 @@
   "publishBannerTitle": "Couldn't finish",
   "missingCommunityName": "Add a community name before you finish.",
   "publishButtonPublishing": "Finishing…",
-  "genericPublishFailed": "Something went wrong. Try again."
+  "genericPublishFailed": "Something went wrong. Try again.",
+  "anonymousRateLimited": "Too many Rules were finished from this network just now. Wait a minute and press Finish again. Your Rule is still here."
 }

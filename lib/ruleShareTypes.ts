@@ -4,6 +4,8 @@ export type SharePerson = {
   email: string;
   initials: string;
   role: "owner" | "reader";
+  /** Stakeholder row id. Present for invited readers from the share API. */
+  id?: string;
 };
 
 export type RuleShareSettings = {

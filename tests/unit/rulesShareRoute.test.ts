@@ -67,6 +67,17 @@ describe("GET /api/rules/[id]/share", () => {
     const body = (await res.json()) as { share: { visibility: string } };
     expect(body.share.visibility).toBe("private");
   });
+
+  it("returns 500 when share settings throw", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "user-1", email: "a@b.c" });
+    getOwnedRuleShareSettingsMock.mockRejectedValueOnce(new Error("db"));
+    const res = await GET(
+      new NextRequest("https://x.test/api/rules/rule-1/share"),
+      makeContext("rule-1"),
+    );
+    expect(res.status).toBe(500);
+  });
 });
 
 describe("PATCH /api/rules/[id]/share", () => {

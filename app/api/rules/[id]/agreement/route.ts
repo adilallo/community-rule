@@ -1,0 +1,81 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "../../../../../lib/server/db";
+import { isDatabaseConfigured } from "../../../../../lib/server/env";
+import { apiRoute } from "../../../../../lib/server/apiRoute";
+import { browserHoldsClaimForHash } from "../../../../../lib/server/guestRuleClaim";
+import {
+  dbUnavailable,
+  forbidden,
+  notFound,
+  unauthorized,
+} from "../../../../../lib/server/responses";
+import { isRuleAdminEmail } from "../../../../../lib/server/ruleAdmins";
+import { getSessionUser } from "../../../../../lib/server/session";
+import { patchRuleAgreementBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
+import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
+import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+export const PATCH = apiRoute<RouteContext>(
+  "rules.agreement.patch",
+  async (request: NextRequest, context) => {
+    if (!isDatabaseConfigured()) {
+      return dbUnavailable();
+    }
+
+    const user = await getSessionUser();
+    const { id } = await context.params;
+
+    const row = await prisma.publishedRule.findUnique({
+      where: { id },
+      select: { id: true, userId: true, claimTokenHash: true },
+    });
+    const claimUpdate =
+      row != null &&
+      row.userId == null &&
+      (await browserHoldsClaimForHash(row.claimTokenHash));
+
+    if (!row) {
+      return user ? notFound() : unauthorized();
+    }
+    if (!user && !claimUpdate) {
+      return unauthorized();
+    }
+    const isAdmin = isRuleAdminEmail(user?.email ?? null);
+    if (user && row.userId !== user.id && !claimUpdate && !isAdmin) {
+      return forbidden("You do not have permission to update this rule");
+    }
+
+    const parsedBody = await readLimitedJson(request);
+    if (parsedBody.ok === false) {
+      return parsedBody.response;
+    }
+    const validated = patchRuleAgreementBodySchema.safeParse(parsedBody.value);
+    if (!validated.success) {
+      return jsonFromZodError(validated.error);
+    }
+
+    const updated = await prisma.publishedRule.update({
+      where: { id: row.id },
+      data: {
+        agreementRecordedAt: new Date(),
+        agreementDate: validated.data.date,
+        agreementHow: validated.data.how,
+      },
+      select: {
+        agreementRecordedAt: true,
+        agreementDate: true,
+        agreementHow: true,
+      },
+    });
+
+    return NextResponse.json({
+      agreement: {
+        recorded: updated.agreementRecordedAt != null,
+        date: updated.agreementDate,
+        how: updated.agreementHow,
+      },
+    });
+  },
+);

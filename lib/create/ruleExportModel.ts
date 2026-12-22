@@ -1,5 +1,6 @@
 import type { CommunityRuleEntry } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import exportCopy from "../../messages/en/create/export.json";
+import type { RuleAgreement } from "../ruleAgreement";
 import { communityInviteInitials } from "./ruleInviteCardMeta";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
@@ -12,6 +13,9 @@ export type RuleExportSource = {
   summary?: string | null;
   document: Record<string, unknown>;
   finishedAt?: string | Date | null;
+  agreementRecorded?: boolean;
+  agreementDate?: string | null;
+  agreementHow?: string | null;
 };
 
 export type RuleExportLine = {
@@ -40,6 +44,7 @@ export type RuleExportDocument = {
   initials: string;
   photoUrl?: string;
   finishedOn?: string;
+  agreement?: RuleAgreement;
   sections: RuleExportSection[];
   terms: RuleExportTerm[];
   takeaway: string;
@@ -146,12 +151,30 @@ export function buildRuleExportDocument(
     term: entry.title,
     meaning: (entry.body ?? "").trim(),
   }));
+  const agreement: RuleAgreement | undefined = rule.agreementRecorded
+    ? {
+        recorded: true,
+        date:
+          typeof rule.agreementDate === "string" &&
+          rule.agreementDate.trim().length > 0
+            ? rule.agreementDate.trim()
+            : null,
+        how:
+          typeof rule.agreementHow === "string" &&
+          rule.agreementHow.trim().length > 0
+            ? rule.agreementHow.trim()
+            : null,
+      }
+    : rule.agreementRecorded === false
+      ? { recorded: false, date: null, how: null }
+      : undefined;
   return {
     title: title.length > 0 ? title : "Rule",
     summary,
     initials: communityInviteInitials(title.length > 0 ? title : "Rule"),
     photoUrl: photoUrlFromDocument(rule.document),
     finishedOn: finishedOn(rule.finishedAt),
+    ...(agreement ? { agreement } : {}),
     sections,
     terms,
     takeaway: exportCopy.takeaway,

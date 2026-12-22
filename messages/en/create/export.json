@@ -4,5 +4,9 @@
   "credit": "Written with CommunityRule. communityrule.info",
   "signalsLead": "Signals of violation.",
   "sharedTermsHeading": "Shared terms",
-  "ruleMdFilename": "RULE.md"
+  "ruleMdFilename": "RULE.md",
+  "agreementHeading": "Agreement",
+  "agreementNotYet": "Not yet agreed",
+  "agreementAgreed": "Agreed",
+  "agreementAgreedOn": "Agreed {date}"
 }

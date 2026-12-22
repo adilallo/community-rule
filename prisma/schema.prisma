@@ -104,6 +104,12 @@ model PublishedRule {
   /// Bumped when a share link is turned off or a reader is removed so mailed
   /// export links stop working.
   exportTokenVersion Int @default(0)
+  /// Set when the pen holder records agreement, even if both fields are empty.
+  agreementRecordedAt DateTime?
+  /// Optional date the community agreed, as entered (for example "25 April 2027").
+  agreementDate       String?
+  /// Optional one line on how the community agreed.
+  agreementHow        String?
 
   stakeholders RuleStakeholder[]
   uploads      Upload[]

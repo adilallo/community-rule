@@ -29,6 +29,9 @@ import {
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { MakeACopyDialog } from "./MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
+import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
+import type { RuleAgreement } from "../../../../lib/ruleAgreement";
+import { RULE_VISIBILITY, type RuleVisibility } from "../../../../lib/ruleVisibility";
 
 const outlineButtonClass =
   "md:!text-x-small-label !text-xx-small-label !px-[var(--space-150)] md:!px-[var(--space-200)] !py-[6px] md:!py-[8px] !border md:!border-[1.5px]";
@@ -42,6 +45,9 @@ export type InvitedRuleViewProps = {
   document: Record<string, unknown>;
   updatedAt: string;
   inviterEmail: string | null;
+  ownerEmail: string | null;
+  visibility: RuleVisibility;
+  agreement: RuleAgreement;
   viewerEmail: string;
   countsSpoken: string;
   openCopyDialog?: boolean;
@@ -54,6 +60,9 @@ export function InvitedRuleView({
   document,
   updatedAt,
   inviterEmail,
+  ownerEmail,
+  visibility,
+  agreement,
   viewerEmail,
   countsSpoken,
   openCopyDialog = false,
@@ -70,10 +79,22 @@ export function InvitedRuleView({
     parsePublishedDocumentForCommunityRuleDisplay(document);
   const possessive = communityPossessive(title);
   const lastChanged = formatInviteLastChanged(updatedAt);
+  const penEmail = ownerEmail ?? inviterEmail;
   const bannerTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)
     : t("bannerTitleNoEmail");
-  const whoCanEdit = inviterEmail ?? t("whoCanEditUnknown");
+  const bannerDescription = penEmail
+    ? t("bannerWhoCanEdit").replace("{email}", penEmail)
+    : t("bannerDescription");
+  const whoCanEdit = penEmail ?? t("whoCanEditUnknown");
+  const linkOn =
+    visibility === RULE_VISIBILITY.shared_by_link ||
+    visibility === RULE_VISIBILITY.public_and_featured;
+  const whoCanSee = linkOn ? t("whoCanSeeAnyoneWithLink") : t("whoCanSeeValue");
+  const privacy = linkOn ? t("privacyAnyoneWithLink") : t("privacy");
+  const agreementHelper = agreement.recorded
+    ? agreement.how ?? ""
+    : t("readerNotRecorded").replace("{name}", title);
 
   useEffect(() => {
     if (!openCopyDialog) return;
@@ -88,6 +109,9 @@ export function InvitedRuleView({
           title,
           summary,
           document,
+          agreementRecorded: agreement.recorded,
+          agreementDate: agreement.date,
+          agreementHow: agreement.how,
         },
         window.location.origin,
       );
@@ -95,20 +119,23 @@ export function InvitedRuleView({
     } catch {
       setExportError(true);
     }
-  }, [document, ruleId, summary, title]);
+  }, [agreement, document, ruleId, summary, title]);
 
   const handlePrint = useCallback(() => {
     const opened = printStoredRule(
-      {
-        id: ruleId,
-        title,
-        summary,
-        document,
-      },
-      window.location.origin,
-    );
+        {
+          id: ruleId,
+          title,
+          summary,
+          document,
+          agreementRecorded: agreement.recorded,
+          agreementDate: agreement.date,
+          agreementHow: agreement.how,
+        },
+        window.location.origin,
+      );
     setExportError(!opened);
-  }, [document, ruleId, summary, title]);
+  }, [agreement, document, ruleId, summary, title]);
 
   const handleCopy = useCallback(
     async (communityName: string) => {
@@ -179,6 +206,21 @@ export function InvitedRuleView({
               size="L"
               palette="inverse"
             />
+            <div className="mt-[var(--space-400)] print:hidden">
+              <RuleAgreementStatus
+                agreement={agreement}
+                ownerEmail={penEmail}
+                canRecord={false}
+                copy={{
+                  notYetAgreed: t("notYetAgreed"),
+                  agreementHelper,
+                  recordAgreement: "",
+                  agreed: t("agreed"),
+                  agreedOn: t("agreedOn"),
+                  penHolder: t("penHolder"),
+                }}
+              />
+            </div>
           </div>
           <div
             className={`relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto md:max-h-full md:self-stretch ${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
@@ -189,7 +231,7 @@ export function InvitedRuleView({
                   type="banner"
                   status="default"
                   title={bannerTitle}
-                  description={t("bannerDescription")}
+                  description={bannerDescription}
                   hasLeadingIcon
                   hasBodyText
                   hasTrailingIcon={false}
@@ -231,7 +273,7 @@ export function InvitedRuleView({
               <div className="flex w-full flex-col border-t border-[var(--color-content-invert-secondary)] print:hidden">
                 <h2 className="sr-only">{t("factsHeading")}</h2>
                 <FactRow label={t("whoCanEdit")} value={whoCanEdit} />
-                <FactRow label={t("whoCanSee")} value={t("whoCanSeeValue")} />
+                <FactRow label={t("whoCanSee")} value={whoCanSee} />
                 <FactRow label={t("lastChanged")} value={lastChanged} />
               </div>
               <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] p-[var(--space-600)] text-[var(--color-content-invert-primary)] print:hidden">
@@ -256,7 +298,7 @@ export function InvitedRuleView({
                 </Button>
               </div>
               <p className="text-small-paragraph text-[var(--color-content-invert-secondary)] print:hidden">
-                {t("privacy")}
+                {privacy}
               </p>
             </div>
           </div>
