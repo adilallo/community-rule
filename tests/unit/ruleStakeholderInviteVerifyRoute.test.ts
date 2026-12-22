@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
 const upsertMock = vi.fn();
-const getSessionUserMock = vi.fn();
+const getSessionMock = vi.fn();
 const createSessionMock = vi.fn();
 const setCookieMock = vi.fn();
 
@@ -30,7 +30,7 @@ vi.mock("../../lib/server/hash", () => ({
 }));
 
 vi.mock("../../lib/server/session", () => ({
-  getSessionUser: () => getSessionUserMock(),
+  getSession: () => getSessionMock(),
   createSessionForUser: (...args: unknown[]) => createSessionMock(...args),
   setSessionCookie: (...args: unknown[]) => setCookieMock(...args),
 }));
@@ -41,14 +41,14 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   updateMock.mockReset();
   upsertMock.mockReset();
-  getSessionUserMock.mockReset();
+  getSessionMock.mockReset();
   createSessionMock.mockReset();
   setCookieMock.mockReset();
 });
 
 describe("GET /api/invites/rule-stakeholder/verify", () => {
   it("redirects a valid token to the confirm page without spending it", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -73,9 +73,9 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("redirects to login when another user is already signed in", async () => {
-    getSessionUserMock.mockResolvedValue({
-      id: "u-other",
-      email: "other@example.com",
+    getSessionMock.mockResolvedValue({
+      user: { id: "u-other", email: "other@example.com" },
+      kind: "login",
     });
     findUniqueMock.mockResolvedValue({
       id: "st1",
@@ -101,7 +101,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("redirects expired tokens to the expired invitation page", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -123,7 +123,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("keeps copy=1 on the confirm page after a valid token", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -144,9 +144,9 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("opens the Rule when a used link is opened by the signed-in invitee", async () => {
-    getSessionUserMock.mockResolvedValue({
-      id: "u1",
-      email: "inv@example.com",
+    getSessionMock.mockResolvedValue({
+      user: { id: "u1", email: "inv@example.com" },
+      kind: "login",
     });
     findUniqueMock.mockResolvedValue({
       id: "st1",
@@ -168,7 +168,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("leaves the invite unspent after two scanner GETs so POST can still spend it", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -216,7 +216,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("sends a used link to the expired screen when the invitee is signed out", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -240,7 +240,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
 
 describe("POST /api/invites/rule-stakeholder/verify", () => {
   it("spends a valid token, keeps the hash, and redirects to the Rule", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -276,7 +276,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
   });
 
   it("keeps copy=1 on the invited view after confirm", async () => {
-    getSessionUserMock.mockResolvedValue(null);
+    getSessionMock.mockResolvedValue(null);
     findUniqueMock.mockResolvedValue({
       id: "st1",
       email: "inv@example.com",
@@ -300,5 +300,34 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
 
     expect(res.headers.get("location")).toContain("/invite/rule-1");
     expect(res.headers.get("location")).toContain("copy=1");
+  });
+
+  it("keeps a login session for that email instead of issuing an invite session", async () => {
+    getSessionMock.mockResolvedValue({
+      user: { id: "u1", email: "inv@example.com" },
+      kind: "login",
+    });
+    findUniqueMock.mockResolvedValue({
+      id: "st1",
+      email: "inv@example.com",
+      ruleId: "rule-1",
+      inviteExpiresAt: new Date(Date.now() + 60_000),
+      acceptedAt: null,
+    });
+    upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
+    updateMock.mockResolvedValue({});
+
+    const res = await POST(
+      new NextRequest(
+        `https://x.test/api/invites/rule-stakeholder/verify?token=${"x".repeat(12)}`,
+        { method: "POST" },
+      ),
+    );
+
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toContain("/invite/rule-1");
+    expect(updateMock).toHaveBeenCalled();
+    expect(createSessionMock).not.toHaveBeenCalled();
+    expect(setCookieMock).not.toHaveBeenCalled();
   });
 });

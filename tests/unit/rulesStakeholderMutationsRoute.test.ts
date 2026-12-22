@@ -284,7 +284,13 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(updateMock).toHaveBeenCalled();
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "st-1" },
+      data: expect.objectContaining({
+        inviteTokenHash: "hash-invite-token",
+        invitedAt: expect.any(Date),
+      }),
+    });
     expect(sendInviteEmailMock).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "inv@example.com",

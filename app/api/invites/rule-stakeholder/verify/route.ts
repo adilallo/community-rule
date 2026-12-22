@@ -13,7 +13,7 @@ import {
 import { dbUnavailable } from "../../../../../lib/server/responses";
 import {
   createSessionForUser,
-  getSessionUser,
+  getSession,
   setSessionCookie,
 } from "../../../../../lib/server/session";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
@@ -99,17 +99,17 @@ async function handleStakeholderInviteVerify(
       );
     }
 
-    const existingSession = await getSessionUser();
+    const existingSession = await getSession();
     if (
       existingSession &&
-      existingSession.email.trim().toLowerCase() !== row.email
+      existingSession.user.email.trim().toLowerCase() !== row.email
     ) {
       return redirectWithRequestId(
         request,
         stakeholderWrongAccountLoginPath({
           token,
           invitedEmail: row.email,
-          signedInEmail: existingSession.email,
+          signedInEmail: existingSession.user.email,
           copy,
         }),
         requestId,
@@ -167,11 +167,13 @@ async function handleStakeholderInviteVerify(
       },
     });
 
-    const { token: sessionToken, expiresAt } = await createSessionForUser(
-      user.id,
-      { kind: "invite" },
-    );
-    await setSessionCookie(sessionToken, expiresAt);
+    if (existingSession?.kind !== "login") {
+      const { token: sessionToken, expiresAt } = await createSessionForUser(
+        user.id,
+        { kind: "invite" },
+      );
+      await setSessionCookie(sessionToken, expiresAt);
+    }
 
     return redirectWithRequestId(request, dest, requestId, 303);
   } catch (err) {

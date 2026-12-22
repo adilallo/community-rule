@@ -144,7 +144,7 @@ async function pruneOwnerlessGuestRules(
   const rows = await db.publishedRule.findMany({
     where: {
       userId: null,
-      OR: [{ claimTokenHash: null }, { createdAt: { lt: claimCutoff } }],
+      createdAt: { lt: claimCutoff },
     },
     select: { id: true },
   });
