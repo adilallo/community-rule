@@ -73,7 +73,11 @@ function ContentLockupView({
               {titleContent ? (
                 <TitleTag
                   id={titleId}
-                  className={`${styles.title} flex flex-col items-start`}
+                  className={`${styles.title} ${
+                    variant === "hero"
+                      ? "flex flex-col items-start"
+                      : styles.titleContainer
+                  }`}
                 >
                   {titleContent}
                 </TitleTag>

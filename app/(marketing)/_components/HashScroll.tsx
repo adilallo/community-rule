@@ -40,20 +40,32 @@ export default function HashScroll() {
   useEffect(() => {
     let deadline = Date.now() + 2500;
     let cancelled = false;
+    let landed = false;
+    let userMoved = false;
 
     const tryScroll = () => {
-      if (cancelled || Date.now() > deadline) return;
-      scrollHashTargetIntoView();
+      if (cancelled || landed || userMoved || Date.now() > deadline) return;
+      if (scrollHashTargetIntoView()) {
+        landed = true;
+      }
+    };
+
+    const markUserMoved = () => {
+      userMoved = true;
     };
 
     const resetAndScroll = () => {
       deadline = Date.now() + 2500;
+      landed = false;
+      userMoved = false;
       tryScroll();
     };
 
     tryScroll();
     window.addEventListener("hashchange", resetAndScroll);
     window.addEventListener("load", tryScroll);
+    window.addEventListener("wheel", markUserMoved, { passive: true });
+    window.addEventListener("touchmove", markUserMoved, { passive: true });
 
     const onClick = (event: MouseEvent) => {
       const target = event.target;
@@ -81,6 +93,8 @@ export default function HashScroll() {
       cancelled = true;
       window.removeEventListener("hashchange", resetAndScroll);
       window.removeEventListener("load", tryScroll);
+      window.removeEventListener("wheel", markUserMoved);
+      window.removeEventListener("touchmove", markUserMoved);
       window.removeEventListener("click", onClick, true);
       images.forEach((img) => img.removeEventListener("load", onImg));
       window.clearTimeout(t1);
