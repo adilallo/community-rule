@@ -29,6 +29,7 @@ describe("createRuleEntryPath", () => {
       }),
     );
     expect(hasBrowserCreateFlowDraft()).toBe(false);
+    expect(createRuleEntryPath()).toBe("/create/informational");
   });
 
   it("resumes the stored step", () => {

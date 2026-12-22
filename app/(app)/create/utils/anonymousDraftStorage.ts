@@ -67,7 +67,8 @@ function parseStoredState(raw: string | null): CreateFlowState {
   }
 }
 
-function readAnonymousCreateFlowStateUntracked(): CreateFlowState {
+/** Peek storage without marking this tab as having seen the stored rev. */
+export function readAnonymousCreateFlowStateUntracked(): CreateFlowState {
   if (typeof window === "undefined") return {};
   try {
     return parseStoredState(
@@ -82,6 +83,11 @@ export function readAnonymousCreateFlowState(): CreateFlowState {
   const state = readAnonymousCreateFlowStateUntracked();
   lastSeenRev = Math.max(lastSeenRev, readStoredRev());
   return state;
+}
+
+/** True when another tab has written a rev this tab has not adopted yet. */
+export function isStoredAnonymousDraftNewer(): boolean {
+  return readStoredRev() > lastSeenRev;
 }
 
 export type AnonymousDraftWriteResult =
@@ -108,7 +114,6 @@ export function writeAnonymousCreateFlowState(
         createFlowStateHasProgress(current) &&
         !sameCreateFlowDraftSnapshot(value, current)
       ) {
-        lastSeenRev = storedRev;
         return { ok: false, reason: "stale" };
       }
     }

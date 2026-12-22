@@ -40,7 +40,10 @@ import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
-import { readAnonymousCreateFlowState } from "../../utils/anonymousDraftStorage";
+import {
+  isStoredAnonymousDraftNewer,
+  readAnonymousCreateFlowStateUntracked,
+} from "../../utils/anonymousDraftStorage";
 import {
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
@@ -244,7 +247,13 @@ export function FinalReviewScreen({
   const persistFallback = useCallback(
     (color: string) => {
       replaceState((prev) => {
-        const stored = readAnonymousCreateFlowState();
+        const stored = readAnonymousCreateFlowStateUntracked();
+        if (
+          isStoredAnonymousDraftNewer() &&
+          createFlowStateHasProgress(stored)
+        ) {
+          return stored;
+        }
         const base = createFlowStateHasProgress(prev)
           ? prev
           : createFlowStateHasProgress(stored)
@@ -253,7 +262,11 @@ export function FinalReviewScreen({
         if (!createFlowStateHasProgress(base)) {
           return prev;
         }
-        persistDraftPreviewSurfaceColor(color, base);
+        const result = persistDraftPreviewSurfaceColor(color, base);
+        if (result.ok === false && result.reason === "stale") {
+          const latest = readAnonymousCreateFlowStateUntracked();
+          return createFlowStateHasProgress(latest) ? latest : prev;
+        }
         const keep =
           (base.previewSurfaceColor &&
           isPreviewSurfaceColor(base.previewSurfaceColor)

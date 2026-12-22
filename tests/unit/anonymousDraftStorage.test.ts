@@ -17,6 +17,7 @@ import {
   CREATE_FLOW_TRANSFER_PENDING_KEY,
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
+  readAnonymousCreateFlowStateUntracked,
   resetAnonymousDraftWriteTracking,
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
@@ -94,6 +95,47 @@ describe("writeAnonymousCreateFlowState", () => {
       }),
     );
     localStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev + 1));
+
+    const result = writeAnonymousCreateFlowState({
+      title: "Tab A",
+      selectedCoreValueIds: ["solidarity"],
+    });
+
+    expect(result).toEqual({ ok: false, reason: "stale" });
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual({
+      title: "Tab B",
+      selectedCoreValueIds: ["accountability"],
+    });
+
+    expect(
+      writeAnonymousCreateFlowState({
+        title: "Tab A",
+        selectedCoreValueIds: ["solidarity"],
+      }),
+    ).toEqual({ ok: false, reason: "stale" });
+  });
+
+  it("does not treat an untracked peek as having seen a newer rev", () => {
+    writeAnonymousCreateFlowState({
+      title: "Tab A",
+      selectedCoreValueIds: ["solidarity"],
+    });
+    const rev = Number.parseInt(
+      localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY) ?? "0",
+      10,
+    );
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Tab B",
+        selectedCoreValueIds: ["accountability"],
+      }),
+    );
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev + 1));
+
+    expect(readAnonymousCreateFlowStateUntracked().title).toBe("Tab B");
 
     const result = writeAnonymousCreateFlowState({
       title: "Tab A",

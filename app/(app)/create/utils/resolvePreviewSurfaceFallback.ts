@@ -5,8 +5,10 @@ import {
   randomPreviewSurfaceColor,
 } from "../../../../lib/create/previewSurfaceColor";
 import {
-  readAnonymousCreateFlowState,
+  isStoredAnonymousDraftNewer,
+  readAnonymousCreateFlowStateUntracked,
   writeAnonymousCreateFlowState,
+  type AnonymousDraftWriteResult,
 } from "./anonymousDraftStorage";
 
 function validPreviewSurfaceColor(
@@ -24,7 +26,7 @@ export function readDraftPreviewSurfaceColor(
   return (
     validPreviewSurfaceColor(storedFallback) ??
     validPreviewSurfaceColor(
-      readAnonymousCreateFlowState().previewSurfaceColor,
+      readAnonymousCreateFlowStateUntracked().previewSurfaceColor,
     )
   );
 }
@@ -33,23 +35,24 @@ export function readDraftPreviewSurfaceColor(
  * Keep a fallback fill on the anonymous draft immediately. The provider’s
  * first mirrored write is skipped, so waiting on React state loses the color
  * across reload. `state` is merged so a write before hydrate does not drop
- * other draft fields already in memory.
+ * other draft fields already in memory. Reads are untracked so a newer tab’s
+ * rev is still stale if this tab then writes a different snapshot.
  */
 export function persistDraftPreviewSurfaceColor(
   color: string,
   state: CreateFlowState = {},
-): void {
+): AnonymousDraftWriteResult {
   const next = validPreviewSurfaceColor(color);
-  if (!next) return;
-  const current = readAnonymousCreateFlowState();
+  if (!next) return { ok: true };
+  const current = readAnonymousCreateFlowStateUntracked();
   const stored = validPreviewSurfaceColor(current.previewSurfaceColor);
   const merged: CreateFlowState = {
     ...current,
     ...state,
     previewSurfaceColor: stored ?? next,
   };
-  if (!createFlowStateHasProgress(merged)) return;
-  writeAnonymousCreateFlowState(merged);
+  if (!createFlowStateHasProgress(merged)) return { ok: true };
+  return writeAnonymousCreateFlowState(merged);
 }
 
 /**
@@ -62,6 +65,8 @@ export function resolvePreviewSurfaceFallback(
   const existing = readDraftPreviewSurfaceColor(storedFallback);
   if (existing) return existing;
   const color = randomPreviewSurfaceColor();
-  persistDraftPreviewSurfaceColor(color);
+  if (!isStoredAnonymousDraftNewer()) {
+    persistDraftPreviewSurfaceColor(color);
+  }
   return color;
 }

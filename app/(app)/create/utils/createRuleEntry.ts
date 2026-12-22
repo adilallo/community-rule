@@ -20,7 +20,11 @@ export function hasBrowserCreateFlowDraft(): boolean {
 export function createRuleEntryPath(): string {
   const local = readAnonymousCreateFlowState();
   const step = local.currentStep;
-  if (isValidStep(step) && !NON_RESUME_STEPS.has(step)) {
+  if (
+    createFlowStateHasProgress(local) &&
+    isValidStep(step) &&
+    !NON_RESUME_STEPS.has(step)
+  ) {
     return createFlowStepPath(step);
   }
   return CREATE_ROUTES.createFirstStep;
