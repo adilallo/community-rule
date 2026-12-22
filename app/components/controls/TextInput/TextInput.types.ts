@@ -75,4 +75,6 @@ export interface TextInputViewProps {
   form?: string;
   autoFocus?: boolean;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  hintId?: string;
+  describedBy?: string;
 }

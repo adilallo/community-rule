@@ -9,5 +9,7 @@
     "invalidType": "That file isn't a supported image (or PDF for attachments). Renaming the extension isn't enough.",
     "undecodable": "We couldn't read that image. It may be damaged — try another file."
   },
-  "uploading": "Uploading…"
+  "uploading": "Uploading…",
+  "dragOverHint": "Drop your files to add them",
+  "uploadedStatus": "File uploaded"
 }

@@ -25,14 +25,14 @@ describe("Rule Component", () => {
     const customClass = "custom-rule-card";
     render(<Rule {...defaultProps} className={customClass} />);
 
-    const card = screen.getByRole("button");
+    const card = screen.getByRole("article");
     expect(card).toHaveClass(customClass);
   });
 
   it("applies default background color", () => {
     render(<Rule {...defaultProps} />);
 
-    const card = screen.getByRole("button");
+    const card = screen.getByRole("article");
     expect(card).toHaveClass("bg-[var(--color-community-teal-100)]");
   });
 
@@ -40,7 +40,7 @@ describe("Rule Component", () => {
     const customBg = "bg-blue-100";
     render(<Rule {...defaultProps} backgroundColor={customBg} />);
 
-    const card = screen.getByRole("button");
+    const card = screen.getByRole("article");
     expect(card).toHaveClass(customBg);
   });
 
@@ -87,7 +87,7 @@ describe("Rule Component", () => {
     );
 
     const card = screen.getByRole("link", {
-      name: "Learn more about Test Rule governance pattern",
+      name: "Test Rule",
     });
     expect(card).toHaveAttribute("href", "/create/review-template/consensus");
     fireEvent.click(card, { preventDefault() {} });
@@ -114,7 +114,7 @@ describe("Rule Component", () => {
   });
 
   it("applies hover effects correctly", () => {
-    render(<Rule {...defaultProps} />);
+    render(<Rule {...defaultProps} onClick={() => {}} />);
 
     const card = screen.getByRole("button");
     expect(card).toHaveClass(
@@ -124,14 +124,23 @@ describe("Rule Component", () => {
   });
 
   it("renders with proper accessibility attributes", () => {
-    render(<Rule {...defaultProps} />);
+    render(<Rule {...defaultProps} onClick={() => {}} />);
 
     const card = screen.getByRole("button");
-    expect(card).toHaveAttribute(
-      "aria-label",
-      "Learn more about Test Rule governance pattern",
-    );
+    expect(card).toHaveAttribute("aria-label", "Test Rule");
     expect(card).toHaveAttribute("tabIndex", "0");
+  });
+
+  it("is a static article without a Learn more governance-pattern name", () => {
+    render(<Rule {...defaultProps} />);
+
+    const card = screen.getByRole("article");
+    expect(card).not.toHaveAttribute("aria-label");
+    expect(
+      screen.queryByRole("button", {
+        name: /Learn more about Test Rule governance pattern/,
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("handles empty description gracefully", () => {
@@ -179,20 +188,20 @@ describe("Rule Component", () => {
   it("applies proper sizing for expanded states", () => {
     render(<Rule {...defaultProps} expanded={true} size="L" />);
 
-    const card = screen.getByRole("button");
+    const card = screen.getByRole("article");
     expect(card).toHaveClass("w-[568px]");
   });
 
   it("fluidWidth expanded cards fill the container", () => {
     render(<Rule {...defaultProps} expanded={true} size="L" fluidWidth />);
 
-    const card = screen.getByRole("button");
+    const card = screen.getByRole("article");
     expect(card).not.toHaveClass("w-[568px]");
     expect(card).toHaveClass("w-full");
   });
 
   it("applies proper accessibility attributes", () => {
-    render(<Rule {...defaultProps} expanded={true} />);
+    render(<Rule {...defaultProps} expanded={true} onClick={() => {}} />);
 
     const card = screen.getByRole("button");
     expect(card).toHaveAttribute("aria-expanded", "true");
@@ -208,28 +217,28 @@ describe("Rule Component", () => {
   it("applies proper border and shadow classes", () => {
     render(<Rule {...defaultProps} />);
 
-    const card = screen.getByRole("button");
+    const card = screen.getByRole("article");
     expect(card).toHaveClass("shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)]");
     expect(card).toHaveClass("rounded-[var(--radius-300)]");
   });
 
-  it("maintains proper heading structure", () => {
+  it("keeps a static card title out of the heading outline", () => {
     render(<Rule {...defaultProps} />);
 
-    const heading = screen.getByRole("heading", { level: 3 });
-    expect(heading).toHaveTextContent("Test Rule");
-    expect(heading.tagName).toBe("H3");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    const title = screen.getByText("Test Rule");
+    expect(title.tagName).toBe("P");
   });
 
   it("applies proper font classes for title", () => {
     render(<Rule {...defaultProps} size="L" />);
 
-    const heading = screen.getByRole("heading", { level: 3 });
+    const title = screen.getByText("Test Rule");
     // Check for responsive font classes - at 1440px+ it should have font-bricolage-grotesque and X Large Heading
-    expect(heading?.className).toMatch(
+    expect(title.className).toMatch(
       /min-\[1440px\]:font-bricolage-grotesque/,
     );
-    expect(heading?.className).toMatch(/min-\[1440px\]:text-x-large-heading/);
+    expect(title.className).toMatch(/min-\[1440px\]:text-x-large-heading/);
   });
 
   it("applies template-grid title and description type scales", () => {
@@ -241,17 +250,17 @@ describe("Rule Component", () => {
       />,
     );
 
-    const heading = screen.getByRole("heading", { level: 3 });
-    expect(heading).toHaveClass("font-bricolage-grotesque");
-    expect(heading.className).toMatch(/max-\[639px\]:text-small-heading/);
-    expect(heading.className).toMatch(
+    const title = screen.getByText("Test Rule");
+    expect(title).toHaveClass("font-bricolage-grotesque");
+    expect(title.className).toMatch(/max-\[639px\]:text-small-heading/);
+    expect(title.className).toMatch(
       /min-\[640px\]:max-\[767px\]:text-x-large-heading/,
     );
-    expect(heading.className).toMatch(
+    expect(title.className).toMatch(
       /min-\[768px\]:max-\[1023px\]:text-small-heading/,
     );
-    expect(heading.className).toMatch(/min-\[1024px\]:text-x-large-heading/);
-    expect(heading.className).not.toMatch(/text-x-small-heading/);
+    expect(title.className).toMatch(/min-\[1024px\]:text-x-large-heading/);
+    expect(title.className).not.toMatch(/text-x-small-heading/);
 
     const description = screen.getByText(
       "Important decisions require unanimous agreement.",
@@ -316,7 +325,7 @@ describe("Rule Component", () => {
 
   it("applies a runtime surface color over the background class", () => {
     render(<Rule {...defaultProps} surfaceColor="rgb(12, 80, 40)" />);
-    expect(screen.getByRole("button")).toHaveStyle({
+    expect(screen.getByRole("article")).toHaveStyle({
       backgroundColor: "rgb(12, 80, 40)",
     });
   });

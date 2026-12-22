@@ -76,6 +76,16 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
     expect(
       screen.getByText("Optional. A city or region is enough."),
     ).toBeInTheDocument();
+    expect(field).toHaveAttribute("maxLength", "200");
+    expect(location).toHaveAttribute("maxLength", "200");
+    const locationHintId = location.getAttribute("aria-describedby");
+    expect(locationHintId).toBeTruthy();
+    expect(document.getElementById(locationHintId!)).toHaveTextContent(
+      "Optional. A city or region is enough.",
+    );
+    const countId = field.getAttribute("aria-describedby");
+    expect(countId).toBeTruthy();
+    expect(document.getElementById(countId!)).toHaveTextContent("0/200");
   });
 
   it("keeps every typed character and counts the stored length", () => {
@@ -174,5 +184,10 @@ describe("CreateFlowTextFieldScreen (save progress email)", () => {
     expect(input).toHaveAttribute("name", "email");
     expect(input).toHaveAttribute("form", CREATE_FLOW_COMMUNITY_SAVE_FORM_ID);
     expect(input).toBeRequired();
+    const hintId = input.getAttribute("aria-describedby");
+    expect(hintId).toBeTruthy();
+    expect(document.getElementById(hintId!)).toHaveTextContent(
+      "This is optional. You can finish your Rule without an email",
+    );
   });
 });

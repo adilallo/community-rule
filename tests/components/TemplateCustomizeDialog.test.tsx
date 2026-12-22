@@ -91,4 +91,34 @@ describe("TemplateCustomizeDialog", () => {
       screen.getByRole("textbox", { name: /what is your community called/i }),
     ).toHaveValue("Juniper Street");
   });
+
+  it("links the change-later hint and city optional hint to their fields", () => {
+    render(
+      <TemplateCustomizeDialog
+        isOpen
+        templateTitle="Consensus"
+        valuesCount={3}
+        cardsCount={10}
+        initialTitle=""
+        initialDescription=""
+        initialLocation=""
+        onClose={() => undefined}
+        onContinue={() => undefined}
+      />,
+    );
+    const name = screen.getByRole("textbox", {
+      name: /what is your community called/i,
+    });
+    const nameHintId = name.getAttribute("aria-describedby");
+    expect(document.getElementById(nameHintId!)).toHaveTextContent(
+      "You can change this later.",
+    );
+    const location = screen.getByRole("textbox", {
+      name: /where is your community based/i,
+    });
+    const locationHintId = location.getAttribute("aria-describedby");
+    expect(document.getElementById(locationHintId!)).toHaveTextContent(
+      "Optional. A city or region is enough.",
+    );
+  });
 });

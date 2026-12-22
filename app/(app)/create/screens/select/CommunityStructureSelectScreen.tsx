@@ -134,6 +134,12 @@ function organizationIdsForPersist(
 /** Main-kind-only answers (Figma Type). They do not appear under Anything else. */
 const MAIN_KIND_ONLY_IDS = new Set(["tenantUnion", "collective", "other"]);
 
+function namedChipGroup(label: string, helper?: string): string {
+  if (!helper) return label;
+  const join = /[.?!]$/.test(label.trim()) ? " " : ". ";
+  return `${label.trim()}${join}${helper}`;
+}
+
 function otherKindPresetRows(
   organizationTypes: readonly { id: string; label: string }[],
 ): { id: string; label: string }[] {
@@ -392,24 +398,33 @@ export function CommunityStructureSelectScreen() {
         <MultiSelect
           label={cs.mainKindMultiSelect.label}
           helperText={cs.mainKindMultiSelect.helperText}
+          groupName={namedChipGroup(
+            cs.mainKindMultiSelect.label,
+            cs.mainKindMultiSelect.helperText,
+          )}
+          selectionMode="single"
           size="s"
           options={mainKindOptions}
           onChipClick={handleMainKindClick}
           {...mainKindCustomHandlers}
           addButton
+          addButtonAriaLabel={cs.mainKindMultiSelect.addAriaLabel}
           errorMessage={showMainError ? cs.pickOneError : undefined}
         />
       </div>
       <MultiSelect
         label={cs.otherKindMultiSelect.label}
+        groupName={cs.otherKindMultiSelect.label}
         size="s"
         options={otherKindOptions}
         onChipClick={handleOtherKindClick}
         {...otherKindCustomHandlers}
         addButton
+        addButtonAriaLabel={cs.otherKindMultiSelect.addAriaLabel}
       />
       <MultiSelect
         label={cs.scaleMultiSelect.label}
+        groupName={cs.scaleMultiSelect.label}
         size="s"
         options={scaleOptions}
         onChipClick={handleScaleClick}
@@ -419,6 +434,11 @@ export function CommunityStructureSelectScreen() {
         <MultiSelect
           label={cs.maturityMultiSelect.label}
           helperText={cs.maturityMultiSelect.helperText}
+          groupName={namedChipGroup(
+            cs.maturityMultiSelect.label,
+            cs.maturityMultiSelect.helperText,
+          )}
+          selectionMode="single"
           size="s"
           options={maturityOptions}
           onChipClick={handleMaturityClick}

@@ -66,13 +66,12 @@ const RuleContainer = memo<RuleProps>(
     logoUploadAriaLabel,
   }) => {
     const size = sizeProp ?? "L";
-    const isInteractive = interactive ?? !hasBottomLinks;
+    const isInteractive =
+      interactive ?? Boolean((href || onClick) && !hasBottomLinks);
     const t = useTranslation("ruleCard");
     const trimmedAriaLabel = ariaLabelProp?.trim() ?? "";
     const cardAriaLabel =
-      trimmedAriaLabel.length > 0
-        ? trimmedAriaLabel
-        : t("ariaLabel")?.replace("{title}", title) || title;
+      trimmedAriaLabel.length > 0 ? trimmedAriaLabel : title;
     const recommendedLabel = t("recommendedLabel");
 
     const handleClick = () => {

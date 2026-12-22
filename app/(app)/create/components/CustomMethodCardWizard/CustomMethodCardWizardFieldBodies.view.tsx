@@ -30,6 +30,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
   onUploadBlockTitleChange,
   fileInputRef,
   onFileChosen,
+  onFilesDropped,
   onClearPendingUpload,
   uploadAssetPreviewUrl = null,
   uploadPersisting = false,
@@ -161,24 +162,33 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           <Upload
             active={!uploadPersisting}
             showHelpIcon={false}
+            state={
+              uploadErrorMessage
+                ? "error"
+                : uploadPersisting
+                  ? "uploading"
+                  : "default"
+            }
             hintText={
-              uploadPersisting && uploadBusyHint
-                ? uploadBusyHint
-                : copy.upload.uploadHint
+              uploadErrorMessage
+                ? uploadErrorMessage
+                : uploadPersisting && uploadBusyHint
+                  ? uploadBusyHint
+                  : copy.upload.uploadHint
+            }
+            statusMessage={
+              uploadErrorMessage
+                ? uploadErrorMessage
+                : uploadPersisting
+                  ? uploadBusyHint
+                  : undefined
             }
             onClick={() => {
               if (!uploadPersisting) fileInputRef.current?.click();
             }}
+            onFiles={onFilesDropped}
           />
         )}
-        {uploadErrorMessage ? (
-          <p
-            className="font-[family-name:var(--font-body)] text-[length:var(--font-size-body-s)] text-[var(--color-content-default-secondary)]"
-            role="alert"
-          >
-            {uploadErrorMessage}
-          </p>
-        ) : null}
       </div>
     );
   }

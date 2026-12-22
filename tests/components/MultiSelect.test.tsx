@@ -297,8 +297,59 @@ describe("MultiSelect – behaviour specifics", () => {
         flag="No card yet. Add one before you finish."
       />,
     );
+    const flag = screen.getByText("No card yet. Add one before you finish.");
+    expect(flag.parentElement).toHaveClass("flex-nowrap");
     expect(
-      screen.getByText("No card yet. Add one before you finish."),
+      screen.getByRole("button", { name: "Add card" }),
     ).toBeInTheDocument();
+  });
+
+  it("names add chips with a section-specific aria label", () => {
+    render(
+      <MultiSelect
+        options={[{ id: "1", label: "Signal", state: "selected" }]}
+        addButton
+        addButtonText="Add card"
+        addButtonAriaLabel="Add a communication card"
+        chipAriaMode="label"
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Add a communication card" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Signal" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Select Signal" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names a value missing signals, not missing words", () => {
+    render(
+      <MultiSelect
+        options={[
+          {
+            id: "1",
+            label: "Accessibility",
+            state: "selected",
+            hasWarning: true,
+            warningKind: "signals",
+          },
+        ]}
+        addButton={false}
+        chipAriaMode="label"
+      />,
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Accessibility, missing signals",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Accessibility, missing words",
+      }),
+    ).not.toBeInTheDocument();
   });
 });

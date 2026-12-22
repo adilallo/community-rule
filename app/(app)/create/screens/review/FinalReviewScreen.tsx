@@ -19,7 +19,7 @@ import {
 } from "../../../../../lib/create/buildFinalReviewCategories";
 import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import {
-  finalReviewChipHasWarning,
+  finalReviewChipWarningKind,
   finalReviewMissingWordsLabels,
 } from "../../../../../lib/create/finalReviewChipWarnings";
 import { applyFinalReviewChipEditPatch } from "../../../../../lib/create/applyFinalReviewChipEditPatch";
@@ -146,11 +146,12 @@ export function FinalReviewScreen({
             : isEmpty && effectiveGroupKey != null
               ? copy.flags.noCard
               : undefined;
-      const addButtonText = isEmpty
-        ? effectiveGroupKey === "coreValues"
-          ? copy.addValue
-          : copy.addCard
-        : "";
+      const addButtonText =
+        effectiveGroupKey === "coreValues" ? copy.addValue : copy.addCard;
+      const addButtonAriaLabel =
+        effectiveGroupKey === "coreValues"
+          ? copy.addValueAria
+          : copy.addCardAria.replace("{section}", row.name.toLowerCase());
 
       const chipOptions = row.entries.map((entry, idx) => {
         const chipId = `${row.name}-${idx}`;
@@ -170,23 +171,32 @@ export function FinalReviewScreen({
               }
             : null;
         lookup.set(chipId, { target, readOnly });
+        const warningKind = finalReviewChipWarningKind(
+          state,
+          entry.groupKey,
+          entry.overrideKey,
+        );
         return {
           id: chipId,
           label: entry.label,
-          state: "unselected" as const,
-          hasWarning: finalReviewChipHasWarning(
-            state,
-            entry.groupKey,
-            entry.overrideKey,
-          ),
+          state: "selected" as const,
+          hasWarning: warningKind != null,
+          warningKind: warningKind ?? undefined,
         };
       });
+      const signalsFlag =
+        effectiveGroupKey === "coreValues" &&
+        chipOptions.some((chip) => chip.warningKind === "signals")
+          ? copy.noSignalsFlag
+          : undefined;
       return {
         name: row.name,
         chipOptions,
         addButton: effectiveGroupKey != null,
         addButtonText,
-        flag,
+        addButtonAriaLabel,
+        chipAriaMode: "label" as const,
+        flag: flag ?? signalsFlag,
         onChipClick: (_categoryName: string, chipId: string) => {
           const hit = lookup.get(chipId);
           if (!hit) return;
@@ -357,7 +367,6 @@ export function FinalReviewScreen({
         }
         categories={finalReviewCategories}
         className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS}${surfaceColor ? "" : "invisible"}`}
-        onClick={() => {}}
       />
       <FinalReviewChipEditModal
         isOpen={activeEditTarget !== null}

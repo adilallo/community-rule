@@ -51,5 +51,6 @@ export type CustomMethodCardUploadBlockRowViewProps =
     errorMessage: string | null;
     onClearUpload: () => void;
     onFileInputChange: ChangeEventHandler<HTMLInputElement>;
+    onFilesDropped: (_files: FileList) => void;
     onUploadClick: () => void;
   };

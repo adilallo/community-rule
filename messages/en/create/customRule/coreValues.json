@@ -19,6 +19,7 @@
     "meaningStepTitle": "What does {value} mean to your community?",
     "signalsLabel": "Signals of violation",
     "signalsDescription": "How do we know when we are not living up to this value?",
+    "noSignalsFlag": "No signals of violation yet. Add them so your community knows when this value is at risk.",
     "signalsStepDescription": "How do we know when we are not living up to {value}?",
     "stepBadge": "Step {n}",
     "addToRule": "Add to Rule",

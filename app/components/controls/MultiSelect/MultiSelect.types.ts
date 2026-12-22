@@ -9,6 +9,13 @@ export interface ChipOption {
   state?: ChipStateValue;
   /** Figma Has Warning on Control / Chip. */
   hasWarning?: boolean;
+  /** When `signals`, the warning name says missing signals instead of words. */
+  warningKind?: "words" | "signals";
+  /**
+   * Accessible name override. Final review uses this so picked chips are not
+   * named “Select …”.
+   */
+  ariaLabel?: string;
 }
 
 export type MultiSelectSizeValue = "s" | "m";
@@ -52,6 +59,16 @@ export interface MultiSelectProps {
    */
   addButtonText?: string;
   /**
+   * Accessible name for the add control. Defaults to {@link addButtonText} or
+   * the chrome “Add option” fallback.
+   */
+  addButtonAriaLabel?: string;
+  /**
+   * When `label`, chips are named by their label (plus a warning, if any)
+   * instead of Select/Deselect. Used on final review where chips open a card.
+   */
+  chipAriaMode?: "toggle" | "label";
+  /**
    * Figma Has Flag: short line after the add chip in the same row, with no
    * fill and no extra height.
    */
@@ -66,6 +83,15 @@ export interface MultiSelectProps {
    * `selectionCountText` in the header.
    */
   helperText?: string;
+  /**
+   * When set, the chip list is a fieldset named by this string so identical
+   * chip labels in other groups stay distinguishable.
+   */
+  groupName?: string;
+  /**
+   * When `single`, the group is a radiogroup (one answer).
+   */
+  selectionMode?: "multiple" | "single";
   /**
    * Danger hint under the chips for a required question left unanswered.
    */
@@ -104,11 +130,15 @@ export interface MultiSelectViewProps {
   addButtonText?: string;
   flag?: string;
   addButtonAriaLabel: string;
+  chipAriaMode: "toggle" | "label";
   chipMissingWordsAriaLabel: string;
+  chipMissingSignalsAriaLabel: string;
   chipSelectAriaLabel: string;
   chipDeselectAriaLabel: string;
   formHeader: boolean;
   helperText?: string;
+  groupName?: string;
+  selectionMode?: "multiple" | "single";
   errorMessage?: string;
   onCustomChipConfirm?: (chipId: string, value: string) => void;
   onCustomChipClose?: (chipId: string) => void;

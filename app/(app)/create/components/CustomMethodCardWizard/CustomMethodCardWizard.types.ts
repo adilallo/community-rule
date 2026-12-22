@@ -102,6 +102,7 @@ export interface CustomMethodCardWizardFieldBodiesViewProps {
   onUploadBlockTitleChange: (_v: string) => void;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onFileChosen: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onFilesDropped?: (_files: FileList) => void;
   /** Clears chosen file, preview URL, and related errors so the user can pick again. */
   onClearPendingUpload: () => void;
   /** When set after a successful upload, shows an inline image preview in the modal. */

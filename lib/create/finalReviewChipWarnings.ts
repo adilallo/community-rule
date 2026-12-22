@@ -169,20 +169,33 @@ function valueHasSignals(
   return facetBlockHasContent(signalsBlock);
 }
 
+export type FinalReviewChipWarningKind = "words" | "signals";
+
 /**
  * A review chip shows a warning when its value is missing meaning or signals,
  * or a card is missing its words. Custom field text counts as those words.
+ * A value that has its meaning but no signals is named for missing signals.
  */
+export function finalReviewChipWarningKind(
+  state: CreateFlowState,
+  groupKey: TemplateFacetGroupKey | null,
+  overrideKey: string | null,
+): FinalReviewChipWarningKind | null {
+  if (!groupKey || !overrideKey) return "words";
+  if (groupKey === "coreValues") {
+    if (!valueHasMeaning(state, overrideKey)) return "words";
+    if (!valueHasSignals(state, overrideKey)) return "signals";
+    return null;
+  }
+  return methodCardMissingWords(state, groupKey, overrideKey) ? "words" : null;
+}
+
 export function finalReviewChipHasWarning(
   state: CreateFlowState,
   groupKey: TemplateFacetGroupKey | null,
   overrideKey: string | null,
 ): boolean {
-  if (!groupKey || !overrideKey) return true;
-  if (groupKey === "coreValues") {
-    return !valueHasMeaning(state, overrideKey) || !valueHasSignals(state, overrideKey);
-  }
-  return methodCardMissingWords(state, groupKey, overrideKey);
+  return finalReviewChipWarningKind(state, groupKey, overrideKey) != null;
 }
 
 /**
