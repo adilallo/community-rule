@@ -10,6 +10,7 @@ import {
 import { rateLimitKey } from "../../../../lib/server/rateLimit";
 import { getSessionUser } from "../../../../lib/server/session";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
+import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
 import CommunityRule from "../../../components/type/CommunityRule";
 import HeaderLockup from "../../../components/type/HeaderLockup";
@@ -60,12 +61,13 @@ export async function generateMetadata({
     typeof rule.summary === "string" && rule.summary.trim().length > 0
       ? rule.summary
       : undefined;
+  const title = `${communityPossessive(rule.title)} Rule`;
   return routeMetadata(`/r/${shareSlug}`, {
-    title: rule.title,
+    title,
     description,
     robots: NO_INDEX_ROBOTS,
     openGraph: {
-      title: rule.title,
+      title,
       description,
       type: "article",
       url: `/r/${shareSlug}`,
@@ -73,7 +75,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: rule.title,
+      title,
       description,
     },
   });

@@ -20,12 +20,12 @@
     "title": "Community description",
     "description": "Update how your organization is described on your public CommunityRule.",
     "emptyHint": "Add a community description",
-    "ariaEditDescription": "Edit community description"
+    "ariaEditDescription": "Edit {description}"
   },
   "titleEditModal": {
     "title": "Community name",
     "description": "Update the name shown on your public CommunityRule.",
-    "ariaEditTitle": "Edit community name"
+    "ariaEditTitle": "Edit {name}"
   },
   "bindingArbitrationWarning": {
     "title": "Binding arbitration needs each member’s own yes",

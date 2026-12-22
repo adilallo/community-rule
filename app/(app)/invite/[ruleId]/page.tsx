@@ -1,17 +1,51 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import messages from "../../../../messages/en/index";
 import { getSessionUser } from "../../../../lib/server/session";
 import { getAcceptedStakeholderInviteView } from "../../../../lib/server/publishedRules";
-import { inviteRuleCountsSpoken } from "../../../../lib/create/ruleInviteCardMeta";
+import {
+  communityPossessive,
+  inviteRuleCountsSpoken,
+} from "../../../../lib/create/ruleInviteCardMeta";
 import {
   INVITE_COPY_VALUE,
   invitedRulePath,
 } from "../../../../lib/create/invitePaths";
+import { routeMetadata } from "../../../../lib/siteMetadata";
 import { InvitedRuleView } from "../_components/InvitedRuleView";
 
 type PageProps = {
   params: Promise<{ ruleId: string }>;
   searchParams: Promise<{ copy?: string }>;
 };
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { ruleId } = await params;
+  const user = await getSessionUser();
+  if (!user) {
+    return routeMetadata(`/invite/${ruleId}`, {
+      title: messages.metadata.invite.title,
+    });
+  }
+  const view = await getAcceptedStakeholderInviteView({
+    userId: user.id,
+    ruleId,
+  });
+  if (!view) {
+    return routeMetadata(`/invite/${ruleId}`, {
+      title: messages.metadata.invite.title,
+    });
+  }
+  const title = `${communityPossessive(view.title)} Rule`;
+  return routeMetadata(`/invite/${ruleId}`, {
+    title,
+    description: view.summary ?? undefined,
+    openGraph: { title },
+    twitter: { title },
+  });
+}
 
 export default async function InviteRulePage({
   params,

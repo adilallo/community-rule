@@ -308,7 +308,7 @@ function ChipView({
         </svg>
       )}
       <span
-        className="min-w-0 truncate"
+        className="min-w-0 whitespace-normal break-words"
         style={{
           color: surfaceStyle.color,
           WebkitTextFillColor: surfaceStyle.WebkitTextFillColor,

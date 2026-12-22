@@ -67,12 +67,13 @@ describe("Create", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onClose when overlay is clicked", () => {
+  it("calls onClose when overlay press starts and ends on the scrim", () => {
     const onClose = vi.fn();
     renderWithProviders(<Create {...defaultProps} onClose={onClose} />);
     const overlay = document.querySelector(".fixed.inset-0");
     if (overlay) {
-      fireEvent.click(overlay);
+      fireEvent.pointerDown(overlay);
+      fireEvent.pointerUp(overlay);
       expect(onClose).toHaveBeenCalledTimes(1);
     }
   });

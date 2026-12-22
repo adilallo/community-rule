@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "../../contexts/MessagesContext";
@@ -8,7 +8,7 @@ import Login from "../../components/modals/Login";
 import LoginForm from "../../components/modals/Login/LoginForm";
 
 const loginPageBgClass =
-  "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
+  "flex min-h-[100dvh] min-h-0 flex-col overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]";
 
 function LoginLoadingFallback() {
   const t = useTranslation("pages.login");
@@ -28,6 +28,7 @@ function LoginWithSearchParams({
 }) {
   const router = useRouter();
   const t = useTranslation("pages.login");
+  const headingId = useId();
   const closeToHome = () => {
     router.push("/");
   };
@@ -39,7 +40,7 @@ function LoginWithSearchParams({
         usePortal={false}
         backdropVariant="solid"
         onClose={closeToHome}
-        ariaLabelledBy="login-modal-heading"
+        ariaLabelledBy={headingId}
         belowCard={
           <Link
             href="/"
@@ -49,7 +50,11 @@ function LoginWithSearchParams({
           </Link>
         }
       >
-        <LoginForm privacyEnabled={privacyEnabled} onClose={closeToHome} />
+        <LoginForm
+          privacyEnabled={privacyEnabled}
+          onClose={closeToHome}
+          headingId={headingId}
+        />
       </Login>
     </div>
   );

@@ -6,7 +6,7 @@
  * template decks.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Button from "../../../components/buttons/Button";
 import Icon from "../../../components/asset/icon";
 import TextInput from "../../../components/controls/TextInput";
@@ -17,6 +17,7 @@ import InputLabel from "../../../components/type/InputLabel";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
 import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContextEditModal";
+import { useAsyncConfirm } from "../../../hooks/useAsyncConfirm";
 import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
 import type { TemplateCustomizeFields } from "../hooks/useTemplateReviewActions";
 
@@ -97,9 +98,11 @@ export function TemplateCustomizeDialog({
   onContinue: (_fields: TemplateCustomizeFields) => void;
 }) {
   const copy = useMessages().create.templateCustomize;
+  const discardCopy = useMessages().create.customRule.modalKebabMenu;
   const tName = useTranslation("create.community.communityName");
   const tContext = useTranslation("create.community.communityContext");
   const avatar = useCommunityAvatarUpload();
+  const { requestConfirm, confirmDialog } = useAsyncConfirm();
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
@@ -157,10 +160,44 @@ export function TemplateCustomizeDialog({
     });
   };
 
+  const requestClose = useCallback(async () => {
+    const dirty =
+      title !== initialTitle ||
+      description !== initialDescription ||
+      location !== initialLocation;
+    if (!dirty) {
+      onClose();
+      return;
+    }
+    const discard = await requestConfirm({
+      title: discardCopy.discardUnsavedCustomizeChangesTitle,
+      description: discardCopy.discardUnsavedCustomizeChangesDescription,
+      proceedText: discardCopy.discardUnsavedCustomizeChangesProceed,
+      cancelText: discardCopy.discardUnsavedCustomizeChangesCancel,
+    });
+    if (discard) onClose();
+  }, [
+    description,
+    discardCopy.discardUnsavedCustomizeChangesCancel,
+    discardCopy.discardUnsavedCustomizeChangesDescription,
+    discardCopy.discardUnsavedCustomizeChangesProceed,
+    discardCopy.discardUnsavedCustomizeChangesTitle,
+    initialDescription,
+    initialLocation,
+    initialTitle,
+    location,
+    onClose,
+    requestConfirm,
+    title,
+  ]);
+
   return (
+    <>
     <Create
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        void requestClose();
+      }}
       backdropVariant="blurredYellow"
       ariaLabel={heading}
       headerContent={
@@ -179,7 +216,9 @@ export function TemplateCustomizeDialog({
       cancelButtonText={copy.cancel}
       nextButtonText={copy.continue}
       nextButtonDisabled={!canContinue}
-      onCancel={onClose}
+      onCancel={() => {
+        void requestClose();
+      }}
       onNext={handleContinue}
     >
       <div className="flex flex-col gap-[16px]">
@@ -274,5 +313,7 @@ export function TemplateCustomizeDialog({
         </p>
       </div>
     </Create>
+    {confirmDialog}
+    </>
   );
 }

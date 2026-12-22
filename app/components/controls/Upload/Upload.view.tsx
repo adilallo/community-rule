@@ -55,7 +55,7 @@ function UploadView({
       ) : null}
 
       <div
-        className={`bg-[var(--color-surface-default-secondary)] mx-auto flex w-full max-w-[474px] shrink-0 items-center justify-center gap-[24px] rounded-[var(--radius-200)] px-[var(--space-600)] py-[var(--space-1200)] ${
+        className={`bg-[var(--color-surface-default-secondary)] mx-auto flex w-full max-w-[474px] min-w-0 shrink-0 flex-wrap items-center justify-center gap-[24px] rounded-[var(--radius-200)] px-[var(--space-600)] py-[var(--space-1200)] ${
           state === "error"
             ? "border-2 border-[var(--color-border-default-negative-primary)]"
             : ""
@@ -122,17 +122,17 @@ function UploadView({
             </div>
           )}
           <div
-            className={`flex flex-col font-medium justify-center leading-[0] relative shrink-0 text-[length:var(--sizing-400)] whitespace-nowrap ${buttonTextColor}`}
+            className={`flex flex-col font-medium justify-center leading-[0] relative shrink-0 text-[length:var(--sizing-400)] ${buttonTextColor}`}
           >
             <p className="leading-[20px]">{uploadButtonLabel}</p>
           </div>
         </button>
 
         <div
-          className={`flex flex-[1_0_0] flex-col font-normal min-h-[32px] justify-center leading-[0] min-w-px relative text-[length:var(--sizing-350)] ${descriptionTextColor}`}
+          className={`flex min-w-0 flex-[1_1_160px] flex-col font-normal min-h-[32px] justify-center leading-[0] relative text-[length:var(--sizing-350)] ${descriptionTextColor}`}
           role={state === "error" ? "alert" : undefined}
         >
-          <p className="leading-[20px] whitespace-pre-wrap">
+          <p className="leading-[20px] whitespace-pre-wrap break-all">
             {hasPreview && fileName ? fileName : hintText}
           </p>
         </div>

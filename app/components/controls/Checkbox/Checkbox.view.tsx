@@ -1,74 +1,88 @@
 import type { CheckboxViewProps } from "./Checkbox.types";
 
+/** Filled check from Control / Checkbox Button checked Default (10621:54712). */
+function CheckGlyph({ color }: { color: string }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+      className="block"
+    >
+      <path
+        d="M6.36667 11.7692L2.81027 8.21282L3.52308 7.50002L6.36667 10.3436L12.4769 4.23335L13.1897 4.94615L6.36667 11.7692Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
 export function CheckboxView({
+  checkboxId,
   labelId,
   checked,
   disabled,
   label,
+  subtext,
   name,
   value,
   className,
   combinedBoxStyles,
-  checkGlyphColor,
   labelColor,
-  accessibilityProps,
-  onToggle,
-  onKeyDown,
+  subtextColor,
+  checkColor,
+  ariaLabel,
+  onChange,
 }: CheckboxViewProps) {
   return (
     <label
-      className={`inline-flex max-w-full min-w-0 items-center gap-[8px] cursor-pointer select-none ${
-        disabled ? "opacity-60 cursor-not-allowed" : ""
+      className={`inline-flex max-w-full min-w-0 items-start gap-[8px] select-none ${
+        disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
       } ${className}`}
-      onMouseDown={(e) => e.preventDefault()}
     >
-      <span
-        {...accessibilityProps}
-        onClick={onToggle}
-        onKeyDown={onKeyDown}
-        className={`${combinedBoxStyles} p-[4px] ${disabled ? "" : "cursor-pointer"}`}
-      >
-        {/* Checkmark SVG per Figma - 16px size */}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 12 12"
-          aria-hidden="true"
-          focusable="false"
-          className="block"
-        >
-          <polyline
-            points="2.5 6 5 8.5 10 3.5"
-            stroke={checkGlyphColor}
-            strokeWidth="1.25"
-            fill="none"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      </span>
-      {label && (
+      <span className="relative inline-flex size-[24px] shrink-0">
+        <input
+          id={checkboxId}
+          type="checkbox"
+          name={name}
+          value={value}
+          checked={checked}
+          disabled={disabled}
+          onChange={onChange}
+          aria-label={ariaLabel}
+          aria-labelledby={label && !ariaLabel ? labelId : undefined}
+          className="peer absolute inset-0 z-[1] m-0 size-full cursor-inherit opacity-0 disabled:cursor-not-allowed"
+        />
         <span
-          id={labelId}
-          className="min-w-0 flex-1 text-[14px] leading-[18px] whitespace-normal break-words"
-          style={{ color: labelColor }}
+          aria-hidden="true"
+          className={`${combinedBoxStyles} pointer-events-none p-[4px] peer-focus-visible:border-transparent peer-focus-visible:shadow-[var(--shadow-focus-invert)] peer-focus-visible:outline-none`}
         >
-          {label}
+          {checked ? <CheckGlyph color={checkColor} /> : null}
         </span>
-      )}
-      {/* Hidden native input for form compatibility */}
-      <input
-        type="checkbox"
-        name={name}
-        value={value}
-        checked={checked}
-        onChange={() => {}}
-        tabIndex={-1}
-        aria-hidden="true"
-        className="sr-only"
-        readOnly
-      />
+      </span>
+      {label ? (
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px] pt-[2px]">
+          <span
+            id={labelId}
+            className="min-w-0 text-[14px] leading-[20px] whitespace-normal break-words"
+            style={{ color: labelColor }}
+          >
+            {label}
+          </span>
+          {subtext ? (
+            <span
+              className="min-w-0 text-[14px] leading-[20px] whitespace-normal break-words"
+              style={{ color: subtextColor }}
+            >
+              {subtext}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </label>
   );
 }

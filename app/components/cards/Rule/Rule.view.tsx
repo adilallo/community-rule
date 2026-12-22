@@ -469,7 +469,7 @@ export function RuleView({
                   underline={false}
                   data-testid="rule-title-edit"
                   ariaLabel={titleEditAriaLabel}
-                  className={`${titleClass} w-full min-w-0 cursor-pointer text-left text-[var(--color-content-invert-primary)] hover:!opacity-100 overflow-hidden text-ellipsis`}
+                  className={`${titleClass} w-full min-w-0 cursor-pointer text-left text-[var(--color-content-invert-primary)] hover:!opacity-100 whitespace-normal break-words`}
                   onClick={(e) => {
                     e.stopPropagation();
                     onTitleClick();
@@ -479,7 +479,7 @@ export function RuleView({
                 </InlineTextButton>
               ) : (
                 <h3
-                  className={`${titleClass} cursor-inherit text-[var(--color-content-invert-primary)] overflow-hidden text-ellipsis w-full`}
+                  className={`${titleClass} cursor-inherit text-[var(--color-content-invert-primary)] whitespace-normal break-words w-full`}
                 >
                   {title}
                 </h3>
@@ -503,7 +503,7 @@ export function RuleView({
           {bottomLinks && bottomLinks.length > 0 ? (
             <div
               className={[
-                "flex w-full min-w-0 flex-nowrap items-center",
+                "flex w-full min-w-0 flex-wrap items-center",
                 bottomStatusLabel ? "justify-between gap-2" : "justify-end",
               ].join(" ")}
               data-figma-node="21867:47400"
@@ -513,14 +513,9 @@ export function RuleView({
                   {bottomStatusLabel}
                 </span>
               ) : null}
-              {/**
-               * Figma `22143:900539` / `21867:46099`: one row — status (optional) + all links in
-               * a single `flex-nowrap` group (`space/800` = 32px between links on large).
-               * If the row is too narrow, scroll horizontally; links never wrap.
-               */}
               <div
                 className={[
-                  "flex min-w-0 flex-nowrap items-center justify-end overflow-x-auto [scrollbar-width:thin]",
+                  "flex min-w-0 flex-wrap items-center justify-end",
                   bottomStatusLabel ? "min-w-0 flex-1" : "w-auto",
                   isLarge
                     ? "gap-3 sm:gap-6 lg:gap-8"

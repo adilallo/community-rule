@@ -43,7 +43,7 @@ describe("DeleteAccount modal", () => {
     expect(onExportPdf).toHaveBeenCalledWith("rule-1");
     await user.click(
       screen.getByRole("checkbox", {
-        name: "I understand this can’t be undone",
+        name: "I understand this cannot be undone",
       }),
     );
     expect(confirm).toBeEnabled();

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import { TemplateCustomizeDialog } from "../../app/(app)/create/components/TemplateCustomizeDialog";
@@ -49,5 +51,44 @@ describe("TemplateCustomizeDialog", () => {
     expect(
       screen.queryByLabelText(/where is your community based/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("asks to discard unsaved words when the overlay is dismissed", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <TemplateCustomizeDialog
+        isOpen
+        templateTitle="Consensus"
+        valuesCount={3}
+        cardsCount={10}
+        initialTitle=""
+        initialDescription=""
+        initialLocation=""
+        onClose={onClose}
+        onContinue={() => undefined}
+      />,
+    );
+
+    await user.type(
+      screen.getByRole("textbox", { name: /what is your community called/i }),
+      "Juniper Street",
+    );
+    const overlay = document.querySelector(".fixed.inset-0");
+    expect(overlay).not.toBeNull();
+    fireEvent.pointerDown(overlay!);
+    fireEvent.pointerUp(overlay!);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Discard unsaved changes?",
+      }),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("textbox", { name: /what is your community called/i }),
+    ).toHaveValue("Juniper Street");
   });
 });

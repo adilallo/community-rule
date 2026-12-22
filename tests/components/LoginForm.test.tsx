@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
@@ -81,6 +81,11 @@ describe("LoginForm", () => {
     navMock.pathname = "/";
     navMock.searchParams = new URLSearchParams();
     window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
   });
 
   it("renders title, email field, and submit control", () => {
@@ -608,5 +613,34 @@ describe("LoginForm", () => {
     expect(
       screen.getByText(/check your connection/i),
     ).toBeInTheDocument();
+  });
+
+  it("uses a unique heading id and prefills the last emailed address", async () => {
+    const user = userEvent.setup();
+    vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+    const { unmount } = renderLoginForm();
+    const heading = screen.getByRole("heading", {
+      name: /log in to communityrule/i,
+    });
+    expect(heading.id).toBeTruthy();
+    expect(heading.id).not.toBe("login-modal-heading");
+    expect(heading.id).not.toBe("main-content");
+
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "saved@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /send login link/i }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: /check your email/i }),
+    ).toHaveAttribute("id", heading.id);
+    unmount();
+
+    renderLoginForm();
+    expect(screen.getByRole("textbox", { name: /email address/i })).toHaveValue(
+      "saved@example.com",
+    );
   });
 });

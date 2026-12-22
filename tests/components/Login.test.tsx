@@ -119,7 +119,7 @@ describe("Login", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("closes on backdrop pointerdown, not a leftover click", async () => {
+  it("closes on backdrop pointerup only when the press started on the scrim", async () => {
     const onClose = vi.fn();
     renderWithProviders(
       <Login isOpen onClose={onClose} ariaLabelledBy="login-modal-heading">
@@ -134,8 +134,13 @@ describe("Login", () => {
     fireEvent.click(backdrop!);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(screen.getByRole("dialog"));
+    fireEvent.pointerUp(backdrop!);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(backdrop!);
+    fireEvent.pointerUp(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(backdrop!);
+    fireEvent.pointerUp(backdrop!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
