@@ -39,6 +39,19 @@ describe("recommendDeck typed main kind", () => {
     ).toBe(true);
   });
 
+  it("lets a worker co-op kind default beat other-kind ties for big decisions", () => {
+    const result = recommendDeck(deckData("decisionApproaches"), {
+      size: "thirteenToOneHundred",
+      mainKind: "workersCoop",
+      otherKinds: ["forProfit"],
+      scale: ["local"],
+      stage: "established",
+    });
+    expect(result.recommended.find((card) => card.job === "big")?.id).toBe(
+      "modified-consensus",
+    );
+  });
+
   it("keeps other catalog kinds as ranking hints, not as the main kind", () => {
     const typedWithOther = recommendDeck(deckData("decisionApproaches"), {
       size: "sixToTwelve",

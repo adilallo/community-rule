@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { formatRecommendationWhyLine } from "../../lib/create/formatRecommendationWhyLine";
+import {
+  formatAlternativeReasonLine,
+  formatRecommendationWhyLine,
+} from "../../lib/create/formatRecommendationWhyLine";
 import type { GroupAnswers } from "../../lib/create/deckTypes";
 import messages from "../../messages/en/index";
 
@@ -32,5 +35,12 @@ describe("formatRecommendationWhyLine", () => {
         copy,
       ),
     ).toBe("Added because you said you pay some people to do your work");
+  });
+
+  it("reads the alternative reason line from messages", () => {
+    expect(formatAlternativeReasonLine("earlyStage", copy)).toBe(
+      "Suggested because you said your community is at an early stage",
+    );
+    expect(formatAlternativeReasonLine(undefined, copy)).toBe("");
   });
 });

@@ -1,7 +1,7 @@
 {
   "_comment": "Create Community setup questions (Figma Flow - Checkboxes 25224:105566). Copy from Figma at build time. Question ids are the trait keys the decks read.",
   "title": "A few more things about your community",
-  "description": "Tick any that are true. Each one adds or changes a suggested card. We keep your answers with your draft and never publish them.",
+  "description": "Tick any that are true. Each one can add or change a suggested card. We keep your answers with your draft and never publish them.",
   "questions": [
     {
       "id": "network",

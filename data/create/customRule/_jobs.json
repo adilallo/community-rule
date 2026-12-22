@@ -1,6 +1,6 @@
 {
-  "about": "The engine’s structure for each deck, for the rule agreed on 24 and 27 October. Jobs run in deck order. displayTier and rank set which recommended cards show first, and addedOrder ranks the cards setup answers add. Each card names its job, its priority inside that job, which is the row order that settles the last ties, whether it carries the Every Rule has label and its marks for the six setup answers. The rule that reads this file is in the package README and engine/recommend.ts.",
-  "version": "2026-11-02",
+  "about": "The engine’s structure for each deck, for the rule agreed on 24 and 27 October and version 4 on 9 and 10 December 2026. Jobs run in deck order. displayTier and rank set which recommended cards show first, and addedOrder ranks the cards setup answers add. Each card names its job, its priority inside that job, its Every Rule has label and its marks for the six setup answers. kindColumns, kindDefaults, sizeDefaults, covers, deliberateSkips and alternativeFor are the version 4 fields. The rule that reads this file is in deckRecommend.ts.",
+  "version": "2026-12-10",
   "displayLimit": 7,
   "maxAddedInSeven": 2,
   "tierOrder": [
@@ -24,6 +24,431 @@
     "sixToTwelve": "sixToTwelve",
     "thirteenToOneHundred": "thirteenToOneHundred",
     "oneHundredToOneHundredK": "oneHundredToOneHundredK"
+  },
+  "kindColumns": {
+    "tenantUnion": [
+      "decision-speeds",
+      "lazy-consensus",
+      "one-person-decides",
+      "shared-money",
+      "spending-limits",
+      "emergency-decisions",
+      "delegated-decision-making",
+      "changing-this-rule",
+      "do-ocracy",
+      "decisions-about-one-person",
+      "follow-through",
+      "coordinating-committee",
+      "consensus-seeking-with-delegates",
+      "annual-budget",
+      "on-site-lead",
+      "closing-the-group",
+      "decide-by-formula",
+      "approval-voting",
+      "random-choice",
+      "negotiated-decisions",
+      "how-we-are-covered",
+      "open-admission",
+      "volunteers-and-core-members",
+      "companions",
+      "joining-in-crews",
+      "rest-and-workload-limits",
+      "leave-and-return",
+      "ending-a-membership",
+      "equal-membership",
+      "starting-with-one-person",
+      "paid-staff",
+      "trial-period",
+      "members-approve-new-members",
+      "vouching",
+      "membership-agreement",
+      "roster-upkeep",
+      "requirements-for-some-roles",
+      "member-groups",
+      "common-bond",
+      "lottery-for-limited-places",
+      "a-voice-for-people-without-a-vote",
+      "conflict-ladder",
+      "precautionary-suspension",
+      "graduated-responses",
+      "conflict-working-group",
+      "mediation",
+      "hearing-panel",
+      "outside-help",
+      "conflict-workshops",
+      "regular-debriefs",
+      "safety-lead",
+      "legal-action",
+      "police-and-immigration-visits",
+      "legal-support-for-members",
+      "working-with-children",
+      "restorative-practices",
+      "accountability-process",
+      "circle-processes",
+      "how-we-run-meetings",
+      "announcements-channel",
+      "signal",
+      "shared-records",
+      "code-of-conduct",
+      "records-about-people",
+      "accounts-and-keys",
+      "email-distribution-list",
+      "front-door",
+      "in-person-meetings",
+      "phone-and-text-tree",
+      "deciding-in-threads",
+      "whatsapp",
+      "chat-channels",
+      "field-communication",
+      "password-manager",
+      "security-plan",
+      "speaking-for-the-group",
+      "facebook-and-instagram",
+      "general-meeting",
+      "majority-rule",
+      "member-share-or-dues",
+      "elected-board-of-directors",
+      "video-meetings"
+    ],
+    "collective": [
+      "decision-speeds",
+      "lazy-consensus",
+      "one-person-decides",
+      "shared-money",
+      "spending-limits",
+      "emergency-decisions",
+      "delegated-decision-making",
+      "changing-this-rule",
+      "do-ocracy",
+      "consensus-decision-making",
+      "rotating-roles",
+      "decisions-about-one-person",
+      "follow-through",
+      "coordinating-committee",
+      "consensus-seeking-with-delegates",
+      "annual-budget",
+      "on-site-lead",
+      "closing-the-group",
+      "decide-by-formula",
+      "approval-voting",
+      "random-choice",
+      "negotiated-decisions",
+      "how-we-are-covered",
+      "open-admission",
+      "volunteers-and-core-members",
+      "companions",
+      "rest-and-workload-limits",
+      "leave-and-return",
+      "ending-a-membership",
+      "equal-membership",
+      "starting-with-one-person",
+      "paid-staff",
+      "trial-period",
+      "members-approve-new-members",
+      "vouching",
+      "membership-agreement",
+      "roster-upkeep",
+      "requirements-for-some-roles",
+      "member-groups",
+      "common-bond",
+      "lottery-for-limited-places",
+      "a-voice-for-people-without-a-vote",
+      "conflict-ladder",
+      "precautionary-suspension",
+      "graduated-responses",
+      "conflict-working-group",
+      "mediation",
+      "hearing-panel",
+      "outside-help",
+      "conflict-workshops",
+      "regular-debriefs",
+      "safety-lead",
+      "legal-action",
+      "police-and-immigration-visits",
+      "legal-support-for-members",
+      "working-with-children",
+      "restorative-practices",
+      "accountability-process",
+      "circle-processes",
+      "how-we-run-meetings",
+      "announcements-channel",
+      "signal",
+      "shared-records",
+      "code-of-conduct",
+      "records-about-people",
+      "accounts-and-keys",
+      "email-distribution-list",
+      "front-door",
+      "in-person-meetings",
+      "phone-and-text-tree",
+      "deciding-in-threads",
+      "whatsapp",
+      "chat-channels",
+      "field-communication",
+      "password-manager",
+      "security-plan",
+      "speaking-for-the-group",
+      "facebook-and-instagram",
+      "modified-consensus",
+      "orientation",
+      "video-meetings"
+    ]
+  },
+  "kindDefaults": {
+    "tenantUnion": {
+      "big": [
+        "general-meeting",
+        "majority-rule",
+        "lazy-consensus"
+      ],
+      "joining": [
+        "common-bond",
+        "member-share-or-dues",
+        "open-admission"
+      ],
+      "roles": [
+        "elected-board-of-directors",
+        "delegated-decision-making"
+      ],
+      "reach-everyone": [
+        "phone-and-text-tree"
+      ],
+      "meetings": [
+        "in-person-meetings"
+      ]
+    },
+    "collective": {
+      "big": [
+        "consensus-decision-making",
+        "modified-consensus",
+        "lazy-consensus"
+      ],
+      "joining": [
+        "members-approve-new-members",
+        "open-admission"
+      ],
+      "levels": [
+        "equal-membership",
+        "volunteers-and-core-members"
+      ],
+      "roles": [
+        "rotating-roles"
+      ]
+    },
+    "nonprofit": {
+      "big": [
+        "general-meeting",
+        "modified-consensus",
+        "majority-rule"
+      ]
+    },
+    "workersCoop": {
+      "big": [
+        "modified-consensus",
+        "general-meeting"
+      ]
+    },
+    "other": {
+      "big": [
+        "lazy-consensus",
+        "general-meeting"
+      ],
+      "joining": [
+        "open-admission"
+      ],
+      "levels": [
+        "equal-membership",
+        "volunteers-and-core-members",
+        "paid-staff"
+      ],
+      "onboarding": [
+        "companions",
+        "orientation"
+      ],
+      "roles": [
+        "delegated-decision-making",
+        "follow-through"
+      ],
+      "formal": [
+        "mediation",
+        "conflict-working-group",
+        "hearing-panel"
+      ],
+      "other": [
+        "outside-help"
+      ],
+      "chat": [
+        "signal"
+      ]
+    }
+  },
+  "kindDefaultWhen": {
+    "nonprofit": {
+      "minSize": "thirteenToOneHundred"
+    }
+  },
+  "sizeDefaults": {
+    "oneHundredToOneHundredK": {
+      "big": [
+        "general-meeting",
+        "consensus-seeking-with-delegates",
+        "weighted-voting"
+      ]
+    }
+  },
+  "covers": {
+    "annual-budget": [
+      "money",
+      "spending"
+    ]
+  },
+  "deliberateSkips": [
+    {
+      "jobs": [
+        "emergency",
+        "spending",
+        "roles",
+        "chat",
+        "meetings",
+        "police",
+        "legal",
+        "reach-everyone"
+      ],
+      "when": {
+        "size": "oneMember"
+      }
+    },
+    {
+      "jobs": [
+        "people"
+      ],
+      "when": {
+        "opens": "records"
+      }
+    },
+    {
+      "jobs": [
+        "police"
+      ],
+      "when": {
+        "kinds": [
+          "openSource",
+          "dao"
+        ]
+      }
+    }
+  ],
+  "alternativeFor": [
+    {
+      "answer": "earlyStage",
+      "job": "roles",
+      "cards": [
+        "rotating-roles",
+        "follow-through"
+      ]
+    },
+    {
+      "answer": "earlyStage",
+      "job": "joining",
+      "cards": [
+        "open-admission",
+        "membership-agreement"
+      ]
+    },
+    {
+      "answer": "earlyStage",
+      "job": "formal",
+      "cards": [
+        "mediation"
+      ]
+    },
+    {
+      "answer": "growthStage",
+      "job": "onboarding",
+      "cards": [
+        "orientation",
+        "joining-in-crews"
+      ]
+    },
+    {
+      "answer": "growthStage",
+      "job": "joining",
+      "cards": [
+        "members-approve-new-members",
+        "trial-period"
+      ]
+    },
+    {
+      "answer": "growthStage",
+      "job": "levels",
+      "cards": [
+        "trial-period",
+        "requirements-for-some-roles"
+      ]
+    },
+    {
+      "answer": "established",
+      "job": "staying-and-leaving",
+      "cards": [
+        "handing-over-roles"
+      ]
+    },
+    {
+      "answer": "established",
+      "job": "money",
+      "cards": [
+        "annual-budget"
+      ]
+    },
+    {
+      "answer": "established",
+      "job": "levels",
+      "cards": [
+        "requirements-for-some-roles",
+        "member-classes"
+      ]
+    },
+    {
+      "answer": "nationalOrGlobal",
+      "job": "meetings",
+      "cards": [
+        "video-meetings"
+      ]
+    },
+    {
+      "answer": "nationalOrGlobal",
+      "job": "chat",
+      "cards": [
+        "matrix-element",
+        "slack"
+      ]
+    },
+    {
+      "answer": "localOnly",
+      "job": "meetings",
+      "cards": [
+        "in-person-meetings"
+      ]
+    },
+    {
+      "answer": "localOnly",
+      "job": "reach-everyone",
+      "cards": [
+        "phone-and-text-tree"
+      ]
+    },
+    {
+      "answer": "risky",
+      "job": "access",
+      "cards": [
+        "security-plan"
+      ]
+    }
+  ],
+  "everyRuleHasReplaces": {
+    "shared-records": {
+      "openSource": "github-gitlab"
+    }
   },
   "decks": {
     "decisionApproaches": {
