@@ -78,6 +78,16 @@ describe("Create", () => {
     }
   });
 
+  it("centers the dialog card horizontally in the overlay", () => {
+    renderWithProviders(
+      <Create {...defaultProps}>Create dialog content</Create>,
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).toMatch(/\bmx-auto\b/);
+    expect(dialog.parentElement).toHaveClass("items-center");
+    expect(dialog.parentElement?.className).not.toMatch(/\bitems-start\b/);
+  });
+
   it("uses blurred yellow backdrop when backdropVariant is blurredYellow", () => {
     renderWithProviders(
       <Create

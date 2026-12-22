@@ -115,7 +115,7 @@ function ChipView({
       ? "px-[var(--space-100)] py-[3px] text-x-small-paragraph"
       : "px-[var(--space-150)] py-[10px] text-medium-paragraph"
     : isSmall
-      ? "h-[30px] px-[var(--space-200)] gap-[var(--space-050)] text-x-small-label"
+      ? "min-h-[30px] h-auto px-[var(--space-200)] gap-[var(--space-050)] text-x-small-label"
       : "px-[var(--space-300)] py-[var(--space-300)] gap-[var(--space-150)] text-medium-label";
 
   const baseClasses = `

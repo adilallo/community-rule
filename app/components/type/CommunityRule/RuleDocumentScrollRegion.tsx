@@ -4,7 +4,9 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 /**
  * Named, keyboard-focusable scrollport for a finished Rule so Page Down,
- * Space, arrows and End work from the page’s opening focus (WCAG 2.1.1).
+ * Space, arrows and End work once the region is focused (WCAG 2.1.1).
+ * Leave first focus on skip-to-content / the page title; Tab or click
+ * focuses this region and shows the focus-visible ring.
  */
 export function RuleDocumentScrollRegion({
   label,
@@ -22,7 +24,6 @@ export function RuleDocumentScrollRegion({
       role="region"
       aria-label={label}
       tabIndex={0}
-      autoFocus
       className={`outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${className ?? ""}`.trim()}
     >
       {children}

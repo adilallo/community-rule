@@ -19,6 +19,22 @@ describe("DeleteAccount modal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("centers the sheet as a dialog from md", () => {
+    render(
+      <DeleteAccount
+        isOpen
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        rules={[]}
+        onExportPdf={vi.fn()}
+        onExportMarkdown={vi.fn()}
+      />,
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.className).toMatch(/\bmd:mx-auto\b/);
+    expect(dialog.parentElement?.className).toMatch(/\bmd:items-center\b/);
+  });
+
   it("keeps Delete account disabled until the box is ticked", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();

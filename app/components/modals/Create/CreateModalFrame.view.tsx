@@ -65,13 +65,13 @@ export function CreateModalFrameView({
 
   const isSheet = presentation === "sheet";
   const overlayLayout = isSheet
-    ? "flex flex-col items-stretch justify-end overflow-hidden p-0 md:items-start md:justify-start md:gap-6 md:overflow-y-auto md:px-4 md:py-8"
-    : "flex flex-col items-start justify-start gap-6 overflow-y-auto px-4 py-8";
+    ? "flex flex-col items-stretch justify-end overflow-hidden p-0 md:items-center md:justify-start md:gap-6 md:overflow-y-auto md:px-4 md:py-8"
+    : "flex flex-col items-center justify-start gap-6 overflow-y-auto px-4 py-8";
   const sheetHeight =
     viewportHeight != null ? "h-full max-h-full" : "h-dvh max-h-dvh";
   const dialogShell = isSheet
-    ? `flex ${sheetHeight} min-h-0 w-full shrink-0 flex-col overflow-visible rounded-none bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] md:my-auto md:h-auto md:max-h-[90vh] md:w-[546px] md:max-w-[546px] md:rounded-[var(--radius-500)]`
-    : "my-auto flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-visible rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999]";
+    ? `flex ${sheetHeight} min-h-0 w-full shrink-0 flex-col overflow-visible rounded-none bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] md:mx-auto md:my-auto md:h-auto md:max-h-[90vh] md:w-[546px] md:max-w-[546px] md:rounded-[var(--radius-500)]`
+    : "mx-auto my-auto flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-visible rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999]";
   const overlayStyle =
     isSheet && viewportHeight != null
       ? {

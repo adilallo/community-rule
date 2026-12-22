@@ -9,6 +9,7 @@ export const testRouter = {
   replace: vi.fn(),
   back: vi.fn(),
   prefetch: vi.fn(),
+  refresh: vi.fn(),
 };
 
 export const testPathname = vi.fn(() => "/");

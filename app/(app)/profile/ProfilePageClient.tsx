@@ -419,7 +419,7 @@ export default function ProfilePageClient() {
     setAccountDeleteError(null);
     setAccountDeleteBusy(true);
     const res = await deleteAccount();
-    if (generation !== accountDeleteGeneration.current) return;
+    const dismissed = generation !== accountDeleteGeneration.current;
     setAccountDeleteBusy(false);
     if (res.ok) {
       clearBrowserRuleData();
@@ -432,6 +432,7 @@ export default function ProfilePageClient() {
       router.refresh();
       return;
     }
+    if (dismissed) return;
     setAccountDeleteError(t("actionError"));
   }, [router, t]);
 

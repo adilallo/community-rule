@@ -18,6 +18,17 @@ describe("Login", () => {
     });
   });
 
+  it("centers the dialog card horizontally on md+", async () => {
+    renderWithProviders(
+      <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
+        <p id="login-modal-heading">Login content</p>
+      </Login>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.className).toMatch(/\bmx-auto\b/);
+    expect(dialog.parentElement).toHaveClass("items-center");
+  });
+
   it("uses blurredYellow backdrop by default (header overlay)", async () => {
     renderWithProviders(
       <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
