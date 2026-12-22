@@ -69,7 +69,7 @@ async function upsertPilot(
 ): Promise<{ action: SeedPilotRulesResult["action"]; id: string }> {
   const data = dataFor(pilot);
   const rows = await prisma.publishedRule.findMany({
-    where: { title: { in: pilot.aliases } },
+    where: { title: { in: pilot.aliases }, userId: null },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -131,8 +131,10 @@ async function upsertPilot(
 
 /**
  * Upserts the three consenting pilot Rules as public and featured.
- * Other titles are left alone. Extra copies of a pilot title are taken
- * out of the catalog so two featured rows cannot share a name.
+ * Other titles are left alone. Only catalog rows (userId null) are
+ * matched — a member-owned Rule with a pilot name is never overwritten.
+ * Extra catalog copies of a pilot title are taken out of the catalog so
+ * two featured rows cannot share a name.
  */
 export async function seedPilotRules(
   prisma: PrismaClient,

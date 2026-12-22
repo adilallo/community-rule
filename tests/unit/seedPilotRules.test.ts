@@ -43,6 +43,14 @@ describe("seedPilotRules", () => {
 
     expect(result.titles).toEqual([...PILOT_RULE_TITLES]);
     expect(result.ids).toEqual(["mac-1", "fnb-1", "bsm-1"]);
+    expect(findManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          title: { in: [PILOT_RULE_TITLES[0]] },
+          userId: null,
+        },
+      }),
+    );
     expect(createMock).toHaveBeenCalledTimes(3);
     const created = createMock.mock.calls.map(
       (call) => call[0] as { data: { title: string; visibility: string } },
@@ -171,5 +179,31 @@ describe("seedPilotRules", () => {
       where: { id: { in: ["mac-extra"] } },
       data: { visibility: RULE_VISIBILITY.private },
     });
+  });
+
+  it("creates a catalog row instead of overwriting a member-owned Rule", async () => {
+    findManyMock.mockResolvedValue([]);
+    createMock
+      .mockResolvedValueOnce({ id: "mac-catalog" })
+      .mockResolvedValueOnce({ id: "fnb-catalog" })
+      .mockResolvedValueOnce({ id: "bsm-catalog" });
+
+    await seedPilotRules(prismaStub() as never);
+
+    for (const call of findManyMock.mock.calls) {
+      expect(call[0]).toEqual(
+        expect.objectContaining({
+          where: expect.objectContaining({ userId: null }),
+        }),
+      );
+    }
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(updateManyMock).not.toHaveBeenCalled();
+    expect(createMock).toHaveBeenCalledTimes(3);
+    expect(createMock.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: null }),
+      }),
+    );
   });
 });

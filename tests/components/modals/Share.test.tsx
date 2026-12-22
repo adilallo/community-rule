@@ -90,10 +90,15 @@ describe("Share modal", () => {
   it("renders invite-only copy and people with access", () => {
     openShare();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Share this Rule" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Juniper Street Food Share")).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Share this Rule",
+    });
+    expect(heading).toHaveClass("truncate");
+    expect(heading.parentElement).toHaveClass("h-[52px]");
+    const ruleName = screen.getByText("Juniper Street Food Share");
+    expect(ruleName).toHaveClass("truncate");
+    expect(ruleName.parentElement).toHaveClass("h-[52px]");
     expect(screen.getByText("You")).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /add people by email/i }),
@@ -359,14 +364,17 @@ describe("Share modal", () => {
     const user = userEvent.setup();
     openShare();
     await user.click(screen.getByRole("button", { name: "Remove" }));
-    expect(
-      screen.getByRole("heading", { name: "Remove rosa@example.org?" }),
-    ).toBeInTheDocument();
+    const removeHeading = screen.getByRole("heading", {
+      name: "Remove rosa@example.org?",
+    });
+    expect(removeHeading).toHaveClass("break-all");
+    expect(removeHeading).not.toHaveClass("truncate");
+    expect(removeHeading.parentElement).not.toHaveClass("h-[52px]");
     expect(
       screen.getByText(
         "They can no longer read this Rule. You can invite them again later.",
       ),
-    ).toBeInTheDocument();
+    ).not.toHaveClass("truncate");
     expect(
       screen.queryByRole("button", { name: "Invite" }),
     ).not.toBeInTheDocument();

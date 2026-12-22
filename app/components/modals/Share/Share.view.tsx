@@ -193,16 +193,26 @@ export const ShareView = memo(function ShareView({
           showMoreOptionsButton={false}
           closeButtonAriaLabel={copy.closeDialogAriaLabel}
         />
-        <div className="flex h-[52px] flex-col items-start justify-center gap-1 px-6">
+        <div
+          className={`flex flex-col items-start justify-center gap-1 px-6 ${
+            confirmRemove ? "" : "h-[52px]"
+          }`}
+        >
           <h1
             id={titleId}
-            className="w-full overflow-hidden text-ellipsis font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)]"
+            className={`w-full font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] ${
+              confirmRemove ? "break-all" : "truncate"
+            }`}
           >
             {confirmRemove
               ? copy.removeTitle.replace("{email}", removingReader.email)
               : copy.title}
           </h1>
-          <p className="w-full overflow-hidden text-ellipsis text-small-paragraph text-[var(--color-content-default-tertiary)]">
+          <p
+            className={`w-full text-small-paragraph text-[var(--color-content-default-tertiary)] ${
+              confirmRemove ? "" : "truncate"
+            }`}
+          >
             {confirmRemove
               ? copy.removeBody
               : isLoading
