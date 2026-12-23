@@ -43,7 +43,7 @@ export const GET = apiRoute<RouteContext>(
     return NextResponse.json({
       rule: {
         ...resolved.rule,
-        ownerEmail: resolved.ownerEmail,
+        ...(resolved.viewerIsOwner ? { ownerEmail: resolved.ownerEmail } : {}),
         agreement: resolved.agreement,
       },
       viewerIsOwner: resolved.viewerIsOwner,

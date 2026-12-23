@@ -52,7 +52,8 @@ export type ReadablePublishedRule = {
   viewerIsInvited: boolean;
   visibility: RuleVisibility;
   shareSlug: string | null;
-  ownerEmail: string | null;
+  /** Set only for the owner. Anyone can open a featured Rule, so never widen this. */
+  ownerEmail?: string | null;
   agreement: RuleAgreementFields;
 };
 
@@ -164,7 +165,9 @@ async function resolveAccessForRow(opts: {
       user != null && invitedUserIds.includes(user.id) && !viewerIsOwner,
     visibility: row.visibility,
     shareSlug: row.shareSlug,
-    ownerEmail: row.user?.email.trim().toLowerCase() ?? null,
+    ...(viewerIsOwner
+      ? { ownerEmail: row.user?.email.trim().toLowerCase() ?? null }
+      : {}),
     agreement: toAgreement(row),
   };
 }

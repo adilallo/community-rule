@@ -116,7 +116,7 @@ describe("getReadablePublishedRule", () => {
     });
     expect(resolved?.rule).not.toHaveProperty("userId");
     expect(resolved?.rule).not.toHaveProperty("claimTokenHash");
-    expect(resolved?.ownerEmail).toBe("owner@example.com");
+    expect(resolved).not.toHaveProperty("ownerEmail");
     expect(resolved?.agreement).toEqual({
       recorded: false,
       date: null,
@@ -124,7 +124,7 @@ describe("getReadablePublishedRule", () => {
     });
   });
 
-  it("returns the current owner email and recorded agreement", async () => {
+  it("returns the owner their current email and the recorded agreement", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(
       row({
@@ -138,7 +138,7 @@ describe("getReadablePublishedRule", () => {
 
     const resolved = await getReadablePublishedRule({
       idOrSlug: "owned-1",
-      user: null,
+      user: { id: "user-1", email: "pen@example.com" } as never,
       viaShareSlug: false,
       requestPath: "/rules/owned-1",
     });
