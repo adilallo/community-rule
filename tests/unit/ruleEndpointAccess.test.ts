@@ -83,7 +83,12 @@ function row(overrides: Record<string, unknown> = {}) {
 function request(method: string, path = "", body?: unknown) {
   return new NextRequest(`https://x.test/api/rules/rule-1${path}`, {
     method,
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined
+      ? {}
+      : {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
   });
 }
 

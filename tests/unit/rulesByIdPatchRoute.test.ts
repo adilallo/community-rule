@@ -65,6 +65,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -89,6 +90,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -111,6 +113,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "Updated",
           summary: "Context",
@@ -148,6 +151,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(patchBody),
       }),
       makeContext("r1"),
@@ -172,6 +176,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(patchBody),
       }),
       makeContext("r1"),

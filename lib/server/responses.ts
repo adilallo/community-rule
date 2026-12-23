@@ -18,6 +18,7 @@ export type ApiErrorCode =
   | "validation_error"
   | "invalid_json"
   | "payload_too_large"
+  | "unsupported_media_type"
   | "rate_limited"
   | "server_misconfigured"
   | "mail_failed"

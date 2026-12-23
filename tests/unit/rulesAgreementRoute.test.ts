@@ -68,6 +68,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: "", how: "" }),
       }),
       makeContext("r1"),
@@ -106,6 +107,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: "25 April 2027", how: "" }),
       }),
       makeContext("r1"),
@@ -128,6 +130,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: "25 April 2027" }),
       }),
       makeContext("r1"),

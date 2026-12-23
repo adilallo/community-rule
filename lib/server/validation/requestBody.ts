@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { errorJson } from "../responses";
 
 export const MAX_JSON_BODY_BYTES = 512 * 1024;
 
@@ -8,12 +9,24 @@ export type LimitedJsonResult =
 
 /**
  * Read the body as text (bounded by maxBytes), then JSON.parse.
- * Returns 413 when over limit; 400 when JSON is invalid.
+ * Returns 415 when not sent as JSON; 413 when over limit; 400 when JSON is
+ * invalid. A page on another site can send any other type without a preflight.
  */
 export async function readLimitedJson(
   request: NextRequest,
   maxBytes: number = MAX_JSON_BODY_BYTES,
 ): Promise<LimitedJsonResult> {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!/^application\/json\s*(;|$)/i.test(contentType)) {
+    return {
+      ok: false,
+      response: errorJson(
+        "unsupported_media_type",
+        "Request body must be sent as application/json",
+        415,
+      ),
+    };
+  }
   const text = await request.text();
   if (text.length > maxBytes) {
     return {
