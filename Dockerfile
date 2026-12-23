@@ -27,9 +27,10 @@ FROM base AS builder
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# QEMU on Apple Silicon can SIGSEGV SWC with the default heap; 4g is enough
-# for `next build` on linux/amd64.
-RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build
+# Next 16 defaults `next build` to Turbopack, which SIGSEGVs under QEMU
+# when targeting linux/amd64 from Apple Silicon. Webpack is the path that
+# already shipped 0.1.19.
+RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build -- --webpack
 # Standalone output omits TS sources the seed imports; bundle seed + JSON paths
 # so `node prisma/seed.bundle.cjs` works in the slim runner (no tsx/lib/ tree).
 RUN ./node_modules/.bin/esbuild prisma/seed.ts \
