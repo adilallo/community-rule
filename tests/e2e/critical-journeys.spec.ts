@@ -24,6 +24,7 @@ test.describe("Critical User Journeys", () => {
     if ((await learnCta.count()) > 0 && (await learnCta.isVisible())) {
       await learnCta.click();
       await expect(page).toHaveURL(/\/workshops/);
+      await page.goto("/");
     }
 
     // 4. User scrolls to CardSteps section (home)
@@ -38,7 +39,7 @@ test.describe("Critical User Journeys", () => {
       page.locator("text=See what has worked for other communities"),
     ).toBeVisible();
     await expect(
-      page.locator("text=Decide how you will decide, while things are calm"),
+      page.locator("text=Decide how you will decide while things are calm"),
     ).toBeVisible();
     await expect(
       page.locator(
@@ -47,10 +48,18 @@ test.describe("Critical User Journeys", () => {
     ).toBeVisible();
 
     // 6. User explores rule templates
-    await page.locator("text=Consensus").first().click();
-    await page.locator("text=Do-ocracy").first().click();
-    await page.locator("text=Devolution").first().click();
-    await page.locator("text=Solidarity Network").first().click();
+    // By address: the hero's sample Rule also shows a "Consensus" chip.
+    for (const slug of [
+      "consensus",
+      "do-ocracy",
+      "devolution",
+      "solidarity-network",
+    ]) {
+      const href = `/create/review-template/${slug}`;
+      await page.locator(`a[href^="${href}"]`).click();
+      await expect(page).toHaveURL(new RegExp(href));
+      await page.goto("/");
+    }
 
     // 7. User checks out features
     const features = [
