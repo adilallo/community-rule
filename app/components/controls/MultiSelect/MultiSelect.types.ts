@@ -53,11 +53,16 @@ export interface MultiSelectProps {
    * Whether to show add button (Figma prop).
    * @default true
    */
-  addButton?: boolean;
+  hasAddButton?: boolean;
   /**
    * Text for the add button
    */
   addButtonText?: string;
+  /**
+   * From 640 the add button drops its text and becomes a round icon button.
+   * @default false
+   */
+  hasCompactAddButton?: boolean;
   /**
    * Accessible name for the add control. Defaults to {@link addButtonText} or
    * the chrome “Add option” fallback.
@@ -77,7 +82,7 @@ export interface MultiSelectProps {
    * Whether to show form header (label and help icon) above multi-select (Figma prop).
    * @default true
    */
-  formHeader?: boolean;
+  hasFormHeader?: boolean;
   /**
    * Helper line beside the label (Figma “Pick one”). Wins over
    * `selectionCountText` in the header.
@@ -126,8 +131,9 @@ export interface MultiSelectViewProps {
   options: ChipOption[];
   onChipClick?: (chipId: string) => void;
   onAddClick?: () => void;
-  addButton: boolean;
+  hasAddButton: boolean;
   addButtonText?: string;
+  hasCompactAddButton: boolean;
   flag?: string;
   addButtonAriaLabel: string;
   chipAriaMode: "toggle" | "label";
@@ -135,7 +141,7 @@ export interface MultiSelectViewProps {
   chipMissingSignalsAriaLabel: string;
   chipSelectAriaLabel: string;
   chipDeselectAriaLabel: string;
-  formHeader: boolean;
+  hasFormHeader: boolean;
   helperText?: string;
   groupName?: string;
   selectionMode?: "multiple" | "single";

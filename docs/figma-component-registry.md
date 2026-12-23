@@ -49,8 +49,8 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Switch | **`Switch/`** | |
 | Proportion / incrementer | **`Incrementer/`**, **`IncrementerBlock/`** | The **wizard progress bar** is **`progress/ProportionBar`** (Figma **Progress**, not `controls/`). Naming split is intentional until docs/product reconcile—see **CR-104** Naming table + [**CR-60**](https://linear.app/community-rule/issue/CR-60/control-incrementer). |
 | Upload | **`Upload/`** | |
-| Multi-select | **`MultiSelect/`** | |
-| Chip | **`Chip/`** | |
+| Multi-select | **`MultiSelect/`** | Has Add Button and Has Form Header are `hasAddButton` and `hasFormHeader`. |
+| Chip | **`Chip/`** | Type is `type` (default, custom); Selected and Disabled are booleans. |
 | Field + counter | **`InputWithCounter/`** | Composite. |
 | Info / guidance strip | **`InfoMessageBox/`** | May be nested under Utility in the file; **code home** is **`controls/`**. |
 

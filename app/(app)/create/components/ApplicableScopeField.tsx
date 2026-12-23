@@ -9,6 +9,8 @@
  */
 
 import { memo, useState } from "react";
+import Icon from "../../../components/asset/icon";
+import Button from "../../../components/buttons/Button";
 import Chip from "../../../components/controls/Chip";
 import InputLabel from "../../../components/type/InputLabel";
 import {
@@ -81,16 +83,11 @@ function ApplicableScopeFieldComponent({
       <div className="flex flex-wrap items-center gap-2">
         {scopes.map((scope) => {
           const isSelected = selectedScopes.includes(scope);
-          const chipState = isSelected
-            ? "selected"
-            : readOnly
-              ? "disabled"
-              : "unselected";
           return (
             <Chip
               key={scope}
               label={scope}
-              state={chipState}
+              selected={isSelected}
               palette="default"
               size="s"
               disabled={readOnly}
@@ -126,39 +123,25 @@ function ApplicableScopeFieldComponent({
             }}
             placeholder={inputPlaceholder ?? addLabel}
             aria-label={inputPlaceholder ?? addLabel}
-            className="h-[30px] rounded-[9999px] border border-[var(--color-border-default-tertiary)] bg-transparent px-3  text-x-small-label text-[color:var(--color-content-default-primary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] focus-visible:border-[var(--color-border-default-brand-primary)]"
+            className="h-[30px] min-w-0 max-w-full rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] px-[var(--space-300)] text-x-small-paragraph text-[color:var(--color-content-default-primary)] caret-[var(--color-content-default-brand-secondary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] focus-visible:shadow-[var(--shadow-focus-default)]"
           />
         ) : (
-          <button
-            type="button"
+          <Button
+            buttonType="ghost"
+            size="small"
             onClick={() => setIsAdding(true)}
-            className="inline-flex items-center gap-[var(--space-050)] rounded-[var(--radius-full)] px-[var(--space-250)] py-[var(--space-200)]  text-x-small-label text-[color:var(--color-content-default-primary)] hover:bg-[var(--color-surface-default-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+            leadingIcon={
+              <Icon
+                name="add"
+                className="text-[color:var(--color-content-default-brand-primary)]"
+              />
+            }
           >
-            <AddGlyph />
             {addLabel}
-          </button>
+          </Button>
         )}
       </div>
     </div>
-  );
-}
-
-function AddGlyph() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="block size-[14px]"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M12 5v14M5 12h14"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
 

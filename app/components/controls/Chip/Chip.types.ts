@@ -1,56 +1,48 @@
 import type {
   ChipPaletteValue,
   ChipSizeValue,
-  ChipStateValue,
+  ChipTypeValue,
 } from "../../../../lib/propNormalization";
 
 export interface ChipProps {
   label: string;
   /**
-   * Visual state of the chip:
-   * - "unselected"
-   * - "selected"
-   * - "disabled"
-   * - "custom" (editable chips with check/close buttons)
+   * Chip type (Figma prop). `custom` is the text field that adds a new chip.
+   * @default "default"
    */
-  state?: ChipStateValue;
+  type?: ChipTypeValue;
   /**
-   * Palette of the chip:
-   * - "default"
-   * - "inverse"
+   * Whether the chip is picked (Figma prop). Sets `aria-pressed`, or
+   * `aria-checked` when `role` is `radio`.
+   * @default false
+   */
+  selected?: boolean;
+  /**
+   * Figma `State=Disabled`. A picked chip in a read-only list keeps its picked
+   * colors so it stays readable.
+   * @default false
+   */
+  disabled?: boolean;
+  /**
+   * Chip palette (Figma prop).
+   * @default "default"
    */
   palette?: ChipPaletteValue;
   /**
-   * Size of the chip:
-   * - "s"
-   * - "m"
+   * Chip size (Figma prop).
+   * @default "s"
    */
   size?: ChipSizeValue;
   className?: string;
-  /**
-   * Whether the chip should be non-interactive. Defaults to `true` when
-   * `state === "disabled"`. Toggle groups use `selected` / `unselected`
-   * (Chip sets `aria-pressed`); pass `disabled` only when the chip cannot
-   * be activated.
-   */
-  disabled?: boolean;
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  /**
-   * Optional remove/close handler for chips that can be dismissed.
-   */
-  onRemove?: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  /**
-   * Optional check/confirm handler for custom state chips.
-   * Called with the input value when user confirms the input.
-   */
+  /** `custom` only: called with the typed value when the user confirms it. */
   onCheck?: (value: string, event: React.MouseEvent<HTMLButtonElement>) => void;
-  /**
-   * Optional callback when custom chip is closed/removed.
-   */
+  /** `custom` only: called when the user closes the field. */
   onClose?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   /**
-   * Figma Has Warning: show a warning icon in place of the selected check.
-   * Used on final review when a card or value is missing its words or signals.
+   * Whether to show the warning icon (Figma prop). Used on final review when a
+   * card or value is missing its words or signals.
+   * @default false
    */
   hasWarning?: boolean;
   ariaLabel?: string;
@@ -60,20 +52,21 @@ export interface ChipProps {
 
 export interface ChipViewProps {
   label: string;
-  state: "unselected" | "selected" | "disabled" | "custom";
-  palette: "default" | "inverse";
-  size: "s" | "m";
-  className?: string;
-  disabled?: boolean;
+  type: ChipTypeValue;
+  selected: boolean;
+  disabled: boolean;
+  palette: ChipPaletteValue;
+  size: ChipSizeValue;
+  className: string;
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  onRemove?: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  onCheck?: (value: string, event: React.MouseEvent<HTMLButtonElement>) => void;
-  onClose?: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  hasWarning?: boolean;
-  inputValue?: string;
-  onInputChange?: (value: string) => void;
-  onInputKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
-  inputRef?: React.RefObject<HTMLInputElement>;
+  onCheck: (value: string, event: React.MouseEvent<HTMLButtonElement>) => void;
+  onClose: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  hasWarning: boolean;
+  inputId: string;
+  inputValue: string;
+  onInputChange: (value: string) => void;
+  onInputKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   ariaLabel?: string;
   role?: "radio";
   confirmAriaLabel: string;

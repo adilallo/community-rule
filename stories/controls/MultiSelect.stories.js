@@ -26,7 +26,7 @@ export default {
       options: ["default", "inverse"],
       description: "Color palette applied to the chips",
     },
-    addButton: {
+    hasAddButton: {
       control: "boolean",
       description: "Whether to show the add button",
     },
@@ -34,7 +34,7 @@ export default {
       control: "text",
       description: "Text rendered on the add button",
     },
-    formHeader: {
+    hasFormHeader: {
       control: "boolean",
       description: "Whether to show the label/help-icon header",
     },
@@ -57,9 +57,9 @@ export const Default = {
     size: "m",
     palette: "default",
     options: defaultOptions,
-    addButton: true,
+    hasAddButton: true,
     addButtonText: "Add organization type",
-    formHeader: true,
+    hasFormHeader: true,
   },
 };
 
@@ -80,6 +80,6 @@ export const Inverse = {
 export const NoAddButton = {
   args: {
     ...Default.args,
-    addButton: false,
+    hasAddButton: false,
   },
 };

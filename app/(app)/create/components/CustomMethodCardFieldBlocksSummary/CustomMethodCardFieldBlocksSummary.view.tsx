@@ -69,7 +69,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                       <Chip
                         key={`${block.id}-${idx}`}
                         label={opt}
-                        state="selected"
+                        selected
                         palette="default"
                         size="s"
                         disabled

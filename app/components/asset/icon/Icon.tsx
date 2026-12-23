@@ -2,45 +2,59 @@
 
 import Image from "next/image";
 import { memo } from "react";
+import AddIcon from "./add.svg";
 import ArrowBackIcon from "./arrow_back.svg";
+import CheckIcon from "./check.svg";
 import ChevronRightIcon from "./chevron_right.svg";
+import CloseIcon from "./close.svg";
 import ContentCopyIcon from "./content_copy.svg";
 import CsvIcon from "./csv.svg";
 import CustomIcon from "./custom.svg";
 import EditIcon from "./edit.svg";
 import ExclamationIcon from "./exclamation.svg";
+import ExpandMoreIcon from "./expand_more.svg";
+import HelpIcon from "./help.svg";
 import ImageGlyphIcon from "./image.svg";
 import LogOutIcon from "./log_out.svg";
 import MailIcon from "./mail.svg";
 import MarkdownCopyIcon from "./markdown_copy.svg";
+import NumberIcon from "./number.svg";
 import Numeric1CircleIcon from "./numeric-1-circle.svg";
 import Numeric2CircleIcon from "./numeric-2-circle.svg";
 import Numeric3CircleIcon from "./numeric-3-circle.svg";
-import NumberIcon from "./number.svg";
 import PictureAsPdfIcon from "./picture_as_pdf.svg";
 import PrintIcon from "./print.svg";
+import PublishIcon from "./publish.svg";
+import RemoveIcon from "./remove.svg";
 import TagsIcon from "./tags.svg";
 import TextBlockIcon from "./text_block.svg";
 import WarningIcon from "./warning.svg";
 
 export const ICON_NAME_OPTIONS = [
+  "add",
   "arrow_back",
+  "check",
   "chevron_right",
+  "close",
   "content_copy",
   "csv",
   "custom",
   "edit",
   "exclamation",
+  "expand_more",
+  "help",
   "image",
   "log_out",
   "mail",
   "markdown_copy",
+  "number",
   "numeric_1_circle",
   "numeric_2_circle",
   "numeric_3_circle",
-  "number",
   "picture_as_pdf",
   "print",
+  "publish",
+  "remove",
   "tags",
   "text_block",
   "warning",
@@ -54,23 +68,30 @@ type SvgComponent =
 
 /** SVG import may be a React component or a module object { default: Component } (e.g. with Turbopack) */
 const iconMap: Record<IconName, SvgComponent> = {
+  add: AddIcon,
   arrow_back: ArrowBackIcon,
+  check: CheckIcon,
   chevron_right: ChevronRightIcon,
+  close: CloseIcon,
   content_copy: ContentCopyIcon,
   csv: CsvIcon,
   custom: CustomIcon,
   edit: EditIcon,
   exclamation: ExclamationIcon,
+  expand_more: ExpandMoreIcon,
+  help: HelpIcon,
   image: ImageGlyphIcon,
   log_out: LogOutIcon,
   mail: MailIcon,
   markdown_copy: MarkdownCopyIcon,
+  number: NumberIcon,
   numeric_1_circle: Numeric1CircleIcon,
   numeric_2_circle: Numeric2CircleIcon,
   numeric_3_circle: Numeric3CircleIcon,
-  number: NumberIcon,
   picture_as_pdf: PictureAsPdfIcon,
   print: PrintIcon,
+  publish: PublishIcon,
+  remove: RemoveIcon,
   tags: TagsIcon,
   text_block: TextBlockIcon,
   warning: WarningIcon,

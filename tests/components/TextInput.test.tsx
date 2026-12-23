@@ -65,7 +65,7 @@ describe("TextInput (size tests)", () => {
 
   it("keeps a programmatic label when the visible header is off", () => {
     const { getByRole, container } = render(
-      <TextInput label="Community name" formHeader={false} />,
+      <TextInput label="Community name" hasFormHeader={false} />,
     );
     expect(getByRole("textbox", { name: "Community name" })).toBeInTheDocument();
     expect(container.querySelector("label")).toHaveClass("sr-only");

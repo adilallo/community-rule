@@ -368,7 +368,7 @@ export function RuleView({
             value={description ?? ""}
             onChange={(event) => onDescriptionChange(event.target.value)}
             size="small"
-            formHeader={false}
+            hasFormHeader={false}
             showHelpIcon={false}
             rows={2}
           />
@@ -460,7 +460,7 @@ export function RuleView({
                     value={nameValue}
                     onChange={(event) => onNameChange(event.target.value)}
                     inputSize="small"
-                    formHeader={false}
+                    hasFormHeader={false}
                     showHelpIcon={false}
                     required
                     autoFocus={nameValue.trim().length === 0}
@@ -572,8 +572,8 @@ export function RuleView({
                   onCustomChipClose={(chipId) => {
                     category.onCustomChipClose?.(category.name, chipId);
                   }}
-                  addButton={
-                    !hideCategoryAddButton && category.addButton !== false
+                  hasAddButton={
+                    !hideCategoryAddButton && category.hasAddButton !== false
                   }
                   addButtonText={category.addButtonText ?? ""}
                   addButtonAriaLabel={category.addButtonAriaLabel}

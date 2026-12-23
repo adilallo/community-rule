@@ -1638,6 +1638,13 @@
   }
 }
 
+/* Use as `forced-colors:forced-selected` so it lands after the normal colors. */
+@utility forced-selected {
+  forced-color-adjust: none;
+  background-color: Highlight;
+  color: HighlightText;
+}
+
 /* An SVG drawn through `img` cannot follow the theme's text color. */
 @utility forced-mark {
   @media (forced-colors: active) {

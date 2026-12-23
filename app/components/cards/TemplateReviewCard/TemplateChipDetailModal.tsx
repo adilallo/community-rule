@@ -303,7 +303,7 @@ function ReadOnlyScopeField({
           <Chip
             key={scope}
             label={scope}
-            state="selected"
+            selected
             palette="default"
             size="s"
             disabled

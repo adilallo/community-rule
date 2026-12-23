@@ -43,7 +43,7 @@ export interface TextAreaProps extends Omit<
    * Whether to show form header (label and help icon) above textarea (Figma prop).
    * @default true
    */
-  formHeader?: boolean;
+  hasFormHeader?: boolean;
   /**
    * Whether to show help icon in label.
    * @default false
@@ -81,7 +81,7 @@ export interface TextAreaViewProps {
   handleFocus: (_e: React.FocusEvent<HTMLTextAreaElement>) => void;
   handleBlur: (_e: React.FocusEvent<HTMLTextAreaElement>) => void;
   textHint?: boolean | string;
-  formHeader?: boolean;
+  hasFormHeader?: boolean;
   showHelpIcon?: boolean;
   appearance?: TextAreaAppearanceValue;
   helpIconAlt: string;

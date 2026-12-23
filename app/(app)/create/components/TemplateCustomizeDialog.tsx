@@ -231,7 +231,7 @@ export function TemplateCustomizeDialog({
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           inputSize="medium"
-          formHeader
+          hasFormHeader
           showHelpIcon={false}
           textHint={nameHint}
           error={nameError}
@@ -286,7 +286,7 @@ export function TemplateCustomizeDialog({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           size="medium"
-          formHeader
+          hasFormHeader
           showHelpIcon={false}
           textHint={tContext("characterCountTemplate")
             .replace("{current}", String(description.length))
@@ -304,7 +304,7 @@ export function TemplateCustomizeDialog({
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           inputSize="medium"
-          formHeader
+          hasFormHeader
           showHelpIcon={false}
           textHint={tContext("locationHint")}
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}

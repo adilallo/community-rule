@@ -22,7 +22,7 @@ export const TextAreaView = forwardRef<HTMLTextAreaElement, TextAreaViewProps>(
       handleFocus,
       handleBlur,
       textHint = false,
-      formHeader = true,
+      hasFormHeader = true,
       showHelpIcon = false,
       appearance: _appearance,
       helpIconAlt,
@@ -37,7 +37,7 @@ export const TextAreaView = forwardRef<HTMLTextAreaElement, TextAreaViewProps>(
     ref,
   ) => {
     const labelEl = label ? (
-      formHeader ? (
+      hasFormHeader ? (
         <div className="flex flex-wrap gap-[var(--space-100)_var(--space-200)] items-baseline pr-[var(--space-100)] relative shrink-0 w-full">
           <div className="flex gap-[var(--space-050)] items-center relative shrink-0">
             <label

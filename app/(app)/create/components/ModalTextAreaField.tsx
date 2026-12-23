@@ -117,7 +117,7 @@ function ModalTextAreaFieldComponent({
         </div>
       )}
       <TextArea
-        formHeader={false}
+        hasFormHeader={false}
         value={value}
         onChange={(e) =>
           onChange(clampCreateFlowField(e.target.value, maxLength))

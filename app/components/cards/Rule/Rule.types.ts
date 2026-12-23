@@ -7,7 +7,7 @@ export interface Category {
   /** Overrides MultiSelect’s “Select {label}” name when chips open a Rule part. */
   chipSelectAriaLabel?: string;
   /** When `false`, hide the row’s + affordance. Default: show when the Rule allows adds. */
-  addButton?: boolean;
+  hasAddButton?: boolean;
   /** Label on the add control. Empty string keeps the icon-only circle. */
   addButtonText?: string;
   /** Accessible name for the add control (includes the section). */

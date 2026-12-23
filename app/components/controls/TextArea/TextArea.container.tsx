@@ -29,7 +29,7 @@ const TextAreaContainer = forwardRef<HTMLTextAreaElement, TextAreaProps>(
       className = "",
       rows,
       textHint = false,
-      formHeader = true,
+      hasFormHeader = true,
       showHelpIcon = false,
       appearance: appearanceProp = "default",
       ...props
@@ -215,7 +215,7 @@ const TextAreaContainer = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         handleBlur={handleBlur}
         aria-invalid={error}
         textHint={textHint}
-        formHeader={formHeader}
+        hasFormHeader={hasFormHeader}
         showHelpIcon={showHelpIcon}
         appearance={appearance}
         helpIconAlt={t("helpIconAlt")}

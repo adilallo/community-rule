@@ -755,14 +755,14 @@ export function CoreValuesSelectScreen() {
           {cv.addYourOwnValue}
         </InlineTextButton>
         <MultiSelect
-          formHeader={false}
+          hasFormHeader={false}
           size="m"
           options={visibleCoreValueOptions}
           onChipClick={handleChipClick}
           onAddClick={addHandlers.onAddClick}
           onCustomChipConfirm={addHandlers.onCustomChipConfirm}
           onCustomChipClose={addHandlers.onCustomChipClose}
-          addButton={false}
+          hasAddButton={false}
           maxSelections={MAX_CORE_VALUES}
           selectionCountText={selectionCountText}
           limitReachedAnnouncement={cv.multiSelect.limitReached}

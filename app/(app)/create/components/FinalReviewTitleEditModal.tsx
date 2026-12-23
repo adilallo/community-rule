@@ -100,7 +100,7 @@ export function FinalReviewTitleEditModal({
             setDraft(e.target.value);
           }}
           inputSize="medium"
-          formHeader={false}
+          hasFormHeader={false}
           showHelpIcon={false}
           textHint={characterHint}
           maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}

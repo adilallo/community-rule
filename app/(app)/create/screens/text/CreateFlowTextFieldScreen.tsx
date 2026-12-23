@@ -165,7 +165,7 @@ export function CreateFlowTextFieldScreen({
                 if (trimmed !== value) persistValue(trimmed);
               }}
               size={mdUp ? "medium" : "small"}
-              formHeader={false}
+              hasFormHeader={false}
               showHelpIcon={false}
               textHint={hint}
               maxLength={maxLength}
@@ -202,7 +202,7 @@ export function CreateFlowTextFieldScreen({
                   : undefined
               }
               inputSize={mdUp ? "medium" : "small"}
-              formHeader={false}
+              hasFormHeader={false}
               showHelpIcon={false}
               textHint={hint}
               error={showFieldError}
@@ -231,7 +231,7 @@ export function CreateFlowTextFieldScreen({
                 if (trimmed !== locationValue) persistLocation(trimmed);
               }}
               inputSize={mdUp ? "medium" : "small"}
-              formHeader
+              hasFormHeader
               showHelpIcon={false}
               textHint={t("locationHint")}
               maxLength={CREATE_FLOW_CITY_MAX_CHARS}

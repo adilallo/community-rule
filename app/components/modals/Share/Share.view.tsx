@@ -259,7 +259,7 @@ export const ShareView = memo(function ShareView({
             <TextInput
               type="email"
               inputSize="medium"
-              formHeader={false}
+              hasFormHeader={false}
               showHelpIcon={false}
               label={copy.addPeoplePlaceholder}
               placeholder={copy.addPeoplePlaceholder}

@@ -79,7 +79,7 @@ function CustomMethodCardWizardViewComponent({
       {!fieldTypeModal && wizardStep === 2 ? (
         <TextArea
           appearance="default"
-          formHeader={false}
+          hasFormHeader={false}
           showHelpIcon={false}
           label={copy.step2.title}
           placeholder={copy.step2.fieldPlaceholder}

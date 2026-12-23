@@ -64,7 +64,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           </label>
           <TextArea
             id={placeholderFieldId}
-            formHeader={false}
+            hasFormHeader={false}
             appearance="embedded"
             value={textPlaceholderBody}
             onChange={(e) => onTextPlaceholderBodyChange(e.target.value)}
@@ -90,7 +90,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
             palette="default"
           />
           <TextInput
-            formHeader={false}
+            hasFormHeader={false}
             label={copy.badges.blockTitleLabel}
             placeholder={copy.badges.blockTitlePlaceholder}
             value={badgeBlockTitle}

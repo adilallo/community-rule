@@ -28,7 +28,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
       inputWrapperClasses = "relative",
       focusRingClasses = "",
       textHint = false,
-      formHeader = true,
+      hasFormHeader = true,
       maxLength,
       helpIconAlt,
       hintDefault,
@@ -46,7 +46,7 @@ export const TextInputView = forwardRef<HTMLInputElement, TextInputViewProps>(
     ref,
   ) => {
     const labelEl = label ? (
-      formHeader ? (
+      hasFormHeader ? (
         <div className="flex flex-wrap gap-[var(--space-100)_var(--space-200)] items-baseline pr-[var(--space-100)] relative shrink-0 w-full">
           <div className="flex gap-[var(--space-050)] items-center relative shrink-0">
             <label

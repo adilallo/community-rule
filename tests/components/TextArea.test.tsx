@@ -46,7 +46,7 @@ describe("TextArea appearance", () => {
 
   it("keeps a programmatic label when the visible header is off", () => {
     const { container } = renderWithProviders(
-      <TextArea label="Community description" formHeader={false} value="" />,
+      <TextArea label="Community description" hasFormHeader={false} value="" />,
     );
     expect(
       screen.getByRole("textbox", { name: "Community description" }),

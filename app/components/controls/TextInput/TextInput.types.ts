@@ -36,7 +36,7 @@ export interface TextInputProps extends Omit<
    * Whether to show form header (label and help icon) above input (Figma prop).
    * @default true
    */
-  formHeader?: boolean;
+  hasFormHeader?: boolean;
 }
 
 export interface TextInputViewProps {
@@ -65,7 +65,7 @@ export interface TextInputViewProps {
   inputWrapperClasses?: string;
   focusRingClasses?: string;
   textHint?: boolean | string;
-  formHeader?: boolean;
+  hasFormHeader?: boolean;
   maxLength?: number;
   helpIconAlt: string;
   hintDefault: string;

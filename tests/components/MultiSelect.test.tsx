@@ -24,7 +24,7 @@ const config: ComponentTestSuiteConfig<Props> = {
     size: "s",
     palette: "default",
     options: defaultChipOptions,
-    addButton: true,
+    hasAddButton: true,
     addButtonText: "",
   } as Props,
   requiredProps: ["options"],
@@ -35,7 +35,7 @@ const config: ComponentTestSuiteConfig<Props> = {
     palette: "inverse",
     onChipClick: vi.fn(),
     onAddClick: vi.fn(),
-    addButton: false,
+    hasAddButton: false,
     addButtonText: "Add",
   },
   primaryRole: undefined, // MultiSelect contains multiple interactive elements
@@ -93,7 +93,7 @@ describe("MultiSelect – behaviour specifics", () => {
       <MultiSelect
         options={defaultChipOptions}
         onAddClick={handleAddClick}
-        addButton={true}
+        hasAddButton={true}
         addButtonText="Add option"
       />,
     );
@@ -110,7 +110,7 @@ describe("MultiSelect – behaviour specifics", () => {
       <MultiSelect
         options={defaultChipOptions}
         onAddClick={handleAddClick}
-        addButton={true}
+        hasAddButton={true}
         addButtonText=""
       />,
     );
@@ -151,7 +151,7 @@ describe("MultiSelect – behaviour specifics", () => {
         options={options}
         onChipClick={handleChipClick}
         onAddClick={handleAddClick}
-        addButton
+        hasAddButton
         addButtonText="Add option"
         maxSelections={2}
         selectionCountText="2 of 2"
@@ -175,30 +175,48 @@ describe("MultiSelect – behaviour specifics", () => {
     render(
       <MultiSelect
         options={defaultChipOptions}
-        addButton={true}
+        hasAddButton={true}
         addButtonText="Add option"
       />,
     );
     expect(screen.getByText("Add option")).toBeInTheDocument();
   });
 
-  it("does not render add button when addButton is false", () => {
-    render(<MultiSelect options={defaultChipOptions} addButton={false} />);
+  it("does not render add button when hasAddButton is false", () => {
+    render(<MultiSelect options={defaultChipOptions} hasAddButton={false} />);
     expect(
       screen.queryByRole("button", { name: /add/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("renders a count-only caption when formHeader is off", () => {
+  it("renders a count-only caption when hasFormHeader is off", () => {
     render(
       <MultiSelect
         options={defaultChipOptions}
-        formHeader={false}
-        addButton={false}
+        hasFormHeader={false}
+        hasAddButton={false}
         selectionCountText="1 of 6 picked"
       />,
     );
     expect(screen.getByText("1 of 6 picked")).toBeInTheDocument();
+  });
+
+  it("hides the add button while its field is open", () => {
+    render(
+      <MultiSelect
+        options={[
+          ...defaultChipOptions,
+          { id: "custom-1", label: "", state: "custom" as const },
+        ]}
+        addButtonText="Add your own"
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Add your own" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "Type to add" }),
+    ).toBeInTheDocument();
   });
 
   it("handles custom chip confirm", async () => {
@@ -292,7 +310,7 @@ describe("MultiSelect – behaviour specifics", () => {
     render(
       <MultiSelect
         options={[]}
-        addButton
+        hasAddButton
         addButtonText="Add card"
         flag="No card yet. Add one before you finish."
       />,
@@ -308,7 +326,7 @@ describe("MultiSelect – behaviour specifics", () => {
     render(
       <MultiSelect
         options={[{ id: "1", label: "Signal", state: "selected" }]}
-        addButton
+        hasAddButton
         addButtonText="Add card"
         addButtonAriaLabel="Add a communication card"
         chipAriaMode="label"
@@ -337,7 +355,7 @@ describe("MultiSelect – behaviour specifics", () => {
             warningKind: "signals",
           },
         ]}
-        addButton={false}
+        hasAddButton={false}
         chipAriaMode="label"
       />,
     );

@@ -192,7 +192,7 @@ export function FinalReviewScreen({
       return {
         name: row.name,
         chipOptions,
-        addButton: effectiveGroupKey != null,
+        hasAddButton: effectiveGroupKey != null,
         addButtonText,
         addButtonAriaLabel,
         chipAriaMode: "label" as const,

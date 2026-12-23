@@ -38,7 +38,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
       className = "",
       showHelpIcon = true,
       textHint = false,
-      formHeader = true,
+      hasFormHeader = true,
       maxLength,
       autoComplete,
       inputMode,
@@ -276,7 +276,7 @@ const TextInputContainer = forwardRef<HTMLInputElement, TextInputProps>(
         inputWrapperClasses={stateStyles.inputWrapper}
         focusRingClasses={stateStyles.focusRing}
         textHint={textHint}
-        formHeader={formHeader}
+        hasFormHeader={hasFormHeader}
         maxLength={maxLength}
         helpIconAlt={t("helpIconAlt")}
         hintDefault={t("hintDefault")}

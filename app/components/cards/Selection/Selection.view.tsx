@@ -59,7 +59,7 @@ export function SelectionView({
     return (
       <Chip
         label={label}
-        state={selected ? "selected" : "unselected"}
+        selected={selected}
         size="m"
         ariaLabel={ariaLabel}
         className={className}

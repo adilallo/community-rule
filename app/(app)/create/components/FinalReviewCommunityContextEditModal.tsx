@@ -104,7 +104,7 @@ export function FinalReviewCommunityContextEditModal({
             setDraft(e.target.value);
           }}
           size="medium"
-          formHeader={false}
+          hasFormHeader={false}
           showHelpIcon={false}
           textHint={characterHint}
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}

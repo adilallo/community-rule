@@ -197,6 +197,9 @@ export const CHIP_STATE_OPTIONS = [
 ] as const;
 export type ChipStateValue = (typeof CHIP_STATE_OPTIONS)[number];
 
+export const CHIP_TYPE_OPTIONS = ["default", "custom"] as const;
+export type ChipTypeValue = (typeof CHIP_TYPE_OPTIONS)[number];
+
 export const CHIP_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type ChipPaletteValue = (typeof CHIP_PALETTE_OPTIONS)[number];
 
