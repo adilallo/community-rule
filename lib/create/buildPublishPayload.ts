@@ -15,7 +15,11 @@ import {
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
-import { withFinishedDecisionWording } from "./finishedCardWording";
+import {
+  hasLibraryDecisionSteps,
+  libraryWordingRecord,
+  withFinishedDecisionWording,
+} from "./finishedCardWording";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
@@ -176,6 +180,16 @@ export function buildPublishPayload(
   };
   if (hasAnyMethodSelection(methodSelections)) {
     document.methodSelections = methodSelections;
+    Object.assign(
+      document,
+      libraryWordingRecord(
+        (methodSelections.decisionApproaches ?? [])
+          .map(({ id }) => id)
+          .filter((id) =>
+            hasLibraryDecisionSteps(id, state.decisionApproachDetailsById?.[id]),
+          ),
+      ),
+    );
   }
 
   const avatar =

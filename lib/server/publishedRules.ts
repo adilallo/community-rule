@@ -6,6 +6,7 @@ import {
   isPrivilegedAdminRead,
   type RuleVisibility,
 } from "../publishedRuleAccess";
+import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
@@ -158,7 +159,12 @@ async function resolveAccessForRow(opts: {
     holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
-    rule: toPublicRule(row),
+    // Only the owner edits and republishes, which is all the record is for.
+    rule: toPublicRule(
+      viewerIsOwner
+        ? row
+        : { ...row, document: withoutLibraryWordingRecord(row.document) },
+    ),
     viewerIsOwner,
     viewerIsInvited:
       user != null && invitedUserIds.includes(user.id) && !viewerIsOwner,
@@ -451,7 +457,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
       ruleId: row.rule.id,
       title: row.rule.title,
       summary: row.rule.summary,
-      document,
+      document: withoutLibraryWordingRecord(document),
       updatedAt: row.rule.updatedAt.toISOString(),
       inviterEmail: row.invitedBy?.email ?? null,
       ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,

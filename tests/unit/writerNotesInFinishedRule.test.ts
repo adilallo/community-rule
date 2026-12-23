@@ -7,6 +7,7 @@ import {
   membershipPresetFor,
   writerNotesFor,
 } from "../../lib/create/finalReviewChipPresets";
+import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import {
   buildPrintableRuleHtmlDocument,
@@ -107,6 +108,24 @@ function changeSteps(state: CreateFlowState): string {
     .stepByStepInstructions;
 }
 
+/** The draft a writer gets when they open the published Rule to change it. */
+function openForEditing(state: CreateFlowState): CreateFlowState {
+  return createFlowStateFromPublishedRule(published(state)) as CreateFlowState;
+}
+
+function withSteps(state: CreateFlowState, text: string): CreateFlowState {
+  return {
+    ...state,
+    decisionApproachDetailsById: {
+      ...state.decisionApproachDetailsById,
+      [CHANGING]: {
+        ...state.decisionApproachDetailsById![CHANGING],
+        stepByStepInstructions: text,
+      },
+    },
+  };
+}
+
 const branches = messages.create.customRule.decisionApproaches.methods.find(
   (method) => method.id === CHANGING,
 ) as unknown as {
@@ -189,13 +208,18 @@ describe("how Changing this Rule finishes", () => {
   });
 
   it("picks the branch again when a published Rule changes its method", () => {
-    const state = coop(["majority-rule"]);
-    state.decisionApproachDetailsById![CHANGING] = {
-      ...state.decisionApproachDetailsById![CHANGING],
-      stepByStepInstructions: finished.vote,
-    };
-    state.selectedDecisionApproachIds = ["consensus-decision-making", CHANGING];
-    expect(changeSteps(state)).toBe(finished.noVote);
+    const first = coop(["majority-rule"]);
+    expect(changeSteps(first)).toBe(finished.vote);
+    const opened = openForEditing(first);
+    expect(changeSteps(opened)).toBe(finished.vote);
+    opened.selectedDecisionApproachIds = [
+      "consensus-decision-making",
+      CHANGING,
+    ];
+    expect(changeSteps(opened)).toBe(finished.noVote);
+    const again = openForEditing(opened);
+    again.selectedDecisionApproachIds = ["majority-rule", CHANGING];
+    expect(changeSteps(again)).toBe(finished.vote);
   });
 
   it("keeps each branch in step with the library text around it", () => {
@@ -205,6 +229,88 @@ describe("how Changing this Rule finishes", () => {
       const own = sentences(text);
       expect(own.slice(0, 2), name).toEqual(base.slice(0, 2));
       expect(own.at(-1), name).toBe(base.at(-1));
+    }
+  });
+});
+
+describe("steps a writer cut down to the words of a printed branch", () => {
+  const library = branches.sections.stepByStepInstructions;
+  const without = (...starts: string[]) =>
+    library
+      .split(/(?<=\.) /)
+      .filter((sentence) => !starts.some((start) => sentence.startsWith(start)))
+      .join(" ");
+  const ADDED = "vote needs at least our supermajority share";
+
+  it.each([
+    [
+      "both method sentences, with Majority rule",
+      without("Where that method", "If our Rule"),
+      finished.noVote,
+      "majority-rule",
+      finished.vote,
+    ],
+    [
+      "the no-method sentence, with Consensus",
+      without("If our Rule"),
+      finished.either,
+      "consensus-decision-making",
+      finished.noVote,
+    ],
+  ])(
+    "stay as written after deleting %s",
+    (_name, own, sameWordsAs, method, printedBranch) => {
+      expect(own).toBe(sameWordsAs);
+      const state = withSteps(coop([method]), own);
+      expect(changeSteps(state)).toBe(own);
+      for (const [name, text] of Object.entries(finishedOutputs(state))) {
+        expect(text.includes(ADDED), name).toBe(own.includes(ADDED));
+      }
+
+      const opened = openForEditing(state);
+      expect(
+        opened.decisionApproachDetailsById![CHANGING].stepByStepInstructions,
+      ).toBe(own);
+      expect(changeSteps(opened)).toBe(own);
+      expect(changeSteps(openForEditing(opened))).toBe(own);
+      // Untouched library text beside it still takes the branch.
+      expect(changeSteps(coop([method]))).toBe(printedBranch);
+    },
+  );
+
+  it("stay as written when the cut is made after the Rule was published", () => {
+    const opened = openForEditing(coop(["majority-rule"]));
+    const own = without("Where that method", "If our Rule");
+    const edited = withSteps(opened, own);
+    expect(changeSteps(edited)).toBe(own);
+    expect(changeSteps(openForEditing(edited))).toBe(own);
+  });
+
+  it("stay as written in a published Rule that has no record of its wording", () => {
+    const rule = published(coop(["majority-rule"]));
+    const document = Object.fromEntries(
+      Object.entries(rule.document as Record<string, unknown>).filter(
+        ([key]) => key !== "decisionCardsWithLibrarySteps",
+      ),
+    );
+    const opened = createFlowStateFromPublishedRule({
+      ...rule,
+      document,
+    }) as CreateFlowState;
+    opened.selectedDecisionApproachIds = [
+      "consensus-decision-making",
+      CHANGING,
+    ];
+    expect(changeSteps(opened)).toBe(finished.vote);
+  });
+
+  it("never show the record of where the words came from", () => {
+    const state = coop(["majority-rule"]);
+    expect(JSON.stringify(published(state).document)).toContain(
+      "decisionCardsWithLibrarySteps",
+    );
+    for (const [name, text] of Object.entries(finishedOutputs(state))) {
+      expect(text, name).not.toContain("decisionCardsWithLibrarySteps");
     }
   });
 });
