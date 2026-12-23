@@ -179,11 +179,11 @@ describe("originFromHost", () => {
 });
 
 describe("buildRobots", () => {
-  it("disallows crawlers on staging and unknown hosts, and still lets link unfurlers fetch the page", () => {
+  it("allows crawlers only share links on staging and unknown hosts, and lets link unfurlers fetch any page", () => {
     const staging = buildRobots("staging.communityrule.info");
     expect(staging).toEqual({
       rules: [
-        { userAgent: "*", disallow: "/" },
+        { userAgent: "*", allow: "/r/", disallow: "/" },
         {
           userAgent: [
             "Twitterbot",

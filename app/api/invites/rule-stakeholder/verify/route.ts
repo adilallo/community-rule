@@ -9,6 +9,7 @@ import {
   REQUEST_ID_HEADER,
   getOrCreateRequestId,
   logRouteError,
+  withRequestId,
 } from "../../../../../lib/server/requestId";
 import { dbUnavailable } from "../../../../../lib/server/responses";
 import {
@@ -16,6 +17,7 @@ import {
   getSession,
   setSessionCookie,
 } from "../../../../../lib/server/session";
+import { refuseCrossSiteWrite } from "../../../../../lib/server/crossSiteRequest";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import {
@@ -44,6 +46,9 @@ async function handleStakeholderInviteVerify(
   mode: "get" | "post",
 ) {
   const requestId = getOrCreateRequestId(request);
+
+  const refusal = refuseCrossSiteWrite(request);
+  if (refusal) return withRequestId(refusal, requestId);
 
   if (!isDatabaseConfigured()) {
     const res = dbUnavailable();

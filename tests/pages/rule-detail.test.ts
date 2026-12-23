@@ -93,6 +93,16 @@ describe("Rule page at /rules/[id]", () => {
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
+  it("shows the error screen, not a missing Rule, when the visit cannot be logged", async () => {
+    getReadablePublishedRuleMock.mockRejectedValue(new Error("not logged"));
+    await expect(
+      PublicRuleDetailPage({
+        params: Promise.resolve({ id: "rule-1" }),
+      }),
+    ).rejects.toThrow("not logged");
+    expect(notFoundMock).not.toHaveBeenCalled();
+  });
+
   it("keeps a public Rule on the reader article for everyone else", async () => {
     getReadablePublishedRuleMock.mockResolvedValue(resolvedRule());
     const result = await PublicRuleDetailPage({

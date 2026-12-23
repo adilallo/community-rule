@@ -41,6 +41,7 @@ describe("POST /api/organizer-inquiry", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/organizer-inquiry", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           email: "Visitor@Example.com",
           message: "How do we run consensus meetings?",
@@ -64,6 +65,7 @@ describe("POST /api/organizer-inquiry", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/organizer-inquiry", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           email: "spam@example.com",
           message: "How do we run consensus meetings?",
@@ -81,6 +83,7 @@ describe("POST /api/organizer-inquiry", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/organizer-inquiry", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           email: "not-an-email",
           message: "How do we run consensus meetings?",
@@ -103,6 +106,7 @@ describe("POST /api/organizer-inquiry", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/organizer-inquiry", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           email: "a@b.co",
           message: "How do we run consensus meetings?",
@@ -122,6 +126,7 @@ describe("POST /api/organizer-inquiry", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/organizer-inquiry", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           email: "a@b.co",
           message: "How do we run consensus meetings?",

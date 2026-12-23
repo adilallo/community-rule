@@ -71,13 +71,21 @@ export function canReadPublishedRule(opts: PublishedRuleReadAccess): boolean {
 }
 
 /**
- * True when the viewer is a named admin who would not otherwise be able to
- * read the Rule (so the read must be logged).
+ * True when a named admin used admin rights on a Rule that is not public, so
+ * the visit must be logged.
+ *
+ * Opening a Rule needs admin rights only when the admin could not read it as
+ * anyone else. Pass `usedAdminRights` for an action that being invited does not
+ * allow, such as exporting: an invited admin is still acting as an admin there.
  */
-export function isPrivilegedAdminRead(opts: PublishedRuleReadAccess): boolean {
-  if (!opts.isAdmin) return false;
-  if (isOwner(opts) || opts.holdsGuestClaim || isInvited(opts)) return false;
+export function isPrivilegedAdminRead(
+  opts: PublishedRuleReadAccess,
+  usedAdminRights = false,
+): boolean {
+  if (!opts.isAdmin || isOwner(opts)) return false;
   if (opts.visibility === RULE_VISIBILITY.public_and_featured) return false;
+  if (usedAdminRights) return true;
+  if (opts.holdsGuestClaim || isInvited(opts)) return false;
   if (
     opts.visibility === RULE_VISIBILITY.shared_by_link &&
     opts.viaShareSlug

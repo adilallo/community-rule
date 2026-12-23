@@ -13,12 +13,15 @@ import { STAKEHOLDER_INVITE_TTL_MS } from "../../../../../../../lib/server/ruleS
 import {
   dbUnavailable,
   errorJson,
-  forbidden,
   notFound,
   rateLimited,
   serverMisconfigured,
   unauthorized,
 } from "../../../../../../../lib/server/responses";
+import {
+  RULE_READER_SELECT,
+  refuseRuleRequest,
+} from "../../../../../../../lib/server/ruleAccess";
 import { getSessionUser } from "../../../../../../../lib/server/session";
 import { rateLimitKey } from "../../../../../../../lib/server/rateLimit";
 import {
@@ -53,7 +56,14 @@ export const POST = apiRoute<RouteContext>(
         inviteExpiresAt: true,
         invitedAt: true,
         acceptedAt: true,
-        rule: { select: { userId: true, title: true, summary: true, document: true } },
+        rule: {
+          select: {
+            ...RULE_READER_SELECT,
+            title: true,
+            summary: true,
+            document: true,
+          },
+        },
       },
     });
 
@@ -61,7 +71,7 @@ export const POST = apiRoute<RouteContext>(
       return notFound();
     }
     if (row.rule.userId !== user.id) {
-      return forbidden();
+      return refuseRuleRequest(row.rule, user);
     }
     if (row.acceptedAt) {
       return errorJson(

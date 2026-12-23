@@ -15,7 +15,9 @@ import {
   REQUEST_ID_HEADER,
   getOrCreateRequestId,
   logRouteError,
+  withRequestId,
 } from "../../../../../lib/server/requestId";
+import { refuseCrossSiteWrite } from "../../../../../lib/server/crossSiteRequest";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
@@ -37,6 +39,9 @@ async function handleMagicLinkVerify(
   mode: "get" | "post",
 ) {
   const requestId = getOrCreateRequestId(request);
+
+  const refusal = refuseCrossSiteWrite(request);
+  if (refusal) return withRequestId(refusal, requestId);
 
   if (!isDatabaseConfigured()) {
     const res = dbUnavailable();

@@ -1,5 +1,9 @@
 import type { User } from "@prisma/client";
-import { RULE_VISIBILITY, type RuleVisibility } from "../ruleVisibility";
+import {
+  RULE_VISIBILITY,
+  canReadPublishedRule,
+  type RuleVisibility,
+} from "../ruleVisibility";
 import {
   emailInitials,
   type RuleShareSettings,
@@ -7,8 +11,39 @@ import {
 } from "../ruleShareTypes";
 import { formatShareUrlDisplay, shareCopyUrl } from "../sharePaths";
 import { prisma } from "./db";
+import {
+  RULE_READER_SELECT,
+  logPrivilegedRuleRead,
+  ruleReadAccess,
+  type RuleReaderRow,
+} from "./ruleAccess";
 import { isRuleAdminEmail } from "./ruleAdmins";
 import { allocateShareSlug } from "./shareSlug";
+
+type ShareRefusal = "not_found" | "forbidden";
+
+/** Only the owner and named admins pass, so a non-owner here used admin rights. */
+async function shareRefusal(
+  row: RuleReaderRow,
+  user: User,
+): Promise<ShareRefusal | null> {
+  if (row.userId === user.id || isRuleAdminEmail(user.email)) return null;
+  return canReadPublishedRule(await ruleReadAccess(row, user))
+    ? "forbidden"
+    : "not_found";
+}
+
+/** Run before reading a request body, whose errors would confirm the Rule exists. */
+export async function getRuleShareRefusal(opts: {
+  ruleId: string;
+  user: User;
+}): Promise<ShareRefusal | null> {
+  const row = await prisma.publishedRule.findUnique({
+    where: { id: opts.ruleId },
+    select: RULE_READER_SELECT,
+  });
+  return row ? shareRefusal(row, opts.user) : "not_found";
+}
 
 function toShareSettings(opts: {
   visibility: RuleVisibility;
@@ -48,26 +83,30 @@ export async function getOwnedRuleShareSettings(opts: {
   ruleId: string;
   user: User;
   origin: string;
-}): Promise<RuleShareSettings | "not_found" | "forbidden"> {
+  requestPath: string;
+}): Promise<RuleShareSettings | ShareRefusal> {
   const row = await prisma.publishedRule.findUnique({
     where: { id: opts.ruleId },
     select: {
-      id: true,
+      ...RULE_READER_SELECT,
       title: true,
-      userId: true,
-      visibility: true,
       shareSlug: true,
       user: { select: { email: true } },
       stakeholders: {
-        select: { id: true, email: true },
+        select: { id: true, email: true, userId: true },
         orderBy: [{ invitedAt: "asc" }, { id: "asc" }],
       },
     },
   });
   if (!row) return "not_found";
-  const isOwner = row.userId === opts.user.id;
-  const isAdmin = isRuleAdminEmail(opts.user.email);
-  if (!isOwner && !isAdmin) return "forbidden";
+  const refusal = await shareRefusal(row, opts.user);
+  if (refusal) return refusal;
+  await logPrivilegedRuleRead(
+    row.id,
+    await ruleReadAccess(row, opts.user),
+    opts.requestPath,
+    true,
+  );
   const ownerEmail = (
     row.user?.email ?? opts.user.email
   )
@@ -100,6 +139,7 @@ export async function patchOwnedRuleShare(opts: {
   ruleId: string;
   user: User;
   origin: string;
+  requestPath: string;
   visibility: RuleVisibility;
   communityAgreed?: boolean;
 }): Promise<
@@ -108,18 +148,14 @@ export async function patchOwnedRuleShare(opts: {
 > {
   const row = await prisma.publishedRule.findUnique({
     where: { id: opts.ruleId },
-    select: {
-      id: true,
-      userId: true,
-      visibility: true,
-      shareSlug: true,
-    },
+    select: { ...RULE_READER_SELECT, shareSlug: true },
   });
   if (!row) return { ok: false, reason: "not_found" };
 
+  const refusal = await shareRefusal(row, opts.user);
+  if (refusal) return { ok: false, reason: refusal };
   const isOwner = row.userId === opts.user.id;
   const isAdmin = isRuleAdminEmail(opts.user.email);
-  if (!isOwner && !isAdmin) return { ok: false, reason: "forbidden" };
 
   if (
     opts.visibility === RULE_VISIBILITY.public_and_featured &&
@@ -155,21 +191,28 @@ export async function patchOwnedRuleShare(opts: {
     opts.visibility === RULE_VISIBILITY.private &&
     row.visibility !== RULE_VISIBILITY.private;
 
-  await prisma.publishedRule.update({
-    where: { id: row.id },
-    data: {
-      visibility: opts.visibility,
-      shareSlug,
-      ...(turningLinkOff
-        ? { exportTokenVersion: { increment: 1 } }
-        : {}),
-    },
+  const access = await ruleReadAccess(row, opts.user);
+  await prisma.$transaction(async (tx) => {
+    // Featuring makes the Rule public, so the settings read below no longer
+    // counts as an admin reading a private Rule.
+    await logPrivilegedRuleRead(row.id, access, opts.requestPath, true, tx);
+    await tx.publishedRule.update({
+      where: { id: row.id },
+      data: {
+        visibility: opts.visibility,
+        shareSlug,
+        ...(turningLinkOff
+          ? { exportTokenVersion: { increment: 1 } }
+          : {}),
+      },
+    });
   });
 
   const settings = await getOwnedRuleShareSettings({
     ruleId: row.id,
     user: opts.user,
     origin: opts.origin,
+    requestPath: opts.requestPath,
   });
   if (settings === "not_found" || settings === "forbidden") {
     return { ok: false, reason: settings };

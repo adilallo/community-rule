@@ -150,6 +150,17 @@ const nextConfig = {
         ],
       },
       {
+        // Same directives as NO_INDEX_ROBOTS in lib/siteMetadata.ts, for
+        // crawlers that do not read the page's meta tag.
+        source: "/r/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
         source: "/static/(.*)",
         headers: [
           {

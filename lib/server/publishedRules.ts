@@ -3,15 +3,16 @@ import {
   LISTED_PUBLISHED_RULE_WHERE,
   canReadPublishedRule,
   isListedPublishedRule,
-  isPrivilegedAdminRead,
   type RuleVisibility,
 } from "../publishedRuleAccess";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
-import { browserHoldsClaimForHash } from "./guestRuleClaim";
-import { isRuleAdminEmail } from "./ruleAdmins";
-import { logAdminRuleRead } from "./adminRuleReadLog";
+import {
+  RULE_READER_SELECT,
+  logPrivilegedRuleRead,
+  ruleReadAccess,
+} from "./ruleAccess";
 
 /**
  * Public fields safe to expose via readable rule detail surfaces
@@ -52,23 +53,19 @@ export type ReadablePublishedRule = {
   viewerIsInvited: boolean;
   visibility: RuleVisibility;
   shareSlug: string | null;
-  ownerEmail: string | null;
+  /** Set only for the owner. Anyone can open a featured Rule, so never widen this. */
+  ownerEmail?: string | null;
   agreement: RuleAgreementFields;
 };
 
 const RULE_ACCESS_SELECT = {
   ...PUBLISHED_RULE_PUBLIC_SELECT,
-  userId: true,
-  claimTokenHash: true,
-  visibility: true,
+  ...RULE_READER_SELECT,
   shareSlug: true,
   agreementRecordedAt: true,
   agreementDate: true,
   agreementHow: true,
   user: { select: { email: true } },
-  stakeholders: {
-    select: { email: true, userId: true },
-  },
 } as const;
 
 function toAgreement(row: {
@@ -126,45 +123,25 @@ async function resolveAccessForRow(opts: {
   requestPath: string;
 }): Promise<ReadablePublishedRule | null> {
   const { row, viaShareSlug, user, requestPath } = opts;
-  const viewerEmail = user?.email.trim().toLowerCase() ?? null;
-  const invitedEmails = row.stakeholders.map((s) => s.email.toLowerCase());
-  const invitedUserIds = row.stakeholders
-    .map((s) => s.userId)
-    .filter((id): id is string => typeof id === "string" && id.length > 0);
-  const isAdmin = isRuleAdminEmail(user?.email ?? null);
-  const holdsGuestClaim = await browserHoldsClaimForHash(row.claimTokenHash);
-  const access = {
-    visibility: row.visibility,
-    viaShareSlug,
-    userId: user?.id ?? null,
-    ownerUserId: row.userId,
-    viewerEmail,
-    invitedEmails,
-    invitedUserIds,
-    isAdmin,
-    holdsGuestClaim,
-  };
+  const access = await ruleReadAccess(row, user, viaShareSlug);
   if (!canReadPublishedRule(access)) return null;
-  if (isPrivilegedAdminRead(access) && viewerEmail) {
-    await logAdminRuleRead({
-      ruleId: row.id,
-      adminEmail: viewerEmail,
-      adminUserId: user?.id ?? null,
-      path: requestPath,
-    });
-  }
+  await logPrivilegedRuleRead(row.id, access, requestPath);
   const signedInOwner = user != null && row.userId === user.id;
   const guestStillHoldsUnclaimedRule =
-    holdsGuestClaim && row.userId == null;
+    access.holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
     rule: toPublicRule(row),
     viewerIsOwner,
     viewerIsInvited:
-      user != null && invitedUserIds.includes(user.id) && !viewerIsOwner,
+      user != null &&
+      access.invitedUserIds.includes(user.id) &&
+      !viewerIsOwner,
     visibility: row.visibility,
     shareSlug: row.shareSlug,
-    ownerEmail: row.user?.email.trim().toLowerCase() ?? null,
+    ...(viewerIsOwner
+      ? { ownerEmail: row.user?.email.trim().toLowerCase() ?? null }
+      : {}),
     agreement: toAgreement(row),
   };
 }
@@ -176,8 +153,9 @@ async function resolveAccessForRow(opts: {
  * when the caller already has the Rule id but link visitors should still
  * count as readers (file URLs on a shared Rule). Shared-by-link strangers
  * opening the Rule itself must use the rotating slug so turning the link off
- * invalidates it. Returns `null` for missing rows, denied readers, and DB
- * failures — callers render the same 404 as a missing Rule.
+ * invalidates it. Returns `null` for missing rows, denied readers, and failed
+ * lookups — callers render the same 404 as a missing Rule. Throws when a named
+ * admin's visit cannot be logged, so callers show an error instead of the Rule.
  */
 export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
@@ -204,8 +182,9 @@ export async function getReadablePublishedRule(opts: {
   ) {
     return null;
   }
+  let row;
   try {
-    const row =
+    row =
       lookup === "shareSlug"
         ? await prisma.publishedRule.findUnique({
             where: { shareSlug: idOrSlug },
@@ -215,22 +194,19 @@ export async function getReadablePublishedRule(opts: {
             where: { id: idOrSlug },
             select: RULE_ACCESS_SELECT,
           });
-    if (!row) {
-      if (missKey) {
-        const limited = rateLimitKey(missKey, SHARE_LOOKUP_MISS_INTERVAL_MS);
-        if (!limited.ok) return null;
-      }
-      return null;
-    }
-    return resolveAccessForRow({
-      row,
-      viaShareSlug: opts.viaShareSlug,
-      user: opts.user,
-      requestPath: opts.requestPath,
-    });
   } catch {
     return null;
   }
+  if (!row) {
+    if (missKey) rateLimitKey(missKey, SHARE_LOOKUP_MISS_INTERVAL_MS);
+    return null;
+  }
+  return resolveAccessForRow({
+    row,
+    viaShareSlug: opts.viaShareSlug,
+    user: opts.user,
+    requestPath: opts.requestPath,
+  });
 }
 
 /** Metadata for signed-in “my rules” profile list (no full `document` JSON). */
