@@ -8,6 +8,12 @@
 export type GovernanceTemplateCatalogEntry = {
   slug: string;
   title: string;
+  /**
+   * How many members the template suits, printed as a tag on its card. Not
+   * derived from `templateFacet.json`: those bands rank templates and cannot
+   * say "2 or more" or "member groups".
+   */
+  size: string;
   description: string;
   /** Tailwind background class — colors from Figma invert/brand surfaces */
   backgroundColor: string;
@@ -32,104 +38,117 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
   {
     slug: "consensus",
     title: "Consensus",
+    size: "For 2 to 12 members",
     description:
-      "Important decisions require unanimous agreement. Proposals pass only if no serious objections remain.",
+      "Members decide big questions together. A proposal passes when no member blocks it.",
     backgroundColor: "bg-[var(--color-surface-invert-positive-secondary)]",
     iconPath: governanceTemplateIconPath("consensus"),
   },
   {
     slug: "consensus-clusters",
     title: "Circles",
+    size: "For 2 or more members",
     description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
+      "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
     iconPath: governanceTemplateIconPath("consensus-clusters"),
   },
   {
     slug: "solidarity-network",
     title: "Solidarity Network",
+    size: "For 2 or more members",
     description:
-      "Power is held by autonomous \"cells.\" A central hub acts as a switchboard for resources but cannot dictate cell activities.",
+      "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
     backgroundColor: "bg-[var(--color-surface-invert-positive-primary)]",
     iconPath: governanceTemplateIconPath("solidarity-network"),
   },
   {
     slug: "sortition-jury",
     title: "Sortition (Jury)",
+    size: "For 13 or more members",
     description:
-      "A representative sample of the community is chosen by lottery to form a temporary council.",
+      "Members draw names by lot to seat a short-term panel that decides for everyone.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
     iconPath: governanceTemplateIconPath("sortition-jury"),
   },
   {
     slug: "liquid-democracy",
     title: "Liquid Democracy",
+    size: "For 6 or more members",
     description:
-      "Members can vote directly or delegate their vote to a trusted peer on a per-topic basis.",
+      "Members vote on each question themselves or hand their vote to another member one topic at a time.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-kiwi)]",
     iconPath: governanceTemplateIconPath("liquid-democracy"),
   },
   {
     slug: "do-ocracy",
     title: "Do-ocracy",
+    size: "For 2 or more members",
     description:
-      "Authority is granted to those doing the work. If you do the task, you decide how it gets done.",
+      "Whoever does the work decides how it gets done.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
     iconPath: governanceTemplateIconPath("do-ocracy"),
   },
   {
     slug: "quadratic-governance",
     title: "Quadratic Governance",
+    size: "For 6 or more members",
     description:
-      "Voting cost is squared (V²), preventing a majority from steamrolling a passionate minority.",
+      "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-secondary)]",
     iconPath: governanceTemplateIconPath("quadratic-governance"),
   },
   {
     slug: "federated-clusters",
     title: "Federated Clusters",
+    size: "For 2 or more member groups",
     description:
-      "Independent groups share a central brand/charter but have total autonomy over internal rules.",
+      "Member groups share a name and a charter. Each writes its own rules.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-primary)]",
     iconPath: governanceTemplateIconPath("federated-clusters"),
   },
   {
     slug: "devolution",
     title: "Devolution",
+    size: "For 1 to 5 members",
     description:
-      "Starts as a Dictatorship for speed, moving to a Board and finally to full community ownership.",
+      "One person decides at first. A board takes over next and then the whole community decides.",
     backgroundColor: "bg-[var(--color-surface-invert-negative-secondary)]",
     iconPath: governanceTemplateIconPath("devolution"),
   },
   {
     slug: "benevolent-dictator",
     title: "Benevolent Dictator",
+    size: "For any size",
     description:
-      "A single individual holds ultimate power, usually intended as a temporary state until the project is stable.",
+      "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
     backgroundColor: "bg-[var(--color-surface-invert-negative-primary)]",
     iconPath: governanceTemplateIconPath("benevolent-dictator"),
   },
   {
     slug: "petition",
     title: "Petition",
+    size: "For 6 or more members",
     description:
-      "Any participant can propose a rule change. If enough sign it, it goes to a general vote.",
+      "Any member can propose a change to the Rule. If enough members sign it, every member votes on it.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
     iconPath: governanceTemplateIconPath("petition"),
   },
   {
     slug: "self-appointed-board",
     title: "Self-Appointed Board",
+    size: "For 13 or more members",
     description:
-      "An existing board selects its own successors to preserve a specific mission over time.",
+      "The board chooses its own new members. Members cannot vote it out.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-rust)]",
     iconPath: governanceTemplateIconPath("self-appointed-board"),
   },
   {
     slug: "elected-board",
     title: "Elected Board",
+    size: "For 6 or more members",
     description:
-      "An elected board determines policies and organizes their implementation.",
+      "Members elect a board for a set term. The board sets policy until the next election.",
     backgroundColor: "bg-[var(--color-surface-invert-warning-secondary)]",
     iconPath: governanceTemplateIconPath("elected-board"),
   },

@@ -1,7 +1,7 @@
 {
   "_comment": "Customize dialog on template review. Figma Modal / Customize (template) 24991:40503.",
   "title": "Customize the {template} template",
-  "description": "Your Rule starts with the {template} template's {valuesPhrase} and {cardsPhrase}. Next you can add, remove or rewrite any of them.",
+  "description": "Your Rule starts with the {template} template’s {valuesPhrase} and {cardsPhrase}. Next you can add, remove or rewrite any of them.",
   "valuesOne": "one value",
   "valuesMany": "{word} values",
   "cardsOne": "one card",

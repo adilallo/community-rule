@@ -11,7 +11,9 @@ describe("buildRuleFollowUpMail", () => {
   });
 
   it("uses the drawn subject, PDF button, RULE.md link, and kit pointer", () => {
-    expect(mail.subject).toBe("Juniper Street Food Share’s Rule, printed");
+    expect(mail.subject).toBe(
+      "Juniper Street Food Share’s Rule, ready to print",
+    );
     expect(mail.previewText).toContain("ready to print");
     expect(mail.text).toContain("Download the PDF");
     expect(mail.text).toContain(
@@ -22,6 +24,7 @@ describe("buildRuleFollowUpMail", () => {
     expect(mail.html).toContain("Download the PDF");
     expect(mail.html).toContain("RULE.md");
     expect(mail.html).toContain("/kit");
+    expect(mail.html).toContain(">Privacy policy</a>");
     expect(mail.html).not.toMatch(/tracking pixel|1x1/i);
   });
 

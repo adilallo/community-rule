@@ -12,7 +12,7 @@
     "opened": "Suggested because you said {answer}",
     "added": "Added because you said {answer}"
   },
-  "setupHelp": "Tick any that are true. Each one can add or change a suggested card. We keep your answers with your draft and never publish them.",
+  "setupHelp": "Choose any that are true. Each one can add or change a suggested card. We keep your answers with your draft and never publish them.",
   "alternativeReason": {
     "earlyStage": "Suggested because you said your community is at an early stage",
     "growthStage": "Suggested because you said your community is growing",
@@ -24,7 +24,7 @@
   "group": {
     "kindAndSize": "{kind} of {size}",
     "kindOnly": "{kind}",
-    "sizeOnly": "a group of {size}",
+    "sizeOnly": "a community of {size}",
     "communitySizeOnly": "a community of {size}",
     "kind": {
       "workersCoop": "a worker co-op",
@@ -47,9 +47,9 @@
   "answerThirdPerson": {
     "network": "has other groups among its members or partners",
     "nonvoters": "has people doing the work without a vote",
-    "employer": "pays some people to do its work",
+    "employer": "pays people",
     "sponsor": "relies on another organization for its money or legal status",
-    "records": "keeps information about the people it serves",
+    "records": "keeps information about people it helps who are not members",
     "risky": "does risky or licensed work"
   },
   "answerYouSaid": {
@@ -57,8 +57,8 @@
     "nonvoters": "some people who do your work do not vote",
     "employer": "you pay some people to do your work",
     "sponsor": "another organization holds your money or legal status",
-    "records": "you keep information about the people you give aid to",
+    "records": "you keep information about people you help who are not members",
     "risky": "your work carries physical risk, or needs a license, permit or inspection"
   },
-  "alternative": "Another way communities do this:"
+  "alternative": "Another way to do this"
 }

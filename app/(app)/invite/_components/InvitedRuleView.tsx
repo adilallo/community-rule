@@ -92,7 +92,9 @@ export function InvitedRuleView({
     visibility === RULE_VISIBILITY.shared_by_link ||
     visibility === RULE_VISIBILITY.public_and_featured;
   const whoCanSee = linkOn ? t("whoCanSeeAnyoneWithLink") : t("whoCanSeeValue");
-  const privacy = linkOn ? t("privacyAnyoneWithLink") : t("privacy");
+  const privacy = linkOn
+    ? t("privacyAnyoneWithLink")
+    : t("privacy").replace("{name}", title);
   const agreementHelper = agreement.recorded
     ? agreement.how ?? ""
     : t("readerNotRecorded").replace("{name}", title);
@@ -298,10 +300,34 @@ export function InvitedRuleView({
                 >
                   {t("makeACopy")}
                 </Button>
+                <p className="text-x-small-paragraph text-[var(--color-content-invert-secondary)]">
+                  {t("copyCardHelper")}
+                </p>
               </div>
-              <p className="text-small-paragraph text-[var(--color-content-invert-secondary)] print:hidden">
-                {privacy}
-              </p>
+              <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] text-[var(--color-content-invert-primary)] print:hidden">
+                <p className="font-bricolage text-x-small-heading">
+                  {t("startCardTitle")}
+                </p>
+                <p className="text-small-paragraph">
+                  {t("startCardBody").replace("{possessive}", possessive)}
+                </p>
+                <Button
+                  buttonType="outline"
+                  palette="inverse"
+                  size="small"
+                  type="button"
+                  className="self-start"
+                  onClick={() => {
+                    setCopyError(null);
+                    setCopyOpen(true);
+                  }}
+                >
+                  {t("makeACopy")}
+                </Button>
+                <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
+                  {privacy}
+                </p>
+              </div>
             </div>
           </RuleDocumentScrollRegion>
         </div>

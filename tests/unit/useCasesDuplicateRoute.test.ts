@@ -61,7 +61,7 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
     createMock.mockResolvedValueOnce({
       id: "r-new",
-      title: "Food Not Bombs Boulder Template (Copy)",
+      title: "Boulder Food Not Bombs Template (Copy)",
       summary: "Summary",
       createdAt: new Date("2026-01-01T00:00:00Z"),
       updatedAt: new Date("2026-01-01T00:00:00Z"),
@@ -81,7 +81,7 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           userId: "u1",
-          title: "Food Not Bombs Boulder Template (Copy)",
+          title: "Boulder Food Not Bombs Template (Copy)",
           document: expect.objectContaining({
             methodSelections: expect.objectContaining({
               membership: expect.arrayContaining([

@@ -79,7 +79,7 @@ describe("UseCaseDetailPage", () => {
           ? /The network grew on relationships/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
-            : /A street medic crew has to decide two ways/;
+            : /one person makes most of its decisions/;
       expect(screen.getByText(bodySnippet)).toBeInTheDocument();
 
       expect(
@@ -105,7 +105,7 @@ describe("UseCaseDetailPage", () => {
 
     expect(
       screen.getByText(
-        "Mutual Aid Colorado wrote down how a statewide network decides while each local group keeps its own say.",
+        "Mutual Aid Colorado wrote down how it makes big decisions while each local group keeps its own say.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -116,7 +116,7 @@ describe("UseCaseDetailPage", () => {
     expect(
       screen.getByText("CommunityRule Creative Team"),
     ).toBeInTheDocument();
-    expect(screen.getByText("2027-02-01")).toBeInTheDocument();
+    expect(screen.getByText("2027-02-18")).toBeInTheDocument();
     expect(screen.queryByText(/BoCo Street Medics/)).not.toBeInTheDocument();
   });
 });

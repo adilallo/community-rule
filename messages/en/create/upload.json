@@ -1,13 +1,13 @@
 {
   "errors": {
     "generic": "Something went wrong while uploading. Try again.",
-    "tooLarge": "That file is too large. Community photos can be up to 5 MB; attachments up to 10 MB.",
+    "tooLarge": "That file is too large. Community photos can be up to 5 MB and attachments up to 10 MB.",
     "unauthorized": "Log in to upload files. Use Save progress if you started without an account.",
     "misconfigured": "Uploads are not available on this server yet.",
     "empty": "That file is empty. Choose a file that has content.",
-    "svg": "SVG files aren't supported. Export a JPEG, PNG, WebP, or GIF instead.",
-    "invalidType": "That file isn't a supported image (or PDF for attachments). Renaming the extension isn't enough.",
-    "undecodable": "We couldn't read that image. It may be damaged — try another file."
+    "svg": "SVG files are not supported. Export a JPEG, PNG, WebP or GIF instead.",
+    "invalidType": "That file is not a supported image (or PDF for attachments). Renaming the extension is not enough.",
+    "undecodable": "We could not read that image. It may be damaged. Try another file."
   },
   "uploading": "Uploading…",
   "dragOverHint": "Drop your files to add them",

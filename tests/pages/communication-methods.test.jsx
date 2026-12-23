@@ -205,7 +205,7 @@ describe("Create flow communication-methods page", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).queryByText("No custom fields yet."),
+      within(dialog).queryByText("No parts yet."),
     ).not.toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", { name: "Core principle and scope" }),
@@ -240,7 +240,7 @@ describe("Create flow communication-methods page", () => {
 
     expect(
       screen.getByText(
-        "How does your group talk, meet and keep its records?",
+        "How does your community talk, meet and keep its records?",
       ),
     ).toBeInTheDocument();
   });
@@ -249,9 +249,9 @@ describe("Create flow communication-methods page", () => {
     render(<CommunicationMethodsScreen />);
 
     expect(
-      screen.getByText(/Pick a card for each part of how your group communicates/),
+      screen.getByText(/Pick a card for each part of how your community talks/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^add$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^add your own$/i })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "See all communication cards" }),
     ).toBeInTheDocument();
@@ -273,13 +273,13 @@ describe("Create flow communication-methods page", () => {
     expect(
       screen.queryByRole("button", { name: "Remove policy" }),
     ).not.toBeInTheDocument();
-    const addButtons = screen.getAllByRole("button", { name: /^add$/i });
+    const addButtons = screen.getAllByRole("button", { name: /^add your own$/i });
     expect(addButtons.length).toBeGreaterThanOrEqual(1);
     await user.click(addButtons[0]);
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("What do you call your group's new policy?"),
+      within(dialog).getByText("What do you call your new card?"),
     ).toBeInTheDocument();
   });
 
@@ -297,11 +297,11 @@ describe("Create flow communication-methods page", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "How does your group talk, meet and keep its records?",
+        "How does your community talk, meet and keep its records?",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^add$/i }),
+      screen.getByRole("button", { name: /^add your own$/i }),
     ).toBeInTheDocument();
   });
 
@@ -507,4 +507,24 @@ describe("Create flow communication-methods page", () => {
     expect(dupIds2).toHaveLength(1);
   });
 
+
+  test("Records about people shows its writer note as help, never as card text", async () => {
+    const user = userEvent.setup();
+    render(
+      <CommunicationMethodsScreenWithState
+        initial={{ title: "Garden Club", selectedCommunicationMethodIds: ["records-about-people"] }}
+      />,
+    );
+    await user.click(
+      screen.getAllByRole("button", { name: /^Records about people: / })[0],
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getAllByRole("button", { name: /Core principle/i })[0]);
+    expect(
+      within(dialog).getByText(/^Keeping no records about the people we serve is a choice/),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox").value).not.toMatch(
+      /Keeping no records about the people we serve is a choice/,
+    );
+  });
 });

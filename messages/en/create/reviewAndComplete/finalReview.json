@@ -1,8 +1,8 @@
 {
   "title": "Review your Rule",
-  "description": "Here's what other people will see.",
+  "description": "Open a value or card to read it in full or change its words.",
   "editPublishedTitle": "Edit your CommunityRule",
-  "editPublishedDescription": "Update what others see on your Rule. Save & Exit or Finish applies the changes.",
+  "editPublishedDescription": "Update what others see on your Rule. Save and exit or Finish applies the changes.",
   "ruleCardTitleFallback": "Your community",
   "addValue": "Add value",
   "addCard": "Add card",
@@ -12,12 +12,12 @@
   "flags": {
     "noValues": "No values yet. You can add them any time.",
     "noCard": "No card yet. Add one before you finish.",
-    "missingJobs": "Some jobs have no card."
+    "missingJobs": "Some kinds of decision have no card yet."
   },
   "chipEditModal": {
     "saveButton": "Save",
     "readOnlyCloseButton": "Close",
-    "readOnlyNote": "Details for this entry aren't editable yet."
+    "readOnlyNote": "Details for this entry are not editable yet."
   },
   "communityContextEditModal": {
     "title": "Community description",

@@ -64,7 +64,7 @@ function buildBrandedVerifyMail(
     copy.ignore,
     "",
     madeBy,
-    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
     `About CommunityRule ${aboutUrl}`,
     "",
     copy.why,

@@ -6,6 +6,6 @@ describe("privacy retention copy", () => {
   it("states the login link lifetime in the sent state", () => {
     expect(
       login.sentBody.replace("{minutes}", String(MAGIC_LINK_TTL_MINUTES)),
-    ).toContain(`works for ${MAGIC_LINK_TTL_MINUTES} minutes`);
+    ).toContain(`within ${MAGIC_LINK_TTL_MINUTES} minutes`);
   });
 });

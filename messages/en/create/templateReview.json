@@ -1,10 +1,7 @@
 {
   "intro": {
     "title": "CommunityRule Template",
-    "description": "Each template is one way groups decide. Start from it and change what does not fit your community.",
-    "recommendedSize": "For {range} members.",
-    "recommendedSizeOne": "For one member.",
-    "recommendedSizeMoreThan": "For more than 100 members."
+    "description": "Each template is one way groups decide. Start from it and change what does not fit your community."
   },
   "footer": {
     "useWithoutChanges": "Use without changes",

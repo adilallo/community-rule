@@ -136,7 +136,7 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     expect(
-      await screen.findByText(/enter an email address like name@example.org/i),
+      await screen.findByText(/that address has no @ in it/i),
     ).toBeInTheDocument();
     expect(requestMagicLink).not.toHaveBeenCalled();
   });
@@ -170,7 +170,7 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^resend$/i }),
+      screen.getByRole("button", { name: /^send a new link$/i }),
     ).toBeInTheDocument();
   });
 
@@ -582,9 +582,9 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     expect(
-      await screen.findByRole("button", { name: /^resend$/i }),
+      await screen.findByRole("button", { name: /^send a new link$/i }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^resend$/i }));
+    await user.click(screen.getByRole("button", { name: /^send a new link$/i }));
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledTimes(2);
     });
@@ -604,7 +604,7 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     await user.click(
-      await screen.findByRole("button", { name: /^resend$/i }),
+      await screen.findByRole("button", { name: /^send a new link$/i }),
     );
 
     expect(

@@ -186,4 +186,25 @@ describe("ModalTextAreaField behavior", () => {
     expect(field).toHaveAttribute("maxLength", "8000");
     expect(screen.getByText("8000/8000")).toBeInTheDocument();
   });
+
+  it("shows a writer note beside the field and keeps it out of the draft", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Core principle"
+        value=""
+        onChange={onChange}
+        generateDraftText="We keep few records."
+        generateDraftLabel="Generate draft"
+        writerNote="Change this if you keep no records."
+      />,
+    );
+
+    expect(
+      screen.getByText("Change this if you keep no records."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Generate draft" }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("We keep few records.");
+  });
 });

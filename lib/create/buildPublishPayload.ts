@@ -15,6 +15,7 @@ import {
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
+import { withFinishedDecisionWording } from "./finishedCardWording";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
@@ -355,7 +356,13 @@ export function buildMethodSelectionsForDocument(
           state.customMethodCardMetaById,
         ),
         sections: withoutUnpublishedDecisionConsensus(
-          { ...(override ?? emptyDecisionApproachDetails()) },
+          {
+            ...withFinishedDecisionWording(
+              id,
+              override ?? emptyDecisionApproachDetails(),
+              daIds,
+            ),
+          },
           state.customMethodCardFieldBlocksById?.[id],
         ) as DecisionApproachDetailEntry,
         ...(supportText ? { supportText } : {}),

@@ -37,6 +37,7 @@ export function RuleView({
   bottomStatusLabel,
   bottomLinks,
   recommended = false,
+  sizeLabel,
   templateGridFigmaShell = false,
   fluidWidth = false,
   descriptionAtBottom = false,
@@ -428,7 +429,7 @@ export function RuleView({
               className={`
               flex w-full
               ${
-                showRecommendedTag
+                showRecommendedTag || sizeLabel
                   ? "flex-col items-start justify-center gap-1"
                   : "items-center justify-center"
               }
@@ -441,6 +442,11 @@ export function RuleView({
                 <Tag variant="templateRecommended">
                   {recommendedLabel}
                 </Tag>
+              ) : null}
+              {sizeLabel ? (
+                <span className="shrink-0 rounded-[2px] border border-solid border-[var(--color-content-invert-primary)] px-1 py-0.5 text-xx-small-label uppercase text-[var(--color-content-invert-primary)]">
+                  {sizeLabel}
+                </span>
               ) : null}
               {hasNameField && onNameChange ? (
                 <div

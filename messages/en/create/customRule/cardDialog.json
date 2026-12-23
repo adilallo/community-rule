@@ -5,9 +5,9 @@
   "cancel": "Cancel",
   "save": "Save",
   "stepBadge": "Step {n}",
-  "emptyStepDescription": "Write this part of the policy.",
+  "emptyStepDescription": "Write this part of the card.",
   "scopeEmptyDescription": "Choose which decisions this card covers.",
-  "filledHint": "These are your community's words. Change anything that does not fit.",
+  "filledHint": "These are your community’s words. Change anything that does not fit.",
   "decreaseConsensusLevel": "Decrease consensus level",
   "increaseConsensusLevel": "Increase consensus level"
 }

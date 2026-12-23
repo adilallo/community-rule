@@ -1,13 +1,13 @@
 {
   "_comment": "Create flow — conflict management (Figma Flow — Compact Card Stack `20879:15979`)",
   "page": {
-    "compactTitle": "How should conflicts be managed\nin your group?",
-    "compactDescriptionBefore": "Start with the conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
-    "compactDescriptionLinkLabel": "add",
-    "compactDescriptionAfter": " your own.",
-    "expandedTitle": "How should conflicts be managed in your group?",
-    "expandedDescriptionBefore": "Start with the conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
-    "expandedDescriptionAfter": " your own.",
+    "compactTitle": "What happens when your community disagrees?",
+    "compactDescriptionBefore": "Start with Conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
+    "compactDescriptionLinkLabel": "add your own",
+    "compactDescriptionAfter": ".",
+    "expandedTitle": "What happens when your community disagrees?",
+    "expandedDescriptionBefore": "Start with Conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
+    "expandedDescriptionAfter": ".",
     "seeAllLink": "See all conflict cards"
   },
   "confirmModal": {
@@ -33,9 +33,9 @@
     {
       "id": "conflict-ladder",
       "label": "Conflict ladder",
-      "supportText": "We talk one-on-one, then each brings a friend to negotiate, and the people we name step in last, or first for safety.",
+      "supportText": "We talk one-on-one first. Then each of us brings a friend to negotiate. The people we name step in last, or first for safety.",
       "sections": {
-        "corePrinciple": "We cannot end conflicts, only manage them, and distance can be a fair answer. A conflict belongs in the smallest room that can hold it, because each person added raises the price of backing down. So we add people one step at a time, unless safety, shared money or a power gap cannot wait. Friends carry informal power, so their step has written limits. Nobody loses their place, shifts or pay for raising a concern. The ladder breaks when a conflict reaches the group chat first.",
+        "corePrinciple": "We cannot end conflicts, only manage them, and distance can be a fair answer. A conflict belongs in the smallest room that can hold it, because each person added raises the price of backing down. So we add people one step at a time, unless safety, shared money or a power gap cannot wait. Friends carry informal power, so their step has written limits. Nobody loses their place, shifts, pay, role or access for raising a concern. The ladder breaks when a conflict reaches the group chat first.",
         "applicableScope": [
           "Conflict between two people",
           "Friction over work or tone",
@@ -57,8 +57,8 @@
           "Misuse of money, keys or equipment",
           "Breaking someone’s privacy"
         ],
-        "processProtocol": "A pause is for threats, violence, stalking, harassment, abuse, being impaired on a shift, breaking someone’s privacy or misusing shared money, keys or equipment. We name two members each year who can pause someone’s roles and access to spaces, shifts, keys, accounts and chats for up to 30 days. When we have named none or one is involved, any two members not involved can. Within a day they tell the person in writing why, what is paused and until when, and tell members only what changes in the work. Our conflict process takes up the case within a week. In immediate danger, any member gets help from outside the group first and can ask a person to leave for the day.",
-        "restorationFallbacks": "The paused person keeps aid, pay and any vote, and can give their side to two uninvolved people, who review the pause within a week. The pause ends on its date or when the case closes, and those hearing it can extend it once, by up to 30 days or until a removal vote ends. If unfounded, we tell everyone who was told. A pause never keeps anyone out of their own home. Whoever raised the concern keeps their place. If only one member is uninvolved, that member and a trusted outsider can pause someone, and anyone who feels unsafe can step back at no cost."
+        "processProtocol": "A pause is for threats, violence, stalking, harassment, abuse, being impaired while doing our work, breaking someone’s privacy or misusing shared money, keys or equipment. We name two members each year who can pause someone’s roles and access to spaces, shifts, keys, accounts and chats for up to 30 days. When we have named none or one is involved, any two members not involved can. Within a day they tell the person in writing why, what is paused and until when, and tell members only what changes in the work. Our conflict process takes up the case within a week. In immediate danger, any member gets help from outside the group first and can ask a person to leave for the day.",
+        "restorationFallbacks": "The paused person keeps any vote and, where we pay people or give aid, their pay and aid, and can give their side to two uninvolved people, who review the pause within a week. The pause ends on its date or when the case closes, and those hearing it can extend it once, by up to 30 days or until a removal vote ends. If unfounded, we tell everyone who was told. A pause never keeps anyone out of their own home. Whoever raised the concern keeps their place. If only one member is uninvolved, that member and a trusted outsider can pause someone, and anyone who feels unsafe can step back at no cost."
       }
     },
     {
@@ -88,7 +88,7 @@
           "Conflicts across a power gap",
           "Complaints from outside the group"
         ],
-        "processProtocol": "At a meeting we name two to five members for one year and tell every member, and the people we work with, how to reach them. They hear what the first steps could not settle. When a case comes in, two of them close to neither person meet each person separately within a week, with a friend present if wanted. In a safety case they keep the two apart first, at no cost to whoever raised it. They write down what happened, what is disputed and a plan of specific changes, boundaries, repair or agreed rest leave, with a review date. If both people accept the plan, it takes effect and members hear only what changes in the work.",
+        "processProtocol": "At a meeting we name two to five members for one year and tell every member and the people who work with us how to reach them. They hear what the first steps could not settle. When a case comes in, two of them close to neither person meet each person separately within a week, with a friend present if wanted. In a safety case they keep the two apart first, at no cost to whoever raised it. They write down what happened, what is disputed and a plan of specific changes, boundaries, repair or agreed rest leave, with a review date. If both people accept the plan, it takes effect and members hear only what changes in the work.",
         "restorationFallbacks": "Otherwise members get a summary without private details, and the plan takes effect after 15 days unless a member raises a concern. A standing concern sends the plan to a vote, where it needs our supermajority share of the active members who vote, if our quorum votes. The people involved can answer in writing and neither vote nor count. A failed plan is revised within two weeks, with any separation kept meanwhile. Removal needs our supermajority share of the active members who vote, if our quorum votes, after the person has been heard. It never cuts anyone off from aid. Notes are deleted two years after a case closes."
       }
     },
@@ -251,11 +251,11 @@
       "sections": {
         "corePrinciple": "What members say in the first minutes of a visit from police or immigration officers can put someone at risk. So we decide in calm times who speaks, what we ask for and what we never do. We never lie to or physically stop officers, which puts everyone in more danger and can be a crime. It breaks when nobody knows who speaks or where the legal help number is.",
         "applicableScope": [
-          "Officers at a shift, an event or our space",
+          "Officers where we work, at an event or in our space",
           "Warrants and searches",
           "Questions about members or the people we serve"
         ],
-        "processProtocol": "At each shift, event or space, one named member and a backup speak with officers while everyone else keeps working or steps back. Where we have a space, we mark its private areas and keep their doors closed. The member asks for the officers’ names, badge numbers, reason and any warrant, and reads it without opening a door. A warrant signed by a judge lets officers search the places it names. A paper signed only by an immigration officer is not a judge’s warrant and does not by itself open private areas. If officers go in anyway, we say we do not consent, never block a door or a person, and write down what happens. Anyone can decline to answer and ask for a lawyer, giving only their name where the law requires it. Nobody answers questions about other people or hands over any list. One member calls the members who handle legal matters and the legal help on our list of outside help.",
+        "processProtocol": "Wherever we work together, at an event or in our space, one named member and a backup speak with officers while everyone else keeps working or steps back. Where we have a space, we mark its private areas and keep their doors closed. The member asks for the officers’ names, badge numbers, reason and any warrant, and reads it without opening a door. A warrant signed by a judge lets officers search the places it names. A paper signed only by an immigration officer is not a judge’s warrant and does not by itself open private areas. If officers go in anyway, we say we do not consent, never block a door or a person, and write down what happens. Anyone can decline to answer and ask for a lawyer, giving only their name where the law requires it. Nobody answers questions about other people or hands over any list. One member calls the members who handle legal matters and the legal help on our list of outside help.",
         "restorationFallbacks": "Nobody resists, runs, lies, hides or deletes anything, or unlocks another member’s phone. Members who face added risk can calmly step away before officers stop them, and nobody asks why. Anyone filming keeps the faces of members and the people we serve out of the frame. Within 24 hours the member who spoke writes the members who handle legal matters a short note, naming none of the people we serve. Nobody loses their place, roles, shifts, pay or aid for acting in good faith during a visit. Once a year we practice and ask a lawyer whether these steps still fit."
       }
     },

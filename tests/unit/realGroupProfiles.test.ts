@@ -85,6 +85,7 @@ const EXAMPLE_DECK_BY_CATEGORY: Record<string, DeckId> = {
   "Decision-Making": "decisionApproaches",
   "Decision-making": "decisionApproaches",
   "Conflict Management": "conflictManagement",
+  "Conflict management": "conflictManagement",
   Communication: "communication",
 };
 
@@ -239,9 +240,9 @@ describe("real-group profiles", () => {
       mutualAidColorado: { chosen: 7, resolved: 6, recommendedOnMost: 4 },
       foodNotBombs: { chosen: 8, resolved: 8, recommendedOnMost: 4 },
       boulderCountyStreetMedics: {
-        chosen: 9,
-        resolved: 8,
-        recommendedOnMost: 5,
+        chosen: 16,
+        resolved: 13,
+        recommendedOnMost: 10,
       },
     });
   });

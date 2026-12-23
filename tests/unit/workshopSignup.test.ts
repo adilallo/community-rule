@@ -74,6 +74,26 @@ describe("workshop signup mail", () => {
   });
 });
 
+describe("buildWorkshopConfirmationMail", () => {
+  it.each([true, false])(
+    "names who will reply, the kit and the sender when largeOrganization is %s",
+    (largeOrganization) => {
+      const mail = buildWorkshopConfirmationMail({
+        largeOrganization,
+        schedulingUrl: "",
+      });
+      for (const body of [mail.text, mail.html]) {
+        expect(body).toContain("Dani Shipley will read this closely");
+        expect(body).toContain("communityrule.info/kit");
+        expect(body).toContain(
+          "CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder",
+        );
+      }
+      expect(mail.text.includes("start with a call")).toBe(largeOrganization);
+    },
+  );
+});
+
 describe("parseWorkshopSignupPayload", () => {
   it("keeps answers and reports each missing required field", () => {
     const parsed = parseWorkshopSignupPayload({

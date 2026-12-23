@@ -41,6 +41,8 @@ export interface ApplicableScopeFieldProps {
   inputPlaceholder?: string;
   /** When true, scope chips and add affordance are non-interactive. */
   readOnly?: boolean;
+  /** Marks the field Optional beside its label. */
+  optional?: boolean;
   className?: string;
 }
 
@@ -53,6 +55,7 @@ function ApplicableScopeFieldComponent({
   onAddScope,
   inputPlaceholder,
   readOnly = false,
+  optional = false,
   className = "",
 }: ApplicableScopeFieldProps) {
   const [draft, setDraft] = useState("");
@@ -77,7 +80,12 @@ function ApplicableScopeFieldComponent({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`.trim()}>
-      <InputLabel label={label} size="s" palette="default" />
+      <InputLabel
+        label={label}
+        size="s"
+        palette="default"
+        helperText={optional}
+      />
       <div className="flex flex-wrap items-center gap-2">
         {scopes.map((scope) => {
           const isSelected = selectedScopes.includes(scope);

@@ -6,10 +6,6 @@ describe("create footer messages", () => {
     expect(messages.create.footer.confirmName).toBe("Confirm name");
   });
 
-  it("exposes confirmDetails for the community-structure footer CTA", () => {
-    expect(messages.create.footer.confirmDetails).toBe("Confirm details");
-  });
-
   it("exposes confirmDescription for the community-context footer CTA", () => {
     expect(messages.create.footer.confirmDescription).toBe(
       "Confirm description",
@@ -36,7 +32,7 @@ describe("create footer messages", () => {
   it("exposes Skip and Skip for now for optional community steps", () => {
     expect(messages.create.footer.skip).toBe("Skip");
     expect(messages.create.footer.skipForNow).toBe("Skip for now");
-    expect(messages.create.footer.submitEmail).toBe("Submit email");
+    expect(messages.create.footer.submitEmail).toBe("Send the link");
   });
 
   it("exposes Confirm values for the core-values footer CTA", () => {

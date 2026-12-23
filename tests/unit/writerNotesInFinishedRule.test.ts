@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+import type { CreateFlowState } from "../../app/(app)/create/types";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import {
+  communicationPresetFor,
+  decisionApproachPresetFor,
+  membershipPresetFor,
+  writerNotesFor,
+} from "../../lib/create/finalReviewChipPresets";
+import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import {
+  buildPrintableRuleHtmlDocument,
+  buildStoredRulePdfBytes,
+  exportStoredRuleAsMarkdown,
+} from "../../lib/create/ruleExport";
+import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
+import { withSharedTerms } from "../../lib/create/sharedTermsSection";
+import messages from "../../messages/en/index";
+
+const origin = "https://communityrule.info";
+const CHANGING = "changing-this-rule";
+
+const NOTES_THAT_MUST_NOT_PRINT = [
+  "is a choice this card allows",
+  "A group that makes it writes",
+  "A levels card can narrow this",
+  "If our Rule names no method for big decisions",
+  "if it lists none",
+  "gives this decision to a named role",
+  "These limits suit a volunteer crew",
+  "A group too small for this lists",
+];
+
+/** A worker co-op of 2 to 5 that kept the library text of every part it filled. */
+function coop(decisionIds: string[]): CreateFlowState {
+  const decisions = [
+    ...decisionIds,
+    CHANGING,
+    "on-site-lead",
+    "spending-limits",
+  ];
+  return {
+    title: "Woodline Co-op",
+    selectedCommunicationMethodIds: ["records-about-people"],
+    communicationMethodDetailsById: {
+      "records-about-people": communicationPresetFor("records-about-people"),
+    },
+    selectedMembershipMethodIds: [
+      "ending-a-membership",
+      "rest-and-workload-limits",
+    ],
+    membershipMethodDetailsById: {
+      "ending-a-membership": membershipPresetFor("ending-a-membership"),
+      "rest-and-workload-limits": membershipPresetFor(
+        "rest-and-workload-limits",
+      ),
+    },
+    selectedDecisionApproachIds: decisions,
+    decisionApproachDetailsById: Object.fromEntries(
+      decisions.map((id) => [id, decisionApproachPresetFor(id)]),
+    ),
+  };
+}
+
+function published(state: CreateFlowState) {
+  const result = buildPublishPayload(state);
+  if (result.ok === false) throw new Error(result.error);
+  return {
+    id: "rule-1",
+    title: result.title,
+    summary: result.summary ?? null,
+    document: result.document,
+  };
+}
+
+/** Every reader's version of one Rule, as plain text. */
+function finishedOutputs(state: CreateFlowState): Record<string, string> {
+  const rule = published(state);
+  const pdf = Buffer.from(buildStoredRulePdfBytes(rule, origin));
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  return {
+    page: JSON.stringify(
+      withSharedTerms(
+        parsePublishedDocumentForCommunityRuleDisplay(rule.document),
+      ),
+    ),
+    markdown: exportStoredRuleAsMarkdown(rule, origin),
+    print: buildPrintableRuleHtmlDocument(rule, origin),
+    // The PDF encodes its text by glyph, so read the model it is drawn from.
+    pdf: JSON.stringify(buildRuleExportDocument(rule, origin)),
+  };
+}
+
+function changeSteps(state: CreateFlowState): string {
+  const { document } = published(state);
+  const selections = (
+    document as {
+      methodSelections: {
+        decisionApproaches: {
+          id: string;
+          sections: { stepByStepInstructions: string };
+        }[];
+      };
+    }
+  ).methodSelections.decisionApproaches;
+  return selections.find((method) => method.id === CHANGING)!.sections
+    .stepByStepInstructions;
+}
+
+const branches = messages.create.customRule.decisionApproaches.methods.find(
+  (method) => method.id === CHANGING,
+) as unknown as {
+  sections: { stepByStepInstructions: string };
+  finishedSections: { stepByStepInstructions: Record<string, string> };
+};
+const finished = branches.finishedSections.stepByStepInstructions;
+
+describe("notes for the person writing a Rule", () => {
+  it.each([
+    ["modified-consensus"],
+    ["majority-rule"],
+    ["consensus-decision-making"],
+  ])("stay off the page, the print and both exports with %s", (method) => {
+    for (const [name, text] of Object.entries(
+      finishedOutputs(coop([method])),
+    )) {
+      expect(text, name).toContain("Changing this Rule");
+      for (const note of NOTES_THAT_MUST_NOT_PRINT) {
+        expect(text, `${name}: ${note}`).not.toContain(note);
+      }
+    }
+  });
+
+  it("are kept as help text and never sit inside the text a draft inserts", () => {
+    const noted = [
+      ["communication", "records-about-people", communicationPresetFor],
+      ["membership", "ending-a-membership", membershipPresetFor],
+      ["decisionApproaches", "spending-limits", decisionApproachPresetFor],
+      ["decisionApproaches", "on-site-lead", decisionApproachPresetFor],
+    ] as const;
+    for (const [group, id, presetFor] of noted) {
+      const notes = Object.values(writerNotesFor(group, id) ?? {});
+      expect(notes, id).toHaveLength(1);
+      expect(JSON.stringify(presetFor(id))).not.toContain(notes[0]);
+    }
+    expect(writerNotesFor("membership", "open-admission")).toBeUndefined();
+  });
+
+  it("leave a sentence alone when the community wrote it", () => {
+    const own =
+      "If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. We wrote this one ourselves.";
+    const state = coop(["modified-consensus"]);
+    state.decisionApproachDetailsById![CHANGING] = {
+      ...state.decisionApproachDetailsById![CHANGING],
+      stepByStepInstructions: own,
+    };
+    expect(changeSteps(state)).toBe(own);
+    expect(finishedOutputs(state).markdown).toContain(own);
+  });
+});
+
+describe("how Changing this Rule finishes", () => {
+  it.each([
+    ["no method", [], "noMethod"],
+    ["only everyday cards", ["decision-speeds"], "noMethod"],
+    ["a vote", ["majority-rule"], "vote"],
+    ["agreement", ["consensus-decision-making"], "noVote"],
+    ["agreement that falls back to a vote", ["modified-consensus"], "either"],
+    [
+      "a vote beside agreement",
+      ["majority-rule", "consensus-decision-making"],
+      "either",
+    ],
+    ["General meeting alone", ["general-meeting"], "vote"],
+    [
+      "General meeting with agreement",
+      ["general-meeting", "consensus-decision-making"],
+      "noVote",
+    ],
+    [
+      "a card the community wrote",
+      ["00000000-0000-4000-8000-000000000450"],
+      "either",
+    ],
+  ] as const)("prints the branch for %s", (_name, ids, branch) => {
+    const state = coop([]);
+    state.selectedDecisionApproachIds = [...ids, CHANGING];
+    expect(changeSteps(state)).toBe(finished[branch]);
+  });
+
+  it("picks the branch again when a published Rule changes its method", () => {
+    const state = coop(["majority-rule"]);
+    state.decisionApproachDetailsById![CHANGING] = {
+      ...state.decisionApproachDetailsById![CHANGING],
+      stepByStepInstructions: finished.vote,
+    };
+    state.selectedDecisionApproachIds = ["consensus-decision-making", CHANGING];
+    expect(changeSteps(state)).toBe(finished.noVote);
+  });
+
+  it("keeps each branch in step with the library text around it", () => {
+    const sentences = (text: string) => text.split(/(?<=\.) /);
+    const base = sentences(branches.sections.stepByStepInstructions);
+    for (const [name, text] of Object.entries(finished)) {
+      const own = sentences(text);
+      expect(own.slice(0, 2), name).toEqual(base.slice(0, 2));
+      expect(own.at(-1), name).toBe(base.at(-1));
+    }
+  });
+});

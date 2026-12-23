@@ -60,7 +60,7 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
     );
     expect(
       screen.getByText(
-        "For example, we cook and share free meals with neighbors every Sunday.",
+        "For example, we cook every Sunday and share the meals with our neighbors.",
       ),
     ).toBeInTheDocument();
     const field = screen.getByRole("textbox", {

@@ -35,7 +35,7 @@ const PILOTS: PilotSeed[] = [
   },
   {
     title: PILOT_RULE_TITLES[1],
-    aliases: [PILOT_RULE_TITLES[1], completedRules.foodNotBombs.title],
+    aliases: [PILOT_RULE_TITLES[1], "Food Not Bombs Boulder"],
     summary: completedRules.foodNotBombs.summary,
     document: completedRules.foodNotBombs.document as Prisma.InputJsonValue,
     communityLocation: "Boulder",

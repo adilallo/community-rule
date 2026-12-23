@@ -13,9 +13,9 @@
     "limitReached": "Six of six values selected. Remaining values are unavailable until one is removed."
   },
   "detailModal": {
-    "subtitle": "Edit or add to this description to say what this value means to your group.",
+    "subtitle": "Edit or add to this description to say what this value means to your community.",
     "meaningLabel": "What does this value mean to your community?",
-    "meaningDescription": "How does your community interpret the meaning of this value?",
+    "meaningDescription": "Write it the way your members would say it.",
     "meaningStepTitle": "What does {value} mean to your community?",
     "signalsLabel": "Signals of violation",
     "signalsDescription": "How do we know when we are not living up to this value?",
@@ -28,7 +28,7 @@
     "save": "Save",
     "placeholder": "Write a sentence or two.",
     "generateDraftHint": "See our first draft for this value",
-    "filledHint": "These are your community's words. Change anything that does not fit.",
+    "filledHint": "These are your community’s words. Change anything that does not fit.",
     "addValueButton": "Add to Rule",
     "customizeValueNameLabel": "Value name",
     "discardTitle": "Discard unsaved changes?",
@@ -136,7 +136,7 @@
       "id": "community-care",
       "label": "Community care",
       "family": "treat-each-other",
-      "meaning": "We put each other’s health and rest ahead of the work. To us, this means we ask at each meeting who has room this week and who needs cover, anyone can step back when they are sick or worn out without explaining, and we share out hard jobs so nobody carries them alone. We acknowledge a tension with Urgency (Rest now vs the next crisis).",
+      "meaning": "We put each other’s health and rest ahead of the work. To us, this means we ask at each meeting who has room this week and who needs cover, anyone can step back when they are sick or worn out without explaining, and we share out hard jobs so nobody carries them alone. It pulls against urgency, because rest now can leave less for the next crisis.",
       "signals": "Praise for working while sick, the same few people carrying every crisis, or members who burn out and leave without anyone asking how they were."
     },
     {
@@ -157,7 +157,7 @@
       "id": "consensus",
       "label": "Consensus",
       "family": "share-power",
-      "meaning": "We make decisions that every member can live with. To us, this means we ask every member before a big decision and change a proposal until no member has a concern serious enough to block it. We acknowledge a tension with Speed (Everyone on board vs deciding in time).",
+      "meaning": "We make decisions that every member can live with. To us, this means we ask every member before a big decision and change a proposal until no member has a concern serious enough to block it. It pulls against speed, because waiting for everyone can mean deciding too late.",
       "signals": "Pushing a proposal through while a serious concern still stands, or pressing the members who object until they go quiet."
     },
     {
@@ -332,7 +332,7 @@
       "id": "horizontalism",
       "label": "Horizontalism",
       "family": "share-power",
-      "meaning": "We organize as equals with no bosses, and power stays with the members. To us, this means decisions are made by the people they affect, roles rotate, and we notice when someone becomes an informal leader and hand their influence back to the group. We acknowledge a tension with Speed (Shared power vs quick calls).",
+      "meaning": "We organize as equals with no bosses, and power stays with the members. To us, this means decisions are made by the people they affect, roles rotate, and we notice when someone becomes an informal leader and hand their influence back to the group. It pulls against speed, because shared power is slower than one quick call.",
       "signals": "A few people who make the real decisions outside the group’s process, roles held for years with nobody else trained to take them, or one voice the room always waits for."
     },
     {
@@ -449,7 +449,7 @@
     },
     {
       "id": "non-violence",
-      "label": "Non-violence",
+      "label": "Nonviolence",
       "family": "keep-safe",
       "meaning": "We do not use threats, force or intimidation against each other or against people who disagree with us. To us, this means members learn to calm a tense moment, we settle disputes by talking rather than by fear, and we decide together ahead of time how we will respond if someone threatens us. We acknowledge a tension with Safety (Holding back vs defending people under threat).",
       "signals": "Shouting down or threatening people who disagree, harm excused as necessary for the cause, or a tense moment made worse because nobody knew how to calm it."

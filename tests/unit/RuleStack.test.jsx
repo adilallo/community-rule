@@ -96,7 +96,7 @@ describe("RuleStack Component", () => {
     render(<RuleStack initialGridEntries={homeFeatured} />);
     const heading = screen.getByRole("heading", { level: 2 });
     expect(heading.textContent).toMatch(
-      /Get templates that help your community run smoothly/,
+      /Thirteen patterns groups have tested/,
     );
   });
 
@@ -125,26 +125,9 @@ describe("RuleStack Component", () => {
     render(<RuleStack />);
     await waitForRuleStackCards();
 
-    expect(
-      screen.getByText(
-        /Important decisions require unanimous agreement\. Proposals pass only if no serious objections remain\./,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Authority is granted to those doing the work\. If you do the task, you decide how it gets done\./,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Starts as a Dictatorship for speed, moving to a Board, and finally to full community ownership\./,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Power is held by autonomous "cells\." A central hub acts as a switchboard for resources but cannot dictate cell activities\./,
-      ),
-    ).toBeInTheDocument();
+    for (const entry of homeFeatured) {
+      expect(screen.getByText(entry.description)).toBeInTheDocument();
+    }
   });
 
   test("renders rule card icons with image assets", async () => {

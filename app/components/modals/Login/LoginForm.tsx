@@ -209,7 +209,13 @@ export default function LoginForm({
     const trimmed = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(trimmed)) {
       setSent(false);
-      setEmailError(t("errors.emailInvalid"));
+      setEmailError(
+        t(
+          trimmed.includes("@")
+            ? "errors.emailInvalid"
+            : "errors.emailMissingAt",
+        ),
+      );
       return;
     }
     setSubmitting(true);

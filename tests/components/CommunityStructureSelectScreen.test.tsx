@@ -14,8 +14,8 @@ describe("CommunityStructureSelectScreen", () => {
     expect(
       screen.getAllByText("Anything else that fits?").length,
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Scale").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Maturity").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Where you work").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("How long you have been going").length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(/Your answers shape which cards we suggest/i),
     ).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("CommunityStructureSelectScreen", () => {
       screen.getByRole("button", { name: "Select Local" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("radio", { name: "Select Early stage" }),
+      screen.getByRole("radio", { name: "Select Just starting" }),
     ).toBeInTheDocument();
   });
 
@@ -52,11 +52,11 @@ describe("CommunityStructureSelectScreen", () => {
       screen.getByRole("group", { name: "Anything else that fits?" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("group", { name: "Scale" }),
+      screen.getByRole("group", { name: "Where you work" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("radiogroup", {
-        name: "Maturity. Pick one",
+        name: "How long you have been going. Pick one",
       }),
     ).toBeInTheDocument();
   });

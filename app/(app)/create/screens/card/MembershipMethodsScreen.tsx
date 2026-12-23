@@ -26,7 +26,7 @@ import { MethodCardPolicyDialog } from "../../components/MethodCardPolicyDialog"
 import { useMembershipPolicySteps } from "../../components/methodCardPolicySteps";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { membershipPresetFor, emptyMembershipDetails } from "../../../../../lib/create/finalReviewChipPresets";
+import { membershipPresetFor, emptyMembershipDetails, writerNotesFor } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -190,6 +190,7 @@ export function MembershipMethodsScreen() {
     pendingDraft ?? emptyMembershipDetails(),
     handleDraftChange,
     pendingCardId ? membershipPresetFor(pendingCardId) : undefined,
+    pendingCardId ? writerNotesFor("membership", pendingCardId) : undefined,
   );
 
   const isSelectedCardModal =

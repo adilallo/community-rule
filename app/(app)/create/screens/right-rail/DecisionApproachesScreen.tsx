@@ -30,7 +30,7 @@ import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { decisionApproachPresetFor, emptyDecisionApproachTextFields } from "../../../../../lib/create/finalReviewChipPresets";
+import { decisionApproachPresetFor, emptyDecisionApproachTextFields, writerNotesFor } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -206,6 +206,7 @@ export function DecisionApproachesScreen() {
       ),
     handleDraftChange,
     pendingCardId ? decisionApproachPresetFor(pendingCardId) : undefined,
+    pendingCardId ? writerNotesFor("decisionApproaches", pendingCardId) : undefined,
   );
 
   const isSelectedCardModal =

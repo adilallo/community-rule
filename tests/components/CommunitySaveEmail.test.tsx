@@ -77,10 +77,10 @@ describe("community-save email", () => {
 
     const input = screen.getByRole("textbox", { name: "Email address" });
     fireEvent.change(input, { target: { value: "not-an-email" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
 
     expect(await screen.findByText(errorCopy)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Submit email" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Send the link" })).toHaveAttribute(
       "formnovalidate",
     );
   });
@@ -98,7 +98,7 @@ describe("community-save email", () => {
     renderSaveStep();
     const input = await screen.findByRole("textbox", { name: "Email address" });
     fireEvent.change(input, { target: { value: "maya@example" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Submit email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send the link" }));
     expect(await screen.findByText(errorCopy)).toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe("community-save email", () => {
     renderSaveStep();
     expect(
       await screen.findByText(
-        /This is optional. You can finish your Rule without an email. If you skip, your progress stays in this browser only. If your community has a shared inbox, you can use that address/,
+        /This is optional. You can finish your Rule without an email. Skip it and your progress stays in this browser only. You can use your community’s shared inbox if it has one/,
       ),
     ).toBeInTheDocument();
   });

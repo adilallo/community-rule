@@ -67,11 +67,6 @@ export default function Page() {
   const cardStepsData = {
     title: t("pages.home.cardSteps.title"),
     subtitle: t("pages.home.cardSteps.subtitle"),
-    headingDesktopLines: [
-      t("pages.home.cardSteps.headingDesktopLine1"),
-      t("pages.home.cardSteps.headingDesktopLine2"),
-      t("pages.home.cardSteps.headingDesktopLine3"),
-    ] as const,
     steps: [
       {
         text: t("pages.home.cardSteps.cards.card1.text"),

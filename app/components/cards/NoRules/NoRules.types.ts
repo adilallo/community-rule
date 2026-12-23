@@ -5,6 +5,8 @@ export type NoRulesProps = {
   browseLabel: string;
   onCreate: () => void;
   browseHref: string;
+  kitLabel?: string;
+  kitHref?: string;
   className?: string;
 };
 

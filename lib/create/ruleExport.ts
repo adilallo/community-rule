@@ -84,7 +84,7 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
       front.push(`**${term.term}**`, `: ${term.meaning}`, "");
     }
   }
-  front.push(`${doc.takeaway}: ${doc.takeawayUrl}`, "");
+  front.push(`${doc.takeaway} ${doc.takeawayUrl}`, "");
   return `${front.join("\n").trimEnd()}\n`;
 }
 

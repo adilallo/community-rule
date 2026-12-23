@@ -30,13 +30,13 @@ describe("Page Flow Integration", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Build structure\s+before you need it/,
+        name: /Build the structure\s+before you need it/,
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
       screen.getByText(
-        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
       ),
     ).toBeInTheDocument();
     const ctaButtons = screen.getAllByRole("link", {
@@ -53,7 +53,7 @@ describe("Page Flow Integration", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("heading", { name: /How CommunityRule helps/ }),
+        screen.getByRole("heading", { name: /Your Rule in three steps/ }),
       ).toBeInTheDocument();
     });
     expect(
@@ -65,7 +65,7 @@ describe("Page Flow Integration", () => {
       screen.getByText("See what has worked for other communities"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Decide how you will decide, while things are calm"),
+      screen.getByText("Decide how you will decide while things are calm"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -191,7 +191,7 @@ describe("Page Flow Integration", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 
     const mainContent = screen.getByText(
-      /Strong groups agree on four things early/,
+      /Settle four things early/,
     );
     expect(mainContent).toBeInTheDocument();
   });
@@ -222,11 +222,13 @@ describe("Page Flow Integration", () => {
     renderPage();
 
     expect(
-      screen.getByText(/Strong groups agree on four things early/),
+      screen.getByText(/Settle four things early/),
     ).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("How CommunityRule helps")).toBeInTheDocument();
+      expect(
+        screen.getAllByText("Your Rule in three steps").length,
+      ).toBeGreaterThan(0);
     });
 
     await waitFor(() => {

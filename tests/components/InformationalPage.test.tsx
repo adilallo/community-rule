@@ -43,14 +43,14 @@ describe("InformationalScreen", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByText(
-        /Rather write it together, in the room\? The workshop kit takes your community through the same questions over five short meetings/,
+        /Rather write it together in the room\? The workshop kit takes your community through the same questions over five short meetings/,
       ),
     ).toBeInTheDocument();
     const kitLink = screen.getByRole("link", {
-      name: "Get the workshop kit, opens in a new tab",
+      name: "Get the kit, opens in a new tab",
     });
     expect(kitLink).toHaveAttribute("href", "/kit");
     expect(kitLink).toHaveAttribute("target", "_blank");
-    expect(kitLink).toHaveTextContent("Get the workshop kit");
+    expect(kitLink).toHaveTextContent("Get the kit");
   });
 });

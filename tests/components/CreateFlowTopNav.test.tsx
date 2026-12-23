@@ -135,7 +135,7 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: "Manage Stakeholders" }),
+      screen.getByRole("button", { name: "Invite your members" }),
     ).toBeInTheDocument();
   });
 
@@ -149,7 +149,7 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
       />,
     );
     await user.click(
-      screen.getByRole("button", { name: "Manage Stakeholders" }),
+      screen.getByRole("button", { name: "Invite your members" }),
     );
     expect(handler).toHaveBeenCalledTimes(1);
   });

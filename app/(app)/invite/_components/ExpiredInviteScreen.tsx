@@ -34,7 +34,9 @@ export function ExpiredInviteScreen() {
   async function sendLink() {
     const trimmed = email.trim().toLowerCase();
     if (!INVITE_EMAIL_PATTERN.test(trimmed)) {
-      setEmailError(t("emailInvalid"));
+      setEmailError(
+        t(trimmed.includes("@") ? "emailInvalid" : "emailMissingAt"),
+      );
       return;
     }
     if (token.length < 10) {

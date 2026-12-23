@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { CommunitySizeSelectScreen } from "../../app/(app)/create/screens/select/CommunitySizeSelectScreen";
 
 const BANDS = [
-  "One member",
+  "1 member",
   "2 to 5",
   "6 to 12",
   "13 to 100",
@@ -17,7 +17,7 @@ describe("CommunitySizeSelectScreen", () => {
     render(<CommunitySizeSelectScreen />);
     expect(
       screen.getByRole("heading", {
-        name: "How many people will be in your community in the near term?",
+        name: "How many people have a say in your community’s big decisions?",
       }),
     ).toBeInTheDocument();
   });
@@ -26,7 +26,7 @@ describe("CommunitySizeSelectScreen", () => {
     render(<CommunitySizeSelectScreen />);
     expect(
       screen.getByText(
-        "Count the people who have a say in your big decisions. If others take part without a vote, you can say so later in setup.",
+        "Count everyone who votes on the big questions. The cards suggested for a community your size come first.",
       ),
     ).toBeInTheDocument();
   });
