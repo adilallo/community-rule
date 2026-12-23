@@ -44,11 +44,15 @@ export const DELETE = apiRoute<RouteContext>(
       return refuseRuleRequest(row.rule, user);
     }
 
-    await prisma.ruleStakeholder.delete({ where: { id: row.id } });
-    await prisma.publishedRule.update({
-      where: { id: ruleId },
-      data: { exportTokenVersion: { increment: 1 } },
-    });
+    // Apart, a failure in between would leave mailed export links working with
+    // no reader row left to retry the removal on.
+    await prisma.$transaction([
+      prisma.ruleStakeholder.delete({ where: { id: row.id } }),
+      prisma.publishedRule.update({
+        where: { id: ruleId },
+        data: { exportTokenVersion: { increment: 1 } },
+      }),
+    ]);
 
     return NextResponse.json({ ok: true });
   },

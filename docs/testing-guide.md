@@ -32,6 +32,15 @@ Do not rewrite migrations already applied to shared DBs — see
 [CONTRIBUTING.md](../CONTRIBUTING.md) and
 [guides/backend-roadmap.md](guides/backend-roadmap.md) §8.
 
+**Rule access writes** (`tests/unit/ruleAccessDatabase.test.ts`): these prove
+that paired writes undo each other, which mocks cannot. `npm test` skips them
+unless `TEST_DATABASE_URL` is set. Give them a migrated, throwaway database on
+this machine; they add and drop a trigger on its tables.
+
+```bash
+TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.test.ts
+```
+
 ## Philosophy
 
 - **Test behaviour, not implementation.** Assert on what a user can see and

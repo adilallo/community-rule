@@ -20,6 +20,7 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: (writes: Promise<unknown>[]) => Promise.all(writes),
     publishedRule: {
       findFirst: (...args: unknown[]) => findFirstRuleMock(...args),
       update: (...args: unknown[]) => publishedRuleUpdateMock(...args),
