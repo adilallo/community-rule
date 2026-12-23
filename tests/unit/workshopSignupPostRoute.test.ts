@@ -101,6 +101,7 @@ describe("POST /api/workshop-signup", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/workshop-signup", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(payload()),
       }),
       undefined,
@@ -123,6 +124,7 @@ describe("POST /api/workshop-signup", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/workshop-signup", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(payload({ company_website: "https://spam.example" })),
       }),
       undefined,
@@ -136,6 +138,7 @@ describe("POST /api/workshop-signup", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/workshop-signup", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(payload({ email: "not-an-email", organizationName: "Northside" })),
       }),
       undefined,
@@ -154,6 +157,7 @@ describe("POST /api/workshop-signup", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/workshop-signup", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(payload({ memberCount: "1000-10000" })),
       }),
       undefined,
@@ -171,6 +175,7 @@ describe("POST /api/workshop-signup", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/workshop-signup", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(payload()),
       }),
       undefined,
@@ -178,5 +183,25 @@ describe("POST /api/workshop-signup", () => {
     expect(res.status).toBe(502);
     expect(sendInboxMock).not.toHaveBeenCalled();
     expect(sendConfirmationMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a plain form back to the configured site, not a forged host", async () => {
+    vi.stubEnv("CLOUDRON_APP_ORIGIN", "https://staging.communityrule.info");
+    const res = await POST(
+      new NextRequest("http://0.0.0.0:3000/api/workshop-signup", {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "x-forwarded-host": "evil.example",
+        },
+        body: "email=not-an-email",
+      }),
+      undefined,
+    );
+    vi.unstubAllEnvs();
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(
+      "https://staging.communityrule.info/workshops?signup=invalid#workshop-signup",
+    );
   });
 });
