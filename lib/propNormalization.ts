@@ -223,16 +223,9 @@ export const INPUT_LABEL_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type InputLabelPaletteValue =
   (typeof INPUT_LABEL_PALETTE_OPTIONS)[number];
 
-export const MENU_ITEM_STATE_OPTIONS = [
-  "default",
-  "hover",
-  "selected",
-] as const;
-export type MenuItemStateValue =
-  (typeof MENU_ITEM_STATE_OPTIONS)[number];
-
-export const MENU_ITEM_MODE_OPTIONS = ["default", "inverse"] as const;
-export type MenuItemModeValue = (typeof MENU_ITEM_MODE_OPTIONS)[number];
+export const MENU_ITEM_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type MenuItemPaletteValue =
+  (typeof MENU_ITEM_PALETTE_OPTIONS)[number];
 
 export const MENU_ITEM_SIZE_OPTIONS = MENU_SIZE_OPTIONS;
 export type MenuItemSizeValue = MenuSizeValue;

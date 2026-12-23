@@ -1,6 +1,6 @@
 import MenuItem from "../../app/components/navigation/MenuItem";
 import {
-  MENU_ITEM_MODE_OPTIONS,
+  MENU_ITEM_PALETTE_OPTIONS,
   MENU_ITEM_SIZE_OPTIONS,
 } from "../../lib/propNormalization";
 
@@ -12,15 +12,15 @@ export default {
     docs: {
       description: {
         component:
-          "A navigation menu item with multiple variants, sizes, and states. Renders as a link or button (or disabled span) with accessibility support. Use Tab to test focus indicators.",
+          "A navigation menu item with multiple variants, sizes, and states. Renders as a link, or a span when disabled. Use Tab to test focus indicators.",
       },
     },
   },
   argTypes: {
-    mode: {
+    palette: {
       control: { type: "select" },
-      options: [...MENU_ITEM_MODE_OPTIONS],
-      description: "The visual style mode of the menu item",
+      options: [...MENU_ITEM_PALETTE_OPTIONS],
+      description: "The color palette of the menu item",
     },
     size: {
       control: { type: "select" },
@@ -30,6 +30,10 @@ export default {
     disabled: {
       control: { type: "boolean" },
       description: "Whether the menu item is disabled",
+    },
+    selected: {
+      control: { type: "boolean" },
+      description: "Marks the page you are on",
     },
     href: {
       control: { type: "text" },
@@ -47,7 +51,7 @@ export const Default = {
   },
 };
 
-export const Modes = {
+export const Palettes = {
   args: {
     children: "Menu Item",
     size: "Large",
@@ -55,19 +59,21 @@ export const Modes = {
   render: (args) => (
     <div className="space-y-4">
       <div className="space-x-4">
-        <MenuItem {...args} mode="default">
+        <MenuItem {...args} palette="default">
           Default
         </MenuItem>
-        <MenuItem {...args} mode="inverse">
-          Inverse
-        </MenuItem>
+        <span className="inline-block bg-[var(--color-surface-invert-brand-primary)] p-4">
+          <MenuItem {...args} palette="inverse">
+            Inverse
+          </MenuItem>
+        </span>
       </div>
     </div>
   ),
   parameters: {
     docs: {
       description: {
-        story: "Different visual modes of the menu item component.",
+        story: "Different palettes of the menu item component.",
       },
     },
   },
@@ -76,7 +82,7 @@ export const Modes = {
 export const Sizes = {
   args: {
     children: "Menu Item",
-    mode: "default",
+    palette: "default",
   },
   render: (args) => (
     <div className="space-y-4">
@@ -112,12 +118,15 @@ export const States = {
   args: {
     children: "Menu Item",
     size: "Large",
-    mode: "default",
+    palette: "default",
   },
   render: (args) => (
     <div className="space-y-4">
       <div className="space-x-4">
         <MenuItem {...args}>Normal</MenuItem>
+        <MenuItem {...args} selected>
+          Selected
+        </MenuItem>
         <MenuItem {...args} disabled>
           Disabled
         </MenuItem>
@@ -133,35 +142,35 @@ export const States = {
   },
 };
 
-export const AllModes = {
+export const AllPalettes = {
   args: {},
   render: () => (
     <div className="space-y-6">
       <div>
-        <h3 className="text-white font-semibold mb-3">Default Mode</h3>
+        <h3 className="text-white font-semibold mb-3">Default palette</h3>
         <div className="space-x-4">
-          <MenuItem size="X Small" mode="default">
+          <MenuItem size="X Small" palette="default">
             X Small
           </MenuItem>
-          <MenuItem size="Large" mode="default">
+          <MenuItem size="Large" palette="default">
             Large
           </MenuItem>
-          <MenuItem size="X Large" mode="default">
+          <MenuItem size="X Large" palette="default">
             X Large
           </MenuItem>
         </div>
       </div>
 
       <div>
-        <h3 className="text-white font-semibold mb-3">Inverse Mode</h3>
-        <div className="space-x-4">
-          <MenuItem mode="inverse" size="X Small">
+        <h3 className="text-white font-semibold mb-3">Inverse palette</h3>
+        <div className="space-x-4 bg-[var(--color-surface-invert-brand-primary)] p-4">
+          <MenuItem palette="inverse" size="X Small">
             X Small
           </MenuItem>
-          <MenuItem mode="inverse" size="Large">
+          <MenuItem palette="inverse" size="Large">
             Large
           </MenuItem>
-          <MenuItem mode="inverse" size="X Large">
+          <MenuItem palette="inverse" size="X Large">
             X Large
           </MenuItem>
         </div>
@@ -170,12 +179,14 @@ export const AllModes = {
       <div>
         <h3 className="text-white font-semibold mb-3">Disabled States</h3>
         <div className="space-x-4">
-          <MenuItem size="Large" mode="default" disabled>
+          <MenuItem size="Large" palette="default" disabled>
             Default Disabled
           </MenuItem>
-          <MenuItem mode="inverse" size="Large" disabled>
-            Inverse Disabled
-          </MenuItem>
+          <span className="inline-block bg-[var(--color-surface-invert-brand-primary)] p-4">
+            <MenuItem palette="inverse" size="Large" disabled>
+              Inverse Disabled
+            </MenuItem>
+          </span>
         </div>
       </div>
     </div>
@@ -183,7 +194,8 @@ export const AllModes = {
   parameters: {
     docs: {
       description: {
-        story: "Complete overview of all menu item modes, sizes, and states.",
+        story:
+          "Complete overview of all menu item palettes, sizes, and states.",
       },
     },
   },

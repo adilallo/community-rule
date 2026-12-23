@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import Top from "../../app/components/navigation/Top";
@@ -58,7 +58,7 @@ componentTestSuite<TopProps>({
   },
 });
 
-describe('Top "Create rule" button', () => {
+describe('Top "Create rule" link', () => {
   beforeEach(() => {
     pushMock.mockReset();
     window.localStorage.clear();
@@ -82,8 +82,8 @@ describe('Top "Create rule" button', () => {
 
     renderWithProviders(<Top folderTop={false} />);
 
-    const btn = screen.getByRole("button", {
-      name: /^create rule$/i,
+    const btn = screen.getByRole("link", {
+      name: /^create rule/i,
     });
     await userEvent.click(btn);
 
@@ -108,8 +108,8 @@ describe('Top "Create rule" button', () => {
 
   it("uses a filled Create rule button on the standard header", () => {
     renderWithProviders(<Top folderTop={false} />);
-    const button = screen.getByRole("button", {
-      name: /^create rule$/i,
+    const button = screen.getByRole("link", {
+      name: /^create rule/i,
     });
     expect(button.className).toContain(
       "bg-[var(--color-surface-invert-primary)]",
@@ -121,8 +121,8 @@ describe('Top "Create rule" button', () => {
 
   it("uses a ghost Create rule button on the folder header", () => {
     renderWithProviders(<Top folderTop />);
-    const button = screen.getByRole("button", {
-      name: /^create rule$/i,
+    const button = screen.getByRole("link", {
+      name: /^create rule/i,
     });
     expect(button.className).toContain("bg-transparent");
     expect(button.className).toContain(
@@ -138,26 +138,26 @@ describe("Top header chrome", () => {
         <Top folderTop={folderTop} loggedIn />,
       );
       expect(
-        screen.getAllByRole("menuitem", {
+        screen.getAllByRole("link", {
           name: /navigate to workshops page/i,
           hidden: true,
         }),
       ).toHaveLength(1);
       expect(
-        screen.getAllByRole("menuitem", {
+        screen.getAllByRole("link", {
           name: /navigate to learn page/i,
           hidden: true,
         }),
       ).toHaveLength(1);
       expect(
-        screen.getAllByRole("menuitem", {
+        screen.getAllByRole("link", {
           name: /go to your profile/i,
           hidden: true,
         }),
-      ).toHaveLength(2);
+      ).toHaveLength(1);
       expect(
-        screen.getAllByRole("button", {
-          name: /^create rule$/i,
+        screen.getAllByRole("link", {
+          name: /^create rule/i,
           hidden: true,
         }),
       ).toHaveLength(1);
@@ -168,13 +168,13 @@ describe("Top header chrome", () => {
   it("points Workshops at /workshops", () => {
     renderWithProviders(<Top folderTop={false} />);
     expect(
-      screen.getByRole("menuitem", { name: /navigate to workshops page/i }),
+      screen.getByRole("link", { name: /navigate to workshops page/i }),
     ).toHaveAttribute("href", "/workshops");
   });
 
   it("labels the signed-out control Log in, not Sign in", () => {
     renderWithProviders(<Top folderTop={false} />);
-    const logInControls = screen.getAllByRole("menuitem", {
+    const logInControls = screen.getAllByRole("link", {
       name: /log in to your account/i,
     });
     expect(logInControls.length).toBeGreaterThan(0);
@@ -187,10 +187,54 @@ describe("Top header chrome", () => {
   it("shows Profile instead of Log in when signed in", () => {
     renderWithProviders(<Top folderTop={false} loggedIn />);
     expect(
-      screen.getAllByRole("menuitem", { name: /go to your profile/i }).length,
+      screen.getAllByRole("link", { name: /go to your profile/i }).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.queryByRole("button", { name: /log in to your account/i }),
+      screen.queryByRole("link", { name: /log in to your account/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the log in dialog on a plain click and leaves modified clicks to the browser", async () => {
+    renderWithProviders(<Top folderTop={false} />);
+    const logIn = screen.getByRole("link", { name: /log in to your account/i });
+    expect(logIn).toHaveAttribute("href", "/login");
+
+    const modified = createEvent.click(logIn, { metaKey: true });
+    fireEvent(logIn, modified);
+    expect(modified.defaultPrevented).toBe(false);
+
+    const plain = createEvent.click(logIn);
+    fireEvent(logIn, plain);
+    expect(plain.defaultPrevented).toBe(true);
+  });
+
+  it("is a list of links with no menu roles", () => {
+    for (const folderTop of [false, true]) {
+      const { unmount } = renderWithProviders(<Top folderTop={folderTop} />);
+      expect(screen.queryByRole("menubar")).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("navigation")).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it("marks no link as current on Home", () => {
+    renderWithProviders(<Top folderTop={false} />);
+    screen.getAllByRole("link").forEach((link) => {
+      expect(link).not.toHaveAttribute("aria-current");
+    });
+  });
+
+  it("hides Log in or Profile when asked", () => {
+    const { rerender } = renderWithProviders(
+      <Top folderTop={false} hasLogIn={false} />,
+    );
+    expect(
+      screen.queryByRole("link", { name: /log in to your account/i }),
+    ).not.toBeInTheDocument();
+    rerender(<Top folderTop={false} loggedIn hasProfile={false} />);
+    expect(
+      screen.queryByRole("link", { name: /go to your profile/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -203,27 +247,23 @@ describe("Top header chrome", () => {
     expect(nav?.className).not.toMatch(/\babsolute\b/);
     expect(headerNav?.className).toContain("flex");
     expect(headerNav?.className).toContain(
-      "md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+      "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
     );
   });
 
-  it("hugs the home folder tab below md and page-centers nav from md", () => {
+  it("puts the home links at the tab's end below md and centers them on the page from md", () => {
     renderWithProviders(<Top folderTop />);
-    const tab = document.querySelector(".HeaderTab");
     const nav = document.querySelector("[data-top='nav']");
-    expect(tab?.className).toContain("flex-1");
-    expect(tab?.className).toContain("justify-between");
+    expect(nav?.className).toContain("max-md:justify-self-end");
     expect(nav?.className).toContain("md:absolute");
-    expect(nav?.className).toContain(
-      "md:left-[calc(50vw-var(--space-400))]",
-    );
-    expect(nav?.className).not.toContain("ml-auto");
+    expect(nav?.className).toContain("md:left-1/2");
+    expect(nav?.className).toContain("md:-translate-x-1/2");
   });
 
   it("keeps a single home nav cluster and hides the folder wordmark below md", () => {
     renderWithProviders(<Top folderTop />);
     expect(
-      screen.getAllByRole("menuitem", {
+      screen.getAllByRole("link", {
         name: /navigate to workshops page/i,
         hidden: true,
       }),
@@ -231,8 +271,11 @@ describe("Top header chrome", () => {
     const wordmark = screen.getByText("CommunityRule");
     expect(wordmark.className).toMatch(/\bhidden\b/);
     expect(wordmark.className).toContain("md:block");
-    expect(
-      screen.getByRole("button", { name: /^create rule$/i }).className,
-    ).toContain("md:text-x-small-label");
+  });
+
+  it("steps the folder Create rule through the drawn button sizes", () => {
+    renderWithProviders(<Top folderTop />);
+    const link = screen.getByRole("link", { name: /^create rule/i });
+    expect(link).toHaveClass("button-xs", "md:button-s", "lg:button-l", "xl:button-xl");
   });
 });

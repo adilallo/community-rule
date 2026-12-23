@@ -1542,6 +1542,71 @@
 }
 
 /*
+ * Menu Item sizes and palettes. Both are utilities so the header can change
+ * either one at a breakpoint and still draw each link once.
+ */
+@utility menu-item-xs {
+  --menu-item-edge: 1px;
+  --menu-item-edge-offset: 0px;
+  gap: 0;
+  padding: var(--space-050) var(--space-100);
+  font-size: var(--text-label-xxs);
+  line-height: var(--text-label-xxs--line-height);
+  font-weight: var(--text-label-xxs--font-weight);
+}
+@utility menu-item-s {
+  --menu-item-edge: 1.25px;
+  --menu-item-edge-offset: -1.25px;
+  gap: 0;
+  padding: var(--space-100) var(--space-200);
+  font-size: var(--text-label-s);
+  line-height: var(--text-label-s--line-height);
+  font-weight: var(--text-label-s--font-weight);
+}
+@utility menu-item-m {
+  --menu-item-edge: 1.5px;
+  --menu-item-edge-offset: -1.5px;
+  gap: var(--space-100);
+  min-height: var(--space-800);
+  padding: 0 var(--space-200);
+  font-size: var(--text-label-s);
+  line-height: var(--text-label-s--line-height);
+  font-weight: var(--text-label-s--font-weight);
+}
+@utility menu-item-l {
+  --menu-item-edge: 1.75px;
+  --menu-item-edge-offset: -1.75px;
+  gap: var(--space-100);
+  min-height: 44px;
+  padding: 0 var(--space-300);
+  font-size: var(--text-label-m);
+  line-height: var(--text-label-m--line-height);
+  font-weight: var(--text-label-m--font-weight);
+}
+@utility menu-item-xl {
+  --menu-item-edge: 2px;
+  --menu-item-edge-offset: -2px;
+  gap: var(--space-100);
+  min-height: 44px;
+  padding: 0 var(--space-400);
+  font-size: var(--text-label-xl);
+  line-height: var(--text-label-xl--line-height);
+  font-weight: var(--text-label-xl--font-weight);
+}
+@utility menu-item-default {
+  --menu-item-label: var(--color-content-default-brand-primary);
+  --menu-item-fill: var(--color-gray-800);
+  --menu-item-line: var(--color-border-default-brand-primary);
+  --menu-item-ring: var(--shadow-focus-default);
+}
+@utility menu-item-inverse {
+  --menu-item-label: var(--color-content-invert-primary);
+  --menu-item-fill: var(--color-surface-invert-brand-secondary);
+  --menu-item-line: var(--color-border-default-primary);
+  --menu-item-ring: var(--shadow-focus-invert);
+}
+
+/*
  * A section on a flat color paints itself with `--section-surface` and filled
  * Buttons inside read that color for their label. `section-tint` is for light
  * sections (Filled Inverse), `section-charcoal` for dark ones (Filled). A
@@ -1560,4 +1625,25 @@
   --button-label: initial;
   --button-inverse-label: initial;
   --button-inverse-label-hover: initial;
+}
+
+/*
+ * Contrast themes drop box-shadow and background color, which carry the focus
+ * rings, the progress bar and most chosen states.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}
+
+/* An SVG drawn through `img` cannot follow the theme's text color. */
+@utility forced-mark {
+  @media (forced-colors: active) {
+    filter: brightness(0) !important;
+    @media (prefers-color-scheme: dark) {
+      filter: brightness(0) invert(1) !important;
+    }
+  }
 }

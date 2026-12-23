@@ -239,7 +239,7 @@ export default function HowItWorksTeamRule({
                 alt=""
                 width={88}
                 height={88}
-                className="size-full object-contain brightness-0"
+                className="forced-mark size-full object-contain brightness-0"
                 role="presentation"
               />
             }

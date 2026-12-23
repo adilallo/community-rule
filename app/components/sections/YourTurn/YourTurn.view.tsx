@@ -24,7 +24,7 @@ function YourTurnView({
   or,
   askOrganizer,
   illustrationCaption,
-  onCreateRule,
+  createRuleLink,
   onAskOrganizer,
 }: YourTurnViewProps) {
   return (
@@ -57,7 +57,7 @@ function YourTurnView({
               palette="default"
               size="large"
               className="w-full md:w-auto"
-              onClick={onCreateRule}
+              {...createRuleLink}
             >
               {createRule}
             </Button>

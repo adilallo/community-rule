@@ -23,7 +23,7 @@ function HeroBannerView({
   facilitatorCta,
   facilitatorHref,
   createRuleCta,
-  onCreateRule,
+  createRuleLink,
   ruleTitle,
   ruleDescription,
   ruleCategories,
@@ -81,7 +81,7 @@ function HeroBannerView({
                 buttonType="outline"
                 palette="inverse"
                 size="large"
-                onClick={onCreateRule}
+                {...createRuleLink}
               >
                 {createRuleCta}
               </Button>
@@ -132,7 +132,7 @@ function HeroBannerView({
                   alt=""
                   width={88}
                   height={88}
-                  className="size-full object-contain brightness-0"
+                  className="forced-mark size-full object-contain brightness-0"
                   role="presentation"
                 />
               }
