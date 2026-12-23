@@ -59,6 +59,8 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       id: "r1",
       userId: "user-1",
       claimTokenHash: null,
+      visibility: "private",
+      stakeholders: [],
     });
     updateMock.mockResolvedValueOnce({
       agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
@@ -98,6 +100,8 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       id: "r1",
       userId: "user-1",
       claimTokenHash: null,
+      visibility: "private",
+      stakeholders: [],
     });
     updateMock.mockResolvedValueOnce({
       agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
@@ -126,6 +130,8 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       id: "r1",
       userId: "user-1",
       claimTokenHash: null,
+      visibility: "private",
+      stakeholders: [],
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {

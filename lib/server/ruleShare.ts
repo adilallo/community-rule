@@ -22,6 +22,7 @@ import { allocateShareSlug } from "./shareSlug";
 
 type ShareRefusal = "not_found" | "forbidden";
 
+/** Only the owner and named admins pass, so a non-owner here used admin rights. */
 async function shareRefusal(
   row: RuleReaderRow,
   user: User,
@@ -104,6 +105,7 @@ export async function getOwnedRuleShareSettings(opts: {
     row.id,
     await ruleReadAccess(row, opts.user),
     opts.requestPath,
+    true,
   );
   const ownerEmail = (
     row.user?.email ?? opts.user.email
@@ -181,6 +183,7 @@ export async function patchOwnedRuleShare(opts: {
     row.id,
     await ruleReadAccess(row, opts.user),
     opts.requestPath,
+    true,
   );
 
   let shareSlug = row.shareSlug;

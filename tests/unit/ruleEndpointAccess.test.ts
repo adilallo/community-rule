@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleExportToken } from "../../lib/server/ruleExportToken";
-import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
+import { RULE_VISIBILITY, type RuleVisibility } from "../../lib/ruleVisibility";
 
 const PEPPER = "test-pepper-16chars";
 const findUniqueMock = vi.fn();
@@ -18,6 +18,10 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: async (work: unknown) =>
+      typeof work === "function"
+        ? work((await import("../../lib/server/db")).prisma)
+        : Promise.all(work as Promise<unknown>[]),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       create: (...args: unknown[]) => writeMock(...args),
@@ -43,7 +47,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
 
-import { DELETE, PATCH } from "../../app/api/rules/[id]/route";
+import { DELETE, GET, PATCH } from "../../app/api/rules/[id]/route";
 import { PATCH as PATCH_AGREEMENT } from "../../app/api/rules/[id]/agreement/route";
 import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
 import { GET as EXPORT } from "../../app/api/rules/[id]/export/[format]/route";
@@ -58,6 +62,7 @@ const stranger = { id: "stranger-1", email: "stranger@example.org" };
 const reader = { id: "reader-1", email: "reader@example.org" };
 const owner = { id: "owner-1", email: "owner@example.org" };
 const admin = { id: "admin-1", email: "ops@example.org" };
+const invitedAdmin = [{ id: "st-2", email: admin.email, userId: admin.id }];
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -66,9 +71,10 @@ function row(overrides: Record<string, unknown> = {}) {
     summary: "We share tools.",
     document: { sections: [] },
     createdAt: new Date("2026-11-08T00:00:00.000Z"),
+    updatedAt: new Date("2026-11-08T00:00:00.000Z"),
     userId: owner.id,
     claimTokenHash: null,
-    visibility: RULE_VISIBILITY.private,
+    visibility: RULE_VISIBILITY.private as RuleVisibility,
     shareSlug: null,
     exportTokenVersion: 0,
     agreementRecordedAt: null,
@@ -144,6 +150,30 @@ function storeRule(rule: ReturnType<typeof row> | null) {
   findUniqueMock.mockResolvedValue(rule);
   findStakeholderMock.mockResolvedValue(
     rule ? { id: "st-1", email: reader.email, acceptedAt: null, rule } : null,
+  );
+}
+
+function featureRule(stored: ReturnType<typeof row>) {
+  storeRule(stored);
+  writeMock.mockImplementation(async () => {
+    storeRule({ ...stored, visibility: RULE_VISIBILITY.public_and_featured });
+  });
+  return PATCH_SHARE(
+    request("PATCH", "/share", { visibility: "public_and_featured" }),
+    ctx,
+  );
+}
+
+function recordAgreement(stored: ReturnType<typeof row>) {
+  storeRule(stored);
+  writeMock.mockResolvedValue({
+    agreementRecordedAt: new Date("2026-11-09T00:00:00.000Z"),
+    agreementDate: null,
+    agreementHow: null,
+  });
+  return PATCH_AGREEMENT(
+    request("PATCH", "/agreement", { date: "", how: "" }),
+    ctx,
   );
 }
 
@@ -230,18 +260,75 @@ describe("admin read log", () => {
 
   it("records one row when an admin features a private Rule", async () => {
     getSessionUserMock.mockResolvedValue(admin);
-    findUniqueMock
-      .mockResolvedValueOnce(row())
-      .mockResolvedValueOnce(row())
-      .mockResolvedValue(
-        row({ visibility: RULE_VISIBILITY.public_and_featured }),
-      );
-    const res = await PATCH_SHARE(
-      request("PATCH", "/share", { visibility: "public_and_featured" }),
-      ctx,
-    );
-    expect(res.status).toBe(200);
+    expect((await featureRule(row())).status).toBe(200);
     expect(auditMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("records one row when an admin records agreement on a private Rule", async () => {
+    getSessionUserMock.mockResolvedValue(admin);
+    expect((await recordAgreement(row())).status).toBe(200);
+    expect(auditMock).toHaveBeenCalledTimes(1);
+    expect(auditMock.mock.calls[0]?.[0]).toMatchObject({
+      data: { path: "/api/rules/rule-1/agreement" },
+    });
+  });
+
+  describe("for an admin who is also invited", () => {
+    const stored = row({ stakeholders: invitedAdmin });
+
+    beforeEach(() => {
+      getSessionUserMock.mockResolvedValue(admin);
+      storeRule(stored);
+    });
+
+    it.each<[string, () => Promise<Response>]>([
+      ["exports", () => exportRule("md")],
+      ["reads share settings", () => GET_SHARE(request("GET", "/share"), ctx)],
+      ["features", () => featureRule(stored)],
+      ["records agreement", () => recordAgreement(stored)],
+    ])("records one row when they use admin rights: %s", async (_name, act) => {
+      expect((await act()).status).toBe(200);
+      expect(auditMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays empty when they open the Rule, as any invited reader can", async () => {
+      expect((await GET(request("GET"), ctx)).status).toBe(200);
+      expect(auditMock).not.toHaveBeenCalled();
+    });
+
+    it("stays empty when a mailed token, not admin rights, allows the export", async () => {
+      const token = ruleExportToken("rule-1", PEPPER, 0);
+      expect((await exportRule("md", `?t=${token}`)).status).toBe(200);
+      expect(auditMock).not.toHaveBeenCalled();
+    });
+
+    it("records one row when the mailed token has stopped working", async () => {
+      storeRule(row({ stakeholders: invitedAdmin, exportTokenVersion: 1 }));
+      const token = ruleExportToken("rule-1", PEPPER, 0);
+      expect((await exportRule("md", `?t=${token}`)).status).toBe(200);
+      expect(auditMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("stays empty when a mailed token opens an export for anyone else", async () => {
+    storeRule(row());
+    const token = ruleExportToken("rule-1", PEPPER, 0);
+    for (const user of [null, stranger, reader, owner]) {
+      getSessionUserMock.mockResolvedValue(user);
+      expect((await exportRule("md", `?t=${token}`)).status).toBe(200);
+    }
+    expect(auditMock).not.toHaveBeenCalled();
+  });
+
+  it("stays empty when an admin owns the Rule", async () => {
+    getSessionUserMock.mockResolvedValue(admin);
+    const own = row({ userId: admin.id });
+    storeRule(own);
+    expect((await exportRule("md")).status).toBe(200);
+    expect((await GET_SHARE(request("GET", "/share"), ctx)).status).toBe(200);
+    expect((await recordAgreement(own)).status).toBe(200);
+    expect((await featureRule(own)).status).toBe(200);
+    expect(auditMock).not.toHaveBeenCalled();
   });
 
   it("stays empty for the owner and for a public Rule", async () => {

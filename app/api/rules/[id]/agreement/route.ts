@@ -10,7 +10,9 @@ import {
 } from "../../../../../lib/server/responses";
 import {
   RULE_READER_SELECT,
+  logPrivilegedRuleRead,
   refuseRuleRequest,
+  ruleReadAccess,
 } from "../../../../../lib/server/ruleAccess";
 import { isRuleAdminEmail } from "../../../../../lib/server/ruleAdmins";
 import { getSessionUser } from "../../../../../lib/server/session";
@@ -63,6 +65,12 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
+    await logPrivilegedRuleRead(
+      row.id,
+      await ruleReadAccess(row, user),
+      request.nextUrl.pathname,
+      !claimUpdate,
+    );
     const updated = await prisma.publishedRule.update({
       where: { id: row.id },
       data: {

@@ -48,13 +48,19 @@ export async function ruleReadAccess(
   };
 }
 
-/** Call once per request that hands Rule content to a named admin. */
+/**
+ * Call once per request that hands Rule content to a named admin or lets one
+ * change the Rule. See {@link isPrivilegedAdminRead} for `usedAdminRights`.
+ */
 export async function logPrivilegedRuleRead(
   ruleId: string,
   access: PublishedRuleReadAccess,
   path: string,
+  usedAdminRights = false,
 ): Promise<void> {
-  if (!isPrivilegedAdminRead(access) || !access.viewerEmail) return;
+  if (!isPrivilegedAdminRead(access, usedAdminRights) || !access.viewerEmail) {
+    return;
+  }
   await logAdminRuleRead({
     ruleId,
     adminEmail: access.viewerEmail,

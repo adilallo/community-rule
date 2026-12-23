@@ -108,4 +108,27 @@ describe("isPrivilegedAdminRead", () => {
       ),
     ).toBe(false);
   });
+
+  it("counts an action that needed admin rights even when the admin could read the Rule anyway", () => {
+    const invited = access({
+      isAdmin: true,
+      userId: "admin-1",
+      invitedUserIds: ["admin-1"],
+    });
+    expect(isPrivilegedAdminRead(invited)).toBe(false);
+    expect(isPrivilegedAdminRead(invited, true)).toBe(true);
+    expect(
+      isPrivilegedAdminRead(access({ isAdmin: true, userId: "owner-1" }), true),
+    ).toBe(false);
+    expect(
+      isPrivilegedAdminRead(
+        access({
+          isAdmin: true,
+          visibility: RULE_VISIBILITY.public_and_featured,
+        }),
+        true,
+      ),
+    ).toBe(false);
+    expect(isPrivilegedAdminRead(access({}), true)).toBe(false);
+  });
 });

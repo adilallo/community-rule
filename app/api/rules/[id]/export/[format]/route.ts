@@ -95,7 +95,12 @@ export const GET = apiRoute<RouteContext>(
 
     const document = documentRecord(row.document);
     if (!document) return notFound();
-    await logPrivilegedRuleRead(row.id, access, request.nextUrl.pathname);
+    await logPrivilegedRuleRead(
+      row.id,
+      access,
+      request.nextUrl.pathname,
+      !tokenOk,
+    );
 
     const origin = getPublicOrigin(request);
     const source = {
