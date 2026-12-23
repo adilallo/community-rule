@@ -27,11 +27,11 @@ FROM base AS builder
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Next 16 defaults `next build` to Turbopack, which SIGSEGVs under QEMU
-# when targeting linux/amd64 from Apple Silicon. Webpack plus no
-# lightningcss is the combination that can finish on this laptop.
+# linux/amd64 on Apple Silicon needs Docker Rosetta (not QEMU). QEMU
+# SIGSEGVs in SWC; webpack also misses SVGR on public/*.svg. Keep
+# lightningcss off in this image as a second qemu-era belt.
 ENV NEXT_OPTIMIZE_CSS=0
-RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build -- --webpack
+RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build
 # Standalone output omits TS sources the seed imports; bundle seed + JSON paths
 # so `node prisma/seed.bundle.cjs` works in the slim runner (no tsx/lib/ tree).
 RUN ./node_modules/.bin/esbuild prisma/seed.ts \
