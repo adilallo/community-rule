@@ -28,8 +28,9 @@ RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Next 16 defaults `next build` to Turbopack, which SIGSEGVs under QEMU
-# when targeting linux/amd64 from Apple Silicon. Webpack is the path that
-# already shipped 0.1.19.
+# when targeting linux/amd64 from Apple Silicon. Webpack plus no
+# lightningcss is the combination that can finish on this laptop.
+ENV NEXT_OPTIMIZE_CSS=0
 RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build -- --webpack
 # Standalone output omits TS sources the seed imports; bundle seed + JSON paths
 # so `node prisma/seed.bundle.cjs` works in the slim runner (no tsx/lib/ tree).

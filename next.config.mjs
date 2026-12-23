@@ -93,7 +93,9 @@ const nextConfig = {
   },
   // Performance optimizations
   experimental: {
-    optimizeCss: true,
+    // Off in the Cloudron image: lightningcss SIGSEGVs under QEMU when
+    // `next build` targets linux/amd64 from Apple Silicon.
+    optimizeCss: process.env.NEXT_OPTIMIZE_CSS !== "0",
     optimizePackageImports: ["react", "react-dom"],
     // cacheComponents (PPR) kept the create wizard in the document after
     // Exit, so Continue in the same tab missed stored picks and earlier
