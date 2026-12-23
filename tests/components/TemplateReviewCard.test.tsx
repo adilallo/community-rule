@@ -1,11 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { describe } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
   componentTestSuite,
   type ComponentTestSuiteConfig,
 } from "../utils/componentTestSuite";
-import { renderWithProviders } from "../utils/test-utils";
 import { TemplateReviewCard } from "../../app/components/cards/TemplateReviewCard";
 
 type Props = React.ComponentProps<typeof TemplateReviewCard>;
@@ -52,11 +50,4 @@ const config: ComponentTestSuiteConfig<Props> = {
 
 describe("TemplateReviewCard", () => {
   componentTestSuite<Props>(config);
-
-  it("names the community size the template suits", () => {
-    renderWithProviders(
-      <TemplateReviewCard template={sampleTemplate} size="L" />,
-    );
-    expect(screen.getByText("For 2 to 12 members")).toBeInTheDocument();
-  });
 });

@@ -1,3 +1,4 @@
+import workshopsMessages from "../messages/en/pages/workshops.json";
 import type { WorkshopFormValues } from "./workshopSignup";
 
 export interface WorkshopInquiryMailInput {
@@ -56,15 +57,10 @@ export function buildWorkshopConfirmationMail(input: {
   schedulingUrl: string;
 }): { subject: string; text: string; html: string } {
   const subject = "We received your workshop note";
-  const intro =
-    "Thank you. Dani Shipley will read this closely and write back within two working days.";
+  const { intro, kit, signOff } = workshopsMessages.confirmationMail;
   const call = input.largeOrganization
     ? "Organizations of this size start with a call."
     : "";
-  const kit =
-    "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what the room works through, at communityrule.info/kit.";
-  const signOff =
-    "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder";
   const schedule =
     input.largeOrganization && input.schedulingUrl.trim().length > 0
       ? `Choose a time: ${input.schedulingUrl.trim()}`

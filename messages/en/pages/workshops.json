@@ -195,5 +195,10 @@
       "nextCredit": "Media Economies Design Lab at the University of Colorado Boulder"
     },
     "honeypotLabel": "Company website"
+  },
+  "confirmationMail": {
+    "intro": "Thank you. Dani Shipley will read this closely and write back within two working days.",
+    "kit": "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what the room works through, at communityrule.info/kit.",
+    "signOff": "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder"
   }
 }

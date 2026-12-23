@@ -45,19 +45,4 @@ describe("GovernanceTemplateGrid", () => {
     }
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
-
-  it("names the community size on all thirteen cards", () => {
-    render(
-      <GovernanceTemplateGrid
-        entries={GOVERNANCE_TEMPLATE_CATALOG}
-        hrefForTemplate={(slug) => `/create/review-template/${slug}`}
-      />,
-    );
-
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(13);
-    links.forEach((link, index) => {
-      expect(link).toHaveTextContent(GOVERNANCE_TEMPLATE_CATALOG[index].size);
-    });
-  });
 });

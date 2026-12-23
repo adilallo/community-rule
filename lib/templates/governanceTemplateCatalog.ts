@@ -5,6 +5,10 @@
  * Each slug is seeded in Prisma and links to `/create/review-template/[slug]`.
  */
 
+import templatesMessages from "../../messages/en/pages/templates.json";
+
+const cardCopy = templatesMessages.cards;
+
 export type GovernanceTemplateCatalogEntry = {
   slug: string;
   title: string;
@@ -38,117 +42,91 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
   {
     slug: "consensus",
     title: "Consensus",
-    size: "For 2 to 12 members",
-    description:
-      "Members decide big questions together. A proposal passes when no member blocks it.",
+    ...cardCopy.consensus,
     backgroundColor: "bg-[var(--color-surface-invert-positive-secondary)]",
     iconPath: governanceTemplateIconPath("consensus"),
   },
   {
     slug: "consensus-clusters",
     title: "Circles",
-    size: "For 2 or more members",
-    description:
-      "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
+    ...cardCopy["consensus-clusters"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
     iconPath: governanceTemplateIconPath("consensus-clusters"),
   },
   {
     slug: "solidarity-network",
     title: "Solidarity Network",
-    size: "For 2 or more members",
-    description:
-      "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
+    ...cardCopy["solidarity-network"],
     backgroundColor: "bg-[var(--color-surface-invert-positive-primary)]",
     iconPath: governanceTemplateIconPath("solidarity-network"),
   },
   {
     slug: "sortition-jury",
     title: "Sortition (Jury)",
-    size: "For 13 or more members",
-    description:
-      "Members draw names by lot to seat a short-term panel that decides for everyone.",
+    ...cardCopy["sortition-jury"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
     iconPath: governanceTemplateIconPath("sortition-jury"),
   },
   {
     slug: "liquid-democracy",
     title: "Liquid Democracy",
-    size: "For 6 or more members",
-    description:
-      "Members vote on each question themselves or hand their vote to another member one topic at a time.",
+    ...cardCopy["liquid-democracy"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-kiwi)]",
     iconPath: governanceTemplateIconPath("liquid-democracy"),
   },
   {
     slug: "do-ocracy",
     title: "Do-ocracy",
-    size: "For 2 or more members",
-    description:
-      "Whoever does the work decides how it gets done.",
+    ...cardCopy["do-ocracy"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
     iconPath: governanceTemplateIconPath("do-ocracy"),
   },
   {
     slug: "quadratic-governance",
     title: "Quadratic Governance",
-    size: "For 6 or more members",
-    description:
-      "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
+    ...cardCopy["quadratic-governance"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-secondary)]",
     iconPath: governanceTemplateIconPath("quadratic-governance"),
   },
   {
     slug: "federated-clusters",
     title: "Federated Clusters",
-    size: "For 2 or more member groups",
-    description:
-      "Member groups share a name and a charter. Each writes its own rules.",
+    ...cardCopy["federated-clusters"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-primary)]",
     iconPath: governanceTemplateIconPath("federated-clusters"),
   },
   {
     slug: "devolution",
     title: "Devolution",
-    size: "For 1 to 5 members",
-    description:
-      "One person decides at first. A board takes over next and then the whole community decides.",
+    ...cardCopy.devolution,
     backgroundColor: "bg-[var(--color-surface-invert-negative-secondary)]",
     iconPath: governanceTemplateIconPath("devolution"),
   },
   {
     slug: "benevolent-dictator",
     title: "Benevolent Dictator",
-    size: "For any size",
-    description:
-      "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
+    ...cardCopy["benevolent-dictator"],
     backgroundColor: "bg-[var(--color-surface-invert-negative-primary)]",
     iconPath: governanceTemplateIconPath("benevolent-dictator"),
   },
   {
     slug: "petition",
     title: "Petition",
-    size: "For 6 or more members",
-    description:
-      "Any member can propose a change to the Rule. If enough members sign it, every member votes on it.",
+    ...cardCopy.petition,
     backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
     iconPath: governanceTemplateIconPath("petition"),
   },
   {
     slug: "self-appointed-board",
     title: "Self-Appointed Board",
-    size: "For 13 or more members",
-    description:
-      "The board chooses its own new members. Members cannot vote it out.",
+    ...cardCopy["self-appointed-board"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-rust)]",
     iconPath: governanceTemplateIconPath("self-appointed-board"),
   },
   {
     slug: "elected-board",
     title: "Elected Board",
-    size: "For 6 or more members",
-    description:
-      "Members elect a board for a set term. The board sets policy until the next election.",
+    ...cardCopy["elected-board"],
     backgroundColor: "bg-[var(--color-surface-invert-warning-secondary)]",
     iconPath: governanceTemplateIconPath("elected-board"),
   },
