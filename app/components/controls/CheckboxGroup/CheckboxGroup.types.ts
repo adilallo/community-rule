@@ -5,16 +5,17 @@ export interface CheckboxOption {
   ariaLabel?: string;
 }
 
-import type { ModeValue } from "../../../../lib/propNormalization";
+import type { PaletteValue } from "../../../../lib/propNormalization";
 
 export interface CheckboxGroupProps {
   name?: string;
   value?: string[];
   onChange?: (_data: { value: string[] }) => void;
   /**
-   * Mode variant.
+   * Palette for every checkbox (Figma prop).
+   * @default "default"
    */
-  mode?: ModeValue;
+  palette?: PaletteValue;
   disabled?: boolean;
   options?: CheckboxOption[];
   className?: string;
@@ -24,7 +25,7 @@ export interface CheckboxGroupProps {
 export interface CheckboxGroupViewProps {
   groupId: string;
   value: string[];
-  mode: "standard" | "inverse";
+  palette: PaletteValue;
   disabled: boolean;
   options: CheckboxOption[];
   className: string;

@@ -116,14 +116,12 @@
 
 @theme inline {
   /* Custom breakpoints */
-  --breakpoint-xsm: 429px;
   --breakpoint-sm: 430px;
   --breakpoint-sm2: 440px;
   --breakpoint-smd: 530px;
   --breakpoint-md: 640px;
-  --breakpoint-xmd: 768px;
   --breakpoint-lg: 1024px;
-  --breakpoint-lg2: 1150px;
+  --breakpoint-lg2: 1280px;
   --breakpoint-xl: 1440px;
 
   /* Reset Tailwind color defaults to avoid collisions, then restore the
@@ -1607,6 +1605,76 @@
 }
 
 /*
+ * The page grid: 4 columns below 640, 8 from 640, 12 from 1024, in a 1312px
+ * area with margins of 20, 32 and 64.
+ */
+@utility page-margins {
+  --page-margin: var(--space-500);
+  padding-inline: var(--page-margin);
+  @variant md {
+    --page-margin: var(--space-800);
+  }
+  @variant lg {
+    --page-margin: var(--space-1800);
+  }
+}
+@utility page-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  @apply page-margins;
+}
+@utility page-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--space-400);
+  @variant md {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: var(--space-600);
+  }
+  @variant lg {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+/* Space above and below a section. */
+@utility section-space {
+  padding-block: var(--space-1000);
+  @variant md {
+    padding-block: var(--space-1800);
+  }
+  @variant lg {
+    padding-block: 80px;
+  }
+}
+/* Space between a section's heading and what follows it. */
+@utility heading-gap {
+  gap: var(--space-600);
+  @variant md {
+    gap: var(--space-800);
+  }
+  @variant lg {
+    gap: var(--space-1200);
+  }
+}
+/*
+ * Reading text, forms and flow headings: every column on phones, up to 704
+ * from 640, ten columns capped at 760 from 1024 and eight columns from 1280.
+ */
+@utility page-measure {
+  width: 100%;
+  margin-inline: auto;
+  @variant md {
+    max-width: 704px;
+  }
+  @variant lg {
+    max-width: min(760px, calc((100% - 264px) / 12 * 10 + 216px));
+  }
+  @variant lg2 {
+    max-width: calc((100% - 264px) / 12 * 8 + 168px);
+  }
+}
+
+/*
  * The box shared by Text Input, Text Area and Select Input. `data-active` is
  * focus from a pointer, which gets the light edge instead of the ring.
  */
@@ -1654,6 +1722,49 @@
   max-height: var(--field-area-max, 122px);
   padding: var(--space-250) var(--space-300);
   resize: none;
+}
+
+/*
+ * The square or circle that stands in for a native checkbox or radio. It
+ * follows the hidden input, and its one child is the mark shown when checked.
+ */
+@utility choice-box {
+  display: flex;
+  width: var(--space-600);
+  height: var(--space-600);
+  padding: var(--space-100);
+  border: 1px solid var(--color-border-default-control);
+  background-color: var(--color-surface-default-primary);
+  color: var(--color-content-default-brand-primary);
+  pointer-events: none;
+  & > * {
+    visibility: hidden;
+  }
+  :checked + & > * {
+    visibility: visible;
+  }
+  label:hover :enabled + & {
+    border-color: var(--color-border-default-brand-primary);
+  }
+  :focus-visible + & {
+    border-color: transparent;
+    box-shadow: var(--shadow-focus-default);
+  }
+  @media (forced-colors: active) {
+    :focus-visible + & {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+}
+@utility choice-box-inverse {
+  border-color: var(--color-border-invert-primary);
+  background-color: transparent;
+  color: var(--color-content-invert-primary);
+  :focus-visible + & {
+    border-color: var(--color-border-invert-primary);
+    box-shadow: var(--shadow-focus-invert);
+  }
 }
 
 /*

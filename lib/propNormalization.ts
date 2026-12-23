@@ -12,8 +12,8 @@
 // Generic shared values
 // ---------------------------------------------------------------------------
 
-export const MODE_OPTIONS = ["standard", "inverse"] as const;
-export type ModeValue = (typeof MODE_OPTIONS)[number];
+export const PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type PaletteValue = (typeof PALETTE_OPTIONS)[number];
 
 export const STATE_OPTIONS = [
   "default",
