@@ -730,7 +730,7 @@ export function CoreValuesSelectScreen() {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={cv.searchPlaceholder}
             aria-label={cv.searchPlaceholder}
-            className="h-10 w-full rounded-[var(--radius-200)] border border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 pr-11 text-[16px] text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
+            className="h-10 w-full rounded-[var(--radius-200)] border border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 pr-11 text-[16px] text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
           />
           <svg
             aria-hidden
@@ -812,6 +812,7 @@ export function CoreValuesSelectScreen() {
     </CreateFlowTwoColumnSelectShell>
     <CustomMethodCardWizard
       isOpen={addCustomWizardOpen}
+      width={546}
       onClose={handleCloseAddWizard}
       initialValues={wizardInitialValues}
       onFinalize={handleFinalizeCustomCard}

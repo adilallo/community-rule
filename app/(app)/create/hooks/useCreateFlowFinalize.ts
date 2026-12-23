@@ -72,7 +72,6 @@ type AppRouterLike = { push: (_href: string) => void };
 type OpenLogin = (args: {
   variant: "default" | "saveProgress" | "keepRule" | "invite";
   nextPath: string;
-  backdropVariant: "blurredYellow";
 }) => void;
 
 type SessionUser = { id: string; email: string };
@@ -277,7 +276,6 @@ export function useCreateFlowFinalize({
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,
-              backdropVariant: "blurredYellow",
             });
             return;
           }
@@ -362,7 +360,6 @@ export function useCreateFlowFinalize({
             sessionUser === null
               ? createFlowStepPath("completed")
               : loginReturnPath,
-          backdropVariant: "blurredYellow",
         });
         return;
       }

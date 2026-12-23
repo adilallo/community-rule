@@ -1,5 +1,4 @@
 import type { RefObject } from "react";
-import type { CreateModalBackdropVariant } from "../Create/CreateModalFrame.view";
 import type {
   RuleShareSettings,
   SharePerson,
@@ -15,7 +14,6 @@ export type ShareProps = {
   previewSettings?: RuleShareSettings;
   onRequestLogin?: () => void;
   className?: string;
-  backdropVariant?: CreateModalBackdropVariant;
 };
 
 export type ShareCopy = {
@@ -67,7 +65,6 @@ export type ShareViewProps = {
   isOpen: boolean;
   onClose: () => void;
   className: string;
-  backdropVariant: CreateModalBackdropVariant;
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
   titleId: string;

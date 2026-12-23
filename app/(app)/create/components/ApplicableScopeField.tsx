@@ -80,7 +80,7 @@ function ApplicableScopeFieldComponent({
   return (
     <div className={`flex flex-col gap-2 ${className}`.trim()}>
       <InputLabel label={label} size="s" palette="default" />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
         {scopes.map((scope) => {
           const isSelected = selectedScopes.includes(scope);
           return (

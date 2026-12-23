@@ -12,7 +12,6 @@ import Icon from "../../../components/asset/icon";
 import TextInput from "../../../components/controls/TextInput";
 import TextArea from "../../../components/controls/TextArea";
 import Create from "../../../components/modals/Create";
-import HeaderLockup from "../../../components/type/HeaderLockup";
 import InputLabel from "../../../components/type/InputLabel";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
@@ -198,18 +197,9 @@ export function TemplateCustomizeDialog({
       onClose={() => {
         void requestClose();
       }}
-      backdropVariant="blurredYellow"
       ariaLabel={heading}
-      headerContent={
-        <div className="px-[24px] pt-[8px]">
-          <HeaderLockup
-            title={heading}
-            description={lockupDescription}
-            justification="left"
-            size="M"
-          />
-        </div>
-      }
+      title={heading}
+      description={lockupDescription}
       showBackButton={false}
       showCancelButton
       showNextButton
@@ -245,7 +235,7 @@ export function TemplateCustomizeDialog({
             size="s"
             palette="default"
           />
-          <div className="flex items-center gap-[12px]">
+          <div className="flex items-center gap-[12px] px-[var(--field-text-inset,0px)]">
             <input
               ref={avatar.fileInputRef}
               type="file"
@@ -301,7 +291,7 @@ export function TemplateCustomizeDialog({
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />
         )}
-        <p className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
       </div>

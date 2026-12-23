@@ -28,19 +28,18 @@ function ContentLockupView({
     <div className={styles.container}>
       {variant === "ask" ||
       variant === "ask-inverse" ||
-      variant === "modal" ||
       variant === "login" ? (
-        /* Simplified structure for ask, modal, and login variants */
+        /* Simplified structure for ask and login variants */
         <div
           className={`${styles.titleGroup} ${
-            alignment === "left" || variant === "modal" || variant === "login"
+            alignment === "left" || variant === "login"
               ? "text-left"
               : "text-center"
           }`}
         >
           <div
             className={`${styles.titleContainer} ${
-              alignment === "left" || variant === "modal" || variant === "login"
+              alignment === "left" || variant === "login"
                 ? "justify-start"
                 : "justify-center"
             }`}
@@ -58,7 +57,7 @@ function ContentLockupView({
               <h2 className={styles.subtitle}>{subtitle}</h2>
             )
           ) : null}
-          {(variant === "modal" || variant === "login") && description && (
+          {variant === "login" && description && (
             <p className={styles.description}>{description}</p>
           )}
         </div>

@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import Create from "../../modals/Create";
 import Chip from "../../controls/Chip";
 import InputLabel from "../../type/InputLabel";
-import ContentLockup from "../../type/ContentLockup";
 import ModalTextAreaField from "../../../(app)/create/components/ModalTextAreaField";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import type { TemplateChipDetail } from "../../../../lib/create/templateReviewMapping";
@@ -37,30 +36,19 @@ export function TemplateChipDetailModal({
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      backdropVariant="blurredYellow"
-      headerContent={
-        <div className="bg-[var(--color-surface-default-primary)] px-[24px] py-[12px] shrink-0">
-          <ContentLockup
-            title={resolved?.title ?? ""}
-            description={resolved?.subtitle ?? ""}
-            variant="modal"
-            alignment="left"
-          />
-        </div>
-      }
+      title={resolved?.title ?? ""}
+      description={resolved?.subtitle ?? ""}
       showBackButton={false}
       showNextButton
       onNext={onClose}
       nextButtonText={t("closeButton")}
       ariaLabel={resolved?.title || "Template entry details"}
     >
-      <div className="flex flex-col gap-[var(--space-600)] pb-2">
-        {resolved?.body ?? (
-          <p className="text-small-paragraph text-[color:var(--color-content-default-secondary,#a3a3a3)]">
-            {t("fallback.bodyLabel")}
-          </p>
-        )}
-      </div>
+      {resolved?.body ?? (
+        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-secondary)]">
+          {t("fallback.bodyLabel")}
+        </p>
+      )}
     </Create>
   );
 }
@@ -283,7 +271,7 @@ function ReadOnlyScopeField({
   return (
     <div className="flex flex-col gap-2">
       <InputLabel label={label} size="s" palette="default" />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
         {scopes.map((scope) => (
           <Chip
             key={scope}
@@ -309,7 +297,7 @@ function ReadOnlyValueField({
   return (
     <div className="flex flex-col gap-2">
       <InputLabel label={label} size="s" palette="default" />
-      <span className="text-medium-label text-[color:var(--color-content-default-primary)]">
+      <span className="px-[var(--field-text-inset,0px)] text-medium-label text-[color:var(--color-content-default-primary)]">
         {value}
       </span>
     </div>

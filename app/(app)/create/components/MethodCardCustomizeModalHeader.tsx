@@ -2,7 +2,7 @@
 
 /**
  * Editable policy title + description for method-card Create modals in Customize mode.
- * View mode continues to use {@link ContentLockup} via the `Create` modal defaults.
+ * View mode uses the title and description of the `Create` modal.
  */
 
 import TextInput from "../../../components/controls/TextInput";
@@ -29,7 +29,7 @@ export default function MethodCardCustomizeModalHeader({
   showDescription = true,
 }: MethodCardCustomizeModalHeaderProps) {
   return (
-    <div className="bg-[var(--color-surface-default-primary)] flex shrink-0 flex-col gap-4 px-[24px] py-[12px]">
+    <div className="flex shrink-0 flex-col gap-4 px-2 py-3 [--field-text-inset:12px] md:px-3">
       <TextInput
         label={titleLabel}
         value={titleValue}

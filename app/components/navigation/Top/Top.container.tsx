@@ -52,7 +52,6 @@ const TopContainer = memo<TopProps>(
         event.preventDefault();
         openLogin({
           variant: "default",
-          backdropVariant: "blurredYellow",
           nextPath: pathname || "/",
         });
       },

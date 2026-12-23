@@ -70,34 +70,56 @@ describe("Create", () => {
   it("calls onClose when overlay press starts and ends on the scrim", () => {
     const onClose = vi.fn();
     renderWithProviders(<Create {...defaultProps} onClose={onClose} />);
-    const overlay = document.querySelector(".fixed.inset-0");
-    if (overlay) {
-      fireEvent.pointerDown(overlay);
-      fireEvent.pointerUp(overlay);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    }
+    const overlay = screen.getByRole("dialog").parentElement!;
+    fireEvent.pointerDown(overlay);
+    fireEvent.pointerUp(overlay);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("centers the dialog card horizontally in the overlay", () => {
+  it("dims the page with one 60% black scrim", () => {
+    renderWithProviders(<Create {...defaultProps} />);
+    expect(screen.getByRole("dialog").parentElement).toHaveClass(
+      "before:bg-black/60",
+    );
+  });
+
+  it("fills the screen on phones and is a centered card from md", () => {
+    renderWithProviders(<Create {...defaultProps} />);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass("h-full", "md:h-auto", "md:my-auto");
+    expect(dialog.parentElement).toHaveClass("md:items-center");
+  });
+
+  it("stays at the bottom on phones as a bottom sheet", () => {
     renderWithProviders(
-      <Create {...defaultProps}>Create dialog content</Create>,
+      <Create {...defaultProps} presentation="bottomSheet" />,
     );
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toMatch(/\bmx-auto\b/);
-    expect(dialog.parentElement).toHaveClass("items-center");
-    expect(dialog.parentElement?.className).not.toMatch(/\bitems-start\b/);
+    expect(dialog).not.toHaveClass("h-full");
+    expect(dialog.parentElement).toHaveClass("justify-end");
   });
 
-  it("uses blurred yellow backdrop when backdropVariant is blurredYellow", () => {
-    renderWithProviders(
-      <Create
-        {...defaultProps}
-        backdropVariant="blurredYellow"
-        headerContent={<div>Header</div>}
-      />,
-    );
-    const overlay = document.querySelector(".backdrop-blur-md");
-    expect(overlay).toBeInTheDocument();
+  it("marks a window too short for a fixed title", () => {
+    const original = window.visualViewport;
+    const viewport = {
+      height: 300,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
+    renderWithProviders(<Create {...defaultProps} />);
+    const overlay = screen.getByRole("dialog").parentElement;
+    expect(overlay).toHaveAttribute("data-short");
+    expect(overlay).toHaveStyle({ height: "300px" });
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: original,
+    });
   });
 
   it("renders footer buttons when provided", () => {
@@ -253,12 +275,11 @@ describe("Create", () => {
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
   });
 
-  it("uses responsive width at baseline (matches Login modal)", () => {
-    renderWithProviders(
-      <Create {...defaultProps}>Create dialog content</Create>,
-    );
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("w-full", "max-w-[560px]");
+  it("is 560 wide from md, or 546 for the shorter dialogs", () => {
+    const { rerender } = renderWithProviders(<Create {...defaultProps} />);
+    expect(screen.getByRole("dialog")).toHaveClass("w-full", "md:w-[560px]");
+    rerender(<Create {...defaultProps} width={546} />);
+    expect(screen.getByRole("dialog")).toHaveClass("w-full", "md:w-[546px]");
   });
 
   it("has proper ARIA attributes", () => {

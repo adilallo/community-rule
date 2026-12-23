@@ -4,7 +4,7 @@ import { useId, useRef } from "react";
 import CommunityRule from "../../type/CommunityRule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
 import ModalHeader from "../../modals/ModalHeader";
-import { CreateModalFrameView } from "../../modals/Create/CreateModalFrame.view";
+import CreateModalFrame from "../../modals/Create/CreateModalFrame.container";
 import { useCreateModalA11y } from "../../modals/Create/useCreateModalA11y";
 import { useTranslation } from "../../../contexts/MessagesContext";
 
@@ -35,11 +35,9 @@ export function TeamRulePartOverlay({
   const showSignals = Boolean(part.signals?.trim());
 
   return (
-    <CreateModalFrameView
+    <CreateModalFrame
       isOpen
       onOverlayClick={onClose}
-      backdropVariant="blurredYellow"
-      className="bg-[var(--color-surface-default-primary)]"
       ariaLabelledBy={titleId}
       overlayRef={overlayRef}
       dialogRef={dialogRef}
@@ -49,7 +47,7 @@ export function TeamRulePartOverlay({
         showMoreOptionsButton={false}
         closeButtonAriaLabel={t("partOverlayClose")}
       />
-      <div className="flex flex-col gap-5 overflow-y-auto px-6 pb-8 pt-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-8 pt-5 md:px-6">
         <div className="flex flex-col gap-1.5">
           <p className="text-xx-small-label font-medium uppercase tracking-[0.02em] text-[var(--color-content-default-tertiary)]">
             {part.part}
@@ -80,7 +78,7 @@ export function TeamRulePartOverlay({
           </div>
         ) : null}
       </div>
-    </CreateModalFrameView>
+    </CreateModalFrame>
   );
 }
 

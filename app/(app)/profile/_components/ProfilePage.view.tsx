@@ -501,14 +501,14 @@ export function ProfilePageView({
         onClose={() => {
           if (!ruleDeleteBusy) onCloseDeleteRule();
         }}
-        backdropVariant="blurredYellow"
         title={t("deleteRuleModalTitle")}
         description={t("deleteRuleModalBody")}
         footer={
           <>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="outline"
               palette="default"
               onClick={onCloseDeleteRule}
@@ -518,7 +518,8 @@ export function ProfilePageView({
             </Button>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="filled"
               palette="default"
               onClick={onConfirmDeleteRule}
@@ -535,14 +536,14 @@ export function ProfilePageView({
         onClose={() => {
           if (!draftDeleteBusy) onCloseDeleteDraft();
         }}
-        backdropVariant="blurredYellow"
         title={t("deleteDraftModalTitle")}
         description={t("deleteDraftModalBody")}
         footer={
           <>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="outline"
               palette="default"
               onClick={onCloseDeleteDraft}
@@ -552,7 +553,8 @@ export function ProfilePageView({
             </Button>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="filled"
               palette="default"
               onClick={onConfirmDeleteDraft}
@@ -582,7 +584,6 @@ export function ProfilePageView({
         onClose={() => {
           if (!emailChangeBusy) onCloseEmailChange();
         }}
-        backdropVariant="blurredYellow"
         title={
           emailChangeRequestSent
             ? tLogin("successTitle")
@@ -597,7 +598,7 @@ export function ProfilePageView({
           emailChangeRequestSent ? (
             <Button
               type="button"
-              size="medium"
+              size="small"
               buttonType="outline"
               palette="default"
               onClick={onCloseEmailChange}
@@ -608,7 +609,7 @@ export function ProfilePageView({
             <>
               <Button
                 type="button"
-                size="medium"
+                size="small"
                 buttonType="outline"
                 palette="default"
                 onClick={onCloseEmailChange}
@@ -618,7 +619,7 @@ export function ProfilePageView({
               </Button>
               <Button
                 type="button"
-                size="medium"
+                size="small"
                 buttonType="filled"
                 palette="default"
                 onClick={onSubmitEmailChange}
@@ -631,7 +632,7 @@ export function ProfilePageView({
         }
       >
         {emailChangeRequestSent ? (
-          <div className="flex flex-col gap-3 pt-2">
+          <div className="flex flex-col gap-3 px-3 pt-2">
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
               <Icon name="mail" size={22} aria-hidden />
             </div>

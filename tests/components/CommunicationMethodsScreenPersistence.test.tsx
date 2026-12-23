@@ -375,11 +375,9 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     const keepEditing = await screen.findByRole("button", {
       name: "Keep editing",
     });
-    expect(keepEditing.parentElement).toHaveClass(
-      "absolute",
-      "left-[16px]",
-      "top-[12px]",
-    );
+    expect(
+      screen.getByRole("button", { name: "Discard" }).parentElement,
+    ).toBe(keepEditing.parentElement);
     await declineDiscardCustomizeEdits();
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();

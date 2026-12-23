@@ -134,20 +134,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
         shape:
           "w-[16px] h-[16px] md:w-[20px] md:h-[20px] lg:w-[24px] lg:h-[24px]",
       },
-      modal: {
-        container:
-          "flex flex-col gap-[var(--space-200)] items-start justify-center py-[12px] relative w-full",
-        textContainer: "flex flex-col gap-[var(--space-200)] w-full",
-        titleGroup: "flex flex-col gap-[var(--space-200)] w-full",
-        titleContainer: "flex items-center justify-start w-full",
-        title:
-          "font-bricolage-grotesque text-medium-heading tracking-[0] text-[var(--color-content-default-primary)] text-left",
-        subtitle:
-          "text-medium-paragraph tracking-[0] text-[var(--color-content-default-tertiary)] text-left",
-        description:
-          "text-medium-paragraph tracking-[0] text-[var(--color-content-default-tertiary)] text-left",
-        shape: "w-[16px] h-[16px]",
-      },
       login: {
         container:
           "flex flex-col gap-[var(--space-300)] items-start justify-center relative w-full",

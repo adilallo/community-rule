@@ -8,7 +8,6 @@ export type ContentLockupVariantValue =
   | "book"
   | "ask"
   | "ask-inverse"
-  | "modal"
   | "login";
 
 export type ContentLockupAlignmentValue = "center" | "left";
@@ -76,7 +75,6 @@ export interface ContentLockupViewProps {
     | "book"
     | "ask"
     | "ask-inverse"
-    | "modal"
     | "login";
   linkText?: string;
   linkHref?: string;

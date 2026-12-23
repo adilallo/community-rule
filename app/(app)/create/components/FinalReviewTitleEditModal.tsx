@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Create from "../../../components/modals/Create";
 import TextInput from "../../../components/controls/TextInput";
-import ContentLockup from "../../../components/type/ContentLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
 
 /** Matches `community-name` step (`CreateFlowTextFieldScreen` `maxLength={48}`). */
@@ -71,17 +70,8 @@ export function FinalReviewTitleEditModal({
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      backdropVariant="blurredYellow"
-      headerContent={
-        <div className="bg-[var(--color-surface-default-primary)] px-[24px] py-[12px] shrink-0">
-          <ContentLockup
-            title={tModal("title")}
-            description={tModal("description")}
-            variant="modal"
-            alignment="left"
-          />
-        </div>
-      }
+      title={tModal("title")}
+      description={tModal("description")}
       showBackButton={false}
       showNextButton
       nextButtonText={tSave("saveButton")}
@@ -89,23 +79,21 @@ export function FinalReviewTitleEditModal({
       onNext={handleSave}
       ariaLabel={tModal("title")}
     >
-      <div className="pb-2">
-        <TextInput
-          type="text"
-          label={tModal("title")}
-          placeholder={tField("placeholder")}
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
-          }}
-          inputSize="medium"
-          hasFormHeader={false}
-          hasHelpIcon={false}
-          textHint={characterHint}
-          maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
-          required
-        />
-      </div>
+      <TextInput
+        type="text"
+        label={tModal("title")}
+        placeholder={tField("placeholder")}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value);
+        }}
+        inputSize="medium"
+        hasFormHeader={false}
+        hasHelpIcon={false}
+        textHint={characterHint}
+        maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
+        required
+      />
     </Create>
   );
 }

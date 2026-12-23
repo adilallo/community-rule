@@ -71,7 +71,6 @@ export const CONTENT_LOCKUP_VARIANT_OPTIONS = [
   "learn",
   "ask",
   "ask-inverse",
-  "modal",
   "login",
 ] as const;
 export type ContentLockupVariantValue =

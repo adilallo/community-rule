@@ -85,7 +85,7 @@ function ModalTextAreaFieldComponent({
 
   return (
     <div
-      className={`flex flex-col ${compose ? "gap-[var(--space-300)]" : "gap-[var(--space-200)]"} ${className}`.trim()}
+      className={`flex flex-col ${compose ? "gap-[var(--space-300)] max-md:flex-1" : "gap-[var(--space-200)]"} ${className}`.trim()}
     >
       {hideLabel ? null : (
         <InputLabel
@@ -103,7 +103,12 @@ function ModalTextAreaFieldComponent({
         onChange={(e) =>
           onChange(clampCreateFlowField(e.target.value, maxLength))
         }
-        className={compose ? "[--field-area-min:122px]" : ""}
+        containerClassName={compose ? "max-md:flex-1" : ""}
+        className={
+          compose
+            ? "[--field-area-min:122px] max-md:flex-1 max-md:[--field-area-max:none]"
+            : ""
+        }
         placeholder={placeholder}
         disabled={disabled}
         readOnly={readOnly}
@@ -137,7 +142,7 @@ function ModalTextAreaFieldComponent({
         </div>
       ) : null}
       {showFilledHint ? (
-        <p className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {filledHint}
         </p>
       ) : null}

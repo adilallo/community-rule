@@ -5,6 +5,7 @@ import Stepper from "../../progress/Stepper";
 import type { ModalFooterProps } from "./ModalFooter.types";
 
 export function ModalFooterView({
+  size = "medium",
   showBackButton = false,
   showNextButton = false,
   showCancelButton = false,
@@ -33,66 +34,45 @@ export function ModalFooterView({
 
   return (
     <div
-      className={`h-[64px] bg-[var(--color-surface-default-primary)] rounded-bl-[var(--radius-300)] rounded-br-[var(--radius-300)] shrink-0 relative ${className}`}
+      className={`relative flex shrink-0 flex-wrap items-center gap-2 rounded-b-[inherit] bg-[var(--color-surface-default-primary)] ${
+        size === "small"
+          ? "border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-6"
+          : "min-h-16 px-2 py-[13px] md:px-3"
+      } ${className}`}
+      data-figma-node="22078:587758"
     >
-      {showRemoveButton && (
-        <div className="absolute left-[16px] top-[12px]">
-          <Button
-            buttonType="outline"
-            danger
-            palette="default"
-            size="medium"
-            onClick={onRemove}
-          >
-            {removeButtonText}
-          </Button>
-        </div>
-      )}
+      {showRemoveButton ? (
+        <Button buttonType="outline" danger size={size} onClick={onRemove}>
+          {removeButtonText}
+        </Button>
+      ) : null}
 
-      {showStartBack && (
-        <div className="absolute left-[16px] top-[12px]">
-          <Button
-            buttonType="outline"
-            palette="default"
-            size="medium"
-            onClick={onBack}
-          >
-            {backButtonText}
-          </Button>
-        </div>
-      )}
+      {showStartBack ? (
+        <Button buttonType="outline" size={size} onClick={onBack}>
+          {backButtonText}
+        </Button>
+      ) : null}
 
-      {shouldShowStepper && currentStep && totalSteps && (
+      {shouldShowStepper && currentStep && totalSteps ? (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <Stepper active={currentStep} totalSteps={totalSteps} />
         </div>
-      )}
+      ) : null}
 
-      {showTrailing && (
-        <div className="absolute right-[16px] top-[12px] flex items-center gap-[8px]">
+      {showTrailing ? (
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {showCancelButton ? (
-            <Button
-              buttonType="outline"
-              palette="default"
-              size="medium"
-              onClick={onCancel}
-            >
+            <Button buttonType="outline" size={size} onClick={onCancel}>
               {cancelButtonText}
             </Button>
           ) : null}
           {showNextButton ? (
-            <Button
-              buttonType="filled"
-              palette="default"
-              size="medium"
-              onClick={onNext}
-              disabled={nextButtonDisabled}
-            >
+            <Button size={size} onClick={onNext} disabled={nextButtonDisabled}>
               {nextButtonText}
             </Button>
           ) : null}
         </div>
-      )}
+      ) : null}
 
       {footerContent}
     </div>

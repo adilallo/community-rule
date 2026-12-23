@@ -11,6 +11,7 @@ import type { CustomMethodCardWizardViewProps } from "./CustomMethodCardWizard.t
 
 function CustomMethodCardWizardViewComponent({
   isOpen,
+  width,
   onDismiss,
   wizardStep,
   title,
@@ -44,6 +45,7 @@ function CustomMethodCardWizardViewComponent({
   return (
     <Create
       isOpen={isOpen}
+      width={width}
       onClose={onDismiss}
       title={title}
       description={description}
@@ -56,7 +58,6 @@ function CustomMethodCardWizardViewComponent({
       currentStep={wizardStep}
       totalSteps={3}
       stepper={stepper}
-      backdropVariant="blurredYellow"
       kebabTriggerAriaLabel={kebabMoreOptionsAriaLabel}
       kebabMenuAriaLabel={kebabMenuAriaLabel}
       kebabMenuItems={kebabMenuItems}

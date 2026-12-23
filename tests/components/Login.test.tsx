@@ -29,7 +29,7 @@ describe("Login", () => {
     expect(dialog.parentElement).toHaveClass("items-center");
   });
 
-  it("uses blurredYellow backdrop by default (header overlay)", async () => {
+  it("dims the page behind it by default (header overlay)", async () => {
     renderWithProviders(
       <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
         <p id="login-modal-heading">Login content</p>
@@ -39,7 +39,7 @@ describe("Login", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).toHaveClass("backdrop-blur-md");
+    expect(backdrop).toHaveClass("bg-black/60");
   });
 
   it("uses solid backdrop when backdropVariant is solid (/login page)", async () => {
@@ -57,7 +57,7 @@ describe("Login", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).not.toHaveClass("backdrop-blur-md");
+    expect(backdrop).not.toHaveClass("bg-black/60");
   });
 
   it("renders dialog when open and portal is ready", async () => {

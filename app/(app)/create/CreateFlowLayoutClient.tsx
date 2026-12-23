@@ -118,7 +118,6 @@ import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import Alert from "../../components/modals/Alert";
 import Create from "../../components/modals/Create";
-import { MODAL_FOOTER_START_SLOT_CLASS } from "../../components/modals/ModalFooter";
 import Share from "../../components/modals/Share";
 import {
   CreateFlowDraftSaveBannerProvider,
@@ -445,7 +444,6 @@ function CreateFlowLayoutContent({
         nextPath:
           returnToTemplateReview ??
           `${pathname != null && pathname.length > 0 ? pathname : CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`,
-        backdropVariant: "blurredYellow",
       });
       return;
     }
@@ -918,7 +916,6 @@ function CreateFlowLayoutContent({
         onRequestLogin={() =>
           openLogin({
             nextPath: pathname,
-            backdropVariant: "blurredYellow",
           })
         }
       />
@@ -927,24 +924,15 @@ function CreateFlowLayoutContent({
         onClose={() => closeLeaveConfirm("cancel")}
         title={messages.create.topNav.leaveConfirmTitle}
         description={messages.create.topNav.leaveConfirmDescription}
+        size="small"
+        width={546}
+        presentation="bottomSheet"
         showBackButton={false}
-        showNextButton
+        showCancelButton
+        cancelButtonText={messages.create.topNav.leaveConfirmProceed}
+        onCancel={() => closeLeaveConfirm("leave")}
         nextButtonText={messages.create.topNav.leaveConfirmSaveProgress}
         onNext={() => closeLeaveConfirm("save")}
-        footerContent={
-          <div className={MODAL_FOOTER_START_SLOT_CLASS}>
-            <Button
-              buttonType="outline"
-              danger
-              palette="default"
-              size="xsmall"
-              onClick={() => closeLeaveConfirm("leave")}
-            >
-              {messages.create.topNav.leaveConfirmProceed}
-            </Button>
-          </div>
-        }
-        backdropVariant="blurredYellow"
         ariaLabel={messages.create.topNav.leaveConfirmTitle}
       />
       {confirmDialog}
@@ -1332,7 +1320,6 @@ function CreateFlowLayoutContent({
                           createFlowStepPathWithSyncDraft(
                             "confirm-stakeholders",
                           ),
-                        backdropVariant: "blurredYellow",
                       });
                       return;
                     }

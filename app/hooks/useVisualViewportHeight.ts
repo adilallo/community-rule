@@ -24,10 +24,14 @@ export function useVisualViewportHeight(
     if (!enabled) return;
     const vp = window.visualViewport;
     const sync = () => {
-      const next = {
-        height: vp?.height ?? window.innerHeight,
-        offsetTop: vp?.offsetTop ?? 0,
-      };
+      const height = vp?.height ?? window.innerHeight;
+      const scale = vp?.scale ?? 1;
+      // Pinch zoom shrinks the visual viewport as well. Only a keyboard should
+      // resize the dialog, or zooming in would squeeze it out of reach.
+      const next =
+        scale > 1
+          ? { height: Math.round(height * scale), offsetTop: 0 }
+          : { height, offsetTop: vp?.offsetTop ?? 0 };
       setFrame((prev) =>
         prev &&
         prev.height === next.height &&

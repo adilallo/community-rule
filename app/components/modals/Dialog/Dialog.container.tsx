@@ -20,7 +20,8 @@ const DialogContainer = memo<DialogProps>(
     className = "",
     ariaLabel,
     ariaLabelledBy: ariaLabelledByProp,
-    backdropVariant = "default",
+    size = "small",
+    width = 546,
   }) => {
     const dialogRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
@@ -40,7 +41,8 @@ const DialogContainer = memo<DialogProps>(
         ariaLabel={ariaLabel}
         ariaLabelledBy={titleId}
         titleId={titleId}
-        backdropVariant={backdropVariant}
+        size={size}
+        width={width}
         overlayRef={overlayRef}
         dialogRef={dialogRef}
       >

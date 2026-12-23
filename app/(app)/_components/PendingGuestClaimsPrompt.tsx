@@ -54,14 +54,13 @@ export function PendingGuestClaimsPrompt({
         onClose={() => {
           if (!busy) setDismissed(true);
         }}
-        backdropVariant="blurredYellow"
         title={t("guestClaimsTitle")}
         description={t("guestClaimsDescription")}
         footer={
           <>
             <Button
               type="button"
-              size="medium"
+              size="small"
               buttonType="outline"
               palette="default"
               onClick={() => void run("decline")}
@@ -71,7 +70,7 @@ export function PendingGuestClaimsPrompt({
             </Button>
             <Button
               type="button"
-              size="medium"
+              size="small"
               buttonType="filled"
               palette="default"
               onClick={() => void run("attach")}
@@ -82,7 +81,7 @@ export function PendingGuestClaimsPrompt({
           </>
         }
       >
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2 px-3">
           {rules.map((rule) => (
             <li
               key={rule.id}

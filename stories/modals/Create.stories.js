@@ -35,9 +35,17 @@ export default {
     nextButtonDisabled: {
       control: { type: "boolean" },
     },
-    backdropVariant: {
+    size: {
       control: { type: "select" },
-      options: ["default", "blurredYellow"],
+      options: ["medium", "small"],
+    },
+    width: {
+      control: { type: "select" },
+      options: [560, 546],
+    },
+    presentation: {
+      control: { type: "select" },
+      options: ["fullscreen", "bottomSheet"],
     },
     currentStep: {
       control: { type: "number", min: 1, max: 5 },
@@ -178,17 +186,16 @@ export const WithoutFooter = {
   },
   render: Template,
 };
-export const LoginYellowBackdrop = {
+export const ValueDetail = {
   args: {
     isOpen: true,
     title: "Horizontalism",
     description:
       "Edit or add to this description to describe what this value means to your community.",
-    backdropVariant: "blurredYellow",
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
-          Core value detail body (yellow blurred overlay like Login).
+          Core value detail body.
         </p>
       </div>
     ),
@@ -205,7 +212,6 @@ export const SelectedModuleRemove = {
     title: "Lazy Consensus",
     description:
       "A decision is assumed approved unless objections are raised within a specified timeframe.",
-    backdropVariant: "blurredYellow",
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
