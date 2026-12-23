@@ -14,6 +14,7 @@ const sendInviteEmailMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => true,
+  getRuleAdminEmails: () => [],
   getSessionPepper: () => getSessionPepperMock(),
 }));
 
@@ -209,7 +210,12 @@ describe("DELETE /api/rules/[id]/stakeholders/[stakeholderId]", () => {
   it("returns 403 when the rule belongs to another user", async () => {
     findFirstStakeholderMock.mockResolvedValueOnce({
       id: "st-1",
-      rule: { userId: "other-user" },
+      rule: {
+        userId: "other-user",
+        claimTokenHash: null,
+        visibility: "public_and_featured",
+        stakeholders: [],
+      },
     });
     const res = await DELETE(
       new NextRequest(

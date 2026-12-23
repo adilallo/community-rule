@@ -5,10 +5,13 @@ import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { browserHoldsClaimForHash } from "../../../../../lib/server/guestRuleClaim";
 import {
   dbUnavailable,
-  forbidden,
   notFound,
   unauthorized,
 } from "../../../../../lib/server/responses";
+import {
+  RULE_READER_SELECT,
+  refuseRuleRequest,
+} from "../../../../../lib/server/ruleAccess";
 import { isRuleAdminEmail } from "../../../../../lib/server/ruleAdmins";
 import { getSessionUser } from "../../../../../lib/server/session";
 import { patchRuleAgreementBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
@@ -29,7 +32,7 @@ export const PATCH = apiRoute<RouteContext>(
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: { id: true, userId: true, claimTokenHash: true },
+      select: RULE_READER_SELECT,
     });
     const claimUpdate =
       row != null &&
@@ -44,7 +47,11 @@ export const PATCH = apiRoute<RouteContext>(
     }
     const isAdmin = isRuleAdminEmail(user?.email ?? null);
     if (user && row.userId !== user.id && !claimUpdate && !isAdmin) {
-      return forbidden("You do not have permission to update this rule");
+      return refuseRuleRequest(
+        row,
+        user,
+        "You do not have permission to update this rule",
+      );
     }
 
     const parsedBody = await readLimitedJson(request);

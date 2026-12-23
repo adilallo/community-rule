@@ -3,15 +3,16 @@ import {
   LISTED_PUBLISHED_RULE_WHERE,
   canReadPublishedRule,
   isListedPublishedRule,
-  isPrivilegedAdminRead,
   type RuleVisibility,
 } from "../publishedRuleAccess";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
-import { browserHoldsClaimForHash } from "./guestRuleClaim";
-import { isRuleAdminEmail } from "./ruleAdmins";
-import { logAdminRuleRead } from "./adminRuleReadLog";
+import {
+  RULE_READER_SELECT,
+  logPrivilegedRuleRead,
+  ruleReadAccess,
+} from "./ruleAccess";
 
 /**
  * Public fields safe to expose via readable rule detail surfaces
@@ -59,17 +60,12 @@ export type ReadablePublishedRule = {
 
 const RULE_ACCESS_SELECT = {
   ...PUBLISHED_RULE_PUBLIC_SELECT,
-  userId: true,
-  claimTokenHash: true,
-  visibility: true,
+  ...RULE_READER_SELECT,
   shareSlug: true,
   agreementRecordedAt: true,
   agreementDate: true,
   agreementHow: true,
   user: { select: { email: true } },
-  stakeholders: {
-    select: { email: true, userId: true },
-  },
 } as const;
 
 function toAgreement(row: {
@@ -127,42 +123,20 @@ async function resolveAccessForRow(opts: {
   requestPath: string;
 }): Promise<ReadablePublishedRule | null> {
   const { row, viaShareSlug, user, requestPath } = opts;
-  const viewerEmail = user?.email.trim().toLowerCase() ?? null;
-  const invitedEmails = row.stakeholders.map((s) => s.email.toLowerCase());
-  const invitedUserIds = row.stakeholders
-    .map((s) => s.userId)
-    .filter((id): id is string => typeof id === "string" && id.length > 0);
-  const isAdmin = isRuleAdminEmail(user?.email ?? null);
-  const holdsGuestClaim = await browserHoldsClaimForHash(row.claimTokenHash);
-  const access = {
-    visibility: row.visibility,
-    viaShareSlug,
-    userId: user?.id ?? null,
-    ownerUserId: row.userId,
-    viewerEmail,
-    invitedEmails,
-    invitedUserIds,
-    isAdmin,
-    holdsGuestClaim,
-  };
+  const access = await ruleReadAccess(row, user, viaShareSlug);
   if (!canReadPublishedRule(access)) return null;
-  if (isPrivilegedAdminRead(access) && viewerEmail) {
-    await logAdminRuleRead({
-      ruleId: row.id,
-      adminEmail: viewerEmail,
-      adminUserId: user?.id ?? null,
-      path: requestPath,
-    });
-  }
+  await logPrivilegedRuleRead(row.id, access, requestPath);
   const signedInOwner = user != null && row.userId === user.id;
   const guestStillHoldsUnclaimedRule =
-    holdsGuestClaim && row.userId == null;
+    access.holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
     rule: toPublicRule(row),
     viewerIsOwner,
     viewerIsInvited:
-      user != null && invitedUserIds.includes(user.id) && !viewerIsOwner,
+      user != null &&
+      access.invitedUserIds.includes(user.id) &&
+      !viewerIsOwner,
     visibility: row.visibility,
     shareSlug: row.shareSlug,
     ...(viewerIsOwner

@@ -5,6 +5,7 @@ const isDatabaseConfiguredMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const getOwnedRuleShareSettingsMock = vi.fn();
 const patchOwnedRuleShareMock = vi.fn();
+const getRuleShareRefusalMock = vi.fn();
 const getPublicOriginMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -22,6 +23,7 @@ vi.mock("../../lib/server/publicOrigin", () => ({
 vi.mock("../../lib/server/ruleShare", () => ({
   getOwnedRuleShareSettings: (...args: unknown[]) =>
     getOwnedRuleShareSettingsMock(...args),
+  getRuleShareRefusal: (...args: unknown[]) => getRuleShareRefusalMock(...args),
   patchOwnedRuleShare: (...args: unknown[]) => patchOwnedRuleShareMock(...args),
 }));
 
@@ -36,6 +38,8 @@ beforeEach(() => {
   getSessionUserMock.mockReset();
   getOwnedRuleShareSettingsMock.mockReset();
   patchOwnedRuleShareMock.mockReset();
+  getRuleShareRefusalMock.mockReset();
+  getRuleShareRefusalMock.mockResolvedValue(null);
   getPublicOriginMock.mockReset();
   getPublicOriginMock.mockReturnValue("https://communityrule.info");
 });

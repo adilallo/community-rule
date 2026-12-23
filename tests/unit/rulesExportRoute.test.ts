@@ -52,6 +52,9 @@ function row() {
     },
     createdAt: new Date("2026-11-08T00:00:00.000Z"),
     userId: "user-1",
+    claimTokenHash: null,
+    visibility: "private",
+    stakeholders: [],
     exportTokenVersion: 0,
   };
 }

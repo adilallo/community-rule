@@ -8,11 +8,15 @@ import {
 import { getPublicOrigin } from "../../../../../../lib/server/publicOrigin";
 import {
   dbUnavailable,
-  forbidden,
   notFound,
   unauthorized,
 } from "../../../../../../lib/server/responses";
-import { isRuleAdminEmail } from "../../../../../../lib/server/ruleAdmins";
+import {
+  RULE_READER_SELECT,
+  logPrivilegedRuleRead,
+  refuseRuleRequest,
+  ruleReadAccess,
+} from "../../../../../../lib/server/ruleAccess";
 import { ruleExportTokenMatches } from "../../../../../../lib/server/ruleExportToken";
 import { getSessionUser } from "../../../../../../lib/server/session";
 import {
@@ -46,19 +50,21 @@ export const GET = apiRoute<RouteContext>(
     const row = await prisma.publishedRule.findUnique({
       where: { id },
       select: {
-        id: true,
+        ...RULE_READER_SELECT,
         title: true,
         summary: true,
         document: true,
         createdAt: true,
-        userId: true,
         exportTokenVersion: true,
         agreementRecordedAt: true,
         agreementDate: true,
         agreementHow: true,
       },
     });
-    if (!row) return notFound();
+    // Read the session first so an admin's export is logged even when the
+    // address also carries a mailed token.
+    const user = await getSessionUser();
+    if (!row) return user ? notFound() : unauthorized();
 
     const token = request.nextUrl.searchParams.get("t") ?? "";
     let tokenOk = false;
@@ -75,17 +81,21 @@ export const GET = apiRoute<RouteContext>(
       }
     }
 
+    const access = await ruleReadAccess(row, user);
     if (!tokenOk) {
-      const user = await getSessionUser();
       if (!user) return unauthorized();
-      const isOwner = row.userId === user.id;
-      if (!isOwner && !isRuleAdminEmail(user.email)) {
-        return forbidden("You do not have permission to export this rule");
+      if (row.userId !== user.id && !access.isAdmin) {
+        return refuseRuleRequest(
+          row,
+          user,
+          "You do not have permission to export this rule",
+        );
       }
     }
 
     const document = documentRecord(row.document);
     if (!document) return notFound();
+    await logPrivilegedRuleRead(row.id, access, request.nextUrl.pathname);
 
     const origin = getPublicOrigin(request);
     const source = {
