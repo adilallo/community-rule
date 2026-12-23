@@ -3,6 +3,24 @@
 import { memo } from "react";
 import type { HeaderLockupViewProps } from "./HeaderLockup.types";
 
+const SIZE_CLASS = {
+  L: {
+    gap: "gap-[var(--space-200)]",
+    title: "text-x-large-heading",
+    description: "text-large-paragraph",
+  },
+  M: {
+    gap: "gap-[var(--space-200)]",
+    title: "text-medium-heading",
+    description: "text-medium-paragraph",
+  },
+  S: {
+    gap: "gap-[var(--space-100)]",
+    title: "text-x-small-heading",
+    description: "text-small-paragraph",
+  },
+} as const;
+
 function HeaderLockupView({
   title,
   description,
@@ -11,63 +29,45 @@ function HeaderLockupView({
   palette,
   titleId,
 }: HeaderLockupViewProps) {
-  const isL = size === "L";
   const isLeft = justification === "left";
   const isInverse = palette === "inverse";
-
-  const titleColorClass = isInverse
-    ? "text-[var(--color-content-invert-primary)]"
-    : "text-[var(--color-content-default-primary,white)]";
-  const descriptionColorClass = isInverse
-    ? "text-[var(--color-content-invert-tertiary)]"
-    : "text-[var(--color-content-default-tertiary,#b4b4b4)]";
+  const styles = SIZE_CLASS[size];
+  const hasDescription =
+    description != null &&
+    !(typeof description === "string" && description.length === 0);
+  // Rich content can hold block elements, which a paragraph cannot.
+  const Description = typeof description === "string" ? "p" : "div";
 
   return (
     <div
-      className={`flex flex-col gap-[var(--space-200)] py-[12px] relative ${
-        isLeft ? "items-start" : "items-center"
+      className={`flex w-full min-w-0 flex-col py-[var(--space-300)] ${styles.gap} ${
+        isLeft
+          ? "text-left"
+          : `text-center ${size === "S" ? "" : "px-[var(--space-400)]"}`
       }`}
+      data-figma-node="17860-41767"
     >
-      {/* Title */}
-      <div className="flex w-full shrink-0 items-center">
-        <h1
-          id={titleId}
-          className={`relative w-full min-w-0 ${titleColorClass} whitespace-pre-wrap ${
-            isLeft ? "text-left" : "text-center"
-          } ${
-            isL
-              ? "font-bricolage-grotesque text-x-large-heading"
-              : "font-bricolage-grotesque text-medium-heading"
+      <h1
+        id={titleId}
+        className={`min-w-0 whitespace-pre-wrap font-bricolage-grotesque ${styles.title} ${
+          isInverse
+            ? "text-[color:var(--color-content-invert-primary)]"
+            : "text-[color:var(--color-content-default-primary)]"
+        }`}
+      >
+        {title}
+      </h1>
+      {hasDescription ? (
+        <Description
+          className={`min-w-0 whitespace-pre-wrap ${styles.description} ${
+            isInverse
+              ? "text-[color:var(--color-content-invert-tertiary)]"
+              : "text-[color:var(--color-content-default-tertiary)]"
           }`}
         >
-          {title}
-        </h1>
-      </div>
-
-      {/* Description */}
-      {description != null &&
-        !(typeof description === "string" && description.length === 0) &&
-        (typeof description === "string" ? (
-          <p
-            className={`max-w-[640px] overflow-visible relative shrink-0 ${descriptionColorClass} w-full whitespace-pre-wrap ${
-              isLeft ? "" : "text-center"
-            } ${
-              isL ? "text-large-paragraph" : "text-small-paragraph"
-            }`}
-          >
-            {description}
-          </p>
-        ) : (
-          <div
-            className={`max-w-[640px] overflow-visible relative shrink-0 ${descriptionColorClass} w-full whitespace-pre-wrap ${
-              isLeft ? "" : "text-center"
-            } ${
-              isL ? "text-large-paragraph" : "text-small-paragraph"
-            }`}
-          >
-            {description}
-          </div>
-        ))}
+          {description}
+        </Description>
+      ) : null}
     </div>
   );
 }

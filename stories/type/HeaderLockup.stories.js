@@ -41,11 +41,20 @@ export const SizeM = {
   },
 };
 
-export const CenterJustified = {
+export const SizeS = {
+  args: {
+    title: "What is your community called?",
+    description: "This will be the name of your community",
+    justification: "left",
+    size: "S",
+  },
+};
+
+export const Centered = {
   args: {
     title: "How should conflicts be resolved?",
     description: "You can also combine or add new approaches to the list",
-    justification: "center",
+    justification: "centered",
     size: "L",
   },
 };

@@ -9,15 +9,13 @@ import {
 
 export function CreateFlowFooterView({
   secondButton,
-  progressBar = true,
+  hasProgressBar = true,
   proportionBarProgress = "1-0",
-  proportionBarVariant: proportionBarVariantProp,
   onBackClick,
   className = "",
   contentMaxClass = CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
   footerAriaLabel,
 }: CreateFlowFooterProps) {
-  const proportionBarVariant = proportionBarVariantProp ?? "default";
   return (
     <footer
       className={`relative bg-black w-full pb-[env(safe-area-inset-bottom,0px)] ${className}`}
@@ -27,12 +25,9 @@ export function CreateFlowFooterView({
       <div className={CREATE_FLOW_FOOTER_SCRIM_CLASS} aria-hidden />
       <div className={CREATE_FLOW_PAGE_GUTTER_CLASS}>
         <div className={`mx-auto w-full ${contentMaxClass}`}>
-          {progressBar && (
+          {hasProgressBar && (
             <div className="pt-[var(--space-300)]">
-              <ProportionBar
-                progress={proportionBarProgress}
-                variant={proportionBarVariant}
-              />
+              <ProportionBar progress={proportionBarProgress} />
             </div>
           )}
 

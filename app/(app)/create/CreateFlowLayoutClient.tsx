@@ -1084,14 +1084,13 @@ function CreateFlowLayoutContent({
             isTemplateReview: isTemplateReviewRoute,
             isTemplatesPicker: isCreateTemplatesPickerRoute,
           })}
-          progressBar={
+          hasProgressBar={
             !isTemplateReviewRoute &&
             !isCreateTemplatesPickerRoute &&
             currentStep !== "edit-rule" &&
             reviewReturnTarget !== "edit-rule"
           }
           proportionBarProgress={proportionBarProgress}
-          proportionBarVariant="segmented"
           secondButton={
             isTemplateReviewRoute ? (
               <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { HeaderLockupSizeValue } from "../../type/HeaderLockup/HeaderLockup.types";
+import type { HeaderLockupSizeValue } from "../../../../lib/propNormalization";
 
 export interface CardStackItem {
   id: string;

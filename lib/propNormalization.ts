@@ -15,14 +15,6 @@
 export const PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type PaletteValue = (typeof PALETTE_OPTIONS)[number];
 
-export const STATE_OPTIONS = [
-  "default",
-  "hover",
-  "focus",
-  "selected",
-] as const;
-export type StateValue = (typeof STATE_OPTIONS)[number];
-
 export const SIZE_OPTIONS = [
   "xsmall",
   "small",
@@ -88,11 +80,14 @@ export type ContentLockupVariantValue =
 export const NUMBERED_LIST_SIZE_OPTIONS = ["M", "S"] as const;
 export type NumberedListSizeValue = (typeof NUMBERED_LIST_SIZE_OPTIONS)[number];
 
-export const HEADER_LOCKUP_JUSTIFICATION_OPTIONS = ["left", "center"] as const;
+export const HEADER_LOCKUP_JUSTIFICATION_OPTIONS = [
+  "left",
+  "centered",
+] as const;
 export type HeaderLockupJustificationValue =
   (typeof HEADER_LOCKUP_JUSTIFICATION_OPTIONS)[number];
 
-export const HEADER_LOCKUP_SIZE_OPTIONS = ["L", "M"] as const;
+export const HEADER_LOCKUP_SIZE_OPTIONS = ["L", "M", "S"] as const;
 export type HeaderLockupSizeValue =
   (typeof HEADER_LOCKUP_SIZE_OPTIONS)[number];
 
@@ -150,14 +145,6 @@ export const ASK_ORGANIZER_VARIANT_OPTIONS = [
 ] as const;
 export type AskOrganizerVariantValue =
   (typeof ASK_ORGANIZER_VARIANT_OPTIONS)[number];
-
-export const TOGGLE_GROUP_POSITION_OPTIONS = [
-  "left",
-  "middle",
-  "right",
-] as const;
-export type ToggleGroupPositionValue =
-  (typeof TOGGLE_GROUP_POSITION_OPTIONS)[number];
 
 export const RULE_SIZE_OPTIONS = ["XS", "S", "M", "L"] as const;
 export type RuleSizeValue = (typeof RULE_SIZE_OPTIONS)[number];
@@ -226,12 +213,28 @@ export const INCREMENTER_BLOCK_STATE_OPTIONS = ["default", "disabled"] as const;
 export type IncrementerBlockStateValue =
   (typeof INCREMENTER_BLOCK_STATE_OPTIONS)[number];
 
-export const PROPORTION_BAR_VARIANT_OPTIONS = [
-  "default",
-  "segmented",
+export const PROPORTION_BAR_STATE_OPTIONS = [
+  "1-0",
+  "1-1",
+  "1-2",
+  "1-3",
+  "1-4",
+  "1-5",
+  "1-6",
+  "1-7",
+  "1-8",
+  "2-0",
+  "2-1",
+  "2-2",
+  "2-3",
+  "2-4",
+  "2-5",
+  "3-0",
+  "3-1",
+  "3-2",
 ] as const;
-export type ProportionBarVariantValue =
-  (typeof PROPORTION_BAR_VARIANT_OPTIONS)[number];
+export type ProportionBarStateValue =
+  (typeof PROPORTION_BAR_STATE_OPTIONS)[number];
 
 export const AVATAR_SIZE_OPTIONS = [
   "small",

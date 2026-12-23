@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-
-export type HeaderLockupJustificationValue = "left" | "center";
-export type HeaderLockupSizeValue = "L" | "M";
-export type HeaderLockupPaletteValue = "default" | "inverse";
+import type {
+  HeaderLockupJustificationValue,
+  HeaderLockupPaletteValue,
+  HeaderLockupSizeValue,
+} from "../../../../lib/propNormalization";
 
 export interface HeaderLockupProps {
   /**
@@ -34,8 +35,8 @@ export interface HeaderLockupProps {
 export interface HeaderLockupViewProps {
   title: string;
   description?: ReactNode;
-  justification: "left" | "center";
-  size: "L" | "M";
-  palette: "default" | "inverse";
+  justification: HeaderLockupJustificationValue;
+  size: HeaderLockupSizeValue;
+  palette: HeaderLockupPaletteValue;
   titleId?: string;
 }

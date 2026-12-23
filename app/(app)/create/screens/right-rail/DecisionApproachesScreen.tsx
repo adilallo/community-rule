@@ -723,7 +723,7 @@ export function DecisionApproachesScreen() {
             title={da.sidebar.title}
             description={sidebarDescription}
             size={mdUp ? "L" : "M"}
-            justification={mdUp ? "left" : "center"}
+            justification={mdUp ? "left" : "centered"}
           />
           <InfoMessageBox
             title={da.messageBox.title}

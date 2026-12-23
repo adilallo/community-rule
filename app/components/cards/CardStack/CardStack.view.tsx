@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import HeaderLockup from "../../type/HeaderLockup";
-import type { HeaderLockupSizeValue } from "../../type/HeaderLockup/HeaderLockup.types";
+import type { HeaderLockupSizeValue } from "../../../../lib/propNormalization";
 import Selection from "../Selection";
 import type { CardStackItem, CardStackViewProps } from "./CardStack.types";
 
@@ -19,7 +19,7 @@ function CardStackHeaderLockup({
 }: {
   title: string;
   description: ReactNode;
-  justification: "center" | "left";
+  justification: "centered" | "left";
   size: HeaderLockupSizeValue;
   wrapperClassName?: string;
 }) {
@@ -228,7 +228,7 @@ export function CardStackView({
         <CardStackHeaderLockup
           title={title}
           description={description}
-          justification="center"
+          justification="centered"
           size={lockupSize}
           wrapperClassName="min-w-0 shrink-0"
         />
@@ -285,7 +285,7 @@ export function CardStackView({
       <CardStackHeaderLockup
         title={title}
         description={description}
-        justification="center"
+        justification="centered"
         size={lockupSize}
       />
 

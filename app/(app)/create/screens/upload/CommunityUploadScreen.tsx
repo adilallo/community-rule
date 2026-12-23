@@ -215,7 +215,7 @@ export function CommunityUploadScreen() {
           <CreateFlowHeaderLockup
             title={u.title}
             description={u.description}
-            justification="center"
+            justification="centered"
           />
         </div>
         <input

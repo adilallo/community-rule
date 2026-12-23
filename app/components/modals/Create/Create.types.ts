@@ -35,13 +35,6 @@ export interface CreateProps {
   className?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
-  /** Figma / design alignment (unused in implementation). */
-  createBlockArray?: boolean;
-  textInput?: boolean;
-  textArea?: boolean;
-  multiSelect?: boolean;
-  upload?: boolean;
-  proportion?: boolean;
   /**
    * Backdrop behind the dialog. `blurredYellow` matches the login-style blurred brand overlay.
    * @default "default"
