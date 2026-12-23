@@ -97,6 +97,7 @@ function ModalTextAreaFieldComponent({
   const labelId = useId();
   const tDraft = useTranslation("create.draftField");
   const draftSource = generateDraftText?.trim() ?? "";
+  const writerNoteId = useId();
   const filled = value.trim().length > 0;
   const showFilledHint = filled && Boolean(filledHint) && !disabled;
   const showGenerateDraft =
@@ -132,6 +133,7 @@ function ModalTextAreaFieldComponent({
         disabled={disabled}
         autoFocus={autoFocus}
         maxLength={maxLength}
+        aria-describedby={writerNote ? writerNoteId : undefined}
         textHint={tDraft("characterCountTemplate")
           .replace("{current}", String(value.length))
           .replace("{max}", String(maxLength))}
@@ -161,7 +163,10 @@ function ModalTextAreaFieldComponent({
         </p>
       ) : null}
       {writerNote ? (
-        <p className="text-[length:var(--sizing-300)] leading-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
+        <p
+          id={writerNoteId}
+          className="text-[length:var(--sizing-300)] leading-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)]"
+        >
           {writerNote}
         </p>
       ) : null}

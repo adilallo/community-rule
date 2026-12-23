@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -206,5 +206,46 @@ describe("ModalTextAreaField behavior", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Generate draft" }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("We keep few records.");
+  });
+
+  it("describes the field with the writer note and the count, before and after Generate draft", async () => {
+    const user = userEvent.setup();
+    const Harness = () => {
+      const [value, setValue] = useState("");
+      return (
+        <ModalTextAreaField
+          label="Core principle"
+          value={value}
+          onChange={setValue}
+          generateDraftText="We keep few records."
+          generateDraftLabel="Generate draft"
+          filledHint="These are your community's words."
+          writerNote="Change this if you keep no records."
+        />
+      );
+    };
+    renderWithProviders(<Harness />);
+
+    const field = screen.getByRole("textbox", { name: /Core principle/i });
+    expect(field).toHaveAccessibleDescription(
+      /Change this if you keep no records\./,
+    );
+    expect(field).toHaveAccessibleDescription(/0\/8000/);
+
+    await user.click(screen.getByRole("button", { name: "Generate draft" }));
+    expect(field).toHaveValue("We keep few records.");
+    expect(field).toHaveAccessibleDescription(
+      /Change this if you keep no records\./,
+    );
+    expect(field).toHaveAccessibleDescription(/20\/8000/);
+  });
+
+  it("describes a field without a writer note with the count alone", () => {
+    renderWithProviders(
+      <ModalTextAreaField label="Notes" value="abc" onChange={() => {}} />,
+    );
+    expect(
+      screen.getByRole("textbox", { name: /Notes/i }),
+    ).toHaveAccessibleDescription("3/8000");
   });
 });
