@@ -24,7 +24,7 @@ function AskOrganizerView({
     variant === "inverse" || isUseCaseDetail ? "ask-inverse" : "ask";
   const lockupAlignment =
     variant === "left-aligned" ? "left" : "center";
-  const buttonPalette =
+  const palette =
     variant === "inverse" || isUseCaseDetail ? "inverse" : "default";
 
   return (
@@ -55,8 +55,8 @@ function AskOrganizerView({
           <Button
             size="small"
             buttonType="filled"
-            palette={buttonPalette}
-            className="!px-[var(--space-250)] md:!px-[var(--space-400)] md:!py-[var(--space-300)] md:!text-medium-label"
+            palette={palette}
+            className="md:button-l xl:button-xl"
             onClick={onContactClick}
             ariaLabel={ctaAriaLabel}
             data-testid="ask-organizer-cta"

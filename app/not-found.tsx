@@ -89,13 +89,8 @@ export default function NotFound() {
                     size="large"
                     buttonType="filled"
                     palette="default"
-                    className="inline-flex w-max max-w-full shrink-0 items-center justify-center gap-[var(--space-250)]"
+                    leadingIcon={<Icon name="arrow_back" size={20} />}
                   >
-                    <Icon
-                      name="arrow_back"
-                      size={20}
-                      className="shrink-0"
-                    />
                     {t("pages.notFoundPage.goHomeCta")}
                   </Button>
                   <Button
@@ -103,7 +98,6 @@ export default function NotFound() {
                     size="large"
                     buttonType="outline"
                     palette="default"
-                    className="inline-flex w-max max-w-full shrink-0 items-center justify-center"
                   >
                     {t("pages.notFoundPage.browseTemplatesCta")}
                   </Button>

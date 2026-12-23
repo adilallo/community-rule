@@ -261,8 +261,8 @@ export function CompletedScreen() {
 
   const surfaceCopied = showCopiedReady || Boolean(copiedFromTitle);
   const surfaceClass = surfaceCopied
-    ? "bg-[var(--color-lavender-lavender150,#d1bdf3)]"
-    : "bg-[var(--color-teal-teal50,#c9fef9)]";
+    ? "section-tint [--section-surface:var(--color-surface-invert-brand-lavender)]"
+    : "section-tint [--section-surface:var(--color-surface-invert-brand-teal)]";
 
   const toast =
     !toastDismissed && (showCopiedReady || showCelebrateToast) ? (

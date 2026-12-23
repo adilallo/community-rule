@@ -96,7 +96,7 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
       : undefined;
 
   return (
-    <article className="min-h-screen bg-[var(--color-teal-teal50,#c9fef9)]">
+    <article className="min-h-screen section-tint [--section-surface:var(--color-surface-invert-brand-teal)]">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-[var(--space-1200)] px-5 py-[var(--space-1200)] md:px-12 md:py-[var(--space-1800)]">
         <HeaderLockup
           title={rule.title}

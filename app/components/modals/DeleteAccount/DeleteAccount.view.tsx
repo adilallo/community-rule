@@ -96,9 +96,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                 palette="default"
                 size="small"
                 disabled={busy}
+                leadingIcon={<Icon name="picture_as_pdf" size={14} />}
                 onClick={() => onExportPdf(rule.id)}
               >
-                <Icon name="picture_as_pdf" size={14} />
                 {copy.exportPdf}
               </Button>
               <Button
@@ -107,9 +107,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                 palette="default"
                 size="small"
                 disabled={busy}
+                leadingIcon={<Icon name="markdown_copy" size={14} />}
                 onClick={() => onExportMarkdown(rule.id)}
               >
-                <Icon name="markdown_copy" size={14} />
                 {copy.exportMarkdown}
               </Button>
             </div>

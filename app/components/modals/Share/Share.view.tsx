@@ -502,9 +502,11 @@ export const ShareView = memo(function ShareView({
                 size="small"
                 disabled={!copyEnabled}
                 aria-pressed={linkCopied || undefined}
+                leadingIcon={
+                  <ShareGlyph name={linkCopied ? "check" : "link"} size={14} />
+                }
                 onClick={onCopyLink}
               >
-                <ShareGlyph name={linkCopied ? "check" : "link"} size={14} />
                 {linkCopied ? copy.copied : copy.copyLink}
               </Button>
             ) : null}

@@ -45,7 +45,7 @@ function WorkshopOverviewView({ className = "" }: { className?: string }) {
             </li>
           ))}
         </ul>
-        <Button href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`} size="small">
+        <Button href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`} size="medium">
           {copy.button}
         </Button>
       </div>

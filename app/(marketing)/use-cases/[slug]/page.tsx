@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import messages from "../../../../messages/en/index";
 import {
   buildUseCaseSyntheticPost,
@@ -120,8 +121,8 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
       />
 
       <div
-        className="min-h-screen"
-        style={{ background: entry.pageBackground }}
+        className="section-tint min-h-screen"
+        style={{ "--section-surface": entry.pageBackground } as CSSProperties}
       >
         <ContentBanner
           post={syntheticPost}

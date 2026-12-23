@@ -96,7 +96,7 @@ export function CreateModalFrameView({
         aria-modal="true"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        className={`${dialogShell} ${className}`}
+        className={`section-clear ${dialogShell} ${className}`}
       >
         <div
           className={`flex min-h-0 min-w-0 w-full flex-1 flex-col rounded-[inherit] ${

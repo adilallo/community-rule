@@ -21,7 +21,6 @@ export interface ContentLockupProps {
   description?: string;
   ctaText?: string;
   ctaHref?: string;
-  buttonClassName?: string;
   /**
    * Content lockup variant.
    */
@@ -69,7 +68,6 @@ export interface ContentLockupViewProps {
   description?: string;
   ctaText?: string;
   ctaHref?: string;
-  buttonClassName: string;
   variant:
     | "hero"
     | "feature"

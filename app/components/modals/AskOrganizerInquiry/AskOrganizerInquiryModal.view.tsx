@@ -58,7 +58,7 @@ export function AskOrganizerInquiryModalView({
           buttonType="filled"
           palette="default"
           size="large"
-          className="w-full !justify-center"
+          className="w-full"
           autoFocus
           onClick={onClose}
         >
@@ -71,7 +71,7 @@ export function AskOrganizerInquiryModalView({
           buttonType="filled"
           palette="default"
           size="large"
-          className="w-full !justify-center"
+          className="w-full"
           disabled={submitting}
         >
           {copy.submitButton}

@@ -12,7 +12,6 @@ export default {
     description: { control: { type: "text" } },
     ctaText: { control: { type: "text" } },
     ctaHref: { control: { type: "text" } },
-    buttonClassName: { control: { type: "text" } },
     variant: {
       control: { type: "select" },
       options: ["hero", "feature", "ask"],

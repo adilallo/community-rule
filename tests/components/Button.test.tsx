@@ -63,7 +63,59 @@ describe("Button (behavioral tests)", () => {
     expect(button.className).toContain("active:scale-[0.98]");
     expect(button.className).not.toContain("hover:scale-");
     expect(button.className).not.toContain("focus-visible:scale-");
-    expect(button.className).not.toContain("hover:outline-");
+    // The edge is drawn inside, so showing one on hover moves nothing.
+    expect(button.className).toContain("outline-offset-[calc(var(--edge)*-1)]");
+  });
+
+  it("keeps a loading button focusable but ignores clicks", async () => {
+    const user = userEvent.setup();
+    const handleClick = vi.fn();
+    render(
+      <Button loading onClick={handleClick}>
+        Send
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "Send" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await user.tab();
+    expect(button).toHaveFocus();
+    await user.click(button);
+    expect(handleClick).not.toHaveBeenCalled();
+  });
+
+  it("does not submit its form while loading", async () => {
+    const user = userEvent.setup();
+    const handleSubmit = vi.fn((event: React.FormEvent) =>
+      event.preventDefault(),
+    );
+    render(
+      <form onSubmit={handleSubmit}>
+        <Button type="submit" loading>
+          Send
+        </Button>
+      </form>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(handleSubmit).not.toHaveBeenCalled();
+  });
+
+  it("shows icons beside the label without changing its name", () => {
+    render(
+      <Button
+        leadingIcon={<svg data-testid="leading" />}
+        trailingIcon={<svg data-testid="trailing" />}
+        hasTrailingIcon={false}
+      >
+        Copy link
+      </Button>,
+    );
+
+    expect(screen.getByRole("button", { name: "Copy link" })).toContainElement(
+      screen.getByTestId("leading"),
+    );
+    expect(screen.queryByTestId("trailing")).not.toBeInTheDocument();
   });
 
   it("renders as a link when href is provided", () => {

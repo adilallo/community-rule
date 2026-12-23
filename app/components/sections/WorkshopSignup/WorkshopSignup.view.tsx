@@ -280,7 +280,7 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  <Button type="submit" size="small" disabled={sending}>
+                  <Button type="submit" size="large" disabled={sending}>
                     {sending ? copy.sending : copy.send}
                   </Button>
                   <p className="text-[12px] leading-4 text-[var(--color-content-default-tertiary)]">

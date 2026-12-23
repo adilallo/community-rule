@@ -97,7 +97,7 @@ export function ConfirmLinkScreen({
                 buttonType="filled"
                 palette="default"
                 autoFocus
-                className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+                className="w-full"
               >
                 {buttonLabel}
               </Button>
@@ -108,7 +108,7 @@ export function ConfirmLinkScreen({
               size="large"
               buttonType="filled"
               palette="default"
-              className="mt-auto w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="mt-auto w-full"
             >
               {missingButtonLabel}
             </Button>

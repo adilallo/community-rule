@@ -60,7 +60,7 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
             ))}
           </ul>
           <div className="border-t border-[var(--color-border-default-secondary)] pt-6">
-            <Button href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`} size="small">
+            <Button href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`} size="medium">
               {copy.button}
             </Button>
           </div>

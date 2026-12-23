@@ -15,7 +15,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
     description,
     ctaText,
     ctaHref,
-    buttonClassName = "",
     variant: variantProp = "hero",
     linkText,
     linkHref,
@@ -174,7 +173,6 @@ const ContentLockupContainer = memo<ContentLockupProps>(
         description={description}
         ctaText={ctaText}
         ctaHref={ctaHref}
-        buttonClassName={buttonClassName}
         variant={variant}
         linkText={linkText}
         linkHref={linkHref}

@@ -43,7 +43,7 @@ function WorkshopHeroView({ className = "" }: { className?: string }) {
               {copy.body}
             </p>
           </div>
-          <Button href={href} size="small" className="self-start">
+          <Button href={href} size="medium" className="self-start">
             {copy.button}
           </Button>
           <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-[12px] leading-4 text-[var(--color-content-default-tertiary)]">

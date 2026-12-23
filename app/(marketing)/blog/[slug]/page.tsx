@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
+import type { CSSProperties } from "react";
 import type { BlogPost } from "../../../../lib/content";
 import {
   getBlogPostBySlug,
@@ -217,8 +218,8 @@ export default async function BlogPostPage({ params }: PageProps) {
       />
 
       <div
-        className="relative min-h-screen overflow-x-clip"
-        style={{ backgroundColor }}
+        className="section-tint relative min-h-screen overflow-x-clip"
+        style={{ "--section-surface": backgroundColor } as CSSProperties}
       >
         <ContentBanner post={post} />
 

@@ -243,15 +243,6 @@ export type ButtonTypeValue = (typeof BUTTON_TYPE_OPTIONS)[number];
 export const BUTTON_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type ButtonPaletteValue = (typeof BUTTON_PALETTE_OPTIONS)[number];
 
-export const BUTTON_STATE_OPTIONS = [
-  "default",
-  "focus",
-  "active",
-  "hover",
-  "disabled",
-] as const;
-export type ButtonStateValue = (typeof BUTTON_STATE_OPTIONS)[number];
-
 export const UPLOAD_STATE_OPTIONS = [
   "default",
   "hover",

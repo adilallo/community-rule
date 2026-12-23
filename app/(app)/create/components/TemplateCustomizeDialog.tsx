@@ -263,11 +263,10 @@ export function TemplateCustomizeDialog({
               buttonType="outline"
               palette="default"
               size="xsmall"
-              hasIconLeading
+              leadingIcon={<Icon name="image" size={12} />}
               disabled={avatar.busy}
               onClick={avatar.handlePickFile}
             >
-              <Icon name="image" size={14} />
               {copy.upload}
             </Button>
             <p className="min-w-0 flex-1 text-x-small-label text-[color:var(--color-content-default-secondary)]">

@@ -1473,3 +1473,91 @@
     letter-spacing: var(--text-paragraph-em-m--letter-spacing);
   }
 }
+
+/*
+ * Button sizes. Padding holds the whole height because the edge is drawn
+ * inside with a negative outline offset; a real border would add its width on
+ * top and round down unevenly at 1x. Utilities so a call site can change size
+ * at a breakpoint (`size="small" className="md:button-m"`) without `!`.
+ */
+@utility button-xs {
+  --button-edge: 1px;
+  --button-edge-filled-hover: 1px;
+  --button-edge-active: 1.5px;
+  --button-spinner: 10px;
+  --button-icon: 12px;
+  gap: var(--space-050);
+  padding: var(--space-150) var(--space-200);
+  font-size: var(--text-label-xxs);
+  line-height: var(--text-label-xxs--line-height);
+  font-weight: var(--text-label-xxs--font-weight);
+}
+@utility button-s {
+  --button-edge: 1.25px;
+  --button-edge-filled-hover: 1px;
+  --button-edge-active: 1.5px;
+  --button-spinner: 12px;
+  --button-icon: 14px;
+  gap: var(--space-050);
+  padding: var(--space-200) var(--space-250);
+  font-size: var(--text-label-xs);
+  line-height: var(--text-label-xs--line-height);
+  font-weight: var(--text-label-xs--font-weight);
+}
+@utility button-m {
+  --button-edge: 1.5px;
+  --button-edge-filled-hover: 1.5px;
+  --button-edge-active: 1.75px;
+  --button-spinner: 14px;
+  --button-icon: 16px;
+  gap: var(--space-100);
+  padding: var(--space-250) var(--space-300);
+  font-size: var(--text-label-s);
+  line-height: var(--text-label-s--line-height);
+  font-weight: var(--text-label-s--font-weight);
+}
+@utility button-l {
+  --button-edge: 1.75px;
+  --button-edge-filled-hover: 2px;
+  --button-edge-active: 2px;
+  --button-spinner: 16px;
+  --button-icon: 20px;
+  gap: var(--space-150);
+  padding: var(--space-300) var(--space-400);
+  font-size: var(--text-label-m);
+  line-height: var(--text-label-m--line-height);
+  font-weight: var(--text-label-m--font-weight);
+}
+@utility button-xl {
+  --button-edge: 2px;
+  --button-edge-filled-hover: 2.5px;
+  --button-edge-active: 2px;
+  --button-spinner: 24px;
+  --button-icon: 24px;
+  gap: var(--space-200);
+  padding: var(--space-400) var(--space-500);
+  font-size: var(--text-label-xl);
+  line-height: var(--text-label-xl--line-height);
+  font-weight: var(--text-label-xl--font-weight);
+}
+
+/*
+ * A section on a flat color paints itself with `--section-surface` and filled
+ * Buttons inside read that color for their label. `section-tint` is for light
+ * sections (Filled Inverse), `section-charcoal` for dark ones (Filled). A
+ * dialog can open inside a tinted page, so it clears both.
+ */
+@utility section-tint {
+  --button-inverse-label: var(--section-surface);
+  --button-inverse-label-hover: var(--color-content-default-primary);
+  background-color: var(--section-surface);
+}
+@utility section-charcoal {
+  --button-label: var(--section-surface);
+  background-color: var(--section-surface);
+}
+@utility section-clear {
+  --button-label: initial;
+  --button-inverse-label: initial;
+  --button-inverse-label-hover: initial;
+}

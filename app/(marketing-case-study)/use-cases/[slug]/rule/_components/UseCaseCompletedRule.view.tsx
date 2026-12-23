@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import CommunityRule from "../../../../../components/type/CommunityRule";
 import { RuleDocumentScrollRegion } from "../../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { communityPossessive } from "../../../../../../lib/create/ruleInviteCardMeta";
@@ -35,8 +36,8 @@ export function UseCaseCompletedRuleView({
         Desktop: viewport-tall columns; rule scrolls in the right column only.
       */}
       <div
-        className="flex min-h-0 w-full flex-1 flex-col overflow-hidden md:h-full"
-        style={{ background: pageBg }}
+        className="section-tint flex min-h-0 w-full flex-1 flex-col overflow-hidden md:h-full"
+        style={{ "--section-surface": pageBg } as CSSProperties}
       >
         {actionBanner ? (
           <div
@@ -62,8 +63,8 @@ export function UseCaseCompletedRuleView({
           duplicateLabel={duplicateLabel}
           duplicateAriaLabel={duplicateAriaLabel}
           exitLabel={exitLabel}
-          buttonPalette="inverse"
-          className="relative z-[21] shrink-0 !bg-transparent"
+          palette="inverse"
+          className="relative z-[21] shrink-0"
           onShare={onShare}
           onDuplicate={onDuplicate}
           onExit={onExit}

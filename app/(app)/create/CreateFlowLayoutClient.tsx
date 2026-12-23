@@ -81,10 +81,6 @@ import {
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import {
-  CREATE_FLOW_FOOTER_BUTTON_CLASS,
-  CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS,
-} from "./utils/createFlowFooterClassNames";
-import {
   CREATE_FLOW_MD_CENTERED_MAIN_CLASS,
   CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
   CREATE_FLOW_PAGE_GUTTER_CLASS,
@@ -1051,14 +1047,14 @@ function CreateFlowLayoutContent({
             : undefined
         }
         onExit={(opts) => void handleExit(opts)}
-        buttonPalette={isCompletedStep ? "inverse" : undefined}
+        palette={isCompletedStep ? "inverse" : undefined}
         className={`relative z-[210] shrink-0 ${
           isCompletedStep
             ? completedCopiedReady ||
               searchParams.get(CREATE_FLOW_COPIED_QUERY) ===
                 CREATE_FLOW_COPIED_VALUE
-              ? "!bg-[var(--color-lavender-lavender150,#d1bdf3)]"
-              : "!bg-[var(--color-teal-teal50,#c9fef9)]"
+              ? "bg-[var(--color-surface-invert-brand-lavender)]"
+              : "bg-[var(--color-surface-invert-brand-teal)]"
             : ""
         }`.trim()}
       />
@@ -1102,9 +1098,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isApplyingTemplate}
-                  className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                  className="md:button-m"
                   onClick={() => void handleUseTemplateWithoutChanges()}
                 >
                   {messages.create.templateReview.footer.useWithoutChanges}
@@ -1112,9 +1108,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isApplyingTemplate}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => void handleCustomizeTemplate()}
                 >
                   {messages.create.templateReview.footer.customize}
@@ -1124,9 +1120,9 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={isPublishing}
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   markAttempted();
                   if (isCommunityNameStepBlocked(currentStep, state.title)) {
@@ -1142,9 +1138,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     goToNextStep();
                   }}
@@ -1157,11 +1153,11 @@ function CreateFlowLayoutContent({
                   formNoValidate
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={
                     isPublishing || communitySaveMagicLinkSubmitting
                   }
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                 >
                   {communitySaveMagicLinkSubmitting
                     ? footer.submitEmailSending
@@ -1173,9 +1169,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     goToNextStep();
@@ -1187,9 +1183,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
@@ -1203,9 +1199,9 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType={hasCommunityLogo || uploadBusy ? "filled" : "outline"}
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={isPublishing || uploadBusy}
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   if (uploadBusy) return;
                   goToNextStep();
@@ -1217,9 +1213,9 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={isPublishing}
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   goToNextStep();
                 }}
@@ -1233,9 +1229,9 @@ function CreateFlowLayoutContent({
                   <Button
                     buttonType="ghost"
                     palette="default"
-                    size="xsmall"
+                    size="small"
                     disabled={isPublishing}
-                    className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                    className="md:button-m"
                     onClick={() => {
                       if (reviewReturnTarget) {
                         router.push(
@@ -1255,12 +1251,12 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
                   }
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     const cf = customRuleConfirmFooter;
                     const facet = methodCardFacetSectionForConfirmStep(cf.step);
@@ -1286,11 +1282,11 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={
                   isPublishing || editingPublishedRuleIdTrimmed.length === 0
                 }
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   router.push(
                     createFlowStepPathAfterStrippingReviewReturn(
@@ -1310,9 +1306,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing || !sessionResolved}
-                  className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     void handleFinalize({ skipInvites: true });
                   }}
@@ -1325,9 +1321,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing || !sessionResolved}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     if (!sessionResolved) return;
                     if (sessionUser === null) {
@@ -1354,7 +1350,7 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||
@@ -1366,7 +1362,7 @@ function CreateFlowLayoutContent({
                     state.communityLocation,
                   )
                 }
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   if (isEditRuleStep) {
                     void handleFinalize();

@@ -40,8 +40,8 @@ export function CreateFlowFooterView({
             <Button
               buttonType="ghost"
               palette="default"
-              size="xsmall"
-              className="!text-x-small-label md:!text-small-label !px-[var(--space-200)] md:!px-[var(--space-250)] !py-[var(--space-200)] md:!py-[var(--space-250)]"
+              size="small"
+              className="md:button-m"
               onClick={onBackClick}
               disabled={!onBackClick}
             >

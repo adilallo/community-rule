@@ -397,7 +397,7 @@ export default function LoginForm({
               palette="default"
               autoFocus
               onClick={() => onClose?.()}
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {t("close")}
             </Button>
@@ -422,7 +422,7 @@ export default function LoginForm({
             onClick={() => {
               void handleLogoutAndContinue();
             }}
-            className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+            className="w-full"
           >
             {t("logoutAndContinue")}
           </Button>
@@ -433,7 +433,7 @@ export default function LoginForm({
               size="large"
               buttonType="filled"
               palette="default"
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {t("spentLoggedInProfile")}
             </Button>
@@ -442,7 +442,7 @@ export default function LoginForm({
               size="large"
               buttonType="outline"
               palette="default"
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {t("spentLoggedInCreate")}
             </Button>
@@ -456,7 +456,7 @@ export default function LoginForm({
               buttonType="filled"
               palette="default"
               disabled={submitting}
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {submitLabel}
             </Button>
@@ -468,7 +468,7 @@ export default function LoginForm({
                 palette="default"
                 disabled={submitting}
                 onClick={onDismiss}
-                className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+                className="w-full"
               >
                 {t("continueWithoutSaving")}
               </Button>

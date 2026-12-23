@@ -12,7 +12,6 @@ function ContentLockupView({
   description,
   ctaText,
   ctaHref,
-  buttonClassName,
   variant,
   linkText,
   linkHref,
@@ -135,45 +134,17 @@ function ContentLockupView({
         </NextLink>
       )}
 
-      {/* CTA Button */}
-      {ctaText && (
-        <div className="flex justify-start">
-          {/* Small button for xsm and sm breakpoints */}
-          <div className="block md:hidden">
-            <Button
-              buttonType="filled"
-              palette="inverse"
-              size="small"
-              href={ctaHref}
-            >
-              {ctaText}
-            </Button>
-          </div>
-          {/* Large button for md and lg breakpoints */}
-          <div className="hidden md:block xl:hidden">
-            <Button
-              buttonType="filled"
-              palette="inverse"
-              size="large"
-              className={buttonClassName}
-              href={ctaHref}
-            >
-              {ctaText}
-            </Button>
-          </div>
-          {/* XLarge button for xl breakpoint */}
-          <div className="hidden xl:block">
-            <Button
-              buttonType="filled"
-              palette="inverse"
-              size="xlarge"
-              href={ctaHref}
-            >
-              {ctaText}
-            </Button>
-          </div>
-        </div>
-      )}
+      {ctaText ? (
+        <Button
+          buttonType="filled"
+          palette="inverse"
+          size="small"
+          className="self-start md:button-l xl:button-xl"
+          href={ctaHref}
+        >
+          {ctaText}
+        </Button>
+      ) : null}
     </div>
   );
 }

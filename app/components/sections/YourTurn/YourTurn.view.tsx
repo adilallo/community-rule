@@ -30,7 +30,7 @@ function YourTurnView({
   return (
     <section
       data-figma-node="24239:1397"
-      className="border-b border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-tertiary)] px-[var(--space-600)] py-12 lg:px-[var(--space-2400)] lg:py-[var(--space-3000)]"
+      className="border-b border-[var(--color-border-default-secondary)] section-charcoal [--section-surface:var(--color-surface-default-tertiary)] px-[var(--space-600)] py-12 lg:px-[var(--space-2400)] lg:py-[var(--space-3000)]"
       aria-labelledby="about-your-turn-heading"
     >
       <div className="mx-auto flex w-full max-w-[1920px] flex-col gap-10 lg:flex-row lg:items-start lg:gap-12">
@@ -56,7 +56,7 @@ function YourTurnView({
               buttonType="filled"
               palette="default"
               size="large"
-              className="w-full justify-center md:w-auto"
+              className="w-full md:w-auto"
               onClick={onCreateRule}
             >
               {createRule}
@@ -65,7 +65,7 @@ function YourTurnView({
               buttonType="outline"
               palette="default"
               size="large"
-              className="w-full justify-center md:w-auto"
+              className="w-full md:w-auto"
               href={facilitatorHref}
             >
               {facilitator}

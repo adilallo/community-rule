@@ -34,10 +34,8 @@ import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
 import type { RuleAgreement } from "../../../../lib/ruleAgreement";
 import { RULE_VISIBILITY, type RuleVisibility } from "../../../../lib/ruleVisibility";
 
-const outlineButtonClass =
-  "md:!text-x-small-label !text-xx-small-label !px-[var(--space-150)] md:!px-[var(--space-200)] !py-[6px] md:!py-[8px] !border md:!border-[1.5px]";
-
-const SURFACE = "bg-[var(--color-teal-teal50,#c9fef9)]";
+const SURFACE =
+  "section-tint [--section-surface:var(--color-surface-invert-brand-teal)]";
 
 export type InvitedRuleViewProps = {
   ruleId: string;
@@ -182,7 +180,7 @@ export function InvitedRuleView({
             size="xsmall"
             type="button"
             ariaLabel={t("makeACopyAria")}
-            className={outlineButtonClass}
+            className="md:button-s"
             onClick={() => {
               setCopyError(null);
               setCopyOpen(true);
@@ -246,7 +244,7 @@ export function InvitedRuleView({
                   palette="inverse"
                   size="xsmall"
                   type="button"
-                  className={outlineButtonClass}
+                  className="md:button-s"
                   onClick={handlePdf}
                 >
                   {t("downloadPdf")}
@@ -256,7 +254,7 @@ export function InvitedRuleView({
                   palette="inverse"
                   size="xsmall"
                   type="button"
-                  className={outlineButtonClass}
+                  className="md:button-s"
                   onClick={handlePrint}
                 >
                   {t("print")}

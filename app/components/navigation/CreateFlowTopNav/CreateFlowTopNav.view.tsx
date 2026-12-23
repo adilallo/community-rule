@@ -6,11 +6,21 @@ import ListItem from "../../layout/ListItem";
 import Popover from "../../modals/Popover";
 import type { CreateFlowTopNavViewProps } from "./CreateFlowTopNav.types";
 
-const outlineButtonClass =
-  "md:!text-x-small-label !text-xx-small-label !px-[var(--space-150)] md:!px-[var(--space-200)] !py-[6px] md:!py-[8px] !border md:!border-[1.5px]";
-
-const exitButtonFigmaClass =
-  "!rounded-[var(--radius-full)] !border-[1.25px] !px-[var(--space-250)] !py-[var(--space-200)] md:!text-x-small-label";
+function ChevronDownIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 9l-7 7-7-7" />
+    </svg>
+  );
+}
 
 function KebabIcon({ className = "" }: { className?: string }) {
   return (
@@ -45,7 +55,7 @@ export function CreateFlowTopNavView({
   onExit,
   duplicateLabel,
   duplicateAriaLabel,
-  buttonPalette = "default",
+  palette = "default",
   className = "",
   exitButtonText,
   useKebabMenu,
@@ -87,11 +97,11 @@ export function CreateFlowTopNavView({
       {hasShare && (
         <Button
           buttonType="outline"
-          palette={buttonPalette}
+          palette={palette}
           size="xsmall"
           onClick={onShare}
           ariaLabel={shareAriaLabel}
-          className={outlineButtonClass}
+          className="md:button-s"
         >
           {shareLabel}
         </Button>
@@ -101,7 +111,7 @@ export function CreateFlowTopNavView({
         <div className="relative" ref={exportWrapRef}>
           <Button
             buttonType="outline"
-            palette={buttonPalette}
+            palette={palette}
             size="xsmall"
             type="button"
             ariaLabel={exportAriaLabel}
@@ -109,23 +119,10 @@ export function CreateFlowTopNavView({
             aria-expanded={exportMenuOpen}
             aria-controls={exportMenuId}
             onClick={() => setExportMenuOpen((o) => !o)}
-            className={`justify-center gap-[var(--space-050)] !pl-[var(--space-300)] !pr-[var(--space-150)] md:!pr-[var(--space-150)] ${outlineButtonClass}`}
+            trailingIcon={<ChevronDownIcon />}
+            className="md:button-s"
           >
-            <span>{exportLabel}</span>
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="shrink-0 md:h-[14px] md:w-[14px]"
-              aria-hidden="true"
-            >
-              <path d="M19 9l-7 7-7-7" />
-            </svg>
+            {exportLabel}
           </Button>
           {exportMenuOpen ? (
             <div className="absolute right-0 top-[calc(100%+var(--space-200))] z-[300]">
@@ -169,13 +166,13 @@ export function CreateFlowTopNavView({
       {hasDuplicate && (
         <Button
           buttonType="outline"
-          palette={buttonPalette}
+          palette={palette}
           size="xsmall"
           onClick={onDuplicate}
           ariaLabel={
             duplicateAriaLabel ?? duplicateLabel ?? editAriaLabel
           }
-          className={outlineButtonClass}
+          className="md:button-s"
         >
           {duplicateLabel ?? editLabel}
         </Button>
@@ -184,11 +181,11 @@ export function CreateFlowTopNavView({
       {hasEdit && !hasDuplicate && (
         <Button
           buttonType="outline"
-          palette={buttonPalette}
+          palette={palette}
           size="xsmall"
           onClick={onEdit}
           ariaLabel={editAriaLabel}
-          className={outlineButtonClass}
+          className="md:button-s"
         >
           {editLabel}
         </Button>
@@ -197,12 +194,12 @@ export function CreateFlowTopNavView({
       {hasManageStakeholders && onManageStakeholders ? (
         <Button
           buttonType="outline"
-          palette={buttonPalette}
+          palette={palette}
           size="xsmall"
           type="button"
           onClick={onManageStakeholders}
           ariaLabel={manageStakeholdersAriaLabel}
-          className={outlineButtonClass}
+          className="md:button-s"
         >
           {manageStakeholdersLabel}
         </Button>
@@ -210,12 +207,12 @@ export function CreateFlowTopNavView({
 
       <Button
         buttonType="outline"
-        palette={buttonPalette}
+        palette={palette}
         size="xsmall"
         type="button"
         onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
         ariaLabel={exitButtonText}
-        className={`shrink-0 ${exitButtonFigmaClass} !text-xx-small-label !py-[6px] md:!py-[8px]`}
+        className="md:button-s"
       >
         {exitButtonText}
       </Button>
@@ -224,7 +221,7 @@ export function CreateFlowTopNavView({
 
   return (
     <header
-      className={`bg-black w-full ${className}`}
+      className={`w-full ${palette === "inverse" ? "" : "bg-[var(--color-surface-default-primary)]"} ${className}`}
       role="banner"
       aria-label={bannerAriaLabel}
     >
@@ -233,14 +230,14 @@ export function CreateFlowTopNavView({
         role="navigation"
         aria-label={navAriaLabel}
       >
-        <Logo size="createFlow" wordmark palette={buttonPalette} />
+        <Logo size="createFlow" wordmark palette={palette} />
 
         <div className="flex flex-wrap items-center justify-end gap-[var(--space-300)]">
           {useKebabMenu ? (
             <div className="relative" ref={actionsWrapRef}>
               <Button
                 buttonType="outline"
-                palette={buttonPalette}
+                palette={palette}
                 size="xsmall"
                 type="button"
                 ariaLabel={moreOptionsAriaLabel}
@@ -248,7 +245,7 @@ export function CreateFlowTopNavView({
                 aria-expanded={actionsMenuOpen}
                 aria-controls={actionsMenuId}
                 onClick={() => setActionsMenuOpen((open) => !open)}
-                className={`!px-[var(--space-250)] ${outlineButtonClass}`}
+                className="md:button-s"
               >
                 <KebabIcon />
               </Button>
@@ -276,12 +273,12 @@ export function CreateFlowTopNavView({
           ) : (
             <Button
               buttonType="outline"
-              palette={buttonPalette}
+              palette={palette}
               size="xsmall"
               type="button"
               onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
               ariaLabel={exitButtonText}
-              className={`shrink-0 ${exitButtonFigmaClass} !text-xx-small-label !py-[6px] md:!py-[8px]`}
+              className="md:button-s"
             >
               {exitButtonText}
             </Button>
