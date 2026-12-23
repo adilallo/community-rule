@@ -69,6 +69,9 @@ per-app in the manifest and provisioned at install time.
   from address" on, so `SMTP_FROM` of our choice will deliver. The app
   assembles a Nodemailer transport URL from these four vars in
   [`lib/server/env.ts`](../../lib/server/env.ts).
+- `CLOUDRON_APP_ORIGIN` — the app's public address, set on every app.
+  Emailed links and redirects use it, and API writes that a browser starts
+  from any other address are refused.
 
 ### I set manually via `cloudron env set --app <id/location>`
 
