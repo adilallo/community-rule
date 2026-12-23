@@ -52,6 +52,18 @@ describe("shared Rule page", () => {
     expect(notFoundMock).toHaveBeenCalled();
   });
 
+  it("opens a link typed in capitals", async () => {
+    getReadablePublishedRuleMock.mockResolvedValue(null);
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ shareSlug: "K7F2-9QXM" }),
+      }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(getReadablePublishedRuleMock).toHaveBeenCalledWith(
+      expect.objectContaining({ idOrSlug: "k7f2-9qxm" }),
+    );
+  });
+
   it("does not look up a malformed slug when the miss limit refuses", async () => {
     rateLimitKeyMock.mockReturnValue({ ok: false, retryAfterMs: 1_000 });
     await expect(
