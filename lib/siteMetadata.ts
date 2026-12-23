@@ -278,7 +278,9 @@ export function buildRobots(
   if (!isIndexableHost(host)) {
     return {
       rules: [
-        { userAgent: "*", disallow: "/" },
+        // A crawler that may not fetch a share link never sees its noindex, and
+        // can still list the bare address.
+        { userAgent: "*", allow: "/r/", disallow: "/" },
         { userAgent: [...UNFURL_USER_AGENTS], allow: "/" },
       ],
     };

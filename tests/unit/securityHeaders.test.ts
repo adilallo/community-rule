@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../next.config.mjs";
+import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
 
 describe("security headers", () => {
   it("drops X-Powered-By and sends a same-origin CSP", async () => {
@@ -22,5 +23,18 @@ describe("security headers", () => {
       "camera=(), microphone=(), geolocation=()",
     );
     expect(byKey["Referrer-Policy"]).toBe("same-origin");
+  });
+});
+
+describe("share link indexing header", () => {
+  it("sends the same directives as the page's robots meta, on share links only", async () => {
+    const rows = (await nextConfig.headers()).filter((row) =>
+      row.headers.some((header) => header.key === "X-Robots-Tag"),
+    );
+    expect(rows.map((row) => row.source)).toEqual(["/r/:path*"]);
+    expect(NO_INDEX_ROBOTS).toEqual({ index: false, follow: false });
+    expect(rows[0].headers).toEqual([
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ]);
   });
 });
