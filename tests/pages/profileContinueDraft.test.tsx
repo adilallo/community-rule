@@ -27,6 +27,7 @@ vi.mock("../../lib/create/api", () => ({
   fetchServerDraftForProfile,
   logout: vi.fn(),
   requestEmailChange: vi.fn(),
+  respondToPendingGuestClaims: vi.fn(),
 }));
 
 const staleDraft: ServerDraftForProfile = {

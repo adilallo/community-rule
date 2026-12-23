@@ -9,6 +9,7 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_ANONYMOUS_REV_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
+  resetAnonymousDraftWriteTracking,
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { seedContinuedDraftLocalStorage } from "../../app/(app)/create/utils/seedContinuedDraftLocalStorage";
@@ -220,6 +221,7 @@ describe("CreateFlowContext — draft hydration after Save your progress", () =>
 describe("CreateFlowContext — same-tab continue after Save and exit", () => {
   afterEach(() => {
     window.localStorage.clear();
+    resetAnonymousDraftWriteTracking();
   });
 
   it("shows every saved pick after Continue without a full reload", async () => {
@@ -267,11 +269,52 @@ describe("CreateFlowContext — same-tab continue after Save and exit", () => {
       selectedCommunicationMethodIds: ["signal"],
     });
   });
+
+  it("rehydrates a seeded draft after the provider was hidden then shown", async () => {
+    const first = render(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Harness />
+      </CreateFlowProvider>,
+    );
+    first.unmount();
+
+    act(() => {
+      seedContinuedDraftLocalStorage(continuedDraft);
+    });
+
+    render(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Harness />
+      </CreateFlowProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("title").textContent).toBe("Garden coop");
+      expect(screen.getByTestId("core").textContent).toBe("solidarity");
+      expect(screen.getByTestId("comm").textContent).toBe("signal");
+      expect(screen.getByTestId("details").textContent).toBe("solidarity");
+    });
+
+    expect(
+      writeAnonymousCreateFlowState({
+        currentStep: "final-review",
+        previewSurfaceColor: "hsl(12, 50%, 80%)",
+      }),
+    ).toEqual({ ok: false, reason: "emptier" });
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toMatchObject({
+      title: "Garden coop",
+      selectedCoreValueIds: ["solidarity"],
+      selectedCommunicationMethodIds: ["signal"],
+    });
+  });
 });
 
 describe("CreateFlowContext — another tab’s draft", () => {
   afterEach(() => {
     window.localStorage.clear();
+    resetAnonymousDraftWriteTracking();
   });
 
   it("does not let this tab overwrite a newer draft from another tab", async () => {
@@ -315,5 +358,59 @@ describe("CreateFlowContext — another tab’s draft", () => {
       expect(screen.getByTestId("title").textContent).toBe("Tab B");
       expect(screen.getByTestId("core").textContent).toBe("accountability");
     });
+  });
+
+  it("does not write-loop after one pick when another tab applies the same draft", async () => {
+    const writes: string[] = [];
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setItem(
+      key: string,
+      value: string,
+    ) {
+      if (key === CREATE_FLOW_ANONYMOUS_KEY) writes.push(value);
+      return originalSetItem.call(this, key, value);
+    };
+
+    try {
+      render(
+        <CreateFlowProvider enableLocalDraftMirroring>
+          <Harness />
+        </CreateFlowProvider>,
+      );
+
+      act(() => {
+        getUpdateState()({
+          title: "Tab A",
+          selectedCoreValueIds: ["solidarity"],
+        });
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("title").textContent).toBe("Tab A");
+        expect(writes.length).toBeGreaterThan(0);
+      });
+      const afterPick = writes.length;
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: CREATE_FLOW_ANONYMOUS_KEY,
+            newValue: window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY),
+          }),
+        );
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("core").textContent).toBe("solidarity");
+      });
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        });
+      });
+
+      expect(writes.length - afterPick).toBeLessThan(3);
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+    }
   });
 });

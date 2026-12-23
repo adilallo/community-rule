@@ -23,6 +23,7 @@ import {
   clearAnonymousCreateFlowStorage,
   clearLegacyCreateFlowKeysOnce,
   readAnonymousCreateFlowState,
+  readAnonymousCreateFlowStateUntracked,
   writeAnonymousCreateFlowState,
 } from "../utils/anonymousDraftStorage";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
@@ -35,6 +36,24 @@ import {
 } from "../utils/coreValueDetailsLocalStorage";
 
 const CreateFlowContext = createContext<CreateFlowContextValue | null>(null);
+
+function mergeStoredDraftIntoState(
+  stored: CreateFlowState,
+  prev: CreateFlowState = {},
+  storedDetails?: ReturnType<typeof readCoreValueDetailsFromLocalStorage>,
+): CreateFlowState {
+  const details = storedDetails ?? readCoreValueDetailsFromLocalStorage();
+  const detailsEmpty = Object.keys(details).length === 0;
+  const merged: CreateFlowState = { ...stored, ...prev };
+  if (!detailsEmpty || stored.coreValueDetailsByChipId) {
+    merged.coreValueDetailsByChipId = {
+      ...details,
+      ...(stored.coreValueDetailsByChipId ?? {}),
+      ...(prev.coreValueDetailsByChipId ?? {}),
+    };
+  }
+  return merged;
+}
 
 interface CreateFlowProviderProps {
   children: ReactNode;
@@ -72,6 +91,8 @@ export function CreateFlowProvider({
   const persistWriteSkipRef = useRef(true);
   const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
+  /** True after applying a draft from storage so persist does not write it back. */
+  const appliedFromStorageRef = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -144,8 +165,10 @@ export function CreateFlowProvider({
     if (!enableLocalDraftMirroring) {
       // Reset so the next OFF→ON transition skips its first write again.
       persistWriteSkipRef.current = true;
+      appliedFromStorageRef.current = false;
       return;
     }
+    const stored = readAnonymousCreateFlowStateUntracked();
     // Skip the very first write that runs on the same render where mirroring
     // turned ON — the hydrate effect (above) is racing to setState the loaded
     // draft, and writing the still-empty pre-hydrate state here would clobber
@@ -154,6 +177,29 @@ export function CreateFlowProvider({
     // auth-session refetch that re-toggles `enableLocalDraftMirroring`.
     if (persistWriteSkipRef.current) {
       persistWriteSkipRef.current = false;
+      if (
+        !createFlowStateHasProgress(state) &&
+        createFlowStateHasProgress(stored)
+      ) {
+        appliedFromStorageRef.current = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt stored draft before the first write
+        setState(() => mergeStoredDraftIntoState(stored));
+      }
+      return;
+    }
+    if (appliedFromStorageRef.current) {
+      appliedFromStorageRef.current = false;
+      return;
+    }
+    // Shown again (hidden tree / effects remounted) with empty in-memory
+    // state while storage still holds the draft Continue just seeded.
+    if (
+      !createFlowStateHasProgress(state) &&
+      createFlowStateHasProgress(stored)
+    ) {
+      appliedFromStorageRef.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- rehydrate before writing
+      setState(() => mergeStoredDraftIntoState(stored));
       return;
     }
     // Finish clears storage then setState({}). Migrating a persisted `{}`
@@ -161,13 +207,14 @@ export function CreateFlowProvider({
     if (!createFlowStateHasProgress(state)) return;
     const result = writeAnonymousCreateFlowState(state);
     if (result.ok === false && result.reason === "stale") {
-      const stored = readAnonymousCreateFlowState();
-      if (!createFlowStateHasProgress(stored)) return;
+      const newer = readAnonymousCreateFlowState();
+      if (!createFlowStateHasProgress(newer)) return;
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT));
       }
+      appliedFromStorageRef.current = true;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt the newer tab's draft
-      setState(stored);
+      setState(newer);
     }
   }, [state, enableLocalDraftMirroring]);
 
@@ -197,16 +244,9 @@ export function CreateFlowProvider({
       const storedDetails = readCoreValueDetailsFromLocalStorage();
       const detailsEmpty = Object.keys(storedDetails).length === 0;
       if (!createFlowStateHasProgress(from) && detailsEmpty) return;
-      setState(() => {
-        const merged: CreateFlowState = { ...from };
-        if (!detailsEmpty) {
-          merged.coreValueDetailsByChipId = {
-            ...storedDetails,
-            ...(from.coreValueDetailsByChipId ?? {}),
-          };
-        }
-        return merged;
-      });
+      appliedFromStorageRef.current = true;
+      persistWriteSkipRef.current = true;
+      setState(() => mergeStoredDraftIntoState(from, {}, storedDetails));
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -220,6 +260,7 @@ export function CreateFlowProvider({
       applyStoredDraft();
     };
 
+    applyStoredDraft();
     window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
     window.addEventListener("storage", onStorage);
     return () => {
@@ -249,6 +290,8 @@ export function CreateFlowProvider({
   );
 
   const updateState = useCallback((updates: Partial<CreateFlowState>) => {
+    appliedFromStorageRef.current = false;
+    persistWriteSkipRef.current = false;
     setState((prevState) => {
       const merged: CreateFlowState = { ...prevState, ...updates };
       if (updates.communityStructureChipSnapshots !== undefined) {
@@ -269,6 +312,8 @@ export function CreateFlowProvider({
 
   const replaceState = useCallback(
     (next: CreateFlowState | ((prev: CreateFlowState) => CreateFlowState)) => {
+      appliedFromStorageRef.current = false;
+      persistWriteSkipRef.current = false;
       setState(next);
     },
     [],

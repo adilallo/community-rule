@@ -16,6 +16,7 @@ import {
   logout,
   requestEmailChange,
   type MyPublishedRule,
+  type PendingGuestRuleForClient,
   type PublishedRuleDetailForClient,
 } from "../../../lib/create/api";
 import {
@@ -42,6 +43,7 @@ import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
 import {
   ProfilePageSignedOutView,
   ProfilePageView,
@@ -59,6 +61,9 @@ export default function ProfilePageClient() {
   const [rulesError, setRulesError] = useState(false);
   const [draft, setDraft] =
     useState<Awaited<ReturnType<typeof fetchServerDraftForProfile>>>(null);
+  const [pendingGuestRules, setPendingGuestRules] = useState<
+    PendingGuestRuleForClient[]
+  >([]);
   const [ruleDeleteTargetId, setRuleDeleteTargetId] = useState<string | null>(
     null,
   );
@@ -94,9 +99,10 @@ export default function ProfilePageClient() {
 
   const load = useCallback(async () => {
     setActionError(null);
-    const { user: u } = await fetchAuthSession();
+    const { user: u, pendingGuestRules: pending } = await fetchAuthSession();
     setUser(u);
     setSessionLoaded(true);
+    setPendingGuestRules(u ? (pending ?? []) : []);
     if (!u) {
       setRules([]);
       setRulesLoaded(false);
@@ -471,6 +477,12 @@ export default function ProfilePageClient() {
 
   return (
     <>
+      <PendingGuestClaimsPrompt
+        rules={pendingGuestRules}
+        onResolved={() => {
+          void load();
+        }}
+      />
       <ProfilePageView
         userEmail={user.email}
         ruleCardSize={isProfileLgUp ? "L" : "M"}

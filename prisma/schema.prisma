@@ -98,6 +98,9 @@ model PublishedRule {
   claimTokenHash String? @unique
   /// Who can read this Rule. New rows start private.
   visibility     RuleVisibility @default(private)
+  /// Catalog rows from seed (team Rule, pilots). Cleanup never deletes these,
+  /// even after they are taken out of the featured list.
+  seeded         Boolean        @default(false)
   /// Rotating public path `/r/{shareSlug}`. Null while private. Replaced when a link is turned back on.
   shareSlug      String?        @unique
   /// Optional city or region from the description step. Used for launch counts.

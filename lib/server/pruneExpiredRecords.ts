@@ -1,4 +1,5 @@
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
+import { RULE_VISIBILITY } from "../ruleVisibility";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -145,6 +146,8 @@ async function pruneOwnerlessGuestRules(
     where: {
       userId: null,
       createdAt: { lt: claimCutoff },
+      seeded: false,
+      visibility: { not: RULE_VISIBILITY.public_and_featured },
     },
     select: { id: true },
   });

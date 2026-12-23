@@ -150,6 +150,54 @@ describe("writeAnonymousCreateFlowState", () => {
       selectedCoreValueIds: ["accountability"],
     });
   });
+
+  it("stores a new preview fill without bumping rev when progress matches", () => {
+    expect(
+      writeAnonymousCreateFlowState({
+        title: "Garden",
+        selectedCoreValueIds: ["solidarity"],
+      }).ok,
+    ).toBe(true);
+    const rev = localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+
+    expect(
+      writeAnonymousCreateFlowState({
+        title: "Garden",
+        selectedCoreValueIds: ["solidarity"],
+        previewSurfaceColor: "hsl(12, 50%, 80%)",
+      }),
+    ).toEqual({ ok: true });
+
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(rev);
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual({
+      title: "Garden",
+      selectedCoreValueIds: ["solidarity"],
+      previewSurfaceColor: "hsl(12, 50%, 80%)",
+    });
+  });
+
+  it("skips a write when the draft already matches storage", () => {
+    expect(
+      writeAnonymousCreateFlowState({
+        title: "Garden",
+        selectedCoreValueIds: ["solidarity"],
+      }).ok,
+    ).toBe(true);
+    const rev = localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    const snapshot = localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
+
+    expect(
+      writeAnonymousCreateFlowState({
+        title: "Garden",
+        selectedCoreValueIds: ["solidarity"],
+        currentStep: "core-values",
+      }),
+    ).toEqual({ ok: true });
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(rev);
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(snapshot);
+  });
 });
 
 describe("clearTransferPendingFlag", () => {

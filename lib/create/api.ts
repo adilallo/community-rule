@@ -49,8 +49,14 @@ function retryAfterFromResponse(
   return undefined;
 }
 
+export type PendingGuestRuleForClient = {
+  id: string;
+  title: string;
+};
+
 export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
+  pendingGuestRules?: PendingGuestRuleForClient[];
 }> {
   const res = await fetch("/api/auth/session", {
     credentials: "include",
@@ -59,6 +65,22 @@ export async function fetchAuthSession(): Promise<{
     return { user: null };
   }
   return parseJson(res);
+}
+
+export async function respondToPendingGuestClaims(
+  action: "attach" | "decline",
+): Promise<{ ok: true; claimed: number } | { ok: false }> {
+  const res = await fetch("/api/auth/guest-claims", {
+    method: "POST",
+    credentials: "include",
+    headers: jsonHeaders,
+    body: JSON.stringify({ action }),
+  });
+  if (!res.ok) {
+    return { ok: false };
+  }
+  const data = await parseJson<{ ok?: boolean; claimed?: number }>(res);
+  return { ok: true, claimed: data.claimed ?? 0 };
 }
 
 export async function requestMagicLink(
