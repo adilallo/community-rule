@@ -96,19 +96,16 @@ export function FinalReviewCommunityContextEditModal({
     >
       <div className="pb-2">
         <TextArea
-          className="!transition-none"
           label={tModal("title")}
           placeholder={tField("placeholder")}
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
           }}
-          size="medium"
           hasFormHeader={false}
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={characterHint}
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
-          rows={4}
         />
       </div>
     </Create>

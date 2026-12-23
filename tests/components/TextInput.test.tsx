@@ -1,16 +1,10 @@
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import TextInput from "../../app/components/controls/TextInput";
 import { componentTestSuite } from "../utils/componentTestSuite";
-
-function keyboardFocusRing(container: HTMLElement) {
-  return [...container.querySelectorAll('[aria-hidden="true"]')].find((el) =>
-    el.className.includes("shadow-[var(--shadow-focus-default)]"),
-  );
-}
 
 type TextInputProps = React.ComponentProps<typeof TextInput>;
 
@@ -39,20 +33,17 @@ componentTestSuite<TextInputProps>({
   },
 });
 
-// Pure presentational; no provider context needed.
-describe("TextInput (size tests)", () => {
-  it("renders with medium size by default", () => {
-    const { container } = render(<TextInput label="Test" inputSize="medium" />);
-    const input = container.querySelector("input");
-    expect(input).toHaveClass("h-[40px]");
+describe("TextInput", () => {
+  it("is 44px tall by default and 40px on phones", () => {
+    const { container } = render(<TextInput label="Test" />);
+    expect(container.querySelector("input")).toHaveClass("h-10", "md:h-11");
   });
 
-  it("renders with small size", () => {
+  it("stays 40px at every width when small", () => {
     const { container } = render(<TextInput label="Test" inputSize="small" />);
     const input = container.querySelector("input");
-    expect(input).toHaveClass("h-[32px]");
-    expect(input?.className).toContain("text-[16px]");
-    expect(input?.className).toContain("md:text-[14px]");
+    expect(input).toHaveClass("h-10");
+    expect(input).not.toHaveClass("md:h-11");
   });
 
   it("forwards maxLength to the native input", () => {
@@ -89,36 +80,24 @@ describe("TextInput (size tests)", () => {
     expect(input).toHaveAttribute("form", "create-flow-community-save");
   });
 
-  it("does not draw the keyboard ring on programmatic focus", () => {
+  it("marks the active edge on pointer focus, not on keyboard focus", () => {
     const { container } = render(<TextInput label="Email address" />);
-    const input = container.querySelector("input");
-    expect(input).not.toBeNull();
-    fireEvent.focus(input!);
-    expect(keyboardFocusRing(container)).toBeUndefined();
-    expect(input).toHaveClass("appearance-none");
+    const input = container.querySelector("input")!;
+    fireEvent.focus(input);
+    expect(input).not.toHaveAttribute("data-active");
+    fireEvent.mouseDown(input);
+    expect(input).toHaveAttribute("data-active", "true");
+    fireEvent.blur(input);
+    expect(input).not.toHaveAttribute("data-active");
   });
 
-  it("draws the keyboard ring when :focus-visible", () => {
-    const { container } = render(<TextInput label="Email address" />);
-    const input = container.querySelector("input");
-    expect(input).not.toBeNull();
-    vi.spyOn(input!, "matches").mockImplementation(
-      (selector: string) => selector === ":focus-visible",
+  it("describes the field with its hint", () => {
+    const { getByRole } = render(
+      <TextInput label="Email address" error textHint="Enter an email" />,
     );
-    fireEvent.focus(input!);
-    expect(keyboardFocusRing(container)?.className).toContain(
-      "shadow-[var(--shadow-focus-default)]",
-    );
-  });
-
-  it("uses the active border on pointer focus, not the keyboard ring", () => {
-    const { container } = render(<TextInput label="Email address" />);
-    const input = container.querySelector("input");
-    expect(input).not.toBeNull();
-    fireEvent.mouseDown(input!);
-    fireEvent.focus(input!);
-    expect(keyboardFocusRing(container)).toBeUndefined();
-    expect(input).toHaveClass("border-2");
+    const input = getByRole("textbox", { name: "Email address" });
+    expect(input).toHaveAccessibleDescription("Enter an email");
+    expect(input).toBeInvalid();
   });
 
   it("keeps read-only values at full contrast", () => {
@@ -132,7 +111,6 @@ describe("TextInput (size tests)", () => {
     const input = container.querySelector("input");
     expect(input).toHaveAttribute("readonly");
     expect(input).not.toBeDisabled();
-    expect(input).toHaveClass("text-[var(--color-content-default-primary)]");
     expect(container.querySelector(".opacity-40")).not.toBeInTheDocument();
   });
 });

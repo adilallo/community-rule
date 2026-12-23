@@ -23,14 +23,6 @@ export const STATE_OPTIONS = [
 ] as const;
 export type StateValue = (typeof STATE_OPTIONS)[number];
 
-export const INPUT_STATE_OPTIONS = [
-  "default",
-  "active",
-  "hover",
-  "focus",
-] as const;
-export type InputStateValue = (typeof INPUT_STATE_OPTIONS)[number];
-
 export const SIZE_OPTIONS = [
   "xsmall",
   "small",
@@ -39,14 +31,6 @@ export const SIZE_OPTIONS = [
   "xlarge",
 ] as const;
 export type SizeValue = (typeof SIZE_OPTIONS)[number];
-
-export const SMALL_MEDIUM_LARGE_OPTIONS = [
-  "small",
-  "medium",
-  "large",
-] as const;
-export type SmallMediumLargeValue =
-  (typeof SMALL_MEDIUM_LARGE_OPTIONS)[number];
 
 export const ALIGNMENT_OPTIONS = ["center", "left"] as const;
 export type AlignmentValue = (typeof ALIGNMENT_OPTIONS)[number];
@@ -175,17 +159,6 @@ export const TOGGLE_GROUP_POSITION_OPTIONS = [
 export type ToggleGroupPositionValue =
   (typeof TOGGLE_GROUP_POSITION_OPTIONS)[number];
 
-export const LABEL_VARIANT_OPTIONS = ["default", "horizontal"] as const;
-export type LabelVariantValue = (typeof LABEL_VARIANT_OPTIONS)[number];
-
-export const TEXT_AREA_APPEARANCE_OPTIONS = [
-  "default",
-  "embedded",
-  "compose",
-] as const;
-export type TextAreaAppearanceValue =
-  (typeof TEXT_AREA_APPEARANCE_OPTIONS)[number];
-
 export const RULE_SIZE_OPTIONS = ["XS", "S", "M", "L"] as const;
 export type RuleSizeValue = (typeof RULE_SIZE_OPTIONS)[number];
 
@@ -241,13 +214,11 @@ export type ButtonPaletteValue = (typeof BUTTON_PALETTE_OPTIONS)[number];
 
 export const UPLOAD_STATE_OPTIONS = [
   "default",
-  "hover",
-  "focus",
-  "active",
-  "disabled",
-  "error",
   "dragover",
   "uploading",
+  "uploaded",
+  "disabled",
+  "error",
 ] as const;
 export type UploadStateValue = (typeof UPLOAD_STATE_OPTIONS)[number];
 

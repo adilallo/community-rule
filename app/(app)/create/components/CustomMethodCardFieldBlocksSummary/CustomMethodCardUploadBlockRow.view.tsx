@@ -2,8 +2,8 @@
 
 import { memo } from "react";
 import Upload from "../../../../components/controls/Upload";
+import Icon from "../../../../components/asset/icon";
 import InputLabel from "../../../../components/type/InputLabel";
-import { ASSETS, getAssetPath } from "../../../../../lib/assetUtils";
 import { CUSTOM_ATTACHMENT_ACCEPT } from "../../../../../lib/create/createFlowUploadValidation";
 import type { CustomMethodCardUploadBlockRowViewProps } from "./CustomMethodCardFieldBlocksSummary.types";
 
@@ -54,19 +54,11 @@ function CustomMethodCardUploadBlockRowViewComponent({
           <button
             type="button"
             onClick={onClearUpload}
-            className="absolute right-[8px] top-[8px] z-[1] flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-default-primary)]"
+            className="absolute right-[8px] top-[8px] z-[1] flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
             aria-label={clearPendingUploadAriaLabel}
             title={clearPendingUploadTooltip}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- matches ModalHeader close control */}
-            <img
-              src={getAssetPath(ASSETS.ICON_CLOSE)}
-              alt=""
-              className="h-[16px] w-[16px]"
-              style={{
-                filter: "brightness(0) invert(1)",
-              }}
-            />
+            <Icon name="close" size={16} />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element -- same-origin upload URL */}
           <img
@@ -77,8 +69,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
         </div>
       ) : (
         <Upload
-          active={!busy}
-          showHelpIcon={false}
+          hasHelpIcon={false}
           state={
             errorMessage ? "error" : busy ? "uploading" : "default"
           }

@@ -127,7 +127,7 @@ export function AskOrganizerInquiryModalView({
             error={emailError}
             textHint={emailError ? copy.emailInvalid : false}
             inputSize="medium"
-            showHelpIcon={false}
+            hasHelpIcon={false}
           />
 
           <TextArea
@@ -138,9 +138,6 @@ export function AskOrganizerInquiryModalView({
             onChange={(e) => onMessageChange(e.target.value)}
             error={questionError}
             textHint={questionError ? copy.questionTooShort : false}
-            size="medium"
-            appearance="embedded"
-            rows={4}
           />
 
           <div

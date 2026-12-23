@@ -91,7 +91,6 @@ export function FinalReviewTitleEditModal({
     >
       <div className="pb-2">
         <TextInput
-          className="!transition-none"
           type="text"
           label={tModal("title")}
           placeholder={tField("placeholder")}
@@ -101,7 +100,7 @@ export function FinalReviewTitleEditModal({
           }}
           inputSize="medium"
           hasFormHeader={false}
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={characterHint}
           maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
           required

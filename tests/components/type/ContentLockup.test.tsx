@@ -39,7 +39,7 @@ describe("ContentLockup", () => {
       name: "Learn how CommunityRule works",
     })[0];
     expect(cta?.className).toContain(
-      "bg-[var(--color-surface-default-primary)]",
+      "bg-[var(--color-surface-default-secondary)]",
     );
   });
 

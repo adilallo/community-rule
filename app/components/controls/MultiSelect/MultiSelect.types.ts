@@ -28,7 +28,7 @@ export interface MultiSelectProps {
   /**
    * Show help icon next to label
    */
-  showHelpIcon?: boolean;
+  hasHelpIcon?: boolean;
   /**
    * Size variant: "s" (small) or "m" (medium)
    */
@@ -125,7 +125,7 @@ export interface MultiSelectProps {
 
 export interface MultiSelectViewProps {
   label?: string;
-  showHelpIcon: boolean;
+  hasHelpIcon: boolean;
   size: "s" | "m";
   palette: "default" | "inverse";
   options: ChipOption[];

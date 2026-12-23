@@ -380,7 +380,7 @@ export default function LoginForm({
                     ? t("inviteEmailHint")
                     : false)
               }
-              showHelpIcon={false}
+              hasHelpIcon={false}
               maxLength={EMAIL_MAX_LEN}
             />
           </form>

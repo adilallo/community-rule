@@ -224,15 +224,13 @@ export function TemplateCustomizeDialog({
       <div className="flex flex-col gap-[16px]">
         {hideName ? null : (
         <TextInput
-          className="!transition-none"
           type="text"
           label={tName("title")}
           placeholder={tName("placeholder")}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           inputSize="medium"
-          hasFormHeader
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={nameHint}
           error={nameError}
           maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
@@ -244,7 +242,6 @@ export function TemplateCustomizeDialog({
         <div className="flex flex-col gap-[8px]">
           <InputLabel
             label={copy.logoLabel}
-            helpIcon={false}
             size="s"
             palette="default"
           />
@@ -280,32 +277,26 @@ export function TemplateCustomizeDialog({
         )}
         {hideDescription ? null : (
         <TextArea
-          className="!transition-none"
           label={tContext("title")}
           placeholder={copy.descriptionPlaceholder}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          size="medium"
-          hasFormHeader
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={tContext("characterCountTemplate")
             .replace("{current}", String(description.length))
             .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))}
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
-          rows={2}
         />
         )}
         {hideLocation ? null : (
         <TextInput
-          className="!transition-none"
           type="text"
           label={tContext("locationLabel")}
           placeholder={tContext("locationPlaceholder")}
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           inputSize="medium"
-          hasFormHeader
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={tContext("locationHint")}
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />

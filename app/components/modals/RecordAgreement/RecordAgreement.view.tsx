@@ -70,8 +70,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
             />
           ) : null}
           <TextInput
-            hasFormHeader
-            showHelpIcon={false}
+            hasHelpIcon={false}
             label={copy.dateLabel}
             placeholder={copy.datePlaceholder}
             value={dateValue}
@@ -79,8 +78,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
             onChange={(e) => onDateChange(e.target.value)}
           />
           <TextInput
-            hasFormHeader
-            showHelpIcon={false}
+            hasHelpIcon={false}
             label={copy.howLabel}
             placeholder={copy.howPlaceholder}
             value={howValue}

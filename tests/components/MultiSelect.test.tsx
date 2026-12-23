@@ -20,7 +20,7 @@ const config: ComponentTestSuiteConfig<Props> = {
   name: "MultiSelect",
   props: {
     label: "Test Label",
-    showHelpIcon: false,
+    hasHelpIcon: false,
     size: "s",
     palette: "default",
     options: defaultChipOptions,
@@ -30,7 +30,7 @@ const config: ComponentTestSuiteConfig<Props> = {
   requiredProps: ["options"],
   optionalProps: {
     label: "Optional Label",
-    showHelpIcon: true,
+    hasHelpIcon: true,
     size: "m",
     palette: "inverse",
     onChipClick: vi.fn(),
@@ -121,21 +121,20 @@ describe("MultiSelect – behaviour specifics", () => {
     expect(handleAddClick).toHaveBeenCalled();
   });
 
-  it("shows help icon when showHelpIcon is true", () => {
+  it("shows help icon when hasHelpIcon is true", () => {
     render(
       <MultiSelect
         options={defaultChipOptions}
         label="Test Label"
-        showHelpIcon={true}
+        hasHelpIcon
       />,
     );
-    const helpIcon = screen.getByAltText("Help");
-    expect(helpIcon).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Help" })).toBeInTheDocument();
   });
 
   it("does not show a help icon by default", () => {
     render(<MultiSelect options={defaultChipOptions} label="Test Label" />);
-    expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Help" })).not.toBeInTheDocument();
   });
 
   it("disables leftover chips and add when maxSelections is reached", async () => {

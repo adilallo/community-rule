@@ -78,9 +78,8 @@ function CustomMethodCardWizardViewComponent({
       ) : null}
       {!fieldTypeModal && wizardStep === 2 ? (
         <TextArea
-          appearance="default"
           hasFormHeader={false}
-          showHelpIcon={false}
+          hasHelpIcon={false}
           label={copy.step2.title}
           placeholder={copy.step2.fieldPlaceholder}
           value={policyDescription}
@@ -88,7 +87,6 @@ function CustomMethodCardWizardViewComponent({
           onChange={(e) => onPolicyDescriptionChange(e.target.value)}
           textHint={`${policyDescription.length}/${maxDescriptionChars}`}
           className="w-full"
-          rows={4}
         />
       ) : null}
       {!fieldTypeModal && wizardStep === 3 ? (

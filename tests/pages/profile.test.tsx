@@ -188,7 +188,7 @@ describe("ProfilePageView", () => {
     });
     expect(confirm).toBeDisabled();
     expect(confirm.className).toContain(
-      "border-[var(--color-border-default-negative-primary)]",
+      "outline-[var(--color-border-default-negative-primary)]",
     );
     expect(confirm.className).not.toContain(
       "bg-[var(--color-surface-invert-primary)]",

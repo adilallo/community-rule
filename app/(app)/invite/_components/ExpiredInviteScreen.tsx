@@ -117,7 +117,6 @@ export function ExpiredInviteScreen() {
                 }}
                 disabled={submitting}
                 error={Boolean(emailError)}
-                showHelpIcon
                 maxLength={EMAIL_MAX_LEN}
               />
               {emailError ? (

@@ -12,7 +12,7 @@ export default {
       control: "text",
       description: "Label displayed above the chip set",
     },
-    showHelpIcon: {
+    hasHelpIcon: {
       control: "boolean",
       description: "Whether to show the help icon next to the label",
     },
@@ -53,7 +53,7 @@ const defaultOptions = [
 export const Default = {
   args: {
     label: "Organization type",
-    showHelpIcon: false,
+    hasHelpIcon: false,
     size: "m",
     palette: "default",
     options: defaultOptions,

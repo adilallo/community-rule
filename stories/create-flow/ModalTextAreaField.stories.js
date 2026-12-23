@@ -16,9 +16,9 @@ export default {
   argTypes: {
     label: { control: { type: "text" } },
     placeholder: { control: { type: "text" } },
-    rows: { control: { type: "number" } },
-    helpIcon: { control: { type: "boolean" } },
+    hasHelpIcon: { control: { type: "boolean" } },
     disabled: { control: { type: "boolean" } },
+    readOnly: { control: { type: "boolean" } },
     onChange: { action: "change" },
   },
   tags: ["autodocs"],
@@ -35,9 +35,8 @@ export const Default = {
   },
   args: {
     label: "Description",
-    helpIcon: false,
+    hasHelpIcon: false,
     placeholder: "What does this rule cover?",
-    rows: 4,
   },
 };
 
@@ -77,14 +76,14 @@ export const GenerateDraft = {
   },
 };
 
-export const Disabled = {
+export const ReadOnly = {
   render: () => (
     <div className="w-[520px]">
       <ModalTextAreaField
         label="Description"
         value="Read-only content"
         onChange={() => {}}
-        disabled
+        readOnly
       />
     </div>
   ),

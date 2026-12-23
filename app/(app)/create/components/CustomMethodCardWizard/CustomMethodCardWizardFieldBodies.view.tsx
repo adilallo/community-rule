@@ -1,11 +1,11 @@
 "use client";
 
-import { memo, useId } from "react";
-import { ASSETS, getAssetPath } from "../../../../../lib/assetUtils";
+import { memo } from "react";
 import InputWithCounter from "../../../../components/controls/InputWithCounter";
 import TextArea from "../../../../components/controls/TextArea";
 import TextInput from "../../../../components/controls/TextInput";
 import Upload from "../../../../components/controls/Upload";
+import Icon from "../../../../components/asset/icon";
 import IncrementerBlock from "../../../../components/controls/IncrementerBlock";
 import InputLabel from "../../../../components/type/InputLabel";
 import ApplicableScopeField from "../ApplicableScopeField";
@@ -41,7 +41,6 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
   onProportionBlockTitleChange,
   onProportionDefaultChange,
 }: CustomMethodCardWizardFieldBodiesViewProps) {
-  const placeholderFieldId = useId();
   const uploadPreviewTrimmed = uploadAssetPreviewUrl?.trim() ?? "";
   const hasUploadPreview = uploadPreviewTrimmed.length > 0;
 
@@ -55,26 +54,14 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           onChange={onTextBlockTitleChange}
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
         />
-        <div className="flex flex-col gap-2">
-          <label
-            htmlFor={placeholderFieldId}
-            className="text-[14px] leading-[20px] font-medium text-[var(--color-content-default-primary)]"
-          >
-            {copy.text.placeholderLabel}
-          </label>
-          <TextArea
-            id={placeholderFieldId}
-            hasFormHeader={false}
-            appearance="embedded"
-            value={textPlaceholderBody}
-            onChange={(e) => onTextPlaceholderBodyChange(e.target.value)}
-            maxLength={TEXT_PLACEHOLDER_MAX}
-            placeholder={copy.text.placeholderFieldPlaceholder}
-            textHint={`${textPlaceholderBody.length}/${TEXT_PLACEHOLDER_MAX}`}
-            className="w-full"
-            rows={3}
-          />
-        </div>
+        <TextArea
+          label={copy.text.placeholderLabel}
+          value={textPlaceholderBody}
+          onChange={(e) => onTextPlaceholderBodyChange(e.target.value)}
+          maxLength={TEXT_PLACEHOLDER_MAX}
+          placeholder={copy.text.placeholderFieldPlaceholder}
+          textHint={`${textPlaceholderBody.length}/${TEXT_PLACEHOLDER_MAX}`}
+        />
       </div>
     );
   }
@@ -96,7 +83,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
             value={badgeBlockTitle}
             onChange={(e) => onBadgeBlockTitleChange(e.target.value)}
             maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
-            showHelpIcon={false}
+            hasHelpIcon={false}
           />
         </div>
         <ApplicableScopeField
@@ -137,19 +124,11 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
             <button
               type="button"
               onClick={onClearPendingUpload}
-              className="absolute right-[8px] top-[8px] z-[1] flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-default-primary)]"
+              className="absolute right-[8px] top-[8px] z-[1] flex h-[32px] w-[32px] cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
               aria-label={copy.upload.clearPendingUploadAriaLabel}
               title={copy.upload.clearPendingUploadTooltip}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- matches ModalHeader close control */}
-              <img
-                src={getAssetPath(ASSETS.ICON_CLOSE)}
-                alt=""
-                className="h-[16px] w-[16px]"
-                style={{
-                  filter: "brightness(0) invert(1)",
-                }}
-              />
+              <Icon name="close" size={16} />
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element -- blob or same-origin upload URL */}
             <img
@@ -160,8 +139,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
           </div>
         ) : (
           <Upload
-            active={!uploadPersisting}
-            showHelpIcon={false}
+            hasHelpIcon={false}
             state={
               uploadErrorMessage
                 ? "error"
@@ -204,7 +182,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
       />
       <IncrementerBlock
         label={copy.proportion.defaultLabel}
-        helpIcon={false}
+        hasHelpIcon={false}
         value={proportionDefault}
         min={1}
         max={100}

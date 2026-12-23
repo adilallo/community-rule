@@ -3,11 +3,13 @@
 /**
  * Shared labelled text area for create-flow modal sections.
  * Figma: "Step Modal" Text Area Section (23746:49780) when `generateDraftText`
- * is set — tall compose field + Generate draft control. Otherwise the
- * embedded Control / Text Area pattern.
+ * is set: a 122px field with the Generate draft control. Otherwise the
+ * field starts at 64px.
  */
 
 import { memo, useId } from "react";
+import Icon from "../../../components/asset/icon";
+import Button from "../../../components/buttons/Button";
 import TextArea from "../../../components/controls/TextArea";
 import InputLabel from "../../../components/type/InputLabel";
 import {
@@ -20,19 +22,19 @@ export interface ModalTextAreaFieldProps {
   /** Label rendered above the text area. */
   label: string;
   /** Show the help "?" icon next to the label. Off until tooltip behavior ships. */
-  helpIcon?: boolean;
+  hasHelpIcon?: boolean;
   /** Hide the label when the modal title already asks the question. */
   hideLabel?: boolean;
   /** Current text value. */
   value: string;
   /** Fired on every change with the new value (no event). */
   onChange: (_value: string) => void;
-  /** Optional rows for the underlying `<textarea>` (default 4). */
-  rows?: number;
   /** Optional placeholder. */
   placeholder?: string;
   /** Disable the field. */
   disabled?: boolean;
+  /** Show the text without letting it be edited. */
+  readOnly?: boolean;
   /**
    * Catalog/preset copy inserted by Generate draft. When a non-empty string
    * is passed, the Figma compose field + ghost control are shown.
@@ -52,37 +54,15 @@ export interface ModalTextAreaFieldProps {
   maxLength?: number;
 }
 
-function PlusGlyph() {
-  return (
-    <svg
-      aria-hidden
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0 text-[var(--color-content-default-brand-primary,#fefcc9)]"
-    >
-      <path
-        d="M7 3V11M3 7H11"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function ModalTextAreaFieldComponent({
   label,
-  helpIcon = false,
+  hasHelpIcon = false,
   hideLabel = false,
   value,
   onChange,
-  rows = 4,
   placeholder,
   disabled = false,
+  readOnly = false,
   generateDraftText,
   generateDraftLabel,
   generateDraftHint,
@@ -91,69 +71,73 @@ function ModalTextAreaFieldComponent({
   className = "",
   maxLength = CREATE_FLOW_CARD_PART_MAX_CHARS,
 }: ModalTextAreaFieldProps) {
-  const labelId = useId();
+  const fieldId = useId();
+  const labelId = `${fieldId}-label`;
+  const locked = disabled || readOnly;
   const tDraft = useTranslation("create.draftField");
   const draftSource = generateDraftText?.trim() ?? "";
   const filled = value.trim().length > 0;
-  const showFilledHint = filled && Boolean(filledHint) && !disabled;
-  const showGenerateDraft =
-    !showFilledHint &&
-    draftSource.length > 0 &&
-    Boolean(generateDraftLabel);
-  const compose = showGenerateDraft || showFilledHint || hideLabel;
+  const showFilledHint = filled && Boolean(filledHint) && !locked;
+  const offersDraft =
+    !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);
+  // The meaning and signals steps open on a full-height field.
+  const compose = offersDraft || showFilledHint || hideLabel;
 
   return (
     <div
-      className={`flex flex-col ${compose ? "gap-[12px]" : "gap-2"} ${className}`.trim()}
+      className={`flex flex-col ${compose ? "gap-[var(--space-300)]" : "gap-[var(--space-200)]"} ${className}`.trim()}
     >
       {hideLabel ? null : (
-        <div id={labelId}>
-          <InputLabel
-            label={label}
-            helpIcon={helpIcon}
-            size="s"
-            palette="default"
-          />
-        </div>
+        <InputLabel
+          id={labelId}
+          htmlFor={fieldId}
+          label={label}
+          hasHelpIcon={hasHelpIcon}
+          tone="primary"
+        />
       )}
       <TextArea
+        id={fieldId}
         hasFormHeader={false}
         value={value}
         onChange={(e) =>
           onChange(clampCreateFlowField(e.target.value, maxLength))
         }
-        size="large"
-        rows={compose ? 12 : rows}
-        appearance={compose ? "compose" : "embedded"}
+        className={compose ? "[--field-area-min:122px]" : ""}
         placeholder={placeholder}
         disabled={disabled}
+        readOnly={readOnly}
         autoFocus={autoFocus}
         maxLength={maxLength}
         textHint={tDraft("characterCountTemplate")
           .replace("{current}", String(value.length))
           .replace("{max}", String(maxLength))}
         aria-label={hideLabel ? label : undefined}
-        aria-labelledby={hideLabel ? undefined : labelId}
       />
-      {showGenerateDraft && !disabled ? (
+      {offersDraft && !locked ? (
         <div className="flex items-center">
-          <button
-            type="button"
+          <Button
+            buttonType="ghost"
+            size="small"
             onClick={() => onChange(draftSource)}
-            className="flex shrink-0 items-center justify-center gap-[var(--space-050)] overflow-clip rounded-[var(--radius-full)] px-[var(--space-250)] py-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-primary,white)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-default-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+            leadingIcon={
+              <Icon
+                name="add"
+                className="text-[color:var(--color-content-default-brand-primary)]"
+              />
+            }
           >
-            <PlusGlyph />
             {generateDraftLabel}
-          </button>
+          </Button>
           {generateDraftHint ? (
-            <p className="text-[length:var(--sizing-300)] leading-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
+            <p className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
               {generateDraftHint}
             </p>
           ) : null}
         </div>
       ) : null}
       {showFilledHint ? (
-        <p className="text-[length:var(--sizing-300)] leading-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
+        <p className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {filledHint}
         </p>
       ) : null}

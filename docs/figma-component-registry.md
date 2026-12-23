@@ -39,16 +39,14 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 
 | Figma (typical control) | Code (`app/components/controls/`) | Notes |
 | --- | --- | --- |
-| Checkbox + group | **`Checkbox/`**, **`CheckboxGroup/`** | |
-| Radio + group | **`RadioButton/`**, **`RadioGroup/`** | |
-| Text input (single-line) | **`TextInput/`** | Same primitive as Figma `.utility/Input` matrix (**Utility** calls it out; **Control** is canonical). |
-| Select | **`SelectInput/`**, **`SelectOption/`** | `SelectDropdown` lives beside **`SelectInput`** as an implementation detail. |
-| Text area | **`TextArea/`** | |
-| Toggle (single) | **`Toggle/`** | Not the same as **Toggle Group**. |
-| Toggle group | **`ToggleGroup/`** | |
-| Switch | **`Switch/`** | |
-| Proportion / incrementer | **`Incrementer/`**, **`IncrementerBlock/`** | The **wizard progress bar** is **`progress/ProportionBar`** (Figma **Progress**, not `controls/`). Naming split is intentional until docs/product reconcile—see **CR-104** Naming table + [**CR-60**](https://linear.app/community-rule/issue/CR-60/control-incrementer). |
-| Upload | **`Upload/`** | |
+| Checkbox Group (5944:59609), Checkbox Button (4804:18266) | **`Checkbox/`**, **`CheckboxGroup/`** | Palette is `palette`, Checked is `checked`. |
+| Radio Button (5944:59666), Radio Group (5944:59648) | **`RadioButton/`**, **`RadioGroup/`** | Radio Group has no instance in any page frame. |
+| Text Input (5944:59685) | **`TextInput/`** | Has Form Header is `hasFormHeader`. Same primitive as Figma `.utility/Input` matrix (**Utility** calls it out; **Control** is canonical). |
+| Select Input (6287:7135) | **`SelectInput/`**, **`SelectOption/`** | `SelectDropdown` lives beside **`SelectInput`** as an implementation detail. |
+| Text Area (5944:60260) | **`TextArea/`** | Grows from 64px to 122px, then scrolls. |
+| Switch Block (5944:60858) | **`Switch/`** | On is `on`. |
+| Incrementer (24951:35161), Incrementer Block (19883:13283) | **`Incrementer/`**, **`IncrementerBlock/`** | The **wizard progress bar** is **`progress/ProportionBar`** (Figma **Progress**, not `controls/`). Naming split is intentional until docs/product reconcile—see **CR-104** Naming table + [**CR-60**](https://linear.app/community-rule/issue/CR-60/control-incrementer). |
+| Upload (19855:13998) | **`Upload/`** | State is `state`: default, dragover, uploading, uploaded, disabled, error. |
 | Multi-select | **`MultiSelect/`** | Has Add Button and Has Form Header are `hasAddButton` and `hasFormHeader`. |
 | Chip | **`Chip/`** | Type is `type` (default, custom); Selected and Disabled are booleans. |
 | Field + counter | **`InputWithCounter/`** | Composite. |

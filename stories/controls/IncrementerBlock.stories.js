@@ -18,18 +18,17 @@ export default {
       control: { type: "text" },
       description: "Label rendered above the incrementer.",
     },
-    helpIcon: {
+    hasHelpIcon: {
       control: { type: "boolean" },
       description: "Show the help (?) icon next to the label.",
     },
-    asterisk: {
+    hasAsterisk: {
       control: { type: "boolean" },
       description: "Show an asterisk indicating a required field.",
     },
     helperText: {
       control: { type: "text" },
-      description:
-        "Helper text shown to the right of the label. Pass `true` to render the default 'Optional text'.",
+      description: "Helper text shown to the right of the label.",
     },
     labelSize: {
       control: { type: "select" },
@@ -57,7 +56,7 @@ export const Default = {
   },
   args: {
     label: "Consensus level",
-    helpIcon: true,
+    hasHelpIcon: true,
     value: 75,
     min: 0,
     max: 100,
@@ -71,7 +70,7 @@ export const Required = {
     return (
       <IncrementerBlock
         label="Quorum percentage"
-        asterisk
+        hasAsterisk
         helperText="Required"
         value={value}
         onChange={setValue}

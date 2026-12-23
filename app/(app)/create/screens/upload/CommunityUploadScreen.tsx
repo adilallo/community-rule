@@ -229,7 +229,6 @@ export function CommunityUploadScreen() {
         />
         <Upload
           hasLabel={false}
-          active={!busy}
           state={
             errorMessage ? "error" : busy ? "uploading" : "default"
           }

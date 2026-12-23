@@ -1364,12 +1364,9 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     const result = screen.getByRole("dialog");
     const labels = within(result)
       .getAllByRole("textbox")
-      .map((el) => {
-        const labelledby = el.getAttribute("aria-labelledby");
-        return labelledby
-          ? (document.getElementById(labelledby)?.textContent ?? "").trim()
-          : "";
-      });
+      .map((el) =>
+        ((el as HTMLTextAreaElement).labels[0]?.textContent ?? "").trim(),
+      );
     expect(labels[0]).toMatch(/How it works/);
     expect(labels[1]).toMatch(/Norms/);
     expect(labels[2]).toMatch(/Core principle/);

@@ -13,7 +13,6 @@ componentTestSuite<SelectInputProps>({
   name: "SelectInput",
   props: {
     labelText: "Test Select Input",
-    showLabel: true,
     placeholder: "Select an option",
     options: [
       { value: "option1", label: "Option 1" },
@@ -43,7 +42,6 @@ describe("SelectInput listbox keyboard", () => {
     renderWithProviders(
       <SelectInput
         labelText="Who can read"
-        showLabel
         value="option1"
         onChange={onChange}
         options={[
@@ -71,7 +69,6 @@ describe("SelectInput listbox keyboard", () => {
       <>
         <SelectInput
           labelText="Who can read"
-          showLabel
           value="option1"
           options={[
             { value: "option1", label: "Option 1" },
@@ -96,7 +93,6 @@ describe("SelectInput listbox keyboard", () => {
     renderWithProviders(
       <SelectInput
         labelText="Who can read"
-        showLabel
         value="option1"
         options={[
           { value: "option1", label: "Option 1" },
@@ -122,7 +118,6 @@ describe("SelectInput listbox keyboard", () => {
     renderWithProviders(
       <SelectInput
         labelText="Who can read"
-        showLabel
         value="option1"
         onChange={onChange}
         options={[
@@ -147,7 +142,6 @@ describe("SelectInput listbox keyboard", () => {
         <p id="who-can-read">Who can read this Rule</p>
         <SelectInput
           labelledBy="who-can-read"
-          showLabel={false}
           value="option1"
           options={[
             { value: "option1", label: "Option 1" },
@@ -157,7 +151,7 @@ describe("SelectInput listbox keyboard", () => {
       </>,
     );
     const trigger = screen.getByRole("button", { name: /who can read/i });
-    expect(trigger).toHaveClass("h-[44px]");
+    expect(trigger).toHaveClass("h-11");
     expect(trigger).not.toHaveAttribute("aria-activedescendant");
     await user.click(trigger);
     const listbox = await screen.findByRole("listbox", {
@@ -171,7 +165,6 @@ describe("SelectInput listbox keyboard", () => {
     renderWithProviders(
       <SelectInput
         labelText="Who can read"
-        showLabel
         disabled
         value="option1"
         options={[{ value: "option1", label: "Option 1" }]}
@@ -179,7 +172,7 @@ describe("SelectInput listbox keyboard", () => {
     );
     const trigger = screen.getByRole("button", { name: /Who can read/i });
     expect(trigger).toBeDisabled();
-    expect(trigger).toHaveClass("text-[var(--color-content-invert-tertiary)]");
+    expect(trigger).toHaveClass("field");
     expect(trigger).not.toHaveClass("opacity-40");
   });
 
@@ -189,7 +182,6 @@ describe("SelectInput listbox keyboard", () => {
       <div role="dialog" aria-modal="true" aria-label="Share">
         <SelectInput
           labelledBy="who-can-read"
-          showLabel={false}
           value="option1"
           options={[
             { value: "option1", label: "Option 1" },

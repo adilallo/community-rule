@@ -38,7 +38,6 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
             <ModalTextAreaField
               key={block.id}
               label={block.blockTitle}
-              rows={6}
               value={block.placeholderText}
               onChange={(v) =>
                 onPatch(
@@ -49,7 +48,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                   ),
                 )
               }
-              disabled={readOnly}
+              readOnly={readOnly}
             />
           );
         }
@@ -167,7 +166,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
           <IncrementerBlock
             key={block.id}
             label={block.blockTitle}
-            helpIcon={false}
+            hasHelpIcon={false}
             value={block.defaultPercent}
             min={1}
             max={100}

@@ -358,7 +358,7 @@ export function RuleView({
         >
           <InputLabel
             label={descriptionLabel ?? ""}
-            helpIcon={false}
+            hasHelpIcon={false}
             helperText={descriptionHelperText}
             size="s"
           />
@@ -367,10 +367,8 @@ export function RuleView({
             placeholder={descriptionPlaceholder}
             value={description ?? ""}
             onChange={(event) => onDescriptionChange(event.target.value)}
-            size="small"
             hasFormHeader={false}
-            showHelpIcon={false}
-            rows={2}
+            hasHelpIcon={false}
           />
         </div>
       ) : onDescriptionClick ? (
@@ -450,8 +448,8 @@ export function RuleView({
                 >
                   <InputLabel
                     label={nameLabel ?? ""}
-                    helpIcon={false}
-                    asterisk
+                    hasHelpIcon={false}
+                    hasAsterisk
                     size="s"
                   />
                   <TextInput
@@ -461,7 +459,7 @@ export function RuleView({
                     onChange={(event) => onNameChange(event.target.value)}
                     inputSize="small"
                     hasFormHeader={false}
-                    showHelpIcon={false}
+                    hasHelpIcon={false}
                     required
                     autoFocus={nameValue.trim().length === 0}
                   />
@@ -551,7 +549,7 @@ export function RuleView({
                 <MultiSelect
                   key={categoryIndex}
                   label={category.name}
-                  showHelpIcon={false}
+                  hasHelpIcon={false}
                   size="s"
                   palette="inverse"
                   chipSelectAriaLabel={category.chipSelectAriaLabel}

@@ -446,12 +446,9 @@ describe("CoreValuesSelectScreen", () => {
     const result = screen.getByRole("dialog");
     const labels = within(result)
       .getAllByRole("textbox")
-      .map((el) => {
-        const labelledby = el.getAttribute("aria-labelledby");
-        return labelledby
-          ? (document.getElementById(labelledby)?.textContent ?? "").trim()
-          : "";
-      });
+      .map((el) =>
+        ((el as HTMLTextAreaElement).labels[0]?.textContent ?? "").trim(),
+      );
     expect(labels[0]).toMatch(/Signals of violation/i);
     expect(labels[1]).toMatch(/What does this value mean to your community/);
   });

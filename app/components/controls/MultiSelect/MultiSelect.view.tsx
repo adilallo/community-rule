@@ -13,7 +13,7 @@ const COMPACT_ADD_CLASS =
 
 function MultiSelectView({
   label,
-  showHelpIcon,
+  hasHelpIcon,
   size,
   palette,
   options,
@@ -44,7 +44,6 @@ function MultiSelectView({
   const isSmall = size === "s";
   const isInverse = palette === "inverse";
 
-  // Size-based spacing
   const gapClass = isSmall
     ? "gap-[var(--space-200)]"
     : "gap-[var(--space-300)]";
@@ -56,9 +55,7 @@ function MultiSelectView({
   const atLimit =
     maxSelections != null && selectedCount >= maxSelections;
   const countCaption = selectionCountText?.trim() ?? "";
-  const headerHelper =
-    helperTextProp?.trim() ||
-    (countCaption.length > 0 ? countCaption : false);
+  const headerHelper = helperTextProp?.trim() || countCaption || undefined;
   const legendText = groupName?.trim();
   const Root = legendText ? "fieldset" : "div";
   const isRadioGroup = selectionMode === "single";
@@ -75,16 +72,16 @@ function MultiSelectView({
       {hasFormHeader && label && (
         <InputLabel
           label={label}
-          helpIcon={showHelpIcon}
-          asterisk={false}
+          hasHelpIcon={hasHelpIcon}
           helperText={headerHelper}
           size={size}
           palette={palette}
+          tone="primary"
         />
       )}
 
       {!hasFormHeader || !label ? (
-        headerHelper && typeof headerHelper === "string" ? (
+        headerHelper ? (
           <p className="w-full text-right text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
             {headerHelper}
           </p>

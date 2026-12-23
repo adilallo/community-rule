@@ -260,7 +260,7 @@ export const ShareView = memo(function ShareView({
               type="email"
               inputSize="medium"
               hasFormHeader={false}
-              showHelpIcon={false}
+              hasHelpIcon={false}
               label={copy.addPeoplePlaceholder}
               placeholder={copy.addPeoplePlaceholder}
               value={inviteValue}
@@ -350,8 +350,6 @@ export const ShareView = memo(function ShareView({
             <ShareGlyph name={linkOn ? "language" : "lock"} />
             <div className="min-w-0 flex-1">
               <SelectInput
-                showLabel={false}
-                iconHelp={false}
                 labelledBy={`${titleId}-who-can-read`}
                 listboxAriaLabel={copy.whoCanRead}
                 value={selectValue}

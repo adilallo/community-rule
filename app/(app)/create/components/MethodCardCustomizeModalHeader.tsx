@@ -15,8 +15,6 @@ export interface MethodCardCustomizeModalHeaderProps {
   descriptionValue: string;
   onTitleChange: (_value: string) => void;
   onDescriptionChange: (_value: string) => void;
-  /** @default 3 */
-  descriptionRows?: number;
   /** When false, only the policy title row is rendered (core values rename). */
   showDescription?: boolean;
 }
@@ -28,7 +26,6 @@ export default function MethodCardCustomizeModalHeader({
   descriptionValue,
   onTitleChange,
   onDescriptionChange,
-  descriptionRows = 3,
   showDescription = true,
 }: MethodCardCustomizeModalHeaderProps) {
   return (
@@ -38,14 +35,13 @@ export default function MethodCardCustomizeModalHeader({
         value={titleValue}
         onChange={(e) => onTitleChange(e.target.value)}
         inputSize="medium"
-        showHelpIcon={false}
+        hasHelpIcon={false}
       />
       {showDescription ? (
         <ModalTextAreaField
           label={descriptionLabel}
           value={descriptionValue}
           onChange={onDescriptionChange}
-          rows={descriptionRows}
         />
       ) : null}
     </div>

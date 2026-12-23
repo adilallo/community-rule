@@ -7,7 +7,6 @@ import type { HeaderLockupJustificationValue } from "../../../../components/type
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
-import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import {
   CreateFlowStepShell,
@@ -61,7 +60,6 @@ export function CreateFlowTextFieldScreen({
 }: Props) {
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
   const { attempted } = useCreateFlowContinueAttempt();
-  const mdUp = useCreateFlowMdUp();
   const t = useTranslation(messageNamespace);
 
   const persistedValue =
@@ -151,7 +149,6 @@ export function CreateFlowTextFieldScreen({
         <div className="flex w-full flex-col gap-[var(--space-800)]">
           {multiline ? (
             <TextArea
-              className="!transition-none"
               label={fieldLabel}
               placeholder={t("placeholder")}
               value={value}
@@ -164,18 +161,15 @@ export function CreateFlowTextFieldScreen({
                 const trimmed = value.trim();
                 if (trimmed !== value) persistValue(trimmed);
               }}
-              size={mdUp ? "medium" : "small"}
               hasFormHeader={false}
-              showHelpIcon={false}
+              hasHelpIcon={false}
               textHint={hint}
               maxLength={maxLength}
               required={required}
               autoFocus={autoFocus}
-              rows={4}
             />
           ) : (
             <TextInput
-              className="!transition-none"
               type={inputType}
               name={isEmail ? "email" : undefined}
               label={fieldLabel}
@@ -201,9 +195,8 @@ export function CreateFlowTextFieldScreen({
                     }
                   : undefined
               }
-              inputSize={mdUp ? "medium" : "small"}
               hasFormHeader={false}
-              showHelpIcon={false}
+              hasHelpIcon={false}
               textHint={hint}
               error={showFieldError}
               maxLength={maxLength}
@@ -216,7 +209,6 @@ export function CreateFlowTextFieldScreen({
           )}
           {locationField ? (
             <TextInput
-              className="!transition-none"
               type="text"
               label={t("locationLabel")}
               placeholder={t("locationPlaceholder")}
@@ -230,9 +222,7 @@ export function CreateFlowTextFieldScreen({
                 const trimmed = locationValue.trim();
                 if (trimmed !== locationValue) persistLocation(trimmed);
               }}
-              inputSize={mdUp ? "medium" : "small"}
-              hasFormHeader
-              showHelpIcon={false}
+              hasHelpIcon={false}
               textHint={t("locationHint")}
               maxLength={CREATE_FLOW_CITY_MAX_CHARS}
             />

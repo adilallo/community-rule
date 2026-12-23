@@ -12,7 +12,7 @@ import type { MultiSelectProps } from "./MultiSelect.types";
 const MultiSelectContainer = memo<MultiSelectProps>(
   ({
     label,
-    showHelpIcon = false,
+    hasHelpIcon = false,
     size: sizeProp = "m",
     palette: paletteProp = "default",
     options,
@@ -44,7 +44,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     return (
       <MultiSelectView
         label={label}
-        showHelpIcon={showHelpIcon}
+        hasHelpIcon={hasHelpIcon}
         size={size}
         palette={palette}
         options={options}

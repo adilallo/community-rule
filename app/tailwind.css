@@ -1607,6 +1607,56 @@
 }
 
 /*
+ * The box shared by Text Input, Text Area and Select Input. `data-active` is
+ * focus from a pointer, which gets the light edge instead of the ring.
+ */
+@utility field {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border-default-control);
+  border-radius: var(--radius-200);
+  background-color: var(--color-surface-default-secondary);
+  color: var(--color-content-default-primary);
+  caret-color: var(--color-content-default-brand-secondary);
+  font-size: var(--text-medium-paragraph);
+  line-height: var(--text-medium-paragraph--line-height);
+  font-weight: 400;
+  outline: none;
+  &::placeholder {
+    color: var(--color-content-default-tertiary);
+    opacity: 1;
+  }
+  &[data-active="true"],
+  &[aria-expanded="true"] {
+    border-color: var(--color-border-invert-secondary);
+  }
+  &:focus-visible:not([data-active="true"], [aria-expanded="true"]) {
+    box-shadow: var(--shadow-focus-default);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-border-default-utility-negative);
+  }
+  &:disabled,
+  &[readonly] {
+    border-color: var(--color-border-default-secondary);
+  }
+  &:disabled {
+    color: var(--color-content-invert-tertiary);
+    cursor: not-allowed;
+  }
+}
+
+/* Grows from two lines to 122px, then scrolls. A caller can change either end. */
+@utility field-area {
+  field-sizing: content;
+  min-height: var(--field-area-min, 64px);
+  max-height: var(--field-area-max, 122px);
+  padding: var(--space-250) var(--space-300);
+  resize: none;
+}
+
+/*
  * A section on a flat color paints itself with `--section-surface` and filled
  * Buttons inside read that color for their label. `section-tint` is for light
  * sections (Filled Inverse), `section-charcoal` for dark ones (Filled). A

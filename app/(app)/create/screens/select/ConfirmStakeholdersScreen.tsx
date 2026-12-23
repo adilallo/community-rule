@@ -12,7 +12,6 @@ import Button from "../../../../components/buttons/Button";
 import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import TextInput from "../../../../components/controls/TextInput";
 import Icon from "../../../../components/asset/icon";
-import { ASSETS, getAssetPath } from "../../../../../lib/assetUtils";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { fetchAuthSession } from "../../../../../lib/create/api";
 import { membershipInvitePreview } from "../../../../../lib/create/membershipInvitePreview";
@@ -69,16 +68,9 @@ function InvitePersonRow({
           type="button"
           onClick={onRemove}
           aria-label={removeAria}
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- icon asset */}
-          <img
-            src={getAssetPath(ASSETS.ICON_CLOSE)}
-            alt=""
-            width={14}
-            height={14}
-            className="size-[14px]"
-          />
+          <Icon name="close" size={14} />
         </button>
       ) : null}
     </div>
@@ -288,12 +280,12 @@ export function ConfirmStakeholdersScreen() {
           className="flex w-full items-start gap-[var(--space-200)]"
           onPasteCapture={handlePaste}
         >
-          <div className="min-w-0 flex-1 [&_label]:font-normal">
+          <div className="min-w-0 flex-1">
             <TextInput
               id="invite-member-email"
               type="email"
               inputSize="medium"
-              showHelpIcon={false}
+              hasHelpIcon={false}
               label={t("emailLabel")}
               placeholder={t("emailPlaceholder")}
               value={draftEmail}
@@ -313,7 +305,7 @@ export function ConfirmStakeholdersScreen() {
               }}
             />
           </div>
-          <div className="shrink-0 pt-[29px]">
+          <div className="shrink-0 pt-[33px] md:pt-[35px]">
             <Button
               type="button"
               size="small"

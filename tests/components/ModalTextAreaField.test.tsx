@@ -86,6 +86,26 @@ describe("ModalTextAreaField behavior", () => {
     expect(screen.getByRole("textbox", { name: /Notes/i })).toBeDisabled();
   });
 
+  it("keeps read-only text focusable and offers no draft", () => {
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Notes"
+        value=""
+        onChange={() => {}}
+        readOnly
+        generateDraftText="Catalog first draft"
+        generateDraftLabel="Generate draft"
+      />,
+    );
+
+    const textbox = screen.getByRole("textbox", { name: /Notes/i });
+    expect(textbox).toHaveAttribute("readonly");
+    expect(textbox).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Generate draft" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not render a section help icon by default", () => {
     renderWithProviders(
       <ModalTextAreaField
@@ -95,20 +115,20 @@ describe("ModalTextAreaField behavior", () => {
       />,
     );
 
-    expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Help" })).not.toBeInTheDocument();
   });
 
-  it("renders a section help icon when helpIcon is true", () => {
+  it("renders a section help icon when hasHelpIcon is true", () => {
     renderWithProviders(
       <ModalTextAreaField
         label="Core principle"
-        helpIcon
+        hasHelpIcon
         value=""
         onChange={() => {}}
       />,
     );
 
-    expect(screen.getByAltText("Help")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Help" })).toBeInTheDocument();
   });
 
   it("starts empty and Generate draft inserts the provided catalog copy", async () => {

@@ -92,15 +92,13 @@ function resolveChipContent(
               label={cv.detailModal.meaningLabel}
               value={preset.meaning}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cv.detailModal.signalsLabel}
               value={preset.signals}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
           </>
         ),
@@ -120,22 +118,19 @@ function resolveChipContent(
               label={comm.sectionHeadings.corePrinciple}
               value={preset.sections.corePrinciple}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={comm.sectionHeadings.logisticsAdmin}
               value={preset.sections.logisticsAdmin}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={comm.sectionHeadings.codeOfConduct}
               value={preset.sections.codeOfConduct}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
           </>
         ),
@@ -155,22 +150,19 @@ function resolveChipContent(
               label={mem.sectionHeadings.eligibility}
               value={preset.sections.eligibility}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={mem.sectionHeadings.joiningProcess}
               value={preset.sections.joiningProcess}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={mem.sectionHeadings.expectations}
               value={preset.sections.expectations}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
           </>
         ),
@@ -190,8 +182,7 @@ function resolveChipContent(
               label={da.sectionHeadings.corePrinciple}
               value={preset.sections.corePrinciple}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ReadOnlyScopeField
               label={da.sectionHeadings.applicableScope}
@@ -201,8 +192,7 @@ function resolveChipContent(
               label={da.sectionHeadings.stepByStepInstructions}
               value={preset.sections.stepByStepInstructions}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ReadOnlyValueField
               label={da.sectionHeadings.consensusLevel}
@@ -218,8 +208,7 @@ function resolveChipContent(
               label={da.sectionHeadings.objectionsDeadlocks}
               value={preset.sections.objectionsDeadlocks}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
           </>
         ),
@@ -239,8 +228,7 @@ function resolveChipContent(
               label={cm.sectionHeadings.corePrinciple}
               value={preset.sections.corePrinciple}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cm.sectionHeadings.applicableScope}
@@ -249,22 +237,19 @@ function resolveChipContent(
                 preset.sections.applicableScope,
               )}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cm.sectionHeadings.processProtocol}
               value={preset.sections.processProtocol}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cm.sectionHeadings.restorationFallbacks}
               value={preset.sections.restorationFallbacks}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
           </>
         ),

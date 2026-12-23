@@ -73,7 +73,7 @@ describe("Page", () => {
     });
     expect(learnLinks[0]).toHaveAttribute("href", "/workshops");
     expect(
-      screen.getAllByRole("button", { name: "Create rule" }).length,
+      screen.getAllByRole("link", { name: "Create rule" }).length,
     ).toBeGreaterThan(0);
     const heroHeading = screen.getByRole("heading", {
       level: 1,
