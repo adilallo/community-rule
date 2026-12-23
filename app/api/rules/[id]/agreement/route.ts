@@ -65,24 +65,28 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
-    await logPrivilegedRuleRead(
-      row.id,
-      await ruleReadAccess(row, user),
-      request.nextUrl.pathname,
-      !claimUpdate,
-    );
-    const updated = await prisma.publishedRule.update({
-      where: { id: row.id },
-      data: {
-        agreementRecordedAt: new Date(),
-        agreementDate: validated.data.date,
-        agreementHow: validated.data.how,
-      },
-      select: {
-        agreementRecordedAt: true,
-        agreementDate: true,
-        agreementHow: true,
-      },
+    const access = await ruleReadAccess(row, user);
+    const updated = await prisma.$transaction(async (tx) => {
+      await logPrivilegedRuleRead(
+        row.id,
+        access,
+        request.nextUrl.pathname,
+        !claimUpdate,
+        tx,
+      );
+      return tx.publishedRule.update({
+        where: { id: row.id },
+        data: {
+          agreementRecordedAt: new Date(),
+          agreementDate: validated.data.date,
+          agreementHow: validated.data.how,
+        },
+        select: {
+          agreementRecordedAt: true,
+          agreementDate: true,
+          agreementHow: true,
+        },
+      });
     });
 
     return NextResponse.json({

@@ -153,8 +153,9 @@ async function resolveAccessForRow(opts: {
  * when the caller already has the Rule id but link visitors should still
  * count as readers (file URLs on a shared Rule). Shared-by-link strangers
  * opening the Rule itself must use the rotating slug so turning the link off
- * invalidates it. Returns `null` for missing rows, denied readers, and DB
- * failures — callers render the same 404 as a missing Rule.
+ * invalidates it. Returns `null` for missing rows, denied readers, and failed
+ * lookups — callers render the same 404 as a missing Rule. Throws when a named
+ * admin's visit cannot be logged, so callers show an error instead of the Rule.
  */
 export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
@@ -181,8 +182,9 @@ export async function getReadablePublishedRule(opts: {
   ) {
     return null;
   }
+  let row;
   try {
-    const row =
+    row =
       lookup === "shareSlug"
         ? await prisma.publishedRule.findUnique({
             where: { shareSlug: idOrSlug },
@@ -192,22 +194,19 @@ export async function getReadablePublishedRule(opts: {
             where: { id: idOrSlug },
             select: RULE_ACCESS_SELECT,
           });
-    if (!row) {
-      if (missKey) {
-        const limited = rateLimitKey(missKey, SHARE_LOOKUP_MISS_INTERVAL_MS);
-        if (!limited.ok) return null;
-      }
-      return null;
-    }
-    return resolveAccessForRow({
-      row,
-      viaShareSlug: opts.viaShareSlug,
-      user: opts.user,
-      requestPath: opts.requestPath,
-    });
   } catch {
     return null;
   }
+  if (!row) {
+    if (missKey) rateLimitKey(missKey, SHARE_LOOKUP_MISS_INTERVAL_MS);
+    return null;
+  }
+  return resolveAccessForRow({
+    row,
+    viaShareSlug: opts.viaShareSlug,
+    user: opts.user,
+    requestPath: opts.requestPath,
+  });
 }
 
 /** Metadata for signed-in “my rules” profile list (no full `document` JSON). */

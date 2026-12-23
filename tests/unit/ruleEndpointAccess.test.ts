@@ -341,3 +341,58 @@ describe("admin read log", () => {
     expect(auditMock).not.toHaveBeenCalled();
   });
 });
+
+describe("when the admin read log cannot be written", () => {
+  const token = ruleExportToken("rule-1", PEPPER, 0);
+
+  beforeEach(() => {
+    auditMock.mockRejectedValue(new Error("log table unavailable"));
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ["opening the Rule", () => GET(request("GET"), ctx)],
+    ["the PDF export", () => exportRule("pdf")],
+    ["the Markdown export", () => exportRule("md")],
+    ["an export with a mailed token", () => exportRule("md", `?t=${token}`)],
+    ["share settings", () => GET_SHARE(request("GET", "/share"), ctx)],
+    ["featuring", () => featureRule(row())],
+    ["recording agreement", () => recordAgreement(row())],
+  ])("refuses an admin %s", async (_name, act) => {
+    getSessionUserMock.mockResolvedValue(admin);
+    storeRule(row());
+    const { status, body } = await answer(await act());
+    expect(status).toBe(500);
+    expect(JSON.parse(body)).toMatchObject({ error: { code: "internal_error" } });
+    expect(body).not.toContain("Garden Norms");
+    expect(body).not.toContain(reader.email);
+    expect(writeMock).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing for the owner", async () => {
+    getSessionUserMock.mockResolvedValue(owner);
+    storeRule(row());
+    expect((await GET(request("GET"), ctx)).status).toBe(200);
+    expect((await exportRule("md")).status).toBe(200);
+    expect((await GET_SHARE(request("GET", "/share"), ctx)).status).toBe(200);
+    expect((await recordAgreement(row())).status).toBe(200);
+    expect(
+      (
+        await PATCH_SHARE(
+          request("PATCH", "/share", { visibility: "private" }),
+          ctx,
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it("changes nothing for an invited reader, invited admin or mailed link", async () => {
+    storeRule(row({ stakeholders: [...row().stakeholders, ...invitedAdmin] }));
+    for (const user of [reader, admin]) {
+      getSessionUserMock.mockResolvedValue(user);
+      expect((await GET(request("GET"), ctx)).status).toBe(200);
+      expect((await exportRule("md", `?t=${token}`)).status).toBe(200);
+    }
+    getSessionUserMock.mockResolvedValue(null);
+    expect((await exportRule("md", `?t=${token}`)).status).toBe(200);
+  });
+});

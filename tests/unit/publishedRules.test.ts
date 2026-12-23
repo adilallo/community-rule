@@ -308,6 +308,44 @@ describe("getReadablePublishedRule", () => {
     );
   });
 
+  it("fails an admin read it cannot log, instead of answering as if the Rule were missing", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    isRuleAdminEmailMock.mockReturnValue(true);
+    logAdminRuleReadMock.mockRejectedValue(new Error("log table unavailable"));
+    findUniqueMock.mockResolvedValueOnce(row());
+    await expect(
+      getReadablePublishedRule({
+        idOrSlug: "owned-1",
+        user: { id: "admin-1", email: "admin@example.org" } as never,
+        viaShareSlug: false,
+        requestPath: "/rules/owned-1",
+      }),
+    ).rejects.toThrow("log table unavailable");
+  });
+
+  it("opens a shared link for visitors and admins while the log cannot be written", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    logAdminRuleReadMock.mockRejectedValue(new Error("log table unavailable"));
+    findUniqueMock.mockResolvedValue(
+      row({
+        visibility: RULE_VISIBILITY.shared_by_link,
+        shareSlug: "k7f2-9qxm",
+      }),
+    );
+    for (const isAdmin of [false, true]) {
+      isRuleAdminEmailMock.mockReturnValue(isAdmin);
+      const resolved = await getReadablePublishedRule({
+        idOrSlug: "k7f2-9qxm",
+        user: isAdmin
+          ? ({ id: "admin-1", email: "admin@example.org" } as never)
+          : null,
+        viaShareSlug: true,
+        requestPath: "/r/k7f2-9qxm",
+      });
+      expect(resolved?.rule.id).toBe("owned-1");
+    }
+  });
+
   it("logs named-admin reads of private Rules", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     isRuleAdminEmailMock.mockReturnValue(true);

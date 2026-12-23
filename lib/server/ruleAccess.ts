@@ -1,4 +1,4 @@
-import type { User } from "@prisma/client";
+import type { Prisma, User } from "@prisma/client";
 import type { NextResponse } from "next/server";
 import {
   canReadPublishedRule,
@@ -51,12 +51,14 @@ export async function ruleReadAccess(
 /**
  * Call once per request that hands Rule content to a named admin or lets one
  * change the Rule. See {@link isPrivilegedAdminRead} for `usedAdminRights`.
+ * Throws when the visit cannot be logged; see {@link logAdminRuleRead}.
  */
 export async function logPrivilegedRuleRead(
   ruleId: string,
   access: PublishedRuleReadAccess,
   path: string,
   usedAdminRights = false,
+  db?: Prisma.TransactionClient,
 ): Promise<void> {
   if (!isPrivilegedAdminRead(access, usedAdminRights) || !access.viewerEmail) {
     return;
@@ -66,6 +68,7 @@ export async function logPrivilegedRuleRead(
     adminEmail: access.viewerEmail,
     adminUserId: access.userId,
     path,
+    db,
   });
 }
 

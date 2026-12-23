@@ -8,6 +8,8 @@ const allocateShareSlugMock = vi.fn();
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: async (work: (_tx: unknown) => unknown) =>
+      work((await import("../../lib/server/db")).prisma),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       update: (...args: unknown[]) => updateMock(...args),

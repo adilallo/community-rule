@@ -29,6 +29,8 @@ vi.mock("next/headers", () => ({
 import { prisma } from "../../lib/server/db";
 import { ruleExportToken } from "../../lib/server/ruleExportToken";
 import { GET as EXPORT } from "../../app/api/rules/[id]/export/[format]/route";
+import { PATCH as PATCH_AGREEMENT } from "../../app/api/rules/[id]/agreement/route";
+import { PATCH as PATCH_SHARE } from "../../app/api/rules/[id]/share/route";
 import { DELETE as DELETE_READER } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
 
 /**
@@ -41,6 +43,7 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
   const ruleId = `rule-${suffix}`;
   const readerId = `reader-${suffix}`;
   const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
+  const admin = { id: `admin-${suffix}`, email: `admin-${suffix}@example.org` };
   const fault = `test_fault_${suffix}`;
 
   async function failWrites(table: string, event: string, column: string) {
@@ -86,6 +89,26 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
     return res.status;
   }
 
+  function patchAsAdmin(
+    handler: typeof PATCH_SHARE,
+    path: string,
+    body: unknown,
+  ) {
+    getSessionUserMock.mockResolvedValue(admin);
+    return handler(
+      new NextRequest(`https://x.test/api/rules/${ruleId}/${path}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id: ruleId }) },
+    );
+  }
+
+  function loggedVisits() {
+    return prisma.adminRuleReadLog.count({ where: { ruleId } });
+  }
+
   beforeEach(async () => {
     const { hostname } = new URL(databaseUrl);
     if (hostname !== "127.0.0.1" && hostname !== "localhost") {
@@ -93,6 +116,7 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
     }
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
     vi.stubEnv("SESSION_SECRET", PEPPER);
+    vi.stubEnv("RULE_ADMIN_EMAILS", admin.email);
     await prisma.user.create({ data: owner });
     await prisma.publishedRule.create({
       data: {
@@ -109,6 +133,7 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
 
   afterEach(async () => {
     await allowWrites();
+    await prisma.adminRuleReadLog.deleteMany({ where: { ruleId } });
     await prisma.user.deleteMany({ where: { id: owner.id } });
     vi.unstubAllEnvs();
   });
@@ -140,5 +165,52 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
       stakeholders: [],
     });
     expect(await openMailedLink(0)).toBe(401);
+  });
+
+  describe.each<[string, () => Promise<Response>, object, object]>([
+    [
+      "featuring a Rule",
+      () =>
+        patchAsAdmin(PATCH_SHARE, "share", {
+          visibility: "public_and_featured",
+        }),
+      { visibility: "private" },
+      { visibility: "public_and_featured" },
+    ],
+    [
+      "recording agreement",
+      () =>
+        patchAsAdmin(PATCH_AGREEMENT, "agreement", {
+          date: "25 April 2027",
+          how: "",
+        }),
+      { agreementRecordedAt: null, agreementDate: null },
+      { agreementDate: "25 April 2027" },
+    ],
+  ])("an admin %s", (_name, act, before, after) => {
+    it("saves the change with one log row", async () => {
+      expect((await act()).status).toBe(200);
+      expect(await storedRule()).toMatchObject(after);
+      expect(await loggedVisits()).toBe(1);
+    });
+
+    it("saves neither when the log row fails, so a retry works", async () => {
+      await failWrites("AdminRuleReadLog", "INSERT", "ruleId");
+      expect((await act()).status).toBe(500);
+      expect(await storedRule()).toMatchObject(before);
+      expect(await loggedVisits()).toBe(0);
+
+      await allowWrites();
+      expect((await act()).status).toBe(200);
+      expect(await storedRule()).toMatchObject(after);
+      expect(await loggedVisits()).toBe(1);
+    });
+
+    it("saves neither when the change fails", async () => {
+      await failWrites("PublishedRule", "UPDATE", "id");
+      expect((await act()).status).toBe(500);
+      expect(await storedRule()).toMatchObject(before);
+      expect(await loggedVisits()).toBe(0);
+    });
   });
 });

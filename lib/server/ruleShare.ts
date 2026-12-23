@@ -177,15 +177,6 @@ export async function patchOwnedRuleShare(opts: {
     return { ok: false, reason: "forbidden" };
   }
 
-  // Featuring makes the Rule public, so the settings read below no longer
-  // counts as an admin reading a private Rule.
-  await logPrivilegedRuleRead(
-    row.id,
-    await ruleReadAccess(row, opts.user),
-    opts.requestPath,
-    true,
-  );
-
   let shareSlug = row.shareSlug;
   if (opts.visibility === RULE_VISIBILITY.private) {
     shareSlug = null;
@@ -200,15 +191,21 @@ export async function patchOwnedRuleShare(opts: {
     opts.visibility === RULE_VISIBILITY.private &&
     row.visibility !== RULE_VISIBILITY.private;
 
-  await prisma.publishedRule.update({
-    where: { id: row.id },
-    data: {
-      visibility: opts.visibility,
-      shareSlug,
-      ...(turningLinkOff
-        ? { exportTokenVersion: { increment: 1 } }
-        : {}),
-    },
+  const access = await ruleReadAccess(row, opts.user);
+  await prisma.$transaction(async (tx) => {
+    // Featuring makes the Rule public, so the settings read below no longer
+    // counts as an admin reading a private Rule.
+    await logPrivilegedRuleRead(row.id, access, opts.requestPath, true, tx);
+    await tx.publishedRule.update({
+      where: { id: row.id },
+      data: {
+        visibility: opts.visibility,
+        shareSlug,
+        ...(turningLinkOff
+          ? { exportTokenVersion: { increment: 1 } }
+          : {}),
+      },
+    });
   });
 
   const settings = await getOwnedRuleShareSettings({
