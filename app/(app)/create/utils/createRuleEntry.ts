@@ -1,14 +1,20 @@
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import type { CreateFlowStep } from "../types";
-import { readAnonymousCreateFlowState } from "./anonymousDraftStorage";
+import {
+  readAnonymousCreateFlowState,
+  readAnonymousCreateFlowStateUntracked,
+} from "./anonymousDraftStorage";
 import { CREATE_ROUTES, createFlowStepPath } from "./createFlowPaths";
 import { readCoreValueDetailsFromLocalStorage } from "./coreValueDetailsLocalStorage";
 import { isValidStep } from "./flowSteps";
 
 const NON_RESUME_STEPS = new Set<CreateFlowStep>(["completed", "edit-rule"]);
 
+/** Only peeks: a tab that has marked the draft as read may write over it. */
 export function hasBrowserCreateFlowDraft(): boolean {
-  if (createFlowStateHasProgress(readAnonymousCreateFlowState())) return true;
+  if (createFlowStateHasProgress(readAnonymousCreateFlowStateUntracked())) {
+    return true;
+  }
   return Object.keys(readCoreValueDetailsFromLocalStorage()).length > 0;
 }
 
