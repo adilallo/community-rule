@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import {
   communityRuleEntryFromMethodChip,
   sectionFromDecision,
@@ -164,7 +165,7 @@ describe("sectionFromDecision", () => {
     expect(section?.entries[0]?.body).toBe("We vote in person.");
   });
 
-  it("names our supermajority share only on cards whose words point to it", () => {
+  it("names three quarters only on cards whose steps ask for it", () => {
     const written = {
       corePrinciple: "We agree first.",
       applicableScope: [],
@@ -177,7 +178,21 @@ describe("sectionFromDecision", () => {
         { id, label: id, sections: written },
       ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
 
-    expect(consensusLine("supermajority-rule")).toBe("Our supermajority share");
+    for (const id of [
+      "modified-consensus",
+      "emergency-decisions",
+      "changing-this-rule",
+      "supermajority-rule",
+      "closing-the-group",
+    ]) {
+      expect(consensusLine(id), id).toBe(
+        "At least three quarters of those who vote",
+      );
+      expect(
+        decisionApproachPresetFor(id).stepByStepInstructions,
+        id,
+      ).toContain("at least three quarters of the active members who vote");
+    }
     expect(consensusLine("majority-rule")).toBeUndefined();
     expect(
       consensusLine("00000000-0000-4000-8000-000000000003"),

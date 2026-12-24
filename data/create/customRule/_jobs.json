@@ -988,7 +988,7 @@
           "label": "Repair and removal",
           "displayTier": "floor",
           "rank": 7,
-          "why": "What can follow a finding, from repair to removal, in an order everyone knows in advance. Removal itself needs our supermajority share after the person has been heard."
+          "why": "What can follow a finding, from repair to removal, in an order everyone knows in advance. After the person has been heard, removal itself needs at least three quarters of the active members who vote."
         },
         {
           "id": "other",

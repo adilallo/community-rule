@@ -348,11 +348,11 @@ export function sectionFromMembership(
 }
 
 /**
- * Library cards with no share of their own, because their words point to "our
- * supermajority share". On any other card that line would claim a share the
- * community never set.
+ * Library cards that store no level because their steps ask for three
+ * quarters. On any other card that line would claim a share the community
+ * never set.
  */
-const CARDS_DECIDED_BY_OUR_SHARE: ReadonlySet<string> = new Set(
+const CARDS_AT_THREE_QUARTERS: ReadonlySet<string> = new Set(
   decisionApproachesMessages.methods
     .filter((method) => !("consensusLevel" in method.sections))
     .map((method) => method.id),
@@ -395,7 +395,7 @@ export function sectionFromDecision(
       {
         consensusLevelKey: "consensusLevel",
         missingConsensusBody:
-          CARDS_DECIDED_BY_OUR_SHARE.has(m.id) &&
+          CARDS_AT_THREE_QUARTERS.has(m.id) &&
           (typeof sec.consensusLevel !== "number" ||
             Number.isNaN(sec.consensusLevel))
             ? undefined

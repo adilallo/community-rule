@@ -170,9 +170,6 @@ describe("notes for the person writing a Rule", () => {
     expect(joiningProcess).toContain(
       "removal passes with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
     );
-    expect(
-      JSON.stringify(membershipPresetFor("ending-a-membership")),
-    ).not.toMatch(/our supermajority share|our quorum/);
   });
 
   it("leave a sentence alone when the community wrote it", () => {
@@ -243,6 +240,55 @@ describe("how Changing this Rule finishes", () => {
   });
 });
 
+describe("Changing this Rule saved before its share was spelled out", () => {
+  const START =
+    "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline.";
+  const END =
+    "Each change goes into our records with its date, the old wording and the reason.";
+  const SHARE =
+    "vote needs at least our supermajority share of the active members who vote.";
+  const oldLibrary = `${START} Where that method ends in a vote, the ${SHARE} If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. ${END}`;
+
+  it.each([
+    ["majority-rule", "vote"],
+    ["consensus-decision-making", "noVote"],
+    ["modified-consensus", "either"],
+  ])("prints today's branch from an untouched draft with %s", (id, branch) => {
+    expect(changeSteps(withSteps(coop([id]), oldLibrary))).toBe(
+      finished[branch],
+    );
+  });
+
+  it.each([
+    ["vote", `${START} The ${SHARE} ${END}`],
+    [
+      "either",
+      `${START} Where that method ends in a vote, the ${SHARE} ${END}`,
+    ],
+  ])(
+    "keeps a finished Rule's words and picks the branch again on editing (%s)",
+    (_branch, stored) => {
+      const rule = published(coop(["majority-rule"]));
+      const document = JSON.parse(
+        JSON.stringify(rule.document).replaceAll(finished.vote, stored),
+      );
+      expect(
+        JSON.stringify(parsePublishedDocumentForCommunityRuleDisplay(document)),
+      ).toContain(stored);
+
+      const opened = createFlowStateFromPublishedRule({
+        ...rule,
+        document,
+      }) as CreateFlowState;
+      opened.selectedDecisionApproachIds = [
+        "consensus-decision-making",
+        CHANGING,
+      ];
+      expect(changeSteps(opened)).toBe(finished.noVote);
+    },
+  );
+});
+
 describe("steps a writer cut down to the words of a printed branch", () => {
   const library = branches.sections.stepByStepInstructions;
   const without = (...starts: string[]) =>
@@ -250,12 +296,18 @@ describe("steps a writer cut down to the words of a printed branch", () => {
       .split(/(?<=\.) /)
       .filter((sentence) => !starts.some((start) => sentence.startsWith(start)))
       .join(" ");
-  const ADDED = "vote needs at least our supermajority share";
+  const VOTE_SENTENCES = [
+    "Where that method",
+    "At least half",
+    "In a group of",
+    "A method that sets",
+  ];
+  const ADDED = "vote needs at least three quarters";
 
   it.each([
     [
-      "both method sentences, with Majority rule",
-      without("Where that method", "If our Rule"),
+      "every sentence about the method, with Majority rule",
+      without(...VOTE_SENTENCES, "If our Rule"),
       finished.noVote,
       "majority-rule",
       finished.vote,
@@ -290,7 +342,7 @@ describe("steps a writer cut down to the words of a printed branch", () => {
 
   it("stay as written when the cut is made after the Rule was published", () => {
     const opened = openForEditing(coop(["majority-rule"]));
-    const own = without("Where that method", "If our Rule");
+    const own = without(...VOTE_SENTENCES, "If our Rule");
     const edited = withSteps(opened, own);
     expect(changeSteps(edited)).toBe(own);
     expect(changeSteps(openForEditing(edited))).toBe(own);

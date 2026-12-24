@@ -45,6 +45,18 @@ function cardWithFinishedSteps(
 }
 
 /**
+ * The same text as drafts and Rules saved it before the share and the turnout
+ * were spelled out. Without it their library steps would count as the
+ * community's own words and print the note about having no method.
+ */
+function earlierWording(text: string): string {
+  return text.replace(
+    /at least three quarters (of the active members who vote\.).*?keeps it\./,
+    "at least our supermajority share $1",
+  );
+}
+
+/**
  * Document key listing the decision cards whose steps were printed from
  * library text. A writer can reach the same words by deleting sentences, so
  * the words alone never say whose they are.
@@ -56,12 +68,13 @@ export function hasLibraryDecisionSteps(
   cardId: string,
   sections: DecisionApproachDetailEntry | undefined,
 ): boolean {
-  const card = cardWithFinishedSteps(cardId);
+  const library =
+    cardWithFinishedSteps(cardId)?.sections.stepByStepInstructions;
+  // A Rule stored only as text reopens with one part and no steps.
+  const steps = sections?.stepByStepInstructions?.trim();
   return (
-    card !== undefined &&
-    // A Rule stored only as text reopens with one part and no steps.
-    sections?.stepByStepInstructions?.trim() ===
-      card.sections.stepByStepInstructions
+    library !== undefined &&
+    (steps === library || steps === earlierWording(library))
   );
 }
 
@@ -106,7 +119,7 @@ export function withLibraryDecisionSteps(
   }
   const printed: string[] = Object.values(
     card.finishedSections.stepByStepInstructions,
-  );
+  ).flatMap((text) => [text, earlierWording(text)]);
   if (!printed.includes(sections.stepByStepInstructions)) return sections;
   return {
     ...sections,
