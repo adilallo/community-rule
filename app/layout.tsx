@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import Script from "next/script";
 import messages from "../messages/en/index";
 import { ASSETS, getAssetPath } from "../lib/assetUtils";
 import {
@@ -11,7 +10,8 @@ import {
   originFromHost,
   resolveRequestHost,
 } from "../lib/siteMetadata";
-import { umamiTracker } from "../lib/umami";
+import { umamiPublicPaths, umamiTracker } from "../lib/umami";
+import UmamiScript from "./_components/UmamiScript";
 import "./globals.css";
 
 // Session chrome (`ConditionalNavigation`) lives in `(marketing)`, `(app)`, and
@@ -126,17 +126,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-async function UmamiScript() {
+async function Umami() {
   await connection();
   const umami = umamiTracker();
   if (!umami) return null;
   return (
-    <Script
+    <UmamiScript
       src={umami.src}
-      strategy="afterInteractive"
       data-website-id={umami.websiteId}
-      data-do-not-track="true"
-      data-exclude-search="true"
+      publicPaths={umamiPublicPaths()}
     />
   );
 }
@@ -166,7 +164,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className={`${inter.variable} ${bricolageGrotesque.variable}`}>
         <Suspense fallback={null}>
-          <UmamiScript />
+          <Umami />
         </Suspense>
         <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
           {children}

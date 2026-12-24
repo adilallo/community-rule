@@ -52,11 +52,36 @@ until the 12-month delete.
 
 ## Analytics
 
-**Umami**, self-hosted beside the app, with no cookies and aggregate
-counts only. Name it in the policy. The app loads the tracker only when
+**Umami**, self-hosted beside the app, with no cookies. Name it in the
+policy. The app loads the tracker only when
 `NEXT_PUBLIC_UMAMI_SRC` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` are set.
 Cookie-free mode is configured on the Umami app, not in this repo.
 See [`docs/guides/ops-runbook.md`](guides/ops-runbook.md) §9.3.
+
+What the browser sends to Umami with each page view:
+
+- **The page.** Public pages (Home, Learn, articles, templates, use
+  cases and the like) send their address. Every other page sends only
+  its kind: `/r/`, `/rules/`, `/invite/`, `/create/`, `/login/`,
+  `/profile/`, `/email-change/` or `/other/`. No share link, Rule id,
+  token or name is sent. The list of public pages is
+  `umamiPublicPaths()` in `lib/umami.ts`.
+- **The title.** The same text as the page's address. The real title is
+  never sent, because on a Rule it is the group's name.
+- **The previous page.** Treated the same way. If it was on another
+  site, only that site's name is sent.
+- **Nothing after `?` or `#`.**
+- The site's name, screen size and browser language.
+
+Browsers that ask not to be tracked send nothing.
+
+What Umami stores is more than totals. From its public source (3.0.0),
+it keeps one row per page view, with the time and the three items above,
+tied to a visitor code. The code is made from the IP address and browser
+type and changes each month. Beside the code it keeps the browser,
+system, device type, screen size, language, and the country, region and
+city worked out from the IP address. It has no column for the IP address
+itself.
 
 ## Product copy the build already matches
 
