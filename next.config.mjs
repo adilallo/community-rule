@@ -161,6 +161,20 @@ const nextConfig = {
         ],
       },
       {
+        // The form used to keep answers in this cookie for 15 minutes. Clears
+        // copies set just before that stopped. Safe to delete a day after the
+        // first deploy that includes it.
+        source: "/workshops",
+        has: [{ type: "cookie", key: "workshop_signup_draft" }],
+        headers: [
+          {
+            key: "Set-Cookie",
+            value:
+              "workshop_signup_draft=; Path=/workshops; Max-Age=0; HttpOnly; SameSite=Lax",
+          },
+        ],
+      },
+      {
         source: "/static/(.*)",
         headers: [
           {
