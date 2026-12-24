@@ -12,7 +12,6 @@ import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
 import SelectInput from "../../controls/SelectInput";
 import TextInput from "../../controls/TextInput";
-import Alert from "../Alert";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
@@ -20,7 +19,17 @@ import ModalHeader from "../ModalHeader";
 import type { SharePerson } from "../../../../lib/ruleShareTypes";
 import type { ShareViewProps } from "./Share.types";
 
-function ShareGlyph(props: { name: ShareIconName; size?: number }) {
+// The shared off label is too dark to read on a dialog's black surface.
+const OFF_LABEL = "disabled:text-[var(--color-content-default-tertiary)]!";
+
+const FAILURE_WORDS =
+  "text-x-small-paragraph text-[var(--color-content-default-negative-primary)]";
+
+function ShareGlyph(props: {
+  name: ShareIconName;
+  size?: number;
+  className?: string;
+}) {
   const size = props.size ?? 24;
   return (
     <Image
@@ -28,27 +37,82 @@ function ShareGlyph(props: { name: ShareIconName; size?: number }) {
       alt=""
       width={size}
       height={size}
-      className="forced-mark shrink-0"
+      className={`forced-mark shrink-0 ${props.className ?? ""}`}
       unoptimized
       aria-hidden
     />
   );
 }
 
-function ShareLinkField(props: { label: string; value: string; hint: string }) {
+/** Failure words take the hint's place, so the dialog keeps its height. */
+function HintOrFailure(props: {
+  id: string;
+  hint: string | null;
+  hintClassName: string;
+  failure: string | null;
+}) {
   return (
-    <div className="flex w-full flex-col items-start gap-2">
-      <label className="sr-only">{props.label}</label>
-      <input
-        readOnly
-        value={props.value}
-        aria-label={props.label}
-        className="h-[44px] w-full rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
-      />
-      <p className="w-full text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
-        {props.hint}
-      </p>
+    <div className="grid w-full">
+      {props.hint ? (
+        <p
+          className={`col-start-1 row-start-1 text-[var(--color-content-default-tertiary)] ${props.hintClassName} ${
+            props.failure ? "invisible" : ""
+          }`}
+        >
+          {props.hint}
+        </p>
+      ) : null}
+      <div role="alert" className="col-start-1 row-start-1">
+        {props.failure ? (
+          <p id={props.id} className={FAILURE_WORDS}>
+            {props.failure}
+          </p>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+function CopyLinkButton(props: {
+  copyLabel: string;
+  copiedLabel: string;
+  copied: boolean;
+  describedBy?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      buttonType="filled"
+      palette="default"
+      size="large"
+      className="shrink-0"
+      aria-describedby={props.describedBy}
+      leadingIcon={
+        <ShareGlyph
+          name={props.copied ? "check" : "link"}
+          size={20}
+          className="brightness-0"
+        />
+      }
+      onClick={props.onClick}
+    >
+      {/* Both labels stay, so the button is as wide as the longer one. */}
+      <span className="grid justify-items-center">
+        <span
+          className={`col-start-1 row-start-1 ${props.copied ? "invisible" : ""}`}
+          aria-hidden={props.copied || undefined}
+        >
+          {props.copyLabel}
+        </span>
+        <span
+          className={`col-start-1 row-start-1 ${props.copied ? "" : "invisible"}`}
+          aria-hidden={!props.copied || undefined}
+        >
+          {props.copiedLabel}
+        </span>
+      </span>
+    </Button>
   );
 }
 
@@ -130,11 +194,15 @@ export const ShareView = memo(function ShareView({
   titleId,
   copy,
   communityName,
+  inviteFieldRef,
+  inviteLabel,
   inviteValue,
   onInviteValueChange,
+  onInvitePaste,
   onInvite,
   inviteBusy,
-  inviteError,
+  inviteMessage,
+  justInvited,
   ownerEmail,
   ownerInitials,
   shownReaders,
@@ -142,6 +210,7 @@ export const ShareView = memo(function ShareView({
   selectValue,
   onSelectValue,
   showLinkField,
+  showTurnOffLink,
   shareUrlDisplay,
   onTurnOffLink,
   showConfirm,
@@ -152,13 +221,13 @@ export const ShareView = memo(function ShareView({
   turnOnBusy,
   showError,
   showSaveError,
-  copyEnabled,
-  showCopyLink,
   linkCopied,
+  copyFailed,
   onCopyLink,
   controlsDisabled,
   isLoading,
   showLoadError,
+  showRetryLoad,
   onRetryLoad,
   onRemoveReader,
   removingReader,
@@ -169,6 +238,10 @@ export const ShareView = memo(function ShareView({
 }: ShareViewProps) {
   const linkOn = selectValue === "shared_by_link";
   const confirmRemove = removingReader != null;
+  const inviteMessageId = `${titleId}-invite-message`;
+  const saveFailedId = `${titleId}-save-failed`;
+  const copyFailedId = `${titleId}-copy-failed`;
+  const turnOnFailedId = `${titleId}-turn-on-failed`;
 
   return (
     <CreateModalFrame
@@ -213,73 +286,74 @@ export const ShareView = memo(function ShareView({
           </div>
         }
       >
-        {confirmRemove ? (
-          showRemoveError ? (
-            <Alert
-              type="banner"
-              status="danger"
-              size="s"
-              title={copy.removeFailedTitle}
-              description={copy.removeFailedDescription}
-              hasLeadingIcon
-              hasBodyText
-              hasTrailingIcon={false}
-              className="w-full"
-            />
-          ) : null
-        ) : (
+        {confirmRemove ? null : (
           <>
-            {showLoadError ? (
-              <Alert
-                type="banner"
-                status="danger"
-                size="s"
-                title={copy.loadErrorTitle}
-                description={copy.loadErrorDescription}
-                hasLeadingIcon
-                hasBodyText
-                hasTrailingIcon={false}
-                className="w-full"
-              />
-            ) : null}
-            <div className="flex w-full items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <TextInput
-                  type="email"
-                  inputSize="medium"
-                  hasFormHeader={false}
-                  hasHelpIcon={false}
-                  label={copy.addPeoplePlaceholder}
-                  placeholder={copy.addPeoplePlaceholder}
-                  value={inviteValue}
-                  error={Boolean(inviteError)}
-                  disabled={inviteBusy || controlsDisabled}
-                  autoComplete="off"
-                  onChange={(e) => onInviteValueChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      onInvite();
+            <div className="w-full">
+              <div className="flex w-full items-start gap-2">
+                <div className="min-w-0 flex-1" onPasteCapture={onInvitePaste}>
+                  <TextInput
+                    ref={inviteFieldRef}
+                    type="email"
+                    inputSize="medium"
+                    className="min-h-11"
+                    hasFormHeader={false}
+                    hasHelpIcon={false}
+                    label={copy.addPeoplePlaceholder}
+                    placeholder={copy.addPeoplePlaceholder}
+                    value={inviteValue}
+                    error={inviteMessage?.kind === "field"}
+                    aria-describedby={
+                      inviteMessage ? inviteMessageId : undefined
                     }
-                  }}
-                />
+                    readOnly={inviteBusy}
+                    disabled={controlsDisabled}
+                    autoComplete="off"
+                    onChange={(e) => onInviteValueChange(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        onInvite();
+                      }
+                    }}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  buttonType="outline"
+                  palette="default"
+                  size="large"
+                  className={`shrink-0 ${OFF_LABEL}`}
+                  loading={inviteBusy}
+                  disabled={controlsDisabled || inviteValue.trim() === ""}
+                  aria-describedby={inviteMessage ? inviteMessageId : undefined}
+                  onClick={onInvite}
+                >
+                  {inviteLabel}
+                </Button>
               </div>
-              <Button
-                type="button"
-                buttonType="outline"
-                palette="default"
-                size="small"
-                disabled={inviteBusy || controlsDisabled}
-                onClick={onInvite}
-              >
-                {copy.invite}
-              </Button>
+              {!isLoading && !showLoadError ? (
+                // The words sit in the gap below the row, so nothing moves.
+                <div
+                  role="status"
+                  className={inviteMessage ? "-mb-5 mt-1" : undefined}
+                >
+                  {inviteMessage ? (
+                    <p
+                      id={inviteMessageId}
+                      className={
+                        inviteMessage.kind === "sent"
+                          ? "text-x-small-paragraph text-[var(--color-content-default-tertiary)]"
+                          : FAILURE_WORDS
+                      }
+                    >
+                      {inviteMessage.text}
+                    </p>
+                  ) : justInvited.length > 0 ? (
+                    <span className="sr-only">{copy.inviteSent}</span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-            {inviteError ? (
-              <p className="-mt-4 text-x-small-paragraph text-[var(--color-content-default-negative-primary)]">
-                {inviteError}
-              </p>
-            ) : null}
 
             {!isLoading ? (
               <div className="flex w-full shrink-0 flex-col items-start gap-3">
@@ -305,7 +379,11 @@ export const ShareView = memo(function ShareView({
                     <li key={reader.id ?? reader.email} className="w-full">
                       <ReaderRow
                         reader={reader}
-                        roleLabel={copy.canRead}
+                        roleLabel={
+                          justInvited.includes(reader.email)
+                            ? copy.inviteSent
+                            : copy.canRead
+                        }
                         removeLabel={copy.remove}
                         disabled={controlsDisabled}
                         onRemove={() => onRemoveReader(reader)}
@@ -334,82 +412,87 @@ export const ShareView = memo(function ShareView({
                   >
                     {copy.whoCanRead}
                   </p>
-                  <div className="flex w-full items-center gap-3">
-                    <ShareGlyph name={linkOn ? "language" : "lock"} />
-                    <div className="min-w-0 flex-1">
-                      <SelectInput
-                        labelledBy={`${titleId}-who-can-read`}
-                        listboxAriaLabel={copy.whoCanRead}
-                        value={selectValue}
-                        disabled={controlsDisabled}
-                        onChange={(data) => onSelectValue(data.target.value)}
-                        options={[
-                          { value: "private", label: copy.inviteOnly },
-                          {
-                            value: "shared_by_link",
-                            label: copy.anyoneWithLink,
-                          },
-                        ]}
-                      />
+                  <div className="flex w-full flex-wrap items-center gap-x-3">
+                    <div className="flex min-w-[220px] flex-1 items-center gap-3">
+                      <ShareGlyph name={linkOn ? "language" : "lock"} />
+                      <div className="min-w-0 flex-1">
+                        <SelectInput
+                          labelledBy={`${titleId}-who-can-read`}
+                          listboxAriaLabel={copy.whoCanRead}
+                          value={selectValue}
+                          disabled={controlsDisabled}
+                          onChange={(data) => onSelectValue(data.target.value)}
+                          options={[
+                            { value: "private", label: copy.inviteOnly },
+                            {
+                              value: "shared_by_link",
+                              label: copy.anyoneWithLink,
+                            },
+                          ]}
+                        />
+                      </div>
                     </div>
+                    {showTurnOffLink ? (
+                      <Button
+                        type="button"
+                        buttonType="ghost"
+                        palette="default"
+                        size="large"
+                        aria-describedby={
+                          showSaveError ? saveFailedId : undefined
+                        }
+                        onClick={onTurnOffLink}
+                        className="-mx-[var(--space-300)] shrink-0 px-[var(--space-300)]!"
+                      >
+                        {copy.turnOffLink}
+                      </Button>
+                    ) : null}
                   </div>
                   {!showConfirm && !showError ? (
-                    <p className="w-full text-small-paragraph text-[var(--color-content-default-tertiary)]">
-                      {linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint}
-                    </p>
+                    <HintOrFailure
+                      id={saveFailedId}
+                      hint={
+                        linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint
+                      }
+                      hintClassName="text-small-paragraph"
+                      failure={showSaveError ? copy.saveFailed : null}
+                    />
                   ) : null}
                 </>
-              ) : null}
-              {showSaveError ? (
-                <Alert
-                  type="banner"
-                  status="danger"
-                  size="s"
-                  title={copy.saveErrorTitle}
-                  description={copy.saveErrorDescription}
-                  hasLeadingIcon
-                  hasBodyText
-                  hasTrailingIcon={false}
-                  className="w-full"
-                />
               ) : null}
             </div>
 
             {showLinkField ? (
-              <div className="flex w-full flex-col items-start gap-3">
-                <ShareLinkField
-                  label={copy.anyoneWithLink}
-                  value={shareUrlDisplay}
-                  hint={copy.linkHint}
+              <div className="flex w-full flex-col items-start gap-2">
+                <div className="flex w-full items-center gap-2">
+                  <input
+                    readOnly
+                    value={shareUrlDisplay}
+                    aria-label={copy.anyoneWithLink}
+                    className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+                  />
+                  <CopyLinkButton
+                    copyLabel={copy.copyLink}
+                    copiedLabel={copy.copied}
+                    copied={linkCopied}
+                    describedBy={copyFailed ? copyFailedId : undefined}
+                    onClick={onCopyLink}
+                  />
+                </div>
+                <HintOrFailure
+                  id={copyFailedId}
+                  hint={showTurnOffLink ? copy.linkHint : null}
+                  hintClassName="text-x-small-paragraph"
+                  failure={copyFailed ? copy.copyFailed : null}
                 />
-                <Button
-                  type="button"
-                  buttonType="ghost"
-                  palette="default"
-                  size="small"
-                  onClick={onTurnOffLink}
-                  className="-ml-[var(--space-250)]"
-                >
-                  {copy.turnOffLink}
-                </Button>
+                <span role="status" className="sr-only">
+                  {linkCopied ? copy.copiedLive : null}
+                </span>
               </div>
             ) : null}
 
             {showConfirm || showError ? (
               <div className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-[8px] bg-[var(--color-surface-default-secondary)] p-4">
-                {showError ? (
-                  <Alert
-                    type="banner"
-                    status="danger"
-                    size="s"
-                    title={copy.errorTitle}
-                    description={copy.errorDescription}
-                    hasLeadingIcon
-                    hasBodyText
-                    hasTrailingIcon={false}
-                    className="w-full"
-                  />
-                ) : null}
                 <p className="w-full text-small-paragraph text-[var(--color-content-default-primary)]">
                   {copy.confirmBody}
                 </p>
@@ -419,30 +502,29 @@ export const ShareView = memo(function ShareView({
                   className="!gap-3 [&>span.min-w-0>span]:font-medium [&>span.min-w-0>span]:!leading-[18px]"
                   onChange={(data) => onCommunityAgreedChange(data.checked)}
                 />
-                <Button
-                  type="button"
-                  buttonType="filled"
-                  palette="default"
-                  size="small"
-                  disabled={turnOnDisabled || turnOnBusy}
-                  onClick={onTurnOnLink}
-                >
-                  {copy.turnOnLink}
-                </Button>
+                <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
+                  <Button
+                    type="button"
+                    buttonType="filled"
+                    palette="default"
+                    size="small"
+                    className="shrink-0"
+                    loading={turnOnBusy}
+                    disabled={turnOnDisabled}
+                    aria-describedby={showError ? turnOnFailedId : undefined}
+                    onClick={onTurnOnLink}
+                  >
+                    {copy.turnOnLink}
+                  </Button>
+                  <div role="alert" className="-my-1 flex-1 basis-[180px]">
+                    {showError ? (
+                      <p id={turnOnFailedId} className={FAILURE_WORDS}>
+                        {copy.turnOnFailed}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
               </div>
-            ) : null}
-
-            {linkCopied ? (
-              <Alert
-                type="toast"
-                status="positive"
-                size="s"
-                title={copy.copiedLive}
-                hasLeadingIcon
-                hasBodyText={false}
-                hasTrailingIcon={false}
-                className="w-full max-md:mt-auto max-md:box-content max-md:h-[60px]"
-              />
             ) : null}
           </>
         )}
@@ -456,46 +538,21 @@ export const ShareView = memo(function ShareView({
           cancelButtonText={copy.removeCancel}
           nextButtonText={copy.remove}
           cancelButtonDisabled={removeBusy}
-          nextButtonDisabled={removeBusy}
+          error={showRemoveError ? copy.removeFailed : null}
+          errorPlace="beside"
           onCancel={onCancelRemove}
           onNext={onConfirmRemove}
         />
       ) : (
         <ModalFooter
-          showNextButton
-          nextButtonText={copy.done}
-          onNext={onClose}
-          startContent={
-            showCopyLink ? (
-              <Button
-                type="button"
-                buttonType="outline"
-                palette="default"
-                size="medium"
-                disabled={!copyEnabled}
-                aria-pressed={linkCopied || undefined}
-                leadingIcon={
-                  <ShareGlyph name={linkCopied ? "check" : "link"} size={14} />
-                }
-                onClick={onCopyLink}
-              >
-                {linkCopied ? copy.copied : copy.copyLink}
-              </Button>
-            ) : null
-          }
-          footerContent={
-            showLoadError ? (
-              <Button
-                type="button"
-                buttonType="outline"
-                palette="default"
-                size="medium"
-                onClick={onRetryLoad}
-              >
-                {copy.retry}
-              </Button>
-            ) : null
-          }
+          showCancelButton
+          cancelButtonText={copy.done}
+          onCancel={onClose}
+          showNextButton={showRetryLoad}
+          nextButtonText={copy.retry}
+          onNext={onRetryLoad}
+          error={showLoadError ? copy.loadFailed : isLoading ? null : undefined}
+          errorPlace="beside"
         />
       )}
     </CreateModalFrame>

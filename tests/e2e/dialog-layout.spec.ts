@@ -525,28 +525,36 @@ for (const view of windows.filter(({ width }) => width < 640)) {
       await page.getByRole("button", { name: "More options" }).click();
       await page.getByRole("menuitem", { name: "Share" }).click();
       const dialog = page.getByRole("dialog", { name: "Share this Rule" });
-      const copy = footerOf(dialog).getByRole("button", { name: "Copy link" });
+      const copy = dialog.getByRole("button", { name: "Copy link" });
       const done = footerOf(dialog).getByRole("button", { name: "Done" });
       await expect(copy).toBeEnabled();
       return { dialog, copy, done };
     }
 
-    test("frame and bottom buttons keep to their margins", async ({ page }) => {
+    test("frame, link row and Done keep to their margins", async ({ page }) => {
       const { dialog, copy, done } = await openShare(page);
       expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...view });
-      const [left, right] = [
-        (await copy.boundingBox())!,
-        (await done.boundingBox())!,
-      ];
-      expect(left.x).toBeCloseTo(20, 0);
-      expect(view.width - (right.x + right.width)).toBeCloseTo(20, 0);
-      expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
-      for (const button of [left, right]) {
-        expect(button.height).toBe(38);
-        expect(view.height - (button.y + button.height)).toBeCloseTo(20, 0);
-      }
+      const bottom = (await done.boundingBox())!;
+      expect(view.width - (bottom.x + bottom.width)).toBeCloseTo(20, 0);
+      expect(bottom.height).toBe(38);
+      expect(view.height - (bottom.y + bottom.height)).toBeCloseTo(20, 0);
+      await expect(done).toBeInViewport({ ratio: 1 });
+
+      await copy.scrollIntoViewIfNeeded();
       await expect(copy).toBeInViewport({ ratio: 1 });
       await expect(done).toBeInViewport({ ratio: 1 });
+      const row = [
+        (await dialog
+          .getByRole("textbox", { name: "Anyone with the link" })
+          .boundingBox())!,
+        (await copy.boundingBox())!,
+      ];
+      expect(row[0].x).toBeCloseTo(20, 0);
+      expect(row[1].x - (row[0].x + row[0].width)).toBeCloseTo(8, 0);
+      expect(view.width - (row[1].x + row[1].width)).toBeCloseTo(20, 0);
+      expect(row[1].y).toBeCloseTo(row[0].y, 0);
+      expect(row[1].y + row[1].height).toBeLessThanOrEqual(bottom.y);
+      for (const box of row) expect(box.height).toBe(44);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(view.width);
@@ -558,10 +566,11 @@ for (const view of windows.filter(({ width }) => width < 640)) {
     }) => {
       const copiedText = await clipboard(page, browserName);
       const { dialog, copy, done } = await openShare(page);
+      const width = (await copy.boundingBox())!.width;
       await copy.click();
-      await expect(
-        footerOf(dialog).getByRole("button", { name: "Copied" }),
-      ).toBeInViewport({ ratio: 1 });
+      const copied = dialog.getByRole("button", { name: "Copied" });
+      await expect(copied).toBeInViewport({ ratio: 1 });
+      expect((await copied.boundingBox())!.width).toBe(width);
       await expect(done).toBeInViewport({ ratio: 1 });
       expect(await copiedText()).toBe(LINK);
       await done.click();
@@ -585,13 +594,86 @@ for (const view of windows.filter(({ width }) => width < 640)) {
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Enter");
       await expect(
-        footerOf(dialog).getByRole("button", { name: "Copied" }),
+        dialog.getByRole("button", { name: "Copied" }),
       ).toBeFocused();
       expect(await copiedText()).toBe(LINK);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await expect(dialog).toHaveCount(0);
     });
+  });
+}
+
+for (const view of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 1280, height: 900 },
+]) {
+  test(`Share keeps one height while its messages change at ${view.width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(view);
+    await finished(page);
+    let refuse = true;
+    await page.route("**/api/rules/r0/stakeholders", (route) =>
+      refuse
+        ? route.fulfill({ status: 502, json: { error: { message: "no" } } })
+        : route.fulfill({ json: { ok: true } }),
+    );
+    const phone = view.width < 640;
+    if (phone) {
+      await page.getByRole("button", { name: "More options" }).click();
+      await page.getByRole("menuitem", { name: "Share" }).click();
+    } else await page.getByRole("button", { name: "Share" }).click();
+    const dialog = page.getByRole("dialog", { name: "Share this Rule" });
+    const field = dialog.getByRole("textbox", { name: "Add people by email" });
+    const send = dialog.getByRole("button", {
+      name: phone ? "Invite" : "Send invitations",
+      exact: true,
+    });
+    await expect(field).toBeEnabled();
+    await expect(send).toBeDisabled();
+    let before = await dialog.boundingBox();
+    const [box, button] = [
+      (await field.boundingBox())!,
+      (await send.boundingBox())!,
+    ];
+    expect([box.height, button.height]).toEqual([44, 44]);
+    expect(button.y).toBeCloseTo(box.y, 0);
+
+    const says = async (words: string) => {
+      const line = dialog.getByText(words);
+      await line.scrollIntoViewIfNeeded();
+      await expect(line).toBeInViewport({ ratio: 1 });
+      expect(await dialog.boundingBox()).toEqual(before);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(view.width);
+    };
+    await field.fill("pat@example");
+    await send.click();
+    await says("Not an email address. Fix it or clear it.");
+    await field.fill("pat@example.org");
+    await send.click();
+    await says(
+      "The invitation did not send. Check your connection and try again.",
+    );
+    refuse = false;
+    // From here neither the list nor a change of access gets an answer.
+    await page.route("**/api/rules/r0/share", (route) =>
+      route.fulfill({ status: 500, json: { error: { message: "no" } } }),
+    );
+    await send.click();
+    await expect(
+      dialog.getByRole("listitem").filter({ hasText: "pat@example.org" }),
+    ).toContainText("Invitation sent");
+    await expect(field).toBeFocused();
+    // A second reader adds the line that counts the others.
+    before = await dialog.boundingBox();
+    await dialog.getByRole("button", { name: "Turn off link" }).click();
+    await says(
+      "That change did not save. Check your connection and try again.",
+    );
   });
 }
 
