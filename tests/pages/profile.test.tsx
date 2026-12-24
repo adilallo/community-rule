@@ -327,6 +327,10 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("link", { name: "Hawthorn Row Seed Library" }),
     ).toHaveAttribute("href", "/rules/rule-invited");
+    // Without buttons of its own, but still not one big link.
+    expect(
+      screen.getByRole("link", { name: "Hawthorn Row Seed Library" }),
+    ).toHaveTextContent(/^Hawthorn Row Seed Library$/);
     expect(
       screen.queryByRole("button", { name: copy.viewPublic }),
     ).not.toBeInTheDocument();

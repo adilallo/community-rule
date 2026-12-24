@@ -433,6 +433,7 @@ export function ProfilePageView({
                     {showDraftCard && draft?.hasDraft ? (
                       <Rule
                         title={draftTitle || t("draftHeading")}
+                        onTitleClick={onContinueDraft}
                         description={draftBodyTextFromState(draft.state)}
                         size="M"
                         hasBottomLinks
@@ -473,8 +474,7 @@ export function ProfilePageView({
                           title={rule.title}
                           description={rule.summary ?? undefined}
                           size="M"
-                          href={createCompletedPath({ ruleId: rule.id })}
-                          ariaLabel={rule.title}
+                          titleHref={createCompletedPath({ ruleId: rule.id })}
                           hasBottomLinks
                           bottomStatusLabel={t("finishedBadge")}
                           bottomLinks={[
@@ -534,8 +534,7 @@ export function ProfilePageView({
                         title={rule.title}
                         description={rule.summary ?? undefined}
                         size="M"
-                        href={`/rules/${encodeURIComponent(rule.id)}`}
-                        ariaLabel={rule.title}
+                        titleHref={`/rules/${encodeURIComponent(rule.id)}`}
                         logoUrl={rule.logoUrl ?? undefined}
                         communityInitials={communityInitialsFromTitle(
                           rule.title,

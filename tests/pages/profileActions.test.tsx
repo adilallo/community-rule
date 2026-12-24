@@ -237,6 +237,42 @@ describe("Profile: duplicating a Rule", () => {
   });
 });
 
+describe("Profile: opening a Rule from its card", () => {
+  it("reaches the name first and then each button with Tab", async () => {
+    const user = await openProfile();
+    const name = screen.getByRole("link", { name: RULE.title });
+    name.focus();
+    for (const button of [
+      `Invite your members to ${RULE.title}`,
+      `Duplicate ${RULE.title}`,
+      `Delete ${RULE.title}`,
+    ]) {
+      await user.tab();
+      expect(screen.getByRole("button", { name: button })).toHaveFocus();
+    }
+  });
+
+  it("opens the draft from its name, and not from the rest of the card", async () => {
+    const user = await openProfile();
+    const name = screen.getByRole("button", { name: "Mill Lane Tenants" });
+    await user.click(name.closest('[role="article"]')!);
+    expect(router.push).not.toHaveBeenCalled();
+
+    name.focus();
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Continue Mill Lane Tenants" }),
+    ).toHaveFocus();
+    name.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/create\//),
+      ),
+    );
+  });
+});
+
 describe("Profile: names", () => {
   it("greets a returning person without their email address", async () => {
     await openProfile();

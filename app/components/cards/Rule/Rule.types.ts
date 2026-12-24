@@ -62,19 +62,23 @@ export interface RuleProps {
   onTitleClick?: () => void;
   /** When {@link onTitleClick} is set, forwarded to the control’s `aria-label`. */
   titleEditAriaLabel?: string;
+  /**
+   * Makes the title a link and leaves the rest of the card inert. For a card
+   * that holds other controls, which cannot sit inside a link.
+   */
+  titleHref?: string;
   icon?: React.ReactNode;
   backgroundColor?: string;
   className?: string;
   onClick?: () => void;
   /**
    * When set, the card is a real link (focusable, Enter, open in a new tab)
-   * instead of a click-only `role="button"` surface. Combined with
-   * {@link hasBottomLinks}, the link is a stretched overlay so Invite /
-   * Duplicate / Delete stay separate controls.
+   * instead of a click-only `role="button"` surface. Ignored with
+   * {@link hasBottomLinks}; use {@link titleHref} there.
    */
   href?: string;
   /**
-   * Accessible name for the card or its overlay link. Defaults to the
+   * Accessible name for a card that is one link or button. Defaults to the
    * visible title. Do not use a “Learn more about … governance pattern” name.
    */
   ariaLabel?: string;
@@ -142,6 +146,7 @@ export interface RuleViewProps {
   descriptionEditAriaLabel?: string;
   onTitleClick?: () => void;
   titleEditAriaLabel?: string;
+  titleHref?: string;
   icon?: React.ReactNode;
   backgroundColor: string;
   className: string;
