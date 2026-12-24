@@ -79,7 +79,7 @@ export function DeckToolsView({
           ref={searchButtonRef}
           type="button"
           onClick={onOpen}
-          className="-mr-[var(--space-200)] relative flex h-11 shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[7px] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]"
+          className="-mr-[var(--space-200)] relative flex h-11 shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-y-[7px] before:left-0 before:right-[var(--space-200)] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]"
         >
           <Icon name="search" size={16} />
           {copy.open}
