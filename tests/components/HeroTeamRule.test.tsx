@@ -31,20 +31,22 @@ const PARTS = (buildAdoptedTeamRule().document.sections as Section[]).flatMap(
 );
 
 describe("the team's Rule chips on Home", () => {
-  it.each(PARTS)("opens $title with its own text and gives focus back", async ({
-    title,
-    body,
-  }) => {
-    render(<HeroBanner title="Test" />);
-    const user = userEvent.setup();
-    const chip = screen.getByRole("button", { name: `Open ${title}` });
-    chip.focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("dialog", { name: title })).toHaveTextContent(body);
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(chip).toHaveFocus();
-  });
+  it.each(PARTS)(
+    "opens $title with its own text and gives focus back",
+    async ({ title, body }) => {
+      render(<HeroBanner title="Test" />);
+      const user = userEvent.setup();
+      const chip = screen.getByRole("button", { name: `Open ${title}` });
+      chip.focus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByRole("dialog", { name: title })).toHaveTextContent(
+        body,
+      );
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(chip).toHaveFocus();
+    },
+  );
 });
 
 describe("the team's whole Rule on Home", () => {

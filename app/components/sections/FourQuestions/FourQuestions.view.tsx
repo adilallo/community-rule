@@ -37,11 +37,11 @@ function FourQuestionsView({
         >
           {heading}
         </h2>
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 md:gap-6">
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:max-lg:auto-rows-fr md:grid-cols-2 md:gap-6">
           {cards.map((card) => (
             <li
               key={card.question}
-              className={`flex flex-col gap-3 rounded-[var(--radius-300)] p-6 md:gap-4 md:rounded-[var(--radius-500)] lg:p-8 ${TONE_CLASS[card.tone]}`}
+              className={`flex flex-col gap-3 rounded-[var(--radius-300)] max-md:min-h-[184px] p-6 md:gap-4 md:rounded-[var(--radius-500)] lg:p-8 ${TONE_CLASS[card.tone]}`}
             >
               <h3 className="font-bricolage-grotesque text-display-xs text-[var(--color-content-invert-primary)]">
                 {card.question}
@@ -85,7 +85,7 @@ function FourQuestionsView({
                 <dt className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)] md:text-display-m lg:text-display-xl">
                   {stat.value}
                 </dt>
-                <dd className="m-0 font-inter text-paragraph-s text-[var(--color-content-default-secondary)] lg:text-paragraph-m">
+                <dd className="m-0 font-inter text-paragraph-s text-[var(--color-content-default-secondary)] md:text-[#999999] lg:text-paragraph-m">
                   {stat.line}
                 </dd>
               </div>

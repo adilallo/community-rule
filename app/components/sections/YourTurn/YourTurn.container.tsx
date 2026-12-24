@@ -29,7 +29,6 @@ const YourTurnContainer = memo(() => {
         faqHref={copy.faqHref}
         or={copy.or}
         askOrganizer={copy.askOrganizer}
-        illustrationCaption={copy.illustrationCaption}
         createRuleLink={createRuleLink}
         onAskOrganizer={() => setInquiryOpen(true)}
       />
