@@ -76,7 +76,7 @@ export const POST = apiRoute<RouteContext>(
     if (row.acceptedAt) {
       return errorJson(
         "validation_error",
-        "This stakeholder has already accepted the invite",
+        "This person already accepted the invitation",
         400,
       );
     }
@@ -145,7 +145,7 @@ export const POST = apiRoute<RouteContext>(
         .catch(() => {});
       return errorJson(
         "mail_failed",
-        "Could not resend stakeholder invite",
+        "Invitations were not sent",
         502,
       );
     }

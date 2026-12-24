@@ -11,6 +11,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
 import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
+import { CreateFlowFinishingProvider } from "./context/CreateFlowFinishingContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
@@ -330,6 +331,11 @@ function CreateFlowLayoutContent({
     sessionUser,
     onPublished: clearState,
   });
+  const [skippingInvites, setSkippingInvites] = useState(false);
+  const publishAlertRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (publishBannerMessage) publishAlertRef.current?.focus();
+  }, [publishBannerMessage]);
 
   const fromCreateWizard =
     searchParams.get(TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY) ===
@@ -595,6 +601,10 @@ function CreateFlowLayoutContent({
     const pinPatch = methodSectionsPinsFromPublishedHydratePatch(patch);
     updateState({
       ...patch,
+      // Typed for the draft this Rule replaces, so nobody is invited to it.
+      stakeholderEmails: undefined,
+      failedInviteEmails: undefined,
+      inviteAttempt: undefined,
       methodSectionsPinCommitted: {
         ...state.methodSectionsPinCommitted,
         ...pinPatch,
@@ -1017,7 +1027,9 @@ function CreateFlowLayoutContent({
         data-create-flow-main
         className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
-        {templatePathRedirect ? null : children}
+        <CreateFlowFinishingProvider finishing={isPublishing}>
+          {templatePathRedirect ? null : children}
+        </CreateFlowFinishingProvider>
       </div>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div className="page-container flex flex-col gap-2" aria-live="polite">
@@ -1031,18 +1043,29 @@ function CreateFlowLayoutContent({
               sessionResolved={sessionResolved}
             />
           </Suspense>
+          <p role="status" className="sr-only">
+            {isPublishing
+              ? messages.create.reviewAndComplete.publish.publishButtonPublishing
+              : ""}
+          </p>
           {toasts.map((toast) => (
-            <Alert
+            <div
               key={toast.key}
-              type={toast.type ?? "banner"}
-              status={toast.status}
-              title={toast.title}
-              description={toast.description}
-              onClose={toast.onClose}
-              actionLabel={toast.actionLabel}
-              onAction={toast.onAction}
-              className="w-full"
-            />
+              ref={toast.key === "publish" ? publishAlertRef : undefined}
+              tabIndex={toast.key === "publish" ? -1 : undefined}
+              className="w-full outline-none"
+            >
+              <Alert
+                type={toast.type ?? "banner"}
+                status={toast.status}
+                title={toast.title}
+                description={toast.description}
+                onClose={toast.onClose}
+                actionLabel={toast.actionLabel}
+                onAction={toast.onAction}
+                className="w-full"
+              />
+            </div>
           ))}
         </div>
       </div>
@@ -1271,22 +1294,29 @@ function CreateFlowLayoutContent({
                   buttonType="ghost"
                   palette="default"
                   size="small"
-                  disabled={isPublishing || !sessionResolved}
+                  disabled={
+                    !sessionResolved || (isPublishing && !skippingInvites)
+                  }
+                  loading={isPublishing && skippingInvites}
                   className="md:button-m"
                   onClick={() => {
+                    setSkippingInvites(true);
                     void handleFinalize({ skipInvites: true });
                   }}
                 >
-                  {
-                    create.reviewAndComplete.confirmStakeholders
-                      .finishWithoutInviting
-                  }
+                  {isPublishing && skippingInvites
+                    ? create.reviewAndComplete.publish.publishButtonPublishing
+                    : create.reviewAndComplete.confirmStakeholders
+                        .finishWithoutInviting}
                 </Button>
                 <Button
                   buttonType="filled"
                   palette="default"
                   size="small"
-                  disabled={isPublishing || !sessionResolved}
+                  disabled={
+                    !sessionResolved || (isPublishing && skippingInvites)
+                  }
+                  loading={isPublishing && !skippingInvites}
                   className="md:button-m"
                   onClick={() => {
                     if (!sessionResolved) return;
@@ -1300,13 +1330,14 @@ function CreateFlowLayoutContent({
                       });
                       return;
                     }
+                    setSkippingInvites(false);
                     void handleFinalize({ skipInvites: false });
                   }}
                 >
-                  {
-                    create.reviewAndComplete.confirmStakeholders
-                      .sendInvitations
-                  }
+                  {isPublishing && !skippingInvites
+                    ? create.reviewAndComplete.publish.publishButtonPublishing
+                    : create.reviewAndComplete.confirmStakeholders
+                        .sendInvitations}
                 </Button>
               </div>
             ) : nextStep || isFinalReviewLike ? (
@@ -1379,7 +1410,9 @@ function CreateFlowLayoutContent({
             ) : null
           }
           onBackClick={
-            isCreateTemplatesPickerRoute
+            isPublishing
+              ? undefined
+              : isCreateTemplatesPickerRoute
               ? () => {
                   router.push(CREATE_ROUTES.review);
                 }

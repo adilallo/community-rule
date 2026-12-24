@@ -132,7 +132,7 @@ export const POST = apiRoute(
         .catch(() => {});
       return errorJson(
         "mail_failed",
-        "Could not resend stakeholder invite",
+        "Invitations were not sent",
         502,
       );
     }

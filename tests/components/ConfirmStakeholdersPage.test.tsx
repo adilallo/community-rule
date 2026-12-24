@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { waitFor, within } from "@testing-library/react";
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
+import { CreateFlowFinishingProvider } from "../../app/(app)/create/context/CreateFlowFinishingContext";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
@@ -25,6 +27,20 @@ function SeedCreateFlow({ patch }: { patch: Partial<CreateFlowState> }) {
   return null;
 }
 
+const SEED_ONE_PERSON = { stakeholderEmails: ["rosa@example.org"] };
+const SEED_RULE: Partial<CreateFlowState> = {
+  title: "Riverside Food Shelf",
+  communityContext: "We share food every Sunday.",
+  selectedMembershipMethodIds: ["open-admission"],
+  membershipMethodDetailsById: {
+    "open-admission": {
+      eligibility: "Anyone who shares the work belongs.",
+      joiningProcess: "Work two Sunday shares, then ask to join.",
+      expectations: "",
+    },
+  },
+};
+
 describe("ConfirmStakeholdersScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,14 +54,16 @@ describe("ConfirmStakeholdersScreen", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Everyone you add gets a private link to read the Rule."),
+      screen.getByText(
+        "Everyone you add gets a private link by email. They can read the Rule but not edit it.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Every Rule starts private\. Only the people you invite can read it/,
+        "Every Rule starts private. Only the people you invite can read it until you turn on a link that anyone can open.",
       ),
     ).toBeInTheDocument();
   });
@@ -71,6 +89,7 @@ describe("ConfirmStakeholdersScreen", () => {
     render(<ConfirmStakeholdersScreen />);
     expect(await screen.findByText("maya@example.org")).toBeInTheDocument();
     expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.queryByText(/private link to read/)).not.toBeInTheDocument();
 
     await user.type(
       screen.getByRole("textbox", { name: /Add people by email/i }),
@@ -79,7 +98,7 @@ describe("ConfirmStakeholdersScreen", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
     expect(
-      screen.getByText("Two people get a private link to read the Rule."),
+      screen.getByText("One person gets a private link to read the Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Remove maya@example.org/i }),
@@ -110,28 +129,142 @@ describe("ConfirmStakeholdersScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the membership card from the selected method", async () => {
+  const field = () =>
+    screen.getByRole("textbox", { name: /Add people by email/i });
+  const addButton = () => screen.getByRole("button", { name: "Add" });
+
+  it("splits a typed list the way a pasted one is split", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmStakeholdersScreen />);
+    await screen.findByText("maya@example.org");
+    await user.type(
+      field(),
+      "rosa@example.org, jo@example; dev smith@example.org{Enter}",
+    );
+    expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+    expect(field()).toHaveValue("jo@example, dev smith@example.org");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Added one person from your list. Two are not email addresses.",
+    );
+    expect(
+      screen.queryByText("smith@example.org"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says how many repeats were left out", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmStakeholdersScreen />);
+    await screen.findByText("maya@example.org");
+    field().focus();
+    await user.paste(
+      "rosa@example.org, ROSA@example.org, maya@example.org, sam@example.org",
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Added two people from your list. Two were already on the list.",
+    );
+    expect(field()).toHaveValue("");
+  });
+
+  it("keeps what was already typed when a list is pasted after it", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmStakeholdersScreen />);
+    await screen.findByText("maya@example.org");
+    await user.type(field(), "ana@example.org");
+    await user.paste("rosa@example.org, sam@example.org");
+    expect(screen.getByText("ana@example.org")).toBeInTheDocument();
+    expect(screen.getByText("sam@example.org")).toBeInTheDocument();
+  });
+
+  it("adds a named address without the name", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmStakeholdersScreen />);
+    await screen.findByText("maya@example.org");
+    field().focus();
+    await user.paste("Rosa Test <rosa@example.org>");
+    expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("takes 300 people besides the owner and keeps the next one in the field", async () => {
+    const user = userEvent.setup();
+    const patch = {
+      stakeholderEmails: Array.from(
+        { length: 299 },
+        (_, i) => `person${i}@example.org`,
+      ),
+    };
     render(
       <>
-        <SeedCreateFlow
-          patch={{
-            selectedMembershipMethodIds: ["open-admission"],
-            membershipMethodDetailsById: {
-              "open-admission": {
-                eligibility: "Anyone who shares the work belongs.",
-                joiningProcess: "Work two Sunday shares, then ask to join.",
-                expectations: "",
-              },
-            },
-          }}
-        />
+        <SeedCreateFlow patch={patch} />
         <ConfirmStakeholdersScreen />
       </>,
     );
-    expect(await screen.findByText("Open admission")).toBeInTheDocument();
-    expect(screen.getByText("Who belongs, in your Rule’s words")).toBeInTheDocument();
+    await screen.findByText("maya@example.org");
+    field().focus();
+    await user.paste("rosa@example.org, sam@example.org");
     expect(
-      screen.getByText(/Anyone who shares the work belongs/),
+      screen.getByText("300 people get a private link to read the Rule."),
     ).toBeInTheDocument();
+    expect(field()).toHaveValue("sam@example.org");
+    expect(
+      screen.getByText(
+        "You can invite up to 300 people to a Rule. Ask an organizer if your community needs more.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("moves focus to the next Remove, then to the field", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmStakeholdersScreen />);
+    await screen.findByText("maya@example.org");
+    field().focus();
+    await user.paste("rosa@example.org, sam@example.org");
+    await user.click(
+      screen.getByRole("button", { name: "Remove rosa@example.org" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Remove sam@example.org" }),
+    ).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(field()).toHaveFocus();
+  });
+
+  it("holds the list still while the Rule is being finished", async () => {
+    render(
+      <>
+        <SeedCreateFlow patch={SEED_ONE_PERSON} />
+        <CreateFlowFinishingProvider finishing>
+          <ConfirmStakeholdersScreen />
+        </CreateFlowFinishingProvider>
+      </>,
+    );
+    expect(
+      await screen.findByRole("button", { name: "Remove rosa@example.org" }),
+    ).toBeDisabled();
+    expect(field()).toBeDisabled();
+    expect(addButton()).toBeDisabled();
+  });
+
+  it("previews the start of the Rule and nothing in it can be pressed", async () => {
+    render(
+      <>
+        <SeedCreateFlow patch={SEED_RULE} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    // Drawn beside the list from 1024 and under it below that; CSS hides one.
+    await waitFor(() =>
+      expect(screen.getAllByText("Riverside Food Shelf")).toHaveLength(2),
+    );
+    const caption = screen.getAllByText("What people will see")[0];
+    const preview = within(caption.parentElement as HTMLElement);
+    expect(preview.getByText("RF")).toBeInTheDocument();
+    expect(
+      preview.getByText("We share food every Sunday."),
+    ).toBeInTheDocument();
+    expect(preview.getByText("Membership")).toBeInTheDocument();
+    expect(preview.getByText("Open admission")).toBeInTheDocument();
+    expect(preview.queryByRole("button")).not.toBeInTheDocument();
+    expect(preview.queryByRole("link")).not.toBeInTheDocument();
   });
 });

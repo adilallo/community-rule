@@ -128,7 +128,7 @@ export const POST = apiRoute<RouteContext>(
       where: { ruleId: rule.id, email },
     });
     if (existing) {
-      return conflict("That email is already invited for this rule");
+      return conflict("That email is already on the list.");
     }
 
     const count = await prisma.ruleStakeholder.count({
@@ -179,7 +179,7 @@ export const POST = apiRoute<RouteContext>(
     if (!sent.ok) {
       return errorJson(
         "mail_failed",
-        "Could not send stakeholder invite",
+        "Invitations were not sent",
         502,
       );
     }

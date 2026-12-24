@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "../../../../components/buttons/Button";
 import TextInput from "../../../../components/controls/TextInput";
+import Alert from "../../../../components/modals/Alert";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import {
   addRuleStakeholder,
@@ -10,9 +11,9 @@ import {
   fetchRuleStakeholders,
   resendRuleStakeholderInvite,
   type RuleStakeholderListItem,
+  type RuleStakeholderMutationResult,
 } from "../../../../../lib/create/api";
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isInviteEmail } from "../../../../../lib/create/parseInviteEmails";
 
 export function PublishedStakeholdersManagePanel({
   ruleId,
@@ -26,7 +27,13 @@ export function PublishedStakeholdersManagePanel({
   const [fieldError, setFieldError] = useState("");
   const [bannerError, setBannerError] = useState("");
   const [addBusy, setAddBusy] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{
+    id: string;
+    action: "remove" | "resend";
+  } | null>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const removedIndexRef = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(false);
@@ -43,11 +50,34 @@ export function PublishedStakeholdersManagePanel({
     void load();
   }, [load]);
 
+  // Without this, focus falls to the page when the removed row goes away.
+  useEffect(() => {
+    const removedIndex = removedIndexRef.current;
+    if (removedIndex === null) return;
+    removedIndexRef.current = null;
+    const next = listRef.current?.querySelectorAll<HTMLButtonElement>(
+      "[data-remove-invite]",
+    )[removedIndex];
+    (next ?? fieldRef.current)?.focus();
+  }, [items]);
+
+  /** Only a limit is worth the server's own words; it says what to do next. */
+  const failureText = (
+    res: Extract<RuleStakeholderMutationResult, { ok: false }>,
+  ): string => {
+    if (res.status !== 429) return t("managePublished.actionFailed");
+    if (res.retryAfterMs == null || res.retryAfterMs <= 0) return res.error;
+    return t("managePublished.rateLimited").replace(
+      "{seconds}",
+      String(Math.ceil(res.retryAfterMs / 1000)),
+    );
+  };
+
   const handleAdd = async () => {
     setBannerError("");
     setFieldError("");
     const trimmed = email.trim().toLowerCase();
-    if (!EMAIL_PATTERN.test(trimmed)) {
+    if (!isInviteEmail(trimmed)) {
       setFieldError(t("managePublished.invalidEmail"));
       return;
     }
@@ -59,61 +89,50 @@ export function PublishedStakeholdersManagePanel({
       void load();
       return;
     }
-    if (res.retryAfterMs != null && res.retryAfterMs > 0) {
-      const seconds = Math.ceil(res.retryAfterMs / 1000);
-      setBannerError(
-        t("managePublished.rateLimited").replace("{seconds}", String(seconds)),
-      );
+    if (res.status === 409) {
+      setFieldError(t("duplicateEmail"));
       return;
     }
-    setBannerError(
-      res.error.trim() !== "" ? res.error : t("managePublished.actionFailed"),
-    );
+    // The reader limit and the owner's own address, both written for the field.
+    if (res.status === 400) {
+      setFieldError(res.error);
+      return;
+    }
+    setBannerError(failureText(res));
   };
 
   const handleRemove = async (id: string) => {
     setBannerError("");
-    setBusyId(id);
+    setBusy({ id, action: "remove" });
     const res = await deleteRuleStakeholder(ruleId, id);
-    setBusyId(null);
+    setBusy(null);
     if (res.ok === true) {
+      removedIndexRef.current = items?.findIndex((row) => row.id === id) ?? null;
       void load();
       return;
     }
-    setBannerError(
-      res.error.trim() !== "" ? res.error : t("managePublished.actionFailed"),
-    );
+    setBannerError(failureText(res));
   };
 
   const handleResend = async (id: string) => {
     setBannerError("");
-    setBusyId(id);
+    setBusy({ id, action: "resend" });
     const res = await resendRuleStakeholderInvite(ruleId, id);
-    setBusyId(null);
-    if (res.ok === true) {
-      return;
-    }
-    if (res.retryAfterMs != null && res.retryAfterMs > 0) {
-      const seconds = Math.ceil(res.retryAfterMs / 1000);
-      setBannerError(
-        t("managePublished.rateLimited").replace("{seconds}", String(seconds)),
-      );
-      return;
-    }
-    setBannerError(
-      res.error.trim() !== "" ? res.error : t("managePublished.actionFailed"),
-    );
+    setBusy(null);
+    if (res.ok === true) return;
+    setBannerError(failureText(res));
   };
 
   return (
     <section className="flex w-full flex-col gap-4 pt-1 pb-2">
       {bannerError ? (
-        <p
-          className="text-small-paragraph text-[var(--color-border-default-utility-negative)]"
-          role="alert"
-        >
-          {bannerError}
-        </p>
+        <Alert
+          type="banner"
+          status="danger"
+          size="s"
+          title={bannerError}
+          onClose={() => setBannerError("")}
+        />
       ) : null}
 
       {loadError ? (
@@ -129,7 +148,10 @@ export function PublishedStakeholdersManagePanel({
           {t("managePublished.empty")}
         </p>
       ) : (
-        <ul className="flex w-full flex-col border-t border-[var(--color-border-default-secondary)]">
+        <ul
+          ref={listRef}
+          className="flex w-full flex-col border-t border-[var(--color-border-default-secondary)]"
+        >
           {items.map((row) => (
             <li
               key={row.id}
@@ -152,7 +174,8 @@ export function PublishedStakeholdersManagePanel({
                     size="small"
                     buttonType="ghost"
                     palette="default"
-                    disabled={busyId === row.id}
+                    disabled={busy?.id === row.id && busy.action !== "resend"}
+                    loading={busy?.id === row.id && busy.action === "resend"}
                     onClick={() => void handleResend(row.id)}
                     ariaLabel={t("managePublished.resendAria").replace(
                       "{email}",
@@ -167,7 +190,9 @@ export function PublishedStakeholdersManagePanel({
                   size="small"
                   buttonType="ghost"
                   palette="default"
-                  disabled={busyId === row.id}
+                  data-remove-invite
+                  disabled={busy?.id === row.id && busy.action !== "remove"}
+                  loading={busy?.id === row.id && busy.action === "remove"}
                   onClick={() => void handleRemove(row.id)}
                   ariaLabel={t("managePublished.removeAria").replace(
                     "{email}",
@@ -185,6 +210,7 @@ export function PublishedStakeholdersManagePanel({
       <div className="flex items-start gap-[var(--space-200)]">
         <div className="min-w-0 flex-1">
           <TextInput
+            ref={fieldRef}
             id="published-stakeholder-email"
             type="email"
             inputSize="small"
@@ -207,7 +233,8 @@ export function PublishedStakeholdersManagePanel({
             size="small"
             buttonType="outline"
             palette="default"
-            disabled={addBusy || items === null}
+            disabled={items === null}
+            loading={addBusy}
             onClick={() => void handleAdd()}
           >
             {t("managePublished.addInvite")}
