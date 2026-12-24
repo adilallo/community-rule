@@ -48,6 +48,7 @@ describe("seedPilotRules", () => {
         where: {
           title: { in: [PILOT_RULE_TITLES[0]] },
           userId: null,
+          OR: [{ seeded: true }, { claimTokenHash: null }],
         },
       }),
     );
@@ -113,6 +114,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Colorado",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
       ])
       .mockResolvedValueOnce([
@@ -125,6 +127,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Boulder",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
       ])
       .mockResolvedValueOnce([
@@ -137,6 +140,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Boulder",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
       ]);
 
@@ -146,6 +150,33 @@ describe("seedPilotRules", () => {
     expect(createMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
     expect(updateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("clears a browser's claim on a pilot whose words already match", async () => {
+    findManyMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: "bsm-1",
+          title: PILOT_RULE_TITLES[2],
+          summary: completedRules.boulderCountyStreetMedics.summary,
+          document: completedRules.boulderCountyStreetMedics.document,
+          visibility: RULE_VISIBILITY.public_and_featured,
+          communityLocation: "Boulder",
+          orgType: "mutualAid",
+          seeded: true,
+          claimTokenHash: "hash-of-the-first-browser",
+        },
+      ]);
+    createMock.mockResolvedValue({ id: "other" });
+
+    await seedPilotRules(prismaStub() as never);
+
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "bsm-1" },
+      data: expect.objectContaining({ claimTokenHash: null }),
+    });
   });
 
   it("unpublishes a second featured copy of the same pilot title", async () => {
@@ -160,6 +191,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Colorado",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
         {
           id: "mac-extra",
