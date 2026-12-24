@@ -17,8 +17,7 @@ import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
  * `next/image` cannot load blob previews or localhost optimizer targets. It also
  * asks for uploads without the reader's session, so a private logo comes back 404.
  */
-const NATIVE_IMAGE_URL =
-  /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
+const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
 
 const MARK_CIRCLE = "size-[var(--rule-mark)] shrink-0 rounded-full";
 const INK = "text-[color:var(--color-content-invert-primary)]";
@@ -56,6 +55,7 @@ export function RuleView({
   bottomLinks,
   hasRecommendedTag = false,
   sizeLabel,
+  titleAs: Title,
   surfaceColor,
   cardAriaLabel,
   recommendedLabel,
@@ -220,7 +220,7 @@ export function RuleView({
             {title}
           </InlineTextButton>
         ) : interactive ? (
-          <h3 className={TITLE}>{title}</h3>
+          <Title className={TITLE}>{title}</Title>
         ) : (
           <p className={TITLE}>{title}</p>
         )}
@@ -279,8 +279,8 @@ export function RuleView({
   const hasCategories = Boolean(categories && categories.length > 0);
   const showExpandedDescription = Boolean(
     hasNameField ||
-      description ||
-      (onDescriptionClick && typeof descriptionEmptyHint === "string"),
+    description ||
+    (onDescriptionClick && typeof descriptionEmptyHint === "string"),
   );
 
   const expandedBody = (
