@@ -1,15 +1,16 @@
 "use client";
 
+/**
+ * Figma: "Utility / ModalFooter" (22078:587758)
+ * The one button row of every dialog. Place it straight after
+ * `CreateModalBody`, which tells it when to draw the line above the buttons.
+ */
+
 import { memo } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { ModalFooterView } from "./ModalFooter.view";
 import type { ModalFooterProps } from "./ModalFooter.types";
 
-/**
- * Figma: "Utility / ModalFooter". Lives under `modals/` with other composed modal chrome.
- * Sticky modal footer slot used by the create-flow + login modals to host
- * primary/secondary actions.
- */
 const ModalFooterContainer = memo<ModalFooterProps>((props) => {
   const t = useTranslation("common");
   const resolvedBackText = props.backButtonText ?? t("buttons.back");

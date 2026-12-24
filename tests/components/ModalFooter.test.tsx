@@ -53,27 +53,33 @@ describe("ModalFooter", () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it("uses small buttons in the small size and medium ones otherwise", () => {
-    const { rerender } = renderWithProviders(
+  it("draws every button at the medium size", () => {
+    renderWithProviders(
       <ModalFooter
-        showBackButton={false}
+        showRemoveButton
+        showCancelButton
         showNextButton
         nextButtonText="Done"
       />,
     );
-    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
-      "button-m",
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveClass("button-m");
+    }
+  });
+
+  it("submits the named form from outside it", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    renderWithProviders(
+      <>
+        <form id="send-form" onSubmit={onSubmit} />
+        <ModalFooter
+          showNextButton
+          nextButtonText="Send"
+          nextButtonForm="send-form"
+        />
+      </>,
     );
-    rerender(
-      <ModalFooter
-        size="small"
-        showBackButton={false}
-        showNextButton
-        nextButtonText="Done"
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
-      "button-s",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

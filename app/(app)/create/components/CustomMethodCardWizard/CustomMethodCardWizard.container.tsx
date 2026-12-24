@@ -31,7 +31,6 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
   ({
     isOpen,
     onClose,
-    width,
     onFinalize,
     onPersistCustomUploadFile,
     initialValues,
@@ -619,7 +618,6 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       <>
       <CustomMethodCardWizardView
         isOpen={isOpen}
-        width={width}
         onDismiss={handleShellClose}
         wizardStep={wizardStep}
         title={shellTitle}

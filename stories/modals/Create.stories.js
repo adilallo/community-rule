@@ -42,14 +42,6 @@ export default {
     nextButtonDisabled: {
       control: { type: "boolean" },
     },
-    size: {
-      control: { type: "select" },
-      options: ["medium", "small"],
-    },
-    width: {
-      control: { type: "select" },
-      options: [560, 546],
-    },
     presentation: {
       control: { type: "select" },
       options: ["fullscreen", "bottomSheet"],

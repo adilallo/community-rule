@@ -1,6 +1,5 @@
 import type { RefObject } from "react";
 import type { AddCustomFieldType } from "../../../../components/controls/AddCustomField/AddCustomField.types";
-import type { CreateModalWidthValue } from "../../../../components/modals/Create/CreateModalFrame.types";
 import type { ModalHeaderMenuItem } from "../../../../components/modals/ModalHeader/ModalHeader.types";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
@@ -71,8 +70,6 @@ export interface CustomMethodCardWizardCopy {
 export interface CustomMethodCardWizardProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Dialog width from 640px. @default 560 */
-  width?: CreateModalWidthValue;
   /** When set, seeds title, description, and field blocks; wizard still starts at step 1. */
   initialValues?: MethodCardWizardInitialValues | null;
   /** Called when the user completes step 3; parent assigns id and persists state. */
@@ -121,7 +118,6 @@ export interface CustomMethodCardWizardFieldBodiesViewProps {
 
 export interface CustomMethodCardWizardViewProps {
   isOpen: boolean;
-  width?: CreateModalWidthValue;
   onDismiss: () => void;
   wizardStep: 1 | 2 | 3;
   title: string;

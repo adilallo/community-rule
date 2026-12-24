@@ -88,7 +88,7 @@ function ApplicableScopeFieldComponent({
         palette="default"
         hasOptionalText={optional}
       />
-      <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
+      <div className="flex flex-wrap items-center gap-2">
         {scopes.map((scope) => {
           const isSelected = selectedScopes.includes(scope);
           return (

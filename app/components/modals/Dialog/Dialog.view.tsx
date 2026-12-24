@@ -3,7 +3,7 @@
 import { memo } from "react";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
-import { CreateModalBody } from "../Create/CreateModalBody.view";
+import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import type { DialogViewProps } from "./Dialog.types";
 
@@ -12,16 +12,14 @@ export const DialogView = memo(function DialogView({
   onClose,
   title,
   description,
-  footer,
   children,
   className,
   ariaLabel,
-  ariaLabelledBy,
+  ariaLabelledBy: _ariaLabelledBy,
   titleId,
-  size,
-  width,
   overlayRef,
   dialogRef,
+  ...footer
 }: DialogViewProps) {
   return (
     <CreateModalFrame
@@ -29,33 +27,21 @@ export const DialogView = memo(function DialogView({
       onOverlayClick={onClose}
       className={className}
       ariaLabel={ariaLabel}
-      ariaLabelledBy={ariaLabelledBy}
+      ariaLabelledBy={titleId}
       overlayRef={overlayRef}
       dialogRef={dialogRef}
-      width={width}
     >
       <ModalHeader onClose={onClose} showMoreOptionsButton={false} />
 
       <CreateModalBody
         title={title}
         description={description}
-        size={size}
         titleId={titleId}
       >
         {children}
       </CreateModalBody>
 
-      <ModalFooter
-        size={size}
-        showBackButton={false}
-        showNextButton={false}
-        stepper={false}
-        footerContent={
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            {footer}
-          </div>
-        }
-      />
+      <ModalFooter {...footer} />
     </CreateModalFrame>
   );
 });

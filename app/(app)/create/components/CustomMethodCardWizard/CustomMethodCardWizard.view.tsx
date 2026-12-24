@@ -11,7 +11,6 @@ import type { CustomMethodCardWizardViewProps } from "./CustomMethodCardWizard.t
 
 function CustomMethodCardWizardViewComponent({
   isOpen,
-  width,
   onDismiss,
   wizardStep,
   title,
@@ -45,7 +44,6 @@ function CustomMethodCardWizardViewComponent({
   return (
     <Create
       isOpen={isOpen}
-      width={width}
       onClose={onDismiss}
       title={title}
       description={description}

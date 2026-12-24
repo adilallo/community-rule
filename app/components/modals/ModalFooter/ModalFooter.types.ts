@@ -1,10 +1,6 @@
+import type { ReactNode } from "react";
+
 export interface ModalFooterProps {
-  /**
-   * `medium` holds M buttons with no edge above. `small` holds S buttons under
-   * a thin line (Share, confirm prompts, Delete account).
-   * @default "medium"
-   */
-  size?: "medium" | "small";
   showBackButton?: boolean;
   showNextButton?: boolean;
   /**
@@ -37,6 +33,13 @@ export interface ModalFooterProps {
    */
   removeButtonText?: string;
   nextButtonDisabled?: boolean;
+  cancelButtonDisabled?: boolean;
+  /** Id of the form the main button submits. It then ignores `onNext`. */
+  nextButtonForm?: string;
+  /** Focuses the main button when it appears (e.g. Close after a form is sent). */
+  nextButtonAutoFocus?: boolean;
+  /** Draws the main button as an outlined danger action (Delete, Remove). */
+  danger?: boolean;
   currentStep?: number;
   totalSteps?: number;
   /**
@@ -45,6 +48,8 @@ export interface ModalFooterProps {
    * @default true
    */
   stepper?: boolean;
-  footerContent?: React.ReactNode;
-  className?: string;
+  /** At the left, before Remove or Back (e.g. Copy link). */
+  startContent?: ReactNode;
+  /** At the right, before Cancel and Next (e.g. Try again). */
+  footerContent?: ReactNode;
 }

@@ -211,7 +211,7 @@ export function TemplateCustomizeDialog({
       }}
       onNext={handleContinue}
     >
-      <div className="flex flex-col gap-[16px]">
+      <div className="flex flex-col gap-6">
         {hideName ? null : (
         <TextInput
           type="text"
@@ -235,7 +235,7 @@ export function TemplateCustomizeDialog({
             size="s"
             palette="default"
           />
-          <div className="flex items-center gap-[12px] px-[var(--field-text-inset,0px)]">
+          <div className="flex items-center gap-[12px]">
             <input
               ref={avatar.fileInputRef}
               type="file"
@@ -291,7 +291,7 @@ export function TemplateCustomizeDialog({
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />
         )}
-        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
       </div>

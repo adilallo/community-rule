@@ -6,8 +6,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
 import TextInput from "../../controls/TextInput";
-import ContentLockup from "../../type/ContentLockup";
+import HeaderLockup from "../../type/HeaderLockup";
 import Alert from "../Alert";
+import CreateModalBody from "../Create/CreateModalBody.container";
+import ModalFooter from "../ModalFooter";
+import { LoginBackLink } from "./LoginBackLink";
 import {
   fetchAuthSession,
   logout,
@@ -50,6 +53,8 @@ function MailIconInline() {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
+/** Hangs the button's own side space outside, so its words start on the margin. */
+const LEFT_LINK_CLASS = "-ml-[var(--space-300)]";
 export const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
 
 function readLastLoginEmail(): string {
@@ -302,184 +307,65 @@ export default function LoginForm({
 
   const submitLabel = linkExpired ? t("sendNewLink") : t("sendMagicLink");
 
+  const asksForEmail = !sent && !isWrongAccount && !loggedInOnSpentLink;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 pt-2">
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto -m-1 p-1">
-        <div className="flex flex-col gap-3">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-            <MailIconInline />
-          </div>
-          <ContentLockup
-            titleId={titleId}
-            title={heading.title}
-            description={heading.description}
-            variant="login"
-            alignment="left"
-          />
-        </div>
-
-        {(urlErrorMessage || formError) && (
-          <div className="pointer-events-none fixed inset-x-0 top-4 z-[10000] flex justify-center px-4 md:top-6">
-            <div className="pointer-events-auto flex w-full max-w-[560px] flex-col gap-2">
-              {urlErrorMessage ? (
-                <Alert
-                  type="banner"
-                  status="danger"
-                  size="s"
-                  title={urlErrorMessage}
-                  hasBodyText={false}
-                  hasLeadingIcon
-                  onClose={() => {
-                    stripErrorQuery();
-                  }}
-                  className="w-full"
-                />
-              ) : null}
-              {formError ? (
-                <Alert
-                  type="banner"
-                  status="danger"
-                  size="s"
-                  title={formError}
-                  hasBodyText={false}
-                  hasLeadingIcon
-                  onClose={() => {
-                    setFormError("");
-                  }}
-                  className="w-full"
-                />
-              ) : null}
+    <>
+      <CreateModalBody
+        header={
+          <div className="flex flex-col gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
+              <MailIconInline />
             </div>
-          </div>
-        )}
-
-        {!sent && !isWrongAccount && !loggedInOnSpentLink ? (
-          <form
-            id={LOGIN_FORM_ID}
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendLink();
-            }}
-            noValidate
-          >
-            <TextInput
-              label={t("emailLabel")}
-              placeholder={t("emailPlaceholder")}
-              type="email"
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setEmailError("");
-                stripErrorQuery();
-              }}
-              disabled={submitting}
-              error={Boolean(emailError)}
-              textHint={
-                emailError ||
-                (variant === "saveProgress"
-                  ? t("saveProgressEmailHint")
-                  : variant === "invite"
-                    ? t("inviteEmailHint")
-                    : false)
-              }
-              hasHelpIcon={false}
-              maxLength={EMAIL_MAX_LEN}
+            <HeaderLockup
+              titleId={titleId}
+              title={heading.title}
+              description={heading.description}
+              justification="left"
+              size="M"
+              className="pt-0 pb-0"
             />
-          </form>
-        ) : null}
-      </div>
-
-      <div className="flex shrink-0 flex-col gap-4">
-        {sent ? (
+          </div>
+        }
+      >
+        {asksForEmail ? (
           <>
-            <Button
-              type="button"
-              size="large"
-              buttonType="filled"
-              palette="default"
-              autoFocus
-              onClick={() => onClose?.()}
-              className="w-full"
-            >
-              {t("close")}
-            </Button>
-            <button
-              type="button"
-              onClick={() => {
+            <form
+              id={LOGIN_FORM_ID}
+              onSubmit={(e) => {
+                e.preventDefault();
                 void sendLink();
               }}
-              disabled={submitting}
-              className="text-center text-small-paragraph text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+              noValidate
             >
-              {t("sendAgain")}
-            </button>
-          </>
-        ) : isWrongAccount ? (
-          <Button
-            type="button"
-            size="large"
-            buttonType="filled"
-            palette="default"
-            disabled={submitting}
-            onClick={() => {
-              void handleLogoutAndContinue();
-            }}
-            className="w-full"
-          >
-            {t("logoutAndContinue")}
-          </Button>
-        ) : loggedInOnSpentLink ? (
-          <>
-            <Button
-              href="/profile"
-              size="large"
-              buttonType="filled"
-              palette="default"
-              className="w-full"
-            >
-              {t("spentLoggedInProfile")}
-            </Button>
-            <Button
-              href="/create/informational"
-              size="large"
-              buttonType="outline"
-              palette="default"
-              className="w-full"
-            >
-              {t("spentLoggedInCreate")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              type="submit"
-              form={LOGIN_FORM_ID}
-              size="large"
-              buttonType="filled"
-              palette="default"
-              disabled={submitting}
-              className="w-full"
-            >
-              {submitLabel}
-            </Button>
-            {onDismiss ? (
-              <Button
-                type="button"
-                size="large"
-                buttonType="ghost"
-                palette="default"
+              <TextInput
+                label={t("emailLabel")}
+                placeholder={t("emailPlaceholder")}
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError("");
+                  stripErrorQuery();
+                }}
                 disabled={submitting}
-                onClick={onDismiss}
-                className="w-full"
-              >
-                {t("continueWithoutSaving")}
-              </Button>
-            ) : null}
-            <p className="text-center text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                error={Boolean(emailError)}
+                textHint={
+                  emailError ||
+                  (variant === "saveProgress"
+                    ? t("saveProgressEmailHint")
+                    : variant === "invite"
+                      ? t("inviteEmailHint")
+                      : false)
+                }
+                hasHelpIcon={false}
+                maxLength={EMAIL_MAX_LEN}
+              />
+            </form>
+            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {t("legalPrefix")}
               <Link
                 href={tFooter("legal.termsOfServiceHref")}
@@ -501,8 +387,110 @@ export default function LoginForm({
               {t("legalSuffix")}
             </p>
           </>
-        )}
-      </div>
-    </div>
+        ) : null}
+      </CreateModalBody>
+
+      {(urlErrorMessage || formError) && (
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[10000] flex justify-center px-4 md:top-6">
+          <div className="pointer-events-auto flex w-full max-w-[560px] flex-col gap-2">
+            {urlErrorMessage ? (
+              <Alert
+                type="banner"
+                status="danger"
+                size="s"
+                title={urlErrorMessage}
+                hasBodyText={false}
+                hasLeadingIcon
+                onClose={() => {
+                  stripErrorQuery();
+                }}
+                className="w-full"
+              />
+            ) : null}
+            {formError ? (
+              <Alert
+                type="banner"
+                status="danger"
+                size="s"
+                title={formError}
+                hasBodyText={false}
+                hasLeadingIcon
+                onClose={() => {
+                  setFormError("");
+                }}
+                className="w-full"
+              />
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {sent ? (
+        <ModalFooter
+          showNextButton
+          nextButtonText={t("close")}
+          nextButtonAutoFocus
+          onNext={onClose}
+          startContent={
+            <Button
+              buttonType="ghost"
+              size="medium"
+              disabled={submitting}
+              onClick={() => void sendLink()}
+              className={LEFT_LINK_CLASS}
+            >
+              {t("sendAgain")}
+            </Button>
+          }
+        />
+      ) : isWrongAccount ? (
+        <ModalFooter
+          showNextButton
+          nextButtonText={t("logoutAndContinue")}
+          nextButtonDisabled={submitting}
+          onNext={() => void handleLogoutAndContinue()}
+          startContent={<LoginBackLink />}
+        />
+      ) : loggedInOnSpentLink ? (
+        <ModalFooter
+          footerContent={
+            <>
+              <Button
+                href="/create/informational"
+                size="medium"
+                buttonType="outline"
+              >
+                {t("spentLoggedInCreate")}
+              </Button>
+              <Button href="/profile" size="medium">
+                {t("spentLoggedInProfile")}
+              </Button>
+            </>
+          }
+        />
+      ) : (
+        <ModalFooter
+          showNextButton
+          nextButtonText={submitLabel}
+          nextButtonForm={LOGIN_FORM_ID}
+          nextButtonDisabled={submitting}
+          startContent={
+            onDismiss ? (
+              <Button
+                buttonType="ghost"
+                size="medium"
+                disabled={submitting}
+                onClick={onDismiss}
+                className={LEFT_LINK_CLASS}
+              >
+                {t("continueWithoutSaving")}
+              </Button>
+            ) : (
+              <LoginBackLink />
+            )
+          }
+        />
+      )}
+    </>
   );
 }

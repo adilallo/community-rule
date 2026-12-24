@@ -802,7 +802,6 @@ export function CoreValuesSelectScreen() {
     </CreateFlowTwoColumnSelectShell>
     <CustomMethodCardWizard
       isOpen={addCustomWizardOpen}
-      width={546}
       onClose={handleCloseAddWizard}
       initialValues={wizardInitialValues}
       onFinalize={handleFinalizeCustomCard}

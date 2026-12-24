@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Button from "../../components/buttons/Button";
 import Alert from "../../components/modals/Alert";
 import Dialog from "../../components/modals/Dialog";
 import { useTranslation } from "../../contexts/MessagesContext";
@@ -56,32 +55,16 @@ export function PendingGuestClaimsPrompt({
         }}
         title={t("guestClaimsTitle")}
         description={t("guestClaimsDescription")}
-        footer={
-          <>
-            <Button
-              type="button"
-              size="small"
-              buttonType="outline"
-              palette="default"
-              onClick={() => void run("decline")}
-              disabled={busy}
-            >
-              {t("guestClaimsDecline")}
-            </Button>
-            <Button
-              type="button"
-              size="small"
-              buttonType="filled"
-              palette="default"
-              onClick={() => void run("attach")}
-              disabled={busy}
-            >
-              {t("guestClaimsAttach")}
-            </Button>
-          </>
-        }
+        showCancelButton
+        showNextButton
+        cancelButtonText={t("guestClaimsDecline")}
+        nextButtonText={t("guestClaimsAttach")}
+        cancelButtonDisabled={busy}
+        nextButtonDisabled={busy}
+        onCancel={() => void run("decline")}
+        onNext={() => void run("attach")}
       >
-        <ul className="flex flex-col gap-2 px-[var(--field-text-inset,0px)]">
+        <ul className="flex flex-col gap-2">
           {rules.map((rule) => (
             <li
               key={rule.id}

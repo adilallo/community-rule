@@ -4,7 +4,6 @@ import Link from "next/link";
 import Create from "../Create";
 import TextInput from "../../controls/TextInput";
 import TextArea from "../../controls/TextArea";
-import Button from "../../buttons/Button";
 import Alert from "../Alert";
 import {
   ASK_ORGANIZER_INQUIRY_FORM_ID,
@@ -49,62 +48,28 @@ export function AskOrganizerInquiryModalView({
     />
   ) : null;
 
-  const footer = (
-    <div className="flex w-full flex-col gap-4">
-      <div className="md:hidden">{failedToast}</div>
-      {success ? (
-        <Button
-          type="button"
-          buttonType="filled"
-          palette="default"
-          size="large"
-          className="w-full"
-          autoFocus
-          onClick={onClose}
-        >
-          {copy.closeAfterSuccess}
-        </Button>
-      ) : (
-        <Button
-          type="submit"
-          form={ASK_ORGANIZER_INQUIRY_FORM_ID}
-          buttonType="filled"
-          palette="default"
-          size="large"
-          className="w-full"
-          disabled={submitting}
-        >
-          {copy.submitButton}
-        </Button>
-      )}
-    </div>
-  );
-
   return (
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      width={546}
       title={success ? copy.successTitle : copy.title}
       description={success ? copy.successDescription : copy.description}
       showBackButton={false}
-      showNextButton={false}
-      stepper={false}
+      nextButtonText={success ? copy.closeAfterSuccess : copy.submitButton}
+      nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
+      nextButtonDisabled={submitting}
+      nextButtonAutoFocus={success}
+      onNext={onClose}
       ariaLabel={copy.ariaDialog}
-      footerContent={footer}
-      footerClassName="pb-8 pt-1"
       belowCard={
         success ? undefined : (
-          <div className="flex w-full max-w-[546px] flex-col items-center gap-6">
-            <div className="hidden w-full md:block">{failedToast}</div>
-            <Link
-              href="/"
-              className="text-small-paragraph text-[var(--color-content-default-primary)] text-center hover:opacity-90"
-              onClick={() => onClose()}
-            >
-              {copy.backToHome}
-            </Link>
-          </div>
+          <Link
+            href="/"
+            className="text-small-paragraph text-[var(--color-content-default-primary)] text-center hover:opacity-90"
+            onClick={() => onClose()}
+          >
+            {copy.backToHome}
+          </Link>
         )
       }
     >
@@ -115,6 +80,7 @@ export function AskOrganizerInquiryModalView({
           onSubmit={onSubmit}
           noValidate
         >
+          {failedToast}
           <TextInput
             type="email"
             name="email"

@@ -348,11 +348,9 @@ describe("Create", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("is 560 wide from md, or 546 for the shorter dialogs", () => {
-    const { rerender } = renderWithProviders(<Create {...defaultProps} />);
+  it("is 560 wide from md", () => {
+    renderWithProviders(<Create {...defaultProps} />);
     expect(screen.getByRole("dialog")).toHaveClass("w-full", "md:w-[560px]");
-    rerender(<Create {...defaultProps} width={546} />);
-    expect(screen.getByRole("dialog")).toHaveClass("w-full", "md:w-[546px]");
   });
 
   it("has proper ARIA attributes", () => {
