@@ -28,6 +28,7 @@ vi.mock("../../lib/server/shareSlug", () => ({
 
 import { patchOwnedRuleShare } from "../../lib/server/ruleShare";
 
+const LAST_CHANGED = new Date("2027-04-25T12:00:00.000Z");
 const owner = { id: "user-1", email: "owner@example.org" } as never;
 
 function row(overrides: Record<string, unknown> = {}) {
@@ -37,6 +38,7 @@ function row(overrides: Record<string, unknown> = {}) {
     userId: "user-1",
     visibility: RULE_VISIBILITY.private,
     shareSlug: null,
+    updatedAt: LAST_CHANGED,
     stakeholders: [],
     ...overrides,
   };
@@ -79,6 +81,7 @@ describe("patchOwnedRuleShare", () => {
         data: {
           visibility: RULE_VISIBILITY.shared_by_link,
           shareSlug: "k7f2-9qxm",
+          updatedAt: LAST_CHANGED,
         },
       }),
     );
@@ -136,6 +139,7 @@ describe("patchOwnedRuleShare", () => {
         data: {
           visibility: RULE_VISIBILITY.public_and_featured,
           shareSlug: null,
+          updatedAt: LAST_CHANGED,
         },
       }),
     );
@@ -203,6 +207,7 @@ describe("patchOwnedRuleShare", () => {
         data: {
           visibility: RULE_VISIBILITY.shared_by_link,
           shareSlug: "wxyz-1234",
+          updatedAt: LAST_CHANGED,
         },
       }),
     );
@@ -232,6 +237,7 @@ describe("patchOwnedRuleShare", () => {
         data: {
           visibility: RULE_VISIBILITY.private,
           shareSlug: null,
+          updatedAt: LAST_CHANGED,
           exportTokenVersion: { increment: 1 },
         },
       }),

@@ -20,6 +20,15 @@ export type RuleShareSettings = {
   copyEnabled: boolean;
 };
 
+/** What the browser that finished a Rule without an account may see and change. */
+export type GuestRuleShareSettings = Omit<
+  RuleShareSettings,
+  "ownerEmail" | "ownerInitials" | "readers"
+> & {
+  /** When the cleanup deletes the unclaimed Rule and its link stops. */
+  stopsAt: string | null;
+};
+
 export function emailInitials(email: string): string {
   const local = email.split("@")[0] ?? "";
   const ch = local.trim().charAt(0);

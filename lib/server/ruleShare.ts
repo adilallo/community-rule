@@ -45,15 +45,17 @@ export async function getRuleShareRefusal(opts: {
   return row ? shareRefusal(row, opts.user) : "not_found";
 }
 
-function toShareSettings(opts: {
+type ShareLinkOpts = {
   visibility: RuleVisibility;
   shareSlug: string | null;
   title: string;
   origin: string;
   ruleId: string;
-  ownerEmail: string;
-  readers: SharePerson[];
-}): RuleShareSettings {
+};
+
+export function toShareLinkSettings(
+  opts: ShareLinkOpts,
+): Omit<RuleShareSettings, "ownerEmail" | "ownerInitials" | "readers"> {
   const shareUrl = shareCopyUrl({
     origin: opts.origin,
     ruleId: opts.ruleId,
@@ -72,10 +74,18 @@ function toShareSettings(opts: {
     shareUrl,
     shareUrlDisplay,
     title: opts.title,
+    copyEnabled: true,
+  };
+}
+
+function toShareSettings(
+  opts: ShareLinkOpts & { ownerEmail: string; readers: SharePerson[] },
+): RuleShareSettings {
+  return {
+    ...toShareLinkSettings(opts),
     ownerEmail: opts.ownerEmail,
     ownerInitials: emailInitials(opts.ownerEmail),
     readers: opts.readers,
-    copyEnabled: true,
   };
 }
 
@@ -148,7 +158,7 @@ export async function patchOwnedRuleShare(opts: {
 > {
   const row = await prisma.publishedRule.findUnique({
     where: { id: opts.ruleId },
-    select: { ...RULE_READER_SELECT, shareSlug: true },
+    select: { ...RULE_READER_SELECT, shareSlug: true, updatedAt: true },
   });
   if (!row) return { ok: false, reason: "not_found" };
 
@@ -201,6 +211,8 @@ export async function patchOwnedRuleShare(opts: {
       data: {
         visibility: opts.visibility,
         shareSlug,
+        // Readers see this date as "Last changed", and the Rule has not changed.
+        updatedAt: row.updatedAt,
         ...(turningLinkOff
           ? { exportTokenVersion: { increment: 1 } }
           : {}),
