@@ -216,6 +216,15 @@ describe("Profile: Cancel while a draft is being deleted", () => {
 });
 
 describe("Profile: deleting a Rule", () => {
+  it("names the Rule it is about to delete", async () => {
+    const user = await openProfile();
+    await user.click(cardButton(RULE.title, /^Delete\b/));
+
+    expect(
+      screen.getByRole("dialog", { name: `Delete ${RULE.title}?` }),
+    ).toHaveTextContent(copy.deleteRuleModalBody);
+  });
+
   it("says inside the dialog that it failed and leaves focus on the pressed button", async () => {
     replies["DELETE /api/rules/r1"] = () => failed;
     const user = await openProfile();

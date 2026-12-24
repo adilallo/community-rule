@@ -75,6 +75,8 @@ export type ProfilePageViewProps = {
   /** Given to the export callbacks for the draft's row in Delete account. */
   draftRowId: string;
   ruleDeleteOpen: boolean;
+  /** Title of the Rule the dialog asks about. */
+  ruleDeleteTitle: string;
   ruleDeleteBusy: boolean;
   ruleDeleteError: string | null;
   draftDeleteOpen: boolean;
@@ -247,6 +249,7 @@ export function ProfilePageView({
   showDraftCard,
   draftRowId,
   ruleDeleteOpen,
+  ruleDeleteTitle,
   ruleDeleteBusy,
   ruleDeleteError,
   draftDeleteOpen,
@@ -645,7 +648,7 @@ export function ProfilePageView({
       <Dialog
         isOpen={ruleDeleteOpen}
         onClose={onCloseDeleteRule}
-        title={t("deleteRuleModalTitle")}
+        title={fillTitle(t("deleteRuleModalTitle"), ruleDeleteTitle)}
         description={t("deleteRuleModalBody")}
         showCancelButton
         showNextButton

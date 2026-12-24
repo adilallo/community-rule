@@ -104,9 +104,10 @@ export default function ProfilePageClient() {
   const [pendingGuestRules, setPendingGuestRules] = useState<
     PendingGuestRuleForClient[]
   >([]);
-  const [ruleDeleteTargetId, setRuleDeleteTargetId] = useState<string | null>(
-    null,
-  );
+  const [ruleDeleteTarget, setRuleDeleteTarget] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [ruleDeleteBusy, setRuleDeleteBusy] = useState(false);
   const [ruleDeleteError, setRuleDeleteError] = useState<string | null>(null);
   const [draftDeleteOpen, setDraftDeleteOpen] = useState(false);
@@ -386,23 +387,26 @@ export default function ProfilePageClient() {
     router.refresh();
   }, [router, t]);
 
-  const handleRequestDeleteRule = useCallback((id: string) => {
-    setActionError(null);
-    setRuleDeleteError(null);
-    setRuleDeleteTargetId(id);
-  }, []);
+  const handleRequestDeleteRule = useCallback(
+    (id: string) => {
+      const title = rules.find((rule) => rule.id === id)?.title ?? "";
+      setActionError(null);
+      setRuleDeleteError(null);
+      setRuleDeleteTarget({ id, title });
+    },
+    [rules],
+  );
 
   const handleCloseDeleteRuleDialog = useCallback(() => {
     ruleDeleteGeneration.current += 1;
     setRuleDeleteBusy(false);
-    setRuleDeleteTargetId(null);
+    setRuleDeleteTarget(null);
   }, []);
 
   const handleConfirmDeleteRule = useCallback(async () => {
-    const id = ruleDeleteTargetId;
-    if (!id || ruleDeleteBusy) return;
+    if (!ruleDeleteTarget || ruleDeleteBusy) return;
 
-    const title = rules.find((rule) => rule.id === id)?.title ?? "";
+    const { id, title } = ruleDeleteTarget;
     const generation = ruleDeleteGeneration.current + 1;
     ruleDeleteGeneration.current = generation;
     setActionError(null);
@@ -414,7 +418,7 @@ export default function ProfilePageClient() {
     if (res.ok === true) {
       const stored = readLastPublishedRule();
       if (stored?.id === id) clearLastPublishedRule();
-      if (!dismissed) setRuleDeleteTargetId(null);
+      if (!dismissed) setRuleDeleteTarget(null);
       setRules((current) => current.filter((rule) => rule.id !== id));
       setProfileSuccessMessage({
         title: t("ruleDeletedTitle").replace(/\{\{title\}\}/g, () => title),
@@ -427,14 +431,14 @@ export default function ProfilePageClient() {
     if (dismissed) return;
     if (res.status === 404) {
       setActionError(t("notFound"));
-      setRuleDeleteTargetId(null);
+      setRuleDeleteTarget(null);
     } else if (res.status === 403) {
       setActionError(t("forbidden"));
-      setRuleDeleteTargetId(null);
+      setRuleDeleteTarget(null);
     } else {
       setRuleDeleteError(t("deleteRuleFailed"));
     }
-  }, [load, ruleDeleteBusy, ruleDeleteTargetId, rules, t]);
+  }, [load, ruleDeleteBusy, ruleDeleteTarget, t]);
 
   const handleInviteMembers = useCallback(
     async (id: string) => {
@@ -721,7 +725,8 @@ export default function ProfilePageClient() {
         draftError={draftError}
         showDraftCard={showDraftCard}
         draftRowId={DRAFT_ROW_ID}
-        ruleDeleteOpen={ruleDeleteTargetId !== null}
+        ruleDeleteOpen={ruleDeleteTarget !== null}
+        ruleDeleteTitle={ruleDeleteTarget?.title ?? ""}
         ruleDeleteBusy={ruleDeleteBusy}
         ruleDeleteError={ruleDeleteError}
         draftDeleteOpen={draftDeleteOpen}

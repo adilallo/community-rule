@@ -33,6 +33,7 @@ function viewProps(
     draftError: false,
     showDraftCard: false,
     ruleDeleteOpen: false,
+    ruleDeleteTitle: "",
     ruleDeleteBusy: false,
     draftDeleteOpen: false,
     draftDeleteBusy: false,

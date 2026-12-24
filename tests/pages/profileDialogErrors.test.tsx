@@ -73,7 +73,10 @@ describe("Profile dialogs when the server refuses", () => {
       }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: copy.deleteRuleModalTitle,
+      name: copy.deleteRuleModalTitle.replace(
+        "{{title}}",
+        "Fern Street Garden",
+      ),
     });
     const confirm = within(dialog).getByRole("button", {
       name: copy.deleteRuleConfirmCta,
