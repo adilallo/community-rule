@@ -9,6 +9,8 @@ import {
 import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl } from "../../../lib/siteMetadata";
 import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
+import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
+import Button from "../../components/buttons/Button";
 import ContentBanner from "../../components/sections/ContentBanner";
 import LegalAskOrganizerLink from "./LegalAskOrganizerLink";
 
@@ -20,8 +22,20 @@ type LegalDocumentPageProps = {
 
 const INLINE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
 
+/** One blank line of text apart, as drawn, at every type size. */
 const ARTICLE_COLUMN_CLASS =
-  "page-measure flex flex-col gap-[var(--space-800)] text-medium-paragraph text-[var(--color-content-default-primary)] md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph";
+  "page-measure flex flex-col gap-[1lh] text-medium-paragraph md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph";
+
+/** The cookie page has no art of its own in the design. */
+const BANNER_ART = {
+  privacy: "privacy",
+  cookies: "privacy",
+  terms: "terms",
+  kit: "kit",
+} as const;
+
+const HEADING_CLASS =
+  "font-bricolage-grotesque font-bold md:text-small-heading lg:text-large-heading xl:text-xx-large-heading";
 
 const LINK_CLASS = "underline decoration-solid underline-offset-2";
 
@@ -105,11 +119,8 @@ export function legalPageMetadata(
 /**
  * Public Content page Template documents (`/privacy`, `/terms`, `/cookies`, `/kit`).
  *
- * Figma: "Content page Template" (19003:23305) — ContentBanner guide
- * (22078:806964) + article column (19003:23574). Body stacks follow
- * Type / Text Block (22001:29793): heading + paragraphs. Omits Related
- * articles, Ask Organizer, and decorative shapes.
- * https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=19003-23305
+ * Figma: "Privacy policy" (24556:25034), "Terms" (25218:115750) and "Kit page"
+ * (25465:91396).
  */
 export default async function LegalDocumentPage({
   slug,
@@ -167,11 +178,17 @@ export default async function LegalDocumentPage({
         }}
       />
 
-      <div className="relative min-h-screen overflow-x-hidden bg-transparent">
+      <div className="section-tint relative min-h-screen overflow-x-clip text-[var(--color-content-invert-primary)] [--section-surface:#f4f3f1]">
         <ContentBanner
           post={post}
           variant="guide"
-          updatedLabel={page.updated}
+          artSrc={getAssetPath(pageBannerArtPath(BANNER_ART[slug]))}
+          updatedLabel={
+            // The terms' author line is the notice that they are not in force.
+            slug === "terms"
+              ? `${page.banner.author} ${page.updated}`
+              : page.updated
+          }
         />
 
         <article
@@ -180,7 +197,7 @@ export default async function LegalDocumentPage({
         >
           <div className={ARTICLE_COLUMN_CLASS}>
             {page.intro.length > 0 ? (
-              <div className="flex flex-col gap-[1em]">
+              <div className="flex flex-col gap-[1lh]">
                 {shownParagraphs(page.intro).map((paragraph) => (
                   <p key={paragraph}>
                     <LegalInlineText text={paragraph} />
@@ -190,13 +207,9 @@ export default async function LegalDocumentPage({
             ) : null}
 
             {page.sections.map((section) => (
-              <section
-                key={section.heading}
-                className="flex w-full flex-col gap-[var(--space-200)]"
-                data-name="TextBlock"
-              >
-                <h2 className="w-full font-bold">{section.heading}</h2>
-                <div className="flex flex-col gap-[1em]">
+              <section key={section.heading} data-name="TextBlock">
+                <h2 className={HEADING_CLASS}>{section.heading}</h2>
+                <div className="flex flex-col gap-[1lh]">
                   {shownParagraphs(section.paragraphs).map((paragraph) => (
                     <p key={paragraph}>
                       <LegalInlineText text={paragraph} />
@@ -207,6 +220,19 @@ export default async function LegalDocumentPage({
             ))}
           </div>
         </article>
+
+        {page.closing ? (
+          <div className="page-container pb-[var(--space-1200)] lg:pb-[var(--space-1800)]">
+            <div className="page-measure flex flex-col items-start gap-[var(--space-400)] rounded-[var(--radius-500)] border border-[var(--color-content-invert-primary)] p-[var(--space-800)]">
+              <p className="text-large-paragraph lg:text-x-large-paragraph">
+                {page.closing.text}
+              </p>
+              <Button href={page.closing.href} palette="inverse" size="large">
+                {page.closing.button}
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </>
   );

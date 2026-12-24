@@ -122,7 +122,11 @@ describe("ContentBanner", () => {
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');
-    expect(copyColumn).toHaveClass("md:max-w-[280px]", "lg:max-w-[365px]", "xl:max-w-[520px]");
+    expect(copyColumn).toHaveClass(
+      "md:max-w-[280px]",
+      "lg:max-w-[365px]",
+      "xl:max-w-[520px]",
+    );
     expect(copyColumn).not.toHaveClass("h-[160px]");
   });
 
@@ -167,7 +171,10 @@ describe("ContentBanner", () => {
       name: "Test Article",
     });
     expect(title).toBeInTheDocument();
-    expect(title).toHaveClass("text-xx-small-display", "lg:text-medium-display");
+    expect(title).toHaveClass(
+      "text-xx-small-display",
+      "lg:text-medium-display",
+    );
     expect(title).not.toHaveClass("xl:text-x-large-display");
     expect(screen.getByText("Sample Operating Manual")).toBeInTheDocument();
     const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
@@ -182,40 +189,22 @@ describe("ContentBanner", () => {
     expect(bannerRow).toHaveClass("page-container", "md:flex-row");
   });
 
-  it("renders guide variant with left-aligned copy and logo mark", () => {
+  it("renders the guide variant with its art behind the text", () => {
     const { container } = render(
-      <ContentBanner post={mockPost} variant="guide" />,
+      <ContentBanner post={mockPost} variant="guide" artSrc="/art.webp" />,
     );
     expect(
-      screen.getByRole("heading", { name: "Test Article" }),
+      screen.getByRole("heading", { level: 1, name: "Test Article" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Test description")).toBeInTheDocument();
     expect(screen.queryByText("Test Author")).not.toBeInTheDocument();
 
-    const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
-    expect(copyColumn).toHaveClass(
-      "md:max-w-[280px]",
-      "lg:max-w-[365px]",
-      "xl:max-w-[623px]",
-    );
-    expect(copyColumn).not.toHaveClass("max-w-[365px]");
-
-    const bannerRow = container.querySelector('[data-node-id="19189:9358"]');
-    expect(bannerRow).toHaveClass("md:flex-row");
-    expect(bannerRow?.closest("section")).toHaveClass("page-container");
-
-    const logoMarkWrap = container.querySelector(
-      '[data-node-id="22078:806960"]',
-    );
-    expect(logoMarkWrap).toHaveClass("md:justify-end");
-    const logoMark = logoMarkWrap?.querySelector("img");
-    expect(logoMark).toHaveAttribute(
-      "src",
-      expect.stringContaining("guide-banner-logo-arrow.svg"),
-    );
+    const art = container.querySelector("img");
+    expect(art).toHaveAttribute("src", "/art.webp");
+    expect(art).toHaveAttribute("alt", "");
   });
 
-  it("renders guide metadata under the title when updatedLabel is set", () => {
+  it("shows only the updated line under the guide text", () => {
     render(
       <ContentBanner
         post={mockPost}
@@ -224,9 +213,9 @@ describe("ContentBanner", () => {
       />,
     );
 
-    expect(screen.getByText("Test Author")).toBeInTheDocument();
     expect(
       screen.getByText("Last updated August 15, 2026."),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Test Author")).not.toBeInTheDocument();
   });
 });

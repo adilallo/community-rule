@@ -17,6 +17,7 @@ export type LegalDocumentMessages = {
   updated: string;
   intro: string[];
   sections: LegalDocumentSection[];
+  closing?: { text: string; button: string; href: string };
 };
 
 const PATH_BY_SLUG: Record<LegalDocumentSlug, string> = {

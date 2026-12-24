@@ -18,12 +18,7 @@ vi.mock("../../app/components/sections/ContentBanner", () => ({
     <section data-testid="content-banner" data-variant={variant}>
       <h1>{post.frontmatter.title}</h1>
       <p>{post.frontmatter.description}</p>
-      {updatedLabel ? (
-        <div>
-          <span>{post.frontmatter.author}</span>
-          <span>{updatedLabel}</span>
-        </div>
-      ) : null}
+      <p>{updatedLabel}</p>
     </section>
   ),
 }));
@@ -123,16 +118,19 @@ describe("legal document pages", () => {
       screen.getByRole("heading", { level: 1, name: page.banner.title }),
     ).toBeInTheDocument();
     expect(page.banner.title).toBe("Terms of service");
+    expect(
+      screen.getByText(`Draft for counsel. Not in force. ${page.updated}`),
+    ).toBeInTheDocument();
     expect(page.intro.join(" ")).not.toMatch(/CC BY-SA/i);
     expect(page.intro.join(" ")).not.toMatch(/licensed/i);
     expect(page.sections).toEqual([]);
-    expect(screen.queryByRole("heading", { name: "Licenses" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Licenses" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Templates API" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/every Rule starts private/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/every Rule starts private/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Ask an organizer" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -155,7 +153,9 @@ describe("legal document pages", () => {
       screen.getByRole("heading", { level: 2, name: "The claim cookie" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/There are no advertising or analytics cookies to turn off/),
+      screen.getByText(
+        /There are no advertising or analytics cookies to turn off/,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText(/cr_session/)).toBeInTheDocument();
     expect(screen.getByText(/cr_rule_claim/)).toBeInTheDocument();
@@ -163,7 +163,10 @@ describe("legal document pages", () => {
   });
 
   test("cookies page and the privacy facts name every cookie the code sets", () => {
-    const names = readdirSync("lib/server", { recursive: true, encoding: "utf8" })
+    const names = readdirSync("lib/server", {
+      recursive: true,
+      encoding: "utf8",
+    })
       .filter((file) => file.endsWith(".ts"))
       .flatMap((file) => [
         ...readFileSync(join("lib/server", file), "utf8").matchAll(
@@ -190,10 +193,9 @@ describe("legal document pages", () => {
 
     vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
     await renderLegalPage("cookies", messages.pages.cookies);
-    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
-      "href",
-      "/privacy",
-    );
+    expect(
+      screen.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
     vi.unstubAllEnvs();
   });
 });

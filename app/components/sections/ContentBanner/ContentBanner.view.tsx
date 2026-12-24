@@ -4,70 +4,59 @@ import Image from "next/image";
 import { memo } from "react";
 import ContentContainer from "../../content/ContentContainer";
 import Rule from "../../cards/Rule";
-import {
-  getAssetPath,
-  guideBannerLogoArrowPath,
-} from "../../../../lib/assetUtils";
+import { getAssetPath } from "../../../../lib/assetUtils";
 import type { ContentBannerViewProps } from "./ContentBanner.types";
 
 /**
- * Figma: ContentBanner on content page template (22078:791901) — left column
- * title + description; logo mark (22078:806960) in right column.
+ * Figma: "Section / Content Banner" on the Content page Template (24556:25034).
+ * On phones the art is a block under the text, cropped to its drawn half.
  */
 function ContentBannerGuideView({
   post,
+  artSrc,
   updatedLabel,
-}: Pick<ContentBannerViewProps, "post" | "updatedLabel">) {
-  const { title, description, author } = post.frontmatter;
+}: Pick<ContentBannerViewProps, "post" | "artSrc" | "updatedLabel">) {
+  const { title, description } = post.frontmatter;
 
   return (
     <section
-      className="page-container relative overflow-clip pb-[var(--space-600)] pt-[var(--space-400)] md:pt-[var(--space-600)] lg:py-[var(--space-1000)] xl:py-[var(--space-2100)]"
+      className="relative flex flex-col overflow-clip text-[var(--color-content-invert-brand-navy)] md:block md:min-h-[252px] lg:min-h-[296px] xl:min-h-[404px]"
       aria-labelledby="content-banner-title"
+      data-node-id="19189:9358"
     >
-      <div
-        className="flex w-full flex-col items-start gap-[var(--space-600)] md:flex-row lg:items-center lg:gap-[var(--space-800)] xl:gap-[var(--space-1400)]"
-        data-node-id="19189:9358"
-      >
+      {artSrc ? (
         <div
-          className="flex w-full shrink-0 flex-col items-start justify-center gap-[var(--space-300)] md:max-w-[280px] md:gap-[18px] lg:max-w-[365px] lg:gap-[var(--space-600)] xl:max-w-[623px]"
-          data-node-id="19189:9171"
+          aria-hidden
+          className="pointer-events-none relative order-last aspect-[320/226] max-h-[300px] w-full md:absolute md:inset-0 md:aspect-auto md:max-h-none"
         >
-          <div className="flex w-full flex-col items-start gap-[var(--space-100)] text-left text-[var(--color-content-default-primary)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={artSrc}
+            alt=""
+            className="absolute inset-0 size-full max-w-none object-cover object-right md:object-center"
+          />
+        </div>
+      ) : null}
+      <div className="page-container relative min-h-[180px] py-[var(--space-400)] md:min-h-0 md:py-[var(--space-600)] lg:py-[var(--space-1000)] xl:py-[var(--space-2100)]">
+        <div className="flex max-w-[calc(100%-91px)] flex-col gap-[var(--space-300)] md:max-w-[280px] md:gap-[18px] lg:max-w-[365px] lg:gap-[var(--space-600)] xl:max-w-[623px]">
+          <div className="flex flex-col gap-[var(--space-100)] md:gap-[var(--space-050)] lg:gap-[var(--space-100)]">
             <h1
               id="content-banner-title"
-              className="w-full text-balance font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display"
+              className="text-balance font-bricolage-grotesque text-xx-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display"
             >
               {title}
             </h1>
             {description ? (
-              <p className="w-full text-x-small-paragraph sm2:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph">
+              <p className="text-x-small-paragraph md:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph">
                 {description}
               </p>
             ) : null}
           </div>
           {updatedLabel ? (
-            <div
-              className="flex w-full flex-wrap items-end gap-[var(--space-200)] text-xx-small-paragraph text-[var(--color-content-default-secondary)] md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph"
-              data-name="Metadata Container"
-            >
-              <span>{author}</span>
-              <span>{updatedLabel}</span>
-            </div>
+            <p className="text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph">
+              {updatedLabel}
+            </p>
           ) : null}
-        </div>
-
-        <div
-          className="flex w-full shrink-0 items-center justify-center md:flex-1 md:justify-end"
-          data-node-id="22078:806960"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={getAssetPath(guideBannerLogoArrowPath())}
-            alt=""
-            aria-hidden
-            className="h-[clamp(120px,20vw,171px)] w-[clamp(120px,20vw,172px)] max-w-none shrink-0 object-contain"
-          />
         </div>
       </div>
     </section>
@@ -222,7 +211,7 @@ function ContentBannerUseCaseView({
 
 function ContentBannerView(props: ContentBannerViewProps) {
   if (props.variant === "guide") {
-    return <ContentBannerGuideView post={props.post} updatedLabel={props.updatedLabel} />;
+    return <ContentBannerGuideView {...props} />;
   }
 
   if (props.variant === "useCase") {

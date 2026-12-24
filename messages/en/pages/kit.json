@@ -1,12 +1,12 @@
 {
-  "_comment": "Kit page at /kit. Figma C8 Kit page (25218:120616) on the Content page Template. Facilitator guide and FigJam board are live; printed cards, poster and zine are named without download links until those files exist. Office hours start 22 February 2027; the page names no weekday until two people can commit to one.",
+  "_comment": "Kit page at /kit. Figma C8 Kit page (25218:120616) on the Content page Template. Facilitator guide and FigJam board are live; printed cards, poster and zine are named without download links until those files exist. Office hours start after launch.",
   "banner": {
     "title": "The kit",
     "description": "Everything your community needs to write its Rule together over five short meetings you already hold. Free for volunteer-run groups.",
     "author": "Media Economies Design Lab",
-    "date": "2027-01-19"
+    "date": "2026-12-23"
   },
-  "updated": "Last updated January 19, 2027.",
+  "updated": "Last updated December 23, 2026.",
   "intro": [
     "The kit is how a community writes its Rule without us in the room. Any member can run it. It spreads the work over five short meetings your community already holds, and it starts on paper."
   ],
@@ -18,8 +18,7 @@
         "The FigJam board, for communities that meet online. [Open the board](https://www.figma.com/board/gnQ55HnX7EtOV9nwlZcW1V?node-id=32-80).",
         "Thirteen template cards, one for each template. Coming before launch.",
         "The four questions poster. Coming before launch.",
-        "The zine. Coming before launch.",
-        "No form and no account. [Download the kit](https://colorado-mutual-aid.notion.site/Workshop-facilitator-guide-40fb9b9e2d3b81b683c0ca15de007f2a)."
+        "The zine. Coming before launch."
       ]
     },
     {
@@ -57,5 +56,10 @@
         "Credit unions, mutuals and co-ops with thousands of members can bring a facilitator. [Talk to a facilitator](/workshops#workshop-signup)."
       ]
     }
-  ]
+  ],
+  "closing": {
+    "text": "No form and no account.",
+    "button": "Download the kit",
+    "href": "https://colorado-mutual-aid.notion.site/Workshop-facilitator-guide-40fb9b9e2d3b81b683c0ca15de007f2a"
+  }
 }

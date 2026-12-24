@@ -93,10 +93,12 @@ export const Guide = {
   args: {
     post: guidePost,
     variant: "guide",
+    artSrc: "/assets/marketing/page-banners/privacy.webp",
+    updatedLabel: "Last updated August 15, 2026.",
   },
   decorators: [
     (Story) => (
-      <div className="bg-[var(--color-surface-default-primary)]">
+      <div className="section-tint [--section-surface:#f4f3f1]">
         <Story />
       </div>
     ),
