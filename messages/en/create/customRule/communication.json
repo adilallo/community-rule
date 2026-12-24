@@ -8,7 +8,8 @@
     "expandedTitle": "How does your community talk, meet and keep its records?",
     "expandedDescriptionBefore": "Pick a card for each part of how your community talks. Chat, meetings, records and keys each have cards. Combine them or ",
     "expandedDescriptionAfter": ".",
-    "seeAllLink": "See all communication cards"
+    "seeAllLink": "See all communication agreements",
+    "deckName": "All communication agreements"
   },
   "parts": {
     "coveredLabel": "Parts covered",

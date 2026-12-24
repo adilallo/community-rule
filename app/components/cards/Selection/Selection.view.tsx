@@ -1,6 +1,5 @@
 "use client";
 
-import Icon from "../../asset/icon";
 import Tag from "../../utility/Tag";
 import type { SelectionViewProps } from "./Selection.types";
 
@@ -32,18 +31,14 @@ export function SelectionView({
   hasRecommendedTag,
   selected,
   disabled,
-  orientation,
-  hasHelpIcon,
   statusLine,
   statusLineId,
   tagId,
-  footer,
   id,
   className,
   onClick,
   onKeyDown,
 }: SelectionViewProps) {
-  const isRow = orientation === "horizontal";
   const isRecommended = hasRecommendedTag && !selected;
   const describedBy = [
     isRecommended ? tagId : "",
@@ -61,8 +56,6 @@ export function SelectionView({
           : "hover:outline-[var(--color-border-default-brand-primary)]"
       } ${className}`}
     >
-      {/* A button cannot hold the footer's links, so its press area is a layer
-          over the whole card and the footer sits above it. */}
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
@@ -78,9 +71,8 @@ export function SelectionView({
         }`}
       >
         <div className="flex w-full min-w-0 items-start gap-[var(--space-300)]">
-          <span className="flex min-w-0 flex-1 items-center gap-[var(--space-100)] text-medium-label text-[color:var(--color-content-invert-secondary)]">
-            <span className="min-w-0 break-words">{label}</span>
-            {isRow && hasHelpIcon ? <Icon name="help" size={16} /> : null}
+          <span className="min-w-0 flex-1 break-words text-medium-label text-[color:var(--color-content-invert-secondary)]">
+            {label}
           </span>
           {/* As wide as the Recommended tag with or without one, so a pick
               never wraps the title again. */}
@@ -108,7 +100,6 @@ export function SelectionView({
           </span>
         ) : null}
       </div>
-      {footer ? <div className="relative z-10 min-w-0">{footer}</div> : null}
       {selected ? <SelectedEdge /> : null}
     </div>
   );

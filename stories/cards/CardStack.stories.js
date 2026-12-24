@@ -1,5 +1,6 @@
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import CardStack from "../../app/components/cards/CardStack";
+import communication from "../../messages/en/create/customRule/communication.json";
 import recommendations from "../../messages/en/create/customRule/recommendations.json";
 
 const SAMPLE_CARDS = [
@@ -15,11 +16,6 @@ const SAMPLE_CARDS = [
     supportText:
       "Members meet face to face on a set day, with an agenda anyone can add to and notes kept for people who could not come.",
     recommended: true,
-    alternative: {
-      id: "video-calls",
-      label: "Video calls",
-      reason: recommendations.alternativeReason.nationalOrGlobal,
-    },
   },
   {
     id: "shared-drive",
@@ -68,15 +64,14 @@ export default {
     expanded: { control: { type: "boolean" } },
     hasMore: { control: { type: "boolean" } },
     onWriteOwnCard: { action: "write own card" },
-    onAlternativeSelect: { action: "alternative" },
   },
   args: {
     cards: SAMPLE_CARDS,
     hasMore: true,
-    toggleLabel: "See all communication cards",
+    toggleLabel: communication.page.seeAllLink,
     ownCard: recommendations.ownCard,
-    alternativePrefix: recommendations.alternative,
-    searchPlaceholder: recommendations.searchPlaceholder,
+    deckName: communication.page.deckName,
+    searchCopy: recommendations.search,
   },
   tags: ["autodocs"],
 };
@@ -97,9 +92,10 @@ export const NoMatch = {
   args: { expanded: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await userEvent.type(canvas.getByRole("searchbox"), "Potluck");
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "No card matches “Potluck.”",
+    await waitFor(() =>
+      expect(canvas.getByRole("status")).toHaveTextContent("No matches"),
     );
     await expect(
       canvas.getByRole("button", { name: /Write “Potluck”/ }),

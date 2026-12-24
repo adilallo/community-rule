@@ -40,7 +40,8 @@
     ]
   },
   "cardStack": {
-    "toggleSeeAll": "See all decision cards",
+    "toggleSeeAll": "See all decision agreements",
+    "deckName": "All decision agreements",
     "toggleShowLess": "Show less"
   },
   "confirmModal": {

@@ -73,17 +73,17 @@ describe("missingPartsSentence", () => {
         ["open-admission", "orientation"],
         copy,
       ),
-    ).toBe("No card yet for leaving.");
+    ).toBe("No agreement yet for leaving.");
     expect(
       missingPartsSentence(
         "communication",
         ["signal", "records-about-people"],
         copy,
       ),
-    ).toBe("No card yet for meetings or who holds the passwords.");
+    ).toBe("No agreement yet for meetings or who holds the passwords.");
     expect(
       missingPartsSentence("conflictManagement", ["conflict-ladder"], copy),
-    ).toBe("No card yet for serious cases, safety or repair.");
+    ).toBe("No agreement yet for serious cases, safety or repair.");
   });
 
   it("asks a community to check its own card", () => {
@@ -93,7 +93,7 @@ describe("missingPartsSentence", () => {
         ["signal", "accounts-and-keys", OWN_CARD],
         copy,
       ),
-    ).toBe("Check that your own card covers meetings and records.");
+    ).toBe("Check that your own agreement covers meetings and records.");
   });
 
   it("names three and counts the rest when short and more than four are missing", () => {
@@ -101,15 +101,15 @@ describe("missingPartsSentence", () => {
     expect(
       missingPartsSentence("decisionApproaches", six, copy, { short: true }),
     ).toBe(
-      "No card yet for big decisions, changing this Rule, emergencies and 3 more.",
+      "No agreement yet for big decisions, changing this Rule, emergencies and 3 more.",
     );
     expect(missingPartsSentence("decisionApproaches", six, copy)).toBe(
-      "No card yet for big decisions, changing this Rule, emergencies, shared money, spending or roles.",
+      "No agreement yet for big decisions, changing this Rule, emergencies, shared money, spending or roles.",
     );
     const four = [...six, "lazy-consensus", "changing-this-rule"];
     expect(
       missingPartsSentence("decisionApproaches", four, copy, { short: true }),
-    ).toBe("No card yet for emergencies, shared money, spending or roles.");
+    ).toBe("No agreement yet for emergencies, shared money, spending or roles.");
   });
 });
 
@@ -117,10 +117,10 @@ describe("emptyQuestionsSentence", () => {
   it("names each question with no card", () => {
     expect(emptyQuestionsSentence([], copy)).toBe("");
     expect(emptyQuestionsSentence(["membership"], copy)).toBe(
-      "No card yet for membership.",
+      "No agreement yet for membership.",
     );
     expect(
       emptyQuestionsSentence(["communication", "decisionApproaches"], copy),
-    ).toBe("No card yet for communication or decision-making.");
+    ).toBe("No agreement yet for communication or decision-making.");
   });
 });

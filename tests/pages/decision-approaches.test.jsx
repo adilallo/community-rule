@@ -105,11 +105,11 @@ describe("Create flow decision-approaches page", () => {
     ).toBeInTheDocument();
   });
 
-  test("renders card stack with See all decision cards toggle", () => {
+  test("renders card stack with See all decision agreements toggle", () => {
     render(<DecisionApproachesScreen />);
 
     expect(
-      screen.getByRole("button", { name: "See all decision cards" }),
+      screen.getByRole("button", { name: "See all decision agreements" }),
     ).toBeInTheDocument();
   });
 
@@ -138,7 +138,7 @@ describe("Create flow decision-approaches page", () => {
     render(<DecisionApproachesScreen />);
 
     const toggle = screen.getByRole("button", {
-      name: "See all decision cards",
+      name: "See all decision agreements",
     });
     await user.click(toggle);
 
@@ -155,12 +155,13 @@ describe("Create flow decision-approaches page", () => {
     render(<DecisionApproachesScreen />);
 
     await user.click(
-      screen.getByRole("button", { name: "See all decision cards" }),
+      screen.getByRole("button", { name: "See all decision agreements" }),
     );
+    await user.click(screen.getByRole("button", { name: "Search" }));
     await user.type(screen.getByRole("searchbox"), "Coin toss");
     await user.click(
       screen.getByRole("button", {
-        name: /^Write “Coin toss” as your own card/,
+        name: /^Write “Coin toss” as your own agreement/,
       }),
     );
 
@@ -178,7 +179,7 @@ describe("Create flow decision-approaches page", () => {
     ).not.toBeInTheDocument();
 
     const toggle = screen.getByRole("button", {
-      name: "See all decision cards",
+      name: "See all decision agreements",
     });
     await user.click(toggle);
 
@@ -192,7 +193,7 @@ describe("Create flow decision-approaches page", () => {
     render(<DecisionApproachesScreen />);
 
     await user.click(
-      screen.getByRole("button", { name: "See all decision cards" }),
+      screen.getByRole("button", { name: "See all decision agreements" }),
     );
 
     const cardLabels = () =>

@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { useMediaQuery } from "../../../hooks";
 import { CardStackView } from "./CardStack.view";
 import type { CardStackProps } from "./CardStack.types";
 
@@ -31,9 +32,8 @@ const CardStackContainer = memo<CardStackProps>(
     loadingLabel = "",
     ownCard,
     onWriteOwnCard,
-    searchPlaceholder = "",
-    alternativePrefix = "",
-    onAlternativeSelect,
+    deckName = "",
+    searchCopy,
   }) => {
     const t = useTranslation("controlsChrome");
     const [internalExpanded, setInternalExpanded] = useState(false);
@@ -41,25 +41,63 @@ const CardStackContainer = memo<CardStackProps>(
       [],
     );
     const [searchQuery, setSearchQuery] = useState("");
-    const searchRef = useRef<HTMLInputElement>(null);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const mdUp = useMediaQuery("md");
+    const listRef = useRef<HTMLDivElement>(null);
+    const toolsRef = useRef<HTMLDivElement>(null);
+    const searchButtonRef = useRef<HTMLButtonElement>(null);
     const toggleRef = useRef<HTMLButtonElement>(null);
     const wasToggledRef = useRef(false);
 
     const expanded =
       controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
 
+    const showListStart = useCallback(() => {
+      const list = listRef.current;
+      const tools = toolsRef.current;
+      if (!list || !tools) return;
+      // A stuck row is already in view, so scrolling to it would go nowhere.
+      const isStuck =
+        tools.getBoundingClientRect().top >
+        list.getBoundingClientRect().top + 1;
+      if (isStuck) list.scrollIntoView?.({ block: "start" });
+      else tools.scrollIntoView?.({ block: "nearest" });
+    }, []);
+
     useEffect(() => {
-      if (!expanded) setSearchQuery("");
+      if (!expanded) {
+        setSearchQuery("");
+        setSearchOpen(false);
+      }
       if (!wasToggledRef.current) return;
       wasToggledRef.current = false;
       // See all pushes its own button past the new cards, and Show less pulls
       // the page up under it, so either press would leave focus off screen.
-      const target = expanded
-        ? (searchRef.current ?? toggleRef.current)
-        : toggleRef.current;
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView?.({ block: "center" });
-    }, [expanded]);
+      if (expanded && searchButtonRef.current) {
+        searchButtonRef.current.focus({ preventScroll: true });
+        showListStart();
+        return;
+      }
+      toggleRef.current?.focus({ preventScroll: true });
+      toggleRef.current?.scrollIntoView?.({ block: "center" });
+    }, [expanded, showListStart]);
+
+    // Fewer cards would otherwise leave the matches above the screen.
+    useEffect(() => {
+      if (searchQuery) showListStart();
+    }, [searchQuery, showListStart]);
+
+    // The keyboard takes half a phone, so the row gives up the heading's room.
+    useEffect(() => {
+      if (searchOpen && !mdUp) {
+        listRef.current?.scrollIntoView?.({ block: "start" });
+      }
+    }, [searchOpen, mdUp]);
+
+    const handleSearchClose = useCallback(() => {
+      setSearchQuery("");
+      setSearchOpen(false);
+    }, []);
 
     const handleToggleExpand = useCallback(() => {
       wasToggledRef.current = true;
@@ -109,12 +147,16 @@ const CardStackContainer = memo<CardStackProps>(
         loadingLabel={loadingLabel}
         ownCard={ownCard}
         onWriteOwnCard={onWriteOwnCard}
-        searchPlaceholder={searchPlaceholder}
+        deckName={deckName}
+        searchCopy={searchCopy}
+        searchOpen={searchOpen}
+        onSearchOpen={() => setSearchOpen(true)}
+        onSearchClose={handleSearchClose}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
-        alternativePrefix={alternativePrefix}
-        onAlternativeSelect={onAlternativeSelect}
-        searchRef={searchRef}
+        listRef={listRef}
+        toolsRef={toolsRef}
+        searchButtonRef={searchButtonRef}
         toggleRef={toggleRef}
       />
     );

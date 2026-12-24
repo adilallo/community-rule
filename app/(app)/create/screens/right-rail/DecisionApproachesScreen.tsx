@@ -763,9 +763,8 @@ export function DecisionApproachesScreen() {
           loadingLabel={recommendationsReady ? undefined : rec.loading}
           ownCard={rec.ownCard}
           onWriteOwnCard={handleOpenAddWizard}
-          searchPlaceholder={rec.searchPlaceholder}
-          alternativePrefix={rec.alternative}
-          onAlternativeSelect={handleCardSelect}
+          deckName={da.cardStack.deckName}
+          searchCopy={rec.search}
         />
       </div>
 

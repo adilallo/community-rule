@@ -108,7 +108,7 @@ export function MembershipMethodsScreen() {
   );
 
   const rec = m.create.customRule.recommendations;
-  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit } =
+  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit, showsEveryCard } =
     useMethodCardDeckOrdering(
     "membership",
     mergedMethods,
@@ -710,7 +710,7 @@ export function MembershipMethodsScreen() {
           cards={sampleCards}
           selectedIds={selectedIds}
           onCardSelect={handleCardClick}
-          expanded={expanded}
+          expanded={expanded || showsEveryCard}
           onToggleExpand={() => {
             markCreateFlowInteraction();
             setExpanded((prev) => !prev);
@@ -722,9 +722,8 @@ export function MembershipMethodsScreen() {
           loadingLabel={recommendationsReady ? undefined : rec.loading}
           ownCard={rec.ownCard}
           onWriteOwnCard={handleOpenAddWizard}
-          searchPlaceholder={rec.searchPlaceholder}
-          alternativePrefix={rec.alternative}
-          onAlternativeSelect={handleCardClick}
+          deckName={mem.page.deckName}
+          searchCopy={rec.search}
         />
     </CreateFlowDeckShell>
       <MethodCardPolicyDialog

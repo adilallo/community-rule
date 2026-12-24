@@ -1,7 +1,8 @@
 "use client";
 
-import type { RefObject } from "react";
+import { searchDeckCards } from "../../../../lib/create/searchDeckCards";
 import Icon from "../../asset/icon";
+import DeckTools from "../../controls/DeckTools";
 import Selection from "../Selection";
 import type { CardStackItem, CardStackViewProps } from "./CardStack.types";
 
@@ -13,30 +14,6 @@ function lastRowClass(index: number, count: number): string {
   if (rest === 1 && isLast) return `${md} lg:col-start-3`;
   if (rest === 2 && index === count - 2) return `${md} lg:col-start-2`;
   return md;
-}
-
-function AlternativeRow({
-  prefix,
-  alternative,
-  onSelect,
-}: {
-  prefix: string;
-  alternative: NonNullable<CardStackItem["alternative"]>;
-  onSelect: (_id: string) => void;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col items-start text-x-small-paragraph text-[color:var(--color-content-invert-tertiary)]">
-      <span>{prefix}</span>
-      <button
-        type="button"
-        className="cursor-pointer rounded-[var(--radius-100)] text-left text-[color:var(--color-content-invert-primary)] underline underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
-        onClick={() => onSelect(alternative.id)}
-      >
-        {alternative.label}
-      </button>
-      {alternative.reason ? <span>{alternative.reason}</span> : null}
-    </div>
-  );
 }
 
 function OwnCardTile({
@@ -71,36 +48,6 @@ function OwnCardTile({
   );
 }
 
-function SearchField({
-  placeholder,
-  value,
-  onChange,
-  inputRef,
-}: {
-  placeholder: string;
-  value: string;
-  onChange: (_value: string) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
-}) {
-  return (
-    <div className="relative my-[var(--space-300)] w-full shrink-0">
-      <input
-        ref={inputRef}
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className="field h-11 pl-[var(--space-300)] pr-[var(--space-1200)]"
-      />
-      <Icon
-        name="search"
-        className="pointer-events-none absolute right-[var(--space-300)] top-1/2 -translate-y-1/2 text-[color:var(--color-content-default-tertiary)]"
-      />
-    </div>
-  );
-}
-
 export function CardStackView({
   cards,
   selectedIds,
@@ -117,17 +64,20 @@ export function CardStackView({
   loadingLabel,
   ownCard,
   onWriteOwnCard,
-  searchPlaceholder,
+  deckName,
+  searchCopy,
+  searchOpen,
+  onSearchOpen,
+  onSearchClose,
   searchQuery,
   onSearchQueryChange,
-  alternativePrefix,
-  onAlternativeSelect,
-  searchRef,
+  listRef,
+  toolsRef,
+  searchButtonRef,
   toggleRef,
 }: CardStackViewProps) {
   const isRows = layout === "singleStack";
   const searched = searchQuery.trim();
-  const query = searched.toLowerCase();
 
   const compactCards = (
     compactCardIds && compactCardIds.length > 0
@@ -138,13 +88,11 @@ export function CardStackView({
   ).slice(0, compactRecommendedLimit);
 
   const shownCards = expanded
-    ? cards.filter((card) =>
-        `${card.label} ${card.supportText ?? ""}`.toLowerCase().includes(query),
-      )
+    ? searchDeckCards(cards, searchQuery)
     : compactCards;
 
   const hasOwnTile = Boolean(ownCard && onWriteOwnCard);
-  const noMatch = expanded && query.length > 0 && shownCards.length === 0;
+  const noMatch = expanded && searched.length > 0 && shownCards.length === 0;
   const withName = (words: string) => words.replace("{name}", () => searched);
   const tileCount = shownCards.length + (hasOwnTile ? 1 : 0);
   const tileClass = (index: number) => {
@@ -176,24 +124,36 @@ export function CardStackView({
         </p>
       ) : (
         <>
-          {expanded && searchPlaceholder ? (
-            <SearchField
-              placeholder={searchPlaceholder}
-              value={searchQuery}
-              onChange={onSearchQueryChange}
-              inputRef={searchRef}
-            />
-          ) : null}
-          <div className="w-full min-w-0">
-            {expanded && ownCard ? (
-              <p
-                role="status"
-                className={`text-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
-                  noMatch ? "mb-[var(--space-300)] break-words" : ""
+          {/* The row sticks for as long as this box runs, so See all's button
+              stays outside it. While a search is open, the least height and no
+              scroll anchoring keep the field still under the person typing. */}
+          <div
+            ref={listRef}
+            className={`flex w-full min-w-0 flex-col gap-[var(--space-300)] ${
+              searchOpen ? "min-h-dvh [overflow-anchor:none]" : ""
+            }`}
+          >
+            {expanded && searchCopy ? (
+              <div
+                ref={toolsRef}
+                // A sticky row stops at its scroller's padding, and the column
+                // beside the Decisions heading has 40 of it with cards behind.
+                className={`sticky top-0 z-20 bg-[var(--color-surface-default-primary)] ${
+                  isRows ? "tall:lg:-top-[var(--space-1000)]" : ""
                 }`}
               >
-                {noMatch ? withName(ownCard.noMatch) : null}
-              </p>
+                <DeckTools
+                  name={deckName}
+                  copy={searchCopy}
+                  open={searchOpen}
+                  onOpen={onSearchOpen}
+                  onClose={onSearchClose}
+                  query={searchQuery}
+                  onQueryChange={onSearchQueryChange}
+                  count={shownCards.length}
+                  searchButtonRef={searchButtonRef}
+                />
+              </div>
             ) : null}
             <div
               className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
@@ -206,18 +166,8 @@ export function CardStackView({
                   supportText={item.supportText}
                   hasRecommendedTag={item.recommended}
                   selected={selectedIds.includes(item.id)}
-                  orientation={isRows ? "horizontal" : "vertical"}
                   className={tileClass(index)}
                   onClick={() => onCardSelect(item.id)}
-                  footer={
-                    !expanded && item.alternative && onAlternativeSelect ? (
-                      <AlternativeRow
-                        prefix={alternativePrefix}
-                        alternative={item.alternative}
-                        onSelect={onAlternativeSelect}
-                      />
-                    ) : null
-                  }
                 />
               ))}
               {ownCard && onWriteOwnCard ? (

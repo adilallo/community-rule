@@ -227,11 +227,19 @@ describe("Create flow communication-methods page", () => {
     expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: "See all communication cards" }),
+      screen.getByRole("button", { name: "See all communication agreements" }),
     );
-    expect(
-      screen.getByRole("searchbox", { name: "Search this deck" }),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search these agreements" }),
+      "chat",
+    );
+    const found = screen
+      .getAllByRole("button")
+      .map((el) => el.getAttribute("aria-label") || "")
+      .filter((label) => label.includes(": "));
+    expect(found[0]).toMatch(/^Chat channels:/);
+    expect(found.some((label) => label.startsWith("Signal:"))).toBe(true);
   });
 
   test("renders without error", () => {
@@ -252,7 +260,7 @@ describe("Create flow communication-methods page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^add your own$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "See all communication cards" }),
+      screen.getByRole("button", { name: "See all communication agreements" }),
     ).toBeInTheDocument();
   });
 
@@ -287,7 +295,7 @@ describe("Create flow communication-methods page", () => {
     render(<CommunicationMethodsScreen />);
 
     const toggle = screen.getByRole("button", {
-      name: "See all communication cards",
+      name: "See all communication agreements",
     });
     await user.click(toggle);
 

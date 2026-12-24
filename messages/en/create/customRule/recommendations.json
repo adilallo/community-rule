@@ -1,13 +1,19 @@
 {
   "_comment": "Create flow, recommendation lines on each deck (Figma deck seven board 25019:114405 and card treatments 25019:114480). Draft copy. Dani signs off the why lines and the alternative row.",
-  "searchPlaceholder": "Search this deck",
-  "loading": "Loading cards",
+  "search": {
+    "open": "Search",
+    "label": "Search these agreements",
+    "close": "Close search",
+    "found": "{count} agreements",
+    "foundOne": "1 agreement",
+    "none": "No matches"
+  },
+  "loading": "Loading agreements",
   "nothingWritten": "Nothing written yet",
   "ownCard": {
-    "label": "Write your own card",
+    "label": "Write your own agreement",
     "hint": "Start with a name and what your community does.",
-    "noMatch": "No card matches “{name}.”",
-    "noMatchLabel": "Write “{name}” as your own card",
+    "noMatchLabel": "Write “{name}” as your own agreement",
     "noMatchHint": "We keep the name you typed. Add what your community does."
   },
   "tags": {
@@ -70,8 +76,8 @@
   },
   "alternative": "Another way to do this",
   "missingParts": {
-    "noCard": "No card yet for {parts}.",
-    "ownCard": "Check that your own card covers {parts}.",
+    "noCard": "No agreement yet for {parts}.",
+    "ownCard": "Check that your own agreement covers {parts}.",
     "or": "or",
     "and": "and",
     "more": "{parts} and {count} more",

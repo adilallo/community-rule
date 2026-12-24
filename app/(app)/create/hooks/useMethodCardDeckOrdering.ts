@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { compactCardIdsWithPicked } from "../../../../lib/create/methodCardDisplayOrder";
-import { formatAlternativeReasonLine } from "../../../../lib/create/formatRecommendationWhyLine";
 import {
   deriveCompactCards,
   groupAnswersForRecommendations,
@@ -23,6 +22,30 @@ import { useMessages } from "../../../contexts/MessagesContext";
 
 type MethodEntry = { id: string; label: string; supportText: string };
 
+const TEMPLATE_COMPACT_LIMIT = 5;
+
+/** On a template these two show every card at once, with no See all. */
+const DECKS_OPEN_ON_TEMPLATE: readonly RecommendationSection[] = [
+  "communication",
+  "membership",
+];
+
+/** The jobs a library card does, in the words a search can match. */
+function partsByCardId(section: RecommendationSection): Map<string, string> {
+  const { engine, config } = deckData(section);
+  const labels = new Map<string, string>(
+    engine.jobs.map((job) => [job.id, job.label]),
+  );
+  return new Map(
+    Object.entries(engine.cards).map(([id, card]) => [
+      id,
+      [card.job, ...(config.covers?.[id] ?? [])]
+        .flatMap((job) => labels.get(job) ?? [])
+        .join(", "),
+    ]),
+  );
+}
+
 function orderByIds<T extends { id: string }>(
   methods: readonly T[],
   orderedIds: readonly string[],
@@ -40,7 +63,8 @@ function orderByIds<T extends { id: string }>(
  * Deck order and the compact stack come from the job rule. Compact shows
  * at most seven recommended cards, and a pick moves none of them.
  * On the template path the engine is not called: template cards first, then
- * the rest of the deck, with no tag and no seven-card cut.
+ * the rest of the deck, with no tag. Compact shows five, or every card on the
+ * decks in {@link DECKS_OPEN_ON_TEMPLATE}.
  */
 export function useMethodCardDeckOrdering(
   section: RecommendationSection,
@@ -50,6 +74,9 @@ export function useMethodCardDeckOrdering(
   const { state } = useCreateFlow();
   const copy = useMessages().create.customRule.recommendations;
   const templateSlug = templatePathFromState(state)?.slug;
+  const showsEveryCard =
+    Boolean(templateSlug) && DECKS_OPEN_ON_TEMPLATE.includes(section);
+  const partById = useMemo(() => partsByCardId(section), [section]);
   const engineCompactLimit = deckData(section).config.displayLimit;
   const answers = useMemo(() => groupAnswersForRecommendations(state), [state]);
   const deck = useMemo(() => {
@@ -60,14 +87,15 @@ export function useMethodCardDeckOrdering(
       );
       const orderedIds = [...ordered.first, ...ordered.rest];
       return {
-        compactCardIds: orderedIds,
+        compactCardIds: showsEveryCard
+          ? orderedIds
+          : orderedIds.slice(0, TEMPLATE_COMPACT_LIMIT),
         recommendedIds: new Set<string>(),
         orderedIds,
-        recommendedById: new Map(),
       };
     }
     return deriveCompactCards(section, answers, engineCompactLimit);
-  }, [answers, engineCompactLimit, section, templateSlug]);
+  }, [answers, engineCompactLimit, section, showsEveryCard, templateSlug]);
 
   const rankedMethods = useMemo(
     () => orderByIds(methods, deck.orderedIds),
@@ -87,8 +115,6 @@ export function useMethodCardDeckOrdering(
   );
   const compactLimit = compactCardIds.length;
 
-  const compactIdSet = useMemo(() => new Set(compactCardIds), [compactCardIds]);
-
   const sampleCards = useMemo(() => {
     const supportTextFor = (entry: MethodEntry) =>
       !entry.supportText.trim() &&
@@ -96,41 +122,14 @@ export function useMethodCardDeckOrdering(
       methodCardHasNoWords(openMethodCardWorkingCopy(state, section, entry.id))
         ? copy.nothingWritten
         : entry.supportText;
-    return rankedMethods.map((entry) => {
-      const recommendation = deck.recommendedById.get(entry.id);
-      const alternativeId = recommendation?.alternative;
-      const alternativeMethod = alternativeId
-        ? (rankedMethods.find((method) => method.id === alternativeId) ??
-          methods.find((method) => method.id === alternativeId))
-        : undefined;
-      return {
-        id: entry.id,
-        label: entry.label,
-        supportText: supportTextFor(entry),
-        recommended: recommendedIds.has(entry.id),
-        alternative:
-          alternativeMethod && compactIdSet.has(entry.id)
-            ? {
-                id: alternativeMethod.id,
-                label: alternativeMethod.label,
-                reason: formatAlternativeReasonLine(
-                  recommendation?.alternativeAnswer,
-                  copy,
-                ),
-              }
-            : undefined,
-      };
-    });
-  }, [
-    compactIdSet,
-    copy,
-    deck.recommendedById,
-    methods,
-    rankedMethods,
-    recommendedIds,
-    section,
-    state,
-  ]);
+    return rankedMethods.map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      part: partById.get(entry.id),
+      supportText: supportTextFor(entry),
+      recommended: recommendedIds.has(entry.id),
+    }));
+  }, [copy, partById, rankedMethods, recommendedIds, section, state]);
 
   const methodById = useMemo(
     () => new Map(rankedMethods.map((entry) => [entry.id, entry])),
@@ -145,6 +144,7 @@ export function useMethodCardDeckOrdering(
     sampleCards,
     methodById,
     compactLimit,
+    showsEveryCard,
     recommendationsReady: true,
   };
 }

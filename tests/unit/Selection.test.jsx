@@ -10,7 +10,6 @@ describe("Selection Component", () => {
   const defaultProps = {
     label: "Label",
     supportText: "Support text here",
-    orientation: "horizontal",
   };
 
   it("renders label and supportText", () => {
@@ -71,29 +70,10 @@ describe("Selection Component", () => {
     expect(screen.getByRole("button")).not.toHaveAccessibleDescription();
   });
 
-  it("keeps the footer outside the press area", () => {
-    const handleClick = vi.fn();
-    render(
-      <Selection
-        {...defaultProps}
-        onClick={handleClick}
-        footer={<button type="button">Newsletter</button>}
-      />,
-    );
-
-    const card = screen.getByRole("button", { name: /^Label/ });
-    const link = screen.getByRole("button", { name: "Newsletter" });
-    expect(card).not.toContainElement(link);
-    fireEvent.click(link);
-    expect(handleClick).not.toHaveBeenCalled();
-  });
-
-  it("shows the help icon on rows only when asked", () => {
-    const { container, rerender } = render(<Selection {...defaultProps} />);
+  it("holds no control and no icon of its own", () => {
+    const { container } = render(<Selection {...defaultProps} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(container.querySelector("svg")).toBeNull();
-
-    rerender(<Selection {...defaultProps} hasHelpIcon />);
-    expect(container.querySelector("svg")).not.toBeNull();
   });
 
   it("describes the card with its status line", () => {
@@ -157,7 +137,7 @@ describe("Selection Component", () => {
   });
 
   it("renders without supportText", () => {
-    render(<Selection label="Label only" orientation="horizontal" />);
+    render(<Selection label="Label only" />);
 
     expect(screen.getByText("Label only")).toBeInTheDocument();
     expect(screen.getByRole("button")).toHaveAttribute(

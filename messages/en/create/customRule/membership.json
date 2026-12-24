@@ -8,7 +8,8 @@
     "expandedTitle": "Who belongs to your community and how do people join and leave?",
     "expandedDescriptionBefore": "Pick a card for each part of membership. Joining, staying and leaving each have cards. Combine them or ",
     "expandedDescriptionAfter": ".",
-    "seeAllLink": "See all membership cards"
+    "seeAllLink": "See all membership agreements",
+    "deckName": "All membership agreements"
   },
   "confirmModal": {
     "title": "Confirm selection",

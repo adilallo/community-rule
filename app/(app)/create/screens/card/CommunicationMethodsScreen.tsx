@@ -114,7 +114,7 @@ export function CommunicationMethodsScreen() {
   );
 
   const rec = m.create.customRule.recommendations;
-  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit } =
+  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit, showsEveryCard } =
     useMethodCardDeckOrdering(
     "communication",
     mergedMethods,
@@ -743,7 +743,7 @@ export function CommunicationMethodsScreen() {
           cards={sampleCards}
           selectedIds={selectedIds}
           onCardSelect={handleCardClick}
-          expanded={expanded}
+          expanded={expanded || showsEveryCard}
           onToggleExpand={() => {
             markCreateFlowInteraction();
             setExpanded((prev) => !prev);
@@ -755,9 +755,8 @@ export function CommunicationMethodsScreen() {
           loadingLabel={recommendationsReady ? undefined : rec.loading}
           ownCard={rec.ownCard}
           onWriteOwnCard={handleOpenAddWizard}
-          searchPlaceholder={rec.searchPlaceholder}
-          alternativePrefix={rec.alternative}
-          onAlternativeSelect={handleCardClick}
+          deckName={comm.page.deckName}
+          searchCopy={rec.search}
         />
     </CreateFlowDeckShell>
       <MethodCardPolicyDialog

@@ -730,9 +730,8 @@ export function ConflictManagementScreen() {
           loadingLabel={recommendationsReady ? undefined : rec.loading}
           ownCard={rec.ownCard}
           onWriteOwnCard={handleOpenAddWizard}
-          searchPlaceholder={rec.searchPlaceholder}
-          alternativePrefix={rec.alternative}
-          onAlternativeSelect={handleCardClick}
+          deckName={cm.page.deckName}
+          searchCopy={rec.search}
         />
     </CreateFlowDeckShell>
       <MethodCardPolicyDialog

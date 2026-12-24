@@ -30,12 +30,33 @@ const SAMPLE_CARDS = [
 ];
 
 const OWN_CARD = {
-  label: "Write your own card",
+  label: "Write your own agreement",
   hint: "Start with a name.",
-  noMatch: "No card matches “{name}.”",
-  noMatchLabel: "Write “{name}” as your own card",
+  noMatchLabel: "Write “{name}” as your own agreement",
   noMatchHint: "We keep the name you typed.",
 };
+
+const SEARCH = {
+  deckName: "All communication agreements",
+  searchCopy: {
+    open: "Search",
+    label: "Search these agreements",
+    close: "Close search",
+    found: "{count} agreements",
+    foundOne: "1 agreement",
+    none: "No matches",
+  },
+};
+
+const openSearch = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+const field = () =>
+  screen.getByRole("searchbox", { name: "Search these agreements" });
+const type = (value) => fireEvent.change(field(), { target: { value } });
+const cardNames = () =>
+  screen
+    .getAllByRole("button", { name: /^Option/ })
+    .map((card) => card.getAttribute("aria-label").split(":")[0]);
 
 afterEach(() => {
   cleanup();
@@ -118,7 +139,7 @@ describe("CardStack Component", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: /^Write your own card/ }),
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
     ).toHaveClass("lg:col-start-3");
   });
 
@@ -139,7 +160,7 @@ describe("CardStack Component", () => {
     );
 
     const last = screen.getAllByRole("button").at(-1);
-    expect(last).toHaveTextContent("Write your own card");
+    expect(last).toHaveTextContent("Write your own agreement");
     fireEvent.click(last);
     expect(onWriteOwnCard).toHaveBeenCalledWith("");
   });
@@ -150,32 +171,72 @@ describe("CardStack Component", () => {
       <CardStack
         cards={SAMPLE_CARDS}
         expanded={true}
-        searchPlaceholder="Search this deck"
+        {...SEARCH}
         ownCard={OWN_CARD}
         onWriteOwnCard={onWriteOwnCard}
       />,
     );
 
-    fireEvent.change(screen.getByRole("searchbox"), {
-      target: { value: " Potluck $& " },
-    });
+    openSearch();
+    type(" Potluck $& ");
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "No card matches “Potluck $&.”",
-    );
+    expect(screen.getByText("No matches")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: /Write “Potluck \$&” as your own/ }),
     );
     expect(onWriteOwnCard).toHaveBeenCalledWith("Potluck $&");
 
-    fireEvent.change(screen.getByRole("searchbox"), {
-      target: { value: "Option B" },
-    });
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    type("Option B");
+    expect(screen.getByText("1 agreement")).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: /^Write your own card/ }),
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
     );
     expect(onWriteOwnCard).toHaveBeenLastCalledWith("");
+  });
+
+  test("the search is a button beside the deck's name until it is pressed", () => {
+    const { rerender } = render(<CardStack cards={SAMPLE_CARDS} {...SEARCH} />);
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+
+    rerender(<CardStack cards={SAMPLE_CARDS} expanded={true} {...SEARCH} />);
+    expect(
+      screen.getByRole("heading", { name: "All communication agreements" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    openSearch();
+    expect(field()).toHaveFocus();
+    expect(cardNames()).toEqual(["Option A", "Option B", "Option C"]);
+  });
+
+  test("picking a card keeps the search and what it found", () => {
+    render(<CardStack cards={SAMPLE_CARDS} expanded={true} {...SEARCH} />);
+    openSearch();
+    type("option b");
+    fireEvent.click(screen.getByRole("button", { name: /^Option B/ }));
+
+    expect(field()).toHaveValue("option b");
+    expect(screen.getByText("SELECTED")).toBeInTheDocument();
+    expect(cardNames()).toEqual(["Option B"]);
+  });
+
+  test.each([
+    [
+      "Close search",
+      () =>
+        fireEvent.click(screen.getByRole("button", { name: "Close search" })),
+    ],
+    ["Escape", () => fireEvent.keyDown(field(), { key: "Escape" })],
+  ])("%s brings back every card and the button", (_name, close) => {
+    render(<CardStack cards={SAMPLE_CARDS} expanded={true} {...SEARCH} />);
+    openSearch();
+    type("Option B");
+    close();
+
+    expect(cardNames()).toEqual(["Option A", "Option B", "Option C"]);
+    expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
+    openSearch();
+    expect(field()).toHaveValue("");
   });
 
   test("a loading line stands in for the cards", () => {
@@ -183,29 +244,23 @@ describe("CardStack Component", () => {
       <CardStack
         cards={SAMPLE_CARDS}
         hasMore={true}
-        loadingLabel="Loading cards"
+        loadingLabel="Loading agreements"
         ownCard={OWN_CARD}
         onWriteOwnCard={vi.fn()}
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading cards");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading agreements");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   test("See all moves focus to the search and Show less keeps it on the button", async () => {
     const user = userEvent.setup();
-    render(
-      <CardStack
-        cards={SAMPLE_CARDS}
-        hasMore={true}
-        searchPlaceholder="Search this deck"
-      />,
-    );
+    render(<CardStack cards={SAMPLE_CARDS} hasMore={true} {...SEARCH} />);
     expect(document.body).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: /^See all/ }));
-    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Show less" }));
     expect(screen.getByRole("button", { name: /^See all/ })).toHaveFocus();
@@ -293,76 +348,18 @@ describe("CardStack Component", () => {
         cards={SAMPLE_CARDS}
         layout="singleStack"
         expanded={true}
-        searchPlaceholder="Search this deck"
+        {...SEARCH}
       />,
     );
 
-    const search = screen.getByRole("searchbox", { name: "Search this deck" });
-    fireEvent.change(search, { target: { value: "Option B" } });
+    openSearch();
+    type("Option B");
     expect(
       screen.getByRole("button", { name: "Option B: Description B" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Option A: Description A" }),
     ).not.toBeInTheDocument();
-  });
-
-  test("the alternative stays inside its card when the card is picked", () => {
-    render(
-      <CardStack
-        cards={[
-          {
-            id: "1",
-            label: "Option A",
-            supportText: "Catalog copy",
-            recommended: true,
-            alternative: {
-              id: "2",
-              label: "Option B",
-              reason: "Suggested because you are local",
-            },
-          },
-        ]}
-        selectedIds={["1"]}
-        alternativePrefix="Another way to do this"
-        onAlternativeSelect={vi.fn()}
-      />,
-    );
-
-    const card = screen.getByRole("button", {
-      name: "Option A: Catalog copy",
-    }).parentElement;
-    const link = screen.getByRole("button", { name: "Option B" });
-    expect(card).toContainElement(link);
-    expect(card).toHaveTextContent(
-      "Another way to do thisOption BSuggested because you are local",
-    );
-  });
-
-  test("compact alternative row opens the named card", () => {
-    const onAlternativeSelect = vi.fn();
-    const onCardSelect = vi.fn();
-    render(
-      <CardStack
-        cards={[
-          {
-            id: "1",
-            label: "Option A",
-            supportText: "Description A",
-            recommended: true,
-            alternative: { id: "2", label: "Option B" },
-          },
-        ]}
-        layout="singleStack"
-        alternativePrefix="Another way to do this"
-        onAlternativeSelect={onAlternativeSelect}
-        onCardSelect={onCardSelect}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Option B" }));
-    expect(onAlternativeSelect).toHaveBeenCalledWith("2");
-    expect(onCardSelect).not.toHaveBeenCalled();
   });
 
   test("calls onCardSelect when re-clicking an already selected card", () => {

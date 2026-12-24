@@ -15,10 +15,7 @@ const SelectionContainer = memo<SelectionProps>(
     hasRecommendedTag = false,
     selected = false,
     disabled = false,
-    orientation = "vertical",
-    hasHelpIcon = false,
     statusLine = "",
-    footer,
     id,
     className = "",
     onClick,
@@ -44,12 +41,9 @@ const SelectionContainer = memo<SelectionProps>(
         hasRecommendedTag={hasRecommendedTag}
         selected={selected}
         disabled={disabled}
-        orientation={orientation}
-        hasHelpIcon={hasHelpIcon}
         statusLine={statusLine}
         statusLineId={statusLineId}
         tagId={tagId}
-        footer={footer}
         id={id}
         className={className}
         onClick={handleClick}

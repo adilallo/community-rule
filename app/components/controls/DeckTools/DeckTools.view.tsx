@@ -1,0 +1,93 @@
+"use client";
+
+import Icon from "../../asset/icon";
+import type { DeckToolsViewProps } from "./DeckTools.types";
+
+export function DeckToolsView({
+  name,
+  copy,
+  open,
+  onOpen,
+  onClose,
+  query,
+  onQueryChange,
+  onKeyDown,
+  isPointerFocused,
+  onMouseDown,
+  onBlur,
+  countLabel,
+  announcement,
+  inputRef,
+  searchButtonRef,
+}: DeckToolsViewProps) {
+  return (
+    <div
+      className="flex h-11 w-full min-w-0 items-center justify-between gap-[var(--space-400)]"
+      data-figma-node="27622:415884"
+    >
+      <h2
+        className={`min-w-0 text-x-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
+          open ? "shrink-0 max-md:hidden" : ""
+        }`}
+      >
+        {name}
+      </h2>
+      {open ? (
+        <div
+          className={`relative flex h-11 min-w-0 flex-1 items-center rounded-full bg-[var(--color-surface-default-secondary)] pl-[var(--space-400)] md:h-[30px] ${
+            isPointerFocused
+              ? ""
+              : "has-[input:focus-visible]:shadow-[var(--shadow-focus-default)]"
+          }`}
+        >
+          <Icon
+            name="search"
+            size={16}
+            className="shrink-0 text-[color:var(--color-content-default-brand-primary)]"
+          />
+          <input
+            ref={inputRef}
+            type="search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            onKeyDown={onKeyDown}
+            onMouseDown={onMouseDown}
+            onBlur={onBlur}
+            aria-label={copy.label}
+            autoComplete="off"
+            className="h-full min-w-0 flex-1 appearance-none bg-transparent px-[var(--space-300)] text-medium-paragraph text-[color:var(--color-content-default-brand-primary)] caret-[color:var(--color-content-default-primary)] outline-none md:text-x-small-paragraph [&::-webkit-search-cancel-button]:hidden"
+          />
+          {countLabel ? (
+            <span
+              aria-hidden="true"
+              className="shrink-0 text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+            >
+              {countLabel}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={copy.close}
+            className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[color:var(--color-content-default-brand-primary)] outline-none hover:text-[color:var(--color-content-default-primary)] focus-visible:shadow-[var(--shadow-focus-default)] md:h-[30px] md:after:absolute md:after:-inset-y-[7px] md:after:inset-x-0 md:after:content-['']"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+      ) : (
+        <button
+          ref={searchButtonRef}
+          type="button"
+          onClick={onOpen}
+          className="-mr-[var(--space-200)] relative flex h-11 shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[7px] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]"
+        >
+          <Icon name="search" size={16} />
+          {copy.open}
+        </button>
+      )}
+      <span role="status" className="sr-only">
+        {announcement}
+      </span>
+    </div>
+  );
+}

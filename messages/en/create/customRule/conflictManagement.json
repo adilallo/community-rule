@@ -8,7 +8,8 @@
     "expandedTitle": "What happens when your community disagrees?",
     "expandedDescriptionBefore": "Start with Conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
     "expandedDescriptionAfter": ".",
-    "seeAllLink": "See all conflict cards"
+    "seeAllLink": "See all conflict agreements",
+    "deckName": "All conflict agreements"
   },
   "confirmModal": {
     "title": "Confirm selection",

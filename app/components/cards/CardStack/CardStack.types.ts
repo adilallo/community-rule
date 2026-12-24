@@ -1,22 +1,19 @@
 import type { RefObject } from "react";
+import type { DeckToolsCopy } from "../../controls/DeckTools";
 
 export interface CardStackItem {
   id: string;
   label: string;
   supportText?: string;
   recommended?: boolean;
-  /**
-   * One alternative per job, shown inside the compact card. `reason` is the
-   * line under it when one of the community's answers chose it.
-   */
-  alternative?: { id: string; label: string; reason?: string };
+  /** What the card covers. The search reads it and no card shows it. */
+  part?: string;
 }
 
 /** Words of the tile that ends every deck. `{name}` is what was searched for. */
 export interface CardStackOwnCardCopy {
   label: string;
   hint: string;
-  noMatch: string;
   noMatchLabel: string;
   noMatchHint: string;
 }
@@ -43,11 +40,10 @@ export interface CardStackProps {
   compactRecommendedLimit?: number;
   /** Stands in for the cards while their order is being worked out. */
   loadingLabel?: string;
-  /** See-all search field placeholder. */
-  searchPlaceholder?: string;
-  /** Line above the alternative's name. */
-  alternativePrefix?: string;
-  onAlternativeSelect?: (id: string) => void;
+  /** Names the full deck in the row above it. */
+  deckName?: string;
+  /** With `deckName`, puts the search row above the full deck. */
+  searchCopy?: DeckToolsCopy;
   /**
    * Optional explicit list of card ids to render in the compact slot, in
    * order. When provided, this overrides the default
@@ -81,11 +77,15 @@ export interface CardStackViewProps {
   loadingLabel: string;
   ownCard?: CardStackOwnCardCopy;
   onWriteOwnCard?: (name: string) => void;
-  searchPlaceholder: string;
+  deckName: string;
+  searchCopy?: DeckToolsCopy;
+  searchOpen: boolean;
+  onSearchOpen: () => void;
+  onSearchClose: () => void;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
-  alternativePrefix: string;
-  onAlternativeSelect?: (id: string) => void;
-  searchRef: RefObject<HTMLInputElement | null>;
+  listRef: RefObject<HTMLDivElement | null>;
+  toolsRef: RefObject<HTMLDivElement | null>;
+  searchButtonRef: RefObject<HTMLButtonElement | null>;
   toggleRef: RefObject<HTMLButtonElement | null>;
 }

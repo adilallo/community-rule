@@ -8,6 +8,7 @@ import {
 import { useMethodCardDeckOrdering } from "../../../app/(app)/create/hooks/useMethodCardDeckOrdering";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { MessagesProvider } from "../../../app/contexts/MessagesContext";
+import { searchDeckCards } from "../../../lib/create/searchDeckCards";
 import { mergePresetMethodsWithCustom } from "../../../lib/create/mergePresetMethodsWithCustom";
 import messages from "../../../messages/en/index";
 
@@ -19,20 +20,34 @@ function wrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderDeck(initial: CreateFlowState) {
+type Section = Parameters<typeof useMethodCardDeckOrdering>[0];
+type MethodEntries = Parameters<typeof useMethodCardDeckOrdering>[1];
+
+const SELECTED_KEY = {
+  communication: "selectedCommunicationMethodIds",
+  membership: "selectedMembershipMethodIds",
+  decisionApproaches: "selectedDecisionApproachIds",
+  conflictManagement: "selectedConflictManagementIds",
+} as const;
+
+function renderDeck(
+  initial: CreateFlowState,
+  section: Section = "communication",
+) {
+  const selectedKey = SELECTED_KEY[section];
   const { result } = renderHook(
     () => {
       const { state, updateState } = useCreateFlow();
       return {
         updateState,
         deck: useMethodCardDeckOrdering(
-          "communication",
+          section,
           mergePresetMethodsWithCustom(
-            messages.create.customRule.communication.methods,
-            state.selectedCommunicationMethodIds ?? [],
+            messages.create.customRule[section].methods as MethodEntries,
+            state[selectedKey] ?? [],
             state.customMethodCardMetaById,
           ),
-          state.selectedCommunicationMethodIds ?? [],
+          state[selectedKey] ?? [],
         ),
       };
     },
@@ -42,9 +57,7 @@ function renderDeck(initial: CreateFlowState) {
   return {
     deck: () => result.current.deck,
     pick: (ids: string[]) =>
-      act(() =>
-        result.current.updateState({ selectedCommunicationMethodIds: ids }),
-      ),
+      act(() => result.current.updateState({ [selectedKey]: ids })),
   };
 }
 
@@ -78,6 +91,47 @@ describe("useMethodCardDeckOrdering", () => {
     expect(deck().compactCardIds).toEqual([...compact, "newsletter"]);
     expect(deck().compactLimit).toBe(8);
   });
+
+  it.each(["communication", "membership"] as const)(
+    "shows every %s card at once after a template",
+    (section) => {
+      const { deck } = renderDeck(TEMPLATE_START, section);
+      expect(deck().showsEveryCard).toBe(true);
+      expect(deck().compactLimit).toBe(deck().sampleCards.length);
+      expect(deck().sampleCards.some((card) => card.recommended)).toBe(false);
+      expect(renderDeck({}, section).deck().showsEveryCard).toBe(false);
+    },
+  );
+
+  it.each(["decisionApproaches", "conflictManagement"] as const)(
+    "shows five %s cards after a template and a later pick after them",
+    (section) => {
+      const { deck, pick } = renderDeck(TEMPLATE_START, section);
+      const everyCard = deck().sampleCards.map((card) => card.id);
+      const compact = deck().compactCardIds;
+      expect(deck().showsEveryCard).toBe(false);
+      expect(compact).toEqual(everyCard.slice(0, 5));
+
+      pick([everyCard[7]]);
+      expect(deck().compactCardIds).toEqual([...compact, everyCard[7]]);
+    },
+  );
+
+  it.each([
+    ["a blank start", {}],
+    ["a template", TEMPLATE_START],
+  ])(
+    "a search for chat finds what chats, names first, after %s",
+    (_n, start) => {
+      const found = searchDeckCards(
+        renderDeck(start).deck().sampleCards,
+        "chat",
+      ).map((card) => card.id);
+
+      expect(found[0]).toBe("chat-channels");
+      expect(found).toContain("signal");
+    },
+  );
 
   it("says nothing is written yet on an own card with no words", () => {
     const { deck } = renderDeck({

@@ -168,13 +168,6 @@ export type ChipPaletteValue = (typeof CHIP_PALETTE_OPTIONS)[number];
 export const CHIP_SIZE_OPTIONS = ["s", "m"] as const;
 export type ChipSizeValue = (typeof CHIP_SIZE_OPTIONS)[number];
 
-export const SELECTION_ORIENTATION_OPTIONS = [
-  "horizontal",
-  "vertical",
-] as const;
-export type SelectionOrientationValue =
-  (typeof SELECTION_ORIENTATION_OPTIONS)[number];
-
 export const MULTI_SELECT_SIZE_OPTIONS = ["s", "m"] as const;
 export type MultiSelectSizeValue = (typeof MULTI_SELECT_SIZE_OPTIONS)[number];
 
