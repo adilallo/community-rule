@@ -24,6 +24,7 @@
   "moreOptionsMenu": "More options menu",
   "closeAlert": "Close",
   "helpIconAlt": "Help",
+  "aboutField": "About {name}",
   "footerAriaLabel": "Footer",
   "createFlowFooterAriaLabel": "Create Flow Footer",
   "logoAlt": "CommunityRule",
