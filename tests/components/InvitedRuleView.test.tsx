@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { InvitedRuleView } from "../../app/(app)/invite/_components/InvitedRuleView";
@@ -15,6 +16,17 @@ vi.mock("next/navigation", () => ({
     forward: vi.fn(),
   }),
 }));
+
+const output = vi.hoisted(() => ({ pdf: vi.fn(), print: vi.fn() }));
+vi.mock("../../lib/create/ruleExport", () => ({
+  downloadStoredRuleAsPdf: output.pdf,
+  printStoredRule: output.print,
+}));
+
+beforeEach(() => {
+  output.pdf.mockReset().mockResolvedValue(undefined);
+  output.print.mockReset().mockReturnValue(true);
+});
 
 const document = {
   sections: [
@@ -110,5 +122,74 @@ describe("InvitedRuleView", () => {
     expect(
       screen.queryByRole("button", { name: "Record agreement" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("closes the invitation message", async () => {
+    render(<InvitedRuleView {...baseProps} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Close this message" }),
+    );
+    expect(
+      screen.queryByText("maya@example.com invited you to read this Rule"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("links to each section of the Rule", () => {
+    const { container } = render(<InvitedRuleView {...baseProps} />);
+
+    const href = screen
+      .getByRole("link", { name: "Values" })
+      .getAttribute("href");
+    expect(container.querySelector(href!)).toHaveTextContent("Care");
+  });
+
+  it("shows the community's logo and the Rule's own color", () => {
+    const { container } = render(
+      <InvitedRuleView
+        {...baseProps}
+        document={{
+          ...document,
+          communityAvatarUrl:
+            "/api/uploads/3f0f8f0e-6c0c-4a53-9d0b-3f1f2f3f4f5f",
+          surfaceColor: "hsl(58, 94%, 89%)",
+        }}
+      />,
+    );
+
+    expect(
+      container.querySelector(
+        'img[src="/api/uploads/3f0f8f0e-6c0c-4a53-9d0b-3f1f2f3f4f5f"]',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      (
+        container.querySelector(".section-tint") as HTMLElement
+      ).style.getPropertyValue("--section-surface"),
+    ).toBe("hsl(58, 94%, 89%)");
+  });
+
+  it("says so when the PDF fails, and clears it when the next one works", async () => {
+    output.pdf.mockRejectedValueOnce(new Error("no font"));
+    render(<InvitedRuleView {...baseProps} />);
+
+    const button = screen.getByRole("button", { name: "Download PDF" });
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not export",
+    );
+
+    await userEvent.click(button);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says how to allow a blocked print window", async () => {
+    output.print.mockReturnValue(false);
+    render(<InvitedRuleView {...baseProps} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Allow pop-ups for this site, then choose Print again.",
+    );
   });
 });

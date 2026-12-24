@@ -16,6 +16,7 @@ const CATEGORY_CLASS =
 function SectionView({
   categoryName,
   showRail = true,
+  id,
   children,
   className = "",
 }: SectionProps) {
@@ -29,7 +30,8 @@ function SectionView({
   if (!showRail) {
     return (
       <section
-        className={`flex min-w-0 flex-col ${className}`.trim()}
+        id={id}
+        className={`flex min-w-0 scroll-mt-[var(--space-600)] flex-col ${className}`.trim()}
         data-name="Section"
       >
         {inner}
@@ -39,7 +41,8 @@ function SectionView({
 
   return (
     <section
-      className={`flex min-w-0 items-stretch gap-3 ${className}`.trim()}
+      id={id}
+      className={`flex min-w-0 scroll-mt-[var(--space-600)] items-stretch gap-3 ${className}`.trim()}
       style={{ gap: "12px" }}
       data-name="Section"
     >

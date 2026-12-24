@@ -73,9 +73,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 function luminance(channels: readonly number[]): number {
   const [r, g, b] = channels.map((channel) => {
     const value = channel / 255;
-    return value <= 0.04045
-      ? value / 12.92
-      : ((value + 0.055) / 1.055) ** 2.4;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -101,6 +99,17 @@ export function readableSurfaceColor(value: unknown): string | undefined {
   const fill = luminance(hslToRgb(h / 360, s / 100, l / 100));
   const contrast = (fill + 0.05) / (PALEST_TEXT_LUMINANCE + 0.05);
   return contrast >= MIN_TEXT_CONTRAST ? match[0] : undefined;
+}
+
+/** The color behind a finished Rule. Rules finished before colors were saved keep teal. */
+export function ruleSurfaceColor(document: unknown): string {
+  const stored =
+    document && typeof document === "object" && "surfaceColor" in document
+      ? document.surfaceColor
+      : undefined;
+  return (
+    readableSurfaceColor(stored) ?? "var(--color-surface-invert-brand-teal)"
+  );
 }
 
 function storedHsl(h: number, s: number, l: number): string {

@@ -16,6 +16,7 @@ const TEAL_BG = "var(--color-teal-teal50, #c9fef9)";
 function CommunityRuleView({
   sections,
   className = "",
+  sectionIdPrefix,
   useCardStyle = false,
   cardAccentColor,
 }: CommunityRuleProps) {
@@ -36,6 +37,9 @@ function CommunityRuleView({
       {sections.map((ruleSection, sectionIndex) => (
         <Section
           key={sectionIndex}
+          id={
+            sectionIdPrefix ? `${sectionIdPrefix}-${sectionIndex}` : undefined
+          }
           categoryName={ruleSection.categoryName}
           showRail={!useCardStyle}
         >

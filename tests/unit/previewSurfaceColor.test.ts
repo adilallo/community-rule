@@ -7,6 +7,7 @@ import {
   randomPreviewSurfaceColor,
   readableCardFill,
   readableSurfaceColor,
+  ruleSurfaceColor,
 } from "../../lib/create/previewSurfaceColor";
 
 function pixel(r: number, g: number, b: number, a = 255): number[] {
@@ -117,14 +118,14 @@ describe("the eight tints", () => {
       const drawn = [0, 8, 4].map((n) => {
         const k = (n + h / 30) % 12;
         return Math.round(
-          255 *
-            (l / 100 - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1))),
+          255 * (l / 100 - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1))),
         );
       });
       drawn.forEach((channel, at) => {
-        expect(Math.abs(channel - token[at]), tokens[index]).toBeLessThanOrEqual(
-          1,
-        );
+        expect(
+          Math.abs(channel - token[at]),
+          tokens[index],
+        ).toBeLessThanOrEqual(1);
       });
     });
   });
@@ -163,6 +164,19 @@ describe("readableSurfaceColor", () => {
       "hsl(12, 50%, 20%)",
     ]) {
       expect(readableSurfaceColor(value)).toBeUndefined();
+    }
+  });
+});
+
+describe("ruleSurfaceColor", () => {
+  it("is the saved color, or teal for a Rule finished before colors were saved", () => {
+    expect(ruleSurfaceColor({ surfaceColor: "hsl(58, 94%, 89%)" })).toBe(
+      "hsl(58, 94%, 89%)",
+    );
+    for (const document of [null, {}, { surfaceColor: "red" }]) {
+      expect(ruleSurfaceColor(document)).toBe(
+        "var(--color-surface-invert-brand-teal)",
+      );
     }
   });
 });

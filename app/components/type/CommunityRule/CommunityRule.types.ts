@@ -28,6 +28,8 @@ export interface CommunityRuleSection {
 export interface CommunityRuleProps {
   sections: CommunityRuleSection[];
   className?: string;
+  /** Section ids become `<prefix>-0`, `<prefix>-1` and so on, for links to them. */
+  sectionIdPrefix?: string;
   /** When true, wrap in white background with left accent bar (small breakpoint). */
   useCardStyle?: boolean;
   /**
