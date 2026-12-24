@@ -23,6 +23,7 @@ const CATALOG_SLUGS = [
   "how-chaos-concentrates-control",
   "digital-mediation-and-the-death-of-nuance",
   "knowledge-management-and-institutional-amnesia",
+  "the-price-of-leaving",
 ];
 
 const TEMPLATES_LOCKUP = `<?xml version="1.0" encoding="UTF-8"?>

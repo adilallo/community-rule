@@ -197,6 +197,7 @@ export const CONTENT_CATALOG_SLUG_ORDER = [
   "how-chaos-concentrates-control",
   "digital-mediation-and-the-death-of-nuance",
   "knowledge-management-and-institutional-amnesia",
+  "the-price-of-leaving",
 ] as const;
 
 export function resolveArticleOrnamentPath(

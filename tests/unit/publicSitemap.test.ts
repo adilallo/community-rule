@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getAllBlogPosts } from "../../lib/content";
+import {
+  ARTICLES_AWAITING_FINAL_COPY,
+  getAllBlogPosts,
+} from "../../lib/content";
 import { buildPublicSitemap } from "../../lib/publicSitemap";
 import { PRODUCTION_SITE_ORIGIN, sitemapUrl } from "../../lib/siteMetadata";
 import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
@@ -23,7 +26,9 @@ describe("buildPublicSitemap", () => {
     expect(urls).toContain(sitemapUrl("/cookies"));
 
     for (const post of getAllBlogPosts()) {
-      expect(urls).toContain(sitemapUrl(`/blog/${post.slug}`));
+      expect(urls.includes(sitemapUrl(`/blog/${post.slug}`))).toBe(
+        !ARTICLES_AWAITING_FINAL_COPY.has(post.slug),
+      );
     }
     for (const slug of USE_CASE_DETAIL_SLUGS) {
       expect(urls).toContain(sitemapUrl(`/use-cases/${slug}`));

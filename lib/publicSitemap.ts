@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllBlogPosts } from "./content";
+import { ARTICLES_AWAITING_FINAL_COPY, getAllBlogPosts } from "./content";
 import { isPrivacyPolicyEnabled } from "./privacyPolicyEnabled";
 import { sitemapUrl } from "./siteMetadata";
 import { USE_CASE_DETAIL_SLUGS } from "./useCaseSyntheticPost";
@@ -31,6 +31,7 @@ export function buildPublicSitemap(
   }));
 
   for (const post of getAllBlogPosts()) {
+    if (ARTICLES_AWAITING_FINAL_COPY.has(post.slug)) continue;
     entries.push({
       url: sitemapUrl(`/blog/${post.slug}`),
       lastModified: post.lastModified,
