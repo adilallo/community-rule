@@ -7,22 +7,27 @@
 import { memo } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import FourQuestionsView from "./FourQuestions.view";
-import type { FourQuestionCard } from "./FourQuestions.types";
+import type {
+  FourQuestionCard,
+  FourQuestionsProps,
+} from "./FourQuestions.types";
 
-const FourQuestionsContainer = memo(() => {
-  const copy = useMessages().pages.about.fourQuestions;
-  return (
-    <FourQuestionsView
-      heading={copy.heading}
-      cards={copy.cards as FourQuestionCard[]}
-      wishHeading={copy.wishHeading}
-      wishParagraphs={copy.wishParagraphs}
-      statsHeading={copy.statsHeading}
-      statsSource={copy.statsSource}
-      stats={copy.stats}
-    />
-  );
-});
+const FourQuestionsContainer = memo<FourQuestionsProps>(
+  ({ hasStats = true }) => {
+    const copy = useMessages().pages.about.fourQuestions;
+    return (
+      <FourQuestionsView
+        heading={copy.heading}
+        cards={copy.cards as FourQuestionCard[]}
+        wishHeading={copy.wishHeading}
+        wishParagraphs={copy.wishParagraphs}
+        statsHeading={copy.statsHeading}
+        statsSource={copy.statsSource}
+        stats={hasStats ? copy.stats : []}
+      />
+    );
+  },
+);
 
 FourQuestionsContainer.displayName = "FourQuestions";
 

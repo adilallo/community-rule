@@ -17,8 +17,7 @@ import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
  * `next/image` cannot load blob previews or localhost optimizer targets. It also
  * asks for uploads without the reader's session, so a private logo comes back 404.
  */
-const NATIVE_IMAGE_URL =
-  /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
+const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
 
 const MARK_CIRCLE = "size-[var(--rule-mark)] shrink-0 rounded-full";
 const INK = "text-[color:var(--color-content-invert-primary)]";
@@ -63,6 +62,7 @@ export function RuleView({
   bottomLinks,
   hasRecommendedTag = false,
   sizeLabel,
+  titleAs,
   surfaceColor,
   cardAriaLabel,
   recommendedLabel,
@@ -149,6 +149,23 @@ export function RuleView({
     return null;
   };
 
+  const Title = titleAs ?? "h3";
+  const titleControl = onTitleClick ? (
+    <InlineTextButton
+      type="button"
+      underline={false}
+      data-testid="rule-title-edit"
+      ariaLabel={titleEditAriaLabel}
+      className={`${TITLE} text-left`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onTitleClick();
+      }}
+    >
+      {title}
+    </InlineTextButton>
+  ) : null;
+
   const mark = renderMark();
   const header = (
     <div
@@ -212,16 +229,16 @@ export function RuleView({
             />
           </div>
         ) : titleHref ? (
-          <h3 className={TITLE}>
+          <Title className={TITLE}>
             <NextLink
               href={titleHref}
               className={`${TITLE_CONTROL} rounded-[var(--radius-100)] ${FOCUS_RING}`}
             >
               {title}
             </NextLink>
-          </h3>
+          </Title>
         ) : onTitleClick && hasBottomLinks ? (
-          <h3 className={TITLE}>
+          <Title className={TITLE}>
             <InlineTextButton
               underline={false}
               ariaLabel={titleEditAriaLabel}
@@ -230,23 +247,15 @@ export function RuleView({
             >
               {title}
             </InlineTextButton>
-          </h3>
-        ) : onTitleClick ? (
-          <InlineTextButton
-            type="button"
-            underline={false}
-            data-testid="rule-title-edit"
-            ariaLabel={titleEditAriaLabel}
-            className={`${TITLE} text-left`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onTitleClick();
-            }}
-          >
-            {title}
-          </InlineTextButton>
+          </Title>
+        ) : titleControl ? (
+          titleAs ? (
+            <Title className="w-full min-w-0">{titleControl}</Title>
+          ) : (
+            titleControl
+          )
         ) : interactive ? (
-          <h3 className={TITLE}>{title}</h3>
+          <Title className={TITLE}>{title}</Title>
         ) : (
           <p className={TITLE}>{title}</p>
         )}
@@ -306,8 +315,8 @@ export function RuleView({
   const hasCategories = Boolean(categories && categories.length > 0);
   const showExpandedDescription = Boolean(
     hasNameField ||
-      description ||
-      (onDescriptionClick && typeof descriptionEmptyHint === "string"),
+    description ||
+    (onDescriptionClick && typeof descriptionEmptyHint === "string"),
   );
 
   const expandedBody = (

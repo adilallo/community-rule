@@ -163,6 +163,35 @@ describe("seedTeamRule", () => {
     });
   });
 
+  it("rewrites a stored Rule when only one part's text differs", async () => {
+    const adopted = buildAdoptedTeamRule();
+    const document = structuredClone(adopted.document) as {
+      sections: Array<{ entries: Array<{ body: string }> }>;
+    };
+    document.sections[0]!.entries[0]!.body = "";
+    findManyMock.mockResolvedValueOnce([
+      {
+        id: "adopted-1",
+        title: adopted.title,
+        summary: adopted.summary,
+        document,
+        visibility: RULE_VISIBILITY.public_and_featured,
+        communityLocation: null,
+        orgType: null,
+        seeded: true,
+      },
+    ]);
+
+    const result = await seedTeamRule(prismaStub() as never);
+
+    expect(result.action).toBe("updated");
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ document: adopted.document }),
+      }),
+    );
+  });
+
   it("does not rewrite a row that already matches the adopted Rule", async () => {
     const adopted = buildAdoptedTeamRule();
     const analytics = publishedRuleAnalyticsFromDocument(adopted.document);

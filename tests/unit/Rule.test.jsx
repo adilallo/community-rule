@@ -2,6 +2,7 @@ import {
   renderWithProviders as render,
   screen,
   fireEvent,
+  within,
 } from "../utils/test-utils";
 import { describe, it, expect, vi } from "vitest";
 import Rule from "../../app/components/cards/Rule";
@@ -137,6 +138,23 @@ describe("Rule Component", () => {
     expect(onOpen).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Garden coop" }));
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a link", { titleHref: "/rules/1", hasBottomLinks: true }, "link"],
+    [
+      "a button above bottom links",
+      { onTitleClick: () => {}, hasBottomLinks: true },
+      "button",
+    ],
+    ["a button", { onTitleClick: () => {} }, "button"],
+  ])("keeps the title %s inside the heading titleAs asks for", (_, props, role) => {
+    render(<Rule {...defaultProps} {...props} titleAs="h2" />);
+    const heading = screen.getByRole("heading", { name: "Test Rule" });
+    expect(heading.tagName).toBe("H2");
+    expect(
+      within(heading).getByRole(role, { name: "Test Rule" }),
+    ).toBeInTheDocument();
   });
 
   it("names a bottom link with its own ariaLabel and keeps the visible words", () => {

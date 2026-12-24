@@ -73,13 +73,14 @@ describe("AskOrganizer (behavioral tests)", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows back to home link below inquiry modal", async () => {
+  it("shows no back to home link with the inquiry modal", async () => {
     const user = userEvent.setup();
     render(<AskOrganizer title="Test" />);
     await user.click(screen.getByTestId("ask-organizer-cta"));
+    await screen.findByRole("dialog", { name: /ask an organizer/i });
     expect(
-      await screen.findByRole("link", { name: /back to home/i }),
-    ).toHaveAttribute("href", "/");
+      screen.queryByRole("link", { name: /back to home/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders button with custom text", () => {

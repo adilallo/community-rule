@@ -30,4 +30,36 @@ describe("FaqAccordion", () => {
     expect(screen.getByText("First answer")).toBeInTheDocument();
     expect(screen.queryByText("Second answer")).not.toBeInTheDocument();
   });
+
+  it("can start with every row closed", () => {
+    render(
+      <FaqAccordion
+        firstOpen={false}
+        title="Questions"
+        items={[{ title: "One", answer: "First answer" }]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "One" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByText("First answer")).not.toBeInTheDocument();
+  });
+
+  it("puts the heading and its lead beside the rows when split", () => {
+    render(
+      <FaqAccordion
+        id="questions"
+        layout="split"
+        title="Questions"
+        lead="Any member can ask."
+        items={[{ title: "One", answer: "First answer" }]}
+      />,
+    );
+    const heading = screen.getByRole("heading", { name: "Questions" });
+    expect(heading).toHaveAttribute("id", "questions");
+    expect(heading.parentElement).toHaveTextContent("Any member can ask.");
+    expect(heading.parentElement).toHaveClass("lg:col-span-4");
+    expect(heading.parentElement?.parentElement).toHaveClass("page-cols");
+  });
 });

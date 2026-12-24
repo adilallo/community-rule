@@ -2,29 +2,120 @@
  * Figma: "Press / Breakpoint=1024+, State=Embargoed" (24810:39764)
  * https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=24810-39764
  *
- * Holds the press kit on the Content page Template until the embargo lifts.
- * Live Figma (24810:39765) adds the release, screenshots and Boulder count.
+ * The embargo notice and its dates stay off, and the page stays out of search
+ * and `lib/publicSitemap.ts`, until the last of its facts is settled.
  */
 import type { Metadata } from "next";
 import messages from "../../../messages/en/index";
-import { legalPathForSlug } from "../../../lib/legalSyntheticPost";
-import { routeMetadata } from "../../../lib/siteMetadata";
-import LegalDocumentPage, {
-  legalPageMetadata,
-} from "../_components/LegalDocumentPage";
+import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
+import {
+  absoluteSiteUrl,
+  NO_INDEX_ROBOTS,
+  routeMetadata,
+} from "../../../lib/siteMetadata";
+import { WORKSHOP_SIGNUP_ANCHOR_ID } from "../../../lib/workshopSignup";
+import FaqAccordion from "../../components/sections/Accordion";
+import FourQuestions from "../../components/sections/FourQuestions";
+import QuoteBlock from "../../components/sections/QuoteBlock";
+import WhoRunsIt from "../../components/sections/WhoRunsIt";
+import PressClosing from "./_components/PressClosing";
+import PressContactLine from "./_components/PressContactLine";
+import PressFacts from "./_components/PressFacts";
+import PressHeader from "./_components/PressHeader";
+import PressImages from "./_components/PressImages";
+import PressStories from "./_components/PressStories";
 
-const SLUG = "press" as const;
-const PATH = legalPathForSlug(SLUG);
+const PATH = "/press";
 
 export function generateMetadata(): Metadata {
-  return routeMetadata(
-    PATH,
-    legalPageMetadata(messages.metadata.press, messages.pages.press),
-  );
+  const meta = messages.metadata.press;
+  return routeMetadata(PATH, {
+    title: meta.title,
+    description: meta.description,
+    keywords: meta.keywords,
+    robots: NO_INDEX_ROBOTS,
+    openGraph: {
+      title: meta.title,
+      description: meta.description,
+      type: "website",
+      siteName: messages.metadata.siteName,
+    },
+  });
 }
 
-export default function PressPage() {
+export default async function PressPage() {
+  const origin = await getRequestSiteOrigin();
+  const page = messages.pages.press;
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: page.header.title,
+    description: messages.metadata.press.description,
+    url: absoluteSiteUrl(PATH, origin),
+    publisher: {
+      "@type": "Organization",
+      name: "CommunityRule",
+      url: absoluteSiteUrl("/", origin),
+    },
+  };
+
+  const breadcrumbData = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: absoluteSiteUrl("/", origin),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: page.header.title,
+        item: absoluteSiteUrl(PATH, origin),
+      },
+    ],
+  };
+
   return (
-    <LegalDocumentPage slug={SLUG} path={PATH} page={messages.pages.press} />
+    <div className="min-h-screen bg-black">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData) }}
+      />
+      <PressHeader />
+      <PressFacts />
+      <PressStories />
+      <div id="press-finding" className="scroll-mt-14">
+        <FourQuestions hasStats={false} />
+      </div>
+      <QuoteBlock />
+      <div id="press-people" className="scroll-mt-14">
+        <WhoRunsIt
+          title={page.people.title}
+          buttonHref={`/workshops#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+        />
+      </div>
+      <PressImages />
+      <FaqAccordion
+        id="press-questions"
+        title={page.questions.title}
+        items={page.questions.items.map((item) => ({
+          title: item.title,
+          answer: item.answer.includes("{email}") ? (
+            <PressContactLine line={item.answer} />
+          ) : (
+            item.answer
+          ),
+        }))}
+      />
+      <PressClosing />
+    </div>
   );
 }

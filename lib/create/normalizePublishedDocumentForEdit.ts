@@ -6,7 +6,7 @@ import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
 import { resolveCoreValueChipIdFromLabel } from "./finalReviewChipPresets";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 
 const COMM_LABELS: Record<string, string> = {
   corePrinciple: "Core principle and scope",

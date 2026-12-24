@@ -34,6 +34,7 @@ import cookies from "./pages/cookies.json";
 import monitor from "./pages/monitor.json";
 import login from "./pages/login.json";
 import profile from "./pages/profile.json";
+import blogPost from "./pages/blogPost.json";
 import notFoundPage from "./pages/notFoundPage.json";
 import ruleDetail from "./pages/ruleDetail.json";
 import invite from "./pages/invite.json";
@@ -121,6 +122,7 @@ export default {
     monitor,
     login,
     profile,
+    blogPost,
     notFoundPage,
     ruleDetail,
     invite,

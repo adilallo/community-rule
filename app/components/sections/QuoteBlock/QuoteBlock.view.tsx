@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import Image from "next/image";
+import QuoteCitationDecor from "./QuoteCitationDecor";
 import QuoteDecor from "./QuoteDecor";
 import QuoteStatementDecor from "./QuoteStatementDecor";
 import type { QuoteBlockViewProps } from "./QuoteBlock.types";
@@ -31,9 +32,7 @@ function QuoteBlockView({
         aria-labelledby={quoteId}
         role="region"
       >
-        <div
-          className="relative box-border flex w-full shrink-0 flex-col items-center justify-center gap-[var(--space-800)] overflow-hidden rounded-[var(--space-500)] bg-[var(--color-surface-invert-brand-primary)] px-[var(--space-600)] py-[var(--space-1800)] md:px-[var(--space-1800)] md:py-[var(--space-2400)]"
-        >
+        <div className="relative box-border flex w-full shrink-0 flex-col items-center justify-center gap-[var(--space-800)] overflow-hidden rounded-[var(--space-500)] bg-[var(--color-surface-invert-brand-primary)] px-[var(--space-600)] py-[var(--space-1800)] md:px-[var(--space-1800)] md:py-[var(--space-2400)]">
           <QuoteStatementDecor />
           <div className="relative z-10 flex w-full min-w-0 shrink-0 flex-col items-center text-center">
             <p
@@ -52,9 +51,11 @@ function QuoteBlockView({
                   {statementStacked ? (
                     " "
                   ) : (
-                    <span className="hidden lg:inline">{" "}</span>
+                    <span className="hidden lg:inline"> </span>
                   )}
-                  <span className={statementStacked ? "block" : "block lg:inline"}>
+                  <span
+                    className={statementStacked ? "block" : "block lg:inline"}
+                  >
                     {quoteSecondary}
                   </span>
                 </>
@@ -86,7 +87,12 @@ function QuoteBlockView({
         />
 
         {/* DECORATIONS (behind content) */}
-        {config.showDecor && (
+        {config.shapes === "citation" ? (
+          <QuoteCitationDecor
+            className={`pointer-events-none absolute left-0 top-0 size-full ${config.decor}`}
+          />
+        ) : null}
+        {config.shapes === "portrait" && (
           <QuoteDecor
             className={`pointer-events-none absolute z-0
                         left-0 top-0
@@ -139,7 +145,9 @@ function QuoteBlockView({
                   config.quote,
                   "text-[var(--color-content-invert-primary)]",
                   // give space for the hanging open-quote so it's not clipped:
-                  "pl-[0.6em] -indent-[0.6em]",
+                  config.isSourceQuoted
+                    ? "pl-[0.6em] -indent-[0.6em]"
+                    : "-indent-[0.45em]",
                   // inject quotes
                   "relative before:content-[attr(data-qopen)] after:content-[attr(data-qclose)]",
                   // lock quote glyphs to your display face

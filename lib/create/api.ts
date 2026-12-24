@@ -412,48 +412,6 @@ export type MyPublishedRule = {
  * Lists the signed-in user’s published rules (**last updated first**, stable by id).
  * Returns `null` on network failure or unauthenticated response.
  */
-export type ListedPublishedRule = {
-  id: string;
-  title: string;
-  summary: string | null;
-};
-
-/**
- * Public listed Rules (`GET /api/rules`). Returns `null` when the backend
- * is down or the response is not a list.
- */
-export async function fetchListedPublishedRules(): Promise<
-  ListedPublishedRule[] | null
-> {
-  try {
-    const res = await fetch("/api/rules", { cache: "no-store" });
-    if (!res.ok) return null;
-    const data = (await safeParseJsonResponse(res)) as {
-      rules?: unknown;
-    } | null;
-    if (!data || !Array.isArray(data.rules)) return null;
-    const rules: ListedPublishedRule[] = [];
-    for (const raw of data.rules) {
-      if (
-        raw &&
-        typeof raw === "object" &&
-        typeof (raw as { id?: unknown }).id === "string" &&
-        typeof (raw as { title?: unknown }).title === "string"
-      ) {
-        const summary = (raw as { summary?: unknown }).summary;
-        rules.push({
-          id: (raw as { id: string }).id,
-          title: (raw as { title: string }).title,
-          summary: typeof summary === "string" ? summary : null,
-        });
-      }
-    }
-    return rules;
-  } catch {
-    return null;
-  }
-}
-
 export async function fetchMyPublishedRules(): Promise<
   MyPublishedRule[] | null
 > {

@@ -51,7 +51,6 @@ import {
   getAcceptedStakeholderInviteView,
   getReadablePublishedRule,
   listListedPublishedRules,
-  listListedPublishedRulesForSitemap,
   listProfileRulesForUser,
 } from "../../lib/server/publishedRules";
 import { LISTED_PUBLISHED_RULE_WHERE } from "../../lib/publishedRuleAccess";
@@ -436,25 +435,6 @@ describe("listListedPublishedRules", () => {
     isDatabaseConfiguredMock.mockReturnValue(false);
     expect(await listListedPublishedRules(10)).toBeNull();
     expect(findManyMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("listListedPublishedRulesForSitemap", () => {
-  it("returns an empty list when the database is not configured", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(false);
-    expect(await listListedPublishedRulesForSitemap()).toEqual([]);
-    expect(findManyMock).not.toHaveBeenCalled();
-  });
-
-  it("queries only public and featured Rules", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(true);
-    findManyMock.mockResolvedValueOnce([]);
-    await listListedPublishedRulesForSitemap();
-    expect(findManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: LISTED_PUBLISHED_RULE_WHERE,
-      }),
-    );
   });
 });
 

@@ -4,8 +4,13 @@ import { memo } from "react";
 import Button from "../../buttons/Button";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { WORKSHOP_SIGNUP_ANCHOR_ID } from "../../../../lib/workshopSignup";
+import type { WhoRunsItProps } from "./WhoRunsIt.types";
 
-function WhoRunsItView({ className = "" }: { className?: string }) {
+function WhoRunsItView({
+  className = "",
+  title,
+  buttonHref = `#${WORKSHOP_SIGNUP_ANCHOR_ID}`,
+}: WhoRunsItProps) {
   const copy = useMessages().pages.workshops.whoRunsIt;
 
   return (
@@ -22,26 +27,26 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
           <img
             src="/assets/marketing/workshops/who-runs-it-shape.svg"
             alt=""
-            className="absolute inset-0 size-full object-cover"
+            className="absolute inset-0 size-full rotate-90"
           />
-          <div className="absolute bottom-0 left-0 h-1/2 w-full overflow-hidden bg-[var(--color-surface-invert-brand-lime)]">
+          <div className="absolute inset-y-0 left-0 w-1/2 bg-[var(--color-surface-invert-brand-lime)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- decorative Figma mark */}
             <img
               src="/assets/marketing/workshops/who-runs-it-mark.svg"
               alt=""
-              className="size-full object-cover object-left"
+              className="size-full rotate-180"
             />
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-8 lg:col-span-7 lg2:col-span-8">
-          <h2 className="font-bricolage-grotesque text-x-large-heading text-[var(--color-content-default-primary)]">
-            {copy.title}
+          <h2 className="font-bricolage-grotesque text-x-large-heading max-[389px]:text-[34px] text-[var(--color-content-default-primary)]">
+            {title ?? copy.title}
           </h2>
           <ul className="grid gap-16 md:grid-cols-2 lg:grid-cols-1 lg:gap-6 lg2:grid-cols-2">
             {copy.people.map((person) => (
-              <li key={person.id} className="flex min-w-0 gap-4">
+              <li key={person.id} className="group flex min-w-0 gap-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-medium-paragraph font-bold text-[var(--color-content-default-primary)]">
+                  <p className="mb-1 text-medium-paragraph font-bold text-[var(--color-content-default-primary)]">
                     {person.name}
                   </p>
                   <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
@@ -54,14 +59,14 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
                   alt={person.imageAlt}
                   width={84}
                   height={84}
-                  className="size-[84px] shrink-0 rounded-full border-2 border-white/40 object-cover"
+                  className="size-[84px] shrink-0 rounded-full border-2 border-white/25 object-cover group-first:border-white/50"
                 />
               </li>
             ))}
           </ul>
           <div className="border-t border-[var(--color-border-default-secondary)] pt-6">
             <Button
-              href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+              href={buttonHref}
               size="large"
               className="md:button-m lg:button-l"
             >

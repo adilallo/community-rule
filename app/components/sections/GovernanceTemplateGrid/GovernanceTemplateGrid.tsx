@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Rule from "../../cards/Rule";
+import type { RuleProps } from "../../cards/Rule/Rule.types";
 import { getAssetPath } from "../../../../lib/assetUtils";
 import type { TemplateGridCardEntry } from "../../../../lib/templates/templateGridPresentation";
 
@@ -14,6 +15,10 @@ export interface GovernanceTemplateGridProps {
   hrefForTemplate: (_slug: string) => string;
   /** Optional side effects on activate (analytics, draft reset). */
   onTemplateClick?: (_slug: string) => void;
+  /** `h2` on a page where the cards come right under its title. */
+  titleAs?: RuleProps["titleAs"];
+  className?: string;
+  cardClassName?: string;
 }
 
 /** Two cards across from 640, large cards from 1024. */
@@ -21,9 +26,14 @@ export function GovernanceTemplateGrid({
   entries,
   hrefForTemplate,
   onTemplateClick,
+  titleAs,
+  className = "",
+  cardClassName = "",
 }: GovernanceTemplateGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-[var(--space-400)] md:grid-cols-2 md:gap-[var(--space-600)]">
+    <div
+      className={`grid grid-cols-1 gap-[var(--space-400)] md:grid-cols-2 md:gap-[var(--space-600)] ${className}`.trim()}
+    >
       {entries.map((card) => (
         <Rule
           key={card.slug}
@@ -32,7 +42,8 @@ export function GovernanceTemplateGrid({
           hasRecommendedTag={card.recommended === true}
           sizeLabel={card.size}
           size="M"
-          className="h-full select-none lg:rule-l"
+          titleAs={titleAs}
+          className={`h-full select-none lg:rule-l ${cardClassName}`.trim()}
           icon={
             <Image
               src={getAssetPath(card.iconPath)}

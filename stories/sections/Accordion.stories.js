@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "The questions on Learn. Rows are small, medium from 1024 and large from 1440, on the reading width of the page grid.",
+          "Rows under one heading. `centered` is Learn: small rows, medium from 1024 and large from 1440, on the reading width. `split` is How it works: the heading sits beside the rows from 1024.",
       },
     },
   },
@@ -31,5 +31,14 @@ export const Default = {
         answer: "Yes. You can explore templates and draft rules without a subscription.",
       },
     ],
+  },
+};
+
+export const Split = {
+  args: {
+    ...Default.args,
+    layout: "split",
+    firstOpen: false,
+    lead: "Any member can raise these.",
   },
 };

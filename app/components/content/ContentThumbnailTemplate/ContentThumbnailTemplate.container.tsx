@@ -19,10 +19,13 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
     post,
     className = "",
     variant: variantProp = "vertical",
+    verticalFrom = "md",
     sizing: sizingProp = "fluid",
     href,
     showByline = true,
     showLeadingImage = true,
+    dateLabel,
+    badge,
     leadingImageAlt,
     leadingImageSrc,
   }) => {
@@ -57,12 +60,12 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
     };
 
     // For "responsive", emit both orientations so the <picture> source can
-    // swap at md (640px) without a second card in the DOM.
+    // swap at `verticalFrom` without a second card in the DOM.
     const backgroundImage =
       variant === "responsive"
         ? getBackgroundImage(post, "horizontal")
         : getBackgroundImage(post, variant);
-    const backgroundImageSmd =
+    const backgroundImageWide =
       variant === "responsive"
         ? getBackgroundImage(post, "vertical")
         : undefined;
@@ -72,12 +75,15 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
         post={post}
         className={className}
         variant={variant}
+        verticalFrom={verticalFrom}
         sizing={sizing}
         backgroundImage={backgroundImage}
-        backgroundImageSmd={backgroundImageSmd}
+        backgroundImageWide={backgroundImageWide}
         href={href ?? `/blog/${post.slug}`}
         showByline={showByline}
         showLeadingImage={showLeadingImage}
+        dateLabel={dateLabel}
+        badge={badge}
         leadingImageAlt={leadingImageAlt}
         leadingImageSrc={leadingImageSrc}
       />

@@ -6,22 +6,37 @@ counsel has read this text. Do not switch the route on from this file.
 
 ## How long things are kept
 
-| What | Period | Where it is built |
-| --- | --- | --- |
-| Login and save-progress links | Work for **60 minutes**. Unused rows, and any draft they carry, are deleted once expired. A daily job runs the delete, so they are gone **within 24 hours** of expiry. | `MAGIC_LINK_TTL_MS`, Cloudron scheduler `prune-expired` |
-| Email-change links | Same as login links: **60 minutes**, then gone within **24 hours**. | `EMAIL_CHANGE_TTL_MS` |
-| Unused invitation tokens | The link stops granting access when it expires (**60 minutes**). The hash stays on the invitation so the person can request a new link from the expired page, and so the organizer can send it again. The daily job does not delete it. | `STAKEHOLDER_INVITE_TTL_MS` |
-| Workshop inquiries that do not lead to a workshop | **12 months**, then deleted. | `WORKSHOP_INQUIRY_RETENTION_MS` |
-| Ask an organizer messages | **Not stored** on CommunityRule. They are emailed to MEDLab. MEDLab deletes mailbox copies after **12 months**. | Mail only |
-| Unused accounts | **Kept until the person deletes the account.** There is no unused-account timer at launch. | — |
-| Guest Rules and their logos | A Rule finished without logging in stays until **the browser that finished it deletes it**, or until the daily prune after **30 days**, when no claim cookie can still reach it. Its logo is deleted with it. Uploads never linked to a Rule or draft are deleted after **one day**. | `GUEST_RULE_CLAIM_MAX_AGE_MS`, `UNLINKED_UPLOAD_MAX_AGE_MS`, Cloudron scheduler `prune-expired` |
-| Server logs (app logs and Cloudron request logs) | **14 days.** Cloudron removes logs older than that. That is the shortest period the platform allows. | Cloudron log viewer |
-| Backups | **30 days** (`30 daily` on the Cloudron backup site). Cloudron also keeps a pre-update snapshot for up to three extra weeks. | Operator setting, see the runbook |
-| Reply to a data request | **30 days** | Process, not an app timer |
+| What                                              | Period                                                                                                                                                                                                                                                                               | Where it is built                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Login and save-progress links                     | Work for **60 minutes**. Unused rows, and any draft they carry, are deleted once expired. A daily job runs the delete, so they are gone **within 24 hours** of expiry.                                                                                                               | `MAGIC_LINK_TTL_MS`, Cloudron scheduler `prune-expired`                                         |
+| Email-change links                                | Same as login links: **60 minutes**, then gone within **24 hours**.                                                                                                                                                                                                                  | `EMAIL_CHANGE_TTL_MS`                                                                           |
+| Unused invitation tokens                          | The link stops granting access when it expires (**60 minutes**). The hash stays on the invitation so the person can request a new link from the expired page, and so the organizer can send it again. The daily job does not delete it.                                              | `STAKEHOLDER_INVITE_TTL_MS`                                                                     |
+| Workshop inquiries that do not lead to a workshop | **12 months**, then deleted.                                                                                                                                                                                                                                                         | `WORKSHOP_INQUIRY_RETENTION_MS`                                                                 |
+| Ask an organizer messages                         | **Not stored** on CommunityRule. They are emailed to MEDLab. MEDLab deletes mailbox copies after **12 months**.                                                                                                                                                                      | Mail only                                                                                       |
+| Unused accounts                                   | **Kept until the person deletes the account.** There is no unused-account timer at launch.                                                                                                                                                                                           | —                                                                                               |
+| Guest Rules and their logos                       | A Rule finished without logging in stays until **the browser that finished it deletes it**, or until the daily prune after **30 days**, when no claim cookie can still reach it. Its logo is deleted with it. Uploads never linked to a Rule or draft are deleted after **one day**. | `GUEST_RULE_CLAIM_MAX_AGE_MS`, `UNLINKED_UPLOAD_MAX_AGE_MS`, Cloudron scheduler `prune-expired` |
+| Server logs (app logs and Cloudron request logs)  | **14 days.** Cloudron removes logs older than that. That is the shortest period the platform allows.                                                                                                                                                                                 | Cloudron log viewer                                                                             |
+| Backups                                           | **30 days** (`30 daily` on the Cloudron backup site). Cloudron also keeps a pre-update snapshot for up to three extra weeks.                                                                                                                                                         | Operator setting, see the runbook                                                               |
+| Reply to a data request                           | **30 days**                                                                                                                                                                                                                                                                          | Process, not an app timer                                                                       |
 
 Invitation **lifetime while it still works** is a product decision, not
 set here. At launch the invite token uses the same 60-minute window as
 login.
+
+## Cookies the site sets
+
+The policy should name the same cookies as `/cookies`. All are httpOnly.
+Loading a public page logged out sets none.
+
+| Cookie                   | Set when                                                                                                                     | Lasts                                     | Where it is built                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------- |
+| `cr_session`             | Someone logs in                                                                                                              | 30 days, or until they log out            | `lib/server/session.ts`                   |
+| `cr_rule_claim`          | Someone finishes a Rule without logging in                                                                                   | 30 days, or until a login claims the Rule | `lib/server/guestRuleClaim.ts`            |
+| `cr_anon_pub`            | Someone finishes a Rule without logging in. A random code that keeps people on one network from sharing one publishing limit | 30 days                                   | `lib/server/anonymousPublish.ts`          |
+| `cr_upload_grant`        | Someone adds a logo without logging in. It lets that browser show the logo and attach it to their Rule                       | 30 days                                   | `lib/server/uploads/uploadGrantCookie.ts` |
+| `workshop_inquiry_admin` | The team opens the workshop messages page with its password                                                                  | 12 hours                                  | `lib/server/workshopInquiryAdmin.ts`      |
+
+The workshop form keeps no answers in a cookie.
 
 ## Where it runs
 
@@ -37,11 +52,36 @@ until the 12-month delete.
 
 ## Analytics
 
-**Umami**, self-hosted beside the app, with no cookies and aggregate
-counts only. Name it in the policy. The app loads the tracker only when
+**Umami**, self-hosted beside the app, with no cookies. Name it in the
+policy. The app loads the tracker only when
 `NEXT_PUBLIC_UMAMI_SRC` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` are set.
 Cookie-free mode is configured on the Umami app, not in this repo.
 See [`docs/guides/ops-runbook.md`](guides/ops-runbook.md) §9.3.
+
+What the browser sends to Umami with each page view:
+
+- **The page.** Public pages (Home, Learn, articles, templates, use
+  cases and the like) send their address. Every other page sends only
+  its kind: `/r/`, `/rules/`, `/invite/`, `/create/`, `/login/`,
+  `/profile/`, `/email-change/` or `/other/`. No share link, Rule id,
+  token or name is sent. The list of public pages is
+  `umamiPublicPaths()` in `lib/umami.ts`.
+- **The title.** The same text as the page's address. The real title is
+  never sent, because on a Rule it is the group's name.
+- **The previous page.** Treated the same way. If it was on another
+  site, only that site's name is sent.
+- **Nothing after `?` or `#`.**
+- The site's name, screen size and browser language.
+
+Browsers that ask not to be tracked send nothing.
+
+What Umami stores is more than totals. From its public source (3.0.0),
+it keeps one row per page view, with the time and the three items above,
+tied to a visitor code. The code is made from the IP address and browser
+type and changes each month. Beside the code it keeps the browser,
+system, device type, screen size, language, and the country, region and
+city worked out from the IP address. It has no column for the IP address
+itself.
 
 ## Product copy the build already matches
 

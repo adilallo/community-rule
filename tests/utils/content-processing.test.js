@@ -86,6 +86,16 @@ This is a paragraph with **bold** and *italic* text.
       expect(result).toContain('<a href="https://example.com">Link text</a>');
     });
 
+    it("keeps headings and lists out of paragraphs and joins list items", () => {
+      const result = markdownToHtml(
+        "## Steps\n\nBefore\n\n- One\n- Two\n\nAfter\n\n* Three\n",
+      );
+
+      expect(result).toBe(
+        "<h2>Steps</h2><p>Before</p><ul><li>One</li><li>Two</li></ul><p>After</p><ul><li>Three</li></ul>",
+      );
+    });
+
     it("should handle empty markdown gracefully", () => {
       const result = markdownToHtml("");
 

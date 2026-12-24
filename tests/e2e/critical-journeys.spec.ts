@@ -28,10 +28,9 @@ test.describe("Critical User Journeys", () => {
     }
 
     // 4. User scrolls to CardSteps section (home)
-    // Note: mobile title is one line; lg+ uses stacked "How / CommunityRule / helps" from home copy
-    const howItWorksHeading = page.locator(
-      'h2:has-text("Your Rule in three steps"), h2:has-text("How"), h2:has-text("CommunityRule"), h2:has-text("helps")',
-    );
+    const howItWorksHeading = page.getByRole("heading", {
+      name: "Your Rule in three steps",
+    });
     await expect(howItWorksHeading).toBeVisible();
 
     // 5. User reads the process steps

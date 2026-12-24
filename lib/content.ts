@@ -34,8 +34,16 @@ function generateSlug(text: string): string {
 }
 
 /**
- * Get all blog post files from the content directory
- * @returns Array of file paths
+ * Articles that are live but whose words are not final. Search engines should
+ * not be pointed at them, so they must not be added to `lib/publicSitemap.ts`.
+ */
+export const ARTICLES_AWAITING_FINAL_COPY: ReadonlySet<string> = new Set([
+  "the-price-of-leaving",
+]);
+
+/**
+ * Convert the small Markdown subset our content uses to HTML: headings, bold,
+ * italic, links, bulleted lists and paragraphs. One line is one block.
  */
 export function markdownToHtml(markdown: string): string {
   if (!markdown) return "";
@@ -52,20 +60,22 @@ export function markdownToHtml(markdown: string): string {
       // Links
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
       // Lists
-      .replace(/^\* (.*$)/gim, "<li>$1</li>")
-      .replace(/^- (.*$)/gim, "<li>$1</li>")
-      .replace(/(<li>.*<\/li>)/gim, "<ul>$1</ul>")
-      // Paragraphs
-      .replace(/\n\n/g, "</p><p>")
-      .replace(/^(?!<[h|u|li])(.*$)/gim, "<p>$1</p>")
-      // Clean up empty paragraphs
-      .replace(/<p><\/p>/g, "")
-      .replace(/<p>(.*?)<\/p>/g, (match, content) => {
-        return content.trim() ? match : "";
+      .replace(/^[*-] (.*$)/gim, "<li>$1</li>")
+      .replace(/(?:^<li>.*<\/li>$\n?)+/gm, (items) => {
+        return `<ul>${items.replace(/\n/g, "")}</ul>\n`;
       })
+      // Paragraphs
+      .split("\n")
+      .filter((line) => line.trim())
+      .map((line) => (/^<(h[1-6]|ul)>/.test(line) ? line : `<p>${line}</p>`))
+      .join("")
   );
 }
 
+/**
+ * Get all blog post files from the content directory
+ * @returns Array of file paths
+ */
 export function getBlogPostFiles(): string[] {
   const contentDirectory = path.join(process.cwd(), "content/blog");
 

@@ -35,7 +35,7 @@ describe("AskOrganizerInquiryModal", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /This inbox is not watched for emergencies. If someone is in danger, call your local emergency number/,
+        "Nobody checks this inbox for emergencies. If someone is in danger, call your local emergency number.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -56,7 +56,7 @@ describe("AskOrganizerInquiryModal", () => {
       await screen.findByRole("heading", { name: "Thanks" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/a person will write back within two working days/i),
+      screen.getByText("A person will write back within two working days."),
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^close$/i }).length,
