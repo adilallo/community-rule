@@ -126,6 +126,32 @@ describe("POST /api/rules/[id]/duplicate", () => {
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
+  // The finished-Rule counts know a duplicate only by these blank columns.
+  it("copies the document but leaves the type and place columns blank", async () => {
+    const document = { orgType: "mutualAid", communityLocation: "Boulder, CO" };
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: "u1",
+      title: "Original",
+      summary: null,
+      ...document,
+      document,
+    });
+    createMock.mockResolvedValueOnce({ id: "r2" });
+    await POST(
+      new NextRequest("https://x.test/api/rules/r1/duplicate"),
+      makeContext("r1"),
+    );
+    const { data } = createMock.mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(data.document).toEqual(document);
+    expect(data).not.toHaveProperty("orgType");
+    expect(data).not.toHaveProperty("communityLocation");
+  });
+
   it("removes the new rule when copying its uploads fails", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });

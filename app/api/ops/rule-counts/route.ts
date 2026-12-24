@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { prisma } from "../../../../lib/server/db";
 import {
   getOpsPruneToken,
   getRuleAdminEmails,
@@ -13,7 +12,7 @@ import {
 } from "../../../../lib/server/responses";
 import { bearerTokenMatches } from "../../../../lib/server/hash";
 import { isRuleAdminEmail } from "../../../../lib/server/ruleAdmins";
-import { aggregateRuleLaunchCounts } from "../../../../lib/server/ruleLaunchCounts";
+import { loadRuleLaunchCounts } from "../../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../../lib/server/session";
 
 export const GET = apiRoute("ops.ruleCounts", async (request: NextRequest) => {
@@ -30,14 +29,5 @@ export const GET = apiRoute("ops.ruleCounts", async (request: NextRequest) => {
     if (!user || !isRuleAdminEmail(user.email)) return unauthorized();
   }
 
-  const rows = await prisma.publishedRule.findMany({
-    select: { orgType: true, communityLocation: true },
-  });
-  const counts = aggregateRuleLaunchCounts(
-    rows.map((row) => ({
-      orgType: row.orgType,
-      place: row.communityLocation,
-    })),
-  );
-  return NextResponse.json(counts);
+  return NextResponse.json(await loadRuleLaunchCounts());
 });
