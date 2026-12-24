@@ -184,17 +184,14 @@ describe("Create flow communication-methods page", () => {
     render(<CommunicationMethodsScreen />);
 
     expect(
-      screen.getByText(/Pick agreements for your group chat, meetings/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /^add your own$/i }),
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "See all communication agreements" }),
     ).toBeInTheDocument();
   });
 
-  test("with a finalized custom policy, inline add link still opens an empty own card", async () => {
+  test("with a finalized custom policy, the last tile still opens an empty own card", async () => {
     const user = userEvent.setup();
     render(
       <CommunicationMethodsScreenWithState
@@ -210,11 +207,9 @@ describe("Create flow communication-methods page", () => {
     expect(
       screen.queryByRole("button", { name: "Remove policy" }),
     ).not.toBeInTheDocument();
-    const addButtons = screen.getAllByRole("button", {
-      name: /^add your own$/i,
-    });
-    expect(addButtons.length).toBeGreaterThanOrEqual(1);
-    await user.click(addButtons[0]);
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -243,7 +238,7 @@ describe("Create flow communication-methods page", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^add your own$/i }),
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
     ).toBeInTheDocument();
   });
 

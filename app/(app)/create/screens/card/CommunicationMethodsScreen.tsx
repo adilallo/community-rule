@@ -18,7 +18,6 @@ import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
-import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 
 export function CommunicationMethodsScreen() {
@@ -63,20 +62,8 @@ export function CommunicationMethodsScreen() {
         header={
           <CreateFlowHeaderLockup
             title={comm.page.compactTitle}
-            description={
-              <>
-                {comm.page.compactDescriptionBefore}
-                <InlineTextButton
-                  className="text-[color:var(--color-content-default-primary)]!"
-                  onClick={() => writeOwnCard()}
-                >
-                  {comm.page.compactDescriptionLinkLabel}
-                </InlineTextButton>
-                {comm.page.compactDescriptionAfter}
-              </>
-            }
             justification={mdUp ? "centered" : "left"}
-            className="[&_h1]:text-balance"
+            className="pb-0 [&_h1]:text-balance"
           />
         }
       >

@@ -1,7 +1,32 @@
 "use client";
 
+import type { MouseEvent, Ref } from "react";
 import Icon from "../../asset/icon";
 import type { DeckToolsViewProps } from "./DeckTools.types";
+
+function ToolButton({
+  icon,
+  label,
+  onClick,
+  buttonRef,
+}: {
+  icon: "search" | "add";
+  label: string;
+  onClick: (_event: MouseEvent<HTMLButtonElement>) => void;
+  buttonRef?: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onClick}
+      className="relative flex h-11 shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[7px] last:before:right-[var(--space-200)] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]"
+    >
+      <Icon name={icon} size={16} />
+      {label}
+    </button>
+  );
+}
 
 export function DeckToolsView({
   name,
@@ -19,6 +44,7 @@ export function DeckToolsView({
   announcement,
   inputRef,
   searchButtonRef,
+  onWriteOne,
 }: DeckToolsViewProps) {
   return (
     <div
@@ -30,7 +56,8 @@ export function DeckToolsView({
           open ? "shrink-0 max-md:hidden" : ""
         }`}
       >
-        {name}
+        <span className="max-sm:hidden">{name}</span>
+        <span className="sm:hidden">{copy.shortName}</span>
       </h2>
       {open ? (
         <div
@@ -75,15 +102,17 @@ export function DeckToolsView({
           </button>
         </div>
       ) : (
-        <button
-          ref={searchButtonRef}
-          type="button"
-          onClick={onOpen}
-          className="-mr-[var(--space-200)] relative flex h-11 shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-full px-[var(--space-200)] text-x-small-label text-[color:var(--color-content-default-tertiary)] outline-none hover:text-[color:var(--color-content-default-brand-primary)] focus-visible:text-[color:var(--color-content-default-brand-primary)] before:pointer-events-none before:absolute before:inset-y-[7px] before:left-0 before:right-[var(--space-200)] before:rounded-full before:content-[''] focus-visible:before:shadow-[var(--shadow-focus-default)]"
-        >
-          <Icon name="search" size={16} />
-          {copy.open}
-        </button>
+        <div className="-mr-[var(--space-200)] flex shrink-0 items-center md:gap-[var(--space-300)]">
+          <ToolButton
+            icon="search"
+            label={copy.open}
+            onClick={onOpen}
+            buttonRef={searchButtonRef}
+          />
+          {onWriteOne ? (
+            <ToolButton icon="add" label={copy.writeOne} onClick={onWriteOne} />
+          ) : null}
+        </div>
       )}
       <span role="status" className="sr-only">
         {announcement}

@@ -2,12 +2,6 @@
   "_comment": "Create flow – communication step: page, cards, and add-platform modals",
   "page": {
     "compactTitle": "How does your community talk, meet and keep its records?",
-    "compactDescriptionBefore": "Pick agreements for your group chat, meetings, the records you keep and who holds the passwords. Combine them or ",
-    "compactDescriptionLinkLabel": "add your own",
-    "compactDescriptionAfter": ".",
-    "expandedTitle": "How does your community talk, meet and keep its records?",
-    "expandedDescriptionBefore": "Pick agreements for your group chat, meetings, the records you keep and who holds the passwords. Combine them or ",
-    "expandedDescriptionAfter": ".",
     "seeAllLink": "See all communication agreements",
     "deckName": "All communication agreements"
   },

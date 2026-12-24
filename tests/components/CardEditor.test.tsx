@@ -737,7 +737,9 @@ describe("adding a section", () => {
 describe("an agreement of the community's own", () => {
   it("is written as a name and a text and opens again with both", async () => {
     openDeck(CommunicationMethodsScreen);
-    await user.click(screen.getByRole("button", { name: /^add your own$/i }));
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
     expect(
       within(dialog()).getByRole("heading", { name: "Your own agreement" }),
     ).toBeInTheDocument();

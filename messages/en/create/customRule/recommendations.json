@@ -1,7 +1,9 @@
 {
   "_comment": "Create flow, recommendation lines on each deck (Figma deck seven board 25019:114405 and card treatments 25019:114480). Draft copy. Dani signs off the why lines and the alternative row.",
   "search": {
+    "shortName": "All agreements",
     "open": "Search",
+    "writeOne": "Write one",
     "label": "Search these agreements",
     "close": "Close search",
     "found": "{count} agreements",

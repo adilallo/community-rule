@@ -8,7 +8,7 @@ const TYPING_PAUSE_MS = 600;
 
 /**
  * Figma: "Control / Deck Tools" (27622:415884). The row above a long list:
- * its name, and a quiet Search that opens its field in the same row.
+ * its name, a quiet Search that opens its field in the same row, and Write one.
  */
 const DeckToolsContainer = memo<DeckToolsProps>(
   ({
@@ -21,6 +21,7 @@ const DeckToolsContainer = memo<DeckToolsProps>(
     onQueryChange,
     count,
     searchButtonRef: givenButtonRef,
+    onWriteOne,
   }) => {
     const inputRef = useRef<HTMLInputElement>(null);
     const ownButtonRef = useRef<HTMLButtonElement>(null);
@@ -79,6 +80,7 @@ const DeckToolsContainer = memo<DeckToolsProps>(
         announcement={announcement}
         inputRef={inputRef}
         searchButtonRef={searchButtonRef}
+        onWriteOne={onWriteOne}
       />
     );
   },

@@ -24,7 +24,7 @@ export function CreateFlowDeckShell({
       contentTopBelowMd="space-800"
       className="pb-[var(--space-2400)] md:pt-[var(--space-600)] lg:pt-0"
     >
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-800)]">
+      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-800)] lg:gap-[var(--space-1200)]">
         <div className="page-measure">{header}</div>
         <div className="w-full min-w-0" aria-busy={busy}>
           {children}

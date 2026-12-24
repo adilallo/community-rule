@@ -2,12 +2,6 @@
   "_comment": "Create flow — membership / how members join (compact card stack)",
   "page": {
     "compactTitle": "Who belongs to your community and how do people join and leave?",
-    "compactDescriptionBefore": "Pick a card for each part of membership. Joining, staying and leaving each have cards. Combine them or ",
-    "compactDescriptionLinkLabel": "add your own",
-    "compactDescriptionAfter": ".",
-    "expandedTitle": "Who belongs to your community and how do people join and leave?",
-    "expandedDescriptionBefore": "Pick a card for each part of membership. Joining, staying and leaving each have cards. Combine them or ",
-    "expandedDescriptionAfter": ".",
     "seeAllLink": "See all membership agreements",
     "deckName": "All membership agreements"
   },

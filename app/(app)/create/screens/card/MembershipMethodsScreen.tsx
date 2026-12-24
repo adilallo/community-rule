@@ -18,7 +18,6 @@ import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
-import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 
 export function MembershipMethodsScreen() {
@@ -63,20 +62,8 @@ export function MembershipMethodsScreen() {
         header={
           <CreateFlowHeaderLockup
             title={mem.page.compactTitle}
-            description={
-              <>
-                {mem.page.compactDescriptionBefore}
-                <InlineTextButton
-                  className="text-[color:var(--color-content-default-primary)]!"
-                  onClick={() => writeOwnCard()}
-                >
-                  {mem.page.compactDescriptionLinkLabel}
-                </InlineTextButton>
-                {mem.page.compactDescriptionAfter}
-              </>
-            }
             justification={mdUp ? "centered" : "left"}
-            className="[&_h1]:text-balance"
+            className="pb-0 [&_h1]:text-balance"
           />
         }
       >

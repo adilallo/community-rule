@@ -11,8 +11,6 @@ import { useLayoutEffect } from "react";
 import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 
-const CUSTOM_APPROACH_ID = "550e8400-e29b-41d4-a716-446655440000";
-
 function DecisionApproachesScreenWithState({ initial }) {
   const { replaceState } = useCreateFlow();
   useLayoutEffect(() => {
@@ -35,49 +33,6 @@ describe("Create flow decision-approaches page", () => {
         name: "How does your community decide, for small things and for big ones?",
       }),
     ).toBeInTheDocument();
-  });
-
-  test("renders sidebar description with add link", () => {
-    render(<DecisionApproachesScreen />);
-
-    const addControl = screen.getByRole("button", {
-      name: /^add your own$/i,
-    });
-    expect(addControl).toBeInTheDocument();
-
-    const description = addControl.parentElement;
-    expect(description).not.toBeNull();
-    expect(description?.textContent).toMatch(
-      /Pick agreements for everyday decisions/,
-    );
-    expect(description?.textContent).toMatch(/your own/);
-  });
-
-  test("with a finalized custom approach, sidebar still shows add (not Remove policy)", () => {
-    render(
-      <DecisionApproachesScreenWithState
-        initial={{
-          selectedDecisionApproachIds: [CUSTOM_APPROACH_ID],
-          customMethodCardMetaById: {
-            [CUSTOM_APPROACH_ID]: {
-              label: "My approach",
-              supportText: "Desc",
-            },
-          },
-        }}
-      />,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: "Remove policy" }),
-    ).not.toBeInTheDocument();
-    const addControl = screen.getByRole("button", { name: /^add your own$/i });
-    expect(addControl).toBeInTheDocument();
-    const description = addControl.parentElement;
-    expect(description?.textContent).toMatch(
-      /Pick agreements for everyday decisions/,
-    );
-    expect(description?.textContent).toMatch(/your own/);
   });
 
   test("renders card stack with See all decision agreements toggle", () => {
@@ -121,7 +76,7 @@ describe("Create flow decision-approaches page", () => {
       screen.getByRole("button", { name: "Show less" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: /^add your own$/i }),
+      screen.getAllByRole("button", { name: /^Write your own agreement/ }),
     ).toHaveLength(1);
   });
 

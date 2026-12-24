@@ -11,7 +11,7 @@ export default {
     docs: {
       description: {
         component:
-          "Figma Control / Deck Tools (27622:415884). The row above a long list: its name, and a Search that opens its field in the same row.",
+          "Figma Control / Deck Tools (27622:415884). The row above a long list: its name, a Search that opens its field in the same row, and Write one.",
       },
     },
   },
@@ -21,6 +21,7 @@ export default {
     open: false,
     query: "",
     count: 10,
+    onWriteOne: () => {},
   },
   render: function Render(args) {
     const [open, setOpen] = useState(args.open);

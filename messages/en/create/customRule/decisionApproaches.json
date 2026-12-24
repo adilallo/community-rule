@@ -1,10 +1,7 @@
 {
   "_comment": "Create flow — decision approaches (Figma Flow — Right Rail `20523:23509`)",
   "sidebar": {
-    "title": "How does your community decide, for small things and for big ones?",
-    "descriptionBefore": "Pick agreements for everyday decisions, big decisions, changing this Rule, emergencies, shared money, spending and roles. Combine agreements, change their words or ",
-    "descriptionLinkLabel": "add your own",
-    "descriptionAfter": "."
+    "title": "How does your community decide, for small things and for big ones?"
   },
   "cardStack": {
     "toggleSeeAll": "See all decision agreements",

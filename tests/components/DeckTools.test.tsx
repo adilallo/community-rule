@@ -6,7 +6,13 @@ import DeckTools from "../../app/components/controls/DeckTools";
 import recommendations from "../../messages/en/create/customRule/recommendations.json";
 import { renderWithProviders as render } from "../utils/test-utils";
 
-function Tools({ count = 12 }: { count?: number }) {
+function Tools({
+  count = 12,
+  onWriteOne,
+}: {
+  count?: number;
+  onWriteOne?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   return (
@@ -22,6 +28,7 @@ function Tools({ count = 12 }: { count?: number }) {
       query={query}
       onQueryChange={setQuery}
       count={count}
+      onWriteOne={onWriteOne}
     />
   );
 }
@@ -80,8 +87,21 @@ describe("DeckTools", () => {
     expect(screen.getByRole("status")).toHaveTextContent("12 agreements");
   });
 
+  it("has Write one after Search, except while a search is open", () => {
+    const onWriteOne = vi.fn();
+    render(<Tools onWriteOne={onWriteOne} />);
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Search", "Write one"]);
+    press("Write one");
+    expect(onWriteOne).toHaveBeenCalledOnce();
+
+    press("Search");
+    expect(screen.queryByRole("button", { name: "Write one" })).toBeNull();
+  });
+
   it("has no accessibility violations, closed or open", async () => {
-    const { container } = render(<Tools />);
+    const { container } = render(<Tools onWriteOne={() => {}} />);
     expect((await axe(container)).violations).toEqual([]);
     press("Search");
     expect((await axe(container)).violations).toEqual([]);

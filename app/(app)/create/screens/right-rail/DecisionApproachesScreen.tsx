@@ -18,7 +18,6 @@ import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 import CardStack from "../../../../components/cards/CardStack";
 import HeaderLockup from "../../../../components/type/HeaderLockup";
-import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 
 export function DecisionApproachesScreen() {
@@ -68,21 +67,9 @@ export function DecisionApproachesScreen() {
           <div className="w-full min-w-0 max-lg:pb-[var(--space-200)]">
             <HeaderLockup
               title={da.sidebar.title}
-              description={
-                <>
-                  {da.sidebar.descriptionBefore}
-                  <InlineTextButton
-                    className="text-[color:var(--color-content-default-primary)]!"
-                    onClick={() => writeOwnCard()}
-                  >
-                    {da.sidebar.descriptionLinkLabel}
-                  </InlineTextButton>
-                  {da.sidebar.descriptionAfter}
-                </>
-              }
               size={mdUp ? "L" : "M"}
               justification="left"
-              className="lg:pt-0 [&_h1]:text-balance"
+              className="pb-0 lg:pt-0 [&_h1]:text-balance"
             />
           </div>
         }

@@ -50,7 +50,7 @@ export function SelectionView({
   return (
     <div
       data-figma-node="16775:28761"
-      className={`group relative flex w-full min-w-0 flex-col gap-[var(--space-300)] rounded-[var(--radius-200)] bg-[var(--color-surface-invert-primary)] p-[var(--space-400)] text-left outline-[1.5px] -outline-offset-[1.5px] outline-transparent outline-solid ${
+      className={`group relative flex w-full min-w-0 flex-col justify-center gap-[var(--space-300)] rounded-[var(--radius-200)] bg-[var(--color-surface-invert-primary)] p-[var(--space-400)] text-left outline-[1.5px] -outline-offset-[1.5px] outline-transparent outline-solid ${
         selected || disabled
           ? ""
           : "hover:outline-[var(--color-border-default-brand-primary)]"
