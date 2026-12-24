@@ -10,10 +10,12 @@ import {
 } from "../../../../lib/server/publishedRules";
 import { rateLimitKey } from "../../../../lib/server/rateLimit";
 import { getSessionUser } from "../../../../lib/server/session";
+import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
+import CommunityLogo from "../../../components/asset/CommunityLogo";
 import CommunityRule from "../../../components/type/CommunityRule";
 import HeaderLockup from "../../../components/type/HeaderLockup";
 
@@ -96,6 +98,7 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
   }
   const { rule } = resolved;
 
+  const document = rule.document as Record<string, unknown> | null;
   const sections = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const description =
     typeof rule.summary === "string" && rule.summary.trim().length > 0
@@ -112,14 +115,20 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
       }
     >
       <div className="page-container flex flex-col gap-[var(--space-800)] md:gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
-        <HeaderLockup
-          title={rule.title}
-          description={description}
-          justification="left"
-          size="L"
-          palette="inverse"
-          className="[&>h1]:text-balance"
-        />
+        <div className="flex flex-col gap-[var(--space-600)]">
+          <CommunityLogo
+            src={communityLogoUrl(document?.communityAvatarUrl)}
+            name={rule.title}
+          />
+          <HeaderLockup
+            title={rule.title}
+            description={description}
+            justification="left"
+            size="L"
+            palette="inverse"
+            className="[&>h1]:text-balance"
+          />
+        </div>
         <CommunityRule sections={sections} />
       </div>
     </article>

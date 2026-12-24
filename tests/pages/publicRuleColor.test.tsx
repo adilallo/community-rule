@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import PublicRuleDetailPage from "../../app/(marketing)/rules/[id]/page";
 import SharedRuleDetailPage from "../../app/(marketing)/r/[shareSlug]/page";
 import { getReadablePublishedRule } from "../../lib/server/publishedRules";
@@ -37,6 +37,25 @@ const pages = {
       params: Promise.resolve({ shareSlug: "abcd-2345" }),
     }),
 };
+
+describe.each(Object.entries(pages))("the community on %s", (_, page) => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("shows its logo", async () => {
+    readable({ communityAvatarUrl: "/api/uploads/food-share" });
+    const { container } = render(await page());
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/uploads/food-share",
+    );
+  });
+
+  it("shows its mark when it has no logo", async () => {
+    readable({});
+    render(await page());
+    expect(screen.getByText("J")).toBeInTheDocument();
+  });
+});
 
 describe.each(Object.entries(pages))("the Rule's color on %s", (_, page) => {
   beforeEach(() => vi.clearAllMocks());

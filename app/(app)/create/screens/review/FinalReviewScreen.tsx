@@ -17,7 +17,6 @@ import {
   type FinalReviewCategoryNames,
   type FinalReviewCategoryRowDetailed,
 } from "../../../../../lib/create/buildFinalReviewCategories";
-import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import {
   finalReviewChipWarningKind,
   finalReviewMissingWordsLabels,
@@ -359,9 +358,7 @@ export function FinalReviewScreen({
         surfaceColor={surfaceColor}
         logoUrl={avatarUrl ?? undefined}
         logoAlt={ruleCardTitle}
-        communityInitials={
-          avatarUrl ? undefined : communityInitialsFromTitle(ruleCardTitle)
-        }
+        communityName={ruleCardTitle}
         categories={finalReviewCategories}
         className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS} ${surfaceColor ? "" : "invisible"}`}
       />

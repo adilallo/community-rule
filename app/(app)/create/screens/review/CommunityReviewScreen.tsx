@@ -10,7 +10,6 @@ import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup"
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
-import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
 import { CREATE_FLOW_REVIEW_RETURN_QUERY_KEY } from "../../utils/flowSteps";
 import type { CreateFlowStep } from "../../types";
@@ -245,9 +244,7 @@ export function CommunityReviewScreen() {
             backgroundColor="bg-[var(--color-teal-teal50,#c9fef9)]"
             logoUrl={avatarUrl ?? undefined}
             logoAlt={cardTitle}
-            communityInitials={
-              avatarUrl ? undefined : communityInitialsFromTitle(cardTitle)
-            }
+            communityName={cardTitle}
             className="w-full md:rule-l"
           />
           <div className="mt-[var(--space-600)] flex w-full flex-col divide-y divide-[var(--color-border-default-secondary)]">

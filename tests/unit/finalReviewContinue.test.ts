@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { isFinalReviewContinueBlocked } from "../../app/(app)/create/utils/createFlowFooterLabels";
-import { communityInitialsFromTitle } from "../../lib/create/communityInitials";
 import {
   finalReviewChipBlocksContinue,
   finalReviewChipHasWarning,
@@ -136,9 +135,7 @@ describe("finalReviewChipHasWarning", () => {
   });
 
   it("warns when a method card has no saved words", () => {
-    expect(
-      finalReviewChipHasWarning({}, "communication", "signal"),
-    ).toBe(true);
+    expect(finalReviewChipHasWarning({}, "communication", "signal")).toBe(true);
   });
 
   it("does not warn when meaning and signals are both filled", () => {
@@ -260,15 +257,5 @@ describe("finalReviewMissingWordsLabels", () => {
       "Lazy consensus",
       "Conflict ladder",
     ]);
-  });
-});
-
-describe("communityInitialsFromTitle", () => {
-  it("uses the first letters of the first two words", () => {
-    expect(communityInitialsFromTitle("Oak Park Commons")).toBe("OP");
-  });
-
-  it("uses two letters from a single word", () => {
-    expect(communityInitialsFromTitle("Neighbors")).toBe("NE");
   });
 });

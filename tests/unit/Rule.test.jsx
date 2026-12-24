@@ -273,10 +273,23 @@ describe("Rule Component", () => {
     expect(logo).toBeInTheDocument();
   });
 
-  it("renders with community initials fallback", () => {
-    render(<Rule {...defaultProps} communityInitials="CE" />);
+  it("draws the community's mark without a logo, or when its logo breaks", () => {
+    const { rerender } = render(
+      <Rule {...defaultProps} communityName="Elm Street" />,
+    );
+    expect(screen.getByText("E")).toBeInTheDocument();
 
-    expect(screen.getByText("CE")).toBeInTheDocument();
+    rerender(
+      <Rule
+        {...defaultProps}
+        communityName="Elm Street"
+        logoUrl="/api/uploads/gone"
+        logoAlt="Elm Street"
+      />,
+    );
+    expect(screen.queryByText("E")).not.toBeInTheDocument();
+    fireEvent.error(screen.getByAltText("Elm Street"));
+    expect(screen.getByText("E")).toBeInTheDocument();
   });
 
   it("shows the Recommended tag on a collapsed card", () => {

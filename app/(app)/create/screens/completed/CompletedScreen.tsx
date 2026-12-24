@@ -300,6 +300,7 @@ export function CompletedScreen() {
               className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-8 ${isCopy ? "lg:col-span-5" : ""}`}
             >
               <CommunityLogo
+                name={rule.title}
                 src={communityLogoUrl(rule.document.communityAvatarUrl)}
               />
               <CreateFlowHeaderLockup

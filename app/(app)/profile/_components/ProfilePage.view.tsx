@@ -21,7 +21,6 @@ import type {
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
-import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
 
 function draftBodyTextFromState(
   state: CreateFlowState,
@@ -389,11 +388,11 @@ export function ProfilePageView({
                           communityLogoUrl(draft.state.communityAvatarUrl) ??
                           undefined
                         }
-                        communityInitials={communityInitialsFromTitle(
+                        communityName={
                           typeof draft.state.title === "string"
                             ? draft.state.title
-                            : "",
-                        )}
+                            : ""
+                        }
                         surfaceColor="var(--color-lavender-lavender150)"
                         className="w-full md:rule-l"
                       />
@@ -426,9 +425,7 @@ export function ProfilePageView({
                           },
                         ]}
                         logoUrl={rule.logoUrl ?? undefined}
-                        communityInitials={communityInitialsFromTitle(
-                          rule.title,
-                        )}
+                        communityName={rule.title}
                         surfaceColor="var(--color-surface-invert-brand-kiwi)"
                         className="w-full md:rule-l"
                       />
@@ -458,9 +455,7 @@ export function ProfilePageView({
                         href={`/rules/${encodeURIComponent(rule.id)}`}
                         ariaLabel={rule.title}
                         logoUrl={rule.logoUrl ?? undefined}
-                        communityInitials={communityInitialsFromTitle(
-                          rule.title,
-                        )}
+                        communityName={rule.title}
                         surfaceColor="var(--color-lime-lime100)"
                         className="w-full md:rule-l"
                       />

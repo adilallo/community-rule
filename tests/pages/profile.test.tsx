@@ -363,7 +363,7 @@ describe("ProfilePageView", () => {
   });
 
   test.each(["draft", "owned", "invited"] as const)(
-    "the %s card shows the community's logo, and initials without one",
+    "the %s card shows the community's logo, and its mark without one",
     (card) => {
       const props = (logo: string | null) =>
         viewProps(
@@ -400,13 +400,13 @@ describe("ProfilePageView", () => {
       expect(
         screen.getByRole("img", { name: "Garden Coop" }),
       ).toHaveAttribute("src", "/api/uploads/garden-logo");
-      expect(screen.queryByText("GC")).not.toBeInTheDocument();
+      expect(screen.queryByText("G")).not.toBeInTheDocument();
 
       rerender(<ProfilePageView {...props(null)} />);
       expect(
         screen.queryByRole("img", { name: "Garden Coop" }),
       ).not.toBeInTheDocument();
-      expect(screen.getByText("GC")).toBeInTheDocument();
+      expect(screen.getByText("G")).toBeInTheDocument();
     },
   );
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  COMMUNITY_MARK_SHAPE_COUNT,
   communityMarkLetter,
   communityMarkShape,
 } from "../../lib/create/communityMark";
+import { COMMUNITY_MARK_SHAPES } from "../../lib/create/communityMarkShapes";
 
 describe("communityMarkShape", () => {
   it("gives the same name the same shape, whatever its capitals and spaces", () => {
@@ -30,7 +30,8 @@ describe("communityMarkShape", () => {
   });
 
   it("uses all twelve shapes about equally", () => {
-    const counts = new Array(COMMUNITY_MARK_SHAPE_COUNT).fill(0);
+    expect(COMMUNITY_MARK_SHAPES).toHaveLength(12);
+    const counts = new Array(COMMUNITY_MARK_SHAPES.length).fill(0);
     for (let i = 0; i < 6000; i += 1) {
       counts[communityMarkShape(`Community ${i}`)] += 1;
     }

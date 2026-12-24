@@ -86,7 +86,8 @@ export interface RuleProps {
   categories?: Category[];
   logoUrl?: string;
   logoAlt?: string;
-  communityInitials?: string;
+  /** Draws the community's mark when there is no logo or it cannot be read. */
+  communityName?: string;
   /** Hide the per-category "+" add chip affordance (e.g. read-only template review). */
   hideCategoryAddButton?: boolean;
   /**
@@ -151,7 +152,7 @@ export interface RuleViewProps {
   categories?: Category[];
   logoUrl?: string;
   logoAlt?: string;
-  communityInitials?: string;
+  communityName?: string;
   hideCategoryAddButton?: boolean;
   interactive?: boolean;
   hasBottomLinks?: boolean;
