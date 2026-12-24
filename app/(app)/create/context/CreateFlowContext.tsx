@@ -89,6 +89,8 @@ export function CreateFlowProvider({
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
+  /** False until the stored draft has been read; writing before that loses it. */
+  const storedDraftReadRef = useRef(false);
   const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
   /** True after applying a draft from storage so persist does not write it back. */
@@ -166,6 +168,12 @@ export function CreateFlowProvider({
       // Reset so the next OFF→ON transition skips its first write again.
       persistWriteSkipRef.current = true;
       appliedFromStorageRef.current = false;
+      return;
+    }
+    // A screen that updates state as mirroring turns on clears the skip below,
+    // while `state` here is still the one from before the draft was read.
+    if (!storedDraftReadRef.current) {
+      persistWriteSkipRef.current = false;
       return;
     }
     const stored = readAnonymousCreateFlowStateUntracked();
@@ -261,9 +269,11 @@ export function CreateFlowProvider({
     };
 
     applyStoredDraft();
+    storedDraftReadRef.current = true;
     window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
     window.addEventListener("storage", onStorage);
     return () => {
+      storedDraftReadRef.current = false;
       window.removeEventListener(
         CREATE_FLOW_DRAFT_SEEDED_EVENT,
         applyStoredDraft,

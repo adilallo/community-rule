@@ -1,4 +1,5 @@
 import { afterEach, describe, it, expect } from "vitest";
+import { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import {
@@ -370,6 +371,54 @@ describe("CreateFlowContext — value details saved under an old number", () => 
     expect(screen.getByTestId("meanings").textContent).toBe(
       "Everyone is paid.",
     );
+  });
+});
+
+/** Like the review step, which picks a card color as soon as it appears. */
+function PicksColorOnMount() {
+  const { updateState } = useCreateFlow();
+  useEffect(() => {
+    updateState({ previewSurfaceColor: "hsl(12, 50%, 80%)" });
+  }, [updateState]);
+  return null;
+}
+
+describe("CreateFlowContext — a step that writes as it appears", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    resetAnonymousDraftWriteTracking();
+  });
+
+  it("keeps the stored draft when the step appears as mirroring turns on", async () => {
+    const details = { ecology: { meaning: "We tend the soil.", signals: "" } };
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Garden coop",
+        selectedCoreValueIds: ["ecology"],
+        coreValueDetailsByChipId: details,
+      }),
+    );
+    window.localStorage.setItem(
+      CORE_VALUE_DETAILS_STORAGE_KEY,
+      JSON.stringify(details),
+    );
+    const wizard = (sessionKnown: boolean) => (
+      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+        <Harness />
+        {sessionKnown ? <PicksColorOnMount /> : null}
+      </CreateFlowProvider>
+    );
+    const { rerender } = render(wizard(false));
+    rerender(wizard(true));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("core").textContent).toBe("ecology");
+    });
+    expect(screen.getByTestId("title").textContent).toBe("Garden coop");
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toMatchObject({ title: "Garden coop", selectedCoreValueIds: ["ecology"] });
   });
 });
 
