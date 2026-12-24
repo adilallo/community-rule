@@ -242,4 +242,83 @@ describe("seedPilotRules", () => {
       }),
     );
   });
+
+  describe("with a guest's own Rule named Boulder Street Medics", () => {
+    const guestRule = {
+      id: "guest-1",
+      title: PILOT_RULE_TITLES[2],
+      userId: null,
+      summary: "Ours",
+      document: { sections: [] },
+      visibility: RULE_VISIBILITY.private,
+      communityLocation: null,
+      orgType: null,
+      seeded: false,
+      claimTokenHash: "a-guest-browser",
+      createdAt: 1,
+    };
+    type Row = Omit<typeof guestRule, "claimTokenHash"> & {
+      claimTokenHash: string | null;
+    };
+
+    /** Answers the seed's own query, so a looser one would find the guest's row. */
+    function storeRows(rows: Row[]) {
+      findManyMock.mockImplementation(({ where }) => {
+        const matches = (row: Row, conditions: Record<string, unknown>) =>
+          Object.entries(conditions).every(
+            ([key, value]) => row[key as keyof Row] === value,
+          );
+        return Promise.resolve(
+          rows
+            .filter(
+              (row) =>
+                where.title.in.includes(row.title) &&
+                row.userId === where.userId &&
+                where.OR.some((either: Record<string, unknown>) =>
+                  matches(row, either),
+                ),
+            )
+            .sort(
+              (a, b) =>
+                Number(b.seeded) - Number(a.seeded) ||
+                a.createdAt - b.createdAt,
+            ),
+        );
+      });
+      createMock.mockResolvedValue({ id: "new" });
+    }
+
+    const writtenIds = () => [
+      ...updateMock.mock.calls.map(([{ where }]) => where.id),
+      ...updateManyMock.mock.calls.flatMap(([{ where }]) => where.id.in),
+    ];
+
+    it("makes its own row and leaves the guest's alone", async () => {
+      storeRows([guestRule]);
+      await seedPilotRules(prismaStub() as never);
+      expect(createMock).toHaveBeenCalledTimes(3);
+      expect(writtenIds()).toEqual([]);
+    });
+
+    it("writes the seeded row, clears its claim and leaves the guest's alone", async () => {
+      storeRows([
+        guestRule,
+        {
+          ...guestRule,
+          id: "pilot",
+          seeded: true,
+          visibility: RULE_VISIBILITY.public_and_featured,
+          claimTokenHash: "the-first-browser",
+          createdAt: 2,
+        },
+      ]);
+      const result = await seedPilotRules(prismaStub() as never);
+      expect(result.ids[2]).toBe("pilot");
+      expect(writtenIds()).toEqual(["pilot"]);
+      expect(updateMock.mock.calls[0][0].data).toMatchObject({
+        claimTokenHash: null,
+        document: completedRules.boulderCountyStreetMedics.document,
+      });
+    });
+  });
 });
