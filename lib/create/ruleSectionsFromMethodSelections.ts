@@ -326,6 +326,17 @@ export function sectionFromMembership(
     : null;
 }
 
+/**
+ * Library cards with no share of their own, because their words point to "our
+ * supermajority share". On any other card that line would claim a share the
+ * community never set.
+ */
+const CARDS_DECIDED_BY_OUR_SHARE: ReadonlySet<string> = new Set(
+  decisionApproachesMessages.methods
+    .filter((method) => !("consensusLevel" in method.sections))
+    .map((method) => method.id),
+);
+
 export function sectionFromDecision(
   ms: NonNullable<PublishedMethodSelections["decisionApproaches"]>,
   customFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>,
@@ -355,10 +366,11 @@ export function sectionFromDecision(
       {
         consensusLevelKey: "consensusLevel",
         missingConsensusBody:
-          typeof sec.consensusLevel === "number" &&
-          !Number.isNaN(sec.consensusLevel)
-            ? null
-            : undefined,
+          CARDS_DECIDED_BY_OUR_SHARE.has(m.id) &&
+          (typeof sec.consensusLevel !== "number" ||
+            Number.isNaN(sec.consensusLevel))
+            ? undefined
+            : null,
         customFieldBlocks: customFieldBlocksById?.[m.id],
         supportText: m.supportText,
         methodId: m.id,

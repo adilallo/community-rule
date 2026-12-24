@@ -163,4 +163,24 @@ describe("sectionFromDecision", () => {
     expect(blocks).toEqual([{ label: "Quorum", body: "60%" }]);
     expect(section?.entries[0]?.body).toBe("We vote in person.");
   });
+
+  it("names our supermajority share only on cards whose words point to it", () => {
+    const written = {
+      corePrinciple: "We agree first.",
+      applicableScope: [],
+      selectedApplicableScope: [],
+      stepByStepInstructions: "",
+      objectionsDeadlocks: "",
+    };
+    const consensusLine = (id: string) =>
+      sectionFromDecision([
+        { id, label: id, sections: written },
+      ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
+
+    expect(consensusLine("supermajority-rule")).toBe("Our supermajority share");
+    expect(consensusLine("majority-rule")).toBeUndefined();
+    expect(
+      consensusLine("00000000-0000-4000-8000-000000000003"),
+    ).toBeUndefined();
+  });
 });
