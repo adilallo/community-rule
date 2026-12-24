@@ -6,7 +6,7 @@
  * template decks.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Button from "../../../components/buttons/Button";
 import Icon from "../../../components/asset/icon";
 import TextInput from "../../../components/controls/TextInput";
@@ -17,6 +17,7 @@ import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
 import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContextEditModal";
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
+import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
 import type { TemplateCustomizeFields } from "../hooks/useTemplateReviewActions";
 
@@ -106,6 +107,8 @@ export function TemplateCustomizeDialog({
   const [description, setDescription] = useState(initialDescription);
   const [location, setLocation] = useState(initialLocation);
   const [attempted, setAttempted] = useState(false);
+  const formId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -144,9 +147,13 @@ export function TemplateCustomizeDialog({
 
   const nameHint = nameError ? copy.nameRequired : copy.nameHint;
 
-  const handleContinue = () => {
+  const handleContinue = (event: FormEvent) => {
+    event.preventDefault();
     setAttempted(true);
-    if (!canContinue) return;
+    if (!canContinue) {
+      if (trimmedTitle.length === 0) nameRef.current?.focus();
+      return;
+    }
     onContinue({
       title: hideName ? initialTitle.trim() : trimmedTitle,
       communityContext: hideDescription
@@ -168,6 +175,7 @@ export function TemplateCustomizeDialog({
     isDirty,
     onClose,
   );
+  useBeforeUnloadGuard(isOpen && isDirty);
 
   return (
     <>
@@ -184,11 +192,17 @@ export function TemplateCustomizeDialog({
       nextButtonText={copy.continue}
       nextButtonDisabled={avatar.busy}
       onCancel={requestClose}
-      onNext={handleContinue}
+      nextButtonForm={formId}
     >
-      <div className="flex flex-col gap-6">
+      <form
+        id={formId}
+        onSubmit={handleContinue}
+        noValidate
+        className="flex flex-col gap-6"
+      >
         {hideName ? null : (
         <TextInput
+          ref={nameRef}
           type="text"
           label={tName("title")}
           placeholder={tName("placeholder")}
@@ -269,7 +283,7 @@ export function TemplateCustomizeDialog({
         <p className="text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
-      </div>
+      </form>
     </Create>
     {confirmDialog}
     </>

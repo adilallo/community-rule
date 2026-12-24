@@ -153,4 +153,33 @@ describe("TemplateCustomizeDialog", () => {
       "Optional. A city or region is enough.",
     );
   });
+
+  it("goes back to an empty name instead of continuing", async () => {
+    const user = userEvent.setup();
+    const onContinue = vi.fn();
+    render(
+      <TemplateCustomizeDialog
+        isOpen
+        templateTitle="Consensus"
+        valuesCount={3}
+        cardsCount={10}
+        initialTitle=""
+        initialDescription=""
+        initialLocation=""
+        onClose={() => undefined}
+        onContinue={onContinue}
+      />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /where is your community based/i }),
+      "Boulder",
+    );
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onContinue).not.toHaveBeenCalled();
+    const name = screen.getByRole("textbox", {
+      name: /what is your community called/i,
+    });
+    expect(name).toHaveFocus();
+    expect(name).toBeInvalid();
+  });
 });
