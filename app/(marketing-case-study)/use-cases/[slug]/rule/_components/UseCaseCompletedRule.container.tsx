@@ -2,7 +2,7 @@
 
 import { memo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCreateFlowMdUp } from "../../../../../(app)/create/hooks/useCreateFlowMdUp";
+import { communityPossessive } from "../../../../../../lib/create/ruleInviteCardMeta";
 import { useTranslation } from "../../../../../contexts/MessagesContext";
 import { UseCaseCompletedRuleView } from "./UseCaseCompletedRule.view";
 import {
@@ -18,7 +18,6 @@ function UseCaseCompletedRuleContainerComponent({
   sections,
 }: UseCaseCompletedRuleProps) {
   const router = useRouter();
-  const mdUp = useCreateFlowMdUp();
   const tTopNav = useTranslation("pages.useCasesCompletedRule.topNav");
   const [actionBanner, setActionBanner] =
     useState<UseCaseCompletedRuleActionBanner | null>(null);
@@ -34,7 +33,11 @@ function UseCaseCompletedRuleContainerComponent({
       slug={slug}
       fixture={fixture}
       sections={sections}
-      mdUp={mdUp}
+      bannerAriaLabel={tTopNav("bannerAriaLabel").replace(
+        "{community}",
+        communityPossessive(fixture.title),
+      )}
+      navAriaLabel={tTopNav("navAriaLabel")}
       duplicateLabel={tTopNav("duplicate")}
       duplicateAriaLabel={tTopNav("duplicateAriaLabel")}
       exitLabel={tTopNav("return")}
@@ -47,5 +50,7 @@ function UseCaseCompletedRuleContainerComponent({
   );
 }
 
-export const UseCaseCompletedRule = memo(UseCaseCompletedRuleContainerComponent);
+export const UseCaseCompletedRule = memo(
+  UseCaseCompletedRuleContainerComponent,
+);
 UseCaseCompletedRule.displayName = "UseCaseCompletedRule";

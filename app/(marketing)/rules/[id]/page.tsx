@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { cache } from "react";
+import { cache, type CSSProperties } from "react";
 import messages from "../../../../messages/en/index";
 import { invitedRulePath } from "../../../../lib/create/invitePaths";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getSessionUser } from "../../../../lib/server/session";
+import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { createCompletedPath } from "../../../(app)/create/utils/createFlowPaths";
 import {
@@ -87,8 +88,15 @@ export default async function PublicRuleDetailPage({ params }: PageProps) {
       : undefined;
 
   return (
-    <article className="min-h-screen section-tint [--section-surface:var(--color-surface-invert-brand-teal)]">
-      <div className="page-container flex flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
+    <article
+      className="section-tint min-h-screen"
+      style={
+        {
+          "--section-surface": ruleSurfaceColor(rule.document),
+        } as CSSProperties
+      }
+    >
+      <div className="page-container flex flex-col gap-[var(--space-800)] md:gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
         <HeaderLockup
           title={rule.title}
           description={description}

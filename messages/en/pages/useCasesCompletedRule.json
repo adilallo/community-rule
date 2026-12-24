@@ -1,9 +1,12 @@
 {
   "topNav": {
+    "bannerAriaLabel": "{community} Rule",
+    "navAriaLabel": "Rule actions",
     "duplicate": "Make a copy",
     "return": "Back to the story",
     "duplicateAriaLabel": "Make a copy of this Rule in your profile",
     "duplicateFailedTitle": "Could not make a copy",
+    "duplicateFailedDescription": "Something went wrong. Try again.",
     "duplicateNotFoundDescription": "This use case template is no longer available.",
     "returnAriaLabel": "Back to the story",
     "shareLinkCopiedTitle": "Link copied",

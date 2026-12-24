@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import messages from "../../../../messages/en/index";
 import { isShareSlug } from "../../../../lib/sharePaths";
 import {
@@ -9,6 +10,7 @@ import {
 } from "../../../../lib/server/publishedRules";
 import { rateLimitKey } from "../../../../lib/server/rateLimit";
 import { getSessionUser } from "../../../../lib/server/session";
+import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
@@ -101,8 +103,15 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
       : undefined;
 
   return (
-    <article className="min-h-screen section-tint [--section-surface:var(--color-surface-invert-brand-teal)]">
-      <div className="page-container flex flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
+    <article
+      className="section-tint min-h-screen"
+      style={
+        {
+          "--section-surface": ruleSurfaceColor(rule.document),
+        } as CSSProperties
+      }
+    >
+      <div className="page-container flex flex-col gap-[var(--space-800)] md:gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
         <HeaderLockup
           title={rule.title}
           description={description}

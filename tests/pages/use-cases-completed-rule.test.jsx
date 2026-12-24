@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import UseCaseCompletedRulePage from "../../app/(marketing-case-study)/use-cases/[slug]/rule/page";
+import MarketingCaseStudyLayout from "../../app/(marketing-case-study)/layout";
 import messages from "../../messages/en/index";
 import marketingMessages from "../../messages/en/marketing";
 import { getTranslation } from "../../lib/i18n/getTranslation";
@@ -40,12 +41,9 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
   };
 });
 
-vi.mock(
-  "../../app/(app)/create/hooks/useCreateFlowMdUp",
-  () => ({
-    useCreateFlowMdUp: () => true,
-  }),
-);
+vi.mock("../../app/(app)/create/hooks/useCreateFlowMdUp", () => ({
+  useCreateFlowMdUp: () => true,
+}));
 
 describe("UseCaseCompletedRulePage", () => {
   test.each(USE_CASE_DETAIL_SLUGS)(
@@ -70,7 +68,7 @@ describe("UseCaseCompletedRulePage", () => {
       ).toBeInTheDocument();
       if (slug === "mutual-aid-colorado") {
         expect(
-          screen.getByText(/political solidarity rather than charity/),
+          screen.getByText(/as equals, never as their boss or their charity/),
         ).toBeInTheDocument();
         expect(
           screen.queryByText(/Food Not Bombs is not a charity/),
@@ -97,6 +95,54 @@ describe("UseCaseCompletedRulePage", () => {
       expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
     },
   );
+
+  test.each(["mutual-aid-colorado", "food-not-bombs"])(
+    "%s reads from values to conflict management",
+    async (slug) => {
+      render(
+        await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) }),
+      );
+      expect(
+        screen
+          .getAllByRole("heading", { level: 2 })
+          .map((heading) => heading.textContent),
+      ).toEqual([
+        "Values",
+        "Communication",
+        "Membership",
+        "Decision-making",
+        "Conflict management",
+      ]);
+    },
+  );
+
+  test("the header is named for the Rule, not the create flow", async () => {
+    render(
+      await UseCaseCompletedRulePage({
+        params: Promise.resolve({ slug: "food-not-bombs" }),
+      }),
+    );
+    expect(
+      screen.getByRole("banner", { name: "Boulder Food Not Bombs’ Rule" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Rule actions" }),
+    ).toBeInTheDocument();
+  });
+
+  test("the layout starts with a skip link to the Rule", () => {
+    render(
+      <MarketingCaseStudyLayout>
+        <p>Rule</p>
+      </MarketingCaseStudyLayout>,
+    );
+    const link = screen.getByRole("link", { name: "Skip to content" });
+    expect(link).toHaveAttribute("href", `#${screen.getByRole("main").id}`);
+    expect(
+      link.compareDocumentPosition(screen.getByRole("main")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 
   test("the heading stays outside the scrolling Rule column", async () => {
     const fixture = messages.pages.useCasesCompletedRules.foodNotBombs;
@@ -137,7 +183,6 @@ describe("UseCaseCompletedRulePage", () => {
     expect(screen.getByText("Link copied")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
-
 
   test("Share button reads Share under the marketing case-study bundle", async () => {
     rtlRender(
@@ -205,6 +250,57 @@ describe("UseCaseCompletedRulePage", () => {
     expect(mockPush).toHaveBeenCalledWith("/profile");
   });
 
+  test("A double tap on Make a copy asks for one copy", async () => {
+    const user = userEvent.setup();
+    mockDuplicateUseCaseTemplate.mockClear();
+    mockFetchAuthSession.mockResolvedValue({
+      user: { id: "u1", email: "a@b.c" },
+    });
+    mockDuplicateUseCaseTemplate.mockResolvedValue({ ok: true, id: "copy" });
+    render(
+      await UseCaseCompletedRulePage({
+        params: Promise.resolve({ slug: "food-not-bombs" }),
+      }),
+    );
+
+    await user.dblClick(
+      screen.getByRole("button", {
+        name: messages.pages.useCasesCompletedRule.topNav.duplicateAriaLabel,
+      }),
+    );
+    expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledTimes(1);
+  });
+
+  test("A failed copy says so in the site's words and can be tried again", async () => {
+    const user = userEvent.setup();
+    mockDuplicateUseCaseTemplate.mockClear();
+    mockFetchAuthSession.mockResolvedValue({
+      user: { id: "u1", email: "a@b.c" },
+    });
+    mockDuplicateUseCaseTemplate.mockResolvedValue({
+      ok: false,
+      error: "P2024 pool timeout",
+      status: 500,
+    });
+    render(
+      await UseCaseCompletedRulePage({
+        params: Promise.resolve({ slug: "food-not-bombs" }),
+      }),
+    );
+    const copy = screen.getByRole("button", {
+      name: messages.pages.useCasesCompletedRule.topNav.duplicateAriaLabel,
+    });
+
+    await user.click(copy);
+    expect(
+      await screen.findByText("Something went wrong. Try again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/P2024/)).not.toBeInTheDocument();
+
+    await user.click(copy);
+    expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledTimes(2);
+  });
+
   test("Return navigates to use case detail", async () => {
     const user = userEvent.setup();
     mockPush.mockClear();
@@ -215,7 +311,9 @@ describe("UseCaseCompletedRulePage", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: /back to the story/i }));
+    await user.click(
+      screen.getByRole("button", { name: /back to the story/i }),
+    );
     expect(mockPush).toHaveBeenCalledWith("/use-cases/mutual-aid-colorado");
   });
 });

@@ -10,7 +10,8 @@ export type UseCaseCompletedRuleProps = {
 };
 
 export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
-  mdUp: boolean;
+  bannerAriaLabel: string;
+  navAriaLabel: string;
   duplicateLabel: string;
   duplicateAriaLabel: string;
   exitLabel: string;

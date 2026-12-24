@@ -186,7 +186,10 @@ export function InvitedRuleView({
       className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} section-tint`}
       style={surfaceStyle}
     >
-      <header className="w-full print:hidden" role="banner">
+      <header
+        className="w-full md:section-header-band print:hidden"
+        role="banner"
+      >
         <nav
           className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}

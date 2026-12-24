@@ -36,7 +36,6 @@ import {
 } from "../../../../../lib/create/lastPublishedRule";
 import { emptyRuleAgreement } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
-import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useEditFinishedRule } from "../../hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "../../hooks/useLastPublishedRule";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
@@ -76,7 +75,6 @@ export function CompletedScreen() {
     CREATE_FLOW_COMPLETED_CELEBRATE_VALUE;
   const copiedInUrl =
     searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE;
-  const mdUp = useCreateFlowMdUp();
   const m = useMessages();
   const completed = m.create.reviewAndComplete.completed;
   const { openLogin } = useAuthModal();
@@ -373,12 +371,7 @@ export function CompletedScreen() {
                     }}
                   />
                 )}
-                <CommunityRule
-                  sections={documentSections}
-                  useCardStyle={!mdUp}
-                  cardAccentColor={surface}
-                  className={mdUp ? "min-w-0" : "w-full min-w-0 p-4"}
-                />
+                <CommunityRule sections={documentSections} />
                 {isCopy ? (
                   <CopyReadyNextStep
                     lastChanged={rule.finishedAt}

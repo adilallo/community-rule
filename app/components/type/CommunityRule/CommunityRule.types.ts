@@ -30,11 +30,4 @@ export interface CommunityRuleProps {
   className?: string;
   /** Section ids become `<prefix>-0`, `<prefix>-1` and so on, for links to them. */
   sectionIdPrefix?: string;
-  /** When true, wrap in white background with left accent bar (small breakpoint). */
-  useCardStyle?: boolean;
-  /**
-   * Accent bar color when {@link useCardStyle} is true; should match the page
-   * surface behind the card (defaults to create-flow teal).
-   */
-  cardAccentColor?: string;
 }

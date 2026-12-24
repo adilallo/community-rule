@@ -11,29 +11,17 @@ import type { CommunityRuleProps } from "./CommunityRule.types";
  */
 
 const SECTION_GAP = "var(--space-1800)";
-const TEAL_BG = "var(--color-teal-teal50, #c9fef9)";
 
 function CommunityRuleView({
   sections,
   className = "",
   sectionIdPrefix,
-  useCardStyle = false,
-  cardAccentColor,
 }: CommunityRuleProps) {
-  const accent = cardAccentColor ?? TEAL_BG;
-  const rootClass = useCardStyle
-    ? `rounded-[12px] bg-white pl-4 ${className}`
-    : className;
-  const rootStyle = useCardStyle
-    ? {
-        gap: SECTION_GAP,
-        // Inset bar (not border) — Safari mishandles `border-left` + CSS variable accent colors.
-        boxShadow: `inset 4px 0 0 0 ${accent}`,
-      }
-    : { gap: SECTION_GAP };
-
   return (
-    <div className={`flex flex-col min-w-0 ${rootClass}`} style={rootStyle}>
+    <div
+      className={`flex flex-col min-w-0 ${className}`}
+      style={{ gap: SECTION_GAP }}
+    >
       {sections.map((ruleSection, sectionIndex) => (
         <Section
           key={sectionIndex}
@@ -41,7 +29,6 @@ function CommunityRuleView({
             sectionIdPrefix ? `${sectionIdPrefix}-${sectionIndex}` : undefined
           }
           categoryName={ruleSection.categoryName}
-          showRail={!useCardStyle}
         >
           <ul className="m-0 flex min-w-0 list-none flex-col gap-6 p-0">
             {ruleSection.entries.map((entry, entryIndex) => {

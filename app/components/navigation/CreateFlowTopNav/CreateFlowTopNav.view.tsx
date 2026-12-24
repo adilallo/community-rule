@@ -62,7 +62,7 @@ export function CreateFlowTopNavView({
 }: CreateFlowTopNavViewProps) {
   return (
     <header
-      className={`w-full ${palette === "inverse" ? "" : "bg-[var(--color-surface-default-primary)]"} ${className}`}
+      className={`w-full ${palette === "inverse" ? "md:section-header-band" : "bg-[var(--color-surface-default-primary)]"} ${className}`}
       role="banner"
       aria-label={bannerAriaLabel}
     >

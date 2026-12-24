@@ -1968,6 +1968,12 @@
   --button-inverse-label: initial;
   --button-inverse-label-hover: initial;
 }
+/* The band behind a Rule page's header. Needs `--section-surface`: without it the band is plain gray. */
+@utility section-header-band {
+  background-color: var(--section-surface);
+  background-image: linear-gradient(#d7d7d7 73%, #fff);
+  background-blend-mode: color-burn;
+}
 
 /*
  * Contrast themes drop box-shadow and background color, which carry the focus

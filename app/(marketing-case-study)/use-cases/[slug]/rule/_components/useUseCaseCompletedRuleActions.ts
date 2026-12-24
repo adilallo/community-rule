@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthModal } from "../../../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../../../contexts/MessagesContext";
@@ -31,7 +31,7 @@ export function useUseCaseCompletedRuleActions({
   const pathname = usePathname();
   const { openLogin } = useAuthModal();
   const t = useTranslation("pages.useCasesCompletedRule.topNav");
-  const [duplicateBusy, setDuplicateBusy] = useState(false);
+  const duplicateBusy = useRef(false);
 
   const copyPageLink = useCallback(async () => {
     if (typeof window === "undefined") return false;
@@ -64,11 +64,13 @@ export function useUseCaseCompletedRuleActions({
   }, [fixture.summary, fixture.title]);
 
   const handleDuplicate = useCallback(async () => {
-    if (duplicateBusy) return;
+    if (duplicateBusy.current) return;
+    duplicateBusy.current = true;
 
     setActionBanner(null);
     const { user } = await fetchAuthSession();
     if (!user) {
+      duplicateBusy.current = false;
       openLogin({
         nextPath:
           pathname && pathname.length > 0
@@ -78,11 +80,10 @@ export function useUseCaseCompletedRuleActions({
       return;
     }
 
-    setDuplicateBusy(true);
     const res = await duplicateUseCaseTemplate(slug);
-    setDuplicateBusy(false);
 
     if (res.ok === false) {
+      duplicateBusy.current = false;
       if (res.status === 401) {
         openLogin({
           nextPath:
@@ -98,21 +99,15 @@ export function useUseCaseCompletedRuleActions({
         status: "danger",
         title: t("duplicateFailedTitle"),
         description:
-          res.status === 404 ? t("duplicateNotFoundDescription") : res.error,
+          res.status === 404
+            ? t("duplicateNotFoundDescription")
+            : t("duplicateFailedDescription"),
       });
       return;
     }
 
     router.push("/profile");
-  }, [
-    duplicateBusy,
-    openLogin,
-    pathname,
-    router,
-    setActionBanner,
-    slug,
-    t,
-  ]);
+  }, [openLogin, pathname, router, setActionBanner, slug, t]);
 
   return {
     copyPageLink,
