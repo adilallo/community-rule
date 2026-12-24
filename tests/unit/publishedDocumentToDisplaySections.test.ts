@@ -284,4 +284,21 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       },
     ]);
   });
+
+  it("adds Shared terms unless the document says to omit them", () => {
+    const sections = [
+      {
+        categoryName: "Communication",
+        entries: [{ title: "Meetings", body: "Notes go into our records." }],
+      },
+    ];
+    const names = (document: unknown) =>
+      parsePublishedDocumentForCommunityRuleDisplay(document).map(
+        (section) => section.categoryName,
+      );
+    expect(names({ sections })).toEqual(["Communication", "Shared terms"]);
+    expect(names({ sections, omitSharedTerms: true })).toEqual([
+      "Communication",
+    ]);
+  });
 });

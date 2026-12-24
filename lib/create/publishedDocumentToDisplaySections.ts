@@ -304,5 +304,7 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
 
   const sorted = sortSectionsCanonical(displaySections.map(enrichDisplaySection));
   if (sorted.length === 0) return sorted;
+  // The team's own Rule says "our records" but never adopted that definition.
+  if (doc.omitSharedTerms === true) return sorted;
   return withSharedTerms(sorted);
 }

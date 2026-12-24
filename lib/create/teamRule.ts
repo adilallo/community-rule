@@ -1,9 +1,4 @@
-import type { CreateFlowState } from "../../app/(app)/create/types";
-import {
-  conflictManagementPresetFor,
-  decisionApproachPresetFor,
-} from "./finalReviewChipPresets";
-import { buildPublishPayload } from "./buildPublishPayload";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
 
 /** Staging still lists the September draft under this title. */
 export const TEAM_RULE_DRAFT_TITLE = "The CommunityRule Project";
@@ -13,99 +8,109 @@ export const TEAM_RULE_TITLE = "CommunityRule Creative Team";
 const TEAM_RULE_SUMMARY =
   "We build and maintain CommunityRule for the communities that use it. It is free for every community that wants to write down how it decides.";
 
-/** Core-value catalog ids, Home hero order. */
-const TEAM_RULE_VALUE_IDS = [
-  "transparency",
-  "forkability",
-  "documentation",
-  "maintenance",
-  "voluntarism",
-] as const;
-
-const TEAM_RULE_COMMUNICATION_IDS = [
-  "github-gitlab",
-  "matrix-element",
-  "email-distribution-list",
-  "how-we-run-meetings",
-] as const;
-
-const TEAM_RULE_MEMBERSHIP_IDS = [
-  "join-by-contributing",
-  "companions",
-] as const;
-
-const TEAM_RULE_DECISION_IDS = [
-  "consensus-decision-making",
-  "lazy-consensus",
-  "do-ocracy",
-  "changing-this-rule",
-] as const;
-
-const TEAM_RULE_CONFLICT_IDS = [
-  "conflict-ladder",
-  "hearing-panel",
-  "restorative-practices",
-] as const;
-
-const VALUE_LABELS: Record<(typeof TEAM_RULE_VALUE_IDS)[number], string> = {
-  transparency: "Transparency",
-  forkability: "Forkability",
-  documentation: "Documentation",
-  maintenance: "Maintenance",
-  voluntarism: "Voluntarism",
-};
-
-function decisionDetailsFor(
-  id: (typeof TEAM_RULE_DECISION_IDS)[number],
-): NonNullable<CreateFlowState["decisionApproachDetailsById"]>[string] {
-  const preset = decisionApproachPresetFor(id);
-  return {
-    ...preset,
-    selectedApplicableScope: [...preset.applicableScope],
-  };
-}
-
-function conflictDetailsFor(
-  id: (typeof TEAM_RULE_CONFLICT_IDS)[number],
-): NonNullable<CreateFlowState["conflictManagementDetailsById"]>[string] {
-  const preset = conflictManagementPresetFor(id);
-  return {
-    ...preset,
-    selectedApplicableScope: [...preset.applicableScope],
-  };
-}
-
-/** Create-flow state that publishes as the team's adopted Rule. */
-function teamRuleCreateFlowState(): CreateFlowState {
-  return {
-    title: TEAM_RULE_TITLE,
-    summary: TEAM_RULE_SUMMARY,
-    communityContext: TEAM_RULE_SUMMARY,
-    selectedCoreValueIds: [...TEAM_RULE_VALUE_IDS],
-    coreValuesChipsSnapshot: TEAM_RULE_VALUE_IDS.map((id) => ({
-      id,
-      label: VALUE_LABELS[id],
-      state: "selected",
-    })),
-    selectedCommunicationMethodIds: [...TEAM_RULE_COMMUNICATION_IDS],
-    selectedMembershipMethodIds: [...TEAM_RULE_MEMBERSHIP_IDS],
-    selectedDecisionApproachIds: [...TEAM_RULE_DECISION_IDS],
-    selectedConflictManagementIds: [...TEAM_RULE_CONFLICT_IDS],
-    coreValueDetailsByChipId: {
-      forkability: {
-        meaning:
-          "Anyone can copy our work and take it somewhere new. Our content is openly licensed and the code runs without our servers.",
-        signals: "",
+/**
+ * The parts are stored as finished text, never as card ids. A card id would
+ * let the deck fill gaps with limits and votes the team never agreed to.
+ */
+const TEAM_RULE_SECTIONS = [
+  {
+    categoryName: RULE_SECTION_CATEGORY.values,
+    entries: [
+      {
+        title: "Transparency",
+        body: "Our decisions, money and meeting notes are open to anyone. We keep private only what would put a person at risk and security problems we have not fixed yet.",
       },
-    },
-    decisionApproachDetailsById: Object.fromEntries(
-      TEAM_RULE_DECISION_IDS.map((id) => [id, decisionDetailsFor(id)]),
-    ),
-    conflictManagementDetailsById: Object.fromEntries(
-      TEAM_RULE_CONFLICT_IDS.map((id) => [id, conflictDetailsFor(id)]),
-    ),
-  };
-}
+      {
+        title: "Forkability",
+        body: "Anyone can copy our work and take it somewhere new. Our content is openly licensed and the code runs without our servers.",
+      },
+      {
+        title: "Documentation",
+        body: "We write down how we work so the next person can pick it up. A change is not done until its doc is done.",
+      },
+      {
+        title: "Maintenance",
+        body: "Keeping what we built working comes before building something new. Half of every release cycle goes to repair.",
+      },
+      {
+        title: "Voluntarism",
+        body: "Everyone here chose to be here. Nobody is on call and stepping back needs no explanation.",
+      },
+    ],
+  },
+  {
+    categoryName: RULE_SECTION_CATEGORY.communication,
+    entries: [
+      {
+        title: "GitHub / GitLab",
+        body: "Our code and our decisions live in issues on our own Gitea. A decision that is not in an issue did not happen.",
+      },
+      {
+        title: "Matrix / Element",
+        body: "Day-to-day work happens in a public Matrix room. Anything decided there goes into an issue the same day.",
+      },
+      {
+        title: "Email distribution list",
+        body: "An announce list tells the organizers who use CommunityRule about every change to the cards before it goes live.",
+      },
+      {
+        title: "How we run meetings",
+        body: "We meet on one call a week with an agenda posted a day ahead. Notes go into our records within two days.",
+      },
+    ],
+  },
+  {
+    categoryName: RULE_SECTION_CATEGORY.membership,
+    entries: [
+      {
+        title: "Join by contributing",
+        body: "Anyone whose work is merged is a contributor. No application is needed.",
+      },
+      {
+        title: "Companions",
+        body: "Each newcomer is paired with a team member for their first term. The companion offers support and does not assess.",
+      },
+    ],
+  },
+  {
+    categoryName: RULE_SECTION_CATEGORY.decisionMaking,
+    entries: [
+      {
+        title: "Consensus decision-making",
+        body: "The team makes final decisions by consensus. A proposal passes when every member agrees or stands aside.",
+      },
+      {
+        title: "Lazy consensus",
+        body: "A proposal posted as an issue passes after seventy-two hours with no objection. One reasoned objection sends it to the team.",
+      },
+      {
+        title: "Do-ocracy",
+        body: "Whoever does the work decides how it gets done when a change is small and easy to undo.",
+      },
+      {
+        title: "Changing this Rule",
+        body: "Anyone on the team or any contributor can propose a change in an issue. After fourteen days for comment the team decides by consensus.",
+      },
+    ],
+  },
+  {
+    categoryName: RULE_SECTION_CATEGORY.conflictManagement,
+    entries: [
+      {
+        title: "Conflict ladder",
+        body: "Talk to each other first. If that fails each of you brings a friend and you try again.",
+      },
+      {
+        title: "Hearing panel",
+        body: "Three people hear serious cases. One is from the team, one is an organizer who uses CommunityRule and one has no tie to the university.",
+      },
+      {
+        title: "Restorative practices",
+        body: "Repair comes first. The person who was harmed decides whether a joint conversation happens.",
+      },
+    ],
+  },
+];
 
 export type AdoptedTeamRule = {
   title: string;
@@ -113,19 +118,14 @@ export type AdoptedTeamRule = {
   document: Record<string, unknown>;
 };
 
-/**
- * Title, summary, and document for the Rule the team adopted on 30 Oct.
- * Card set matches the Home hero; method bodies are the remade-deck presets
- * those chips carry.
- */
+/** The Rule the team adopted on 30 Oct, as stored and as Home shows it. */
 export function buildAdoptedTeamRule(): AdoptedTeamRule {
-  const result = buildPublishPayload(teamRuleCreateFlowState());
-  if (result.ok === false) {
-    throw new Error(`Failed to build the adopted team Rule: ${result.error}`);
-  }
   return {
-    title: result.title,
-    summary: result.summary ?? TEAM_RULE_SUMMARY,
-    document: result.document,
+    title: TEAM_RULE_TITLE,
+    summary: TEAM_RULE_SUMMARY,
+    document: {
+      sections: structuredClone(TEAM_RULE_SECTIONS),
+      omitSharedTerms: true,
+    },
   };
 }
