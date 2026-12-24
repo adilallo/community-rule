@@ -59,7 +59,8 @@ export function hasLibraryDecisionSteps(
   const card = cardWithFinishedSteps(cardId);
   return (
     card !== undefined &&
-    sections?.stepByStepInstructions.trim() ===
+    // A Rule stored only as text reopens with one part and no steps.
+    sections?.stepByStepInstructions?.trim() ===
       card.sections.stepByStepInstructions
   );
 }
