@@ -111,9 +111,9 @@ export interface RuleProps {
   /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
   sizeLabel?: string;
   /**
-   * Title level of a pressable card. `h2` when the cards come right under the
-   * page title.
-   * @default "h3"
+   * Title level of a pressable card, `h3` when left out. `h2` when the cards
+   * come right under the page title. A name with `onTitleClick` is a heading
+   * only when this is set.
    */
   titleAs?: "h2" | "h3";
   /**
@@ -165,7 +165,7 @@ export interface RuleViewProps {
   bottomLinks?: RuleBottomLink[];
   hasRecommendedTag?: boolean;
   sizeLabel?: string;
-  titleAs: "h2" | "h3";
+  titleAs?: "h2" | "h3";
   surfaceColor?: string;
   /** Interactive card aria-label; supplied by the container from `ruleCard` messages. */
   cardAriaLabel: string;

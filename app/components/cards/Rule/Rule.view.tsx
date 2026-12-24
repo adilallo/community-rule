@@ -55,7 +55,7 @@ export function RuleView({
   bottomLinks,
   hasRecommendedTag = false,
   sizeLabel,
-  titleAs: Title,
+  titleAs,
   surfaceColor,
   cardAriaLabel,
   recommendedLabel,
@@ -143,6 +143,23 @@ export function RuleView({
     return null;
   };
 
+  const Title = titleAs ?? "h3";
+  const titleControl = onTitleClick ? (
+    <InlineTextButton
+      type="button"
+      underline={false}
+      data-testid="rule-title-edit"
+      ariaLabel={titleEditAriaLabel}
+      className={`${TITLE} text-left`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onTitleClick();
+      }}
+    >
+      {title}
+    </InlineTextButton>
+  ) : null;
+
   const mark = renderMark();
   const header = (
     <div
@@ -205,20 +222,12 @@ export function RuleView({
               autoFocus={nameValue.trim().length === 0}
             />
           </div>
-        ) : onTitleClick ? (
-          <InlineTextButton
-            type="button"
-            underline={false}
-            data-testid="rule-title-edit"
-            ariaLabel={titleEditAriaLabel}
-            className={`${TITLE} text-left`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onTitleClick();
-            }}
-          >
-            {title}
-          </InlineTextButton>
+        ) : titleControl ? (
+          titleAs ? (
+            <Title className="w-full min-w-0">{titleControl}</Title>
+          ) : (
+            titleControl
+          )
         ) : interactive ? (
           <Title className={TITLE}>{title}</Title>
         ) : (

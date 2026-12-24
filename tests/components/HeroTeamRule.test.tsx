@@ -35,6 +35,9 @@ describe("the team's whole Rule on Home", () => {
   it("opens from the Rule's name", async () => {
     const name = screen.getByRole("button", { name: OPEN_RULE });
     expect(name).toHaveTextContent(TEAM_RULE_TITLE);
+    expect(
+      screen.getByRole("heading", { level: 2, name: TEAM_RULE_TITLE }),
+    ).toContainElement(name);
     await userEvent.click(name);
     expect(
       screen.getByRole("dialog", { name: TEAM_RULE_TITLE }),

@@ -36,6 +36,7 @@ function HeroTeamRuleCardComponent({
     <div className={`relative w-full min-w-0 ${className}`}>
       <Rule
         title={title}
+        titleAs="h2"
         onTitleClick={onOpen}
         titleEditAriaLabel={ariaLabel}
         description={description}

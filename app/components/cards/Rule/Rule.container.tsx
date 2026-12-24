@@ -49,7 +49,7 @@ const RuleContainer = memo<RuleProps>(
     bottomLinks,
     hasRecommendedTag = false,
     sizeLabel,
-    titleAs = "h3",
+    titleAs,
     surfaceColor,
     hasNameField = false,
     nameValue,
