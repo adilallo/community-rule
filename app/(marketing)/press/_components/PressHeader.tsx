@@ -7,10 +7,10 @@ const { header } = messages.pages.press;
 export default function PressHeader() {
   return (
     <header className="page-container flex flex-col gap-[var(--space-200)] py-[var(--space-800)] text-[var(--color-content-default-primary)] md:py-[var(--space-1400)]">
-      <h1 className="font-bricolage-grotesque text-small-display lg:text-large-display">
+      <h1 className="font-bricolage-grotesque text-small-display md:text-large-display">
         {header.title}
       </h1>
-      <p className="text-large-paragraph lg:text-[length:24px]/[28px]">
+      <p className="text-large-paragraph md:text-[length:24px]/[28px]">
         {header.body} <PressContactLine line={header.contact} />
       </p>
     </header>
