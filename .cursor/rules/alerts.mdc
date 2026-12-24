@@ -13,7 +13,7 @@ alwaysApply: false
 
 ## When to use `Alert`
 
-Use **`Alert`** for **app-level, section-level, and shell-level** success, warning, error, and neutral status messages that should read as a designed system surface (not body copy alone).
+Use **`Alert`** for **app-level, section-level, and shell-level** success, warning, error, and informational status messages that should read as a designed system surface (not body copy alone).
 
 Do **not** recreate the same job with ad-hoc UI: bordered `<p>`, free-standing `role="alert"` blocks, or raw `text-[var(--color-border-default-utility-negative)]` paragraphs for product messaging.
 
@@ -22,8 +22,8 @@ Do **not** recreate the same job with ad-hoc UI: bordered `<p>`, free-standing `
 | Concern | Prop | Notes |
 | --- | --- | --- |
 | Layout | `type` | `toast` — bottom accent bar, top rounded corners; `banner` — full rounded block, inline or stacked. |
-| Intent | `status` | `default` \| `positive` \| `warning` \| `danger`. |
-| Density | `size` | `s` \| `m` (Figma S/M). Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
+| Intent | `status` | `default` \| `positive` \| `warning` \| `danger` \| `neutral`. `neutral` is a banner only: a thin black edge with no fill, for messages on light surfaces. |
+| Density | `size` | `s` \| `m` (Figma S/M). Leave it out on pages: the alert is S on phones and M from 640. Pass `s` inside dialogs and narrow columns. Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
 | Copy | `title`, `description?` | Required title; optional description when `hasBodyText` is true. |
 | Icon | `hasLeadingIcon?` | Default `true`. |
 | Body | `hasBodyText?` | Default `true`; set `false` for title-only. |

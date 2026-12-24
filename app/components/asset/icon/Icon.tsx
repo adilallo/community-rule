@@ -5,12 +5,14 @@ import { memo } from "react";
 import AddIcon from "./add.svg";
 import ArrowBackIcon from "./arrow_back.svg";
 import CheckIcon from "./check.svg";
+import CheckCircleIcon from "./check_circle.svg";
 import ChevronRightIcon from "./chevron_right.svg";
 import CloseIcon from "./close.svg";
 import ContentCopyIcon from "./content_copy.svg";
 import CsvIcon from "./csv.svg";
 import CustomIcon from "./custom.svg";
 import EditIcon from "./edit.svg";
+import ErrorIcon from "./error.svg";
 import ExclamationIcon from "./exclamation.svg";
 import ExpandMoreIcon from "./expand_more.svg";
 import HelpIcon from "./help.svg";
@@ -35,12 +37,14 @@ export const ICON_NAME_OPTIONS = [
   "add",
   "arrow_back",
   "check",
+  "check_circle",
   "chevron_right",
   "close",
   "content_copy",
   "csv",
   "custom",
   "edit",
+  "error",
   "exclamation",
   "expand_more",
   "help",
@@ -73,12 +77,14 @@ const iconMap: Record<IconName, SvgComponent> = {
   add: AddIcon,
   arrow_back: ArrowBackIcon,
   check: CheckIcon,
+  check_circle: CheckCircleIcon,
   chevron_right: ChevronRightIcon,
   close: CloseIcon,
   content_copy: ContentCopyIcon,
   csv: CsvIcon,
   custom: CustomIcon,
   edit: EditIcon,
+  error: ErrorIcon,
   exclamation: ExclamationIcon,
   expand_more: ExpandMoreIcon,
   help: HelpIcon,

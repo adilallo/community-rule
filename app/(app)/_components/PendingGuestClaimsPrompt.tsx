@@ -93,20 +93,14 @@ export function PendingGuestClaimsPrompt({
         </ul>
       </Dialog>
       {error ? (
-        <div className="pointer-events-none fixed left-0 right-0 top-[41px] z-[60] flex justify-center px-4 pt-3 md:px-8 lg:top-[85px] lg:px-16 xl:top-[89px]">
-          <div className="pointer-events-auto w-full max-w-[640px]">
-            <Alert
-              type="banner"
-              status="danger"
-              size="s"
-              title={error}
-              hasBodyText={false}
-              hasLeadingIcon
-              onClose={() => setError(null)}
-              className="w-full"
-            />
-          </div>
-        </div>
+        <Alert
+          type="toast"
+          status="danger"
+          title={error}
+          hasBodyText={false}
+          onClose={() => setError(null)}
+          className="w-full"
+        />
       ) : null}
     </>
   );

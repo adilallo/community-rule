@@ -36,6 +36,7 @@ export const ALERT_STATUS_OPTIONS = [
   "positive",
   "warning",
   "danger",
+  "neutral",
 ] as const;
 export type AlertStatusValue = (typeof ALERT_STATUS_OPTIONS)[number];
 

@@ -39,13 +39,13 @@ const listSampleItems = [
 
 export default function ComponentsPreview() {
   return (
-    <div className="min-h-screen bg-[var(--color-surface-default-primary)] p-[var(--space-800)]">
-      <div className="mx-auto max-w-[1200px] space-y-[var(--space-1000)]">
+    <div className="min-h-screen bg-[var(--color-surface-default-primary)] py-[var(--space-800)]">
+      <div className="page-container space-y-[var(--space-1000)]">
         <header className="space-y-[var(--space-200)]">
-          <h1 className="font-bricolage-grotesque text-[48px] font-bold leading-[56px] text-[var(--color-content-default-primary)]">
+          <h1 className="font-bricolage-grotesque text-large-display text-[var(--color-content-default-primary)]">
             Component Preview
           </h1>
-          <p className="text-[18px] leading-[24px] text-[var(--color-content-default-secondary)]">
+          <p className="text-large-paragraph text-[var(--color-content-default-secondary)]">
             Navigation Link (Figma 21861:21428) and List (21863:45631 / 45493 /
             4405) with ListEntry (21844:4118). Use Tab and hover to review
             states.
@@ -190,7 +190,7 @@ export default function ComponentsPreview() {
               <h3 className="mb-2 text-sm font-medium text-[var(--color-content-default-secondary)]">
                 Small
               </h3>
-              <div className="mx-auto max-w-[1044px]">
+              <div>
                 <List items={[...listSampleItems]} size="s" />
               </div>
             </div>
@@ -198,7 +198,7 @@ export default function ComponentsPreview() {
               <h3 className="mb-2 text-sm font-medium text-[var(--color-content-default-secondary)]">
                 Medium
               </h3>
-              <div className="mx-auto max-w-[1044px]">
+              <div>
                 <List items={[...listSampleItems]} size="m" />
               </div>
             </div>
@@ -206,7 +206,7 @@ export default function ComponentsPreview() {
               <h3 className="mb-2 text-sm font-medium text-[var(--color-content-default-secondary)]">
                 Large
               </h3>
-              <div className="mx-auto max-w-[1590px]">
+              <div>
                 <List items={[...listSampleItems]} size="l" />
               </div>
             </div>

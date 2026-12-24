@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import Button from "../../../components/buttons/Button";
 import NoRules from "../../../components/cards/NoRules";
 import Rule from "../../../components/cards/Rule";
@@ -57,6 +57,8 @@ export type ProfilePageViewProps = {
   accountDeleteError: string | null;
   actionError: string | null;
   profileSuccessMessage: string | null;
+  /** Offers to keep Rules made before signing in; its error shows with the page messages. */
+  guestClaims?: ReactNode;
   emailChangeOpen: boolean;
   emailChangeValue: string;
   onEmailChangeValueChange: (value: string) => void;
@@ -114,7 +116,7 @@ export function ProfilePageSignedOutView({
 
   return (
     <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-      <div className="flex flex-col gap-8 px-5 pt-2 pb-8 md:px-8 lg:gap-10 lg:px-16">
+      <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
         <header
           className={
             profileLgUp
@@ -182,6 +184,7 @@ export function ProfilePageView({
   accountDeleteError,
   actionError,
   profileSuccessMessage,
+  guestClaims,
   emailChangeOpen,
   emailChangeValue,
   onEmailChangeValueChange,
@@ -297,8 +300,9 @@ export function ProfilePageView({
 
   return (
     <>
-      <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-        <div className="flex flex-col gap-8 px-5 pt-2 pb-8 md:px-8 lg:gap-10 lg:px-16">
+      {/* A message on a short page still sits at the bottom of the window: its section fills the window below the header. */}
+      <div className="flex w-full flex-col bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] tall:has-[[role=alert]]:min-h-[calc(100svh-44px)] tall:has-[[role=alert]]:md:min-h-[calc(100svh-48px)] tall:has-[[role=alert]]:lg:min-h-[calc(100svh-88px)] tall:has-[[role=alert]]:xl:min-h-[calc(100svh-96px)]">
+        <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
           <header
             className={
               profileLgUp
@@ -331,7 +335,7 @@ export function ProfilePageView({
             )}
           </header>
 
-          <div className="flex flex-col gap-10 lg:flex-row lg:flex-nowrap lg:items-start lg:gap-8">
+          <div className="flex flex-col gap-10 lg:flex-row lg:flex-nowrap lg:items-start lg:gap-6">
             <div className="flex min-w-0 w-full flex-col gap-10 lg:min-w-0 lg:flex-1">
               <section
                 className="flex min-w-0 w-full flex-col gap-4 lg:gap-6"
@@ -479,6 +483,42 @@ export function ProfilePageView({
               </nav>
             </section>
           </div>
+        </div>
+        <div
+          className="page-container z-10 mt-auto flex flex-col gap-2 tall:sticky tall:bottom-0"
+          aria-live="polite"
+        >
+          {guestClaims}
+          {profileSuccessMessage ? (
+            <Alert
+              type="toast"
+              status="positive"
+              title={profileSuccessMessage}
+              hasBodyText={false}
+              onClose={onDismissProfileSuccess}
+              className="w-full"
+            />
+          ) : null}
+          {actionError ? (
+            <Alert
+              type="toast"
+              status="danger"
+              title={actionError}
+              hasBodyText={false}
+              onClose={onDismissActionError}
+              className="w-full"
+            />
+          ) : null}
+          {rulesError ? (
+            <Alert
+              type="toast"
+              status="warning"
+              title={t("rulesLoadBannerTitle")}
+              description={t("rulesLoadBannerDescription")}
+              onClose={onDismissRulesError}
+              className="w-full"
+            />
+          ) : null}
         </div>
       </div>
 
@@ -640,52 +680,6 @@ export function ProfilePageView({
           />
         )}
       </Dialog>
-
-      {(profileSuccessMessage || actionError || rulesError) && (
-        <div
-          className="pointer-events-none fixed left-0 right-0 top-[41px] z-[60] flex justify-center px-4 pt-3 md:px-8 lg:top-[85px] lg:px-16 xl:top-[89px]"
-          aria-live="polite"
-        >
-          <div className="pointer-events-auto flex w-full max-w-[640px] flex-col gap-2">
-            {profileSuccessMessage ? (
-              <Alert
-                type="banner"
-                status="positive"
-                size="s"
-                title={profileSuccessMessage}
-                hasBodyText={false}
-                hasLeadingIcon
-                onClose={onDismissProfileSuccess}
-                className="w-full"
-              />
-            ) : null}
-            {actionError ? (
-              <Alert
-                type="banner"
-                status="danger"
-                size="s"
-                title={actionError}
-                hasBodyText={false}
-                hasLeadingIcon
-                onClose={onDismissActionError}
-                className="w-full"
-              />
-            ) : null}
-            {rulesError ? (
-              <Alert
-                type="banner"
-                status="warning"
-                size="s"
-                title={t("rulesLoadBannerTitle")}
-                description={t("rulesLoadBannerDescription")}
-                hasLeadingIcon
-                onClose={onDismissRulesError}
-                className="w-full"
-              />
-            ) : null}
-          </div>
-        </div>
-      )}
 
       {emailChangeOpen && emailChangeModalError ? (
         <div className="pointer-events-none fixed inset-x-0 top-6 z-[10001] flex justify-center px-4 md:top-10">

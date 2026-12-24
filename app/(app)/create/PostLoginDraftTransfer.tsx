@@ -173,22 +173,16 @@ export function PostLoginDraftTransfer({
   const description = rest.join("\n\n").trim() || undefined;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[150] flex justify-center px-5 md:bottom-6">
-      <div className="pointer-events-auto w-full max-w-[640px]">
-        <Alert
-          type="banner"
-          status="danger"
-          size="s"
-          title={title}
-          description={description}
-          hasBodyText={Boolean(description)}
-          hasLeadingIcon
-          onClose={() => {
-            setTransferError(null);
-          }}
-          className="w-full"
-        />
-      </div>
-    </div>
+    <Alert
+      type="banner"
+      status="danger"
+      title={title}
+      description={description}
+      hasBodyText={Boolean(description)}
+      onClose={() => {
+        setTransferError(null);
+      }}
+      className="w-full"
+    />
   );
 }

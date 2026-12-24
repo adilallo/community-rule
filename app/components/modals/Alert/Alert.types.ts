@@ -1,16 +1,16 @@
-import type { AlertSizeValue } from "../../../../lib/propNormalization";
-
-export type AlertStatusValue = "default" | "positive" | "warning" | "danger";
-
-export type AlertTypeValue = "toast" | "banner";
-
-export type { AlertSizeValue };
+import type {
+  AlertSizeValue,
+  AlertStatusValue,
+  AlertTypeValue,
+} from "../../../../lib/propNormalization";
+import type { IconName } from "../../asset/icon/Icon";
 
 export interface AlertProps {
   title: string;
   description?: string;
   /**
-   * Alert status.
+   * Alert status. `neutral` has an edge and no fill, for light surfaces, and is
+   * drawn as a banner only.
    */
   status?: AlertStatusValue;
   /**
@@ -18,8 +18,7 @@ export interface AlertProps {
    */
   type?: AlertTypeValue;
   /**
-   * Density / typography scale (Figma Modal Alert S | M).
-   * @default "m"
+   * Figma Size. Left out, a page message is S on phones and M from 640.
    */
   size?: AlertSizeValue;
   /**
@@ -47,18 +46,17 @@ export interface AlertProps {
 export interface AlertViewProps {
   title: string;
   description?: string;
-  status: "default" | "positive" | "warning" | "danger";
-  type: "toast" | "banner";
   hasLeadingIcon: boolean;
   hasBodyText: boolean;
   hasTrailingIcon: boolean;
   className: string;
   containerClasses: string;
-  containerStyle?: React.CSSProperties;
   titleClasses: string;
   descriptionClasses: string;
-  iconColor: string;
-  closeButtonIconColor: string;
+  iconName: IconName;
+  iconClasses: string;
+  closePalette: "default" | "inverse";
+  closeIconClasses: string;
   onClose?: () => void;
   closeAlertAriaLabel: string;
   actionLabel?: string;

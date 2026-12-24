@@ -172,15 +172,17 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
           <CreateFlowLayoutContent
             sessionUser={sessionUser}
             sessionResolved={sessionResolved}
+            guestClaims={
+              <PendingGuestClaimsPrompt
+                rules={pendingGuestRules}
+                onResolved={() => {
+                  setPendingGuestRules([]);
+                }}
+              />
+            }
           >
             {children}
           </CreateFlowLayoutContent>
-          <PendingGuestClaimsPrompt
-            rules={pendingGuestRules}
-            onResolved={() => {
-              setPendingGuestRules([]);
-            }}
-          />
         </Suspense>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
@@ -193,10 +195,12 @@ function CreateFlowLayoutContent({
   children,
   sessionUser,
   sessionResolved,
+  guestClaims,
 }: {
   children: ReactNode;
   sessionUser: { id: string; email: string } | null | undefined;
   sessionResolved: boolean;
+  guestClaims: ReactNode;
 }) {
   const { create } = useMessages();
   const footer = create.footer;
@@ -863,9 +867,6 @@ function CreateFlowLayoutContent({
   return (
     <div className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}>
       <Suspense fallback={null}>
-        <PostLoginDraftTransfer sessionUser={sessionUser} />
-      </Suspense>
-      <Suspense fallback={null}>
         <CreateFlowPendingAvatarFlush
           sessionUser={sessionUser}
           sessionResolved={sessionResolved}
@@ -1020,6 +1021,10 @@ function CreateFlowLayoutContent({
       </div>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div className="page-container flex flex-col gap-2" aria-live="polite">
+          {guestClaims}
+          <Suspense fallback={null}>
+            <PostLoginDraftTransfer sessionUser={sessionUser} />
+          </Suspense>
           <Suspense fallback={null}>
             <SignedInDraftHydration
               sessionUser={sessionUser}

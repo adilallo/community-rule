@@ -320,7 +320,6 @@ export function FinalReviewScreen({
         <Alert
           type="banner"
           status="warning"
-          size="m"
           title={t("missingWordsWarning.title")}
           description={t("missingWordsWarning.description").replace(
             "{labels}",
@@ -333,7 +332,6 @@ export function FinalReviewScreen({
         <Alert
           type="banner"
           status="warning"
-          size="m"
           title={t("bindingArbitrationWarning.title")}
           description={t("bindingArbitrationWarning.description")}
           hasTrailingIcon={false}

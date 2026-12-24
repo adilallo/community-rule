@@ -181,7 +181,6 @@ export function SignedInDraftHydration({
     <Alert
       type="banner"
       status="default"
-      size="s"
       title={messages.create.draftHydration.loadingSavedProgress}
       hasBodyText={false}
       hasLeadingIcon={false}

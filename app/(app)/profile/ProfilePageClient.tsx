@@ -477,13 +477,15 @@ export default function ProfilePageClient() {
 
   return (
     <>
-      <PendingGuestClaimsPrompt
-        rules={pendingGuestRules}
-        onResolved={() => {
-          void load();
-        }}
-      />
       <ProfilePageView
+        guestClaims={
+          <PendingGuestClaimsPrompt
+            rules={pendingGuestRules}
+            onResolved={() => {
+              void load();
+            }}
+          />
+        }
         userEmail={user.email}
         profileLgUp={isProfileLgUp}
         profileListSize={isProfileXlUp ? "l" : "m"}

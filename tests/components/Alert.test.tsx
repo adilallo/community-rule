@@ -58,6 +58,21 @@ describe("Alert dismiss control", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("draws a neutral alert as a banner even when a toast is asked for", () => {
+    render(<Alert title="T" status="neutral" type="toast" />);
+    expect(screen.getByRole("alert")).toHaveClass("border", "bg-transparent");
+    expect(screen.getByRole("alert")).not.toHaveClass(
+      "rounded-t-[var(--radius-200)]",
+    );
+  });
+
+  it("follows the page size unless a size is set", () => {
+    const { rerender } = render(<Alert title="T" />);
+    expect(screen.getByText("T")).toHaveClass("md:text-large-label");
+    rerender(<Alert title="T" size="s" />);
+    expect(screen.getByText("T")).not.toHaveClass("md:text-large-label");
+  });
+
   it("renders an action control when actionLabel and onAction are set", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

@@ -44,7 +44,7 @@ export default function NotFound() {
       aria-labelledby="not-found-heading"
     >
       <div
-        className="relative flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-clip px-[var(--space-200)] sm:px-[var(--space-250)] md:px-[var(--space-400)] lg:px-[var(--space-600)] xl:px-[var(--space-1200)]"
+        className="page-margins relative flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-clip"
       >
           <div className="relative z-10 flex min-h-0 w-full max-w-full flex-1 flex-col items-center justify-center py-[var(--space-1000)] sm:py-[var(--space-1200)]">
             {/*
@@ -71,7 +71,7 @@ export default function NotFound() {
                   />
                   <h1
                     id="not-found-heading"
-                    className="mt-[var(--space-800)] max-w-full text-center font-bricolage-grotesque font-medium leading-[1.1] text-[40px] text-[var(--color-content-default-primary)] min-[400px]:text-medium-display"
+                    className="mt-[var(--space-800)] max-w-full text-center font-bricolage-grotesque font-medium text-[length:40px]/[44px] text-[var(--color-content-default-primary)] sm:text-medium-display"
                   >
                     {t("pages.notFoundPage.heading")}
                   </h1>
@@ -82,7 +82,7 @@ export default function NotFound() {
 
                 <div
                   dir="ltr"
-                  className="mt-[var(--space-1200)] flex w-full min-w-0 flex-col items-center justify-center gap-[var(--space-400)] min-[400px]:flex-nowrap min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-center"
+                  className="mt-[var(--space-1200)] flex w-full min-w-0 flex-col items-center justify-center gap-[var(--space-400)] sm:flex-row"
                 >
                   <Button
                     href="/"
