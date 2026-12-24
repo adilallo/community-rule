@@ -55,7 +55,7 @@ afterEach(cleanup);
 
 describe("Profile Rule actions", () => {
   test("a double tap on Duplicate makes one copy, and a later press makes another", async () => {
-    let finish: (value: unknown) => void = () => {};
+    let finish: (_value: unknown) => void = () => {};
     duplicatePublishedRule.mockImplementationOnce(
       () => new Promise((resolve) => (finish = resolve)),
     );
