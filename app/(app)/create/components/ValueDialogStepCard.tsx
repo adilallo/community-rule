@@ -2,42 +2,22 @@
 
 /**
  * Figma: ".utility / Step Card" (23742:49583). One row in Overlay / Modal / Card
- * with Has Steps on — open (step badge) or done (check).
+ * with Has Steps on, open (circle) or done (tick).
  */
 
-import { memo } from "react";
-import Icon from "../../../components/asset/icon";
+import { memo, useId, type Ref } from "react";
+import { useTranslation } from "../../../contexts/MessagesContext";
 
 export type ValueDialogStepCardProps = {
-  stepNumber: number;
-  stepBadgeLabel: string;
+  /** Shown with `stepBadgeLabel`, before the title of a row not yet done. */
+  stepNumber?: number;
+  stepBadgeLabel?: string;
   title: string;
   description: string;
   done: boolean;
   onClick: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
 };
-
-function CheckGlyph() {
-  return (
-    <svg
-      aria-hidden
-      width="10"
-      height="10"
-      viewBox="0 0 12 12"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="text-[var(--color-content-invert-primary,white)]"
-    >
-      <path
-        d="M10 3L4.5 8.5L2 6"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function ValueDialogStepCardComponent({
   stepNumber,
@@ -46,39 +26,36 @@ function ValueDialogStepCardComponent({
   description,
   done,
   onClick,
+  buttonRef,
 }: ValueDialogStepCardProps) {
+  const t = useTranslation("create.draftField");
+  const stateId = useId();
+  const descriptionId = useId();
+
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={onClick}
       aria-label={title}
+      aria-describedby={`${stateId} ${descriptionId}`}
       data-figma-node={done ? "23740:49582" : "23740:49581"}
-      className={`flex w-full shrink-0 items-center gap-[8px] rounded-[12px] border border-solid p-[12px] text-left ${
-        done
-          ? "border-[var(--color-border-default-positive-primary,#45ea97)] bg-[var(--color-surface-default-secondary,#141414)]"
-          : "border-[var(--color-border-default-secondary,#303030)] bg-[var(--color-surface-default-secondary,#141414)] hover:border-[var(--color-border-default-brand-primary,#fdfaa8)]"
-      } outline-none focus-visible:shadow-[var(--shadow-focus-default)]`}
+      className="flex w-full shrink-0 items-center gap-[8px] rounded-[12px] bg-[var(--color-surface-default-secondary,#141414)] p-[12px] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary,#303030)] outline-solid hover:outline-[1.5px] hover:-outline-offset-[1.5px] hover:outline-[var(--color-border-default-brand-primary,#fdfaa8)] focus-visible:shadow-[var(--shadow-focus-default)]"
     >
-      {done ? (
-        <span
-          aria-hidden
-          className="flex size-4 shrink-0 items-center justify-center rounded-[8px] bg-[var(--color-surface-default-positive-primary,#16c472)]"
-        >
-          <CheckGlyph />
-        </span>
-      ) : (
+      {!done && stepBadgeLabel ? (
         <span
           aria-hidden
           className="flex w-[48px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface-default-primary)] py-[4px] text-[length:var(--sizing-250)] font-medium leading-[12px] text-[color:var(--color-content-default-secondary,#c2c2c2)]"
         >
           {stepBadgeLabel.replace("{n}", String(stepNumber))}
         </span>
-      )}
+      ) : null}
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[2px]">
         <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
           {title}
         </span>
         <span
+          id={descriptionId}
           className={`line-clamp-2 w-full text-small-paragraph ${
             done
               ? "text-[color:var(--color-content-default-secondary,#c2c2c2)]"
@@ -88,8 +65,48 @@ function ValueDialogStepCardComponent({
           {description}
         </span>
       </span>
-      <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-primary)]">
-        <Icon name="chevron_right" size={16} />
+      <svg
+        aria-hidden
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        className={`shrink-0 ${
+          done
+            ? "text-[color:var(--color-content-default-secondary,#c2c2c2)]"
+            : "text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
+        }`}
+      >
+        {done ? (
+          <path
+            d="M2 8.5L6 12.5L14 4"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <circle cx="8" cy="8" r="6.25" strokeWidth="1.5" />
+        )}
+      </svg>
+      <svg
+        aria-hidden
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        className="shrink-0 text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
+      >
+        <path
+          d="M6 4L10 8L6 12"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span id={stateId} className="hidden">
+        {t(done ? "partFinished" : "partNotWritten")}
       </span>
     </button>
   );

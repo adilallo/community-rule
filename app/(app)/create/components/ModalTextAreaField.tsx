@@ -139,7 +139,11 @@ function ModalTextAreaFieldComponent({
             buttonType="ghost"
             size="small"
             className="-ml-[var(--space-250)]"
-            onClick={() => onChange(draftSource)}
+            onClick={() => {
+              onChange(draftSource);
+              // This button goes away once the field has words.
+              document.getElementById(fieldId)?.focus();
+            }}
             leadingIcon={
               <Icon
                 name="add"

@@ -28,6 +28,7 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: next },
     });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   }
 
   async function confirmPendingValue(dialog: HTMLElement) {
@@ -190,7 +191,6 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(screen.getByText("Accessibility"));
     await editMeaningInOpenDialog("Changed meaning");
     fireEvent.keyDown(document, { key: "Escape" });
-    fireEvent.keyDown(document, { key: "Escape" });
     expect(
       await screen.findByRole("button", { name: "Keep editing" }),
     ).toBeInTheDocument();
@@ -217,7 +217,6 @@ describe("CoreValuesSelectScreen", () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     fireEvent.click(screen.getByText("Accessibility"));
     await editMeaningInOpenDialog("Changed meaning");
-    fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
     const dialog = await screen.findByRole("dialog");
