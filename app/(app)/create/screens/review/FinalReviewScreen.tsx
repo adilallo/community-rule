@@ -330,6 +330,7 @@ export function FinalReviewScreen({
           ? t("editPublishedDescription")
           : t("description")
       }
+      pinLockup
     >
       {missingWordsLabels.length > 0 ? (
         <Alert
