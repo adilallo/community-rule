@@ -144,11 +144,14 @@ export function RuleView({
   };
 
   const mark = renderMark();
+  const hasBody = hasBottomLinks || expanded || Boolean(description);
   const header = (
     <div
-      className={`flex min-h-[var(--rule-header)] w-full shrink-0 items-stretch border-b border-solid border-[var(--color-content-invert-primary)] ${
-        hasNameField ? "max-[374px]:flex-wrap" : ""
-      }`}
+      className={`flex min-h-[var(--rule-header)] w-full shrink-0 items-stretch ${
+        hasBody
+          ? "border-b border-solid border-[var(--color-content-invert-primary)]"
+          : ""
+      } ${hasNameField ? "max-[374px]:flex-wrap" : ""}`}
     >
       {mark ? (
         <div className="flex shrink-0 items-center justify-center p-[var(--rule-mark-pad)]">

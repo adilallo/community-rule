@@ -12,6 +12,17 @@ describe("Rule Component", () => {
     description: "This is a test rule description",
   };
 
+  it("draws the line under the name only when something sits under it", () => {
+    const nameLine = () =>
+      screen.getByRole("article").querySelector(".border-b");
+    const { rerender } = render(<Rule title="Juniper Street Tenants" />);
+    expect(nameLine()).toBeNull();
+    rerender(
+      <Rule title="Juniper Street Tenants" description="We rent on one block." />,
+    );
+    expect(nameLine()).not.toBeNull();
+  });
+
   it("renders rule card with all required information", () => {
     render(<Rule {...defaultProps} />);
 
