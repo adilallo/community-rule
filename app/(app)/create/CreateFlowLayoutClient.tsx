@@ -117,7 +117,7 @@ import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import Alert from "../../components/modals/Alert";
 import Create from "../../components/modals/Create";
-import Share from "../../components/modals/Share";
+import Share, { ShareGuest } from "../../components/modals/Share";
 import {
   CreateFlowDraftSaveBannerProvider,
   useCreateFlowDraftSaveBanner,
@@ -893,6 +893,8 @@ function CreateFlowLayoutContent({
       : null,
   ].filter((b): b is NonNullable<typeof b> => b !== null);
 
+  const lastPublishedRuleId = readLastPublishedRule()?.id ?? null;
+
   return (
     <div
       className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}
@@ -904,16 +906,28 @@ function CreateFlowLayoutContent({
           sessionResolved={sessionResolved}
         />
       </Suspense>
-      <Share
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        ruleId={readLastPublishedRule()?.id ?? null}
-        onRequestLogin={() =>
-          openLogin({
-            nextPath: pathname,
-          })
-        }
-      />
+      {shareModalOpen && sessionUser === null && lastPublishedRuleId ? (
+        <ShareGuest
+          onClose={() => setShareModalOpen(false)}
+          ruleId={lastPublishedRuleId}
+          onRequestLogin={() => openLogin({ nextPath: pathname })}
+          onLogInToInvite={() =>
+            // Profile asks whether to keep the Rule, whichever browser opens the mail.
+            openLogin({ variant: "invite", nextPath: "/profile" })
+          }
+        />
+      ) : (
+        <Share
+          isOpen={shareModalOpen}
+          onClose={() => setShareModalOpen(false)}
+          ruleId={lastPublishedRuleId}
+          onRequestLogin={() =>
+            openLogin({
+              nextPath: pathname,
+            })
+          }
+        />
+      )}
       <Create
         isOpen={leaveConfirmOpen}
         onClose={() => closeLeaveConfirm("cancel")}

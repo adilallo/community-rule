@@ -298,7 +298,7 @@ export const ShareView = memo(function ShareView({
                       initials={ownerInitials}
                       title={copy.you}
                       subtitle={ownerEmail}
-                      roleLabel={copy.holdsThePen}
+                      roleLabel={copy.canEdit}
                     />
                   </li>
                   {shownReaders.map((reader) => (

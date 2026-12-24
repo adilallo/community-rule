@@ -521,9 +521,7 @@ for (const view of windows.filter(({ width }) => width < 640)) {
 
     async function openShare(page: Page) {
       await finished(page);
-      // At this width Share is in the header's menu, not a button of its own.
-      await page.getByRole("button", { name: "More options" }).click();
-      await page.getByRole("menuitem", { name: "Share" }).click();
+      await page.getByRole("button", { name: "Share", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Share this Rule" });
       const copy = footerOf(dialog).getByRole("button", { name: "Copy link" });
       const done = footerOf(dialog).getByRole("button", { name: "Done" });

@@ -25,7 +25,7 @@ export type ShareCopy = {
   inviteRateLimitedOne: string;
   peopleWithAccess: string;
   you: string;
-  holdsThePen: string;
+  canEdit: string;
   canRead: string;
   overflowReaders: string;
   overflowReadersOne: string;

@@ -1,0 +1,12 @@
+{
+  "_comment": "Overlay / Modal / Share, logged out 27162:504477. Words both dialogs use are in share.json",
+  "onlyYou": "Only you, in this browser",
+  "stopsOn": "The link stops working on {date}. Log in before then to keep it.",
+  "checkBoxFirst": "Check the box above first",
+  "turnOnFailed": "The link did not turn on. Check your connection and try again.",
+  "tooManyLinks": "Too many links were turned on from your network today. Try again tomorrow.",
+  "turnOffFailed": "The link did not turn off. Try again.",
+  "copyFailed": "The link did not copy. Select it and copy it yourself.",
+  "loadFailed": "Sharing details did not load. Check your connection and try again.",
+  "logInToInvite": "Log in to invite people by email"
+}
