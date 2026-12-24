@@ -212,6 +212,20 @@ describe("BlogPostPage", () => {
     expect(screen.getByTestId("related-related-2")).toBeInTheDocument();
   });
 
+  it("ends the article with a way to start a Rule", async () => {
+    render(await BlogPostPage({ params: { slug: "test-article" } }));
+
+    const box = screen.getByRole("region", { name: "Write it down" });
+    expect(box).toHaveTextContent(
+      "Put what your community settles into its Rule, so the next person can read it on day one.",
+    );
+    expect(screen.getByRole("link", { name: "Create rule" })).toHaveAttribute(
+      "href",
+      "/create/informational",
+    );
+    expect(document.querySelector("article")).not.toContainElement(box);
+  });
+
   it("renders the ask organizer section", async () => {
     const BlogPostPageComponent = await BlogPostPage({
       params: { slug: "test-article" },
