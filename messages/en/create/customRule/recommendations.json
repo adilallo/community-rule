@@ -60,5 +60,46 @@
     "records": "you keep information about people you help who are not members",
     "risky": "your work carries physical risk, or needs a license, permit or inspection"
   },
-  "alternative": "Another way to do this"
+  "alternative": "Another way to do this",
+  "missingParts": {
+    "noCard": "No card yet for {parts}.",
+    "ownCard": "Check that your own card covers {parts}.",
+    "or": "or",
+    "and": "and",
+    "more": "{parts} and {count} more",
+    "parts": {
+      "communication": {
+        "chat": "your group chat",
+        "meetings": "meetings",
+        "records": "records",
+        "passwords": "who holds the passwords"
+      },
+      "membership": {
+        "joining": "joining",
+        "staying": "staying",
+        "leaving": "leaving"
+      },
+      "decisionApproaches": {
+        "everyday": "everyday decisions",
+        "big": "big decisions",
+        "changingThisRule": "changing this Rule",
+        "emergencies": "emergencies",
+        "money": "shared money",
+        "spending": "spending",
+        "roles": "roles"
+      },
+      "conflictManagement": {
+        "firstSteps": "first steps",
+        "seriousCases": "serious cases",
+        "safety": "safety",
+        "repair": "repair"
+      }
+    },
+    "questions": {
+      "communication": "communication",
+      "membership": "membership",
+      "decisionApproaches": "decision-making",
+      "conflictManagement": "conflict management"
+    }
+  }
 }
