@@ -30,7 +30,7 @@ describe("Link (Navigation)", () => {
         href="/rules/1"
         variant="paragraph"
         type="primary"
-        theme="light"
+        palette="default"
       >
         View
       </Link>,
@@ -50,7 +50,7 @@ describe("Link (Navigation)", () => {
       <Link
         variant="paragraph"
         type="primary"
-        theme="light"
+        palette="default"
         onClick={onClick}
       >
         Delete
@@ -63,9 +63,9 @@ describe("Link (Navigation)", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("applies secondary + dark classes for that combination", () => {
+  it("applies secondary + inverse classes for that combination", () => {
     const { container } = render(
-      <Link href="#" variant="paragraph" type="secondary" theme="dark">
+      <Link href="#" variant="paragraph" type="secondary" palette="inverse">
         More
       </Link>,
     );

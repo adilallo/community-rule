@@ -5,7 +5,6 @@ import type { TemplateGridCardEntry } from "../../../../lib/templates/templateGr
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { CreateFlowHeaderLockup } from "../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../components/CreateFlowStepShell";
-import { CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS } from "../components/createFlowLayoutTokens";
 import { buildTemplateReviewHref } from "../utils/flowSteps";
 
 export function CreateFlowTemplatesPageClient({
@@ -17,12 +16,10 @@ export function CreateFlowTemplatesPageClient({
 
   return (
     <CreateFlowStepShell
-      variant="wideGridLoosePadding"
       contentTopBelowMd="space-1400"
+      className="md:pt-[var(--space-1000)]"
     >
-      <div
-        className={`mx-auto flex w-full min-w-0 flex-col gap-6 pb-8 ${CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS}`}
-      >
+      <div className="flex w-full min-w-0 flex-col gap-6 pb-8">
         <CreateFlowHeaderLockup
           title={t("title")}
           description={t("subtitle")}

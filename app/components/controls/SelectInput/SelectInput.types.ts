@@ -1,64 +1,31 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export interface SelectOptionData {
   value: string;
   label: string;
 }
 
-import type { StateValue } from "../../../../lib/propNormalization";
-
-export type SelectInputLabelVariantValue = "default" | "horizontal";
-export type SelectInputSizeValue = "small" | "medium" | "large";
-
 export interface SelectInputProps {
   id?: string;
   /**
-   * Label text (Figma prop).
+   * Label shown above the field (Figma prop).
    */
   labelText?: string;
-  /**
-   * Whether to show label above input (Figma prop).
-   * If `labelText` is provided, defaults to true.
-   * @default true
-   */
-  showLabel?: boolean;
-  /**
-   * Label variant.
-   */
-  labelVariant?: SelectInputLabelVariantValue;
-  /**
-   * Select input size.
-   */
-  size?: SelectInputSizeValue;
-  /**
-   * Visual state. "state5" maps to disabled.
-   */
-  state?: StateValue | "state5" | "State5";
   /**
    * Whether to show asterisk (*) in label (Figma prop).
    * @default false
    */
-  asterisk?: boolean;
+  hasAsterisk?: boolean;
   /**
    * Whether to show help icon in label (Figma prop).
    * @default true
    */
-  iconHelp?: boolean;
+  hasHelpIcon?: boolean;
   /**
    * Whether to show "Optional" text in label (Figma prop).
    * @default false
    */
-  textOptional?: boolean;
-  /**
-   * Whether to show data text (placeholder/entered text) - internal, always true (Figma prop).
-   * @default true
-   */
-  textData?: boolean;
-  /**
-   * Whether to show dropdown icon on the right (Figma prop).
-   * @default true
-   */
-  iconRight?: boolean;
+  hasOptionalText?: boolean;
   /**
    * Whether to show hint text below input (Figma prop).
    * @default false
@@ -76,4 +43,36 @@ export interface SelectInputProps {
   labelledBy?: string;
   /** Accessible name for the listbox. Defaults to the shared select label. */
   listboxAriaLabel?: string;
+}
+
+export interface SelectInputViewProps {
+  label?: string;
+  hasAsterisk: boolean;
+  hasHelpIcon: boolean;
+  hasOptionalText: boolean;
+  hint?: string;
+  hintId?: string;
+  disabled: boolean;
+  error: boolean;
+  className: string;
+  options: SelectOptionData[];
+  selectId: string;
+  labelId: string;
+  listboxId: string;
+  isOpen: boolean;
+  selectedValue: string;
+  displayText: string;
+  isFilled: boolean;
+  highlightedIndex: number;
+  menuStyle: CSSProperties | null;
+  ariaLabelledby?: string;
+  listboxAriaLabel: string;
+  listboxLabelledBy?: string;
+  onButtonClick: () => void;
+  onButtonKeyDown: (_e: React.KeyboardEvent<HTMLButtonElement>) => void;
+  onButtonBlur: (_event: React.FocusEvent<HTMLButtonElement>) => void;
+  onMenuMouseDown: (_event: React.MouseEvent<HTMLDivElement>) => void;
+  onOptionClick: (_value: string, _text: string) => void;
+  selectRef: React.RefObject<HTMLButtonElement | null>;
+  menuRef: React.RefObject<HTMLDivElement | null>;
 }

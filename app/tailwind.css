@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Windows tall enough to pin the create flow footer and toasts. */
+@custom-variant tall (@media (height >= 480px));
+
 /* Make sure Tailwind scans stories and .storybook files */
 @source "../stories/**/*";
 @source "../app/**/*";
@@ -54,7 +57,8 @@
   position: absolute;
   left: var(--space-400);
   top: var(--space-400);
-  z-index: 100;
+  /* Above the create flow header (210). */
+  z-index: 220;
   padding: var(--space-300) var(--space-400);
   border-radius: var(--radius-full);
   background-color: var(--color-surface-invert-primary);
@@ -86,6 +90,13 @@
  * and the yellow autofill wash. Utilities on each control still win.
  */
 @layer base {
+  /* Keeps the last word of a heading from standing alone. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: pretty;
+  }
+
   input[type="text"],
   input[type="email"],
   input[type="password"],
@@ -116,14 +127,12 @@
 
 @theme inline {
   /* Custom breakpoints */
-  --breakpoint-xsm: 429px;
   --breakpoint-sm: 430px;
   --breakpoint-sm2: 440px;
   --breakpoint-smd: 530px;
   --breakpoint-md: 640px;
-  --breakpoint-xmd: 768px;
   --breakpoint-lg: 1024px;
-  --breakpoint-lg2: 1150px;
+  --breakpoint-lg2: 1280px;
   --breakpoint-xl: 1440px;
 
   /* Reset Tailwind color defaults to avoid collisions, then restore the
@@ -964,18 +973,6 @@
 }
 
 @layer utilities {
-  .text-x-small-heading {
-    font-size: var(--text-x-small-heading);
-    line-height: var(--text-x-small-heading--line-height);
-    font-weight: var(--text-x-small-heading--font-weight);
-    letter-spacing: var(--text-x-small-heading--letter-spacing);
-  }
-  .text-x-small-paragraph {
-    font-size: var(--text-x-small-paragraph);
-    line-height: var(--text-x-small-paragraph--line-height);
-    font-weight: var(--text-x-small-paragraph--font-weight);
-    letter-spacing: var(--text-x-small-paragraph--letter-spacing);
-  }
   .text-paragraph-em-m,
   .text-paragraph-em-xxs,
   .paragraph-em-xxs {
@@ -986,6 +983,9 @@
 @layer components {
   .xx-large-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-xx-large-display);
     font-weight: var(--text-xx-large-display--font-weight);
     line-height: var(--text-xx-large-display--line-height);
@@ -997,6 +997,9 @@
   }
   .xx-large-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-xx-large-heading);
     font-weight: var(--text-xx-large-heading--font-weight);
     line-height: var(--text-xx-large-heading--line-height);
@@ -1008,6 +1011,9 @@
   }
   .x-large-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-x-large-heading);
     font-weight: var(--text-x-large-heading--font-weight);
     line-height: var(--text-x-large-heading--line-height);
@@ -1019,6 +1025,9 @@
   }
   .large-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-large-heading);
     font-weight: var(--text-large-heading--font-weight);
     line-height: var(--text-large-heading--line-height);
@@ -1030,6 +1039,9 @@
   }
   .medium-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-medium-heading);
     font-weight: var(--text-medium-heading--font-weight);
     line-height: var(--text-medium-heading--line-height);
@@ -1041,6 +1053,9 @@
   }
   .small-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-small-heading);
     font-weight: var(--text-small-heading--font-weight);
     line-height: var(--text-small-heading--line-height);
@@ -1052,6 +1067,9 @@
   }
   .x-small-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-x-small-heading);
     font-weight: var(--text-x-small-heading--font-weight);
     line-height: var(--text-x-small-heading--line-height);
@@ -1296,6 +1314,9 @@
   }
   .xx-small-heading {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-xx-small-heading);
     font-weight: var(--text-xx-small-heading--font-weight);
     line-height: var(--text-xx-small-heading--line-height);
@@ -1307,6 +1328,9 @@
   }
   .x-small-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-x-small-display);
     font-weight: var(--text-x-small-display--font-weight);
     line-height: var(--text-x-small-display--line-height);
@@ -1340,6 +1364,9 @@
   }
   .x-large-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-x-large-display);
     font-weight: var(--text-x-large-display--font-weight);
     line-height: var(--text-x-large-display--line-height);
@@ -1351,6 +1378,9 @@
   }
   .large-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-large-display);
     font-weight: var(--text-large-display--font-weight);
     line-height: var(--text-large-display--line-height);
@@ -1362,6 +1392,9 @@
   }
   .medium-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-medium-display);
     font-weight: var(--text-medium-display--font-weight);
     line-height: var(--text-medium-display--line-height);
@@ -1373,6 +1406,9 @@
   }
   .xx-small-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-xx-small-display);
     font-weight: var(--text-xx-small-display--font-weight);
     line-height: var(--text-xx-small-display--line-height);
@@ -1406,6 +1442,9 @@
   }
   .small-display {
     font-family: var(--font-bricolage-grotesque);
+    font-variation-settings:
+      "opsz" 14,
+      "wdth" 100;
     font-size: var(--text-small-display);
     font-weight: var(--text-small-display--font-weight);
     line-height: var(--text-small-display--line-height);
@@ -1471,5 +1510,494 @@
     font-weight: var(--text-paragraph-em-m--font-weight);
     line-height: var(--text-paragraph-em-m--line-height);
     letter-spacing: var(--text-paragraph-em-m--letter-spacing);
+  }
+}
+
+/*
+ * Button sizes. Padding holds the whole height because the edge is drawn
+ * inside with a negative outline offset; a real border would add its width on
+ * top and round down unevenly at 1x. Utilities so a call site can change size
+ * at a breakpoint (`size="small" className="md:button-m"`) without `!`.
+ */
+@utility button-xs {
+  --button-edge: 1px;
+  --button-edge-filled-hover: 1px;
+  --button-edge-active: 1.5px;
+  --button-spinner: 10px;
+  --button-icon: 12px;
+  gap: var(--space-050);
+  padding: var(--space-150) var(--space-200);
+  font-size: var(--text-label-xxs);
+  line-height: var(--text-label-xxs--line-height);
+  font-weight: var(--text-label-xxs--font-weight);
+}
+@utility button-s {
+  --button-edge: 1.25px;
+  --button-edge-filled-hover: 1px;
+  --button-edge-active: 1.5px;
+  --button-spinner: 12px;
+  --button-icon: 14px;
+  gap: var(--space-050);
+  padding: var(--space-200) var(--space-250);
+  font-size: var(--text-label-xs);
+  line-height: var(--text-label-xs--line-height);
+  font-weight: var(--text-label-xs--font-weight);
+}
+@utility button-m {
+  --button-edge: 1.5px;
+  --button-edge-filled-hover: 1.5px;
+  --button-edge-active: 1.75px;
+  --button-spinner: 14px;
+  --button-icon: 16px;
+  gap: var(--space-100);
+  padding: var(--space-250) var(--space-300);
+  font-size: var(--text-label-s);
+  line-height: var(--text-label-s--line-height);
+  font-weight: var(--text-label-s--font-weight);
+}
+@utility button-l {
+  --button-edge: 1.75px;
+  --button-edge-filled-hover: 2px;
+  --button-edge-active: 2px;
+  --button-spinner: 16px;
+  --button-icon: 20px;
+  gap: var(--space-150);
+  padding: var(--space-300) var(--space-400);
+  font-size: var(--text-label-m);
+  line-height: var(--text-label-m--line-height);
+  font-weight: var(--text-label-m--font-weight);
+}
+@utility button-xl {
+  --button-edge: 2px;
+  --button-edge-filled-hover: 2.5px;
+  --button-edge-active: 2px;
+  --button-spinner: 24px;
+  --button-icon: 24px;
+  gap: var(--space-200);
+  padding: var(--space-400) var(--space-500);
+  font-size: var(--text-label-xl);
+  line-height: var(--text-label-xl--line-height);
+  font-weight: var(--text-label-xl--font-weight);
+}
+
+/*
+ * Menu Item sizes and palettes. Both are utilities so the header can change
+ * either one at a breakpoint and still draw each link once.
+ */
+@utility menu-item-xs {
+  --menu-item-edge: 1px;
+  --menu-item-edge-offset: 0px;
+  gap: 0;
+  padding: var(--space-050) var(--space-100);
+  font-size: var(--text-label-xxs);
+  line-height: var(--text-label-xxs--line-height);
+  font-weight: var(--text-label-xxs--font-weight);
+}
+@utility menu-item-s {
+  --menu-item-edge: 1.25px;
+  --menu-item-edge-offset: -1.25px;
+  gap: 0;
+  padding: var(--space-100) var(--space-200);
+  font-size: var(--text-label-s);
+  line-height: var(--text-label-s--line-height);
+  font-weight: var(--text-label-s--font-weight);
+}
+@utility menu-item-m {
+  --menu-item-edge: 1.5px;
+  --menu-item-edge-offset: -1.5px;
+  gap: var(--space-100);
+  min-height: var(--space-800);
+  padding: 0 var(--space-200);
+  font-size: var(--text-label-s);
+  line-height: var(--text-label-s--line-height);
+  font-weight: var(--text-label-s--font-weight);
+}
+@utility menu-item-l {
+  --menu-item-edge: 1.75px;
+  --menu-item-edge-offset: -1.75px;
+  gap: var(--space-100);
+  min-height: 44px;
+  padding: 0 var(--space-300);
+  font-size: var(--text-label-m);
+  line-height: var(--text-label-m--line-height);
+  font-weight: var(--text-label-m--font-weight);
+}
+@utility menu-item-xl {
+  --menu-item-edge: 2px;
+  --menu-item-edge-offset: -2px;
+  gap: var(--space-100);
+  min-height: 44px;
+  padding: 0 var(--space-400);
+  font-size: var(--text-label-xl);
+  line-height: var(--text-label-xl--line-height);
+  font-weight: var(--text-label-xl--font-weight);
+}
+@utility menu-item-default {
+  --menu-item-label: var(--color-content-default-brand-primary);
+  --menu-item-fill: var(--color-gray-800);
+  --menu-item-line: var(--color-border-default-brand-primary);
+  --menu-item-ring: var(--shadow-focus-default);
+}
+@utility menu-item-inverse {
+  --menu-item-label: var(--color-content-invert-primary);
+  --menu-item-fill: var(--color-surface-invert-brand-secondary);
+  --menu-item-line: var(--color-border-default-primary);
+  --menu-item-ring: var(--shadow-focus-invert);
+}
+
+/*
+ * Rule card sizes, as utilities so a page can change size at a breakpoint
+ * (`size="M" className="lg:rule-l"`). `:where` keeps a call site's own
+ * `[--rule-…]` values above the expanded ones.
+ */
+@utility rule-m {
+  --rule-gap: var(--space-300);
+  --rule-mark: 62px;
+  --rule-mark-pad: 0 var(--space-200) 0 var(--space-100);
+  --rule-header: 88px;
+  --rule-title-pad: var(--space-300) var(--space-400);
+  --rule-tag-gap: 0px;
+  --rule-title: var(--text-heading-s);
+  --rule-title-line: var(--text-heading-s--line-height);
+  --rule-text: var(--text-label-s);
+  --rule-text-line: var(--text-label-s--line-height);
+  --rule-links-space: var(--space-400);
+  --rule-links-gap: var(--space-400);
+  --link-text: var(--text-label-xs);
+  --link-line: var(--text-label-xs--line-height);
+  --link-weight: 500;
+  --rule-inset: var(--space-200);
+  --rule-section-gap: var(--space-300);
+  --rule-edge-space: var(--space-300);
+  gap: var(--rule-gap);
+  padding: var(--space-400);
+  border-radius: var(--radius-300);
+  &:where([data-expanded]) {
+    --rule-gap: var(--space-200);
+    --rule-header: 80px;
+    --rule-title-pad: var(--space-200) var(--space-400);
+  }
+}
+
+@utility rule-l {
+  --rule-gap: var(--space-250);
+  --rule-mark: 106px;
+  --rule-mark-pad: 0 var(--space-400) 0 var(--space-200);
+  --rule-header: 136px;
+  --rule-title-pad: var(--space-600) 0 var(--space-600) var(--space-400);
+  --rule-tag-gap: var(--space-100);
+  --rule-title: var(--text-heading-xl);
+  --rule-title-line: var(--text-heading-xl--line-height);
+  --rule-text: var(--text-label-l);
+  --rule-text-line: var(--text-label-l--line-height);
+  --rule-links-space: var(--space-600);
+  --rule-links-gap: var(--space-800);
+  --link-text: var(--text-label-s);
+  --link-line: var(--text-label-s--line-height);
+  --link-weight: 500;
+  --rule-inset: var(--space-300);
+  --rule-section-gap: var(--space-300);
+  --rule-edge-space: var(--space-300);
+  gap: var(--rule-gap);
+  padding: var(--space-600);
+  border-radius: var(--radius-500);
+  &:where([data-expanded]) {
+    --rule-gap: var(--space-300);
+    --rule-header: 122px;
+    --rule-title-pad: var(--space-400) 0 var(--space-400) var(--space-400);
+  }
+}
+
+/* Header lockup L, for a lockup that grows at a breakpoint. */
+@utility lockup-l {
+  gap: var(--space-200);
+  & > h1 {
+    font-size: var(--text-heading-xl);
+    line-height: var(--text-heading-xl--line-height);
+    letter-spacing: var(--text-heading-xl--letter-spacing);
+  }
+  & > :not(h1) {
+    font-size: var(--text-label-l);
+    line-height: var(--text-label-l--line-height);
+  }
+}
+
+/* Content lockup sizes, as values so a lockup can grow at a breakpoint. */
+@utility content-lockup-s {
+  --lockup-gap: var(--space-400);
+  --lockup-text-gap: var(--space-100);
+  --lockup-icon: 32px;
+  --lockup-title: 18px;
+  --lockup-title-line: 22px;
+  --lockup-text: 14px;
+  --lockup-text-line: 20px;
+}
+@utility content-lockup-m {
+  --lockup-gap: var(--space-500);
+  --lockup-text-gap: var(--space-150);
+  --lockup-icon: 40px;
+  --lockup-title: 24px;
+  --lockup-title-line: 32px;
+  --lockup-text: 16px;
+  --lockup-text-line: 24px;
+}
+@utility content-lockup-l {
+  --lockup-gap: var(--space-500);
+  --lockup-text-gap: var(--space-200);
+  --lockup-icon: 48px;
+  --lockup-title: 32px;
+  --lockup-title-line: 36px;
+  --lockup-text: 24px;
+  --lockup-text-line: 32px;
+}
+
+@utility accordion-s {
+  --accordion-pad: var(--space-500);
+  --accordion-gap: var(--space-400);
+  --accordion-title-gap: var(--space-150);
+  --accordion-title: 14px;
+  --accordion-title-line: 18px;
+  --accordion-subhead: 12px;
+  --accordion-subhead-line: 14px;
+  --accordion-answer: 14px;
+  --accordion-answer-line: 20px;
+}
+@utility accordion-m {
+  --accordion-pad: var(--space-600);
+  --accordion-gap: var(--space-600);
+  --accordion-title-gap: var(--space-100);
+  --accordion-title: 18px;
+  --accordion-title-line: 24px;
+  --accordion-subhead: 14px;
+  --accordion-subhead-line: 18px;
+  --accordion-answer: 16px;
+  --accordion-answer-line: 24px;
+}
+@utility accordion-l {
+  --accordion-pad: var(--space-800);
+  --accordion-gap: var(--space-1200);
+  --accordion-title-gap: var(--space-100);
+  --accordion-title: 24px;
+  --accordion-title-line: 28px;
+  --accordion-subhead: 18px;
+  --accordion-subhead-line: 24px;
+  --accordion-answer: 18px;
+  --accordion-answer-line: 24px;
+}
+
+/*
+ * The page grid: 4 columns below 640, 8 from 640, 12 from 1024, in a 1312px
+ * area with margins of 20, 32 and 64.
+ */
+@utility page-margins {
+  --page-margin: var(--space-500);
+  padding-inline: var(--page-margin);
+  @variant md {
+    --page-margin: var(--space-800);
+  }
+  @variant lg {
+    --page-margin: var(--space-1800);
+  }
+}
+@utility page-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  @apply page-margins;
+}
+@utility page-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--space-400);
+  @variant md {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: var(--space-600);
+  }
+  @variant lg {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+/* Space above and below a section. */
+@utility section-space {
+  padding-block: var(--space-1000);
+  @variant md {
+    padding-block: var(--space-1800);
+  }
+  @variant lg {
+    padding-block: 80px;
+  }
+}
+/* Space between a section's heading and what follows it. */
+@utility heading-gap {
+  gap: var(--space-600);
+  @variant md {
+    gap: var(--space-800);
+  }
+  @variant lg {
+    gap: var(--space-1200);
+  }
+}
+/*
+ * Reading text, forms and flow headings: every column on phones, up to 704
+ * from 640, ten columns capped at 760 from 1024 and eight columns from 1280.
+ */
+@utility page-measure {
+  width: 100%;
+  margin-inline: auto;
+  @variant md {
+    max-width: 704px;
+  }
+  @variant lg {
+    max-width: min(760px, calc((100% - 264px) / 12 * 10 + 216px));
+  }
+  @variant lg2 {
+    max-width: calc((100% - 264px) / 12 * 8 + 168px);
+  }
+}
+
+/*
+ * The box shared by Text Input, Text Area and Select Input. `data-active` is
+ * focus from a pointer, which gets the light edge instead of the ring.
+ */
+@utility field {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border-default-control);
+  border-radius: var(--radius-200);
+  background-color: var(--color-surface-default-secondary);
+  color: var(--color-content-default-primary);
+  caret-color: var(--color-content-default-brand-secondary);
+  font-size: var(--text-medium-paragraph);
+  line-height: var(--text-medium-paragraph--line-height);
+  font-weight: 400;
+  outline: none;
+  &::placeholder {
+    color: var(--color-content-default-tertiary);
+    opacity: 1;
+  }
+  &[data-active="true"],
+  &[aria-expanded="true"] {
+    border-color: var(--color-border-invert-secondary);
+  }
+  &:focus-visible:not([data-active="true"], [aria-expanded="true"]) {
+    box-shadow: var(--shadow-focus-default);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-border-default-utility-negative);
+  }
+  &:disabled,
+  &[readonly] {
+    border-color: var(--color-border-default-secondary);
+  }
+  &:disabled {
+    color: var(--color-content-invert-tertiary);
+    cursor: not-allowed;
+  }
+}
+
+/* Grows from two lines to 122px, then scrolls. A caller can change either end. */
+@utility field-area {
+  field-sizing: content;
+  min-height: var(--field-area-min, 64px);
+  max-height: var(--field-area-max, 122px);
+  padding: var(--space-250) var(--space-300);
+  resize: none;
+}
+
+/*
+ * The square or circle that stands in for a native checkbox or radio. It
+ * follows the hidden input, and its one child is the mark shown when checked.
+ */
+@utility choice-box {
+  display: flex;
+  width: var(--space-600);
+  height: var(--space-600);
+  padding: var(--space-100);
+  border: 1px solid var(--color-border-default-control);
+  background-color: var(--color-surface-default-primary);
+  color: var(--color-content-default-brand-primary);
+  pointer-events: none;
+  & > * {
+    visibility: hidden;
+  }
+  :checked + & > * {
+    visibility: visible;
+  }
+  label:hover :enabled + & {
+    border-color: var(--color-border-default-brand-primary);
+  }
+  :focus-visible + & {
+    border-color: transparent;
+    box-shadow: var(--shadow-focus-default);
+  }
+  @media (forced-colors: active) {
+    :focus-visible + & {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+}
+@utility choice-box-inverse {
+  border-color: var(--color-border-invert-primary);
+  background-color: transparent;
+  color: var(--color-content-invert-primary);
+  :focus-visible + & {
+    border-color: var(--color-border-invert-primary);
+    box-shadow: var(--shadow-focus-invert);
+  }
+}
+
+/*
+ * A section on a flat color paints itself with `--section-surface` and filled
+ * Buttons inside read that color for their label. `section-tint` is for light
+ * sections (Filled Inverse), `section-charcoal` for dark ones (Filled). A
+ * dialog can open inside a tinted page, so it clears both.
+ */
+@utility section-tint {
+  --button-inverse-label: var(--section-surface);
+  --button-inverse-label-hover: var(--color-content-default-primary);
+  background-color: var(--section-surface);
+}
+@utility section-charcoal {
+  --button-label: var(--section-surface);
+  background-color: var(--section-surface);
+}
+@utility section-clear {
+  --button-label: initial;
+  --button-inverse-label: initial;
+  --button-inverse-label-hover: initial;
+}
+
+/*
+ * Contrast themes drop box-shadow and background color, which carry the focus
+ * rings, the progress bar and most chosen states.
+ */
+@media (forced-colors: active) {
+  /* The browser leaves an icon's own color alone, so a pale one disappears. */
+  svg {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}
+
+/* Use as `forced-colors:forced-selected` so it lands after the normal colors. */
+@utility forced-selected {
+  forced-color-adjust: none;
+  background-color: Highlight;
+  color: HighlightText;
+}
+
+/* An SVG drawn through `img` cannot follow the theme's text color. */
+@utility forced-mark {
+  @media (forced-colors: active) {
+    filter: brightness(0) !important;
+    @media (prefers-color-scheme: dark) {
+      filter: brightness(0) invert(1) !important;
+    }
   }
 }

@@ -52,7 +52,7 @@ function FakeMarketingPageBehindOverlay({
       <div className="relative z-0 px-8 py-16">
         <p className="max-w-md text-large-paragraph text-[var(--color-content-invert-primary)]">
           Placeholder page content — the login overlay portals above this and
-          uses backdrop blur (`blurredYellow`).
+          dims the page behind it (`default`).
         </p>
       </div>
       {children}
@@ -74,7 +74,7 @@ export default {
     docs: {
       description: {
         component:
-          '**Primary UX:** `AuthModalProvider` opens this as a **popup overlay** on top of the current page — `backdropVariant="blurredYellow"`, `usePortal` (default). **`/login`** is a thin full-page shell: yellow **solid** backdrop, `usePortal={false}`, same `LoginForm` inside.',
+          '**Primary UX:** `AuthModalProvider` opens this as a **popup overlay** on top of the current page — `backdropVariant="default"`, `usePortal` (default). **`/login`** is a thin full-page shell: yellow **solid** backdrop, `usePortal={false}`, same `LoginForm` inside.',
       },
     },
   },
@@ -88,14 +88,14 @@ export default {
   tags: ["autodocs"],
 };
 
-/** Matches `AuthModalProvider`: blurred backdrop + portal over whatever route the user was on. */
+/** Matches `AuthModalProvider`: 60% black backdrop + portal over whatever route the user was on. */
 export const HeaderOverlayBlurred = {
-  name: "Header overlay (blurred — default)",
+  name: "Header overlay (default)",
   parameters: {
     docs: {
       description: {
         story:
-          'Same as **Log in** from the site header: `backdropVariant="blurredYellow"`, `usePortal`, no “Back to home” under the card.',
+          'Same as **Log in** from the site header: `backdropVariant="default"`, `usePortal`, no “Back to home” under the card.',
       },
     },
   },
@@ -104,7 +104,7 @@ export const HeaderOverlayBlurred = {
       <Login
         isOpen
         onClose={() => {}}
-        backdropVariant="blurredYellow"
+        backdropVariant="default"
         usePortal
         ariaLabelledBy="login-modal-heading"
       >

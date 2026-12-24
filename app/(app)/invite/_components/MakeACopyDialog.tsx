@@ -35,6 +35,8 @@ export function MakeACopyDialog({
   return (
     <Dialog
       isOpen={isOpen}
+      size="medium"
+      width={560}
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -77,7 +79,7 @@ export function MakeACopyDialog({
         <TextInput
           id="make-copy-community-name"
           inputSize="small"
-          showHelpIcon={false}
+          hasHelpIcon={false}
           label={t("communityNameLabel")}
           placeholder={t("communityNamePlaceholder")}
           value={title}
@@ -94,7 +96,7 @@ export function MakeACopyDialog({
             setNameError(null);
           }}
         />
-        <div className="grid w-full grid-cols-1 gap-[var(--space-300)] sm:grid-cols-2">
+        <div className="grid w-full grid-cols-1 gap-[var(--space-300)] md:grid-cols-2">
           <div className="rounded-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] p-[var(--space-500)] text-[var(--color-content-invert-primary)]">
             <p className="text-small-label">{t("comesWithTitle")}</p>
             <p className="mt-[var(--space-200)] text-small-paragraph">
@@ -108,11 +110,11 @@ export function MakeACopyDialog({
             </p>
           </div>
         </div>
-        <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[var(--color-content-default-tertiary)]">
           {t("saveTo").replace("{email}", viewerEmail)}
         </p>
         {error ? (
-          <p role="alert" className="text-small-paragraph text-[var(--color-border-default-utility-negative)]">
+          <p role="alert" className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[var(--color-border-default-utility-negative)]">
             {error}
           </p>
         ) : null}

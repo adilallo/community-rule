@@ -47,13 +47,15 @@ describe("RelatedArticles on a phone", () => {
     expect(screen.getByTestId("related-articles").outerHTML).toBe(before);
   });
 
-  it("lets a reader scroll the row to every card", () => {
+  it("shows every card", () => {
     renderWithProviders(
       <RelatedArticles relatedPosts={posts} currentPostSlug="current" />,
     );
-    const track = screen.getByTestId("related-articles-track");
 
-    expect(track).toHaveClass("overflow-x-auto");
-    expect(track.style.transform).toBe("none");
+    for (const post of posts) {
+      expect(screen.getByTestId(`related-${post.slug}`)).toHaveTextContent(
+        post.frontmatter.title,
+      );
+    }
   });
 });

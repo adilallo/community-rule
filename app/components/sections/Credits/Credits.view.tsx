@@ -7,10 +7,10 @@ function CreditsView({ heading, rows }: CreditsViewProps) {
   return (
     <section
       data-figma-node="24240:1547"
-      className="flex flex-col items-center bg-black px-[var(--space-400)] py-16 md:px-16 lg:px-20 lg:py-[var(--space-3000)]"
+      className="page-container section-space bg-black"
       aria-labelledby="about-credits-heading"
     >
-      <div className="flex w-full max-w-[800px] flex-col items-center gap-12">
+      <div className="page-measure flex flex-col items-center gap-12">
         <h2
           id="about-credits-heading"
           className="text-center font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)]"

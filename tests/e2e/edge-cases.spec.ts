@@ -63,7 +63,7 @@ test.describe("Edge Cases and Error Scenarios", () => {
     // Page should continue to function
     await expect(page.locator("text=Build the structure")).toBeVisible();
 
-    const createCta = page.getByRole("button", { name: "Create rule" });
+    const createCta = page.getByRole("link", { name: "Create rule" });
     const facilitatorCta = page.getByRole("link", {
       name: /Talk to a facilitator/i,
     });

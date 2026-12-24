@@ -6,18 +6,16 @@ import { CreateFlowFooterView } from "./CreateFlowFooter.view";
 import type { CreateFlowFooterProps } from "./CreateFlowFooter.types";
 
 /**
- * Figma: "Utility / CreateFlowFooter". Sticky footer for the
+ * Figma: "Navigation / Create Flow Footer" (17810:12912). Sticky footer for the
  * create flow with a back action, optional secondary button, and progress bar.
  */
 const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
   ({
     secondButton,
-    progressBar = true,
+    hasProgressBar = true,
     proportionBarProgress,
-    proportionBarVariant,
     onBackClick,
     className = "",
-    contentMaxClass,
     footerAriaLabel,
   }) => {
     const t = useTranslation("controlsChrome");
@@ -25,12 +23,10 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
     return (
       <CreateFlowFooterView
         secondButton={secondButton}
-        progressBar={progressBar}
+        hasProgressBar={hasProgressBar}
         proportionBarProgress={proportionBarProgress}
-        proportionBarVariant={proportionBarVariant}
         onBackClick={onBackClick}
         className={className}
-        contentMaxClass={contentMaxClass}
         footerAriaLabel={footerAriaLabel ?? t("createFlowFooterAriaLabel")}
       />
     );

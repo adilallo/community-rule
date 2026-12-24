@@ -6,9 +6,9 @@ import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
 import Alert from "../Alert";
-import { CreateModalFrameView } from "../Create/CreateModalFrame.view";
+import { CreateModalBody } from "../Create/CreateModalBody.view";
+import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalHeader from "../ModalHeader";
-import ContentLockup from "../../type/ContentLockup";
 import { communityInviteInitials } from "../../../../lib/create/ruleInviteCardMeta";
 import type { DeleteAccountViewProps } from "./DeleteAccount.types";
 
@@ -22,7 +22,6 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   onExportPdf,
   onExportMarkdown,
   className,
-  backdropVariant,
   dialogRef,
   overlayRef,
   titleId,
@@ -31,11 +30,10 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   onUnderstoodChange,
 }: DeleteAccountViewProps) {
   return (
-    <CreateModalFrameView
+    <CreateModalFrame
       isOpen={isOpen}
       onOverlayClick={onClose}
-      backdropVariant={backdropVariant}
-      presentation="sheet"
+      width={546}
       className={className}
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
@@ -48,30 +46,27 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         closeButtonAriaLabel={copy.closeDialogAriaLabel}
       />
 
-      <div className="shrink-0 bg-[var(--color-surface-default-primary)] px-6">
-        <ContentLockup
-          title={copy.title}
-          description={copy.description}
-          variant="modal"
-          alignment="left"
-          titleId={titleId}
-        />
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-clip overflow-y-auto px-6 pb-6 pt-6">
+      <CreateModalBody
+        size="small"
+        title={copy.title}
+        description={copy.description}
+        titleId={titleId}
+      >
         {error ? (
-          <Alert
-            type="banner"
-            status="danger"
-            size="s"
-            title={error}
-            hasBodyText={false}
-            hasLeadingIcon
-            hasTrailingIcon={false}
-            className="w-full"
-          />
+          <div className="px-[var(--field-text-inset,0px)]">
+            <Alert
+              type="banner"
+              status="danger"
+              size="s"
+              title={error}
+              hasBodyText={false}
+              hasLeadingIcon
+              hasTrailingIcon={false}
+              className="w-full"
+            />
+          </div>
         ) : null}
-        <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
+        <p className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]">
           {copy.yourRules}
         </p>
         {rules.map((rule) => (
@@ -96,9 +91,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                 palette="default"
                 size="small"
                 disabled={busy}
+                leadingIcon={<Icon name="picture_as_pdf" size={14} />}
                 onClick={() => onExportPdf(rule.id)}
               >
-                <Icon name="picture_as_pdf" size={14} />
                 {copy.exportPdf}
               </Button>
               <Button
@@ -107,23 +102,25 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                 palette="default"
                 size="small"
                 disabled={busy}
+                leadingIcon={<Icon name="markdown_copy" size={14} />}
                 onClick={() => onExportMarkdown(rule.id)}
               >
-                <Icon name="markdown_copy" size={14} />
                 {copy.exportMarkdown}
               </Button>
             </div>
           </div>
         ))}
-        <Checkbox
-          checked={understood}
-          disabled={busy}
-          label={copy.confirmLabel}
-          onChange={(data) => onUnderstoodChange(data.checked)}
-        />
-      </div>
+        <div className="px-[var(--field-text-inset,0px)]">
+          <Checkbox
+            checked={understood}
+            disabled={busy}
+            label={copy.confirmLabel}
+            onChange={(data) => onUnderstoodChange(data.checked)}
+          />
+        </div>
+      </CreateModalBody>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-6 py-4">
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-3">
         <Button
           type="button"
           buttonType="outline"
@@ -145,7 +142,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
           {copy.confirm}
         </Button>
       </div>
-    </CreateModalFrameView>
+    </CreateModalFrame>
   );
 });
 

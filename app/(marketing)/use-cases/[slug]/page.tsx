@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import messages from "../../../../messages/en/index";
 import {
   buildUseCaseSyntheticPost,
@@ -16,7 +17,6 @@ import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
-import type { AskOrganizerVariant } from "../../../components/sections/AskOrganizer/AskOrganizer.types";
 import "../use-cases.css";
 
 type PageProps = {
@@ -62,9 +62,6 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   const entry = getUseCaseDetailEntry(slug, detail);
   const syntheticPost = buildUseCaseSyntheticPost(slug, detail);
   const { ruleCard, askOrganizer } = entry;
-
-  const askVariant = (askOrganizer.variant ??
-    "use-case-detail") as AskOrganizerVariant;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -120,8 +117,8 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
       />
 
       <div
-        className="min-h-screen"
-        style={{ background: entry.pageBackground }}
+        className="section-tint min-h-screen"
+        style={{ "--section-surface": entry.pageBackground } as CSSProperties}
       >
         <ContentBanner
           post={syntheticPost}
@@ -136,10 +133,10 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
         />
         <article
           data-figma-node="22015:42622"
-          className="flex w-full items-center justify-center self-stretch px-[var(--space-600)] py-[var(--space-800)] sm:px-[var(--space-800)] md:px-[var(--space-1200)] lg:px-[var(--space-1800)] xl:px-[256px]"
+          className="page-container py-[var(--space-800)]"
         >
           <div
-            className="use-case-body"
+            className="use-case-body page-measure"
             dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
           />
         </article>
@@ -148,7 +145,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           title={askOrganizer.title}
           subtitle={askOrganizer.subtitle}
           buttonText={askOrganizer.buttonText}
-          variant={askVariant}
+          palette="inverse"
         />
       </div>
     </>

@@ -11,9 +11,9 @@ import type { IncrementerBlockProps } from "./IncrementerBlock.types";
  */
 const IncrementerBlockContainer = ({
   label,
-  helpIcon = true,
+  hasHelpIcon = true,
   helperText,
-  asterisk,
+  hasAsterisk,
   labelSize = "s",
   palette = "default",
   blockClassName = "",
@@ -25,9 +25,9 @@ const IncrementerBlockContainer = ({
   return (
     <IncrementerBlockView
       label={label}
-      helpIcon={helpIcon}
+      hasHelpIcon={hasHelpIcon}
       helperText={helperText}
-      asterisk={asterisk}
+      hasAsterisk={hasAsterisk}
       labelSize={labelSize}
       palette={palette}
       blockClassName={blockClassName}

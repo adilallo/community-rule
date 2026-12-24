@@ -51,7 +51,7 @@ const MiniContainer = memo<MiniProps>(
             ...baseProps,
             href,
             className:
-              "block focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-invert-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-500)]",
+              "block outline-none focus-visible:shadow-[var(--shadow-focus-default)] rounded-[var(--radius-500)]",
             tabIndex: 0,
           },
         };
@@ -64,7 +64,7 @@ const MiniContainer = memo<MiniProps>(
             ...baseProps,
             onClick,
             className:
-              "block w-full text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-invert-brand-royal)] focus:ring-offset-2 rounded-[var(--radius-500)]",
+              "block w-full text-left outline-none focus-visible:shadow-[var(--shadow-focus-default)] rounded-[var(--radius-500)]",
             tabIndex: 0,
             onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
               if (e.key === "Enter" || e.key === " ") {

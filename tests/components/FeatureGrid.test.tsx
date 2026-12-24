@@ -77,7 +77,8 @@ describe("FeatureGrid (behavioral tests)", () => {
     render(<FeatureGrid title="Test" subtitle="Test" />);
     const shell = document.querySelector('[data-figma-node="18632-10668"]');
     expect(shell?.className).not.toContain("focus-within:ring-2");
-    expect(shell).toHaveClass("rounded-none", "bg-[#111111]");
+    expect(shell).toHaveClass("bg-[#111111]", "md:rounded-[var(--radius-500)]");
+    expect(shell?.className).not.toMatch(/(^|\s)rounded-/);
   });
 
   it("has proper accessibility attributes", () => {
@@ -118,11 +119,10 @@ describe("FeatureGrid (behavioral tests)", () => {
   it("uses Figma responsive typography on the feature lockup", () => {
     render(<FeatureGrid title="Test Title" subtitle="Test Subtitle" />);
     const title = screen.getByRole("heading", { name: "Test Title" });
-    expect(title.className).toMatch(/text-\[18px\]/);
-    expect(title.className).toMatch(/md:text-\[length:var\(--sizing-600\)\]/);
-    const subtitle = screen.getByText("Test Subtitle");
-    expect(subtitle.tagName).toBe("P");
-    expect(subtitle).toHaveClass("text-small-paragraph", "md:text-medium-paragraph");
+    expect(title.closest('[class*="content-lockup-s"]')).toHaveClass(
+      "md:content-lockup-m",
+    );
+    expect(screen.getByText("Test Subtitle").tagName).toBe("P");
   });
 
   it("renders 40px decorative icons from Figma", () => {

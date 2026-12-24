@@ -1,19 +1,5 @@
 import TripleStep from "../../app/components/type/TripleStep";
-
-const sampleSteps = [
-  {
-    title: "Get your stakeholders together",
-    body: "If you're just getting started, you might begin with shared values, decision-making plan, and conflict resolution process.",
-  },
-  {
-    title: "Define how your group should operate",
-    body: "Involving everyone in shaping these agreements through group discussions, workshops, or a tool like CommunityRule can help build collective buy-in.",
-  },
-  {
-    title: "Have a durable impact",
-    body: "Consider treating guidelines as a living document that evolves with your group's needs.",
-  },
-];
+import learn from "../../messages/en/pages/learn.json";
 
 export default {
   title: "Components/Type/TripleStep",
@@ -31,10 +17,5 @@ export default {
 };
 
 export const Default = {
-  args: {
-    heading: "Get recommendations that will make organizing easier",
-    steps: sampleSteps,
-    ctaText: "Create Rule",
-    ctaHref: "/create",
-  },
+  args: learn.tripleStep,
 };

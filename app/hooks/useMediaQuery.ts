@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 
 /**
- * Tailwind CSS breakpoints (matching Tailwind defaults)
+ * The breakpoints in `app/tailwind.css`.
  */
 export const BREAKPOINTS = {
-  sm: 640,
-  md: 768,
+  sm: 430,
+  sm2: 440,
+  smd: 530,
+  md: 640,
   lg: 1024,
-  xl: 1280,
-  "2xl": 1536,
+  lg2: 1280,
+  xl: 1440,
 } as const;
 
 /**
@@ -37,7 +39,10 @@ export function useMediaQuery(
   let mediaQuery: string;
   if (query in BREAKPOINTS) {
     const breakpoint = BREAKPOINTS[query as keyof typeof BREAKPOINTS];
-    mediaQuery = `(${direction}-width: ${breakpoint}px)`;
+    mediaQuery =
+      direction === "max"
+        ? `(width < ${breakpoint}px)`
+        : `(min-width: ${breakpoint}px)`;
   } else {
     mediaQuery = query;
   }
@@ -71,13 +76,6 @@ export function useMediaQuery(
   }, [mediaQuery]);
 
   return matches;
-}
-
-/**
- * Convenience hook for mobile detection (below lg breakpoint)
- */
-export function useIsMobile(): boolean {
-  return useMediaQuery("lg", "max");
 }
 
 /**

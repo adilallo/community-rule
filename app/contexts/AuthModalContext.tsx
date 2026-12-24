@@ -19,13 +19,10 @@ export type AuthModalLoginVariant =
   | "keepRule"
   | "invite";
 
-export type AuthModalBackdropVariant = "solid" | "blurredYellow";
-
 export type OpenLoginOptions = {
   variant?: AuthModalLoginVariant;
   /** Passed to `requestMagicLink` as `next` (internal path). */
   nextPath?: string;
-  backdropVariant?: AuthModalBackdropVariant;
   /**
    * `keepRule` only: **Continue without saving**. Default is close the overlay.
    * Guest completed Save & Exit passes leave-the-flow.
@@ -67,7 +64,6 @@ export function AuthModalProvider({
     [openLogin, closeLogin],
   );
 
-  const backdropVariant = opts.backdropVariant ?? "blurredYellow";
   const keepRuleDismiss =
     opts.variant === "keepRule"
       ? () => {
@@ -83,7 +79,6 @@ export function AuthModalProvider({
       <Login
         isOpen={open}
         onClose={closeLogin}
-        backdropVariant={backdropVariant}
         usePortal
         ariaLabelledBy={headingId}
         belowCard={
@@ -91,7 +86,7 @@ export function AuthModalProvider({
             <button
               type="button"
               onClick={closeLogin}
-              className="w-full text-center text-small-paragraph text-[var(--color-content-default-tertiary)]"
+              className="w-full text-center text-small-paragraph text-[var(--color-content-default-primary)]"
             >
               {tLogin("backToYourRule")}
             </button>

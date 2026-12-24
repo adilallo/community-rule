@@ -7,90 +7,32 @@ import {
 } from "../../utils/test-utils";
 
 describe("TripleTextBlock", () => {
-  it("renders stacked and lg copy when lgTitle/lgDescription provided", () => {
-    render(
+  it("renders each column once, on the page margins", () => {
+    const { container } = render(
       <TripleTextBlock
-        columns={[
-          {
-            title: "Stacked headline",
-            description: "Long stacked body.",
-            lgTitle: "Wide headline",
-            lgDescription: "Short wide body.",
-          },
-        ]}
+        columns={[{ title: "Only headline", description: "Only body." }]}
       />,
     );
 
     expect(
-      screen.getByRole("heading", { level: 3, name: "Stacked headline" }),
+      screen.getByRole("heading", { level: 3, name: "Only headline" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Wide headline" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Long stacked body.")).toBeInTheDocument();
-    expect(screen.getByText("Short wide body.")).toBeInTheDocument();
+    expect(screen.getByText("Only body.")).toBeInTheDocument();
+    expect(container.querySelector("section")?.firstElementChild).toHaveClass(
+      "page-container",
+      "section-space",
+    );
   });
 
-  it("renders a single column variant when lg fields omitted", () => {
+  it("renders the section heading, both paragraphs and the button", () => {
     render(
       <TripleTextBlock
-        columns={[
-          {
-            title: "Only headline",
-            description: "Only body.",
-          },
-        ]}
-      />,
-    );
-
-    expect(screen.getAllByRole("heading", { name: "Only headline" })).toHaveLength(
-      2,
-    );
-    const stackedHeading = screen.getByRole("heading", {
-      level: 3,
-      name: "Only headline",
-    });
-    expect(stackedHeading).toHaveClass("text-[24px]");
-    expect(screen.getAllByText("Only body.")).toHaveLength(2);
-  });
-
-  it("default preset uses Figma frame horizontal padding", () => {
-    const { container } = render(
-      <TripleTextBlock
-        columns={[
-          {
-            title: "Only headline",
-            description: "Only body.",
-          },
-        ]}
-      />,
-    );
-
-    const section = container.querySelector("section");
-    expect(section).toBeTruthy();
-    expect(section).toHaveClass("px-[var(--space-800)]");
-    expect(section).toHaveClass("md:px-[var(--space-2400)]");
-    expect(section).toHaveClass("lg:px-[var(--space-2400)]");
-    expect(section).toHaveClass("xl:px-[var(--space-4000)]");
-    expect(section).not.toHaveClass(
-      "md:px-[calc(var(--space-2400)+var(--space-2400))]",
-    );
-    expect(section).not.toHaveClass(
-      "xl:px-[calc(var(--space-4000)+var(--space-2400))]",
-    );
-    expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
-  });
-
-  it("useCases preset renders persistent section heading, column h3 titles, dual paragraphs, outline CTA", () => {
-    const { container } = render(
-      <TripleTextBlock
-        layoutPreset="useCases"
-        title="Why Horizontal groups need CommunityRule"
-        ctaText="Setup your community"
+        title="Why horizontal groups need CommunityRule"
+        ctaText="Set up your community"
         ctaHref="/create"
         columns={[
           {
-            title: "Share Leadership",
+            title: "Share the work",
             description: "First paragraph.",
             descriptionSecondary: "Second paragraph.",
           },
@@ -98,36 +40,16 @@ describe("TripleTextBlock", () => {
       />,
     );
 
-    const section = container.querySelector('[data-figma-node="22085-860414"]');
-    expect(section).toBeTruthy();
-    expect(section).toHaveClass("px-[var(--space-800)]");
-    expect(section).toHaveClass("lg:px-[var(--space-2400)]");
-    expect(section).toHaveClass("xl:px-[var(--space-4000)]");
-    expect(section).not.toHaveClass(
-      "lg:px-[calc(var(--space-2400)+var(--space-2400))]",
-    );
-    expect(section?.firstElementChild).not.toHaveClass("max-w-[1440px]");
-
     expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: "Why Horizontal groups need CommunityRule",
-      }),
-    ).toHaveClass("xl:max-w-none");
-    expect(
-      screen.getByRole("heading", {
-        level: 3,
-        name: "Share Leadership",
+      screen.getByRole("region", {
+        name: "Why horizontal groups need CommunityRule",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("First paragraph.")).toBeInTheDocument();
-    expect(screen.getByText("Second paragraph.")).toBeInTheDocument();
-    expect(screen.getByText("Second paragraph.")).toHaveClass(
-      "mt-[var(--space-600)]",
-    );
-    expect(screen.getByRole("link", { name: "Setup your community" })).toHaveAttribute(
-      "href",
-      "/create",
-    );
+    expect(
+      screen.getByText(/First paragraph\.\s+Second paragraph\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Set up your community" }),
+    ).toHaveAttribute("href", "/create");
   });
 });

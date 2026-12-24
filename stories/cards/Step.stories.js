@@ -1,4 +1,5 @@
 import Step from "../../app/components/cards/Step";
+import { STEP_SIZE_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Cards/Step",
@@ -23,21 +24,9 @@ export default {
     },
     size: {
       control: { type: "select" },
-      options: ["small", "medium", "large", "xlarge", undefined],
+      options: [undefined, ...STEP_SIZE_OPTIONS],
       description:
-        "Explicit size variant matching Figma. If not specified, uses responsive breakpoints for backward compatibility.",
-    },
-    iconShape: {
-      control: { type: "select" },
-      options: ["blob", "gear", "star"],
-      description:
-        "The shape of the icon background (currently not used, uses PNG images)",
-    },
-    iconColor: {
-      control: { type: "select" },
-      options: ["green", "purple", "orange", "blue"],
-      description:
-        "The color theme for the icon (currently not used, uses PNG images)",
+        "Leave empty for the responsive card: S below 430, M to 1023, L to 1439, XL from 1440",
     },
   },
   tags: ["autodocs"],
@@ -47,8 +36,6 @@ export const Default = {
   args: {
     number: 1,
     text: "Document how your community makes decisions",
-    iconShape: "blob",
-    iconColor: "green",
   },
 };
 
@@ -57,16 +44,6 @@ export const Small = {
     number: 1,
     text: "Document how your community makes decisions",
     size: "small",
-    iconShape: "blob",
-    iconColor: "green",
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "Small size variant: flex-col layout with items-end, 16px gap, 20px padding, 24px text with 32px line height. Section number positioned top-right.",
-      },
-    },
   },
 };
 
@@ -75,16 +52,6 @@ export const Medium = {
     number: 1,
     text: "Document how your community makes decisions",
     size: "medium",
-    iconShape: "blob",
-    iconColor: "green",
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "Medium size variant: flex-row layout with items-center, 32px gap, 32px padding, 24px text with 24px line height. Section number on left side.",
-      },
-    },
   },
 };
 
@@ -93,16 +60,6 @@ export const Large = {
     number: 1,
     text: "Document how your community makes decisions",
     size: "large",
-    iconShape: "blob",
-    iconColor: "green",
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "Large size variant: flex-col layout with items-start justify-end, 22px gap, 238px height, 32px padding, 24px text with 24px line height. Section number absolute top-right.",
-      },
-    },
   },
 };
 
@@ -111,16 +68,6 @@ export const XLarge = {
     number: 1,
     text: "Document how your community makes decisions",
     size: "xlarge",
-    iconShape: "blob",
-    iconColor: "green",
-  },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "XLarge size variant: flex-col layout with items-start justify-end, 22px gap, 238px height, 32px padding, 32px text with 32px line height. Section number absolute top-right.",
-      },
-    },
   },
 };
 
@@ -175,8 +122,6 @@ export const AllNumbers = {
   args: {
     number: 1,
     text: "Example card text",
-    iconShape: "blob",
-    iconColor: "green",
   },
   render: (args) => (
     <div className="space-y-4">
@@ -199,8 +144,6 @@ export const LongText = {
   args: {
     number: 1,
     text: "This is a much longer piece of text that demonstrates how the card handles content that spans multiple lines and requires more space to display properly",
-    iconShape: "blob",
-    iconColor: "green",
   },
   parameters: {
     docs: {

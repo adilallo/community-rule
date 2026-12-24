@@ -1,4 +1,5 @@
 import ProportionBar from "../../app/components/progress/ProportionBar";
+import { PROPORTION_BAR_STATE_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Progress/ProportionBar",
@@ -13,32 +14,9 @@ export default {
     },
   },
   argTypes: {
-    variant: {
-      control: { type: "select" },
-      options: ["default", "segmented"],
-      description:
-        "Segmented: pill-shaped partial fills (create-flow footer / Figma).",
-    },
     progress: {
       control: { type: "select" },
-      options: [
-        "1-0",
-        "1-1",
-        "1-2",
-        "1-3",
-        "1-4",
-        "1-5",
-        "1-6",
-        "1-7",
-        "1-8",
-        "2-0",
-        "2-1",
-        "2-2",
-        "2-3",
-        "3-0",
-        "3-1",
-        "3-2",
-      ],
+      options: [...PROPORTION_BAR_STATE_OPTIONS],
       description: "Proportion state (format: segments-partial)",
     },
   },
@@ -56,10 +34,9 @@ export const Default = {
   ),
 };
 
-export const SegmentedCreateFlow = {
+export const CreateFlowFooterWidth = {
   args: {
     progress: "1-1",
-    variant: "segmented",
   },
   render: (args) => (
     <div className="w-full max-w-[640px] bg-black p-4">
@@ -81,19 +58,9 @@ export const AllStates = {
   args: {},
   render: (_args) => (
     <div className="space-y-4 w-[300px]">
-      <ProportionBar {..._args} progress="1-0" />
-      <ProportionBar {..._args} progress="1-1" />
-      <ProportionBar {..._args} progress="1-2" />
-      <ProportionBar {..._args} progress="1-3" />
-      <ProportionBar {..._args} progress="1-4" />
-      <ProportionBar {..._args} progress="1-5" />
-      <ProportionBar {..._args} progress="2-0" />
-      <ProportionBar {..._args} progress="2-1" />
-      <ProportionBar {..._args} progress="2-2" />
-      <ProportionBar {..._args} progress="2-3" />
-      <ProportionBar {..._args} progress="3-0" />
-      <ProportionBar {..._args} progress="3-1" />
-      <ProportionBar {..._args} progress="3-2" />
+      {PROPORTION_BAR_STATE_OPTIONS.map((progress) => (
+        <ProportionBar key={progress} {..._args} progress={progress} />
+      ))}
     </div>
   ),
   parameters: {

@@ -14,7 +14,7 @@ export default {
     },
   },
   argTypes: {
-    progressBar: {
+    hasProgressBar: {
       control: "boolean",
       description: "Whether to show the progress bar",
     },
@@ -29,7 +29,7 @@ export default {
 
 export const Default = {
   args: {
-    progressBar: true,
+    hasProgressBar: true,
     secondButton: (
       <Button buttonType="filled" palette="default" size="xsmall">
         Next
@@ -40,7 +40,7 @@ export const Default = {
 
 export const WithoutProgressBar = {
   args: {
-    progressBar: false,
+    hasProgressBar: false,
     secondButton: (
       <Button buttonType="filled" palette="default" size="xsmall">
         Next
@@ -51,7 +51,7 @@ export const WithoutProgressBar = {
 
 export const WithoutSecondButton = {
   args: {
-    progressBar: true,
+    hasProgressBar: true,
     secondButton: undefined,
   },
 };

@@ -1,5 +1,4 @@
 import type { RefObject } from "react";
-import type { CreateModalBackdropVariant } from "../Create/CreateModalFrame.view";
 
 export type RecordAgreementProps = {
   isOpen: boolean;
@@ -12,7 +11,6 @@ export type RecordAgreementProps = {
   saveBusy: boolean;
   saveFailed: boolean;
   className?: string;
-  backdropVariant?: CreateModalBackdropVariant;
 };
 
 export type RecordAgreementCopy = {
@@ -33,7 +31,6 @@ export type RecordAgreementViewProps = {
   isOpen: boolean;
   onClose: () => void;
   className: string;
-  backdropVariant: CreateModalBackdropVariant;
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
   titleId: string;

@@ -1,3 +1,4 @@
+import { ASK_ORGANIZER_PALETTE_OPTIONS } from "../../lib/propNormalization";
 import AskOrganizer from "../../app/components/sections/AskOrganizer";
 
 export default {
@@ -28,10 +29,10 @@ export default {
       control: "text",
       description: "Text for the call-to-action button",
     },
-    variant: {
+    palette: {
       control: { type: "select" },
-      options: ["centered", "left-aligned", "compact", "inverse", "use-case-detail"],
-      description: "Layout variant for the component",
+      options: [...ASK_ORGANIZER_PALETTE_OPTIONS],
+      description: "`default` for dark surfaces, `inverse` for light ones",
     },
     onContactClick: {
       action: "contact clicked",
@@ -45,55 +46,15 @@ export const Default = {
     title: "Still have questions?",
     subtitle: "Get answers from an experienced organizer",
     buttonText: "Ask an organizer",
-    variant: "centered",
-    onContactClick: (data) => console.log("Contact clicked:", data),
-  },
-};
-
-export const LeftAligned = {
-  args: {
-    title: "Still have questions?",
-    subtitle: "Get answers from an experienced organizer",
-    buttonText: "Ask an organizer",
-    variant: "left-aligned",
-    onContactClick: (data) => console.log("Contact clicked:", data),
-  },
-};
-
-export const Compact = {
-  args: {
-    title: "Still have questions?",
-    subtitle: "Get answers from an experienced organizer",
-    buttonText: "Ask an organizer",
-    variant: "compact",
     onContactClick: (data) => console.log("Contact clicked:", data),
   },
 };
 
 export const Inverse = {
-  args: {
-    title: "Still have questions?",
-    subtitle: "Get answers from an experienced organizer",
-    buttonText: "Ask an organizer",
-    variant: "inverse",
-    onContactClick: (data) => console.log("Contact clicked:", data),
-  },
-};
-
-export const UseCaseDetail = {
-  args: {
-    title: "Still have questions?",
-    subtitle: "Get answers from an experienced organizer",
-    buttonText: "Ask an Organizer",
-    variant: "use-case-detail",
-    onContactClick: (data) => console.log("Contact clicked:", data),
-  },
+  args: { ...Default.args, palette: "inverse" },
   decorators: [
     (Story) => (
-      <div
-        className="min-h-[360px] w-full"
-        style={{ background: "var(--color-content-default-brand-lavender)" }}
-      >
+      <div className="w-full bg-[var(--color-surface-invert-brand-lavender)]">
         <Story />
       </div>
     ),

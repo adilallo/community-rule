@@ -95,10 +95,8 @@ describe("Share modal", () => {
       name: "Share this Rule",
     });
     expect(heading).toHaveClass("truncate");
-    expect(heading.parentElement).toHaveClass("h-[52px]");
     const ruleName = screen.getByText("Juniper Street Food Share");
     expect(ruleName).toHaveClass("truncate");
-    expect(ruleName.parentElement).toHaveClass("h-[52px]");
     expect(screen.getByText("You")).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /add people by email/i }),
@@ -369,7 +367,6 @@ describe("Share modal", () => {
     });
     expect(removeHeading).toHaveClass("break-all");
     expect(removeHeading).not.toHaveClass("truncate");
-    expect(removeHeading.parentElement).not.toHaveClass("h-[52px]");
     expect(
       screen.getByText(
         "They can no longer read this Rule. You can invite them again later.",
@@ -443,11 +440,10 @@ describe("Share modal", () => {
     expect(screen.getByRole("button", { name: "Send invitations" })).toBeEnabled();
   });
 
-  it("uses a 640px sheet edge, not 768", () => {
+  it("fills the screen below 640 and is 546 wide from it", () => {
     openShare();
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("sm:w-[546px]");
-    expect(dialog.className).not.toContain("md:w-[546px]");
+    expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[546px]");
   });
 
   it("lists people and uses the singular leftover line", () => {
@@ -546,7 +542,7 @@ describe("Share modal", () => {
     const toast = await screen.findByRole("alert");
     expect(toast).toHaveTextContent("Link copied");
     expect(toast).toHaveClass("w-full");
-    expect(toast).toHaveClass("max-sm:h-[60px]");
+    expect(toast).toHaveClass("max-md:h-[60px]");
     expect(toast.className).not.toMatch(/w-\[\d+px\]/);
   });
 

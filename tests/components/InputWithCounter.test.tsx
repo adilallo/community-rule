@@ -21,7 +21,7 @@ const config: ComponentTestSuiteConfig<Props> = {
     value: "",
     onChange: vi.fn(),
     maxLength: 50,
-    showHelpIcon: false,
+    hasHelpIcon: false,
   } as Props,
   requiredProps: ["value", "onChange", "maxLength"],
   primaryRole: "textbox",

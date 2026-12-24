@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import Button from "../../../components/buttons/Button";
 import NoRules from "../../../components/cards/NoRules";
 import Rule from "../../../components/cards/Rule";
@@ -20,6 +20,8 @@ import type {
   MyPublishedRule,
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
+import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
+import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
 
 function draftBodyTextFromState(
   state: CreateFlowState,
@@ -31,18 +33,12 @@ function draftBodyTextFromState(
   return undefined;
 }
 
-function communityInitialsFromTitle(title: string): string {
-  return title.trim().charAt(0).toUpperCase() || "·";
-}
-
 function fillName(template: string, name: string): string {
   return template.replace(/\{\{name\}\}/g, name);
 }
 
 export type ProfilePageViewProps = {
   userEmail: string;
-  /** `M` below `lg` (1024px); `L` at `lg`+ per Figma Card / Rule. Breakpoints: `md` (640px) → `lg` (1024px) only. */
-  ruleCardSize: "M" | "L";
   /** `true` at `lg` (1024px)+ — welcome uses {@link HeaderLockup} size `L` per `21962:17220`. */
   profileLgUp: boolean;
   /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
@@ -62,6 +58,8 @@ export type ProfilePageViewProps = {
   accountDeleteError: string | null;
   actionError: string | null;
   profileSuccessMessage: string | null;
+  /** Offers to keep Rules made before signing in; its error shows with the page messages. */
+  guestClaims?: ReactNode;
   emailChangeOpen: boolean;
   emailChangeValue: string;
   onEmailChangeValueChange: (value: string) => void;
@@ -96,12 +94,9 @@ export type ProfilePageViewProps = {
   onStartNewCustomRule: () => void;
 };
 
-/**
- * Figma: Inter 20/28 from `md` to `lg`+ (e.g. `21962:17224`); at `xl` Bricolage 28/36 (`22143:900251`, `22143:900255` — `Medium/Heading`);
- * mobile: smaller Bricolage.
- */
+/** Figma `25206:92806`, `25206:93086`: one size at every width. */
 const profileSectionHeadingClass =
-  "font-bricolage text-xx-small-heading text-[var(--color-content-default-primary)] md:font-sans md:text-x-small-heading xl:font-bricolage-grotesque xl:text-medium-heading";
+  "font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-default-primary)]";
 
 export type ProfilePageSignedOutViewProps = {
   onSignIn: () => void;
@@ -122,7 +117,7 @@ export function ProfilePageSignedOutView({
 
   return (
     <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-      <div className="flex flex-col gap-8 px-5 pt-2 pb-8 md:px-8 lg:gap-10 lg:px-16">
+      <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
         <header
           className={
             profileLgUp
@@ -174,7 +169,6 @@ export function ProfilePageSignedOutView({
  */
 export function ProfilePageView({
   userEmail,
-  ruleCardSize,
   profileLgUp,
   profileListSize,
   rules,
@@ -191,6 +185,7 @@ export function ProfilePageView({
   accountDeleteError,
   actionError,
   profileSuccessMessage,
+  guestClaims,
   emailChangeOpen,
   emailChangeValue,
   onEmailChangeValueChange,
@@ -304,14 +299,11 @@ export function ProfilePageView({
     onStartNewCustomRule,
   ]);
 
-  const ruleCardShellClass =
-    "w-full !max-w-full !gap-3 !rounded-[12px] shadow-[0_0_48px_rgba(0,0,0,0.1)] lg:!rounded-[24px] lg:shadow-[0_0_24px_rgba(0,0,0,0.1)]";
-  const ownedRuleCardShellClass = `${ruleCardShellClass} cursor-default`;
-
   return (
     <>
-      <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-        <div className="flex flex-col gap-8 px-5 pt-2 pb-8 md:px-8 lg:gap-10 lg:px-16">
+      {/* A message on a short page still sits at the bottom of the window: its section fills the window below the header. */}
+      <div className="flex w-full flex-col bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] tall:has-[[role=alert]]:min-h-[calc(100svh-44px)] tall:has-[[role=alert]]:md:min-h-[calc(100svh-48px)] tall:has-[[role=alert]]:lg:min-h-[calc(100svh-88px)] tall:has-[[role=alert]]:xl:min-h-[calc(100svh-96px)]">
+        <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
           <header
             className={
               profileLgUp
@@ -344,7 +336,7 @@ export function ProfilePageView({
             )}
           </header>
 
-          <div className="flex flex-col gap-10 lg:flex-row lg:flex-nowrap lg:items-start lg:gap-8">
+          <div className="flex flex-col gap-10 lg:flex-row lg:flex-nowrap lg:items-start lg:gap-6">
             <div className="flex min-w-0 w-full flex-col gap-10 lg:min-w-0 lg:flex-1">
               <section
                 className="flex min-w-0 w-full flex-col gap-4 lg:gap-6"
@@ -353,7 +345,6 @@ export function ProfilePageView({
                 <h2
                   id="profile-rules-heading"
                   className={profileSectionHeadingClass}
-                  style={{ fontVariationSettings: "'opsz' 14, 'wdth' 100" }}
                 >
                   {t("yourRulesHeading")}
                 </h2>
@@ -369,7 +360,7 @@ export function ProfilePageView({
                     kitHref="/kit"
                   />
                 ) : (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-4 md:gap-6">
                     {showDraftCard && draft?.hasDraft ? (
                       <Rule
                         title={(() => {
@@ -378,8 +369,7 @@ export function ProfilePageView({
                           return s || t("draftHeading");
                         })()}
                         description={draftBodyTextFromState(draft.state)}
-                        expanded
-                        size={ruleCardSize}
+                        size="M"
                         hasBottomLinks
                         bottomStatusLabel={t("draftInProgressBadge")}
                         bottomLinks={[
@@ -395,13 +385,17 @@ export function ProfilePageView({
                             onClick: onDeleteDraft,
                           },
                         ]}
+                        logoUrl={
+                          communityLogoUrl(draft.state.communityAvatarUrl) ??
+                          undefined
+                        }
                         communityInitials={communityInitialsFromTitle(
                           typeof draft.state.title === "string"
                             ? draft.state.title
                             : "",
                         )}
-                        backgroundColor="bg-[var(--color-surface-invert-brand-teal)]"
-                        className={ownedRuleCardShellClass}
+                        surfaceColor="var(--color-lavender-lavender150)"
+                        className="w-full md:rule-l"
                       />
                     ) : null}
                     {ownedRules.map((rule) => (
@@ -409,8 +403,7 @@ export function ProfilePageView({
                         key={rule.id}
                         title={rule.title}
                         description={rule.summary ?? undefined}
-                        expanded
-                        size={ruleCardSize}
+                        size="M"
                         href={createCompletedPath({ ruleId: rule.id })}
                         ariaLabel={rule.title}
                         hasBottomLinks
@@ -432,11 +425,12 @@ export function ProfilePageView({
                             onClick: () => onDeleteRule(rule.id),
                           },
                         ]}
+                        logoUrl={rule.logoUrl ?? undefined}
                         communityInitials={communityInitialsFromTitle(
                           rule.title,
                         )}
-                        backgroundColor="bg-[var(--color-surface-invert-brand-teal)]"
-                        className={ruleCardShellClass}
+                        surfaceColor="var(--color-surface-invert-brand-kiwi)"
+                        className="w-full md:rule-l"
                       />
                     ))}
                   </div>
@@ -451,25 +445,24 @@ export function ProfilePageView({
                   <h2
                     id="profile-belong-to-heading"
                     className={profileSectionHeadingClass}
-                    style={{ fontVariationSettings: "'opsz' 14, 'wdth' 100" }}
                   >
                     {t("rulesYouBelongToHeading")}
                   </h2>
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-4 md:gap-6">
                     {belongToRules.map((rule) => (
                       <Rule
                         key={rule.id}
                         title={rule.title}
                         description={rule.summary ?? undefined}
-                        expanded
-                        size={ruleCardSize}
+                        size="M"
                         href={`/rules/${encodeURIComponent(rule.id)}`}
                         ariaLabel={rule.title}
+                        logoUrl={rule.logoUrl ?? undefined}
                         communityInitials={communityInitialsFromTitle(
                           rule.title,
                         )}
-                        backgroundColor="bg-[var(--color-surface-invert-brand-kiwi)]"
-                        className={ruleCardShellClass}
+                        surfaceColor="var(--color-lime-lime100)"
+                        className="w-full md:rule-l"
                       />
                     ))}
                   </div>
@@ -484,7 +477,6 @@ export function ProfilePageView({
               <h2
                 id="profile-options-heading"
                 className={profileSectionHeadingClass}
-                style={{ fontVariationSettings: "'opsz' 14, 'wdth' 100" }}
               >
                 {t("yourOptionsHeading")}
               </h2>
@@ -499,6 +491,42 @@ export function ProfilePageView({
             </section>
           </div>
         </div>
+        <div
+          className="page-container z-10 mt-auto flex flex-col gap-2 tall:sticky tall:bottom-0"
+          aria-live="polite"
+        >
+          {guestClaims}
+          {profileSuccessMessage ? (
+            <Alert
+              type="toast"
+              status="positive"
+              title={profileSuccessMessage}
+              hasBodyText={false}
+              onClose={onDismissProfileSuccess}
+              className="w-full"
+            />
+          ) : null}
+          {actionError ? (
+            <Alert
+              type="toast"
+              status="danger"
+              title={actionError}
+              hasBodyText={false}
+              onClose={onDismissActionError}
+              className="w-full"
+            />
+          ) : null}
+          {rulesError ? (
+            <Alert
+              type="toast"
+              status="warning"
+              title={t("rulesLoadBannerTitle")}
+              description={t("rulesLoadBannerDescription")}
+              onClose={onDismissRulesError}
+              className="w-full"
+            />
+          ) : null}
+        </div>
       </div>
 
       <Dialog
@@ -506,14 +534,14 @@ export function ProfilePageView({
         onClose={() => {
           if (!ruleDeleteBusy) onCloseDeleteRule();
         }}
-        backdropVariant="blurredYellow"
         title={t("deleteRuleModalTitle")}
         description={t("deleteRuleModalBody")}
         footer={
           <>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="outline"
               palette="default"
               onClick={onCloseDeleteRule}
@@ -523,7 +551,8 @@ export function ProfilePageView({
             </Button>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="filled"
               palette="default"
               onClick={onConfirmDeleteRule}
@@ -540,14 +569,14 @@ export function ProfilePageView({
         onClose={() => {
           if (!draftDeleteBusy) onCloseDeleteDraft();
         }}
-        backdropVariant="blurredYellow"
         title={t("deleteDraftModalTitle")}
         description={t("deleteDraftModalBody")}
         footer={
           <>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="outline"
               palette="default"
               onClick={onCloseDeleteDraft}
@@ -557,7 +586,8 @@ export function ProfilePageView({
             </Button>
             <Button
               type="button"
-              size="medium"
+              size="large"
+              className="md:button-s"
               buttonType="filled"
               palette="default"
               onClick={onConfirmDeleteDraft}
@@ -587,7 +617,6 @@ export function ProfilePageView({
         onClose={() => {
           if (!emailChangeBusy) onCloseEmailChange();
         }}
-        backdropVariant="blurredYellow"
         title={
           emailChangeRequestSent
             ? tLogin("successTitle")
@@ -605,7 +634,7 @@ export function ProfilePageView({
           emailChangeRequestSent ? (
             <Button
               type="button"
-              size="medium"
+              size="small"
               buttonType="outline"
               palette="default"
               onClick={onCloseEmailChange}
@@ -616,7 +645,7 @@ export function ProfilePageView({
             <>
               <Button
                 type="button"
-                size="medium"
+                size="small"
                 buttonType="outline"
                 palette="default"
                 onClick={onCloseEmailChange}
@@ -626,7 +655,7 @@ export function ProfilePageView({
               </Button>
               <Button
                 type="button"
-                size="medium"
+                size="small"
                 buttonType="filled"
                 palette="default"
                 onClick={onSubmitEmailChange}
@@ -639,7 +668,7 @@ export function ProfilePageView({
         }
       >
         {emailChangeRequestSent ? (
-          <div className="flex flex-col gap-3 pt-2">
+          <div className="flex flex-col gap-3 px-[var(--field-text-inset,0px)] pt-2">
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
               <Icon name="mail" size={22} aria-hidden />
             </div>
@@ -658,52 +687,6 @@ export function ProfilePageView({
           />
         )}
       </Dialog>
-
-      {(profileSuccessMessage || actionError || rulesError) && (
-        <div
-          className="pointer-events-none fixed left-0 right-0 top-[41px] z-[60] flex justify-center px-4 pt-3 md:px-8 lg:top-[85px] lg:px-16 xl:top-[89px]"
-          aria-live="polite"
-        >
-          <div className="pointer-events-auto flex w-full max-w-[640px] flex-col gap-2">
-            {profileSuccessMessage ? (
-              <Alert
-                type="banner"
-                status="positive"
-                size="s"
-                title={profileSuccessMessage}
-                hasBodyText={false}
-                hasLeadingIcon
-                onClose={onDismissProfileSuccess}
-                className="w-full"
-              />
-            ) : null}
-            {actionError ? (
-              <Alert
-                type="banner"
-                status="danger"
-                size="s"
-                title={actionError}
-                hasBodyText={false}
-                hasLeadingIcon
-                onClose={onDismissActionError}
-                className="w-full"
-              />
-            ) : null}
-            {rulesError ? (
-              <Alert
-                type="banner"
-                status="warning"
-                size="s"
-                title={t("rulesLoadBannerTitle")}
-                description={t("rulesLoadBannerDescription")}
-                hasLeadingIcon
-                onClose={onDismissRulesError}
-                className="w-full"
-              />
-            ) : null}
-          </div>
-        </div>
-      )}
 
       {emailChangeOpen && emailChangeModalError ? (
         <div className="pointer-events-none fixed inset-x-0 top-6 z-[10001] flex justify-center px-4 md:top-10">

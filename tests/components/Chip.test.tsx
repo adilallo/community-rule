@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import {
   componentTestSuite,
@@ -15,7 +16,6 @@ const config: ComponentTestSuiteConfig<Props> = {
   name: "Chip",
   props: {
     label: "Worker cooperative",
-    state: "unselected",
     palette: "default",
     size: "m",
   } as Props,
@@ -27,7 +27,7 @@ const config: ComponentTestSuiteConfig<Props> = {
     disabledState: true,
   },
   states: {
-    disabledProps: { disabled: true, state: "disabled" },
+    disabledProps: { disabled: true },
   },
 };
 
@@ -35,43 +35,72 @@ describe("Chip", () => {
   componentTestSuite<Props>(config);
 
   it("uses the visible label as the accessible name when ariaLabel is omitted", () => {
-    render(<Chip label="Worker cooperative" state="unselected" />);
+    render(<Chip label="Worker cooperative" />);
     expect(
       screen.getByRole("button", { name: "Worker cooperative" }),
     ).toHaveAttribute("aria-label", "Worker cooperative");
   });
 
   it("exposes aria-pressed false when unselected", () => {
-    render(<Chip label="Worker cooperative" state="unselected" />);
+    render(<Chip label="Worker cooperative" />);
     const chip = screen.getByRole("button", { name: "Worker cooperative" });
     expect(chip).toHaveAttribute("aria-pressed", "false");
-    const mark = chip.querySelector("svg");
-    expect(mark).not.toBeNull();
-    expect(mark).toHaveClass("invisible");
   });
 
-  it("paints unselected chips on the element so native button styles cannot win", () => {
-    render(<Chip label="Worker cooperative" state="unselected" />);
+  it("exposes aria-pressed when selected", () => {
+    render(<Chip label="Worker cooperative" selected />);
     const chip = screen.getByRole("button", { name: "Worker cooperative" });
-    expect(chip.style.color).toContain("--color-content-default-brand-primary");
-    expect(chip.style.backgroundColor).toBe("transparent");
-    expect(chip.style.borderColor).toContain(
-      "--color-content-default-tertiary",
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("holds no room for a check mark, picked or not", () => {
+    render(
+      <>
+        <Chip label="Picked" selected />
+        <Chip label="Unpicked" />
+      </>,
+    );
+    for (const name of ["Picked", "Unpicked"]) {
+      expect(
+        screen.getByRole("button", { name }).querySelector("svg"),
+      ).toBeNull();
+    }
+  });
+
+  it("keeps a picked chip readable in a read-only list", () => {
+    render(
+      <>
+        <Chip label="Picked" selected disabled />
+        <Chip label="Unpicked" disabled />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Picked" })).toHaveClass(
+      "bg-[var(--color-surface-invert-brand-primary)]",
+    );
+    expect(screen.getByRole("button", { name: "Unpicked" })).toHaveClass(
+      "bg-[var(--color-surface-default-secondary)]",
     );
   });
 
-  it("exposes aria-pressed and a check mark when selected", () => {
-    render(<Chip label="Worker cooperative" state="selected" />);
-    const chip = screen.getByRole("button", { name: "Worker cooperative" });
-    expect(chip).toHaveAttribute("aria-pressed", "true");
-    expect(chip.querySelector("svg[aria-hidden]")).not.toBeNull();
+  it("shows the ring that matches its palette on focus", () => {
+    render(
+      <>
+        <Chip label="Dark" />
+        <Chip label="Light" palette="inverse" />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Dark" })).toHaveClass(
+      "focus-visible:shadow-[var(--shadow-focus-default)]",
+    );
+    expect(screen.getByRole("button", { name: "Light" })).toHaveClass(
+      "focus-visible:shadow-[var(--shadow-focus-invert)]",
+    );
   });
 
   it("lets size s labels wrap instead of clipping at a fixed 30px height", () => {
     render(
       <Chip
         label="A long chip label that must wrap at phone width"
-        state="unselected"
         size="s"
       />,
     );
@@ -86,7 +115,7 @@ describe("Chip", () => {
 
   it("shows a warning icon and names the missing words", () => {
     render(
-      <Chip label="Signal" state="unselected" hasWarning />,
+      <Chip label="Signal" hasWarning />,
     );
     const chip = screen.getByRole("button", {
       name: "Signal, missing words",
@@ -95,9 +124,30 @@ describe("Chip", () => {
   });
 
   it("gives Type to add a label, not only a placeholder", () => {
-    render(<Chip label="" state="custom" />);
+    render(<Chip label="" type="custom" />);
     const input = screen.getByRole("textbox", { name: "Type to add" });
     expect(input).toHaveAttribute("placeholder", "Type to add");
     expect(input).toHaveAccessibleName("Type to add");
+  });
+
+  it("is a field with two buttons, not a button around them", async () => {
+    const onCheck = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <Chip label="" type="custom" onCheck={onCheck} onClose={onClose} />,
+    );
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual(["Confirm", "Close"]);
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+
+    const input = screen.getByRole("textbox", { name: "Type to add" });
+    expect(input).toHaveFocus();
+    await userEvent.type(input, "Land trust{Enter}");
+    expect(onCheck).toHaveBeenCalledWith("Land trust", expect.anything());
+
+    await userEvent.type(input, "{Escape}");
+    expect(onClose).toHaveBeenCalled();
   });
 });

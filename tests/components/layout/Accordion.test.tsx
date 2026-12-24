@@ -21,24 +21,30 @@ describe("Accordion", () => {
     expect(screen.getByText("Answer copy")).toBeInTheDocument();
   });
 
-  it("stacks FAQ size variants at lg and xl", () => {
-    render(
-      <Accordion size="s" lgSize="m" xlSize="l" title="Question">
+  it("points at the answer only while it is on the page", async () => {
+    const user = userEvent.setup();
+    render(<Accordion title="Question">Answer copy</Accordion>);
+
+    const button = screen.getByRole("button", { name: "Question" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).not.toHaveAttribute("aria-controls");
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(
+      document.getElementById(button.getAttribute("aria-controls") ?? ""),
+    ).toHaveTextContent("Answer copy");
+  });
+
+  it("takes its size from the prop and a larger one from className", () => {
+    const { container } = render(
+      <Accordion size="s" className="lg:accordion-m" title="Question">
         Answer copy
       </Accordion>,
     );
-
-    const button = screen.getByRole("button", { name: "Question" });
-    expect(button).toHaveClass("min-h-[88px]");
-    expect(button).toHaveClass("lg:min-h-[104px]");
-    expect(button).toHaveClass("xl:min-h-[135px]");
-    expect(button).toHaveClass("xl:gap-[var(--space-1200)]");
-
-    const title = screen.getByText("Question");
-    expect(title).toHaveClass("text-[14px]");
-    expect(title).toHaveClass("lg:text-large-label");
-    expect(title).toHaveClass("xl:text-x-large-label");
-    expect(title).toHaveClass("xl:font-normal");
-    expect(title).toHaveClass("xl:leading-7");
+    expect(container.firstElementChild).toHaveClass(
+      "accordion-s",
+      "lg:accordion-m",
+    );
   });
 });

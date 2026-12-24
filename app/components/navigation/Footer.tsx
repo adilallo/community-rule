@@ -24,7 +24,7 @@ const Footer = memo(({
   const tChrome = useTranslation("controlsChrome");
 
   const linkFocusClass =
-    "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 focus:opacity-80 focus:outline-none focus:ring-2 focus:ring-[var(--color-content-default-primary)] focus:ring-offset-2 focus:ring-offset-[var(--color-surface-default-primary)] transition-opacity duration-150 ease-out";
+    "touch-manipulation [-webkit-tap-highlight-color:transparent] hover:opacity-80 active:opacity-60 outline-none rounded-[var(--radius-200)] focus-visible:shadow-[var(--shadow-focus-default)] transition-opacity duration-150 ease-out";
 
   const bodyTextClass =
     "text-[var(--color-content-default-primary)] text-medium-label lg:text-x-large-label";
@@ -32,9 +32,8 @@ const Footer = memo(({
   /** Figma 18411:62925 (1024+): org name is one line, `w-full whitespace-nowrap`. */
   const orgNameClass = `${bodyTextClass} lg:whitespace-nowrap`;
 
-  const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-2 -m-2 cursor-pointer lg:text-x-large-label`;
+  const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-3 -m-3 cursor-pointer md:p-2 md:-m-2 lg:text-x-large-label`;
 
-  /** Figma 18411:62944: 40px gaps, w-[396px] link block; `p-2` on links overruns 396px—tighten x at `md+` row. */
   const legalLinkClass = `inline-flex w-fit max-w-full self-start text-[var(--color-content-default-secondary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer underline decoration-solid [text-decoration-skip-ink:none] md:self-auto md:px-0 md:py-1 md:mx-0 md:text-x-small-paragraph md:whitespace-nowrap md:no-underline md:text-[var(--color-content-default-primary)] lg:text-small-paragraph lg:text-[var(--color-content-default-primary)]`;
 
   // Schema markup for organization information
@@ -59,15 +58,12 @@ const Footer = memo(({
       />
       <footer className="bg-[var(--color-surface-default-primary)] w-full">
         <div
-          className="mx-auto flex max-w-[1920px] flex-col
+          className="page-container flex flex-col
           gap-[var(--space-1000)]
-          px-[var(--space-400)]
           py-[var(--space-1000)]
           md:gap-[var(--space-600)]
-          md:px-[var(--space-800)]
           md:py-[var(--space-600)]
           lg:gap-[var(--space-1500)]
-          lg:px-[var(--space-1800)]
           lg:py-[var(--space-2400)]"
         >
           <div
@@ -160,9 +156,9 @@ const Footer = memo(({
                 aria-label={tChrome("footerAriaLabel")}
                 className="order-1 flex w-full max-w-full flex-col
                 items-start
-                gap-[var(--space-800)]
+                gap-[var(--space-600)]
                 md:order-2 md:ml-auto md:w-auto md:items-end md:text-right
-                md:gap-[var(--space-800)]"
+                md:gap-[var(--space-500)]"
               >
                 <Link href="/use-cases" className={primaryLinkClass}>
                   {t("navigation.useCases")}
@@ -183,16 +179,16 @@ const Footer = memo(({
             className="flex w-full flex-col
             gap-[var(--space-800)]
             text-[var(--color-content-default-primary)]
-            md:flex-row md:items-start md:justify-between md:gap-[var(--space-1000)]
-            md:whitespace-nowrap
+            md:gap-[var(--space-300)]
             md:text-x-small-paragraph
+            lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-800)]
             lg:text-small-paragraph"
           >
             <p
               className="w-full text-small-paragraph
               text-[var(--color-content-default-secondary)]
-              md:w-auto
               md:text-x-small-paragraph
+              lg:w-auto lg:whitespace-nowrap
               lg:text-small-paragraph"
             >
               <a
@@ -204,16 +200,14 @@ const Footer = memo(({
               </a>
             </p>
             <div
-              className="flex w-full min-w-0 flex-col flex-wrap
+              className="flex w-full min-w-0 flex-col
               gap-[var(--space-800)]
               text-small-paragraph
               text-[var(--color-content-default-primary)]
-              md:max-w-[min(100%,396px)]
-              md:flex-row md:flex-nowrap md:content-center md:items-center md:justify-end
-              md:gap-[var(--space-1000)]
+              md:flex-row md:flex-wrap md:items-center
+              md:gap-x-[var(--space-800)] md:gap-y-0
               md:text-x-small-paragraph
-              lg:max-w-none
-              lg:gap-10
+              lg:w-auto lg:justify-end
               lg:text-small-paragraph"
             >
               <Link href={t("takeawayHref")} className={legalLinkClass}>

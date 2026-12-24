@@ -22,7 +22,6 @@ const RecordAgreementContainer = memo<RecordAgreementProps>((props) => {
     saveBusy,
     saveFailed,
     className = "",
-    backdropVariant = "blurredYellow",
   } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -36,7 +35,6 @@ const RecordAgreementContainer = memo<RecordAgreementProps>((props) => {
       isOpen={isOpen}
       onClose={onClose}
       className={className}
-      backdropVariant={backdropVariant}
       dialogRef={dialogRef}
       overlayRef={overlayRef}
       titleId={titleId}

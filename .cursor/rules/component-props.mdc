@@ -26,6 +26,16 @@ export const CHIP_PALETTE_OPTIONS = ["primary", "secondary"] as const;
 export type ChipPaletteValue = (typeof CHIP_PALETTE_OPTIONS)[number];
 ```
 
+## Figma booleans
+
+- A Figma "Has X" property is a `hasX` boolean in code.
+- Where Figma pairs "Has X" with a text property "X", one optional string is
+  enough: passing it shows the part, leaving it out hides it (`supportText`,
+  `flag`, `errorMessage`, `labelText`). Add a separate `hasX` only when the
+  part can show without its text, or the text can exist while hidden.
+- Hover, focus and pressed are CSS, never props. Figma's `State` axis becomes
+  `selected`, `disabled` or `error` booleans where the state is real data.
+
 ## Figma traceability
 
 - Container docstring (required on every DS container): `Figma:

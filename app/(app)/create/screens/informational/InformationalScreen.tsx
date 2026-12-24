@@ -31,13 +31,8 @@ export function InformationalScreen() {
   ];
 
   return (
-    <CreateFlowStepShell
-      variant="centeredNarrow"
-      contentTopBelowMd="space-1400"
-    >
-      <div
-        className="flex w-full max-w-[760px] flex-col items-center gap-10"
-      >
+    <CreateFlowStepShell className="py-[var(--space-800)] md:my-auto">
+      <div className="page-measure flex flex-col items-center gap-[var(--space-800)] md:gap-[var(--space-1000)]">
         <CreateFlowHeaderLockup
           title={copy.title}
           description={copy.description}
@@ -45,7 +40,7 @@ export function InformationalScreen() {
         />
         <NumberedList items={items} size={mdUp ? "M" : "S"} />
         <div
-          className="flex w-full flex-col items-start gap-3 border-t border-[var(--color-border-default-tertiary)] pt-6"
+          className="flex w-full flex-col items-start gap-3 border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
           data-figma-node="25849:15228"
         >
           <p className="w-full text-medium-paragraph text-[var(--color-content-default-tertiary)]">
@@ -57,7 +52,7 @@ export function InformationalScreen() {
             rel="noopener noreferrer"
             variant="paragraph"
             type="primary"
-            theme="dark"
+            palette="inverse"
             aria-label={copy.kitLinkAriaLabel}
           >
             {copy.kitLink}

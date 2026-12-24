@@ -3,35 +3,21 @@ import type { MenuItemViewProps } from "./MenuItem.types";
 
 function MenuItemView({
   href,
-  buttonOnClick,
-  children,
   disabled,
-  combinedStyles,
-  accessibilityProps,
+  children,
+  onClick,
+  ...props
 }: MenuItemViewProps) {
   if (disabled) {
     return (
-      <span className={combinedStyles} {...accessibilityProps}>
+      <span {...props} data-figma-node="5944-15738" aria-disabled="true">
         {children}
       </span>
     );
   }
 
-  if (buttonOnClick) {
-    return (
-      <button
-        type="button"
-        className={combinedStyles}
-        onClick={buttonOnClick}
-        {...accessibilityProps}
-      >
-        {children}
-      </button>
-    );
-  }
-
   return (
-    <a href={href} className={combinedStyles} {...accessibilityProps}>
+    <a {...props} href={href} onClick={onClick} data-figma-node="5944-15738">
       {children}
     </a>
   );

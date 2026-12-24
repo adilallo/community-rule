@@ -90,7 +90,7 @@ describe("HeroBanner (behavioral tests)", () => {
       screen.getByRole("link", { name: "Talk to a facilitator" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: "Create rule" }).length,
+      screen.getAllByRole("link", { name: "Create rule" }).length,
     ).toBeGreaterThan(0);
   });
 
@@ -138,7 +138,9 @@ describe("HeroBanner (behavioral tests)", () => {
       ),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/we move together or not at all/i),
+      screen.getByText(
+        "The team makes final decisions by consensus. A proposal passes when every member agrees or stands aside.",
+      ),
     ).toBeInTheDocument();
   });
 });

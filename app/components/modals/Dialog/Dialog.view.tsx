@@ -1,10 +1,10 @@
 "use client";
 
 import { memo } from "react";
-import ContentLockup from "../../type/ContentLockup";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
-import { CreateModalFrameView } from "../Create/CreateModalFrame.view";
+import { CreateModalBody } from "../Create/CreateModalBody.view";
+import CreateModalFrame from "../Create/CreateModalFrame.container";
 import type { DialogViewProps } from "./Dialog.types";
 
 export const DialogView = memo(function DialogView({
@@ -18,50 +18,45 @@ export const DialogView = memo(function DialogView({
   ariaLabel,
   ariaLabelledBy,
   titleId,
-  backdropVariant,
+  size,
+  width,
   overlayRef,
   dialogRef,
 }: DialogViewProps) {
   return (
-    <CreateModalFrameView
+    <CreateModalFrame
       isOpen={isOpen}
       onOverlayClick={onClose}
-      backdropVariant={backdropVariant}
       className={className}
       ariaLabel={ariaLabel}
       ariaLabelledBy={ariaLabelledBy}
       overlayRef={overlayRef}
       dialogRef={dialogRef}
+      width={width}
     >
-      <ModalHeader onClose={onClose} onMoreOptions={onClose} />
+      <ModalHeader onClose={onClose} showMoreOptionsButton={false} />
 
-      <div className="bg-[var(--color-surface-default-primary)] px-[24px] py-[12px] shrink-0">
-        <ContentLockup
-          title={title}
-          description={description}
-          variant="modal"
-          alignment="left"
-          titleId={titleId}
-        />
-      </div>
-
-      {children ? (
-        <div className="scrollbar-design flex min-h-0 flex-1 flex-col gap-[var(--space-600)] overflow-x-clip overflow-y-auto px-[24px] pb-6 pt-0">
-          {children}
-        </div>
-      ) : null}
+      <CreateModalBody
+        title={title}
+        description={description}
+        size={size}
+        titleId={titleId}
+      >
+        {children}
+      </CreateModalBody>
 
       <ModalFooter
+        size={size}
         showBackButton={false}
         showNextButton={false}
         stepper={false}
         footerContent={
-          <div className="absolute right-[16px] top-[12px] flex max-w-[calc(100%-32px)] flex-wrap items-center justify-end gap-3">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {footer}
           </div>
         }
       />
-    </CreateModalFrameView>
+    </CreateModalFrame>
   );
 });
 

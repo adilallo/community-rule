@@ -3,122 +3,9 @@
 import { memo } from "react";
 import Button from "../../buttons/Button";
 import ContentLockup from "../ContentLockup";
-import type {
-  TripleTextBlockColumn,
-  TripleTextBlockViewProps,
-} from "./TripleTextBlock.types";
+import type { TripleTextBlockViewProps } from "./TripleTextBlock.types";
 
-function columnUsesLargeBreakpointCopy(column: TripleTextBlockColumn): boolean {
-  return column.lgTitle !== undefined || column.lgDescription !== undefined;
-}
-
-function splitDescriptionParagraphs(description: string): {
-  primary: string;
-  secondary?: string;
-} {
-  const parts = description.split(/\n\n+/).map((part) => part.trim()).filter(Boolean);
-  if (parts.length <= 1) {
-    return { primary: description };
-  }
-
-  return {
-    primary: parts[0] ?? description,
-    secondary: parts.slice(1).join("\n\n"),
-  };
-}
-
-function TripleTextUseCasesColumn({ column }: { column: TripleTextBlockColumn }) {
-  return (
-    <article className="flex w-full flex-col gap-[var(--space-150)] md:gap-[var(--space-200)] lg:gap-[var(--space-100)] xl:gap-[var(--space-200)]">
-      <h3 className="text-left font-bricolage-grotesque text-[24px] font-medium leading-8 text-[var(--color-content-default-primary,white)] md:text-[32px] md:leading-[1.1] lg:text-[18px] lg:leading-[var(--scale-022)] xl:text-[32px] xl:leading-[1.1]">
-        {column.title}
-      </h3>
-      <div className="flex flex-col text-medium-paragraph text-[var(--color-content-default-secondary)] md:text-x-large-paragraph lg:text-small-paragraph xl:text-x-large-paragraph">
-        <p>{column.description}</p>
-        {column.descriptionSecondary ? (
-          <p className="mt-[var(--space-600)] md:mt-[var(--space-800)] lg:mt-0 lg:pt-[var(--space-500)] xl:mt-[var(--space-800)]">
-            {column.descriptionSecondary}
-          </p>
-        ) : null}
-      </div>
-    </article>
-  );
-}
-
-function TripleTextStackedColumn({ column }: { column: TripleTextBlockColumn }) {
-  const { primary, secondary } = column.descriptionSecondary
-    ? { primary: column.description, secondary: column.descriptionSecondary }
-    : splitDescriptionParagraphs(column.description);
-
-  return (
-    <TripleTextUseCasesColumn
-      column={{
-        ...column,
-        description: primary,
-        descriptionSecondary: secondary,
-      }}
-    />
-  );
-}
-
-function TripleTextBlockColumnLockup({
-  column,
-  layoutPreset,
-}: {
-  column: TripleTextBlockColumn;
-  layoutPreset: "default" | "useCases";
-}) {
-  if (layoutPreset === "useCases") {
-    return <TripleTextStackedColumn column={column} />;
-  }
-
-  const dual = columnUsesLargeBreakpointCopy(column);
-  const lgSubtitle = column.lgTitle ?? column.title;
-  const lgBody = column.lgDescription ?? column.description;
-
-  if (!dual) {
-    return (
-      <>
-        <div className="lg:hidden">
-          <TripleTextStackedColumn column={column} />
-        </div>
-        <div className="hidden lg:block">
-          <ContentLockup
-            variant="about"
-            alignment="left"
-            subtitle={column.title}
-            description={column.description}
-          />
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <div className="lg:hidden">
-        <TripleTextStackedColumn column={column} />
-      </div>
-      <div className="hidden lg:block">
-        <ContentLockup
-          variant="about"
-          alignment="left"
-          subtitle={lgSubtitle}
-          description={lgBody}
-        />
-      </div>
-    </>
-  );
-}
-
-/**
- * Horizontal padding matches the Figma frames: **32** stacked, **96** from `md`/`lg`, **160** at `xl`.
- *
- * Figma: use cases **`lg`** [22037:26994](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22037-26994&m=dev);
- * **`xl`** [22085:860414](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22085-860414&m=dev);
- * **`md`** [22085:862437](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22085-862437&m=dev);
- * baseline **22112:871529**; default lg **22128:888715**; default xl **22135:889705**.
- */
+/** Figma: "Section / Triple Text Block" (22085-860414) */
 function TripleTextBlockView({
   title = "",
   columns,
@@ -126,73 +13,47 @@ function TripleTextBlockView({
   ctaHref,
   headingId,
   className = "",
-  layoutPreset = "default",
 }: TripleTextBlockViewProps) {
   const sectionTitle = title.trim();
-  const hasSectionTitle = sectionTitle.length > 0;
-  const isUseCases = layoutPreset === "useCases";
 
   return (
     <section
-      {...(isUseCases ? { "data-figma-node": "22085-860414" } : {})}
-      aria-labelledby={hasSectionTitle ? headingId : undefined}
-      className={`bg-black py-[var(--space-1800)] px-[var(--space-800)] md:px-[var(--space-2400)] lg:px-[var(--space-2400)] xl:px-[var(--space-4000)] ${className}`.trim()}
+      data-figma-node="22085-860414"
+      aria-labelledby={sectionTitle ? headingId : undefined}
+      className={`bg-[var(--color-surface-default-primary)] ${className}`.trim()}
     >
-      <div
-        className={
-          isUseCases
-            ? "mx-auto flex w-full flex-col items-start gap-[var(--space-800)] md:gap-[var(--space-1200)] lg:items-center lg:gap-[var(--space-1800)]"
-            : "mx-auto flex w-full flex-col items-start gap-[var(--space-800)]"
-        }
-      >
-        {hasSectionTitle ? (
+      <div className="page-container section-space heading-gap flex flex-col items-start lg:items-center">
+        {sectionTitle ? (
           <h2
             id={headingId}
-            className={
-              isUseCases
-                ? "w-full text-left font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary,white)] md:text-large-heading lg:mx-auto lg:max-w-[693px] lg:text-center lg:text-x-large-heading xl:max-w-none xl:text-xx-large-heading"
-                : "w-full text-left font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary,white)]"
-            }
+            className="w-full font-bricolage-grotesque text-medium-heading text-[color:var(--color-content-default-primary)] md:text-large-heading lg:max-w-[693px] lg:text-center lg:text-x-large-heading xl:max-w-none xl:text-xx-large-heading"
           >
             {sectionTitle}
           </h2>
         ) : null}
-        <div
-          className={
-            isUseCases
-              ? "flex w-full flex-col gap-[var(--space-1200)] lg:flex-row lg:items-start lg:gap-[var(--space-800)]"
-              : "flex w-full flex-col gap-[var(--space-1200)] lg:flex-row lg:items-start lg:gap-[var(--space-800)]"
-          }
-        >
-          {columns.map((column, index) => (
-            <div
-              key={`${column.title}-${column.lgTitle ?? ""}-${index}`}
-              className="w-full min-w-0 lg:flex-1"
-            >
-              <TripleTextBlockColumnLockup
-                column={column}
-                layoutPreset={layoutPreset}
+        <div className="flex w-full flex-col gap-[var(--space-1200)] lg:flex-row lg:gap-[var(--space-600)]">
+          {columns.map(({ title: columnTitle, description, descriptionSecondary }) => (
+            <article key={columnTitle} className="min-w-0 lg:flex-1">
+              <ContentLockup
+                headingLevel="h3"
+                title={columnTitle}
+                description={[description, descriptionSecondary]
+                  .filter(Boolean)
+                  .join("\n\n")}
+                className="md:content-lockup-l lg:content-lockup-s xl:content-lockup-l"
               />
-            </div>
+            </article>
           ))}
         </div>
         {ctaText ? (
-          <div
-            className={
-              isUseCases
-                ? "flex w-full justify-start lg:justify-center"
-                : "flex w-full justify-start"
-            }
+          <Button
+            buttonType="outline"
+            size="large"
+            href={ctaHref}
+            className="xl:button-xl"
           >
-            <Button
-              buttonType={isUseCases ? "outline" : "filled"}
-              palette={isUseCases ? "default" : "inverse"}
-              size="large"
-              href={ctaHref}
-            >
-              {ctaText}
-            </Button>
-          </div>
+            {ctaText}
+          </Button>
         ) : null}
       </div>
     </section>

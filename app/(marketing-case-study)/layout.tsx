@@ -17,7 +17,7 @@ export default function MarketingCaseStudyLayout({
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
-          className="flex h-dvh min-h-0 flex-col overflow-hidden outline-none"
+          className="flex min-h-dvh flex-col outline-none tall:h-dvh tall:min-h-0 tall:overflow-hidden"
         >
           {children}
         </main>

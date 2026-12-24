@@ -2,20 +2,26 @@
 
 import { memo } from "react";
 import Chip from "../Chip";
-import Icon from "../../asset/icon/Icon";
+import Icon from "../../asset/icon";
+import Button from "../../buttons/Button";
 import InputLabel from "../../type/InputLabel";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
+/** A ghost button that becomes the round outline one from 640. */
+const COMPACT_ADD_CLASS =
+  "md:px-[var(--space-200)] md:outline-[var(--color-border-invert-primary)] md:hover:outline-[var(--color-border-default-brand-primary)]";
+
 function MultiSelectView({
   label,
-  showHelpIcon,
+  hasHelpIcon,
   size,
   palette,
   options,
   onChipClick,
   onAddClick,
-  addButton,
+  hasAddButton,
   addButtonText,
+  hasCompactAddButton,
   flag,
   addButtonAriaLabel,
   chipAriaMode,
@@ -23,7 +29,7 @@ function MultiSelectView({
   chipDeselectAriaLabel,
   chipMissingWordsAriaLabel,
   chipMissingSignalsAriaLabel,
-  formHeader = true,
+  hasFormHeader,
   helperText: helperTextProp,
   groupName,
   selectionMode,
@@ -38,19 +44,18 @@ function MultiSelectView({
   const isSmall = size === "s";
   const isInverse = palette === "inverse";
 
-  // Size-based spacing
   const gapClass = isSmall
     ? "gap-[var(--space-200)]"
     : "gap-[var(--space-300)]";
 
-  const chipSize = size;
+  // The open field replaces the button that opened it.
+  const showAddButton =
+    hasAddButton && !options.some((option) => option.state === "custom");
   const selectedCount = options.filter((o) => o.state === "selected").length;
   const atLimit =
     maxSelections != null && selectedCount >= maxSelections;
   const countCaption = selectionCountText?.trim() ?? "";
-  const headerHelper =
-    helperTextProp?.trim() ||
-    (countCaption.length > 0 ? countCaption : false);
+  const headerHelper = helperTextProp?.trim() || countCaption || undefined;
   const legendText = groupName?.trim();
   const Root = legendText ? "fieldset" : "div";
   const isRadioGroup = selectionMode === "single";
@@ -64,19 +69,19 @@ function MultiSelectView({
         <legend className="sr-only">{legendText}</legend>
       ) : null}
       {/* Label using InputLabel component */}
-      {formHeader && label && (
+      {hasFormHeader && label && (
         <InputLabel
           label={label}
-          helpIcon={showHelpIcon}
-          asterisk={false}
+          hasHelpIcon={hasHelpIcon}
           helperText={headerHelper}
           size={size}
           palette={palette}
+          tone="primary"
         />
       )}
 
-      {!formHeader || !label ? (
-        headerHelper && typeof headerHelper === "string" ? (
+      {!hasFormHeader || !label ? (
+        headerHelper ? (
           <p className="w-full text-right text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
             {headerHelper}
           </p>
@@ -97,17 +102,15 @@ function MultiSelectView({
           const isCustom = option.state === "custom";
           const isSelected = option.state === "selected";
           const chipDisabled = !isCustom && !isSelected && atLimit;
-          const chipState = chipDisabled
-            ? "disabled"
-            : option.state || "unselected";
           return (
             <Chip
               key={option.id}
               label={isCustom ? "" : option.label}
-              state={chipState}
+              type={isCustom ? "custom" : "default"}
+              selected={isSelected}
               palette={palette}
-              size={chipSize}
-              disabled={chipDisabled}
+              size={size}
+              disabled={chipDisabled || option.state === "disabled"}
               hasWarning={option.hasWarning}
               role={isRadioGroup && !isCustom ? "radio" : undefined}
               ariaLabel={
@@ -148,60 +151,36 @@ function MultiSelectView({
           );
         })}
 
-        {(addButton || flag) && (
+        {(showAddButton || flag) && (
           <span className="inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)]">
-            {addButton ? (
-              <button
-                type="button"
-                aria-label={addButtonAriaLabel}
+            {showAddButton ? (
+              <Button
+                buttonType={addButtonText ? "ghost" : "outline"}
+                size={isSmall ? "small" : "large"}
+                palette={palette}
+                ariaLabel={addButtonAriaLabel}
                 disabled={atLimit}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (atLimit) return;
+                hasText={Boolean(addButtonText)}
+                className={hasCompactAddButton ? COMPACT_ADD_CLASS : ""}
+                leadingIcon={
+                  <Icon
+                    name="add"
+                    className={
+                      isInverse || atLimit
+                        ? ""
+                        : "text-[color:var(--color-content-default-brand-primary)]"
+                    }
+                  />
+                }
+                onClick={(event) => {
+                  event.stopPropagation();
                   onAddClick?.();
                 }}
-                className={
-                  !addButtonText
-                    ? `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} bg-[var(--color-surface-default-transparent)] border-[1.25px] ${isInverse ? "border-[var(--color-border-default-primary)]" : "border-[var(--color-border-default-control)]"} border-solid flex items-center justify-center ${isSmall ? "size-[30px]" : "size-[40px]"} rounded-[var(--radius-full)] shrink-0 transition-opacity`
-                    : `${atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:opacity-80"} flex items-center justify-center overflow-hidden rounded-[var(--radius-full)] shrink-0 transition-opacity ${
-                        isSmall
-                          ? "gap-[var(--space-100)] px-[var(--space-300)] py-[var(--space-200)]"
-                          : "gap-[var(--space-150)] px-[var(--space-400)] py-[var(--space-300)]"
-                      }`
-                }
               >
-                <svg
-                  width={isSmall ? "14" : "20"}
-                  height={isSmall ? "14" : "20"}
-                  viewBox="0 0 14 14"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className={`shrink-0 ${
-                    isInverse
-                      ? "text-[var(--color-content-invert-primary)]"
-                      : "text-[var(--color-content-default-brand-primary)]"
-                  }`}
-                >
-                  <path
-                    d="M7 3V11M3 7H11"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                {addButtonText ? (
-                  <span
-                    className={`font-medium ${isSmall ? "text-[length:var(--sizing-300)] leading-[14px]" : "text-medium-label"} ${
-                      isInverse
-                        ? "text-[color:var(--color-content-invert-primary)]"
-                        : "text-[color:var(--color-content-default-primary)]"
-                    }`}
-                  >
-                    {addButtonText}
-                  </span>
-                ) : null}
-              </button>
+                <span className={hasCompactAddButton ? "md:sr-only" : ""}>
+                  {addButtonText}
+                </span>
+              </Button>
             ) : null}
             {flag ? (
               <span

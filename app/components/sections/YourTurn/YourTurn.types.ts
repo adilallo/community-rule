@@ -1,3 +1,5 @@
+import type { useCreateRuleLink } from "../../../hooks";
+
 export interface YourTurnViewProps {
   heading: string;
   body: string;
@@ -10,6 +12,6 @@ export interface YourTurnViewProps {
   or: string;
   askOrganizer: string;
   illustrationCaption: string;
-  onCreateRule: () => void;
+  createRuleLink: ReturnType<typeof useCreateRuleLink>;
   onAskOrganizer: () => void;
 }

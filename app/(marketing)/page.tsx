@@ -70,18 +70,12 @@ export default function Page() {
     steps: [
       {
         text: t("pages.home.cardSteps.cards.card1.text"),
-        iconShape: "blob",
-        iconColor: "green",
       },
       {
         text: t("pages.home.cardSteps.cards.card2.text"),
-        iconShape: "gear",
-        iconColor: "purple",
       },
       {
         text: t("pages.home.cardSteps.cards.card3.text"),
-        iconShape: "star",
-        iconColor: "orange",
       },
     ],
     seeHowItWorksHref: t("cardSteps.buttons.seeHowItWorksHref"),
@@ -105,7 +99,7 @@ export default function Page() {
       <CardSteps {...cardStepsData} />
       <Suspense
         fallback={
-          <section className="py-[var(--space-800)] min-h-[400px]" />
+          <section className="section-space min-h-[400px]" />
         }
       >
         <MarketingRuleStackSection />

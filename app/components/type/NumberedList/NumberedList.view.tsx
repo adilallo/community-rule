@@ -15,19 +15,19 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
         >
           {/* Number Indicator */}
           <div
-            className={`bg-[var(--color-surface-invert-primary,white)] flex flex-col items-center justify-center px-[11.2px] py-[4px] relative rounded-full shrink-0 ${
+            className={`bg-[var(--color-surface-invert-primary,white)] flex flex-col items-center justify-center relative rounded-full shrink-0 ${
               isM ? "size-[32px]" : "size-[24px]"
             }`}
           >
-            <div
-              className={`flex flex-col justify-center leading-[0] overflow-hidden relative shrink-0 text-[var(--color-content-invert-primary,black)] text-ellipsis whitespace-nowrap ${
+            <span
+              className={`text-[var(--color-content-invert-primary,black)] ${
                 isM
                   ? "text-x-small-heading"
                   : "font-bricolage-grotesque text-xx-small-heading"
               }`}
             >
-              <span>{index + 1}</span>
-            </div>
+              {index + 1}
+            </span>
           </div>
 
           {/* Content */}
