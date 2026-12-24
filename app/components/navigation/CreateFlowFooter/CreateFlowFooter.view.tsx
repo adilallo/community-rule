@@ -37,7 +37,7 @@ export function CreateFlowFooterView({
             Back
           </Button>
 
-          {secondButton && <div className="flex-shrink-0">{secondButton}</div>}
+          {secondButton && <div className="min-w-0">{secondButton}</div>}
         </div>
       </div>
     </footer>

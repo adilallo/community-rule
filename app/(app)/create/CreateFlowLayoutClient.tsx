@@ -1058,7 +1058,7 @@ function CreateFlowLayoutContent({
           proportionBarProgress={proportionBarProgress}
           secondButton={
             isTemplateReviewRoute ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
                 <Button
                   buttonType="ghost"
                   palette="default"
@@ -1098,7 +1098,7 @@ function CreateFlowLayoutContent({
                 {footer.confirmName}
               </Button>
             ) : currentStep === "community-save" && nextStep ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
                 <Button
                   buttonType="outline"
                   palette="default"
@@ -1188,7 +1188,7 @@ function CreateFlowLayoutContent({
               </Button>
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
                 {customRuleConfirmFooter.step === "core-values" ? (
                   <Button
                     buttonType="ghost"
@@ -1266,7 +1266,7 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex max-w-full flex-shrink-0 flex-wrap items-center justify-end gap-2 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
                 <Button
                   buttonType="ghost"
                   palette="default"

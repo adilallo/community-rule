@@ -76,7 +76,7 @@ export function LoginView({
           showCloseButton={showCloseButton}
           showMoreOptionsButton={false}
         />
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-8 pt-0">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-8 pt-0 md:px-6">
           {children}
           {belowCardLink ? (
             <div className="shrink-0 pt-4 md:hidden">{belowCardLink}</div>
