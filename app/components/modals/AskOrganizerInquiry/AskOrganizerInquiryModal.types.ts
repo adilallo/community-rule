@@ -17,8 +17,7 @@ export interface AskOrganizerInquiryModalCopy {
   closeAfterSuccess: string;
   successTitle: string;
   successDescription: string;
-  sendFailedTitle: string;
-  sendFailedDescription: string;
+  sendFailed: string;
   ariaDialog: string;
   honeypotLabel: string;
   backToHome: string;
@@ -39,5 +38,4 @@ export interface AskOrganizerInquiryModalViewProps
   onMessageChange: (_v: string) => void;
   onHoneypotChange: (_v: string) => void;
   onSubmit: (_e: import("react").FormEvent<HTMLFormElement>) => void;
-  onDismissFailed: () => void;
 }

@@ -72,14 +72,16 @@ export type ProfilePageViewProps = {
   showDraftCard: boolean;
   ruleDeleteOpen: boolean;
   ruleDeleteBusy: boolean;
+  ruleDeleteError: string | null;
   draftDeleteOpen: boolean;
   draftDeleteBusy: boolean;
+  draftDeleteError: string | null;
   accountDeleteOpen: boolean;
   accountDeleteBusy: boolean;
   accountDeleteError: string | null;
   actionError: string | null;
   profileSuccessMessage: ProfileMessage | null;
-  /** Offers to keep Rules made before signing in; its error shows with the page messages. */
+  /** Offers to keep Rules made before signing in. */
   guestClaims?: ReactNode;
   emailChangeOpen: boolean;
   emailChangeValue: string;
@@ -87,7 +89,6 @@ export type ProfilePageViewProps = {
   emailChangeBusy: boolean;
   emailChangeRequestSent: boolean;
   emailChangeModalError: string | null;
-  onDismissEmailChangeModalError: () => void;
   onOpenEmailChange: () => void;
   onCloseEmailChange: () => void;
   onSubmitEmailChange: () => void;
@@ -242,8 +243,10 @@ export function ProfilePageView({
   showDraftCard,
   ruleDeleteOpen,
   ruleDeleteBusy,
+  ruleDeleteError,
   draftDeleteOpen,
   draftDeleteBusy,
+  draftDeleteError,
   accountDeleteOpen,
   accountDeleteBusy,
   accountDeleteError,
@@ -256,7 +259,6 @@ export function ProfilePageView({
   emailChangeBusy,
   emailChangeRequestSent,
   emailChangeModalError,
-  onDismissEmailChangeModalError,
   onOpenEmailChange,
   onCloseEmailChange,
   onSubmitEmailChange,
@@ -621,32 +623,15 @@ export function ProfilePageView({
         }}
         title={t("deleteRuleModalTitle")}
         description={t("deleteRuleModalBody")}
-        footer={
-          <>
-            <Button
-              type="button"
-              size="large"
-              className="md:button-s"
-              buttonType="outline"
-              palette="default"
-              onClick={onCloseDeleteRule}
-              disabled={ruleDeleteBusy}
-            >
-              {t("deleteRuleCancel")}
-            </Button>
-            <Button
-              type="button"
-              size="large"
-              className="md:button-s"
-              buttonType="filled"
-              palette="default"
-              onClick={onConfirmDeleteRule}
-              disabled={ruleDeleteBusy}
-            >
-              {t("deleteRuleConfirmCta")}
-            </Button>
-          </>
-        }
+        showCancelButton
+        showNextButton
+        cancelButtonText={t("deleteRuleCancel")}
+        nextButtonText={t("deleteRuleConfirmCta")}
+        cancelButtonDisabled={ruleDeleteBusy}
+        nextButtonDisabled={ruleDeleteBusy}
+        error={ruleDeleteError}
+        onCancel={onCloseDeleteRule}
+        onNext={onConfirmDeleteRule}
       />
 
       <Dialog
@@ -656,32 +641,15 @@ export function ProfilePageView({
         }}
         title={t("deleteDraftModalTitle")}
         description={t("deleteDraftModalBody")}
-        footer={
-          <>
-            <Button
-              type="button"
-              size="large"
-              className="md:button-s"
-              buttonType="outline"
-              palette="default"
-              onClick={onCloseDeleteDraft}
-              disabled={draftDeleteBusy}
-            >
-              {t("deleteDraftCancel")}
-            </Button>
-            <Button
-              type="button"
-              size="large"
-              className="md:button-s"
-              buttonType="filled"
-              palette="default"
-              onClick={onConfirmDeleteDraft}
-              disabled={draftDeleteBusy}
-            >
-              {t("deleteDraftConfirmCta")}
-            </Button>
-          </>
-        }
+        showCancelButton
+        showNextButton
+        cancelButtonText={t("deleteDraftCancel")}
+        nextButtonText={t("deleteDraftConfirmCta")}
+        cancelButtonDisabled={draftDeleteBusy}
+        nextButtonDisabled={draftDeleteBusy}
+        error={draftDeleteError}
+        onCancel={onCloseDeleteDraft}
+        onNext={onConfirmDeleteDraft}
       />
 
       <DeleteAccount
@@ -715,80 +683,38 @@ export function ProfilePageView({
               )
             : t("emailChangeModalDescription")
         }
-        footer={
-          emailChangeRequestSent ? (
-            <Button
-              type="button"
-              size="small"
-              buttonType="outline"
-              palette="default"
-              onClick={onCloseEmailChange}
-            >
-              {t("emailChangeConfirmationClose")}
-            </Button>
-          ) : (
-            <>
-              <Button
-                type="button"
-                size="small"
-                buttonType="outline"
-                palette="default"
-                onClick={onCloseEmailChange}
-                disabled={emailChangeBusy}
-              >
-                {t("emailChangeCancel")}
-              </Button>
-              <Button
-                type="button"
-                size="small"
-                buttonType="filled"
-                palette="default"
-                onClick={onSubmitEmailChange}
-                disabled={emailChangeBusy}
-              >
-                {t("emailChangeSubmit")}
-              </Button>
-            </>
-          )
+        showNextButton
+        nextButtonText={
+          emailChangeRequestSent
+            ? t("emailChangeConfirmationClose")
+            : t("emailChangeSubmit")
+        }
+        nextButtonDisabled={emailChangeBusy}
+        onNext={
+          emailChangeRequestSent ? onCloseEmailChange : onSubmitEmailChange
         }
       >
         {emailChangeRequestSent ? (
-          <div className="flex flex-col gap-3 px-[var(--field-text-inset,0px)] pt-2">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-              <Icon name="mail" size={22} aria-hidden />
-            </div>
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
+            <Icon name="mail" size={22} aria-hidden />
           </div>
         ) : (
-          <TextInput
-            type="email"
-            inputSize="medium"
-            label={t("emailChangeNewEmailLabel")}
-            placeholder={t("emailChangeNewEmailPlaceholder")}
-            value={emailChangeValue}
-            onChange={(e) => onEmailChangeValueChange(e.target.value)}
-            disabled={emailChangeBusy}
-            error={Boolean(emailChangeModalError)}
-            autoComplete="email"
-          />
-        )}
-      </Dialog>
-
-      {emailChangeOpen && emailChangeModalError ? (
-        <div className="pointer-events-none fixed inset-x-0 top-6 z-[10001] flex justify-center px-4 md:top-10">
-          <div className="pointer-events-auto w-full max-w-[min(480px,calc(100%-2rem))]">
-            <Alert
-              type="banner"
-              status="danger"
-              size="s"
-              title={emailChangeModalError}
-              hasBodyText={false}
-              hasLeadingIcon
-              onClose={onDismissEmailChangeModalError}
-              className="w-full"
+          <div aria-live="polite">
+            <TextInput
+              type="email"
+              inputSize="medium"
+              label={t("emailChangeNewEmailLabel")}
+              placeholder={t("emailChangeNewEmailPlaceholder")}
+              value={emailChangeValue}
+              onChange={(e) => onEmailChangeValueChange(e.target.value)}
+              disabled={emailChangeBusy}
+              error={Boolean(emailChangeModalError)}
+              textHint={emailChangeModalError || false}
+              autoComplete="email"
             />
           </div>
-        </div>
-      ) : null}
+        )}
+      </Dialog>
     </>
   );
 }

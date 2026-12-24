@@ -99,8 +99,10 @@ export default function ProfilePageClient() {
     null,
   );
   const [ruleDeleteBusy, setRuleDeleteBusy] = useState(false);
+  const [ruleDeleteError, setRuleDeleteError] = useState<string | null>(null);
   const [draftDeleteOpen, setDraftDeleteOpen] = useState(false);
   const [draftDeleteBusy, setDraftDeleteBusy] = useState(false);
+  const [draftDeleteError, setDraftDeleteError] = useState<string | null>(null);
   const [accountDeleteOpen, setAccountDeleteOpen] = useState(false);
   const [accountDeleteBusy, setAccountDeleteBusy] = useState(false);
   const [accountDeleteError, setAccountDeleteError] = useState<string | null>(
@@ -282,7 +284,8 @@ export default function ProfilePageClient() {
     setFocusRequest({ id: PROFILE_TITLE_ID });
   }, []);
 
-  const handleDismissEmailChangeModalError = useCallback(() => {
+  const handleEmailChangeValueChange = useCallback((value: string) => {
+    setEmailChangeInput(value);
     setEmailChangeModalError(null);
   }, []);
 
@@ -291,7 +294,11 @@ export default function ProfilePageClient() {
     if (!trimmed || emailChangeBusy) return;
     setEmailChangeModalError(null);
     setEmailChangeBusy(true);
-    const res = await requestEmailChange(trimmed);
+    const res = await requestEmailChange(trimmed).catch(() => ({
+      ok: false as const,
+      error: t("actionError"),
+      retryAfterMs: undefined,
+    }));
     setEmailChangeBusy(false);
     if (res.ok === false) {
       if (res.retryAfterMs != null && res.retryAfterMs > 0) {
@@ -331,6 +338,7 @@ export default function ProfilePageClient() {
 
   const handleRequestDeleteRule = useCallback((id: string) => {
     setActionError(null);
+    setRuleDeleteError(null);
     setRuleDeleteTargetId(id);
   }, []);
 
@@ -344,6 +352,7 @@ export default function ProfilePageClient() {
     if (!id || ruleDeleteBusy) return;
 
     setActionError(null);
+    setRuleDeleteError(null);
     setRuleDeleteBusy(true);
     const res = await deletePublishedRule(id);
     setRuleDeleteBusy(false);
@@ -361,7 +370,7 @@ export default function ProfilePageClient() {
       setActionError(t("forbidden"));
       setRuleDeleteTargetId(null);
     } else {
-      setActionError(t("actionError"));
+      setRuleDeleteError(t("deleteRuleFailed"));
     }
   }, [load, ruleDeleteBusy, ruleDeleteTargetId, t]);
 
@@ -459,6 +468,7 @@ export default function ProfilePageClient() {
 
   const handleRequestDeleteDraft = useCallback(() => {
     setActionError(null);
+    setDraftDeleteError(null);
     setDraftDeleteOpen(true);
   }, []);
 
@@ -470,13 +480,18 @@ export default function ProfilePageClient() {
   const handleConfirmDeleteDraft = useCallback(async () => {
     if (draftDeleteBusy) return;
     setActionError(null);
+    setDraftDeleteError(null);
     setDraftDeleteBusy(true);
-    clearAnonymousCreateFlowStorage();
-    await deleteServerDraft();
+    const deleted = await deleteServerDraft();
     setDraftDeleteBusy(false);
+    if (!deleted) {
+      setDraftDeleteError(t("deleteDraftFailed"));
+      return;
+    }
+    clearAnonymousCreateFlowStorage();
     setDraftDeleteOpen(false);
     void load();
-  }, [draftDeleteBusy, load]);
+  }, [draftDeleteBusy, load, t]);
 
   const toStoredRule = useCallback(
     (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
@@ -555,7 +570,7 @@ export default function ProfilePageClient() {
       return;
     }
     if (dismissed) return;
-    setAccountDeleteError(t("actionError"));
+    setAccountDeleteError(t("deleteAccountFailed"));
   }, [router, t]);
 
   const handleCloseDeleteAccount = useCallback(() => {
@@ -626,8 +641,10 @@ export default function ProfilePageClient() {
         showDraftCard={showDraftCard}
         ruleDeleteOpen={ruleDeleteTargetId !== null}
         ruleDeleteBusy={ruleDeleteBusy}
+        ruleDeleteError={ruleDeleteError}
         draftDeleteOpen={draftDeleteOpen}
         draftDeleteBusy={draftDeleteBusy}
+        draftDeleteError={draftDeleteError}
         accountDeleteOpen={accountDeleteOpen}
         accountDeleteBusy={accountDeleteBusy}
         accountDeleteError={accountDeleteError}
@@ -638,7 +655,7 @@ export default function ProfilePageClient() {
         profileSuccessMessage={profileSuccessMessage}
         emailChangeOpen={emailChangeOpen}
         emailChangeValue={emailChangeInput}
-        onEmailChangeValueChange={(value) => setEmailChangeInput(value)}
+        onEmailChangeValueChange={handleEmailChangeValueChange}
         emailChangeBusy={emailChangeBusy}
         emailChangeRequestSent={emailChangeRequestSent}
         emailChangeModalError={emailChangeModalError}
@@ -646,7 +663,6 @@ export default function ProfilePageClient() {
         onDismissActionError={handleDismissActionError}
         onDismissRulesError={handleDismissRulesError}
         onDismissDraftError={handleDismissDraftError}
-        onDismissEmailChangeModalError={handleDismissEmailChangeModalError}
         onOpenEmailChange={handleOpenEmailChange}
         onCloseEmailChange={handleCloseEmailChange}
         onSubmitEmailChange={handleSubmitEmailChange}

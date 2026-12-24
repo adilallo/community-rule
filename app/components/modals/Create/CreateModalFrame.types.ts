@@ -7,8 +7,11 @@ import type { ReactNode, RefObject } from "react";
  */
 export type CreateModalPresentationValue = "fullscreen" | "bottomSheet";
 
-/** Card width in pixels from 640px. */
-export type CreateModalWidthValue = 546 | 560;
+/**
+ * - `dim`: the page behind shows through black at 60%
+ * - `solid`: a full yellow page, where there is nothing behind (`/login`)
+ */
+export type CreateModalBackdropValue = "dim" | "solid";
 
 export interface CreateModalFrameProps {
   isOpen: boolean;
@@ -23,8 +26,14 @@ export interface CreateModalFrameProps {
   belowCard?: ReactNode;
   /** @default "fullscreen" */
   presentation?: CreateModalPresentationValue;
-  /** @default 560 */
-  width?: CreateModalWidthValue;
+  /** @default "dim" */
+  backdrop?: CreateModalBackdropValue;
+  /**
+   * When false, renders in place instead of in `document.body`, so the dialog
+   * is in the server's HTML and works before scripts load.
+   * @default true
+   */
+  usePortal?: boolean;
 }
 
 export interface CreateModalFrameViewProps extends CreateModalFrameProps {

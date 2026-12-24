@@ -37,11 +37,8 @@ export type MethodCardPolicyDialogProps = {
   ariaLabel?: string;
   /** Customized field-blocks body. Replaces the routing steps. */
   children?: ReactNode;
-  /**
-   * Disables the routing-view primary action (Add to Rule / Save).
-   * A step's own Save stays enabled so the reader can return to the rows.
-   */
-  confirmDisabled?: boolean;
+  /** The card differs from what is saved. Turns Cancel into Save. */
+  changed?: boolean;
 };
 
 function MethodCardPolicyDialogComponent({
@@ -58,7 +55,7 @@ function MethodCardPolicyDialogComponent({
   kebabMenuItems,
   ariaLabel,
   children,
-  confirmDisabled = false,
+  changed = false,
 }: MethodCardPolicyDialogProps) {
   const m = useMessages();
   const t = m.create.customRule.cardDialog;
@@ -96,6 +93,8 @@ function MethodCardPolicyDialogComponent({
   }, [activeStepId, onConfirm]);
 
   const title = activeStep ? activeStep.title : cardLabel;
+  // Nothing to cancel yet: closing leaves the card out of the Rule.
+  const addOnly = !editing && activeStepId == null;
   const primaryLabel = activeStepId != null || editing ? t.save : t.addToRule;
 
   return (
@@ -105,15 +104,13 @@ function MethodCardPolicyDialogComponent({
       title={title}
       description={activeStep ? undefined : description || undefined}
       showBackButton={false}
-      showCancelButton
-      showNextButton
+      changed={addOnly ? undefined : changed}
       showRemoveButton={editing && activeStepId == null}
       onCancel={handleRequestClose}
       onNext={handleNext}
       onRemove={onDeselect}
       cancelButtonText={t.cancel}
       nextButtonText={primaryLabel}
-      nextButtonDisabled={activeStepId == null && confirmDisabled}
       removeButtonText={t.deselect}
       stepper={false}
       kebabTriggerAriaLabel={kebabTriggerAriaLabel}

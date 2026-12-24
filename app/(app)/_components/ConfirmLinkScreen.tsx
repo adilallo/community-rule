@@ -4,8 +4,10 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Login from "../../components/modals/Login";
+import { LoginBackLink } from "../../components/modals/Login/LoginBackLink";
+import CreateModalBody from "../../components/modals/Create/CreateModalBody.container";
+import ModalFooter from "../../components/modals/ModalFooter";
 import Button from "../../components/buttons/Button";
-import ContentLockup from "../../components/type/ContentLockup";
 import messages from "../../../messages/en/index";
 import { isWholeLinkToken } from "../../../lib/create/confirmLinkPaths";
 
@@ -45,6 +47,7 @@ export function ConfirmLinkScreen({
 }: ConfirmLinkScreenProps) {
   const router = useRouter();
   const titleId = useId();
+  const formId = useId();
   const [submitting, setSubmitting] = useState(false);
   const hasToken = isWholeLinkToken(token);
   const heading = hasToken
@@ -83,54 +86,46 @@ export function ConfirmLinkScreen({
         }}
         ariaLabelledBy={titleId}
         belowCard={
-          <Link
-            href={backHref}
-            className="text-small-paragraph text-[color:var(--color-content-default-tertiary)] md:text-[color:var(--color-content-invert-tertiary)] text-center hover:opacity-90"
-          >
+          <Link href={backHref} className="hover:opacity-90">
             {backLabel}
           </Link>
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-6 pt-2">
-          <ContentLockup
-            titleId={titleId}
-            title={heading.title}
-            description={heading.description}
-            variant="login"
-            alignment="left"
-          />
-          {hasToken ? (
+        <CreateModalBody
+          titleId={titleId}
+          title={heading.title}
+          description={heading.description}
+        />
+        {hasToken ? (
+          <>
             <form
+              id={formId}
               method="POST"
               action={action}
-              className="mt-auto flex flex-col gap-4"
+              className="hidden"
               onSubmit={() => setSubmitting(true)}
             >
               <input type="hidden" name="token" value={token} />
-              <Button
-                type="submit"
-                size="large"
-                buttonType="filled"
-                palette="default"
-                autoFocus
-                disabled={submitting}
-                className="w-full"
-              >
-                {buttonLabel}
-              </Button>
             </form>
-          ) : (
-            <Button
-              href={missingHref}
-              size="large"
-              buttonType="filled"
-              palette="default"
-              className="mt-auto w-full"
-            >
-              {missingButtonLabel}
-            </Button>
-          )}
-        </div>
+            <ModalFooter
+              showNextButton
+              nextButtonText={buttonLabel}
+              nextButtonForm={formId}
+              nextButtonDisabled={submitting}
+              nextButtonAutoFocus
+              startContent={<LoginBackLink />}
+            />
+          </>
+        ) : (
+          <ModalFooter
+            startContent={<LoginBackLink />}
+            footerContent={
+              <Button href={missingHref} size="medium">
+                {missingButtonLabel}
+              </Button>
+            }
+          />
+        )}
       </Login>
     </div>
   );

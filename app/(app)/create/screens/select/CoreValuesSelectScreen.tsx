@@ -112,7 +112,8 @@ export function CoreValuesSelectScreen() {
   const { markCreateFlowInteraction, updateState, replaceState, state } =
     useCreateFlow();
 
-  const initialDraftRef = useRef<CoreValueDetailEntry | null>(null);
+  const [initialDraft, setInitialDraft] =
+    useState<CoreValueDetailEntry | null>(null);
   const pendingEphemeralCoreDuplicateRef = useRef<string | null>(null);
 
   const [coreValueOptions, setCoreValueOptions] = useState<ChipOption[]>(() =>
@@ -203,7 +204,7 @@ export function CoreValuesSelectScreen() {
       seedDetail?: CoreValueDetailEntry,
     ) => {
       const initial = seedDetail ?? getInitialTexts(chipId, valueLabel);
-      initialDraftRef.current = { ...initial };
+      setInitialDraft(initial);
       const persisted = state.customMethodCardFieldBlocksById?.[chipId];
       setDraftFieldBlocks(
         Array.isArray(persisted) && persisted.length > 0
@@ -232,18 +233,25 @@ export function CoreValuesSelectScreen() {
 
   const finalizeModalDismiss = useCallback(() => {
     pendingEphemeralCoreDuplicateRef.current = null;
-    initialDraftRef.current = null;
+    setInitialDraft(null);
     setActiveModalChipId(null);
     setModalSession(null);
     setDraftFieldBlocks(null);
   }, []);
 
+  const draftChanged =
+    activeModalChipId != null &&
+    initialDraft != null &&
+    (draft.meaning !== initialDraft.meaning ||
+      draft.signals !== initialDraft.signals ||
+      (draftFieldBlocks !== null &&
+        JSON.stringify(draftFieldBlocks) !==
+          JSON.stringify(
+            state.customMethodCardFieldBlocksById?.[activeModalChipId],
+          )));
+
   const confirmLeaveWithoutSaving = useCallback(async () => {
-    const initial = initialDraftRef.current;
-    const fieldsDirty =
-      initial != null &&
-      (draft.meaning !== initial.meaning || draft.signals !== initial.signals);
-    if (!fieldsDirty) {
+    if (!draftChanged) {
       return true;
     }
     const isPendingAdd =
@@ -256,15 +264,9 @@ export function CoreValuesSelectScreen() {
       proceedText: cv.detailModal.discardProceed,
       cancelText: cv.detailModal.discardKeepEditing,
     });
-  }, [cv.detailModal, draft, modalSession, requestConfirm]);
+  }, [cv.detailModal, draftChanged, modalSession, requestConfirm]);
 
-  useBeforeUnloadGuard(
-    activeModalChipId != null &&
-      !addCustomWizardOpen &&
-      initialDraftRef.current != null &&
-      (draft.meaning !== initialDraftRef.current.meaning ||
-        draft.signals !== initialDraftRef.current.signals),
-  );
+  useBeforeUnloadGuard(draftChanged && !addCustomWizardOpen);
 
   const handleDuplicateCoreChip = useCallback(() => {
     if (!activeModalChipId || !modalSession) return;
@@ -763,6 +765,10 @@ export function CoreValuesSelectScreen() {
         isOpen={activeModalChipId !== null && !addCustomWizardOpen}
         valueLabel={modalChipLabel}
         session={modalSession === "editing" ? "editing" : "pending"}
+        // Cancel drops an unsaved copy, so a new copy starts on Save.
+        changed={
+          draftChanged || pendingEphemeralCoreDuplicateRef.current != null
+        }
         draft={draft}
         onDraftChange={handleDraftChange}
         generateDraft={getPresetTexts(modalChipLabel)}
@@ -802,7 +808,6 @@ export function CoreValuesSelectScreen() {
     </CreateFlowTwoColumnSelectShell>
     <CustomMethodCardWizard
       isOpen={addCustomWizardOpen}
-      width={546}
       onClose={handleCloseAddWizard}
       initialValues={wizardInitialValues}
       onFinalize={handleFinalizeCustomCard}

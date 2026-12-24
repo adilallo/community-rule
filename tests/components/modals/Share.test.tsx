@@ -440,10 +440,10 @@ describe("Share modal", () => {
     expect(screen.getByRole("button", { name: "Send invitations" })).toBeEnabled();
   });
 
-  it("fills the screen below 640 and is 546 wide from it", () => {
+  it("fills the screen below 640 and is 560 wide from it", () => {
     openShare();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[546px]");
+    expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[560px]");
   });
 
   it("lists people and uses the singular leftover line", () => {

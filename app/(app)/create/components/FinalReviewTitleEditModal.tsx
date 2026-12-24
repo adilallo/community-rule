@@ -5,10 +5,11 @@
  * {@link CreateFlowTextFieldScreen} `community-name` step.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Create from "../../../components/modals/Create";
 import TextInput from "../../../components/controls/TextInput";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 
 /** Matches `community-name` step (`CreateFlowTextFieldScreen` `maxLength={48}`). */
 export const COMMUNITY_TITLE_FIELD_MAX_LENGTH = 48;
@@ -35,7 +36,8 @@ export function FinalReviewTitleEditModal({
   );
 
   const [draft, setDraft] = useState("");
-  const initialRef = useRef("");
+  const [attempted, setAttempted] = useState(false);
+  const [initial, setInitial] = useState("");
   const seededOpenRef = useRef(false);
 
   useEffect(() => {
@@ -47,53 +49,60 @@ export function FinalReviewTitleEditModal({
     seededOpenRef.current = true;
     const seed = initialValue;
     setDraft(seed);
-    initialRef.current = seed;
+    setAttempted(false);
+    setInitial(seed);
   }, [isOpen, initialValue]);
 
-  const isDirty = useMemo(() => draft !== initialRef.current, [draft]);
+  const isDirty = draft !== initial;
 
   const trimmedDraft = draft.trim();
-  const canSave = isDirty && trimmedDraft.length > 0;
+  const nameMissing = attempted && trimmedDraft.length === 0;
+  const { requestClose, confirmDialog } = useAskBeforeClosing(isDirty, onClose);
 
   const characterHint = tField("characterCountTemplate")
     .replace("{current}", String(draft.length))
     .replace("{max}", String(COMMUNITY_TITLE_FIELD_MAX_LENGTH));
 
   const handleSave = () => {
-    if (!canSave) return;
+    setAttempted(true);
+    if (trimmedDraft.length === 0) return;
     const capped = trimmedDraft.slice(0, COMMUNITY_TITLE_FIELD_MAX_LENGTH);
     onSave(capped);
     onClose();
   };
 
   return (
-    <Create
-      isOpen={isOpen}
-      onClose={onClose}
-      title={tModal("title")}
-      description={tModal("description")}
-      showBackButton={false}
-      showNextButton
-      nextButtonText={tSave("saveButton")}
-      nextButtonDisabled={!canSave}
-      onNext={handleSave}
-      ariaLabel={tModal("title")}
-    >
-      <TextInput
-        type="text"
-        label={tModal("title")}
-        placeholder={tField("placeholder")}
-        value={draft}
-        onChange={(e) => {
-          setDraft(e.target.value);
-        }}
-        inputSize="medium"
-        hasFormHeader={false}
-        hasHelpIcon={false}
-        textHint={characterHint}
-        maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
-        required
-      />
-    </Create>
+    <>
+      <Create
+        isOpen={isOpen}
+        onClose={requestClose}
+        title={tModal("title")}
+        description={tModal("description")}
+        showBackButton={false}
+        changed={isDirty}
+        onCancel={requestClose}
+        nextButtonText={tSave("saveButton")}
+        onNext={handleSave}
+        ariaLabel={tModal("title")}
+      >
+        <TextInput
+          type="text"
+          label={tModal("title")}
+          placeholder={tField("placeholder")}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+          }}
+          inputSize="medium"
+          hasFormHeader={false}
+          hasHelpIcon={false}
+          textHint={nameMissing ? tModal("nameRequired") : characterHint}
+          error={nameMissing}
+          maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
+          required
+        />
+      </Create>
+      {confirmDialog}
+    </>
   );
 }
