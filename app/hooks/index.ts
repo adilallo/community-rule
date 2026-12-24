@@ -14,7 +14,6 @@ export { usePointerFocus } from "./usePointerFocus";
 export { useAutoGrow } from "./useAutoGrow";
 export { useSchemaData } from "./useSchemaData";
 export { useMediaQuery,
-  useIsMobile,
   useIsDesktop,
   BREAKPOINTS,
 } from "./useMediaQuery";

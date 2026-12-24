@@ -149,14 +149,20 @@ function ModalTextAreaFieldComponent({
             {generateDraftLabel}
           </Button>
           {generateDraftHint ? (
-            <p id={`${fieldId}-draft-hint`} className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+            <p
+              id={`${fieldId}-draft-hint`}
+              className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+            >
               {generateDraftHint}
             </p>
           ) : null}
         </div>
       ) : null}
       {showFilledHint ? (
-        <p id={`${fieldId}-filled-hint`} className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p
+          id={`${fieldId}-filled-hint`}
+          className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+        >
           {filledHint}
         </p>
       ) : null}

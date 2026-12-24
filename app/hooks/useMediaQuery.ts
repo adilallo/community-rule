@@ -79,13 +79,6 @@ export function useMediaQuery(
 }
 
 /**
- * Convenience hook for mobile detection (below lg breakpoint)
- */
-export function useIsMobile(): boolean {
-  return useMediaQuery("lg", "max");
-}
-
-/**
  * Convenience hook for desktop detection (lg breakpoint and above)
  */
 export function useIsDesktop(): boolean {

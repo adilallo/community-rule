@@ -25,9 +25,7 @@ import "../blog.css";
 const RelatedArticles = dynamic(
   () => import("../../../components/sections/RelatedArticles"),
   {
-    loading: () => (
-      <section className="section-space min-h-[400px]" />
-    ),
+    loading: () => <section className="section-space min-h-[400px]" />,
     ssr: true,
   },
 );

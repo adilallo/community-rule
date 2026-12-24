@@ -57,7 +57,8 @@
   position: absolute;
   left: var(--space-400);
   top: var(--space-400);
-  z-index: 100;
+  /* Above the create flow header (210). */
+  z-index: 220;
   padding: var(--space-300) var(--space-400);
   border-radius: var(--radius-full);
   background-color: var(--color-surface-invert-primary);

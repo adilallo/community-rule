@@ -184,9 +184,7 @@ describe("BlogPostPage", () => {
 
     const article = document.querySelector("article");
     expect(article).toBeInTheDocument();
-    expect(article).toHaveClass(
-      "page-container",
-    );
+    expect(article).toHaveClass("page-container");
 
     // Check content is rendered
     expect(screen.getByText(/This is the article content/)).toBeInTheDocument();
