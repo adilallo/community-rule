@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
+import Button from "../../buttons/Button";
 import CommunityRule from "../../type/CommunityRule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
 import ModalHeader from "../../modals/ModalHeader";
@@ -12,8 +13,6 @@ export type TeamRulePartOverlayModel = {
   part: string;
   title: string;
   body: string;
-  pullsAgainst?: string;
-  signals?: string;
 };
 
 export function TeamRulePartOverlay({
@@ -30,9 +29,6 @@ export function TeamRulePartOverlay({
   const isOpen = part !== null;
   useCreateModalA11y(isOpen, onClose, dialogRef);
   if (!part) return null;
-
-  const showPulls = Boolean(part.pullsAgainst?.trim());
-  const showSignals = Boolean(part.signals?.trim());
 
   return (
     <CreateModalFrame
@@ -58,25 +54,10 @@ export function TeamRulePartOverlay({
           >
             {part.title}
           </h2>
-          {showPulls ? (
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-              {part.pullsAgainst}
-            </p>
-          ) : null}
         </div>
         <p className="text-medium-paragraph text-[var(--color-content-default-primary)]">
           {part.body}
         </p>
-        {showSignals ? (
-          <div className="flex flex-col gap-1.5 border-t border-[var(--color-border-default-secondary)] pt-4">
-            <p className="text-small-label font-medium text-[var(--color-content-default-primary)]">
-              {t("whenItSlips")}
-            </p>
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-              {part.signals}
-            </p>
-          </div>
-        ) : null}
       </div>
     </CreateModalFrame>
   );
@@ -96,11 +77,14 @@ export function TeamRuleFullOverlay({
   onClose: () => void;
 }) {
   const t = useTranslation("heroBanner");
+  const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  useCreateModalA11y(open, onClose, dialogRef);
   if (!open) return null;
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[9998] overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]"
       role="dialog"
       aria-modal="true"
@@ -108,15 +92,16 @@ export function TeamRuleFullOverlay({
     >
       <div className="page-container flex min-h-[100dvh] flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
         <div className="flex justify-end">
-          <button
-            type="button"
+          <Button
+            buttonType="outline"
+            palette="inverse"
+            size="small"
             onClick={onClose}
-            aria-label={t("backToHome")}
-            className="rounded-full border border-[var(--color-border-invert-primary)] px-[var(--space-400)] py-[var(--space-150)] text-small-label text-[var(--color-content-invert-primary)]"
+            ariaLabel={t("backToHome")}
           >
             <span className="md:hidden">{t("back")}</span>
             <span className="hidden md:inline">{t("backToHome")}</span>
-          </button>
+          </Button>
         </div>
         <div className="flex flex-col gap-[var(--space-600)]">
           <h1

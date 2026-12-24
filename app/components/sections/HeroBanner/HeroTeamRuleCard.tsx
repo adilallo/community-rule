@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The team's Rule on the Home hero and in the guide. A press on a chip opens
+ * The team's Rule on the Home hero. A press on a chip opens
  * that part; a press anywhere else on the card opens the whole Rule.
  */
 

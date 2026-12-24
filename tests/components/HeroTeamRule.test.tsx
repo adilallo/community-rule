@@ -1,8 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import HeroBanner from "../../app/components/sections/HeroBanner";
-import { buildAdoptedTeamRule } from "../../lib/create/teamRule";
+import {
+  fetchListedPublishedRules,
+  fetchPublishedRuleDetail,
+} from "../../lib/create/api";
+import {
+  TEAM_RULE_TITLE,
+  buildAdoptedTeamRule,
+} from "../../lib/create/teamRule";
 
 vi.mock("../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/create/api")>()),
@@ -38,4 +45,65 @@ describe("the team's Rule chips on Home", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(chip).toHaveFocus();
   });
+});
+
+describe("the team's whole Rule on Home", () => {
+  const OPEN_RULE = `Open ${TEAM_RULE_TITLE}’s Rule`;
+
+  beforeEach(() => {
+    render(<HeroBanner title="Test" />);
+  });
+
+  it("moves focus into the Rule and keeps it there", async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: OPEN_RULE }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("closes with Escape and gives focus back to the card", async () => {
+    const user = userEvent.setup();
+    const card = screen.getByRole("button", { name: OPEN_RULE });
+    card.focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(card).toHaveFocus();
+  });
+
+  it("closes with the back button", async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: OPEN_RULE }));
+    await user.click(screen.getByRole("button", { name: "Back to Home" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+it("shows the adopted text when the stored Rule has only a title for a part", async () => {
+  const rule = {
+    id: "stored",
+    title: TEAM_RULE_TITLE,
+    document: {
+      sections: [
+        {
+          categoryName: "Values",
+          entries: [{ title: "Transparency", body: "" }],
+        },
+      ],
+    },
+  };
+  vi.mocked(fetchListedPublishedRules).mockResolvedValueOnce([rule] as never);
+  vi.mocked(fetchPublishedRuleDetail).mockResolvedValueOnce({ rule } as never);
+  render(<HeroBanner title="Test" />);
+  await vi.waitFor(() => expect(fetchPublishedRuleDetail).toHaveBeenCalled());
+  await userEvent.click(
+    screen.getByRole("button", { name: "Open Transparency" }),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Transparency" }),
+  ).toHaveTextContent(PARTS[0].body);
 });

@@ -71,36 +71,20 @@ function entryForChip(
   });
 }
 
-function partFromSections(
+function partBody(
   sections: CommunityRuleSection[],
   categoryName: string,
   chipId: string,
-  chipLabel: string,
-  forkabilityBody: string,
-): TeamRulePartOverlayModel {
+): string {
   const section = sections.find(
     (item) => item.categoryName.toLowerCase() === categoryName.toLowerCase(),
   );
   const entry = entryForChip(section?.entries ?? [], chipId);
-  const isValues = categoryName.toLowerCase() === "values";
-  const isForkability = chipId === "forkability";
-  const bodyFromEntry =
+  return (
     entry?.body?.trim() ||
     entry?.blocks?.find((block) => block.body.trim().length > 0)?.body.trim() ||
-    "";
-  const signals =
-    isValues && !isForkability
-      ? entry?.blocks?.find((block) => /slip|signal/i.test(block.label))?.body
-      : undefined;
-  return {
-    part: categoryName.toUpperCase(),
-    title: chipLabel,
-    body:
-      isForkability && forkabilityBody.trim().length > 0
-        ? forkabilityBody
-        : bodyFromEntry,
-    ...(signals?.trim() ? { signals: signals.trim() } : {}),
-  };
+    ""
+  );
 }
 
 const HeroBannerContainer = memo<HeroBannerProps>(
@@ -154,17 +138,16 @@ const HeroBannerContainer = memo<HeroBannerProps>(
           group?.chips.find(
             (chip) => chip.toLowerCase().replace(/[^a-z0-9]+/g, "-") === chipId,
           ) ?? chipId;
-        setPartOverlay(
-          partFromSections(
-            displaySections,
-            categoryName,
-            chipId,
-            label,
-            messages.heroBanner.forkabilityBody,
-          ),
-        );
+        setPartOverlay({
+          part: categoryName.toUpperCase(),
+          title: label,
+          // A copy stored before the parts had their own text has only titles.
+          body:
+            partBody(displaySections, categoryName, chipId) ||
+            partBody(fixtureSections, categoryName, chipId),
+        });
       },
-      [displaySections, messages],
+      [displaySections, fixtureSections, messages],
     );
 
     const ruleCategories = useMemo<Category[]>(() => {
