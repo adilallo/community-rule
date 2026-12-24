@@ -485,7 +485,6 @@ export default function ProfilePageClient() {
       />
       <ProfilePageView
         userEmail={user.email}
-        ruleCardSize={isProfileLgUp ? "L" : "M"}
         profileLgUp={isProfileLgUp}
         profileListSize={isProfileXlUp ? "l" : "m"}
         rules={rules}

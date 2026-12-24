@@ -94,13 +94,14 @@ describe("CompletedScreen", () => {
     const heading = screen.getByRole("heading", {
       name: "Fixture Community Rule",
     });
-    const column = heading.closest("div[class*='md:justify-center']");
-    expect(column).toBeTruthy();
-    expect(column.className).toMatch(/\bshrink-0\b/);
-    const ruleColumn = screen
-      .getByText("Fixture value title")
-      .closest("div[class*='overflow-y-auto']");
-    expect(ruleColumn?.className).toMatch(/overflow-y-auto/);
+    const ruleColumn = screen.getByRole("region", {
+      name: "Fixture Community Rule’s Rule",
+    });
+    expect(ruleColumn).toHaveClass("tall:lg:overflow-y-auto");
+    expect(ruleColumn).toContainElement(
+      screen.getByText("Fixture value title"),
+    );
+    expect(ruleColumn).not.toContainElement(heading);
   });
 
   it("offers Ask an organizer under the finished Rule heading", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useId, useState } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import UploadView from "./Upload.view";
 import type { UploadStateValue } from "../../../../lib/propNormalization";
@@ -29,6 +29,7 @@ const UploadContainer = memo<UploadProps>(
     const t = useTranslation("controlsChrome");
     const uploadButtonLabel = buttonLabel ?? t("uploadButton");
     const [dragOver, setDragOver] = useState(false);
+    const hintId = useId();
 
     const visualState: UploadStateValue =
       dragOver &&
@@ -90,6 +91,7 @@ const UploadContainer = memo<UploadProps>(
             ? t("uploadDragOverHint")
             : (hintText ?? t("uploadHintDefault"))
         }
+        hintId={hintId}
         uploadButtonLabel={uploadButtonLabel}
         previewSrc={previewSrc}
         previewAlt={previewAlt ?? t("uploadAriaLabel")}

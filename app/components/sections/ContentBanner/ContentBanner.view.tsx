@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { memo } from "react";
 import ContentContainer from "../../content/ContentContainer";
 import Rule from "../../cards/Rule";
@@ -200,57 +199,27 @@ function ContentBannerUseCaseView({
         </div>
 
         <div className="flex min-w-0 w-full">
-          {rulePreview.href ? (
-            <Link
-              href={rulePreview.href}
-              className="block w-full rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-default-brand-primary)] focus-visible:ring-offset-2"
-              aria-label={ruleCardLinkAriaLabel ?? rulePreview.title}
-            >
-              <Rule
-                title={rulePreview.title}
-                description={rulePreview.description}
-                expanded
-                fluidWidth
-                size="L"
-                templateGridFigmaShell
-                backgroundColor={rulePreview.backgroundColor}
-                className="w-full cursor-pointer rounded-[24px] transition-opacity hover:opacity-95"
-                icon={
-                  <Image
-                    src={getAssetPath(rulePreview.iconPath)}
-                    alt=""
-                    width={103}
-                    height={103}
-                    draggable={false}
-                    unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                    className="aspect-square size-full max-h-[103px] max-w-[103px] object-contain mix-blend-luminosity"
-                  />
-                }
+          <Rule
+            title={rulePreview.title}
+            description={rulePreview.description}
+            href={rulePreview.href}
+            interactive={Boolean(rulePreview.href)}
+            ariaLabel={ruleCardLinkAriaLabel ?? rulePreview.title}
+            size="M"
+            backgroundColor={rulePreview.backgroundColor}
+            className={`lg:rule-l ${rulePreview.href ? "" : "pointer-events-none select-none"}`}
+            icon={
+              <Image
+                src={getAssetPath(rulePreview.iconPath)}
+                alt=""
+                width={106}
+                height={106}
+                draggable={false}
+                unoptimized={rulePreview.iconPath.endsWith(".svg")}
+                className="size-full object-contain"
               />
-            </Link>
-          ) : (
-            <Rule
-              title={rulePreview.title}
-              description={rulePreview.description}
-              expanded
-              fluidWidth
-              size="L"
-              templateGridFigmaShell
-              backgroundColor={rulePreview.backgroundColor}
-              className="pointer-events-none w-full select-none rounded-[24px]"
-              icon={
-                <Image
-                  src={getAssetPath(rulePreview.iconPath)}
-                  alt=""
-                  width={103}
-                  height={103}
-                  draggable={false}
-                  unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                  className="aspect-square size-full max-h-[103px] max-w-[103px] object-contain mix-blend-luminosity"
-                />
-              }
-            />
-          )}
+            }
+          />
         </div>
       </div>
     </section>

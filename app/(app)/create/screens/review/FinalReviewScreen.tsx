@@ -357,7 +357,6 @@ export function FinalReviewScreen({
         )}
         size={mdUp ? "L" : "M"}
         expanded={true}
-        descriptionAtBottom
         backgroundColor="bg-transparent"
         surfaceColor={surfaceColor}
         logoUrl={avatarUrl ?? undefined}
@@ -366,7 +365,7 @@ export function FinalReviewScreen({
           avatarUrl ? undefined : communityInitialsFromTitle(ruleCardTitle)
         }
         categories={finalReviewCategories}
-        className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS}${surfaceColor ? "" : "invisible"}`}
+        className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS} ${surfaceColor ? "" : "invisible"}`}
       />
       <FinalReviewChipEditModal
         isOpen={activeEditTarget !== null}

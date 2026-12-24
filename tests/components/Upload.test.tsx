@@ -188,4 +188,11 @@ describe("Upload (behavioral tests)", () => {
     fireEvent(zone!, leaveOutside);
     expect(zone!.className).not.toContain("border-[var(--color-border-default-brand-primary)]");
   });
+
+  it("describes the button with the hint beside it", () => {
+    render(<Upload label="Logo" hintText="PNG or SVG" buttonLabel="Upload" />);
+    expect(
+      screen.getByRole("button", { name: /upload/i }),
+    ).toHaveAccessibleDescription("PNG or SVG");
+  });
 });

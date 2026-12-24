@@ -21,10 +21,7 @@ import { createCompletedPath } from "../../create/utils/createFlowPaths";
 import { CreateFlowHeaderLockup } from "../../create/components/CreateFlowHeaderLockup";
 import { useCreateFlowMdUp } from "../../create/hooks/useCreateFlowMdUp";
 import {
-  CREATE_FLOW_MD_UP_GRID_CELL_CLASS,
-  CREATE_FLOW_PAGE_GUTTER_CLASS,
   CREATE_FLOW_SCROLL_REGION_CLASS,
-  CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "../../create/components/createFlowLayoutTokens";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
@@ -170,7 +167,7 @@ export function InvitedRuleView({
         role="banner"
       >
         <nav
-          className={`mx-auto flex w-full max-w-[1920px] items-center justify-between ${CREATE_FLOW_PAGE_GUTTER_CLASS} py-[var(--space-300)] md:py-[var(--space-400)]`}
+          className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}
         >
           <Logo size="createFlow" wordmark palette="inverse" />
@@ -191,12 +188,12 @@ export function InvitedRuleView({
         </nav>
       </header>
 
-      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <div className="flex w-full flex-1 flex-col tall:min-h-0 tall:overflow-y-auto tall:lg:overflow-hidden">
         <div
-          className={`mx-auto grid min-h-0 w-full grid-cols-1 gap-4 ${CREATE_FLOW_PAGE_GUTTER_CLASS} max-md:h-full max-md:grid-rows-[auto_minmax(0,1fr)] max-md:overflow-hidden max-md:pt-[var(--space-800)] max-md:pb-8 md:h-full md:grid-cols-2 md:grid-rows-1 md:items-stretch md:justify-items-center md:gap-[var(--space-1200)] md:overflow-hidden md:py-0 ${CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS}`}
+          className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-12 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
         >
           <div
-            className={`flex shrink-0 flex-col justify-start min-h-0 overflow-hidden md:justify-center md:pb-8 ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
+            className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-8 lg:col-span-5"
           >
             <CreateFlowHeaderLockup
               title={title}
@@ -223,9 +220,9 @@ export function InvitedRuleView({
           </div>
           <RuleDocumentScrollRegion
             label={`${communityPossessive(title)} Rule`}
-            className={`relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto md:max-h-full md:self-stretch ${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
+            className={`relative flex min-w-0 flex-col overflow-x-hidden tall:lg:max-h-full tall:lg:min-h-0 tall:lg:self-stretch tall:lg:overflow-y-auto ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:col-span-7`}
           >
-            <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] py-0 md:pb-8">
+            <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:pb-[var(--space-2400)]">
               <div className="print:hidden">
                 <Alert
                   type="banner"

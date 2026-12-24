@@ -61,6 +61,7 @@ export interface UploadViewProps {
   label?: string;
   hasHelpIcon: boolean;
   hintText: string;
+  hintId: string;
   uploadButtonLabel: string;
   previewSrc?: string;
   previewAlt: string;

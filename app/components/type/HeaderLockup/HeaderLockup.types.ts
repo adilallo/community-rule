@@ -30,6 +30,8 @@ export interface HeaderLockupProps {
    * Optional DOM id for the title `h1` (e.g. skip-link / `aria-labelledby` targets).
    */
   titleId?: string;
+  /** Layout classes; `md:lockup-l` changes the size at a breakpoint. */
+  className?: string;
 }
 
 export interface HeaderLockupViewProps {
@@ -39,4 +41,5 @@ export interface HeaderLockupViewProps {
   size: HeaderLockupSizeValue;
   palette: HeaderLockupPaletteValue;
   titleId?: string;
+  className: string;
 }

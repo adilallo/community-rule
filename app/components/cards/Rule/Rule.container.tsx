@@ -19,8 +19,7 @@ declare global {
 }
 
 /**
- * Figma: "Card / Rule" — e.g. profile `22143:900771` when **Has bottom link** is on
- * (`hasBottomLinks` + `bottomLinks` / optional `bottomStatusLabel`).
+ * Figma: "Card / Rule" (19706:12111).
  */
 const RuleContainer = memo<RuleProps>(
   ({
@@ -48,10 +47,7 @@ const RuleContainer = memo<RuleProps>(
     hasBottomLinks = false,
     bottomStatusLabel,
     bottomLinks,
-    recommended = false,
-    templateGridFigmaShell = false,
-    fluidWidth = false,
-    descriptionAtBottom = false,
+    hasRecommendedTag = false,
     surfaceColor,
     hasNameField = false,
     nameValue,
@@ -131,10 +127,7 @@ const RuleContainer = memo<RuleProps>(
         hasBottomLinks={hasBottomLinks}
         bottomStatusLabel={bottomStatusLabel}
         bottomLinks={bottomLinks}
-        recommended={recommended}
-        templateGridFigmaShell={templateGridFigmaShell}
-        fluidWidth={fluidWidth}
-        descriptionAtBottom={descriptionAtBottom}
+        hasRecommendedTag={hasRecommendedTag}
         surfaceColor={surfaceColor}
         cardAriaLabel={cardAriaLabel}
         recommendedLabel={recommendedLabel}

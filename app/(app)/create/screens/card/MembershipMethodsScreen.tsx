@@ -4,8 +4,8 @@
  * `membership-methods` step — Figma compact card stack (node `20858-13947`).
  * Registry: `CREATE_FLOW_SCREEN_REGISTRY["membership-methods"]`.
  *
- * Page chrome is the shared question-and-options shell
- * (`CreateFlowTwoColumnSelectShell`); options are CardStack `singleStack`.
+ * Page chrome is the deck shell (`CreateFlowDeckShell`): the heading above a
+ * full-width `CardStack`.
  *
  * Card click opens Overlay / Modal / Card as a routing view of its parts
  * ({@link MethodCardPolicyDialog}). Confirm persists the chip selection and
@@ -19,7 +19,7 @@ import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import { useDiscardCustomizeConfirm } from "../../hooks/useDiscardCustomizeConfirm";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
 import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { MethodCardPolicyDialog } from "../../components/MethodCardPolicyDialog";
@@ -683,9 +683,8 @@ export function MembershipMethodsScreen() {
 
   return (
     <>
-    <CreateFlowTwoColumnSelectShell
-      contentTopBelowMd="space-800"
-      lgVerticalAlign="start"
+    <CreateFlowDeckShell
+      busy={!recommendationsReady}
       header={
         <CreateFlowHeaderLockup
           title={title}
@@ -694,10 +693,6 @@ export function MembershipMethodsScreen() {
         />
       }
     >
-      <div
-        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0 lg:h-full lg:min-h-0 lg:flex-1"
-        aria-busy={!recommendationsReady}
-      >
         {recommendationsReady && (
           <CardStack
             cards={sampleCards}
@@ -712,16 +707,13 @@ export function MembershipMethodsScreen() {
             toggleLabel={mem.page.seeAllLink}
             compactRecommendedLimit={compactLimit}
             compactCardIds={compactCardIds}
-            layout="singleStack"
             deckLine={showDeckLine ? rec.deckLine : undefined}
             searchPlaceholder={rec.searchPlaceholder}
             alternativePrefix={rec.alternative}
             onAlternativeSelect={handleCardClick}
-            className="w-full lg:h-full lg:min-h-0 lg:flex-1"
           />
         )}
-      </div>
-    </CreateFlowTwoColumnSelectShell>
+    </CreateFlowDeckShell>
       <MethodCardPolicyDialog
         isOpen={createModalOpen}
         cardLabel={modalConfig.title}

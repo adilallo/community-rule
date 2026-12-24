@@ -46,7 +46,7 @@ export default {
   title: "Components/Cards/CardStack",
   component: CardStack,
   parameters: {
-    layout: "centered",
+    layout: "fullscreen",
     docs: {
       description: {
         component:
@@ -54,6 +54,13 @@ export default {
       },
     },
   },
+  decorators: [
+    (Story) => (
+      <div className="page-container section-space">
+        <Story />
+      </div>
+    ),
+  ],
   argTypes: {
     expanded: {
       control: { type: "boolean" },
@@ -98,7 +105,7 @@ export const Expanded = {
     docs: {
       description: {
         story:
-          "Expanded 2-column stack of 142px CardSelection tiles and Show less toggle.",
+          "See all: one column on phones, two from 640, in the reading width.",
       },
     },
   },
@@ -134,6 +141,21 @@ export const NoToggle = {
     docs: {
       description: {
         story: "When hasMore is false, the See all toggle is hidden.",
+      },
+    },
+  },
+};
+
+export const SingleStack = {
+  args: {
+    cards: SAMPLE_CARDS,
+    hasMore: true,
+    layout: "singleStack",
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: "Rows for the right half of Decisions.",
       },
     },
   },

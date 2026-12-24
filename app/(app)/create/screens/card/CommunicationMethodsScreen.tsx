@@ -4,9 +4,8 @@
  * `communication-methods` step — Figma “Flow — Compact Card Stack” (node `20246-15828`).
  * Registry: `layoutKind: "card"` (`CREATE_FLOW_SCREEN_REGISTRY["communication-methods"]`).
  *
- * Page chrome is the shared question-and-options shell
- * ({@link CreateFlowTwoColumnSelectShell}); options are {@link CardStack} with
- * `layout="singleStack"` and {@link Selection} size `l`.
+ * Page chrome is {@link CreateFlowDeckShell}: the heading above a full-width
+ * {@link CardStack}.
  *
  * Card click opens Overlay / Modal / Card as a routing view of its parts
  * ({@link MethodCardPolicyDialog}). The primary action is **Add to Rule** for
@@ -18,9 +17,7 @@
 import { useState, useCallback, useMemo, useRef } from "react";
 import {
   COMMUNICATION_PART_IDS,
-  communicationPartLabel,
   communicationPartsCoveredByCards,
-  communicationPartsForCard,
 } from "../../../../../lib/create/communicationParts";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
@@ -28,7 +25,7 @@ import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import { useDiscardCustomizeConfirm } from "../../hooks/useDiscardCustomizeConfirm";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
 import CardStack from "../../../../components/cards/CardStack";
 import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { MethodCardPolicyDialog } from "../../components/MethodCardPolicyDialog";
@@ -138,18 +135,6 @@ export function CommunicationMethodsScreen() {
       </InlineTextButton>
       {comm.page.compactDescriptionAfter}
     </>
-  );
-
-  const cardsWithParts = useMemo(
-    () =>
-      sampleCards.map((card) => ({
-        ...card,
-        part: communicationPartLabel(
-          communicationPartsForCard(card.id),
-          comm.parts,
-        ),
-      })),
-    [comm.parts, sampleCards],
   );
 
   const seedDraft = useCallback(
@@ -710,9 +695,8 @@ export function CommunicationMethodsScreen() {
 
   return (
     <>
-    <CreateFlowTwoColumnSelectShell
-      contentTopBelowMd="space-800"
-      lgVerticalAlign="start"
+    <CreateFlowDeckShell
+      busy={!recommendationsReady}
       header={
         <div className="flex w-full min-w-0 flex-col gap-3">
           <CreateFlowHeaderLockup
@@ -742,13 +726,9 @@ export function CommunicationMethodsScreen() {
         </div>
       }
     >
-      <div
-        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0 lg:h-full lg:min-h-0 lg:flex-1"
-        aria-busy={!recommendationsReady}
-      >
         {recommendationsReady && (
           <CardStack
-            cards={cardsWithParts}
+            cards={sampleCards}
             selectedIds={selectedIds}
             onCardSelect={handleCardClick}
             expanded={expanded}
@@ -760,16 +740,13 @@ export function CommunicationMethodsScreen() {
             toggleLabel={comm.page.seeAllLink}
             compactRecommendedLimit={compactLimit}
             compactCardIds={compactCardIds}
-            layout="singleStack"
             deckLine={showDeckLine ? rec.deckLine : undefined}
             searchPlaceholder={rec.searchPlaceholder}
             alternativePrefix={rec.alternative}
             onAlternativeSelect={handleCardClick}
-            className="w-full lg:h-full lg:min-h-0 lg:flex-1"
           />
         )}
-      </div>
-    </CreateFlowTwoColumnSelectShell>
+    </CreateFlowDeckShell>
       <MethodCardPolicyDialog
         isOpen={createModalOpen}
         cardLabel={modalConfig.title}

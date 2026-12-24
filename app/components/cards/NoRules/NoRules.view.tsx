@@ -22,7 +22,7 @@ export const NoRulesView = memo(function NoRulesView({
       <h3 className="w-full font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
         {title}
       </h3>
-      <p className="w-full text-medium-paragraph text-[var(--color-content-default-secondary)]">
+      <p className="w-full text-large-paragraph text-[var(--color-content-default-secondary)]">
         {description}
       </p>
       <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-3 pt-2">
@@ -38,7 +38,7 @@ export const NoRulesView = memo(function NoRulesView({
         <NavigationLink
           href={browseHref}
           type="primary"
-          theme="dark"
+          palette="inverse"
           leadingIcon={false}
           trailingIcon={false}
         >

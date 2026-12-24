@@ -73,13 +73,13 @@ function YourTurnView({
           </div>
           <p className="font-inter text-paragraph-s text-[var(--color-content-default-secondary)]">
             {questionsLead}{" "}
-            <Link href={faqHref} variant="paragraph" theme="dark" type="primary">
+            <Link href={faqHref} variant="paragraph" palette="inverse" type="primary">
               {faq}
             </Link>{" "}
             {or}{" "}
             <Link
               variant="paragraph"
-              theme="dark"
+              palette="inverse"
               type="primary"
               onClick={onAskOrganizer}
             >

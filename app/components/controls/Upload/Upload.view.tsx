@@ -12,6 +12,7 @@ function UploadView({
   label,
   hasHelpIcon,
   hintText,
+  hintId,
   uploadButtonLabel,
   previewSrc,
   previewAlt,
@@ -57,12 +58,12 @@ function UploadView({
         onDrop={onDrop}
       >
         {hasPreview ? (
-          <div className="relative size-[80px] shrink-0 overflow-hidden rounded-full bg-[var(--color-surface-invert-brand-teal)]">
+          <div className="relative size-[80px] shrink-0 overflow-hidden rounded-full bg-[var(--color-surface-invert-primary)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- user/device file or same-origin upload URL */}
             <img
               src={previewSrc}
               alt={previewAlt}
-              className="h-full w-full object-cover opacity-70 mix-blend-color-burn"
+              className="h-full w-full object-cover"
             />
           </div>
         ) : null}
@@ -71,12 +72,14 @@ function UploadView({
           size="large"
           onClick={onClick}
           disabled={isDisabled || isUploading}
+          aria-describedby={hintId}
           leadingIcon={hasPreview ? undefined : <Icon name="publish" />}
         >
           {uploadButtonLabel}
         </Button>
 
         <p
+          id={hintId}
           className={`min-w-0 flex-[1_1_160px] whitespace-pre-wrap break-words text-small-paragraph ${
             isDisabled
               ? "text-[color:var(--color-content-default-tertiary)]"

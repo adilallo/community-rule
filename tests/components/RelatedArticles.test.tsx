@@ -33,7 +33,8 @@ vi.mock("../../app/components/content/ContentThumbnailTemplate", () => ({
   ),
 }));
 
-vi.mock("../../app/hooks", () => ({
+vi.mock("../../app/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../app/hooks")>()),
   useIsMobile: () => false,
 }));
 

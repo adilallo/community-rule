@@ -112,13 +112,6 @@ export const CONTENT_THUMBNAIL_VARIANT_OPTIONS = [
 export type ContentThumbnailVariantValue =
   (typeof CONTENT_THUMBNAIL_VARIANT_OPTIONS)[number];
 
-export const SECTION_HEADER_VARIANT_OPTIONS = [
-  "default",
-  "multi-line",
-] as const;
-export type SectionHeaderVariantValue =
-  (typeof SECTION_HEADER_VARIANT_OPTIONS)[number];
-
 export const QUOTE_BLOCK_VARIANT_OPTIONS = [
   "compact",
   "standard",
@@ -145,7 +138,7 @@ export const ASK_ORGANIZER_VARIANT_OPTIONS = [
 export type AskOrganizerVariantValue =
   (typeof ASK_ORGANIZER_VARIANT_OPTIONS)[number];
 
-export const RULE_SIZE_OPTIONS = ["XS", "S", "M", "L"] as const;
+export const RULE_SIZE_OPTIONS = ["M", "L"] as const;
 export type RuleSizeValue = (typeof RULE_SIZE_OPTIONS)[number];
 
 export const CHIP_STATE_OPTIONS = [
@@ -164,9 +157,6 @@ export type ChipPaletteValue = (typeof CHIP_PALETTE_OPTIONS)[number];
 
 export const CHIP_SIZE_OPTIONS = ["s", "m"] as const;
 export type ChipSizeValue = (typeof CHIP_SIZE_OPTIONS)[number];
-
-export const SELECTION_SIZE_OPTIONS = ["s", "m", "l"] as const;
-export type SelectionSizeValue = (typeof SELECTION_SIZE_OPTIONS)[number];
 
 export const SELECTION_ORIENTATION_OPTIONS = [
   "horizontal",

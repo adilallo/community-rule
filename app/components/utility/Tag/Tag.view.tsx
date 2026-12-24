@@ -1,27 +1,24 @@
 "use client";
 
-import type { TagViewProps } from "./Tag.types";
+import type { TagVariant, TagViewProps } from "./Tag.types";
 
-/**
- * Tag view – Figma 17861-22238; **`Selection`** (Figma Card / CardSelection, `16775:28762`).
- */
+const VARIANT: Record<TagVariant, string> = {
+  recommended:
+    "bg-[var(--color-surface-invert-brand-accent)] text-[color:var(--color-content-invert-brand-primary)]",
+  selected:
+    "bg-[var(--color-surface-default-tertiary)] text-[color:var(--tag-label,var(--color-gray-000))]",
+  outline:
+    "border border-solid border-[var(--color-content-invert-primary)] px-[3px] py-px text-[color:var(--color-content-invert-primary)]",
+};
+
 export function TagView({ variant, children, className }: TagViewProps) {
-  const isRecommended = variant === "recommended";
-  const isTemplateRecommended = variant === "templateRecommended";
-  const bgClass = isTemplateRecommended
-    ? "bg-[var(--color-surface-default-tertiary)]"
-    : isRecommended
-      ? "bg-[var(--color-surface-invert-brand-accent)]"
-      : "bg-[var(--color-gray-1000)]";
-  const textClass = isTemplateRecommended
-    ? "text-[var(--color-gray-000)]"
-    : isRecommended
-      ? "text-[var(--color-content-invert-brand-primary)]"
-      : "text-[var(--color-gray-000)]";
-
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-[2px] px-1 py-0.5 text-xx-small-label uppercase ${bgClass} ${textClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[2px] text-xx-small-label uppercase tracking-[0.2px] ${
+        variant === "outline"
+          ? ""
+          : "px-[var(--space-100)] py-[var(--space-050)]"
+      } ${VARIANT[variant]} ${className}`}
       role="status"
     >
       {children}

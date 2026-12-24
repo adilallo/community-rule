@@ -16,6 +16,7 @@ const HeaderLockupContainer = memo<HeaderLockupProps>(
     size = "L",
     palette = "default",
     titleId,
+    className = "",
   }) => (
     <HeaderLockupView
       title={title}
@@ -24,6 +25,7 @@ const HeaderLockupContainer = memo<HeaderLockupProps>(
       size={size}
       palette={palette}
       titleId={titleId}
+      className={className}
     />
   ),
 );

@@ -23,7 +23,6 @@ function viewProps(
 ): ProfilePageViewProps {
   return {
     userEmail: "dani@example.com",
-    ruleCardSize: "M",
     profileLgUp: true,
     profileListSize: "l",
     rules: [],

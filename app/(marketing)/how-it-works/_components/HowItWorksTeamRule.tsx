@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Rule from "../../../components/cards/Rule";
 import type { Category } from "../../../components/cards/Rule";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule";
+import HeroTeamRuleCard from "../../../components/sections/HeroBanner/HeroTeamRuleCard";
 import {
   TeamRuleFullOverlay,
   TeamRulePartOverlay,
@@ -19,7 +19,6 @@ import {
   buildAdoptedTeamRule,
 } from "../../../../lib/create/teamRule";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
-import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import { HOW_IT_WORKS_RULE_CARD_ID } from "../../../../lib/howItWorksGuide";
 import type howItWorksPage from "../../../../messages/en/pages/howItWorks.json";
 
@@ -196,53 +195,14 @@ export default function HowItWorksTeamRule({
         id={HOW_IT_WORKS_RULE_CARD_ID}
         className="flex w-full flex-col gap-[var(--space-300)]"
       >
-        <div
-          className="flex justify-center overflow-clip rounded-[var(--radius-400)] border border-[color-mix(in_srgb,var(--color-content-default-primary)_30%,transparent)] px-[var(--space-400)] py-[var(--space-600)]"
-          onClick={(event) => {
-            if (
-              (event.target as HTMLElement).closest(
-                "button:not([data-hero-open-rule])",
-              )
-            ) {
-              return;
-            }
-            setFullRuleOpen(true);
-          }}
-        >
-          <button
-            type="button"
-            className="sr-only"
-            data-hero-open-rule=""
-            onClick={(event) => {
-              event.stopPropagation();
-              setFullRuleOpen(true);
-            }}
-          >
-            {ruleAriaLabel}
-          </button>
-          <Rule
+        <div className="flex justify-center rounded-[var(--radius-400)] border border-[color-mix(in_srgb,var(--color-content-default-primary)_30%,transparent)] px-[var(--space-400)] py-[var(--space-600)]">
+          <HeroTeamRuleCard
             title={teamRule.title}
             description={teamRule.description}
-            expanded
-            size="L"
-            fluidWidth
-            interactive={false}
-            hideCategoryAddButton
-            descriptionAtBottom
-            backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"
-            className="w-full max-w-[400px]"
             categories={ruleCategories}
-            icon={
-              // eslint-disable-next-line @next/next/no-img-element -- decorative brand mark beside the title
-              <img
-                src={getAssetPath(ASSETS.LOGO)}
-                alt=""
-                width={88}
-                height={88}
-                className="forced-mark size-full object-contain brightness-0"
-                role="presentation"
-              />
-            }
+            ariaLabel={ruleAriaLabel}
+            onOpen={() => setFullRuleOpen(true)}
+            className="max-w-[400px]"
           />
         </div>
         <figcaption className="text-small-paragraph sm:text-medium-paragraph lg:text-large-paragraph">

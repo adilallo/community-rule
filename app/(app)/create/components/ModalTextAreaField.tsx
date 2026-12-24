@@ -82,6 +82,11 @@ function ModalTextAreaFieldComponent({
     !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);
   // The meaning and signals steps open on a full-height field.
   const compose = offersDraft || showFilledHint || hideLabel;
+  const shownHintId = showFilledHint
+    ? `${fieldId}-filled-hint`
+    : offersDraft && !locked && generateDraftHint
+      ? `${fieldId}-draft-hint`
+      : undefined;
 
   return (
     <div
@@ -118,6 +123,7 @@ function ModalTextAreaFieldComponent({
           .replace("{current}", String(value.length))
           .replace("{max}", String(maxLength))}
         aria-label={hideLabel ? label : undefined}
+        aria-describedby={shownHintId}
       />
       {offersDraft && !locked ? (
         <div className="flex items-center">
@@ -135,14 +141,14 @@ function ModalTextAreaFieldComponent({
             {generateDraftLabel}
           </Button>
           {generateDraftHint ? (
-            <p className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+            <p id={`${fieldId}-draft-hint`} className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
               {generateDraftHint}
             </p>
           ) : null}
         </div>
       ) : null}
       {showFilledHint ? (
-        <p className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p id={`${fieldId}-filled-hint`} className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {filledHint}
         </p>
       ) : null}

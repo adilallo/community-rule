@@ -206,4 +206,37 @@ describe("ModalTextAreaField behavior", () => {
     expect(field).toHaveAttribute("maxLength", "8000");
     expect(screen.getByText("8000/8000")).toBeInTheDocument();
   });
+
+  it("describes the field with its hint and its count", () => {
+    const { rerender } = renderWithProviders(
+      <ModalTextAreaField
+        label="Notes"
+        value=""
+        onChange={() => {}}
+        generateDraftText="Catalog first draft"
+        generateDraftLabel="Generate draft"
+        generateDraftHint="Start from an example"
+        filledHint="Change anything that does not fit"
+        maxLength={100}
+      />,
+    );
+    const textbox = screen.getByRole("textbox", { name: /Notes/i });
+    expect(textbox).toHaveAccessibleDescription("Start from an example 0/100");
+
+    rerender(
+      <ModalTextAreaField
+        label="Notes"
+        value="hello"
+        onChange={() => {}}
+        generateDraftText="Catalog first draft"
+        generateDraftLabel="Generate draft"
+        generateDraftHint="Start from an example"
+        filledHint="Change anything that does not fit"
+        maxLength={100}
+      />,
+    );
+    expect(textbox).toHaveAccessibleDescription(
+      "Change anything that does not fit 5/100",
+    );
+  });
 });

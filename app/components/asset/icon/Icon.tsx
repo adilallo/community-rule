@@ -26,6 +26,7 @@ import PictureAsPdfIcon from "./picture_as_pdf.svg";
 import PrintIcon from "./print.svg";
 import PublishIcon from "./publish.svg";
 import RemoveIcon from "./remove.svg";
+import SearchIcon from "./search.svg";
 import TagsIcon from "./tags.svg";
 import TextBlockIcon from "./text_block.svg";
 import WarningIcon from "./warning.svg";
@@ -55,6 +56,7 @@ export const ICON_NAME_OPTIONS = [
   "print",
   "publish",
   "remove",
+  "search",
   "tags",
   "text_block",
   "warning",
@@ -92,6 +94,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   print: PrintIcon,
   publish: PublishIcon,
   remove: RemoveIcon,
+  search: SearchIcon,
   tags: TagsIcon,
   text_block: TextBlockIcon,
   warning: WarningIcon,

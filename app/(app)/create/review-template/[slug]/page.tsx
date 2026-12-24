@@ -15,10 +15,6 @@ import {
   CreateFlowLockupCardStepShell,
 } from "../../components/CreateFlowLockupCardStepShell";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
-import {
-  CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS,
-  CREATE_FLOW_MD_CENTERED_SHELL_CLASS,
-} from "../../components/createFlowLayoutTokens";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { templateRecommendedSizeLine } from "../../../../../lib/create/templateRecommendedSize";
 
@@ -77,13 +73,10 @@ export default function ReviewTemplatePage({ params }: PageProps) {
   if (loading) {
     return (
       <CreateFlowStepShell
-        variant="wideGrid"
         contentTopBelowMd="space-800"
-        className={CREATE_FLOW_MD_CENTERED_SHELL_CLASS}
+        className="md:my-auto md:pt-0"
       >
-        <div
-          className={`flex shrink-0 items-center justify-start pb-16 ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
-        >
+        <div className="flex w-full shrink-0 items-center justify-start pb-16">
           <p className="text-[var(--color-content-default-secondary,#a3a3a3)]">
             {t("loading")}
           </p>
@@ -94,32 +87,17 @@ export default function ReviewTemplatePage({ params }: PageProps) {
 
   if (error || !template) {
     return (
-      <>
-        <div
-          className="pointer-events-none fixed left-0 right-0 top-14 z-[120] flex justify-center px-5 pt-3 md:top-20 md:px-12"
-          aria-live="polite"
-        >
-          <div className="pointer-events-auto w-full max-w-[960px]">
-            <Alert
-              type="banner"
-              status="danger"
-              title={t("errors.loadFailed")}
-              description={error ?? t("errors.notFound")}
-              className="w-full"
-            />
-          </div>
-        </div>
-        <CreateFlowStepShell
-          variant="wideGrid"
-          contentTopBelowMd="space-800"
-          className={CREATE_FLOW_MD_CENTERED_SHELL_CLASS}
-        >
-          <div
-            className={`min-h-[40vh] shrink-0 ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
-            aria-hidden
+      <CreateFlowStepShell contentTopBelowMd="space-800">
+        <div className="w-full" aria-live="polite">
+          <Alert
+            type="banner"
+            status="danger"
+            title={t("errors.loadFailed")}
+            description={error ?? t("errors.notFound")}
+            className="w-full"
           />
-        </CreateFlowStepShell>
-      </>
+        </div>
+      </CreateFlowStepShell>
     );
   }
 

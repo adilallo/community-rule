@@ -226,7 +226,7 @@ export function CreateFlowTopNavView({
       aria-label={bannerAriaLabel}
     >
       <nav
-        className="flex w-full max-w-[1920px] items-center justify-between px-[var(--space-200)] py-[var(--space-300)] md:px-12 md:py-[var(--space-400)] lg:px-16"
+        className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
         role="navigation"
         aria-label={navAriaLabel}
       >

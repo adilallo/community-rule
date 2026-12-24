@@ -28,6 +28,7 @@ function HeaderLockupView({
   size,
   palette,
   titleId,
+  className,
 }: HeaderLockupViewProps) {
   const isLeft = justification === "left";
   const isInverse = palette === "inverse";
@@ -44,7 +45,7 @@ function HeaderLockupView({
         isLeft
           ? "text-left"
           : `text-center ${size === "S" ? "" : "px-[var(--space-400)]"}`
-      }`}
+      } ${className}`.trimEnd()}
       data-figma-node="17860-41767"
     >
       <h1

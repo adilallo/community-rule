@@ -2,14 +2,13 @@
 
 import { memo } from "react";
 import Button from "../../buttons/Button";
-import Rule from "../../cards/Rule";
 import ContentLockup from "../../type/ContentLockup";
 import {
-  ASSETS,
   contentLockupShapePath,
   getAssetPath,
 } from "../../../../lib/assetUtils";
 import HeroDecor from "./HeroDecor";
+import HeroTeamRuleCard from "./HeroTeamRuleCard";
 import {
   TeamRuleFullOverlay,
   TeamRulePartOverlay,
@@ -88,56 +87,15 @@ function HeroBannerView({
             </div>
           </div>
 
-          <div
-            className="relative z-10 flex w-full justify-center lg:w-[568px] lg:shrink-0"
-            onClick={(event) => {
-              if (
-                (event.target as HTMLElement).closest(
-                  "button:not([data-hero-open-rule])",
-                )
-              ) {
-                return;
-              }
-              onOpenRule();
-            }}
-          >
-            <button
-              type="button"
-              className="sr-only"
-              data-hero-open-rule=""
-              onClick={(event) => {
-                event.stopPropagation();
-                onOpenRule();
-              }}
-            >
-              {ruleAriaLabel}
-            </button>
-            <Rule
-              title={ruleTitle}
-              description={ruleDescription}
-              expanded
-              size="L"
-              fluidWidth
-              interactive={false}
-              ariaLabel={ruleAriaLabel}
-              hideCategoryAddButton
-              descriptionAtBottom
-              backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"
-              className="w-full max-w-[568px] gap-[12px] rounded-[var(--radius-300)] lg:gap-[16px] lg:rounded-[var(--radius-500)]"
-              categories={ruleCategories}
-              icon={
-                // eslint-disable-next-line @next/next/no-img-element -- decorative brand mark beside the title
-                <img
-                  src={getAssetPath(ASSETS.LOGO)}
-                  alt=""
-                  width={88}
-                  height={88}
-                  className="forced-mark size-full object-contain brightness-0"
-                  role="presentation"
-                />
-              }
-            />
-          </div>
+          <HeroTeamRuleCard
+            title={ruleTitle}
+            description={ruleDescription}
+            categories={ruleCategories}
+            ariaLabel={ruleAriaLabel}
+            onOpen={onOpenRule}
+            className="z-10 lg:w-[568px] lg:shrink-0"
+            ruleClassName="md:rule-l md:[--rule-description-inset:var(--space-300)] md:[--rule-edge-space:var(--space-400)] md:[--rule-gap:var(--space-400)] md:[--rule-header:136px] md:[--rule-section-gap:var(--space-400)] md:[--rule-title-pad:var(--space-600)_var(--space-400)]"
+          />
         </div>
       </div>
       <TeamRulePartOverlay part={partOverlay} onClose={onClosePart} />

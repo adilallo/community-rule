@@ -8,11 +8,7 @@ import { useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import {
-  CreateFlowStepShell,
-  type CreateFlowContentTopBelowMd,
-} from "../../components/CreateFlowStepShell";
-import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowLayoutTokens";
+import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../utils/createFlowPaths";
 import { isValidCreateFlowSaveEmail } from "../../../../../lib/create/isValidCreateFlowSaveEmail";
 import type { CreateFlowTextStateField } from "../../types";
@@ -34,8 +30,6 @@ type Props = {
   required?: boolean;
   showCharacterCount?: boolean;
   headerJustification?: HeaderLockupJustificationValue;
-  /** Top spacing under top chrome (`CreateFlowStepShell` / `CreateFlowContentTopBelowMd`). */
-  contentTopBelowMd?: CreateFlowContentTopBelowMd;
   autoFocus?: boolean;
   /** Optional city/region field under the description. */
   locationField?: boolean;
@@ -54,7 +48,6 @@ export function CreateFlowTextFieldScreen({
   required = false,
   showCharacterCount = true,
   headerJustification = "left",
-  contentTopBelowMd = "space-1400",
   autoFocus = false,
   locationField = false,
 }: Props) {
@@ -132,12 +125,9 @@ export function CreateFlowTextFieldScreen({
   const fieldLabel = t("inputLabel");
 
   return (
-    <CreateFlowStepShell
-      variant="centeredNarrow"
-      contentTopBelowMd={contentTopBelowMd}
-    >
+    <CreateFlowStepShell className="my-auto py-[var(--space-600)]">
       <div
-        className={`flex flex-col gap-[18px] ${mainItems} ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
+        className={`page-measure flex flex-col gap-[var(--space-200)] md:gap-[18px] ${mainItems}`}
       >
         <div className="w-full">
           <CreateFlowHeaderLockup

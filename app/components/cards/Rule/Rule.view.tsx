@@ -2,14 +2,28 @@
 
 import Image from "next/image";
 import NextLink from "next/link";
-import MultiSelect from "../../controls/MultiSelect";
+import type { CSSProperties } from "react";
+import Icon from "../../asset/icon";
 import InlineTextButton from "../../buttons/InlineTextButton";
-import TextInput from "../../controls/TextInput";
+import MultiSelect from "../../controls/MultiSelect";
 import TextArea from "../../controls/TextArea";
+import TextInput from "../../controls/TextInput";
 import NavigationLink from "../../navigation/Link";
-import Tag from "../../utility/Tag";
 import InputLabel from "../../type/InputLabel";
+import Tag from "../../utility/Tag";
 import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
+
+/** `next/image` cannot load blob previews or localhost optimizer targets. */
+const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost)/;
+
+const MARK_CIRCLE = "size-[var(--rule-mark)] shrink-0 rounded-full";
+const INK = "text-[color:var(--color-content-invert-primary)]";
+const TITLE = `w-full min-w-0 break-words font-bricolage-grotesque text-[length:var(--rule-title)] font-bold leading-[var(--rule-title-line)] ${INK}`;
+const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-medium leading-[var(--rule-text-line)] ${INK}`;
+const HOVER_EDGE =
+  "outline-2 -outline-offset-2 outline-transparent outline-solid hover:outline-[var(--color-border-invert-brand-primary)]";
+const FOCUS_RING =
+  "focus-visible:shadow-[var(--shadow-focus-default)] focus-visible:outline-none";
 
 export function RuleView({
   title,
@@ -32,14 +46,11 @@ export function RuleView({
   logoAlt,
   communityInitials,
   hideCategoryAddButton = false,
-  interactive,
+  interactive = false,
   hasBottomLinks = false,
   bottomStatusLabel,
   bottomLinks,
-  recommended = false,
-  templateGridFigmaShell = false,
-  fluidWidth = false,
-  descriptionAtBottom = false,
+  hasRecommendedTag = false,
   surfaceColor,
   cardAriaLabel,
   recommendedLabel,
@@ -55,565 +66,327 @@ export function RuleView({
   onLogoClick,
   logoUploadAriaLabel,
 }: RuleViewProps) {
-  const ariaLabel = cardAriaLabel;
-  const interactiveCard = interactive ?? false;
+  const isLinkCard = Boolean(href) && interactive && !hasBottomLinks;
+  const overlayHref = hasBottomLinks ? href : undefined;
+  const isPressable = interactive || Boolean(overlayHref);
 
-  // Size-based styling
-  const isLarge = size === "L";
-  const isMedium = size === "M";
-  const isSmall = size === "S";
-  const isExtraSmall = size === "XS";
+  const cardClassName = [
+    backgroundColor,
+    size === "L" ? "rule-l" : "rule-m",
+    "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)]",
+    isPressable ? `cursor-pointer ${HOVER_EDGE}` : "",
+    interactive ? "focus-visible:shadow-[var(--shadow-focus-default)]" : "",
+    isLinkCard ? "text-inherit no-underline" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const cardProps = {
+    className: cardClassName,
+    style: surfaceColor
+      ? ({
+          backgroundColor: surfaceColor,
+          "--rule-surface": surfaceColor,
+        } as CSSProperties)
+      : undefined,
+    "data-expanded": expanded || undefined,
+    "data-figma-node": "19706:12111",
+  };
 
-  // Card dimensions - use CSS classes from className if provided, otherwise use size-based logic
-  // Check if className already has padding/gap classes
-  const hasResponsivePadding =
-    className?.includes("p-[") ||
-    className?.includes("px-[") ||
-    className?.includes("py-[") ||
-    className?.includes("pt-[") ||
-    className?.includes("pb-[");
-  const hasResponsiveGap = className?.includes("gap-[");
-
-  // Expanded + size: uniform padding on all sides (overrides conflicting utilities from `className`).
-  const cardPadding =
-    expanded && isLarge
-      ? "!p-[24px]"
-      : expanded && isMedium
-        ? "!p-[16px]"
-        : hasResponsivePadding
-          ? ""
-          : isLarge || isSmall
-            ? "p-[24px]"
-            : isMedium
-              ? "p-[16px]"
-              : "pb-[24px] pt-[12px] px-[12px]"; // XS: asymmetric padding
-  const cardGap = expanded
-    ? "gap-[16px]"
-    : hasResponsiveGap
-      ? "" // If className has responsive gap, don't add size-based gap
-      : isLarge
-        ? "gap-[10px]"
-        : isMedium
-          ? "gap-[12px]"
-          : "gap-[18px]"; // XS and S: 18px gap
-  const cardWidth =
-    fluidWidth && expanded
-      ? ""
-      : expanded
-        ? isLarge
-          ? "w-[568px]"
-          : isMedium
-            ? "w-[398px]"
-            : ""
-        : "";
-
-  // Logo/Icon dimensions (inner circle) after Figma header `pl-1 pr-2 py-2` in icon cell
-  // (Card / Rule — e.g. `22143:900771` / `19706:12110`); outer column width holds padding + this.
-  const logoSize = 103; // `next/image` prop; actual box comes from `logoContainerClass`
-  const logoContainerClass = templateGridFigmaShell
-    ? `
-    max-[639px]:size-[56px]
-    min-[640px]:max-[1023px]:size-[64px]
-    min-[1024px]:size-[88px]
-  `
-    : `
-    max-[639px]:size-[56px]
-    min-[640px]:max-[1023px]:size-[64px]
-    min-[1024px]:max-[1439px]:size-[56px]
-    min-[1440px]:size-[88px]
-  `;
-
-  // Title typography - use CSS responsive classes
-  const showRecommendedTag = recommended && !expanded;
-  const titleClass =
-    expanded && isLarge && !templateGridFigmaShell
-      ? "font-bricolage-grotesque font-bold text-x-large-heading"
-      : templateGridFigmaShell
-        ? `
-    font-bricolage-grotesque font-bold
-    max-[639px]:text-small-heading
-    min-[640px]:max-[767px]:text-x-large-heading
-    min-[768px]:max-[1023px]:text-small-heading
-    min-[1024px]:text-x-large-heading
-  `
-        : `
-    max-[639px]:text-x-small-heading
-    min-[640px]:max-[1023px]:font-bricolage-grotesque min-[640px]:max-[1023px]:text-medium-heading
-    min-[1024px]:max-[1439px]:font-bricolage-grotesque min-[1024px]:max-[1439px]:text-small-heading
-    min-[1440px]:font-bricolage-grotesque min-[1440px]:text-x-large-heading
-  `;
-
-  const descriptionClass = templateGridFigmaShell
-    ? `
-    max-[639px]:text-small-label max-[639px]:leading-[18px]
-    min-[640px]:max-[767px]:text-large-label
-    min-[768px]:max-[1023px]:text-small-label min-[768px]:max-[1023px]:leading-[18px]
-    min-[1024px]:text-large-label
-  `
-    : isLarge
-      ? "text-large-label"
-      : isExtraSmall
-        ? "text-x-small-label"
-        : "text-small-label";
-
-  const headerIconCellClass = templateGridFigmaShell
-    ? `
-            flex shrink-0 items-center justify-center
-            pl-[4px] pr-[8px] py-[8px]
-            max-[639px]:w-[72px]
-            min-[640px]:max-[1023px]:w-[80px]
-            min-[1024px]:max-[1439px]:w-[130px]
-            min-[1440px]:w-[119px]
-          `
-    : `
-            flex shrink-0 items-center justify-center
-            pl-[4px] pr-[8px] py-[8px]
-            max-[639px]:w-[72px]
-            min-[640px]:max-[1023px]:w-[80px]
-            min-[1024px]:w-[119px]
-          `;
-
-  const titleColumnMinHClass = templateGridFigmaShell
-    ? "min-h-[72px] min-[640px]:min-h-[80px] min-[1024px]:max-[1439px]:min-h-[136px] min-[1440px]:min-h-[136px]"
-    : "min-h-[72px] min-[640px]:min-h-[80px] min-[1024px]:min-h-[88px] min-[1440px]:min-h-[136px]";
-
-  // Render logo/icon
-  const renderLogo = () => {
+  const renderMark = () => {
     if (logoUrl) {
-      // next/image cannot load blob previews or localhost optimizer targets.
-      const useNativeImage =
-        logoUrl.startsWith("blob:") ||
-        logoUrl.startsWith("data:") ||
-        logoUrl.startsWith("http://localhost") ||
-        logoUrl.startsWith("https://localhost");
-
-      const containerClass = `${logoContainerClass} relative overflow-hidden rounded-full bg-[var(--color-surface-invert-brand-teal)]`;
-
-      if (useNativeImage) {
-        return (
-          <div className={containerClass}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={logoUrl}
-              alt={logoAlt || title}
-              width={logoSize}
-              height={logoSize}
-              className="h-full w-full rounded-full object-cover opacity-70 mix-blend-color-burn"
-            />
-          </div>
-        );
-      }
-
-      return (
-        <div className={containerClass}>
-          <Image
-            src={logoUrl}
-            alt={logoAlt || title}
-            width={logoSize}
-            height={logoSize}
-            className="h-full w-full rounded-full object-cover opacity-70 mix-blend-color-burn"
-          />
-        </div>
+      const logo = {
+        src: logoUrl,
+        alt: logoAlt || title,
+        width: 106,
+        height: 106,
+        className: `${MARK_CIRCLE} bg-[var(--color-gray-000)] object-cover`,
+      };
+      return NATIVE_IMAGE_URL.test(logoUrl) ? (
+        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+        <img {...logo} />
+      ) : (
+        // eslint-disable-next-line jsx-a11y/alt-text
+        <Image {...logo} />
       );
     }
-
     if (icon) {
       return (
-        <div
-          className={`${logoContainerClass} flex items-center justify-center`}
-        >
+        <div className="flex size-[var(--rule-mark)] shrink-0 items-center justify-center">
           {icon}
         </div>
       );
     }
-
     if (communityInitials) {
-      const initialsSize = `
-        max-[639px]:text-[16px]
-        min-[640px]:max-[1023px]:text-[20px]
-        min-[1024px]:text-[36px]
-      `;
       return (
         <div
-          className={`${logoContainerClass} rounded-full bg-[var(--color-surface-default-primary)] flex items-center justify-center`}
+          className={`${MARK_CIRCLE} flex items-center justify-center bg-[var(--color-surface-default-primary)] text-[length:24px] font-medium leading-[28px] text-[color:var(--color-content-default-primary)]`}
         >
-          <span
-            className={`${initialsSize} font-bricolage-grotesque font-bold text-[var(--color-content-default-primary,white)]`}
-          >
-            {communityInitials}
-          </span>
+          {communityInitials}
         </div>
       );
     }
-
     if (hasNameField) {
       return (
         <span
-          className={`${logoContainerClass} flex items-center justify-center rounded-full border border-dashed border-[var(--color-content-invert-primary)] text-[24px] leading-none text-[var(--color-content-invert-primary)]`}
-          aria-hidden={onLogoClick ? true : undefined}
+          className={`${MARK_CIRCLE} flex items-center justify-center border border-dashed border-[var(--color-content-invert-primary)] ${INK}`}
         >
-          +
+          <Icon name="add" />
         </span>
       );
     }
-
     return null;
   };
 
-  const renderLogoControl = () => {
-    const inner = renderLogo();
-    if (!inner) return null;
-    if (!onLogoClick) return inner;
-    return (
-      <button
-        type="button"
-        className="cursor-pointer rounded-full p-0"
-        aria-label={logoUploadAriaLabel}
-        onClick={(event) => {
-          event.stopPropagation();
-          onLogoClick();
-        }}
+  const mark = renderMark();
+  const header = (
+    <div
+      className={`flex min-h-[var(--rule-header)] w-full shrink-0 items-stretch border-b border-solid border-[var(--color-content-invert-primary)] ${
+        hasNameField ? "max-[374px]:flex-wrap" : ""
+      }`}
+    >
+      {mark ? (
+        <div className="flex shrink-0 items-center justify-center p-[var(--rule-mark-pad)]">
+          {onLogoClick ? (
+            <button
+              type="button"
+              className={`cursor-pointer rounded-full p-0 ${FOCUS_RING}`}
+              aria-label={logoUploadAriaLabel}
+              onClick={(event) => {
+                event.stopPropagation();
+                onLogoClick();
+              }}
+            >
+              {mark}
+            </button>
+          ) : (
+            mark
+          )}
+        </div>
+      ) : null}
+      <div
+        className={`flex min-w-0 flex-1 flex-col items-start justify-center gap-[var(--rule-tag-gap)] border-l border-solid border-[var(--color-content-invert-primary)] p-[var(--rule-title-pad)] ${
+          hasNameField
+            ? "max-[374px]:basis-full max-[374px]:border-l-0 max-[374px]:px-0"
+            : ""
+        }`}
       >
-        {inner}
-      </button>
-    );
-  };
+        {hasRecommendedTag && !expanded ? (
+          <Tag variant="selected">{recommendedLabel}</Tag>
+        ) : null}
+        {hasNameField && onNameChange ? (
+          <div
+            className="flex w-full min-w-0 flex-col gap-[var(--space-150)]"
+            data-testid="rule-name-field"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <InputLabel
+              label={nameLabel ?? ""}
+              hasHelpIcon={false}
+              hasAsterisk
+              size="s"
+              palette="inverse"
+            />
+            <TextInput
+              label={nameLabel}
+              placeholder={namePlaceholder}
+              value={nameValue}
+              onChange={(event) => onNameChange(event.target.value)}
+              inputSize="small"
+              hasFormHeader={false}
+              hasHelpIcon={false}
+              required
+              autoFocus={nameValue.trim().length === 0}
+            />
+          </div>
+        ) : onTitleClick ? (
+          <InlineTextButton
+            type="button"
+            underline={false}
+            data-testid="rule-title-edit"
+            ariaLabel={titleEditAriaLabel}
+            className={`${TITLE} text-left`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onTitleClick();
+            }}
+          >
+            {title}
+          </InlineTextButton>
+        ) : interactive ? (
+          <h3 className={TITLE}>{title}</h3>
+        ) : (
+          <p className={TITLE}>{title}</p>
+        )}
+      </div>
+    </div>
+  );
 
-  // Border radius - use CSS classes if provided via className, otherwise use size-based logic
-  const borderRadiusClass = className?.includes("rounded-")
-    ? "" // If className already has border radius, don't add size-based one
-    : isExtraSmall
-      ? "rounded-[var(--radius-200)]"
-      : isSmall
-        ? "rounded-[var(--radius-300)]"
-        : "rounded-[var(--radius-300)]";
+  const renderBottomLink = (link: RuleBottomLink) => (
+    <NavigationLink
+      key={link.id}
+      variant="paragraph"
+      type="primary"
+      href={link.href}
+      className={`relative z-10 shrink-0 ${
+        link.disabled ? "pointer-events-none opacity-50" : "pointer-events-auto"
+      }`}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (link.disabled || link.href) return;
+        link.onClick?.();
+      }}
+    >
+      {link.label}
+    </NavigationLink>
+  );
 
-  function renderBottomLink(link: RuleBottomLink) {
-    const shared = {
-      variant: "paragraph" as const,
-      type: "primary" as const,
-      theme: "light" as const,
-      className: link.disabled
-        ? "shrink-0 pointer-events-none opacity-50"
-        : "shrink-0",
-      children: link.label,
-    };
-    if (link.href) {
-      return (
-        <NavigationLink
-          key={link.id}
-          {...shared}
-          className={`${shared.className} relative z-10${link.disabled ? "" : " pointer-events-auto"}`}
-          href={link.href}
-          onClick={(e) => e.stopPropagation()}
-        />
-      );
-    }
-    return (
-      <NavigationLink
-        key={link.id}
-        {...shared}
-        className={`${shared.className} relative z-10${link.disabled ? "" : " pointer-events-auto"}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (link.disabled) return;
-          link.onClick?.();
-        }}
-      />
-    );
-  }
-
-  const cardClassName = `${backgroundColor} ${cardPadding} ${cardGap} ${borderRadiusClass} shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] ${interactiveCard ? "hover:shadow-[0px_0px_64px_0px_rgba(0,0,0,0.15)] transition-shadow duration-200" : ""} flex flex-col items-start justify-center relative ${cardWidth || "w-full"} ${href ? "no-underline text-inherit" : ""} ${className || ""}`;
-  const surfaceStyle = surfaceColor
-    ? { backgroundColor: surfaceColor }
-    : undefined;
-  const isLinkCard = Boolean(href) && interactiveCard && !hasBottomLinks;
-  const overlayHref = hasBottomLinks && href ? href : undefined;
+  const bottomLinksBody = (
+    <div className="flex w-full shrink-0 flex-col gap-[var(--rule-links-space)]">
+      {description ? <p className={TEXT}>{description}</p> : null}
+      {bottomLinks && bottomLinks.length > 0 ? (
+        <div
+          className={`flex w-full min-w-0 flex-wrap items-center gap-[var(--space-250)] ${
+            bottomStatusLabel ? "justify-between" : "justify-end"
+          }`}
+          data-figma-node="21867:47400"
+        >
+          {bottomStatusLabel ? (
+            <Tag
+              variant="selected"
+              className="[--tag-label:var(--rule-surface)]"
+            >
+              {bottomStatusLabel}
+            </Tag>
+          ) : null}
+          <div
+            className="flex min-w-0 flex-wrap items-center justify-end gap-x-[var(--rule-links-gap)] gap-y-[var(--space-200)]"
+            data-figma-node="21867:46099"
+          >
+            {bottomLinks.map(renderBottomLink)}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 
   const hasCategories = Boolean(categories && categories.length > 0);
-  const expandedDescriptionFrameClass = [
-    "relative w-full shrink-0",
-    hasCategories
-      ? descriptionAtBottom
-        ? "border-t border-solid border-[var(--color-content-invert-primary)] pt-[16px]"
-        : "border-b border-solid border-[var(--color-content-invert-primary)] pb-[16px]"
-      : "",
-    isLarge || isMedium ? "px-0" : "px-[12px]",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   const showExpandedDescription = Boolean(
     hasNameField ||
-    description ||
-    (onDescriptionClick && typeof descriptionEmptyHint === "string"),
+      description ||
+      (onDescriptionClick && typeof descriptionEmptyHint === "string"),
   );
-  const expandedDescription = showExpandedDescription ? (
-    <div className={expandedDescriptionFrameClass}>
-      {hasNameField && onDescriptionChange ? (
-        <div
-          className="flex w-full min-w-0 flex-col gap-[6px]"
-          data-testid="rule-description-field"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <InputLabel
-            label={descriptionLabel ?? ""}
-            hasHelpIcon={false}
-            helperText={descriptionHelperText}
-            size="s"
-          />
-          <TextArea
-            label={descriptionLabel}
-            placeholder={descriptionPlaceholder}
-            value={description ?? ""}
-            onChange={(event) => onDescriptionChange(event.target.value)}
-            hasFormHeader={false}
-            hasHelpIcon={false}
-          />
+
+  const expandedBody = (
+    <>
+      {hasCategories ? (
+        <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
+          {categories?.map((category, categoryIndex) => (
+            <MultiSelect
+              key={categoryIndex}
+              label={category.name}
+              hasHelpIcon={false}
+              size="s"
+              palette="inverse"
+              chipSelectAriaLabel={category.chipSelectAriaLabel}
+              options={category.chipOptions}
+              onChipClick={(chipId) => {
+                category.onChipClick?.(category.name, chipId);
+              }}
+              onAddClick={() => {
+                category.onAddClick?.(category.name);
+              }}
+              onCustomChipConfirm={(chipId, value) => {
+                category.onCustomChipConfirm?.(category.name, chipId, value);
+              }}
+              onCustomChipClose={(chipId) => {
+                category.onCustomChipClose?.(category.name, chipId);
+              }}
+              hasAddButton={
+                !hideCategoryAddButton && category.hasAddButton !== false
+              }
+              addButtonText={category.addButtonText ?? ""}
+              addButtonAriaLabel={category.addButtonAriaLabel}
+              chipAriaMode={category.chipAriaMode}
+              flag={category.flag}
+              className="w-full"
+            />
+          ))}
         </div>
-      ) : onDescriptionClick ? (
-        <InlineTextButton
-          type="button"
-          underline={false}
-          data-testid="rule-description-edit"
-          ariaLabel={descriptionEditAriaLabel}
-          className={`${descriptionClass} w-full min-w-0 cursor-pointer whitespace-pre-wrap text-left text-[var(--color-content-invert-primary)] hover:!opacity-100 ${
-            !description && descriptionEmptyHint ? "opacity-70" : ""
-          }`.trim()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDescriptionClick();
-          }}
+      ) : null}
+      {showExpandedDescription ? (
+        <div
+          className={`w-full shrink-0 px-[var(--rule-description-inset,0px)] ${
+            hasCategories
+              ? "border-t border-solid border-[var(--color-content-invert-primary)] pt-[var(--rule-edge-space)]"
+              : ""
+          }`}
         >
-          {description ?? descriptionEmptyHint ?? ""}
-        </InlineTextButton>
-      ) : (
-        description && (
-          <p
-            className={`${descriptionClass} cursor-inherit text-[var(--color-content-invert-primary)]`}
-          >
-            {description}
-          </p>
-        )
-      )}
-    </div>
-  ) : null;
+          {hasNameField && onDescriptionChange ? (
+            <div
+              className="flex w-full min-w-0 flex-col gap-[var(--space-150)] [--field-hint:var(--color-content-invert-tertiary)]"
+              data-testid="rule-description-field"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <InputLabel
+                label={descriptionLabel ?? ""}
+                hasHelpIcon={false}
+                size="s"
+                palette="inverse"
+              />
+              <TextArea
+                label={descriptionLabel}
+                placeholder={descriptionPlaceholder}
+                value={description ?? ""}
+                onChange={(event) => onDescriptionChange(event.target.value)}
+                hasFormHeader={false}
+                hasHelpIcon={false}
+                textHint={descriptionHelperText}
+              />
+            </div>
+          ) : onDescriptionClick ? (
+            <InlineTextButton
+              type="button"
+              underline={false}
+              data-testid="rule-description-edit"
+              ariaLabel={descriptionEditAriaLabel}
+              className={`${TEXT} whitespace-pre-wrap text-left ${
+                !description && descriptionEmptyHint ? "opacity-70" : ""
+              }`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onDescriptionClick();
+              }}
+            >
+              {description ?? descriptionEmptyHint ?? ""}
+            </InlineTextButton>
+          ) : (
+            <p className={TEXT}>{description}</p>
+          )}
+        </div>
+      ) : null}
+    </>
+  );
 
   const cardBody = (
     <>
-      {/* Figma: Header = `border-b` row, `gap-px`, icon `pl-1 pr-2 py-2` + `border-l` on title. */}
-      <div
-        className="
-        border-b border-solid border-[var(--color-content-invert-primary)] flex
-        w-full shrink-0 items-center gap-px
-      "
-      >
-        {(renderLogoControl() || hasNameField) && (
-          <div className={headerIconCellClass}>
-            {renderLogoControl()}
-          </div>
-        )}
-        {(title || hasNameField) && (
-          <div
-            className={`
-            flex min-w-0 flex-1 flex-col justify-center
-            ${titleColumnMinHClass}
-            border-l border-solid border-[var(--color-content-invert-primary)]
-          `}
-          >
-            {/* Inner container for header text with padding */}
-            <div
-              className={`
-              flex w-full
-              ${
-                showRecommendedTag
-                  ? "flex-col items-start justify-center gap-1"
-                  : "items-center justify-center"
-              }
-              max-[639px]:pl-[8px] max-[639px]:py-[8px]
-              min-[640px]:max-[1023px]:pl-[12px] min-[640px]:max-[1023px]:py-[12px]
-              min-[1024px]:px-[16px] min-[1024px]:py-[24px]
-            `}
-            >
-              {showRecommendedTag ? (
-                <Tag variant="templateRecommended">
-                  {recommendedLabel}
-                </Tag>
-              ) : null}
-              {hasNameField && onNameChange ? (
-                <div
-                  className="flex w-full min-w-0 flex-col gap-[6px]"
-                  data-testid="rule-name-field"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <InputLabel
-                    label={nameLabel ?? ""}
-                    hasHelpIcon={false}
-                    hasAsterisk
-                    size="s"
-                  />
-                  <TextInput
-                    label={nameLabel}
-                    placeholder={namePlaceholder}
-                    value={nameValue}
-                    onChange={(event) => onNameChange(event.target.value)}
-                    inputSize="small"
-                    hasFormHeader={false}
-                    hasHelpIcon={false}
-                    required
-                    autoFocus={nameValue.trim().length === 0}
-                  />
-                </div>
-              ) : onTitleClick ? (
-                <InlineTextButton
-                  type="button"
-                  underline={false}
-                  data-testid="rule-title-edit"
-                  ariaLabel={titleEditAriaLabel}
-                  className={`${titleClass} w-full min-w-0 cursor-pointer text-left text-[var(--color-content-invert-primary)] hover:!opacity-100 whitespace-normal break-words`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTitleClick();
-                  }}
-                >
-                  {title}
-                </InlineTextButton>
-              ) : interactiveCard ? (
-                <h3
-                  className={`${titleClass} cursor-inherit text-[var(--color-content-invert-primary)] whitespace-normal break-words w-full`}
-                >
-                  {title}
-                </h3>
-              ) : (
-                <p
-                  className={`${titleClass} cursor-inherit text-[var(--color-content-invert-primary)] whitespace-normal break-words w-full`}
-                >
-                  {title}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
+      {header}
       {hasBottomLinks ? (
-        <div
-          className={`flex w-full shrink-0 flex-col ${isLarge ? "gap-6" : "gap-4"}`}
-        >
-          {description ? (
-            <p
-              className={`w-full ${descriptionClass} text-[var(--color-content-invert-primary)]`}
-            >
-              {description}
-            </p>
-          ) : null}
-          {bottomLinks && bottomLinks.length > 0 ? (
-            <div
-              className={[
-                "flex w-full min-w-0 flex-wrap items-center",
-                bottomStatusLabel ? "justify-between gap-2" : "justify-end",
-              ].join(" ")}
-              data-figma-node="21867:47400"
-            >
-              {bottomStatusLabel ? (
-                <span className="shrink-0 rounded-[2px] bg-[var(--color-surface-default-tertiary)] px-1 py-0.5 text-xx-small-label uppercase text-[var(--color-surface-invert-brand-teal)]">
-                  {bottomStatusLabel}
-                </span>
-              ) : null}
-              <div
-                className={[
-                  "flex min-w-0 flex-wrap items-center justify-end",
-                  bottomStatusLabel ? "min-w-0 flex-1" : "w-auto",
-                  isLarge
-                    ? "gap-3 sm:gap-6 lg:gap-8"
-                    : "gap-2 min-[400px]:gap-3 sm:gap-4 lg:gap-8",
-                ].join(" ")}
-                data-figma-node="21867:46099"
-              >
-                {bottomLinks.map((link) => renderBottomLink(link))}
-              </div>
-            </div>
-          ) : null}
-        </div>
+        bottomLinksBody
       ) : expanded ? (
-        <>
-          {descriptionAtBottom ? null : expandedDescription}
-          {/* Categories Section - Using MultiSelect */}
-          {categories && categories.length > 0 && (
-            <div
-              className={`flex flex-col gap-[16px] items-start relative shrink-0 w-full ${
-                expanded && (isLarge || isMedium) ? "px-0" : "px-[12px]"
-              }`}
-            >
-              {categories.map((category, categoryIndex) => (
-                <MultiSelect
-                  key={categoryIndex}
-                  label={category.name}
-                  hasHelpIcon={false}
-                  size="s"
-                  palette="inverse"
-                  chipSelectAriaLabel={category.chipSelectAriaLabel}
-                  options={category.chipOptions}
-                  onChipClick={(chipId) => {
-                    category.onChipClick?.(category.name, chipId);
-                  }}
-                  onAddClick={() => {
-                    category.onAddClick?.(category.name);
-                  }}
-                  onCustomChipConfirm={(chipId, value) => {
-                    category.onCustomChipConfirm?.(
-                      category.name,
-                      chipId,
-                      value,
-                    );
-                  }}
-                  onCustomChipClose={(chipId) => {
-                    category.onCustomChipClose?.(category.name, chipId);
-                  }}
-                  hasAddButton={
-                    !hideCategoryAddButton && category.hasAddButton !== false
-                  }
-                  addButtonText={category.addButtonText ?? ""}
-                  addButtonAriaLabel={category.addButtonAriaLabel}
-                  chipAriaMode={category.chipAriaMode}
-                  flag={category.flag}
-                  className="w-full"
-                />
-              ))}
-            </div>
-          )}
-          {descriptionAtBottom ? expandedDescription : null}
-        </>
-      ) : (
-        /* Collapsed State: Description */
-        description && (
-          <div
-            className={
-              templateGridFigmaShell
-                ? "relative flex w-full shrink-0 items-center justify-start"
-                : "relative flex w-full shrink-0 items-center justify-center"
-            }
-          >
-            <p
-              className={`${descriptionClass} cursor-inherit text-[var(--color-content-invert-primary)] ${
-                templateGridFigmaShell ? "w-full text-left" : "flex-1"
-              }`}
-            >
-              {description}
-            </p>
-          </div>
-        )
-      )}
+        expandedBody
+      ) : description ? (
+        <p className={TEXT}>{description}</p>
+      ) : null}
     </>
   );
 
   if (isLinkCard && href) {
     return (
       <NextLink
+        {...cardProps}
         href={href}
-        className={cardClassName}
-        style={surfaceStyle}
-        aria-label={ariaLabel}
+        aria-label={cardAriaLabel}
         onClick={onClick}
       >
         {cardBody}
@@ -623,19 +396,13 @@ export function RuleView({
 
   if (overlayHref) {
     return (
-      <div
-        className={`${cardClassName} cursor-pointer`}
-        style={surfaceStyle}
-        role="article"
-      >
+      <div {...cardProps} role="article">
         <NextLink
           href={overlayHref}
-          className="absolute inset-0 z-0 rounded-[inherit]"
-          aria-label={ariaLabel}
+          className={`absolute inset-0 z-0 rounded-[inherit] ${FOCUS_RING}`}
+          aria-label={cardAriaLabel}
         />
-        <div
-          className={`relative z-[1] flex w-full flex-col items-start pointer-events-none ${cardGap}`}
-        >
+        <div className="pointer-events-none relative z-[1] flex w-full flex-col items-start gap-[var(--rule-gap)]">
           {cardBody}
         </div>
       </div>
@@ -644,14 +411,13 @@ export function RuleView({
 
   return (
     <div
-      className={cardClassName}
-      style={surfaceStyle}
-      tabIndex={interactiveCard ? 0 : undefined}
-      role={interactiveCard ? "button" : "article"}
-      aria-label={interactiveCard ? ariaLabel : undefined}
-      aria-expanded={interactiveCard ? expanded : undefined}
-      onClick={interactiveCard ? onClick : undefined}
-      onKeyDown={interactiveCard ? onKeyDown : undefined}
+      {...cardProps}
+      tabIndex={interactive ? 0 : undefined}
+      role={interactive ? "button" : "article"}
+      aria-label={interactive ? cardAriaLabel : undefined}
+      aria-expanded={interactive ? expanded : undefined}
+      onClick={interactive ? onClick : undefined}
+      onKeyDown={interactive ? onKeyDown : undefined}
     >
       {cardBody}
     </div>

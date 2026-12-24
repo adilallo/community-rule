@@ -12,10 +12,6 @@ export interface RuleStackProps {
    * matches home: `pages.home.ruleStack`).
    */
   translationNamespace?: string;
-  /**
-   * Use **`md`** (640px) for two template columns — `/use-cases` Rule Stack.
-   */
-  twoColumnsFromMd?: boolean;
 }
 
 export interface RuleStackViewProps {
@@ -27,5 +23,4 @@ export interface RuleStackViewProps {
   sectionTitle: string;
   sectionSubtitle: string;
   seeAllTemplatesLabel: string;
-  twoColumnsFromMd?: boolean;
 }

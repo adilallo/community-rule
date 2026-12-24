@@ -29,12 +29,7 @@ import {
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import {
-  CREATE_FLOW_MD_UP_GRID_CELL_CLASS,
-  CREATE_FLOW_PAGE_GUTTER_CLASS,
-  CREATE_FLOW_SCROLL_REGION_CLASS,
-  CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
-} from "../../components/createFlowLayoutTokens";
+import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
@@ -267,7 +262,7 @@ export function CompletedScreen() {
   const toast =
     !toastDismissed && (showCopiedReady || showCelebrateToast) ? (
     <div
-      className="fixed bottom-0 left-0 right-0 z-10 w-full"
+      className="page-container z-10 shrink-0 tall:sticky tall:bottom-0"
       role="status"
       aria-live="polite"
     >
@@ -297,12 +292,12 @@ export function CompletedScreen() {
 
   return (
     <>
-      <div className={`flex min-h-0 w-full flex-1 flex-col overflow-hidden ${surfaceClass} md:h-full`}>
+      <div className={`flex w-full flex-1 flex-col ${surfaceClass} tall:lg:h-full tall:lg:min-h-0 tall:lg:overflow-hidden`}>
         <div
-          className={`mx-auto grid min-h-0 w-full grid-cols-1 gap-4 ${CREATE_FLOW_PAGE_GUTTER_CLASS} max-md:h-full max-md:grid-rows-[auto_minmax(0,1fr)] max-md:overflow-hidden max-md:pt-[var(--space-800)] max-md:pb-8 md:h-full md:grid-cols-2 md:grid-rows-1 md:items-stretch md:justify-items-center md:gap-[var(--space-1200)] md:overflow-hidden md:py-0 ${CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS}`}
+          className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
         >
           <div
-            className={`flex shrink-0 flex-col justify-start min-h-0 overflow-hidden md:justify-center md:pb-8 ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
+            className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-8"
           >
             <CreateFlowHeaderLockup
               title={headerTitle}
@@ -334,17 +329,17 @@ export function CompletedScreen() {
                 : "Rule"
             }
             data-create-flow-rule-column
-            className={`relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto md:max-h-full md:self-stretch ${CREATE_FLOW_SCROLL_REGION_CLASS} ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
+            className={`relative flex min-w-0 flex-col overflow-x-hidden tall:lg:max-h-full tall:lg:min-h-0 tall:lg:self-stretch tall:lg:overflow-y-auto ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
           >
             <div
-              className={`pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-0% via-50% to-transparent md:block ${
+              className={`pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-0% via-50% to-transparent tall:lg:block ${
                 surfaceCopied
                   ? "from-[var(--color-lavender-lavender150,#d1bdf3)]/55 via-[var(--color-lavender-lavender150,#d1bdf3)]/20"
                   : "from-[var(--color-teal-teal50,#c9fef9)]/55 via-[var(--color-teal-teal50,#c9fef9)]/20"
               }`}
               aria-hidden
             />
-            <div className="w-full min-w-0 py-0 md:pb-8">
+            <div className="w-full min-w-0 lg:pb-[var(--space-2400)]">
               {guestBanner ? (
                 <div className="mb-[var(--space-400)]">
                   <Alert
@@ -424,8 +419,8 @@ export function CompletedScreen() {
             </div>
           </RuleDocumentScrollRegion>
         </div>
+        {toast}
       </div>
-      {toast}
       <RecordAgreement
         isOpen={recordOpen}
         onClose={() => {

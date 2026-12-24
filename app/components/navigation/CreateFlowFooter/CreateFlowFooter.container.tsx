@@ -16,7 +16,6 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
     proportionBarProgress,
     onBackClick,
     className = "",
-    contentMaxClass,
     footerAriaLabel,
   }) => {
     const t = useTranslation("controlsChrome");
@@ -28,7 +27,6 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
         proportionBarProgress={proportionBarProgress}
         onBackClick={onBackClick}
         className={className}
-        contentMaxClass={contentMaxClass}
         footerAriaLabel={footerAriaLabel ?? t("createFlowFooterAriaLabel")}
       />
     );

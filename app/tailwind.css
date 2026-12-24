@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Windows tall enough to pin the create flow footer and toasts. */
+@custom-variant tall (@media (height >= 480px));
+
 /* Make sure Tailwind scans stories and .storybook files */
 @source "../stories/**/*";
 @source "../app/**/*";
@@ -1602,6 +1605,83 @@
   --menu-item-fill: var(--color-surface-invert-brand-secondary);
   --menu-item-line: var(--color-border-default-primary);
   --menu-item-ring: var(--shadow-focus-invert);
+}
+
+/*
+ * Rule card sizes, as utilities so a page can change size at a breakpoint
+ * (`size="M" className="lg:rule-l"`). `:where` keeps a call site's own
+ * `[--rule-…]` values above the expanded ones.
+ */
+@utility rule-m {
+  --rule-gap: var(--space-300);
+  --rule-mark: 62px;
+  --rule-mark-pad: 0 var(--space-200) 0 var(--space-100);
+  --rule-header: 88px;
+  --rule-title-pad: var(--space-300) var(--space-400);
+  --rule-tag-gap: 0px;
+  --rule-title: var(--text-heading-s);
+  --rule-title-line: var(--text-heading-s--line-height);
+  --rule-text: var(--text-label-s);
+  --rule-text-line: var(--text-label-s--line-height);
+  --rule-links-space: var(--space-400);
+  --rule-links-gap: var(--space-400);
+  --link-text: var(--text-label-xs);
+  --link-line: var(--text-label-xs--line-height);
+  --link-weight: 500;
+  --rule-inset: var(--space-200);
+  --rule-section-gap: var(--space-300);
+  --rule-edge-space: var(--space-300);
+  gap: var(--rule-gap);
+  padding: var(--space-400);
+  border-radius: var(--radius-300);
+  &:where([data-expanded]) {
+    --rule-gap: var(--space-200);
+    --rule-header: 80px;
+    --rule-title-pad: var(--space-200) var(--space-400);
+  }
+}
+
+@utility rule-l {
+  --rule-gap: var(--space-250);
+  --rule-mark: 106px;
+  --rule-mark-pad: 0 var(--space-400) 0 var(--space-200);
+  --rule-header: 136px;
+  --rule-title-pad: var(--space-600) 0 var(--space-600) var(--space-400);
+  --rule-tag-gap: var(--space-100);
+  --rule-title: var(--text-heading-xl);
+  --rule-title-line: var(--text-heading-xl--line-height);
+  --rule-text: var(--text-label-l);
+  --rule-text-line: var(--text-label-l--line-height);
+  --rule-links-space: var(--space-600);
+  --rule-links-gap: var(--space-800);
+  --link-text: var(--text-label-s);
+  --link-line: var(--text-label-s--line-height);
+  --link-weight: 500;
+  --rule-inset: var(--space-300);
+  --rule-section-gap: var(--space-300);
+  --rule-edge-space: var(--space-300);
+  gap: var(--rule-gap);
+  padding: var(--space-600);
+  border-radius: var(--radius-500);
+  &:where([data-expanded]) {
+    --rule-gap: var(--space-300);
+    --rule-header: 122px;
+    --rule-title-pad: var(--space-400) 0 var(--space-400) var(--space-400);
+  }
+}
+
+/* Header lockup L, for a lockup that grows at a breakpoint. */
+@utility lockup-l {
+  gap: var(--space-200);
+  & > h1 {
+    font-size: var(--text-heading-xl);
+    line-height: var(--text-heading-xl--line-height);
+    letter-spacing: var(--text-heading-xl--letter-spacing);
+  }
+  & > :not(h1) {
+    font-size: var(--text-label-l);
+    line-height: var(--text-label-l--line-height);
+  }
 }
 
 /*

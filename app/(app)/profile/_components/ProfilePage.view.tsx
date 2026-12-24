@@ -19,6 +19,7 @@ import type {
   MyPublishedRule,
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
+import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
 
 function draftBodyTextFromState(
   state: CreateFlowState,
@@ -30,18 +31,12 @@ function draftBodyTextFromState(
   return undefined;
 }
 
-function communityInitialsFromTitle(title: string): string {
-  return title.trim().charAt(0).toUpperCase() || "·";
-}
-
 function fillName(template: string, name: string): string {
   return template.replace(/\{\{name\}\}/g, name);
 }
 
 export type ProfilePageViewProps = {
   userEmail: string;
-  /** `M` below `lg` (1024px); `L` at `lg`+ per Figma Card / Rule. Breakpoints: `md` (640px) → `lg` (1024px) only. */
-  ruleCardSize: "M" | "L";
   /** `true` at `lg` (1024px)+ — welcome uses {@link HeaderLockup} size `L` per `21962:17220`. */
   profileLgUp: boolean;
   /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
@@ -95,12 +90,9 @@ export type ProfilePageViewProps = {
   onStartNewCustomRule: () => void;
 };
 
-/**
- * Figma: Inter 20/28 from `md` to `lg`+ (e.g. `21962:17224`); at `xl` Bricolage 28/36 (`22143:900251`, `22143:900255` — `Medium/Heading`);
- * mobile: smaller Bricolage.
- */
+/** Figma `25206:92806`, `25206:93086`: one size at every width. */
 const profileSectionHeadingClass =
-  "font-bricolage text-xx-small-heading text-[var(--color-content-default-primary)] md:font-sans md:text-x-small-heading xl:font-bricolage-grotesque xl:text-medium-heading";
+  "font-bricolage-grotesque text-x-small-heading text-[color:var(--color-content-default-primary)]";
 
 export type ProfilePageSignedOutViewProps = {
   onSignIn: () => void;
@@ -173,7 +165,6 @@ export function ProfilePageSignedOutView({
  */
 export function ProfilePageView({
   userEmail,
-  ruleCardSize,
   profileLgUp,
   profileListSize,
   rules,
@@ -301,10 +292,6 @@ export function ProfilePageView({
     onStartNewCustomRule,
   ]);
 
-  const ruleCardShellClass =
-    "w-full !max-w-full !gap-3 !rounded-[12px] shadow-[0_0_48px_rgba(0,0,0,0.1)] lg:!rounded-[24px] lg:shadow-[0_0_24px_rgba(0,0,0,0.1)]";
-  const ownedRuleCardShellClass = `${ruleCardShellClass} cursor-default`;
-
   return (
     <>
       <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
@@ -350,7 +337,6 @@ export function ProfilePageView({
                 <h2
                   id="profile-rules-heading"
                   className={profileSectionHeadingClass}
-                  style={{ fontVariationSettings: "'opsz' 14, 'wdth' 100" }}
                 >
                   {t("yourRulesHeading")}
                 </h2>
@@ -364,7 +350,7 @@ export function ProfilePageView({
                     browseHref="/templates"
                   />
                 ) : (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-4 md:gap-6">
                     {showDraftCard && draft?.hasDraft ? (
                       <Rule
                         title={(() => {
@@ -373,8 +359,7 @@ export function ProfilePageView({
                           return s || t("draftHeading");
                         })()}
                         description={draftBodyTextFromState(draft.state)}
-                        expanded
-                        size={ruleCardSize}
+                        size="M"
                         hasBottomLinks
                         bottomStatusLabel={t("draftInProgressBadge")}
                         bottomLinks={[
@@ -395,8 +380,8 @@ export function ProfilePageView({
                             ? draft.state.title
                             : "",
                         )}
-                        backgroundColor="bg-[var(--color-surface-invert-brand-teal)]"
-                        className={ownedRuleCardShellClass}
+                        surfaceColor="var(--color-lavender-lavender150)"
+                        className="w-full md:rule-l"
                       />
                     ) : null}
                     {ownedRules.map((rule) => (
@@ -404,8 +389,7 @@ export function ProfilePageView({
                         key={rule.id}
                         title={rule.title}
                         description={rule.summary ?? undefined}
-                        expanded
-                        size={ruleCardSize}
+                        size="M"
                         href={createCompletedPath({ ruleId: rule.id })}
                         ariaLabel={rule.title}
                         hasBottomLinks
@@ -430,8 +414,8 @@ export function ProfilePageView({
                         communityInitials={communityInitialsFromTitle(
                           rule.title,
                         )}
-                        backgroundColor="bg-[var(--color-surface-invert-brand-teal)]"
-                        className={ruleCardShellClass}
+                        surfaceColor="var(--color-surface-invert-brand-kiwi)"
+                        className="w-full md:rule-l"
                       />
                     ))}
                   </div>
@@ -446,25 +430,23 @@ export function ProfilePageView({
                   <h2
                     id="profile-belong-to-heading"
                     className={profileSectionHeadingClass}
-                    style={{ fontVariationSettings: "'opsz' 14, 'wdth' 100" }}
                   >
                     {t("rulesYouBelongToHeading")}
                   </h2>
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-4 md:gap-6">
                     {belongToRules.map((rule) => (
                       <Rule
                         key={rule.id}
                         title={rule.title}
                         description={rule.summary ?? undefined}
-                        expanded
-                        size={ruleCardSize}
+                        size="M"
                         href={`/rules/${encodeURIComponent(rule.id)}`}
                         ariaLabel={rule.title}
                         communityInitials={communityInitialsFromTitle(
                           rule.title,
                         )}
-                        backgroundColor="bg-[var(--color-surface-invert-brand-kiwi)]"
-                        className={ruleCardShellClass}
+                        surfaceColor="var(--color-lime-lime100)"
+                        className="w-full md:rule-l"
                       />
                     ))}
                   </div>
@@ -479,7 +461,6 @@ export function ProfilePageView({
               <h2
                 id="profile-options-heading"
                 className={profileSectionHeadingClass}
-                style={{ fontVariationSettings: "'opsz' 14, 'wdth' 100" }}
               >
                 {t("yourOptionsHeading")}
               </h2>

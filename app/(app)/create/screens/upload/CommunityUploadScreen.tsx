@@ -13,7 +13,6 @@ import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowUploadBusy } from "../../context/CreateFlowUploadBusyContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
-import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowLayoutTokens";
 import {
   CreateFlowUploadValidationError,
   createFlowUploadFailureMessageKey,
@@ -205,12 +204,10 @@ export function CommunityUploadScreen() {
 
   return (
     <CreateFlowStepShell
-      variant="centeredNarrow"
       contentTopBelowMd="space-1400"
+      className="md:my-auto md:pt-0"
     >
-      <div
-        className={`flex flex-col items-center gap-[18px] ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
-      >
+      <div className="page-measure flex flex-col items-center gap-4 md:gap-[18px]">
         <div className="w-full">
           <CreateFlowHeaderLockup
             title={u.title}

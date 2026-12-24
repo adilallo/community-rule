@@ -31,6 +31,7 @@ import {
   templatePathSkippedCommunityRedirect,
   shouldOfferCreateFlowSaveAndExit,
   isDirectTemplateReviewEntry,
+  createFlowStepUsesDeckLayout,
   createFlowStepUsesSelectSplitScroll,
   isCreateFlowTemplatesPickerPath,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
@@ -46,7 +47,6 @@ import {
   createFlowStepPathWithSyncDraft,
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
-import { createFlowStepUsesCenteredTextLayout } from "./utils/createFlowScreenRegistry";
 import Button from "../../components/buttons/Button";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
@@ -81,12 +81,8 @@ import {
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import {
-  CREATE_FLOW_MD_CENTERED_MAIN_CLASS,
-  CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
-  CREATE_FLOW_PAGE_GUTTER_CLASS,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
-  getCreateFlowContentMaxClass,
 } from "./components/createFlowLayoutTokens";
 import {
   CUSTOM_RULE_CONFIRM_FOOTER_STEP_BY_STEP,
@@ -374,11 +370,14 @@ function CreateFlowLayoutContent({
   useKeepPlaceOnLayoutSwitch({
     enabled:
       createFlowStepUsesSelectSplitScroll(currentStep) ||
+      createFlowStepUsesDeckLayout(currentStep) ||
       currentStep === "completed",
     scrollSelector:
       currentStep === "completed"
         ? "[data-create-flow-rule-column]"
-        : "[data-create-flow-keep-place-scroll]",
+        : createFlowStepUsesDeckLayout(currentStep)
+          ? "[data-create-flow-main]"
+          : "[data-create-flow-keep-place-scroll]",
     itemSelector:
       currentStep === "completed"
         ? "h1, [data-keep-place-id]"
@@ -713,7 +712,6 @@ function CreateFlowLayoutContent({
   ]);
 
   const isCompletedStep = currentStep === "completed";
-  const isRightRailStep = currentStep === "decision-approaches";
   const isFinalReviewLike =
     currentStep === "final-review" || currentStep === "edit-rule";
   const isEditRuleStep = currentStep === "edit-rule";
@@ -722,26 +720,22 @@ function CreateFlowLayoutContent({
     currentStep,
   );
 
-  /** Lockup+card review: `items-start` + shell `my-auto` so overflow scrolls from the top. */
+  /** Shells center themselves with `my-auto`, so a tall step scrolls from its top. */
   const mainContentClass = isCompletedStep
-    ? "items-stretch overflow-y-auto md:overflow-hidden"
+    ? "items-stretch tall:overflow-y-auto tall:lg:overflow-hidden"
     : isSelectSplitScrollStep
-      ? "items-start justify-start overflow-y-auto max-lg:overflow-y-auto lg:min-h-0 lg:items-stretch lg:overflow-hidden"
-      : isCreateTemplatesPickerRoute
-        ? "items-start justify-start overflow-y-auto"
-        : isTemplateReviewRoute || isFinalReviewLike
-          ? CREATE_FLOW_MD_CENTERED_MAIN_CLASS
-          : "items-start justify-center overflow-y-auto md:items-center";
-
-  const isTextStep = createFlowStepUsesCenteredTextLayout(currentStep);
-  const mainMaxMdJustify =
-    isTextStep && !isCompletedStep && !isRightRailStep
-      ? "max-md:justify-center"
-      : "max-md:justify-start";
+      ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden"
+      : "items-start justify-center tall:overflow-y-auto";
   const mainMaxMdCross = isCompletedStep
     ? "max-md:flex-col max-md:items-stretch"
     : "max-md:flex-col max-md:items-center";
-  const mainResponsiveLayout = `${mainMaxMdCross} ${mainMaxMdJustify} md:flex-row md:justify-center`;
+  const mainResponsiveLayout = `${mainMaxMdCross} max-md:justify-start md:flex-row md:justify-center`;
+  const completedSurfaceClass = !isCompletedStep
+    ? ""
+    : completedCopiedReady ||
+        searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE
+      ? "bg-[var(--color-surface-invert-brand-lavender)]"
+      : "bg-[var(--color-surface-invert-brand-teal)]";
   const saveDraftOnExit =
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
     (isCreateTemplatesPickerRoute && Boolean(sessionUser));
@@ -773,10 +767,8 @@ function CreateFlowLayoutContent({
         methodCardFacetSectionForConfirmStep(customRuleConfirmFooter.step) !=
           undefined));
 
-  /**
-   * Top banner stack above the main column; order is top → bottom.
-   */
-  const topBanners: Array<{
+  /** Toast stack above the footer; order is top → bottom. */
+  const toasts: Array<{
     key: string;
     status: "danger" | "positive" | "warning";
     title: string;
@@ -870,36 +862,6 @@ function CreateFlowLayoutContent({
 
   return (
     <div className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}>
-      {topBanners.length > 0 ? (
-        <div
-          className={`pointer-events-none fixed left-0 right-0 z-[200] flex flex-col gap-2 ${CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS} ${CREATE_FLOW_PAGE_GUTTER_CLASS} pt-2`}
-          aria-live="polite"
-        >
-          {topBanners.map((b) => (
-            <div
-              key={b.key}
-              className="pointer-events-auto mx-auto w-full max-w-[960px]"
-            >
-              <Alert
-                type={b.type ?? "banner"}
-                status={b.status}
-                title={b.title}
-                description={b.description}
-                onClose={b.onClose}
-                actionLabel={b.actionLabel}
-                onAction={b.onAction}
-                className="w-full"
-              />
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <Suspense fallback={null}>
-        <SignedInDraftHydration
-          sessionUser={sessionUser}
-          sessionResolved={sessionResolved}
-        />
-      </Suspense>
       <Suspense fallback={null}>
         <PostLoginDraftTransfer sessionUser={sessionUser} />
       </Suspense>
@@ -1036,15 +998,7 @@ function CreateFlowLayoutContent({
         }
         onExit={(opts) => void handleExit(opts)}
         palette={isCompletedStep ? "inverse" : undefined}
-        className={`relative z-[210] shrink-0 ${
-          isCompletedStep
-            ? completedCopiedReady ||
-              searchParams.get(CREATE_FLOW_COPIED_QUERY) ===
-                CREATE_FLOW_COPIED_VALUE
-              ? "bg-[var(--color-surface-invert-brand-lavender)]"
-              : "bg-[var(--color-surface-invert-brand-teal)]"
-            : ""
-        }`.trim()}
+        className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />
       {currentStep === "community-save" ? (
         <form
@@ -1060,18 +1014,36 @@ function CreateFlowLayoutContent({
       ) : null}
       <div
         data-create-flow-main
-        className={`flex min-h-0 min-w-0 flex-1 w-full max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
+        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         {templatePathRedirect ? null : children}
+      </div>
+      <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
+        <div className="page-container flex flex-col gap-2" aria-live="polite">
+          <Suspense fallback={null}>
+            <SignedInDraftHydration
+              sessionUser={sessionUser}
+              sessionResolved={sessionResolved}
+            />
+          </Suspense>
+          {toasts.map((toast) => (
+            <Alert
+              key={toast.key}
+              type={toast.type ?? "banner"}
+              status={toast.status}
+              title={toast.title}
+              description={toast.description}
+              onClose={toast.onClose}
+              actionLabel={toast.actionLabel}
+              onAction={toast.onAction}
+              className="w-full"
+            />
+          ))}
+        </div>
       </div>
       {!isCompletedStep && !templatePathRedirect && (
         <CreateFlowFooter
           className="shrink-0"
-          contentMaxClass={getCreateFlowContentMaxClass({
-            step: currentStep,
-            isTemplateReview: isTemplateReviewRoute,
-            isTemplatesPicker: isCreateTemplatesPickerRoute,
-          })}
           hasProgressBar={
             !isTemplateReviewRoute &&
             !isCreateTemplatesPickerRoute &&

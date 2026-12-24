@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Icon from "../../../../components/asset/icon";
 import MultiSelect from "../../../../components/controls/MultiSelect";
 import type { ChipOption } from "../../../../components/controls/MultiSelect/MultiSelect.types";
 import InlineTextButton from "../../../../components/buttons/InlineTextButton";
@@ -730,23 +731,12 @@ export function CoreValuesSelectScreen() {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={cv.searchPlaceholder}
             aria-label={cv.searchPlaceholder}
-            className="h-10 w-full rounded-[var(--radius-200)] border border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 pr-11 text-[16px] text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+            className="field h-11 pl-[var(--space-300)] pr-[var(--space-1200)]"
           />
-          <svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            className="pointer-events-none absolute right-3 top-1/2 size-6 -translate-y-1/2 text-[var(--color-content-default-tertiary)]"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.5" />
-            <path
-              d="M20 20l-3.5-3.5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
+          <Icon
+            name="search"
+            className="pointer-events-none absolute right-[var(--space-300)] top-1/2 -translate-y-1/2 text-[color:var(--color-content-default-tertiary)]"
+          />
         </div>
         <InlineTextButton
           onClick={addHandlers.onAddClick}

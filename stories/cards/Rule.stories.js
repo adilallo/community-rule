@@ -1,5 +1,6 @@
 import Rule from "../../app/components/cards/Rule";
 import Image from "next/image";
+import { RULE_SIZE_OPTIONS } from "../../lib/propNormalization";
 import { getAssetPath } from "../../lib/assetUtils";
 import { getGovernanceTemplatesForHome } from "../../lib/templates/governanceTemplateCatalog";
 
@@ -39,14 +40,14 @@ export default {
       control: { type: "boolean" },
       description: "Whether the card is in expanded state",
     },
-    recommended: {
+    hasRecommendedTag: {
       control: { type: "boolean" },
       description:
         "When true and collapsed, show RECOMMENDED tag above the title (templates grid)",
     },
     size: {
       control: { type: "select" },
-      options: ["XS", "S", "M", "L", "xs", "s", "m", "l"],
+      options: RULE_SIZE_OPTIONS,
       description: "Size variant of the card",
     },
     onClick: { action: "clicked" },
@@ -61,15 +62,15 @@ export const Default = {
       "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
     backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
     expanded: false,
-    recommended: false,
+    hasRecommendedTag: false,
     size: "L",
     icon: (
       <Image
         src="assets/template-mark/consensus-clusters.svg"
         alt="Sociocracy"
-        width={40}
-        height={40}
-        className="md:w-[56px] md:h-[56px] lg:w-[90px] lg:h-[90px]"
+        width={106}
+        height={106}
+        className="size-full"
       />
     ),
   },
@@ -83,7 +84,7 @@ export const CollapsedWithRecommended = {
     description:
       "Authority is granted to those doing the work. If you do the task, you decide how it gets done.",
     backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
-    recommended: true,
+    hasRecommendedTag: true,
   },
 };
 
@@ -95,9 +96,7 @@ export const Expanded = {
     backgroundColor: "bg-[#b7d9d5]",
     expanded: true,
     size: "L",
-    logoUrl:
-      "http://localhost:3845/assets/d2513a6ab56f2b2927e8a7c442c06326e7a29541.png",
-    logoAlt: "Mutual Aid Mondays",
+    communityInitials: "MA",
     categories: [
       {
         name: "Values",
@@ -187,8 +186,9 @@ export const SizeLarge = {
       <Image
         src="assets/template-mark/consensus-clusters.svg"
         alt="Sociocracy"
-        width={103}
-        height={103}
+        width={106}
+        height={106}
+        className="size-full"
       />
     ),
   },
@@ -206,46 +206,9 @@ export const SizeMedium = {
       <Image
         src="assets/template-mark/consensus-clusters.svg"
         alt="Sociocracy"
-        width={56}
-        height={56}
-      />
-    ),
-  },
-};
-
-export const SizeSmall = {
-  args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
-    backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
-    expanded: false,
-    size: "S",
-    icon: (
-      <Image
-        src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={56}
-        height={56}
-      />
-    ),
-  },
-};
-
-export const SizeExtraSmall = {
-  args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
-    backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
-    expanded: false,
-    size: "XS",
-    icon: (
-      <Image
-        src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={8}
-        height={8}
+        width={106}
+        height={106}
+        className="size-full"
       />
     ),
   },
@@ -259,9 +222,7 @@ export const ExpandedMedium = {
     backgroundColor: "bg-[#b7d9d5]",
     expanded: true,
     size: "M",
-    logoUrl:
-      "http://localhost:3845/assets/d2513a6ab56f2b2927e8a7c442c06326e7a29541.png",
-    logoAlt: "Mutual Aid Mondays",
+    communityInitials: "MA",
     categories: [
       {
         name: "Values",
@@ -331,14 +292,15 @@ export const AllVariants = {
           title={entry.title}
           description={entry.description}
           backgroundColor={entry.backgroundColor}
-          templateGridFigmaShell
+          size="M"
+          className="h-full lg:rule-l"
           icon={
             <Image
               src={getAssetPath(entry.iconPath)}
               alt={entry.title}
-              width={40}
-              height={40}
-              className="md:w-[56px] md:h-[56px] lg:w-[90px] lg:h-[90px]"
+              width={106}
+              height={106}
+              className="size-full"
             />
           }
           onClick={() => console.log(`${entry.slug} template selected`)}
@@ -360,7 +322,7 @@ export const InteractiveStates = {
   args: {
     title: "Interactive Demo",
     description:
-      "Hover over this card to see the scale and shadow effects. Use Tab to focus and Enter/Space to activate. Click pills and + buttons to see event handlers.",
+      "Hover over this card to see its edge. Use Tab to focus and Enter/Space to activate. Click pills and + buttons to see event handlers.",
     backgroundColor: "bg-[var(--color-community-teal-100)]",
     expanded: true,
     size: "L",
