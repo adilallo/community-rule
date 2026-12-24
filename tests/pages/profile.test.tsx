@@ -42,6 +42,8 @@ function viewProps(
     accountDeleteOpen: false,
     accountDeleteBusy: false,
     accountDeleteError: null,
+    listStatus: "ready",
+    onRetryLists: vi.fn(),
     actionError: null,
     profileSuccessMessage: null,
     emailChangeOpen: false,

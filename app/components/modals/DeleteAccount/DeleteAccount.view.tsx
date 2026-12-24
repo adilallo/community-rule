@@ -24,6 +24,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   busy,
   error,
   rules,
+  listStatus,
+  onRetryList,
+  listStatusRef,
   onExportPdf,
   onExportMarkdown,
   className,
@@ -56,6 +59,39 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         description={copy.description}
         titleId={titleId}
       >
+        {/* Always here: a status that mounts with its words is not announced. */}
+        <div
+          className={
+            listStatus === "ready"
+              ? "sr-only"
+              : "flex flex-wrap items-center gap-3"
+          }
+        >
+          <p
+            ref={listStatusRef}
+            role="status"
+            tabIndex={-1}
+            className={`min-w-0 text-small-paragraph outline-none ${
+              listStatus === "failed"
+                ? "text-[var(--color-content-default-negative-primary)]"
+                : "text-[var(--color-content-default-secondary)]"
+            }`}
+          >
+            {listStatus === "loading" ? copy.listLoading : null}
+            {listStatus === "failed" ? copy.listFailed : null}
+          </p>
+          {listStatus === "failed" ? (
+            <Button
+              type="button"
+              buttonType="outline"
+              palette="default"
+              size="small"
+              onClick={onRetryList}
+            >
+              {copy.listRetry}
+            </Button>
+          ) : null}
+        </div>
         {rules.length > 0 ? (
           <div className="flex flex-col gap-2">
             <p
@@ -138,7 +174,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         danger
         cancelButtonText={copy.cancel}
         nextButtonText={copy.confirm}
-        nextButtonDisabled={busy || !understood}
+        nextButtonDisabled={busy || !understood || listStatus !== "ready"}
         error={error ?? null}
         errorPlace="beside"
         onCancel={onClose}

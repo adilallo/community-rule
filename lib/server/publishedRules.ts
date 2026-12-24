@@ -314,6 +314,11 @@ export async function listListedPublishedRulesForSitemap(
   }
 }
 
+/** `undefined`, which Prisma reads as no limit, when `take` is `null`. */
+function listCap(take: number | null): number | undefined {
+  return take === null ? undefined : Math.min(Math.max(0, take), 100);
+}
+
 /**
  * Lists published rules owned by the given user (**most recently updated first**,
  * then stable `id` tie-break).
@@ -321,11 +326,11 @@ export async function listListedPublishedRulesForSitemap(
  */
 export async function listPublishedRulesForUser(
   userId: string,
-  take: number,
+  take: number | null,
 ): Promise<OwnedOrInvitedRuleListItem[] | null> {
   if (!isDatabaseConfigured()) return null;
   if (typeof userId !== "string" || userId.trim() === "") return null;
-  const clamped = Math.min(Math.max(0, take), 100);
+  const clamped = listCap(take);
   if (clamped === 0) return [];
   try {
     const rows = await prisma.publishedRule.findMany({
@@ -350,11 +355,11 @@ export type ProfileRuleListItem = OwnedOrInvitedRuleListItem & {
  */
 export async function listStakeholderRulesForUser(
   userId: string,
-  take: number,
+  take: number | null,
 ): Promise<OwnedOrInvitedRuleListItem[] | null> {
   if (!isDatabaseConfigured()) return null;
   if (typeof userId !== "string" || userId.trim() === "") return null;
-  const clamped = Math.min(Math.max(0, take), 100);
+  const clamped = listCap(take);
   if (clamped === 0) return [];
   try {
     const rows = await prisma.ruleStakeholder.findMany({
@@ -373,16 +378,18 @@ export async function listStakeholderRulesForUser(
 
 /**
  * Profile list: owned rules plus stakeholder access, **owner wins** if both,
- * sorted by `updatedAt` desc (then `id`).
+ * sorted by `updatedAt` desc (then `id`). `null` lists every Rule: Delete your
+ * account offers its exports from this list, and a Rule missing from it would
+ * be deleted without one.
  */
 export async function listProfileRulesForUser(
   userId: string,
-  take: number,
+  take: number | null,
 ): Promise<ProfileRuleListItem[] | null> {
-  const cap = Math.min(Math.max(0, take), 100);
+  const cap = listCap(take);
   if (cap === 0) return [];
   /** Merge then slice so ordering is global by `updatedAt`. */
-  const fetchCap = 100;
+  const fetchCap = cap === undefined ? null : 100;
   const [owned, stakeholderRules] = await Promise.all([
     listPublishedRulesForUser(userId, fetchCap),
     listStakeholderRulesForUser(userId, fetchCap),

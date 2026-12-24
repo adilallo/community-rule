@@ -20,7 +20,8 @@ export const GET = apiRoute("rules.me.list", async (request: NextRequest) => {
   }
 
   const { searchParams } = new URL(request.url);
-  const take = Math.min(Number(searchParams.get("limit") ?? "50") || 50, 100);
+  const limit = searchParams.get("limit");
+  const take = limit === null ? null : Math.min(Number(limit) || 50, 100);
 
   const rules = await listProfileRulesForUser(user.id, take);
   if (rules === null) {

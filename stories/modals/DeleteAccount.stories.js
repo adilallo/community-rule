@@ -10,13 +10,13 @@ export default {
     docs: {
       description: {
         component:
-          "Account deletion lists the saved draft and each owned Rule with its status and PDF and RULE.md export, then requires a confirmation checkbox.",
+          "Account deletion lists the saved draft and each owned Rule with its status and PDF and RULE.md export, then requires a confirmation checkbox. Nothing can be deleted until the list is complete.",
       },
     },
   },
 };
 
-function DeleteAccountStoryHost() {
+function DeleteAccountStoryHost({ listStatus = "ready" }) {
   const [open, setOpen] = useState(true);
   return (
     <div className="min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)] p-6">
@@ -40,6 +40,8 @@ function DeleteAccountStoryHost() {
           },
           { id: "rule-2", title: "Mutual Aid Colorado", status: "Finished" },
         ]}
+        listStatus={listStatus}
+        onRetryList={() => undefined}
         onExportPdf={() => undefined}
         onExportMarkdown={() => undefined}
       />
@@ -49,4 +51,12 @@ function DeleteAccountStoryHost() {
 
 export const Default = {
   render: () => <DeleteAccountStoryHost />,
+};
+
+export const ListLoading = {
+  render: () => <DeleteAccountStoryHost listStatus="loading" />,
+};
+
+export const ListFailed = {
+  render: () => <DeleteAccountStoryHost listStatus="failed" />,
 };

@@ -9,7 +9,9 @@ import List from "../../../components/layout/List";
 import type { ListItem, ListSize } from "../../../components/layout/List";
 import Icon from "../../../components/asset/icon";
 import Dialog from "../../../components/modals/Dialog";
-import DeleteAccount from "../../../components/modals/DeleteAccount";
+import DeleteAccount, {
+  type DeleteAccountListStatus,
+} from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
 import HeaderLockup from "../../../components/type/HeaderLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -85,6 +87,8 @@ export type ProfilePageViewProps = {
   accountDeleteOpen: boolean;
   accountDeleteBusy: boolean;
   accountDeleteError: string | null;
+  listStatus: DeleteAccountListStatus;
+  onRetryLists: () => void;
   actionError: string | null;
   profileSuccessMessage: ProfileMessage | null;
   /** Offers to keep Rules made before signing in. */
@@ -258,6 +262,8 @@ export function ProfilePageView({
   accountDeleteOpen,
   accountDeleteBusy,
   accountDeleteError,
+  listStatus,
+  onRetryLists,
   actionError,
   profileSuccessMessage,
   guestClaims,
@@ -682,6 +688,8 @@ export function ProfilePageView({
         busy={accountDeleteBusy}
         error={accountDeleteError}
         rules={deleteAccountRows}
+        listStatus={listStatus}
+        onRetryList={onRetryLists}
         onExportPdf={onExportRulePdf}
         onExportMarkdown={onExportRuleMarkdown}
       />

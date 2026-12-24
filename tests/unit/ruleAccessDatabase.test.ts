@@ -29,6 +29,7 @@ vi.mock("next/headers", () => ({
 import { prisma } from "../../lib/server/db";
 import { ruleExportToken } from "../../lib/server/ruleExportToken";
 import { GET as EXPORT } from "../../app/api/rules/[id]/export/[format]/route";
+import { GET as LIST_MINE } from "../../app/api/rules/me/route";
 import { PATCH as PATCH_AGREEMENT } from "../../app/api/rules/[id]/agreement/route";
 import { PATCH as PATCH_SHARE } from "../../app/api/rules/[id]/share/route";
 import { DELETE as DELETE_READER } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
@@ -139,6 +140,22 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
   });
 
   afterAll(() => prisma.$disconnect());
+
+  it("lists every Rule an account made, however many", async () => {
+    await prisma.publishedRule.createMany({
+      data: Array.from({ length: 120 }, (_, i) => ({
+        userId: owner.id,
+        title: `Rule ${i}`,
+        document: { sections: [] },
+      })),
+    });
+    getSessionUserMock.mockResolvedValue(owner);
+    const res = await LIST_MINE(
+      new NextRequest("https://x.test/api/rules/me"),
+      undefined,
+    );
+    expect((await res.json()).rules).toHaveLength(121);
+  });
 
   it("removes the reader and stops the mailed export link", async () => {
     expect(await openMailedLink(0)).toBe(200);

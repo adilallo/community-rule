@@ -498,6 +498,28 @@ describe("listProfileRulesForUser", () => {
     ]);
   });
 
+  it("lists every Rule when there is no limit", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    const many = (prefix: string) =>
+      Array.from({ length: 130 }, (_, i) => ({
+        id: `${prefix}-${i}`,
+        title: `${prefix} ${i}`,
+        summary: null,
+        createdAt: new Date("2026-10-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-11-01T00:00:00.000Z"),
+      }));
+    findManyMock.mockResolvedValueOnce(many("owned"));
+    stakeholderFindManyMock.mockResolvedValueOnce(
+      many("invited").map((rule) => ({ rule })),
+    );
+
+    const listed = await listProfileRulesForUser("user-1", null);
+
+    expect(listed).toHaveLength(260);
+    expect(findManyMock.mock.lastCall?.[0].take).toBeUndefined();
+    expect(stakeholderFindManyMock.mock.lastCall?.[0].take).toBeUndefined();
+  });
+
   it("does not list an invited Rule the person also holds the pen for as stakeholder", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     const owned = {

@@ -45,6 +45,7 @@ import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import type { DeleteAccountListStatus } from "../../components/modals/DeleteAccount";
 import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
 import {
   EMAIL_CHANGE_FORM_ID,
@@ -98,6 +99,14 @@ export default function ProfilePageClient() {
   const [draft, setDraft] =
     useState<Awaited<ReturnType<typeof fetchServerDraftForProfile>>>(null);
   const [draftError, setDraftError] = useState(false);
+  /**
+   * Delete your account offers its exports from `rules` and `draft`. Those keep
+   * what an earlier load read, so they alone do not say the list is complete.
+   */
+  const [listStatus, setListStatus] =
+    useState<DeleteAccountListStatus>("loading");
+  /** Goes up with each load, so a slow older answer cannot replace a newer one. */
+  const loadGeneration = useRef(0);
   const [greeting, setGreeting] = useState<ProfileGreeting>("return");
   /** One greeting per visit: reloading the lists does not change the heading. */
   const greetedUserIdRef = useRef<string | null>(null);
@@ -168,13 +177,18 @@ export default function ProfilePageClient() {
   const [continueDraftBusy, setContinueDraftBusy] = useState(false);
 
   const load = useCallback(async () => {
+    const generation = loadGeneration.current + 1;
+    loadGeneration.current = generation;
+    setListStatus("loading");
     setActionError(null);
     const {
       user: u,
       pendingGuestRules: pending,
       failed,
     } = await fetchAuthSession();
+    if (generation !== loadGeneration.current) return failed ? null : u;
     if (failed) {
+      setListStatus("failed");
       setSessionFailed(true);
       setSessionLoaded(true);
       return null;
@@ -195,6 +209,8 @@ export default function ProfilePageClient() {
       fetchMyPublishedRules(),
       fetchServerDraftForProfile(),
     ]);
+    if (generation !== loadGeneration.current) return u;
+    setListStatus(r !== null && d !== null ? "ready" : "failed");
     if (r === null) {
       setRulesLoaded(false);
       setRulesError(true);
@@ -634,6 +650,7 @@ export default function ProfilePageClient() {
   );
 
   const handleConfirmDeleteAccount = useCallback(async () => {
+    if (listStatus !== "ready") return;
     const generation = accountDeleteGeneration.current + 1;
     accountDeleteGeneration.current = generation;
     setAccountDeleteError(null);
@@ -656,7 +673,7 @@ export default function ProfilePageClient() {
     }
     if (dismissed) return;
     setAccountDeleteError(t("deleteAccountFailed"));
-  }, [router, t]);
+  }, [listStatus, router, t]);
 
   const handleCloseDeleteAccount = useCallback(() => {
     accountDeleteGeneration.current += 1;
@@ -735,6 +752,8 @@ export default function ProfilePageClient() {
         accountDeleteOpen={accountDeleteOpen}
         accountDeleteBusy={accountDeleteBusy}
         accountDeleteError={accountDeleteError}
+        listStatus={listStatus}
+        onRetryLists={() => void load()}
         actionError={
           actionError ?? (sessionFailed ? t("profileLoadFailedTitle") : null)
         }

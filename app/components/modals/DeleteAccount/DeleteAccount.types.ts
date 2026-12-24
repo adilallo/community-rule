@@ -7,6 +7,9 @@ export type DeleteAccountRule = {
   status: string;
 };
 
+/** Whether `rules` holds everything the account would lose. */
+export type DeleteAccountListStatus = "loading" | "failed" | "ready";
+
 export type DeleteAccountProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -14,6 +17,9 @@ export type DeleteAccountProps = {
   busy?: boolean;
   error?: string | null;
   rules: DeleteAccountRule[];
+  /** Nothing can be deleted until this is "ready". */
+  listStatus: DeleteAccountListStatus;
+  onRetryList: () => void;
   onExportPdf: (_id: string) => void;
   onExportMarkdown: (_id: string) => void;
   className?: string;
@@ -23,6 +29,9 @@ export type DeleteAccountCopy = {
   title: string;
   description: string;
   yourRules: string;
+  listLoading: string;
+  listFailed: string;
+  listRetry: string;
   exportPdf: string;
   exportPdfNamed: string;
   exportMarkdown: string;
@@ -41,6 +50,9 @@ export type DeleteAccountViewProps = {
   busy: boolean;
   error: string | null;
   rules: DeleteAccountRule[];
+  listStatus: DeleteAccountListStatus;
+  onRetryList: () => void;
+  listStatusRef: RefObject<HTMLParagraphElement | null>;
   onExportPdf: (_id: string) => void;
   onExportMarkdown: (_id: string) => void;
   className: string;
