@@ -87,7 +87,7 @@ describe("FinalReviewScreen", () => {
   it("renders lockup description", () => {
     render(<FinalReviewScreen />);
     expect(
-      screen.getByText("Here's what other people will see."),
+      screen.getByText("Open a value or card to read it in full or change its words."),
     ).toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe("FinalReviewScreen", () => {
     expect(
       screen.getAllByText("No card yet. Add one before you finish.").length,
     ).toBe(3);
-    expect(screen.getByText("Some jobs have no card.")).toBeInTheDocument();
+    expect(screen.getByText("Some kinds of decision have no card yet.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
@@ -406,7 +406,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryAllByRole("textbox")).toHaveLength(0);
     expect(
-      within(dialog).queryByText("No custom fields yet."),
+      within(dialog).queryByText("No parts yet."),
     ).not.toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Core principle and scope" }),
@@ -662,11 +662,11 @@ describe("FinalReviewScreen — chip detail modal", () => {
       await screen.findByRole("menuitem", { name: /^customize$/i }),
     );
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toHaveValue("Accessibility");
-    expect(screen.queryByText("Custom policy details")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your card’s parts")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByPlaceholderText("Policy description")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
   });
 
   it("opens a method chip as the deck's routing card, with Save off until a part changes", async () => {
@@ -1104,7 +1104,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/no custom fields yet/i),
+      within(dialog).getByText(/no parts yet/i),
     ).toBeInTheDocument();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(
@@ -1175,7 +1175,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).queryByText(/no custom fields yet/i),
+      within(dialog).queryByText(/no parts yet/i),
     ).not.toBeInTheDocument();
     const notesField = within(dialog).getByRole("textbox", { name: /notes/i });
     expect(notesField).not.toBeDisabled();
@@ -1250,12 +1250,12 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
 
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toHaveValue("Signal");
     fireEvent.keyDown(document, { key: "Escape" });
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText("Policy name")).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Card name")).not.toBeInTheDocument();
     });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(
@@ -1284,13 +1284,13 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
 
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toBeInTheDocument();
-    const nameInput = screen.getByPlaceholderText("Policy name");
+    const nameInput = screen.getByPlaceholderText("Card name");
     fireEvent.change(nameInput, { target: { value: "Custom Signal header" } });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(latest.customMethodCardMetaById?.signal?.label).toBe(
@@ -1322,11 +1322,11 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Custom policy details"),
+      await screen.findByText("Your card’s parts"),
     ).toBeInTheDocument();
 
     const handles = screen.getAllByRole("button", {
-      name: "Drag to reorder this field",
+      name: "Drag to reorder this part",
     });
     const rows = screen.getAllByRole("listitem");
     const store: Record<string, string> = {};
@@ -1344,11 +1344,11 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[2], { dataTransfer });
 
-    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Policy name"),
+        screen.queryByPlaceholderText("Card name"),
       ).not.toBeInTheDocument();
     });
     await waitFor(() => {
@@ -1401,7 +1401,7 @@ describe("FinalReviewScreen — edit published title and description", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Update what others see on your Rule. Save & Exit or Finish applies the changes./i,
+        /Update what others see on your Rule. Save and exit or Finish applies the changes./i,
       ),
     ).toBeInTheDocument();
   });

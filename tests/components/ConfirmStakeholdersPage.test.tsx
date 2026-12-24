@@ -80,7 +80,7 @@ describe("ConfirmStakeholdersScreen", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
     expect(
-      screen.getByText("2 people get a private link to read the Rule."),
+      screen.getByText("Two people get a private link to read the Rule."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Remove maya@example.org/i }),

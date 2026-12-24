@@ -27,16 +27,16 @@
   "circle": {
     "title": "Then we get around a table",
     "paragraphs": [
-      "This is where we dig into the challenge you brought. Big votes, boards that split on every big call, members who stopped showing up to vote. We’ve studied how co-ops, mutual aid communities and open source projects thrive so we can help others benefit from that experience.",
-      "We also bring a deck of hundreds of ways to decide, from consensus to sortition, and four questions about how you decide, who belongs, how you talk and what happens when you disagree.",
-      "We use the answers to those questions to work through your organization’s challenge with you. You leave with the right rules for what you are facing, written so your community is prepared to handle problems like this moving forward."
+      "We work on the challenge you brought. Big votes, boards that split on every big call, members who stopped showing up to vote. We have studied how co-ops, mutual aid groups and open source projects keep going when members disagree.",
+      "We also bring the deck, hundreds of cards on values, decision-making, membership, communication and conflict. We ask four questions about how you talk, who belongs, how you decide and what happens when you disagree.",
+      "We use the answers to those questions to work through your organization’s challenge with you. You leave with written rules for what you are facing. The next time it comes up your members know who decides."
     ],
     "button": "Talk to a facilitator",
     "cards": [
-      { "id": "decide", "label": "how you decide", "color": "lavender" },
-      { "id": "belongs", "label": "who belongs", "color": "teal" },
-      { "id": "talk", "label": "how you talk", "color": "yellow" },
-      { "id": "disagree", "label": "what happens when you disagree", "color": "red" }
+      { "id": "talk", "label": "How you talk", "color": "yellow" },
+      { "id": "belongs", "label": "Who belongs", "color": "teal" },
+      { "id": "decide", "label": "How you decide", "color": "lavender" },
+      { "id": "disagree", "label": "What happens when you disagree", "color": "red" }
     ],
     "deck": ["Lazy consensus", "Random choice", "Majority rule"],
     "prompt": "What would it look like if you broke your own rules?"
@@ -55,7 +55,7 @@
       {
         "id": "dani",
         "name": "Dani Shipley",
-        "bio": "Dani Shipley led experience design on CommunityRule and organizes with co-ops and mutual aid communities in Colorado.",
+        "bio": "Dani Shipley led experience design on CommunityRule and organizes with co-ops and mutual aid groups in Colorado.",
         "image": "/assets/marketing/workshops/dani-shipley.png",
         "imageAlt": ""
       }
@@ -68,7 +68,7 @@
   },
   "signup": {
     "title": "Tell us about your organization",
-    "intro": "Here is the offer. A facilitator, a table and four questions your people have been answering by habit. Here is the ask. Tell us a little about your organization. It takes about two minutes.",
+    "intro": "We bring a facilitator and four questions your people have been answering by habit. Tell us a little about your organization. It takes a few minutes.",
     "optional": "Optional",
     "send": "Send to a facilitator",
     "sending": "Sending",
@@ -80,15 +80,15 @@
     },
     "challenges": {
       "label": "What challenges do you want to take on?",
-      "hint": "Tick any that fit",
+      "hint": "Choose any that fit",
       "otherLabel": "Tell us a little more",
       "options": [
         { "id": "members-rarely-vote", "label": "Members rarely vote or take part" },
         { "id": "preparing-the-board", "label": "Finding and preparing people for the board" },
         { "id": "board-and-management", "label": "Unclear lines between the board and management" },
         { "id": "committees-unsure", "label": "Committees or councils unsure what they decide" },
-        { "id": "disagreement", "label": "Disagreement on the board, or a split to avoid" },
-        { "id": "big-change", "label": "A big change ahead, like a merger, a bylaw change or a new leader" },
+        { "id": "disagreement", "label": "Disagreement on the board or a split to avoid" },
+        { "id": "big-change", "label": "A big change ahead, such as a merger, a bylaw change or a new CEO or board chair" },
         { "id": "new-directors", "label": "New directors or members learning how things really work" },
         { "id": "co-op-principles", "label": "Staying true to co-op principles as we grow" },
         { "id": "something-else", "label": "Something else" }
@@ -101,7 +101,7 @@
     "organizationName": { "label": "Organization name" },
     "organizationKind": {
       "label": "What kind of organization is it?",
-      "placeholder": "Select type...",
+      "placeholder": "Choose a type",
       "options": [
         { "id": "credit-union", "label": "Credit union" },
         { "id": "mutual", "label": "Mutual insurer or other mutual" },
@@ -118,7 +118,7 @@
     "members": {
       "label": "How many members?",
       "hint": "Members, member-owners or policyholders",
-      "placeholder": "Select size...",
+      "placeholder": "Choose a size",
       "options": [
         { "id": "under-1000", "label": "Fewer than 1,000" },
         { "id": "1000-10000", "label": "1,000 to 10,000" },
@@ -132,7 +132,7 @@
     "email": { "label": "Email" },
     "role": {
       "label": "Your role",
-      "placeholder": "Select role...",
+      "placeholder": "Choose a role",
       "options": [
         { "id": "board", "label": "Board member or chair" },
         { "id": "executive", "label": "CEO or executive" },
@@ -145,10 +145,10 @@
       "summary": "A few answers need a look.",
       "failed": "We could not send that. Your answers are still here.",
       "rateLimited": "Please wait a moment and try again. Your answers are still here.",
-      "challenges": "Tick at least one.",
+      "challenges": "Choose at least one or Something else.",
       "challengeOther": "Tell us what else you want to take on.",
       "unspokenQuestion": "Keep this to 1,000 characters.",
-      "organizationName": "Tell us your organization's name.",
+      "organizationName": "Tell us your organization’s name.",
       "organizationKind": "Choose the kind of organization.",
       "memberCount": "Pick a rough number, or Not sure.",
       "contactName": "Tell us your name.",
@@ -156,10 +156,10 @@
       "role": "Choose a role from the list."
     },
     "sent": {
-      "standardTitle": "Thank you. A facilitator will read this closely and write back within two working days.",
-      "standardBody": "The kit has the four questions and the thirteen templates if you want a head start.",
+      "standardTitle": "Thank you. Dani Shipley will read this closely and write back within two working days.",
+      "standardBody": "If you want a head start, the kit has the facilitator guide with its printable worksheets, for five short meetings.",
       "standardButton": "Get the kit",
-      "largeTitle": "Thank you. A facilitator will read this closely and write back within two working days.",
+      "largeTitle": "Thank you. Dani Shipley will read this closely and write back within two working days.",
       "largeBody": "Organizations of this size start with a call.",
       "largeButton": "Choose a time"
     },
@@ -173,7 +173,7 @@
         },
         {
           "q": "What does it cost?",
-          "a": "We work that out together, once we understand what you need. What you pay keeps the kit free for volunteer-run communities."
+          "a": "We work that out together, once we understand what you need. What you pay keeps the kit free for volunteer-run groups."
         },
         {
           "q": "Who sees what we tell you?",
@@ -195,5 +195,10 @@
       "nextCredit": "Media Economies Design Lab at the University of Colorado Boulder"
     },
     "honeypotLabel": "Company website"
+  },
+  "confirmationMail": {
+    "intro": "Thank you. Dani Shipley will read this closely and write back within two working days.",
+    "kit": "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what the room works through, at communityrule.info/kit.",
+    "signOff": "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder"
   }
 }

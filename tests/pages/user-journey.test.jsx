@@ -38,7 +38,7 @@ describe("User Journey Integration", () => {
     renderPageWithFooter();
 
     expect(
-      screen.getByText(/Strong groups agree on four things early/),
+      screen.getByText(/Settle four things early/),
     ).toBeInTheDocument();
 
     const learnLinks = screen.getAllByRole("link", {
@@ -47,7 +47,7 @@ describe("User Journey Integration", () => {
     await user.click(learnLinks[0]);
 
     await waitFor(() => {
-      expect(screen.getByText("How CommunityRule helps")).toBeInTheDocument();
+      expect(screen.getAllByText("Your Rule in three steps").length).toBeGreaterThan(0);
     });
   });
 
@@ -113,7 +113,7 @@ describe("User Journey Integration", () => {
       ).toBeInTheDocument();
     });
     expect(
-      screen.getByText("Decide how you will decide, while things are calm"),
+      screen.getByText("Decide how you will decide while things are calm"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -190,11 +190,11 @@ describe("User Journey Integration", () => {
   test("user completes the full journey from discovery to action", async () => {
     renderPageWithFooter();
 
-    expect(screen.getByText("Build structure")).toBeInTheDocument();
+    expect(screen.getByText("Build the structure")).toBeInTheDocument();
     expect(screen.getByText("before you need it")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("How CommunityRule helps")).toBeInTheDocument();
+      expect(screen.getAllByText("Your Rule in three steps").length).toBeGreaterThan(0);
     });
 
     await waitFor(() => {

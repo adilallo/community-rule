@@ -13,10 +13,10 @@
     "addAriaLabel": "Add another kind"
   },
   "scaleMultiSelect": {
-    "label": "Scale"
+    "label": "Where you work"
   },
   "maturityMultiSelect": {
-    "label": "Maturity",
+    "label": "How long you have been going",
     "helperText": "Pick one"
   },
   "pickOneError": "Pick one to continue.",
@@ -25,7 +25,7 @@
     { "id": "mutualAid", "label": "Mutual aid" },
     { "id": "openSource", "label": "Open source project" },
     { "id": "nonprofit", "label": "Nonprofit" },
-    { "id": "forProfit", "label": "For profit business" },
+    { "id": "forProfit", "label": "For-profit business" },
     { "id": "dao", "label": "DAO" },
     { "id": "tenantUnion", "label": "Tenant union or housing" },
     { "id": "collective", "label": "Collective" },
@@ -38,8 +38,8 @@
     { "id": "global", "label": "Global" }
   ],
   "maturityOptions": [
-    { "id": "earlyStage", "label": "Early stage" },
-    { "id": "growthStage", "label": "Growth stage" },
+    { "id": "earlyStage", "label": "Just starting" },
+    { "id": "growthStage", "label": "Growing" },
     { "id": "established", "label": "Established" }
   ]
 }

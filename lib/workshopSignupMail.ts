@@ -1,3 +1,4 @@
+import workshopsMessages from "../messages/en/pages/workshops.json";
 import type { WorkshopFormValues } from "./workshopSignup";
 
 export interface WorkshopInquiryMailInput {
@@ -56,26 +57,29 @@ export function buildWorkshopConfirmationMail(input: {
   schedulingUrl: string;
 }): { subject: string; text: string; html: string } {
   const subject = "We received your workshop note";
-  const intro =
-    "Thank you. A facilitator will read this closely and write back within two working days.";
-  const next = input.largeOrganization
+  const { intro, kit, signOff } = workshopsMessages.confirmationMail;
+  const call = input.largeOrganization
     ? "Organizations of this size start with a call."
-    : "The kit has the four questions and the thirteen templates if you want a head start.";
+    : "";
   const schedule =
     input.largeOrganization && input.schedulingUrl.trim().length > 0
       ? `Choose a time: ${input.schedulingUrl.trim()}`
       : "";
-  const text = [intro, next, schedule].filter((part) => part.length > 0).join("\n\n");
+  const text = [intro, call, schedule, kit, signOff]
+    .filter((part) => part.length > 0)
+    .join("\n\n");
   const html =
     `<div style="background:#141414;padding:24px 32px;">` +
     `<p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:14px;letter-spacing:0.08em;color:#ffffff;">COMMUNITYRULE</p>` +
     `</div>` +
     `<div style="background:#ffffff;padding:32px;font-family:Inter,Arial,sans-serif;color:#141414;">` +
     `<p>${escapeHtml(intro)}</p>` +
-    `<p>${escapeHtml(next)}</p>` +
+    (call ? `<p>${escapeHtml(call)}</p>` : "") +
     (schedule
       ? `<p><a href="${escapeHtml(input.schedulingUrl.trim())}">Choose a time</a></p>`
       : "") +
+    `<p>${escapeHtml(kit)}</p>` +
+    `<p>${escapeHtml(signOff)}</p>` +
     `</div>`;
 
   return { subject, text, html };

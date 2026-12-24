@@ -50,7 +50,7 @@ function blockPlainText(
 
 /** Visible guide copy used to set the byline read time. */
 export function collectHowItWorksGuideText(page: HowItWorksMessages): string {
-  const parts: string[] = [];
+  const parts: string[] = [...page.intro];
   for (const section of page.sections) {
     parts.push(section.heading);
     for (const rawBlock of section.blocks) {

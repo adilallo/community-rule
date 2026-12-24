@@ -108,14 +108,14 @@ describe("Share modal", () => {
     expect(people?.parentElement?.parentElement).toHaveClass("scrollbar-design");
     expect(screen.getByText("N")).toBeInTheDocument();
     expect(screen.getByText("R")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send invitations" })).toBeEnabled();
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Copy link/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Five more people can read it")).toBeInTheDocument();
-    expect(screen.getByText("Only people you invite can open it.")).toBeInTheDocument();
+    expect(screen.getByText("Only the people you invite can read it.")).toBeInTheDocument();
   });
 
   it("confirms a copy when the clipboard API is denied", async () => {
@@ -235,7 +235,7 @@ describe("Share modal", () => {
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Only people you invite can open it."),
+      screen.queryByText("Only the people you invite can read it."),
     ).not.toBeInTheDocument();
   });
 
@@ -307,7 +307,7 @@ describe("Share modal", () => {
       screen.getByRole("textbox", { name: /add people by email/i }),
       "pat@example.com",
     );
-    await user.click(screen.getByRole("button", { name: "Invite" }));
+    await user.click(screen.getByRole("button", { name: "Send invitations" }));
     expect(
       await screen.findByText(
         "Wait 12 seconds before inviting another person.",
@@ -338,7 +338,7 @@ describe("Share modal", () => {
       screen.getByRole("textbox", { name: /add people by email/i }),
       "pat@example.com",
     );
-    await user.click(screen.getByRole("button", { name: "Invite" }));
+    await user.click(screen.getByRole("button", { name: "Send invitations" }));
     expect(
       await screen.findByText(
         "Wait 1 second before inviting another person.",
@@ -376,7 +376,7 @@ describe("Share modal", () => {
       ),
     ).not.toHaveClass("truncate");
     expect(
-      screen.queryByRole("button", { name: "Invite" }),
+      screen.queryByRole("button", { name: "Send invitations" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument();
@@ -430,7 +430,7 @@ describe("Share modal", () => {
     expect(
       screen.getByText("Check your connection and try again."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: /Only people you invite/i }),
     ).toBeDisabled();
@@ -440,7 +440,7 @@ describe("Share modal", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Juniper Street Food Share")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send invitations" })).toBeEnabled();
   });
 
   it("uses a 640px sheet edge, not 768", () => {
@@ -562,6 +562,6 @@ describe("Share modal", () => {
     expect(
       await screen.findByText("Sharing details did not load"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
   });
 });

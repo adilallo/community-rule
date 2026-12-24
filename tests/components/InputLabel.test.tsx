@@ -59,7 +59,7 @@ describe("InputLabel – behaviour specifics", () => {
 
   it("shows helper text when helperText is true", () => {
     render(<InputLabel label="Test Label" helperText={true} />);
-    expect(screen.getByText("Optional text")).toBeInTheDocument();
+    expect(screen.getByText("Optional")).toBeInTheDocument();
   });
 
   it("shows custom helper text when helperText is a string", () => {

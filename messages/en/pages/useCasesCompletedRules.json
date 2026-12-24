@@ -42,7 +42,7 @@
                 },
                 {
                   "label": "Joining Process",
-                  "body": "Participating groups and core organizers gain access by agreeing to follow the modular vocabulary of agreements we have designed."
+                  "body": "Groups and core organizers who use the shared tools agree to follow these agreements."
                 },
                 {
                   "label": "Expectations & Removal",
@@ -93,7 +93,7 @@
                 },
                 {
                   "label": "Objections & Deadlocks",
-                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal can be passed with a 75% supermajority vote of the core organizing team."
+                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal passes with three quarters of the core organizing team."
                 }
               ]
             },
@@ -102,7 +102,7 @@
               "blocks": [
                 {
                   "label": "Core Principle",
-                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. By formalizing structural relationships and empowering the volunteers running the shared infrastructure, we ensure the network can move quickly and resiliently."
+                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. Working groups decide inside their own area so goods keep moving."
                 },
                 {
                   "label": "Applicable Scope",
@@ -110,11 +110,11 @@
                 },
                 {
                   "label": "Step-by-Step Instructions",
-                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly's approval."
+                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly’s approval."
                 },
                 {
                   "label": "Objections & Deadlocks",
-                  "body": "Authority has limits based on impact. If an individual's logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group's decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
+                  "body": "Authority has limits based on impact. If an individual’s logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group’s decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
                 }
               ]
             }
@@ -161,7 +161,7 @@
                 },
                 {
                   "label": "Restoration & Fallbacks",
-                  "body": "Misuse of shared statewide assets for personal gain, hoarding supplies, or intentional sabotage of the supply chain bypasses the escalation ladder entirely. These severe breaches of trust trigger an Immediate Precautionary Suspension, temporarily restricting the organizer's access to warehouses, vehicles, and coordination channels while a formal investigation takes place."
+                  "body": "Misuse of shared statewide assets for personal gain, hoarding supplies, or intentional sabotage of the supply chain bypasses the escalation ladder entirely. These severe breaches of trust trigger an Immediate Precautionary Suspension, temporarily restricting the organizer’s access to warehouses, vehicles, and coordination channels while a formal investigation takes place."
                 }
               ]
             }
@@ -175,11 +175,11 @@
               "blocks": [
                 {
                   "label": "Core Principle & Scope",
-                  "body": "All communication for Mutual Aid Colorado happens on Signal. Protecting our network and local chapters is vital."
+                  "body": "All communication for Mutual Aid Colorado happens on Signal. We keep our talk on Signal to protect the groups in the network."
                 },
                 {
-                  "label": "Logistics, Admin & Norms",
-                  "body": "We maintain highly structured channels to keep our digital workspace organized. A designated Announcements channel serves as our persistent library for documenting explicit architecture, resource-sharing protocols, and agreements. Day-to-day management of regional supply chains (moving physical goods, coordinating print shop shifts, handling logistical emergencies) happens in specific, encrypted group chats or shared platforms."
+                  "label": "How it works",
+                  "body": "We maintain highly structured channels to keep our digital workspace organized. The Announcements channel holds our agreements and how we share resources. Day-to-day management of regional supply chains (moving physical goods, coordinating print shop shifts, handling logistical emergencies) happens in specific, encrypted group chats or shared platforms."
                 },
                 {
                   "label": "Code of Conduct",
@@ -194,8 +194,8 @@
   },
   "foodNotBombs": {
     "pageBackground": "var(--color-surface-invert-secondary)",
-    "title": "Food Not Bombs Boulder",
-    "summary": "Food Not Bombs Boulder is a mutual aid collective that recovers surplus food to share free, public meals with the community, protesting war and poverty while advocating for food as a fundamental human right.",
+    "title": "Boulder Food Not Bombs",
+    "summary": "Boulder Food Not Bombs shares vegetarian meals in public, free to anyone.",
     "document": {
       "sections": [
         {
@@ -215,7 +215,7 @@
             },
             {
               "title": "Circular Food Systems",
-              "body": "Our logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere.\n\n“Rescued food doesn't add carbon.”\n\nOur logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere."
+              "body": "Our logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere.\n\n“Rescued food doesn’t add carbon.”\n\nOur logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere."
             },
             {
               "title": "Powered by People",
@@ -252,11 +252,11 @@
                 },
                 {
                   "label": "Joining Process",
-                  "body": "Volunteers advance to Core Membership through sustained contribution. Once a Core Member, individuals can sign up to \"bottom-line\" (take responsibility for) shifts via the roll call channel in the week leading up to a distribution."
+                  "body": "Volunteers advance to Core Membership through sustained contribution. Once a Core Member, individuals can sign up to “bottom-line” (take responsibility for) shifts via the roll call channel in the week leading up to a distribution."
                 },
                 {
                   "label": "Expectations & Removal",
-                  "body": "Labor Requirements: Core Members must complete at least one shift, pickup, or two hours of labor (distribution, cleaning, admin, or working group participation) every month to maintain standing.\n\nShift Coverage & Bottom-Lining: Ensuring coverage is a collective responsibility; members must proactively monitor the schedule for gaps. Bottom-liners (experienced Core Members) must ensure all operational checklists are completed.\n\nHand-off Protocol: The last Core Member on-site must not leave until a new bottom-liner is confirmed or all checklist items are complete. If leaving early, they must ping the chat immediately to request coverage.\n\nLoss of Standing: The Stewardship & Process Working Group posts potentially inactive members to the chat. If an individual's activity is not verified, they revert to volunteer status and must restart the entry process."
+                  "body": "Labor Requirements: Core Members must complete at least one shift, pickup, or two hours of labor (distribution, cleaning, admin, or working group participation) every month to maintain standing.\n\nShift Coverage & Bottom-Lining: Covering shifts is everyone’s job. Members watch the schedule for gaps. Bottom-liners (experienced Core Members) must ensure all operational checklists are completed.\n\nHand-off Protocol: The last Core Member on-site must not leave until a new bottom-liner is confirmed or all checklist items are complete. If leaving early, they must ping the chat immediately to request coverage.\n\nLoss of Standing: The Stewardship & Process Working Group posts potentially inactive members to the chat. If an individual’s activity is not verified, they revert to volunteer status and must restart the entry process."
                 }
               ]
             }
@@ -274,7 +274,7 @@
                 },
                 {
                   "label": "Applicable Scope",
-                  "body": "Decisions that cannot be easily reverted, Amendments to the governance manuial"
+                  "body": "Decisions that cannot be easily reverted, Amendments to the governance manual"
                 },
                 {
                   "label": "Consensus Level",
@@ -311,7 +311,7 @@
                 },
                 {
                   "label": "Objections & Deadlocks",
-                  "body": "If an individual's experiment is permanent, costly, or hard to undo, they must seek advice first. Working Groups must seek consent from the full Core Membership if a decision has a material impact on the broader group (e.g., unbudgeted Finance expenses over $500, or actions that fundamentally change chapter operations or public reputation)."
+                  "body": "If an individual’s experiment is permanent, costly, or hard to undo, they must seek advice first. Working Groups must seek consent from the full Core Membership if a decision has a material impact on the broader group (e.g., unbudgeted Finance expenses over $500, or actions that fundamentally change chapter operations or public reputation)."
                 }
               ]
             }
@@ -354,7 +354,7 @@
                 },
                 {
                   "label": "Process Protocol",
-                  "body": "The Working Group interviews parties to establish a behavioral timeline, focusing on facts rather than blame. They draft a Conflict Management Plan outlining specific consequences or boundaries. A dry, factual Redacted Summary, explicitly stating any disputed facts—is presented to the Core Membership for ratification under a standard 15-day lazy consensus."
+                  "body": "The Working Group interviews parties to establish a behavioral timeline, focusing on facts rather than blame. They draft a Conflict Management Plan outlining specific consequences or boundaries. A short, factual summary that leaves out names and states any disputed facts goes to the core members for ratification under a standard 15-day lazy consensus."
                 },
                 {
                   "label": "Restoration & Fallbacks",
@@ -375,7 +375,7 @@
                   "body": "Signal is the primary platform for operational communication. Group chats are strictly for logistics, sensitive coordination, and governance. Social conversations and community building should happen elsewhere."
                 },
                 {
-                  "label": "Logistics, Admin & Norms",
+                  "label": "How it works",
                   "body": "Public channels are for active volunteers. Core channels are for core members. All core members are admins, which is a technical role. Channels use a disappearing message timer."
                 },
                 {
@@ -392,12 +392,12 @@
                   "body": "Synchronous mediums are the dedicated spaces for social connection, community building, and navigating emotionally nuanced conversations."
                 },
                 {
-                  "label": "Logistics, Admin & Norms",
+                  "label": "How it works",
                   "body": "Members are strongly encouraged to meet up outside of official operations to build friendship. If a text chat in Signal becomes heated or controversial, members must immediately transition the conversation to a synchronous medium (phone, video chat, or in-person meeting)."
                 },
                 {
                   "label": "Code of Conduct",
-                  "body": "We don't have strict rules but we aspire to operate within these principles:\n\n1. We don't need to see eye to eye on everything, but the core point of unity that ties this group together is the belief that the world can be improved by both individual and collective action.\n\n2. Willfully spreading obviously false or misleading information will not be tolerated.\n\n3. We have zero tolerance for racism, sexism, and bigotry. We explicitly reject all identity-based hierarchies. No group is singled out for priority, special classification, or unique levels of responsibility. We do not create segregated spaces based on race, gender, or sexuality.\n\n4. Aspire to do no harm, especially to members of this community. We distinguish actual harm from intellectual discomfort. Vigorous disagreement is encouraged and does not constitute harm. We face difficult topics directly and minimize the use of content warnings."
+                  "body": "We don’t have strict rules but we aspire to operate within these principles:\n\n1. We don’t need to see eye to eye on everything, but the core point of unity that ties this group together is the belief that the world can be improved by both individual and collective action.\n\n2. Willfully spreading obviously false or misleading information will not be tolerated.\n\n3. We have zero tolerance for racism, sexism, and bigotry. We explicitly reject all identity-based hierarchies. No group is singled out for priority, special classification, or unique levels of responsibility. We do not create segregated spaces based on race, gender, or sexuality.\n\n4. Aspire to do no harm, especially to members of this community. We distinguish actual harm from intellectual discomfort. Vigorous disagreement is encouraged and does not constitute harm. We face difficult topics directly and minimize the use of content warnings."
                 }
               ]
             }
@@ -409,193 +409,35 @@
   "boulderCountyStreetMedics": {
     "pageBackground": "var(--color-surface-invert-brand-red)",
     "title": "Boulder Street Medics",
-    "summary": "Boulder Street Medics is a grassroots, volunteer-run organization focused on providing first aid and medical support to marginalized communities and activists in the Boulder area.",
+    "summary": "We teach first aid skills in Boulder, free, to anyone. We are a teaching group, not a care service. In an emergency, call 911. We are a small crew building the team.",
     "document": {
       "sections": [
         {
           "categoryName": "Values",
           "entries": [
             {
-              "title": "Radical Solidarity",
-              "body": "We provide care as an act of political solidarity rather than charity. We are not apolitical. Our presence is a commitment to community liberation.\n\nWe provide care as an act of political solidarity rather than charity. We are not apolitical. Our presence is a commitment to community liberation."
+              "title": "Free, always",
+              "body": "No dues, no fees, no ticketed sessions.\n\nWe are slipping if someone is charged or made to feel they owe us."
             },
             {
-              "title": "Integrity of Skill",
-              "body": "Good intentions do not stop bleeding. We only provide care we are trained to provide. Operating outside our scope is dangerous.\n\nGood intentions do not stop bleeding. We only provide care we are trained to provide. Operating outside our scope is dangerous."
+              "title": "Competence",
+              "body": "We practise a skill until it is solid and teach it from published sources.\n\nWe are slipping if someone teaches from memory or past their own training."
             },
             {
-              "title": "Caring for Caregivers",
-              "body": "You cannot pour from an empty flush. We reject the martyr complex. Rest is mandatory rather than a weakness.\n\nYou cannot pour from an empty flush. We reject the martyr complex. Rest is mandatory rather than a weakness."
+              "title": "Accountability",
+              "body": "We answer to the people we teach, and members can read every decision that lasts.\n\nWe are slipping if nobody can find or explain a decision."
             },
             {
-              "title": "Consent and Autonomy",
-              "body": "We prioritize bodily autonomy. We secure consent before touching anyone.\n\nWe prioritize bodily autonomy. We secure consent before touching anyone."
+              "title": "Honesty",
+              "body": "A session that did not run is recorded as not run.\n\nWe are slipping if the numbers look better than the day did."
             },
             {
-              "title": "Inter-Organizational Solidarity",
-              "body": "We coordinate with organizers but retain ultimate tactical control. We are healers rather than security guards.\n\nWe coordinate with organizers but retain ultimate tactical control. We are healers rather than security guards."
-            }
-          ]
-        },
-        {
-          "categoryName": "Membership",
-          "entries": [
-            {
-              "title": "Tiered Membership",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "Access is restricted to ensure safety; trust is verified rather than assumed. Roles are tiered based on age and experience. Field operations and gear cache access (which are strictly for logistical work, not social hubs) are limited to individuals 18 or older. Minors are restricted to off-site logistics. Access is a responsibility to steward resources, not a status symbol."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "New volunteers enter the pipeline as Provisional Members for a skill verification phase. Once proven, they can advance to Core Members, who steward the collective. Experienced Core Members can act as Bottom-Liners, serving as the tactical safety anchors who ensure buddy pairs, proper PPE, and comms."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Provisional Members: Never deploy alone. They must be tethered to a Core Member, operate from collective trainee bags, and do not vote or hold keys.\n\nBottom-Liners & Safety: The Bottom-Liner has absolute authority to pull a team out of danger and will immediately remove anyone under the influence of drugs or alcohol (zero-tolerance policy).\n\nRoster Maintenance: The Membership Working Group monitors activity to prevent burnout and ghosting. They manage sabbaticals, send check-in messages to inactive members, and facilitate graceful offboarding (retrieving keys/gear) if there is no response."
-                }
-              ]
+              "title": "A hard boundary",
+              "body": "Every class says where it ends.\n\nWe are slipping if a student leaves thinking they learned more than we taught."
             },
             {
-              "title": "Skill-Based Evaluation",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "Roles are tiered between Volunteers and Core Members. Core Membership is not a status symbol, it grants access privileges (keys, door codes, independent pickups, internal Signal chats) required to facilitate logistics."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "To move from Provisional to Core status, a volunteer must pass three strict skill-verification prerequisites:\n\nField Experience: Complete 5 field operations shadowed by a Core Member.\n\nSkill Verification: Gain approval from existing Core Members confirming tactical and medical competency.\n\nProof of Certification: Present a valid medical credential (e.g., 20-hour Street Medic course certificate, WFA, EMT, Paramedic, or Nursing license)."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "You may only deploy if your skills are current and practiced. If your certification or skills have lapsed, you must refresh them before deploying again or temporarily transition to non-deployment roles."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Decision-Making",
-          "entries": [
-            {
-              "title": "Lazy Consensus",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Move slowly on policy to build deep agreement. This prevents burnout and ensures decisions are not made only by the loudest voices."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Strategic decisions (peacetime manual amendments, onboarding, broad policy changes). Standard Operating Procedures (packing lists, radio frequencies) live in a separate \"Living Archive\" and are exempt, updating instantly."
-                },
-                {
-                  "label": "Consensus Level",
-                  "body": "100%"
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "Standard policy proposals are subjected to the 15-day model for review and adoption."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "Emergency policies are strictly temporary. If they are not ratified through this standard 15-day process within two weeks, they automatically expire."
-                }
-              ]
-            },
-            {
-              "title": "Supermajority Rule",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Move fast on tactics and crises to keep people safe, without allowing emergency powers to become permanent policy."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Urgent crises that cannot wait 15 days (e.g., legal threats, lease losses)."
-                },
-                {
-                  "label": "Consensus Level",
-                  "body": "75%"
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "Any Core Member can trigger an Emergency Vote. Voting takes place within a 24-hour window."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "To prevent abuse, any decision passed via Emergency Vote must be formally ratified by the standard 15-day lazy consensus process within two weeks, or it is automatically voided."
-                }
-              ]
-            },
-            {
-              "title": "Delegated Decision-Making",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Comply on the street, debrief in the living room. Rely on specialized groups for daily operations and an Incident Command System (ICS) for tactical safety. We explicitly reject funding that compromises political autonomy."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Tactical field operations and daily operations (e.g., Finance Working Group managing routine purchasing via ethical, grassroots crowdfunding)."
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "The Bottom-Liner acts as Incident Commander during deployments. Specialized Working Groups independently handle daily operations. Every action requires a mandated, rigorous debrief so the collective can learn and adapt."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "If the Bottom-Liner loses the confidence of the entire deployment team, they must immediately designate a new leader on the spot to safely evacuate."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Conflict Management",
-          "entries": [
-            {
-              "title": "Peer Mediation",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Conflict is inevitable in high-stress environments. The goal is to manage behavior to keep the project functional rather than forcing friendship."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Initial interpersonal friction, handled at the lowest level possible."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "Level 1: Direct Engagement.\n\nLevel 2: Supported Conversation with neutral witnesses."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "If friction cannot be managed at lower levels, it escalates to Level 3 (Formal Facilitation)."
-                }
-              ]
-            },
-            {
-              "title": "Conflict Resolution Council",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "The Working Group acts as facilitators and a mechanism of care rather than judges, relying on collective ratification for boundary plans while maintaining strict zero-tolerance for severe clinical or ethical violations."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Level 3 Formal Facilitation, burnout/trauma concerns, formal external reviews (community complaints against medics), and clinical malpractice."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "The group investigates facts and drafts a boundary plan. This group can mandate a leave of absence to address secondary trauma and burnout. They also handle external reviews and grievances. Once drafted, a dry, factual Redacted Summary of the boundary plan is presented to the broader Core Membership for ratification through consensus."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "Operating outside of scope, practicing without a license, or violating patient privacy completely bypasses the standard escalation ladder. These severe violations trigger an Immediate Precautionary Suspension rather than standard mediation."
-                }
-              ]
+              "title": "Joy",
+              "body": "Sessions and meetings stay short and worth coming to.\n\nWe are slipping if people leave more tired than they came."
             }
           ]
         },
@@ -603,36 +445,321 @@
           "categoryName": "Communication",
           "entries": [
             {
-              "title": "Signal",
+              "title": "Every session",
               "blocks": [
                 {
-                  "label": "Core Principle & Scope",
-                  "body": "We work where the law is against us. These steps protect our patients and us from surveillance and arrest."
+                  "label": "Before we start",
+                  "body": "Two instructors stay the whole time. A safety officer teaches no station and may be one of the two. Releases are ready to sign.\n\nIf one of these is missing and nobody can step in, the session does not run. The coordinator tells students and logs it as not run.\n\nThe safety officer checks each person’s signed release before their first drill. An adult who has not signed may watch.\n\nIf a lesson card is not checked, skip that skill."
                 },
                 {
-                  "label": "Logistics, Admin & Norms",
-                  "body": "During deployments an off-site dispatcher checks in with every medic on a set schedule."
+                  "label": "Say this out loud",
+                  "body": "We are a teaching group, not a care service.\n\nAnyone can say REAL REAL with both arms crossed overhead, and every drill stops. Saying stop can be part of a drill, so it does not end one. Let’s all try it now.\n\nYou can sit out anything and never say why.\n\nAsk before you touch someone, wait for a yes, and ask again if the touch changes.\n\nIf you feel faint, sit down and tell us."
                 },
                 {
-                  "label": "Code of Conduct",
-                  "body": "Patient Health Information is never broadcast unencrypted. Field photography is strictly forbidden."
+                  "label": "While we practise",
+                  "body": "At most six students for each instructor teaching a station, and four when moving someone. Tourniquets and wound packing go on trainers only. No real needles or blades."
+                },
+                {
+                  "label": "If something real happens",
+                  "body": "Say REAL REAL. The safety officer takes charge and makes sure 911 is called and given our address. The other instructor takes everyone who is not helping out of the room. Members may help as any bystander may."
+                },
+                {
+                  "label": "Afterwards",
+                  "body": "Write one page on what happened before the next session. Write up any incident the same day."
                 }
               ]
             },
             {
-              "title": "In-Person Meetings",
+              "title": "Signal",
               "blocks": [
                 {
-                  "label": "Core Principle & Scope",
-                  "body": "Prioritize patient safety and maintain absolute operational security during active deployments."
+                  "label": "Core principle and scope",
+                  "body": "Members talk between sessions in one Signal group, for scheduling and quick questions. Ask the coordinator to add you."
                 },
                 {
-                  "label": "Logistics, Admin & Norms",
-                  "body": "During deployments an off-site dispatcher checks in with every medic on a set schedule."
+                  "label": "How it works",
+                  "body": "If a chat settles something that outlasts a session, someone copies it to the decision log. A member with no phone or email picks up notices at sessions."
                 },
                 {
-                  "label": "Code of Conduct",
-                  "body": "Medics treat patients rather than give soundbites."
+                  "label": "Norms",
+                  "body": "Keep it short. No health details about anyone. Our channels are never used to plan, recruit for or promote any protest or other action."
+                }
+              ]
+            },
+            {
+              "title": "Shared records",
+              "blocks": [
+                {
+                  "label": "Core principle and scope",
+                  "body": "A decision that outlasts a session goes in the decision log. It counts once it is there. Safety calls happen first and are logged after."
+                },
+                {
+                  "label": "How it works",
+                  "body": "Whoever decides writes one line. The date, what was decided, who decided, why, and when we look at it again."
+                },
+                {
+                  "label": "Norms",
+                  "body": "Every member can read the log. It holds no student names and no health details."
+                }
+              ]
+            },
+            {
+              "title": "How we run meetings",
+              "blocks": [
+                {
+                  "label": "Core principle and scope",
+                  "body": "We aim to hold one free session a month. Once two people hold roles, the crew also meets for up to an hour in the week after it."
+                },
+                {
+                  "label": "How it works",
+                  "body": "Open with one word each on how you are, or pass. Agree who keeps the meeting moving and who writes, and swap next time. Decisions first. When the founder brings a proposal, someone else keeps the meeting moving and the founder speaks last. Close by reading back each decision and who does what. Once a quarter, ask what is working, whether this Rule still fits and how many people hold roles."
+                },
+                {
+                  "label": "Norms",
+                  "body": "Start and end on time. Before a decision, leave a quiet half minute, then everyone gets a turn or passes. Anyone may ask for a pause and never has to say why. Tell the coordinator what would make meetings easier for you."
+                }
+              ]
+            },
+            {
+              "title": "Speaking for the group",
+              "blocks": [
+                {
+                  "label": "Core principle and scope",
+                  "body": "The coordinator speaks for the group. Anyone else asks the coordinator first. You can always speak for yourself."
+                },
+                {
+                  "label": "How it works",
+                  "body": "If a reporter, an official or another group contacts you, say you will pass it on and tell the coordinator the same day. If someone asks the group for care, say we are a teaching group, not a care service, and there is no way to book it."
+                },
+                {
+                  "label": "Norms",
+                  "body": "After an incident only the coordinator speaks, briefly, with facts only and no names or health details."
+                }
+              ]
+            },
+            {
+              "title": "Records about people",
+              "blocks": [
+                {
+                  "label": "Core principle and scope",
+                  "body": "We keep the least we can."
+                },
+                {
+                  "label": "How it works",
+                  "body": "We accept any name and never ask for ID or immigration status. Only a parent or guardian signing a release uses their legal name."
+                },
+                {
+                  "label": "Norms",
+                  "body": "We delete on request, except the few legal and safety records we have to keep."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Membership",
+          "entries": [
+            {
+              "title": "Open admission",
+              "blocks": [
+                {
+                  "label": "Who it covers and why",
+                  "body": "Any adult who has come to a session can ask to join. You never have to join to come to a class."
+                },
+                {
+                  "label": "How it works",
+                  "body": "Ask the coordinator. You sign one line saying you join by mutual consent for the group’s purpose, using the name you go by. The coordinator writes back to confirm. Someone usually walks you through this Rule in your first month."
+                },
+                {
+                  "label": "Expectations and limits",
+                  "body": "No dues and no set hours. You get a voice in decisions and can read the log. Take a break or leave whenever you like, and hand back anything you hold. Membership ends against someone’s will only for a serious breach, with the concern in writing, at least 7 days to respond and a support person if they want one."
+                }
+              ]
+            },
+            {
+              "title": "Roles and teaching",
+              "blocks": [
+                {
+                  "label": "Roles",
+                  "body": "We start with four. Coordinator, money, sessions and courses. For now the founder is the coordinator and covers every role. Any member may ask to take one and gets a written answer within 14 days. If none is free, we split one. Once three people hold roles, nobody holds more than two."
+                },
+                {
+                  "label": "How you become an instructor",
+                  "body": "Tell the coordinator. You assist, then teach beside someone, then teach while someone watches. Two people sign you off for each lesson card, and neither is you. To run a station you hold a current CPR and AED card and the training that lesson needs. A guest with a current instructor credential for that skill can teach too."
+                },
+                {
+                  "label": "What we teach",
+                  "body": "Only from checked lesson cards. Each card names its source, is checked by two people and says where the lesson ends."
+                }
+              ]
+            },
+            {
+              "title": "Acting for the group",
+              "blocks": [
+                {
+                  "label": "Do",
+                  "body": "Follow the safety officer’s calls. If you stand to gain from a decision, say so and step out of it."
+                },
+                {
+                  "label": "Do not",
+                  "body": "Offer, promise or arrange care in the group’s name. Collect or hold money for the group. Sign anything for the group unless your role covers it. Wear our name or logo outside our sessions and courses, unless you are speaking for the group with agreement."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Decision-making",
+          "entries": [
+            {
+              "title": "Decision speeds",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Find the line that fits and follow it."
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Someone could get hurt. The safety officer decides at once, or the other instructor if the safety officer cannot.\n\nIt is inside your role. You decide.\n\nIt costs money. See Spending limits.\n\nIt affects other people or the whole group. For now the founder decides after asking for advice.\n\nIt changes this Rule. Send the coordinator your new words. For now the founder decides the same way, and members get 7 days notice."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "Changes to where a class ends or how we describe care wait for legal review. Teaching scope never widens and there is never a way to request care."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "Which card to use, Everyday decisions, Emergencies, Roles and working groups"
+                }
+              ]
+            },
+            {
+              "title": "One person decides",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "While the group is small, the founder makes the decisions that affect everyone, after asking members for advice. It is a stage and is meant to end."
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "The founder asks the people it affects, decides, and logs it with a line on why.\n\nWhen a second person holds a role, the founder talks it through with them first and looks for agreement.\n\nWhen three or more do, big decisions go to a meeting or a written round first.\n\nWhen seven people hold roles, the founder included, the founder offers a charter at the next quarterly review. If it is not signed, the founder logs why and asks again each quarter.\n\nOnce seven members sign, members decide by consent, the founder has the same say as any other member, and at least one other member gets full access to every account."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "Any member may ask for a decision to be looked at again, read the charter draft, or ask for the charter sooner. Each request gets a written answer within 14 days. Until the charter is signed, no change to this Rule removes, delays or narrows this path, the consent steps or the way to raise a concern about the founder."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "Decisions that affect everyone, Big decisions, Changing this Rule"
+                }
+              ]
+            },
+            {
+              "title": "Consent (sociocracy)",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Not in force yet. It starts when seven members sign the charter."
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Send the proposal to everyone 3 days ahead, or 7 for a change to this Rule. Ask questions, then give reactions, then ask each person if they object. With no objection it passes. Log it with a date to look at it again. More than half the members take part, and never fewer than two."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "An objection names a harm to the group, the people we teach or our purpose. A preference is not an objection. Ask what would fix it and change the proposal. After two rounds without an answer, things stay as they are and someone reworks it."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "After the charter"
+                }
+              ]
+            },
+            {
+              "title": "Spending limits",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Up to $500 on one item, a member decides alone. Over $500, get the founder’s yes in writing before you spend. A message is enough."
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Send the receipt to whoever keeps the costs ledger. The group holds no funds yet, so spend only what you are willing to give."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "No yes, no spending. The founder’s own costs go on the same ledger. After a charter, members set this rule."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "What a member spends, Spending"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Conflict management",
+          "entries": [
+            {
+              "title": "Conflict ladder",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Conflict is normal. Deal with it early, with as few people as it takes."
+                },
+                {
+                  "label": "How it works",
+                  "body": "One. Talk to each other within 14 days, or skip this if it feels unsafe. You can start with this. When this happened, it affected me like this. Next time I would like this. How was it for you?\n\nTwo. Either of you may ask for outside mediation through a local community service.\n\nThree. With no agreement after 45 days, the coordinator decides what the group needs. Once three people hold roles, two members who are not part of it decide instead. You both get the reason in writing."
+                },
+                {
+                  "label": "Protections and fallbacks",
+                  "body": "If the founder is part of it, the founder does not decide.\n\nRaise a concern about the founder in writing, or out loud to any member, who writes it down and passes it on without your name if you ask. People may still guess, so you can go straight to outside mediation. You get a written answer within 14 days.\n\nIf that does not settle it, someone from outside recommends. We ask the mediation service first. If it has nobody, you name up to three people with no tie to us and the founder may turn down one. The founder answers in writing within 7 days, and follows the advice or logs why not."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "Any conflict between people in the group, the founder included."
+                }
+              ]
+            },
+            {
+              "title": "Precautionary suspension",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Harm, threats, harassment, violence, sexual misconduct, touching someone without asking or a risk to a student skip the ladder. Act now."
+                },
+                {
+                  "label": "How it works",
+                  "body": "If anyone is in danger, call 911. At a session either instructor or the safety officer may stop everything or ask anyone to leave. Between sessions the coordinator may suspend someone at once for 30 days. A decision follows in that time, with the reason in writing. It is renewed only in writing with a reason."
+                },
+                {
+                  "label": "Protections and fallbacks",
+                  "body": "The person harmed never has to meet or speak with the other person. If the concern is about the founder, the founder has no contact with that person and stays away from sessions they attend until someone from outside recommends what happens next."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "Anyone at a session or in the group."
+                }
+              ]
+            },
+            {
+              "title": "Working with children",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Under 18s may come to a session at our discretion. No walk ins under 18."
+                },
+                {
+                  "label": "How it works",
+                  "body": "A parent or guardian asks ahead with the RSVP, signs the release in their legal name and stays in the room the whole time. The coordinator says yes or no before the day. Under 18s practise only on their own guardian or on trainers. No tourniquet goes on them and they are never the person being moved."
+                },
+                {
+                  "label": "Protections and fallbacks",
+                  "body": "No member is ever alone with a minor other than their own child. Members take no photographs while a minor is in the room. If you suspect abuse or neglect of a child, call 1-844-CO-4-KIDS, or 911 first if the child is in danger. That never goes through the conflict steps."
+                },
+                {
+                  "label": "Applies to",
+                  "body": "Every session and course."
                 }
               ]
             }

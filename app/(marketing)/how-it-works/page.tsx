@@ -51,11 +51,23 @@ export default async function HowItWorksPage() {
   const syntheticPost = buildHowItWorksSyntheticPost(page);
   const shareUrl = absoluteSiteUrl("/how-it-works", origin);
 
+  const { articleTitles, articleSummaries } = messages.pages.learn as {
+    articleTitles: Record<string, string>;
+    articleSummaries: Record<string, string>;
+  };
   const relatedPosts = getRelatedBlogPosts(
     HOW_IT_WORKS_SENTINEL_SLUG,
     page.relatedSlugs,
     3,
-  );
+  ).map((post) => ({
+    ...post,
+    frontmatter: {
+      ...post.frontmatter,
+      title: articleTitles[post.slug] ?? post.frontmatter.title,
+      description:
+        articleSummaries[post.slug] ?? post.frontmatter.description,
+    },
+  }));
   const slugOrder = page.relatedSlugs;
 
   const askOrganizerData = {

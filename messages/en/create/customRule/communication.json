@@ -1,13 +1,13 @@
 {
   "_comment": "Create flow – communication step: page, cards, and add-platform modals",
   "page": {
-    "compactTitle": "How does your group talk, meet and keep its records?",
-    "compactDescriptionBefore": "Pick a card for each part of how your group communicates, from chat and meetings to who holds the keys. Combine them or ",
-    "compactDescriptionLinkLabel": "add",
-    "compactDescriptionAfter": " your own.",
-    "expandedTitle": "How does your group talk, meet and keep its records?",
-    "expandedDescriptionBefore": "Pick a card for each part of how your group communicates, from chat and meetings to who holds the keys. Combine them or ",
-    "expandedDescriptionAfter": " your own.",
+    "compactTitle": "How does your community talk, meet and keep its records?",
+    "compactDescriptionBefore": "Pick a card for each part of how your community talks. Chat, meetings, records and keys each have cards. Combine them or ",
+    "compactDescriptionLinkLabel": "add your own",
+    "compactDescriptionAfter": ".",
+    "expandedTitle": "How does your community talk, meet and keep its records?",
+    "expandedDescriptionBefore": "Pick a card for each part of how your community talks. Chat, meetings, records and keys each have cards. Combine them or ",
+    "expandedDescriptionAfter": ".",
     "seeAllLink": "See all communication cards"
   },
   "parts": {
@@ -78,7 +78,7 @@
     {
       "id": "slack",
       "label": "Slack",
-      "supportText": "We coordinate our work in Slack channels, and move decisions to our records because the free plan hides and deletes old messages.",
+      "supportText": "We coordinate our work in Slack channels and move decisions to our records, since in 2026 the free plan hides and deletes old messages.",
       "sections": {
         "corePrinciple": "Slack suits work that runs on channels, threads and shared files, and many members already know it from their jobs. It is a workplace tool, not a private one. Slack is not end-to-end encrypted, so the company holds everything we post and can be made to hand it over. We use it to coordinate the work, never for anything about one person or that could put a member at risk. It breaks when it becomes our only record or when members are expected to answer at all hours.",
         "logisticsAdmin": "As of 2026 a free Slack workspace shows only the last 90 days of messages and files, and since August 2024 Slack has deleted anything older than a year from free workspaces. So decisions and how-tos go to our records the week they are made. Under a legal hold, an admin exports the channels it covers before Slack deletes anything. The workspace is owned by a group account with at least two admins. Partners get only the channels we share with them, as guests where our plan allows. Channels are open to every member by default so knowledge is shared, and private channels hold only what needs them.",
@@ -120,9 +120,9 @@
       "label": "Code of conduct",
       "supportText": "One code covers how we treat each other in every channel, meeting and space, with a clear way to report problems.",
       "sections": {
-        "corePrinciple": "We can disagree hard and still work together, so long as we treat each other with care. One code applies everywhere we meet, in person, on calls and in every app, so nobody has to learn different rules for each tool. Rules for a particular tool add to this code and never replace it. It protects members and the people we serve, says what we expect, how to raise a problem and what happens next. It breaks when nobody acts on it, or when it is used to silence disagreement.",
-        "logisticsAdmin": "Anyone can raise a problem with a member they trust or with two members named each year to receive reports. Reports stay with the people who need to know. Any admin or moderator can hide a post or pause someone from a channel for up to 24 hours to stop harm, and tells a report receiver the same day. Anything more goes to our conflict process, and a group that employs anyone keeps written harassment and discrimination procedures. Threats, harassment, abuse and discrimination go straight to its formal steps. If anyone is in immediate danger we get help from outside the group. Nobody loses their place, shifts or pay for raising a concern.",
-        "codeOfConduct": "Treat everyone with respect and argue with ideas, not people. We do not tolerate harassment, threats or discrimination based on race, ethnicity, national origin, gender, sexuality, disability, religion, age, class or immigration status. Never share anyone’s name, number, photo, address or story without consent, or post the roster or where members meet in any shared or public channel. Never knowingly spread false information. Anyone can ask to move a heated written conversation to a call or meeting, and it pauses until then. When told you caused harm, listen first."
+        "corePrinciple": "We can disagree hard and still work together, so long as we treat each other with care. One code applies everywhere we meet, in person, on calls and in every app, so nobody has to learn different rules for each tool. Rules for a particular tool add to this code and never replace it. It protects members and the people who work with us. It says what we expect, how to raise a problem and what happens next. It breaks when nobody acts on it, or when it is used to silence disagreement.",
+        "logisticsAdmin": "Anyone can raise a problem with a member they trust or with two members named each year to receive reports. Reports stay with the people who need to know. Any admin or moderator can hide a post or pause someone from a channel for up to 24 hours to stop harm, and tells a report receiver the same day. Anything more goes to our conflict process. Where we employ people, we keep written harassment and discrimination procedures. Threats, harassment, abuse and discrimination go straight to its formal steps. If anyone is in immediate danger we get help from outside the group. Nobody loses their place, shifts or pay for raising a concern.",
+        "codeOfConduct": "Treat everyone with respect and argue with ideas, not people. We do not tolerate harassment, threats or discrimination based on race, ethnicity, national origin, gender, sexuality, disability, religion, age, class, immigration status or any other trait the law protects where we are. Never share anyone’s name, number, photo, address or story without consent, or post the roster or where members meet in any shared or public channel. Never knowingly spread false information. Anyone can ask to move a heated written conversation to a call or meeting, and it pauses until then. When told you caused harm, listen first."
       }
     },
     {
@@ -130,19 +130,22 @@
       "label": "Records about people",
       "supportText": "We collect only what the work needs about people, keep it locked away and delete it on a set date.",
       "sections": {
-        "corePrinciple": "The safest record about a person is the one we never made. Names, addresses, needs and stories help us do the work, and they can hurt people if they leak, are seized or outlast their use. So we ask only for what the work needs now, keep it with the fewest members who need it and give everything a date to be deleted. This covers aid requests, intake notes, sign-in sheets, delivery lists and staff files. It pulls against convenience, since some things get asked twice. Keeping no records about the people we serve is a choice this card allows. A group that makes it writes We keep no records about the people we serve in place of the steps, and no member keeps lists, notes or photos of them on any device or in any chat.",
+        "corePrinciple": "The safest record about a person is the one we never made. Names, addresses, needs and stories help us do the work, and they can hurt people if they leak, are seized or outlast their use. So we ask only for what the work needs now, keep it with the fewest members who need it and give everything a date to be deleted. This covers aid requests, intake notes, sign-in sheets, delivery lists and staff files. It pulls against convenience, since some things get asked twice.",
         "logisticsAdmin": "The group names two members to hold these records for one year. A request form asks only for a first name or nickname, one way to reach the person and what they need, and says when it will be deleted. Requests that come in any other way go into one sheet only the holders can open, never shared by link, and the original is deleted. Where we must follow someone over time, each request gets a number and only the two holders can join numbers to names. Paper is shredded on its date and never left in a car overnight. Records the law requires, such as payroll and tax files, stay locked for as long as the law says.",
         "codeOfConduct": "Nobody asks about immigration status, income or someone’s story unless the work cannot be done without it, even for a funder, and anyone can leave a question blank. Members never photograph, forward or copy records about people into chats or personal accounts. The holders confirm each deletion at the next meeting and pause it for anything under a legal hold. A leak is reported to the holders at once, and the people affected hear about it from us plainly and soon."
+      },
+      "writerNotes": {
+        "corePrinciple": "Keeping no records about the people we serve is a choice this card allows. A group that makes it writes “We keep no records about the people we serve” in place of the steps, and no member keeps lists, notes or photos of them on any device or in any chat."
       }
     },
     {
       "id": "accounts-and-keys",
       "label": "Accounts and keys",
-      "supportText": "We keep a private list of every account, login, domain and key, who holds each one and when we last checked.",
+      "supportText": "We keep a private map of every account, login, domain and key, which role holds each one and when we last checked.",
       "sections": {
         "corePrinciple": "Whoever sets up an account usually ends up owning it, so one tired person can lock the rest of us out, by accident or on purpose. Every account, login, domain, door code and physical key belongs to the group, not to the person who holds it. Admin rights are a job the group hands out with a term, not a reward. This covers email, chat, files, our domain, social and payment apps and the keys to our spaces. Bank accounts and wallets follow our rules for shared money.",
-        "logisticsAdmin": "Two members, or a founder and someone they trust, keep an access map, a private list of every account and key that shows which roles hold it, whether two-factor authentication is on, where the recovery codes are and when it was last checked. It names roles, not people, and lives in our password manager or a locked drawer, never in shared text. Group accounts use a group email address, and our domain is registered in the group’s name with privacy on and no member’s home address. Admin rights last one year. Once a year the keepers check the map with the members, close access nobody needs and confirm who could get in if a holder could not.",
-        "codeOfConduct": "Nobody shares a login in a chat, an email or a document, and nobody creates an account for the group with their personal email. Two-factor authentication is on wherever offered, and at least two members can pass it. When anyone leaves a role or the group, the keepers update the map that week, for founders as much as anyone. Any member can ask who holds an account and get an answer. A holder who loses a phone, laptop or key tells the keepers the same day, without blame."
+        "logisticsAdmin": "We keep a private access map of every key the group holds. A key can be the group email, the shared drive, a social account, the payment app or bank, the domain or the device that gets our login codes. For each key the map names the role that holds it, never the person, and any date it has to be renewed. Each key is checked by a second holder in another role or by a report at our regular meeting. A report says who can get in to each key and when it was last checked. When someone leaves a role or the group, their access changes hands within the week. The next holder gets a login of their own, the passwords change and the old login is removed. We do this for everyone, founders included.",
+        "codeOfConduct": "Nobody shares a login in a chat, an email or a document, and nobody creates an account for the group with their personal email. Two-factor authentication is on wherever offered. When anyone leaves a role or the group, we update the access map that week. Any member can ask who holds an account and get an answer. A holder who loses a phone, laptop or key tells the group the same day, without blame."
       }
     },
     {
@@ -221,7 +224,7 @@
       "supportText": "We discuss and decide proposals in Loomio between meetings, so members who cannot attend still have their say.",
       "sections": {
         "corePrinciple": "Not every member can come to every meeting, and a decision made by whoever showed up shuts the rest out. Loomio, built by a worker cooperative, keeps a discussion and its proposal together, shows who has responded and closes on a set date. We use it for proposals that need every member’s view, between meetings or instead of them, and it keeps each decision with its reasons. It pulls against speed, and it breaks when members stop checking it and a few voices decide.",
-        "logisticsAdmin": "As of 2026 Loomio offers a 14-day free trial for up to 10 people and paid plans after that, with a discount for nonprofits, and its open source code can be self-hosted. Our group is invite-only and two admins add and remove members. Each proposal names the method our Rule uses for that kind of decision, its deadline and who will act on it. We set it to email every member when a proposal opens and a day before it closes. The outcome is posted where every member will see it and logged in our records.",
+        "logisticsAdmin": "As of 2026 Loomio offers a fourteen-day free trial for up to ten people and paid plans after that, with a discount for nonprofits, and its open source code can be self-hosted. Our group is invite-only and two admins add and remove members. Each proposal names the method our Rule uses for that kind of decision, its deadline and who will act on it. We set it to email every member when a proposal opens and a day before it closes. The outcome is posted where every member will see it and logged in our records.",
         "codeOfConduct": "Read the proposal and the discussion before you respond. If you object, say what harm you see and what would resolve it. Choose abstain when you have no view, so others can see you read it. Keep the discussion in the thread rather than in side chats. Loomio keeps what we post on its servers, like most web tools, so a proposal never names a person’s aid, health or pay, which go to the smallest circle that can decide them."
       }
     },

@@ -44,14 +44,14 @@ export function buildRuleFollowUpMail(
   const origin = input.origin.replace(/\/$/, "");
   const kitUrl = `${origin}/kit`;
   const host = originHost(origin);
-  const subject = `${possessive} Rule, printed`;
+  const subject = `${possessive} Rule, ready to print`;
   const previewText = `Here is ${possessive} Rule as a PDF, ready to print.`;
   const intro = `Here is ${possessive} Rule as a PDF, ready to print or to add to the doc new members read.`;
   const putIt =
     "Put it where members will see it, on the wall where you meet or at the top of the doc new members read.";
   const fixNow =
     "If anything in it already feels wrong, that is normal, and it is easier to fix now than in a year.";
-  const officeHours = `Bring it to office hours if you want a second read. No signup, and the next one is listed at ${host}/kit.`;
+  const officeHours = `Bring it to office hours if you want a second read. You do not need to sign up. The next one is listed at ${host}/kit.`;
   const signOff = "CommunityRule";
   const why = `Sent because you finished a Rule at ${host}.`;
   const madeBy =
@@ -82,7 +82,7 @@ export function buildRuleFollowUpMail(
     why,
     "",
     madeBy,
-    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
   ].join("\n");
 
   const html = followUpHtml({
@@ -127,7 +127,7 @@ function followUpHtml(opts: {
   const mdHref = escapeHtml(opts.markdownUrl);
   const kitHref = escapeHtml(opts.kitUrl);
   const kitHostPath = escapeHtml(opts.kitHostPath);
-  const officeLead = "Bring it to office hours if you want a second read. No signup, and the next one is listed at ";
+  const officeLead = "Bring it to office hours if you want a second read. You do not need to sign up. The next one is listed at ";
   const officeHtml = opts.officeHours.startsWith(officeLead)
     ? `${escapeHtml(officeLead)}<a href="${kitHref}" style="color:#000000;text-decoration:underline;">${kitHostPath}</a>.`
     : escapeHtml(opts.officeHours);

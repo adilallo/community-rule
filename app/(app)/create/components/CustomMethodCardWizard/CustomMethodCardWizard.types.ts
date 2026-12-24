@@ -5,7 +5,6 @@ import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/custo
 import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
 
 export interface CustomMethodCardWizardFieldBodiesCopy {
-  requiredHint: string;
   text: {
     blockTitleLabel: string;
     blockTitlePlaceholder: string;
@@ -49,7 +48,6 @@ export interface CustomMethodCardWizardCopy {
   fieldModals: {
     addField: string;
     saveField: string;
-    requiredHint: string;
     text: CustomMethodCardWizardFieldBodiesCopy["text"] & {
       title: string;
       description: string;

@@ -9,11 +9,11 @@ test.describe("Critical User Journeys", () => {
 
   test("complete user journey: learn about CommunityRule", async ({ page }) => {
     // 1. User lands on homepage
-    await expect(page.locator("text=Build structure")).toBeVisible();
+    await expect(page.locator("text=Build the structure")).toBeVisible();
 
     // 2. User reads hero section
     await expect(
-      page.locator("text=Strong communities agree on four things early"),
+      page.locator("text=Settle four things early"),
     ).toBeVisible();
 
     // 3. User clicks CTA to learn more
@@ -24,12 +24,13 @@ test.describe("Critical User Journeys", () => {
     if ((await learnCta.count()) > 0 && (await learnCta.isVisible())) {
       await learnCta.click();
       await expect(page).toHaveURL(/\/workshops/);
+      await page.goto("/");
     }
 
     // 4. User scrolls to CardSteps section (home)
     // Note: mobile title is one line; lg+ uses stacked "How / CommunityRule / helps" from home copy
     const howItWorksHeading = page.locator(
-      'h2:has-text("How CommunityRule helps"), h2:has-text("How"), h2:has-text("CommunityRule"), h2:has-text("helps")',
+      'h2:has-text("Your Rule in three steps"), h2:has-text("How"), h2:has-text("CommunityRule"), h2:has-text("helps")',
     );
     await expect(howItWorksHeading).toBeVisible();
 
@@ -38,7 +39,7 @@ test.describe("Critical User Journeys", () => {
       page.locator("text=See what has worked for other communities"),
     ).toBeVisible();
     await expect(
-      page.locator("text=Decide how you will decide, while things are calm"),
+      page.locator("text=Decide how you will decide while things are calm"),
     ).toBeVisible();
     await expect(
       page.locator(
@@ -47,10 +48,18 @@ test.describe("Critical User Journeys", () => {
     ).toBeVisible();
 
     // 6. User explores rule templates
-    await page.locator("text=Consensus").first().click();
-    await page.locator("text=Do-ocracy").first().click();
-    await page.locator("text=Devolution").first().click();
-    await page.locator("text=Solidarity Network").first().click();
+    // By address: the hero's sample Rule also shows a "Consensus" chip.
+    for (const slug of [
+      "consensus",
+      "do-ocracy",
+      "devolution",
+      "solidarity-network",
+    ]) {
+      const href = `/create/review-template/${slug}`;
+      await page.locator(`a[href^="${href}"]`).click();
+      await expect(page).toHaveURL(new RegExp(href));
+      await page.goto("/");
+    }
 
     // 7. User checks out features
     const features = [
@@ -83,11 +92,11 @@ test.describe("Critical User Journeys", () => {
 
     // Check main sections are present
     await expect(
-      page.locator("h1, h2").filter({ hasText: "Build structure" }),
+      page.locator("h1, h2").filter({ hasText: "Build the structure" }),
     ).toBeVisible();
 
     const howItWorksHeading = page.locator(
-      'h2:has-text("How CommunityRule helps"), h2:has-text("How CommunityRule helps")',
+      'h2:has-text("Your Rule in three steps"), h2:has-text("Your Rule in three steps")',
     );
     await expect(howItWorksHeading).toBeVisible();
 
@@ -195,19 +204,19 @@ test.describe("Critical User Journeys", () => {
     // Test mobile viewport
     await page.setViewportSize({ width: 375, height: 667 });
     await expect(
-      page.locator("h1, h2").filter({ hasText: "Build structure" }),
+      page.locator("h1, h2").filter({ hasText: "Build the structure" }),
     ).toBeVisible();
 
     // Test tablet viewport
     await page.setViewportSize({ width: 768, height: 1024 });
     await expect(
-      page.locator("h1, h2").filter({ hasText: "Build structure" }),
+      page.locator("h1, h2").filter({ hasText: "Build the structure" }),
     ).toBeVisible();
 
     // Test desktop viewport
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(
-      page.locator("h1, h2").filter({ hasText: "Build structure" }),
+      page.locator("h1, h2").filter({ hasText: "Build the structure" }),
     ).toBeVisible();
   });
 });

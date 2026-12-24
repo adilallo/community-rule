@@ -2,21 +2,21 @@
   "_comment": "Press page at /press. Figma Press / Embargoed (24810:39764). The release and Boulder count join this page when the embargo lifts at 6am Mountain time on 18 February 2027. Downloadable kit files are named without links until those files exist.",
   "banner": {
     "title": "Press",
-    "description": "Everything on this page is licensed CC BY-SA 4.0. Use it.",
+    "description": "Code under GPL-3.0. Guides, zines and findings under CC BY-SA 4.0. Cards and templates in the public domain under CC0.",
     "author": "Media Economies Design Lab",
     "date": "2027-02-05"
   },
-  "updated": "Last updated February 5, 2027. Embargoed until 6am Mountain time on Thursday, February 18, 2027.",
+  "updated": "Last updated 5 February 2027. Embargoed until 6am Mountain time on Thursday 18 February 2027.",
   "intro": [
     "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
-    "CU Boulder's news office sends the release to journalists under embargo on Tuesday, February 16. It goes public here at 6am Mountain time on Thursday, February 18, with the Boulder count of Rules written by kind of group."
+    "The University of Colorado Boulder’s news office sends the release to journalists under embargo on Tuesday 16 February 2027. It goes public here at 6am Mountain time on Thursday 18 February 2027, with the Boulder count of Rules written by kind of group."
   ],
   "sections": [
     {
       "heading": "Contact",
       "paragraphs": [
         "One contact for press is Nathan Schneider at [medlab@colorado.edu](mailto:medlab@colorado.edu).",
-        "Writing about CommunityRule? We can put you in touch with a pilot group. [Email the press contact](mailto:medlab@colorado.edu)."
+        "Writing about CommunityRule? We can put you in touch with a pilot community. [Email the press contact](mailto:medlab@colorado.edu)."
       ]
     },
     {
@@ -28,15 +28,15 @@
     {
       "heading": "Dates",
       "paragraphs": [
-        "Launch: Thursday, February 18, 2027.",
-        "Boulder launch party: Saturday, February 20, 2027. Snow date Saturday, February 27.",
-        "Seminar: an online seminar with Metagov from January 11 to February 14, with a live capstone on February 17."
+        "Launch: Thursday 18 February 2027.",
+        "Boulder launch party: Saturday 20 February 2027. Snow date Saturday 27 February 2027.",
+        "Metagov: a live talk with one or two beta communities on 17 February 2027."
       ]
     },
     {
       "heading": "Where does the finding come from?",
       "paragraphs": [
-        "From a UX research and service design study run inside the Media Economies Design Lab at the University of Colorado Boulder. We asked organizers from co-ops, mutual aid groups and open source projects how their groups really work. The groups that lasted had settled four things early. How they decide, who belongs, how they talk and what happens when they disagree."
+        "From a UX research and service design study run inside the Media Economies Design Lab at the University of Colorado Boulder. Organizers from co-ops, mutual aid groups and open source projects told us how their groups really work. Early versions of CommunityRule confused people. Many people tried the editor, often alone or in a workshop, and few groups are known to have adopted a Rule and kept it."
       ]
     },
     {
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "heading": "Who can see a group's Rule?",
+      "heading": "Who can see a community’s Rule?",
       "paragraphs": [
         "Only the people you share it with. Rules are private by default. A Rule is public and featured only when a community asks us in writing."
       ]
@@ -60,7 +60,7 @@
     {
       "heading": "Who can we interview?",
       "paragraphs": [
-        "Write to [medlab@colorado.edu](mailto:medlab@colorado.edu). We can put you in touch with a pilot group."
+        "Write to [medlab@colorado.edu](mailto:medlab@colorado.edu). We can put you in touch with a pilot community."
       ]
     }
   ]

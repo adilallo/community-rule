@@ -24,6 +24,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         emailLabel: t("emailLabel"),
         emailPlaceholder: t("emailPlaceholder"),
         emailInvalid: t("emailInvalid"),
+        emailMissingAt: t("emailMissingAt"),
         questionLabel: t("questionLabel"),
         questionPlaceholder: t("questionPlaceholder"),
         questionTooShort: t("questionTooShort"),

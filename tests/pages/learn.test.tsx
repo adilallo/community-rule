@@ -73,7 +73,7 @@ describe("LearnPage", () => {
     render(<LearnPage />);
 
     expect(
-      screen.getByRole("heading", { name: /See how groups use/ }),
+      screen.getByRole("heading", { name: /See how communities use/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "View Boulder Street Medics use case" }),
@@ -84,7 +84,7 @@ describe("LearnPage", () => {
     expect(screen.getByText("Organizing is hard")).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Find answers to your questions and see how other communities/,
+        /Find answers to your questions and read how other communities/,
       ),
     ).toBeInTheDocument();
     const guideLinks = screen.getAllByRole("link", { name: "Read the guide" });

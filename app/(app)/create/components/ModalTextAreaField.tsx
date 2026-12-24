@@ -47,6 +47,8 @@ export interface ModalTextAreaFieldProps {
    * field view).
    */
   filledHint?: string;
+  /** Catalog guidance for the person filling the card. Never saved or published. */
+  writerNote?: string;
   autoFocus?: boolean;
   className?: string;
   maxLength?: number;
@@ -87,6 +89,7 @@ function ModalTextAreaFieldComponent({
   generateDraftLabel,
   generateDraftHint,
   filledHint,
+  writerNote,
   autoFocus = false,
   className = "",
   maxLength = CREATE_FLOW_CARD_PART_MAX_CHARS,
@@ -94,6 +97,7 @@ function ModalTextAreaFieldComponent({
   const labelId = useId();
   const tDraft = useTranslation("create.draftField");
   const draftSource = generateDraftText?.trim() ?? "";
+  const writerNoteId = useId();
   const filled = value.trim().length > 0;
   const showFilledHint = filled && Boolean(filledHint) && !disabled;
   const showGenerateDraft =
@@ -129,6 +133,7 @@ function ModalTextAreaFieldComponent({
         disabled={disabled}
         autoFocus={autoFocus}
         maxLength={maxLength}
+        aria-describedby={writerNote ? writerNoteId : undefined}
         textHint={tDraft("characterCountTemplate")
           .replace("{current}", String(value.length))
           .replace("{max}", String(maxLength))}
@@ -155,6 +160,14 @@ function ModalTextAreaFieldComponent({
       {showFilledHint ? (
         <p className="text-[length:var(--sizing-300)] leading-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)]">
           {filledHint}
+        </p>
+      ) : null}
+      {writerNote ? (
+        <p
+          id={writerNoteId}
+          className="text-[length:var(--sizing-300)] leading-normal text-[color:var(--color-content-default-tertiary,#b4b4b4)]"
+        >
+          {writerNote}
         </p>
       ) : null}
     </div>

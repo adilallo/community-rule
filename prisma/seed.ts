@@ -175,7 +175,7 @@ const COMPOSITION_BY_SLUG: Record<
     membership: "Member groups, Membership agreement",
     values: "Interoperability, Localism, Interdependence",
     communication: "Matrix / Element, Discourse (forum)",
-    conflict: "Conflict ladder, Hearing panel, Non-binding arbitration",
+    conflict: "Conflict ladder, Mediation, Non-binding arbitration",
   },
   devolution: {
     decisionMaking: "One person decides, Delegated decision-making",
@@ -236,7 +236,7 @@ const TEMPLATES: {
     title: "Circles",
     category: "Governance pattern",
     description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
+      "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
     sortOrder: 0,
     featured: false,
     body: bodyFromSlugComposition("consensus-clusters"),
@@ -246,7 +246,7 @@ const TEMPLATES: {
     title: "Consensus",
     category: "Governance pattern",
     description:
-      "Important decisions require unanimous agreement. Proposals pass only if no serious objections remain.",
+      "Members decide big questions together. A proposal passes when no member blocks it.",
     sortOrder: 1,
     featured: true,
     body: bodyFromSlugComposition("consensus"),
@@ -256,7 +256,7 @@ const TEMPLATES: {
     title: "Elected Board",
     category: "Governance pattern",
     description:
-      "An elected board determines policies and organizes their implementation.",
+      "Members elect a board for a set term. The board sets policy until the next election.",
     sortOrder: 2,
     featured: false,
     body: bodyFromSlugComposition("elected-board"),
@@ -266,7 +266,7 @@ const TEMPLATES: {
     title: "Petition",
     category: "Governance pattern",
     description:
-      "Any participant can propose a rule change. If enough sign it, it goes to a general vote.",
+      "Any member can propose a change to the Rule. If enough members sign it, every member votes on it.",
     sortOrder: 3,
     featured: false,
     body: bodyFromSlugComposition("petition"),
@@ -276,7 +276,7 @@ const TEMPLATES: {
     title: "Solidarity Network",
     category: "Governance pattern",
     description:
-      'Power is held by autonomous "cells." A central hub acts as a switchboard for resources but cannot dictate cell activities.',
+      "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
     sortOrder: 4,
     featured: true,
     body: bodyFromSlugComposition("solidarity-network"),
@@ -286,7 +286,7 @@ const TEMPLATES: {
     title: "Sortition (Jury)",
     category: "Governance pattern",
     description:
-      "A representative sample of the community is chosen by lottery to form a temporary council.",
+      "Members draw names by lot to seat a short-term panel that decides for everyone.",
     sortOrder: 5,
     featured: false,
     body: bodyFromSlugComposition("sortition-jury"),
@@ -296,7 +296,7 @@ const TEMPLATES: {
     title: "Liquid Democracy",
     category: "Governance pattern",
     description:
-      "Members can vote directly or delegate their vote to a trusted peer on a per-topic basis.",
+      "Members vote on each question themselves or hand their vote to another member one topic at a time.",
     sortOrder: 6,
     featured: false,
     body: bodyFromSlugComposition("liquid-democracy"),
@@ -306,7 +306,7 @@ const TEMPLATES: {
     title: "Do-ocracy",
     category: "Governance pattern",
     description:
-      "Authority is granted to those doing the work. If you do the task, you decide how it gets done.",
+      "Whoever does the work decides how it gets done.",
     sortOrder: 7,
     featured: true,
     body: bodyFromSlugComposition("do-ocracy"),
@@ -316,7 +316,7 @@ const TEMPLATES: {
     title: "Quadratic Governance",
     category: "Governance pattern",
     description:
-      "Voting cost is squared (V²), preventing a majority from steamrolling a passionate minority.",
+      "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
     sortOrder: 8,
     featured: false,
     body: bodyFromSlugComposition("quadratic-governance"),
@@ -326,7 +326,7 @@ const TEMPLATES: {
     title: "Federated Clusters",
     category: "Governance pattern",
     description:
-      "Independent groups share a central brand/charter but have total autonomy over internal rules.",
+      "Member groups share a name and a charter. Each writes its own rules.",
     sortOrder: 9,
     featured: false,
     body: bodyFromSlugComposition("federated-clusters"),
@@ -336,7 +336,7 @@ const TEMPLATES: {
     title: "Devolution",
     category: "Governance pattern",
     description:
-      "Starts as a Dictatorship for speed, moving to a Board, and finally to full community ownership.",
+      "One person decides at first. A board takes over next and then the whole community decides.",
     sortOrder: 10,
     featured: true,
     body: bodyFromSlugComposition("devolution"),
@@ -346,7 +346,7 @@ const TEMPLATES: {
     title: "Benevolent Dictator",
     category: "Governance pattern",
     description:
-      "A single individual holds ultimate power, usually intended as a temporary state until the project is stable.",
+      "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
     sortOrder: 11,
     featured: false,
     body: bodyFromSlugComposition("benevolent-dictator"),
@@ -356,7 +356,7 @@ const TEMPLATES: {
     title: "Self-Appointed Board",
     category: "Governance pattern",
     description:
-      "An existing board selects its own successors to preserve a specific mission over time.",
+      "The board chooses its own new members. Members cannot vote it out.",
     sortOrder: 12,
     featured: false,
     body: bodyFromSlugComposition("self-appointed-board"),

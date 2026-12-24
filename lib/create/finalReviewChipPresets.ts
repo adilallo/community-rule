@@ -23,7 +23,11 @@ type CustomRuleMethodRow = {
   label: string;
   supportText?: string;
   sections?: Record<string, unknown>;
+  writerNotes?: WriterNotes;
 };
+
+/** Help text by section key, shown while a card is filled and never published. */
+export type WriterNotes = Partial<Record<string, string>>;
 
 function readMethodsArray(source: unknown): CustomRuleMethodRow[] {
   if (!source || typeof source !== "object") return [];
@@ -42,6 +46,10 @@ function readMethodsArray(source: unknown): CustomRuleMethodRow[] {
       sections:
         o.sections && typeof o.sections === "object"
           ? (o.sections as Record<string, unknown>)
+          : undefined,
+      writerNotes:
+        o.writerNotes && typeof o.writerNotes === "object"
+          ? (o.writerNotes as WriterNotes)
           : undefined,
     });
   }
@@ -79,6 +87,20 @@ function findMethod(
 ): CustomRuleMethodRow | null {
   const rows = readMethodsArray(source);
   return rows.find((r) => r.id === id) ?? null;
+}
+
+const METHOD_CATALOG_BY_GROUP = {
+  communication: communicationMessages,
+  membership: membershipMessages,
+  decisionApproaches: decisionApproachesMessages,
+  conflictManagement: conflictManagementMessages,
+};
+
+export function writerNotesFor(
+  groupKey: keyof typeof METHOD_CATALOG_BY_GROUP,
+  id: string,
+): WriterNotes | undefined {
+  return findMethod(METHOD_CATALOG_BY_GROUP[groupKey], id)?.writerNotes;
 }
 
 /** Preset-default communication sections for a given method id. */

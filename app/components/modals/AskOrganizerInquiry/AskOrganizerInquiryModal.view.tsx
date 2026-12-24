@@ -125,7 +125,13 @@ export function AskOrganizerInquiryModalView({
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             error={emailError}
-            textHint={emailError ? copy.emailInvalid : false}
+            textHint={
+              emailError
+                ? email.includes("@")
+                  ? copy.emailInvalid
+                  : copy.emailMissingAt
+                : false
+            }
             inputSize="medium"
             showHelpIcon={false}
           />

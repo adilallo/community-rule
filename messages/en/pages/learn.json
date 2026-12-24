@@ -1,7 +1,7 @@
 {
   "_comment": "Learn page. The use-cases index redirects here. Pilot pages stay at /use-cases/[slug]. Guide and article bylines stay off until their dates are approved.",
   "pageHeader": {
-    "title": ["See how groups use", "CommunityRule"]
+    "title": ["See how communities use", "CommunityRule"]
   },
   "caseStudyTiles": {
     "mutualAidColoradoAlt": "",
@@ -27,50 +27,50 @@
     "items": [
       {
         "title": "Worker cooperatives",
-        "description": "Employee-owned businesses often need to clarify how power is shared, decisions are made and how processes operate within their organizations."
+        "description": "Worker-owners decide how pay, hours and hiring work and who answers for each."
       },
       {
-        "title": "Mutual aid communities",
-        "description": "Mutual aid communities must define how resources are shared, decisions are made and volunteer coordination operates within their organizations."
+        "title": "Mutual aid groups",
+        "description": "Mutual aid groups settle who holds the money, who takes a shift and how a new volunteer joins."
       },
       {
         "title": "Open source projects",
-        "description": "Agree on how contributions are managed, technical decisions are made and community participation operates within their development communities."
+        "description": "Open source projects settle who can merge, how a technical call gets made and how a contributor becomes a maintainer."
       },
       {
         "title": "DAOs",
-        "description": "Document token-based voting process, proposal patterns and how community governance operates within their blockchain ecosystems."
+        "description": "DAOs write down what a token vote decides, who can make a proposal and what members settle off-chain."
       }
     ]
   },
   "tripleStep": {
-    "heading": "Get recommendations that will make organizing easier",
+    "heading": "Start short and change it as you go",
     "ctaText": "Create rule",
     "ctaHref": "/create/informational",
     "steps": [
       {
-        "title": "Get your community together",
-        "body": "If you're just getting started, you might begin with shared values, a decision-making plan and a conflict management process. Keeping it simple ensures your Rule remains practical rather than overwhelming."
+        "title": "Sketch it",
+        "body": "One or two members can start with your values, how you decide and what happens when members disagree. A short Rule is one members will use."
       },
       {
-        "title": "Define how your community should operate",
-        "body": "Involving everyone in shaping these agreements through group discussions, workshops or a tool like CommunityRule can help build collective buy-in."
+        "title": "Talk it through",
+        "body": "Read the sketch in a meeting with every member who can come and change what does not fit. The kit runs it as five short meetings."
       },
       {
-        "title": "Have a durable impact",
-        "body": "Consider treating guidelines as a living document that evolves with your community's needs. A little structure early on helps keep your community effective and sustainable. CommunityRule makes it easy to track and share these changes as your community evolves."
+        "title": "Agree on it",
+        "body": "Give every member at least seven days to object. When a part stops fitting later, bring it to a meeting and rewrite it."
       }
     ]
   },
   "contentLockup": {
     "title": "Organizing is hard",
-    "subtitle": "Find answers to your questions and see how other communities have solved similar challenges.",
+    "subtitle": "Find answers to your questions and read how other communities handled the same problems.",
     "ctaText": "Read the guide",
     "ctaHref": "/how-it-works"
   },
   "guideCard": {
     "title": "When your community sits down to write its Rule",
-    "summary": "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",
+    "summary": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
     "href": "/how-it-works"
   },
   "articleOrder": [
@@ -85,22 +85,23 @@
   ],
   "articleTitles": {
     "resolving-active-conflicts": "The Smallest Room",
-    "operational-security-mutual-aid": "Could We Leave Tomorrow?",
-    "making-decisions-without-hierarchy": "Yes. Bosses, No",
+    "operational-security-mutual-aid": "Who Holds the Keys",
+    "making-decisions-without-hierarchy": "Roles, Yes. Bosses, No",
     "integrating-new-members-without-dilution": "The Counter and the Ladder",
     "avoiding-burnout-sustainability-in-the-ruins": "Nobody Is the Group",
-    "how-chaos-concentrates-control": "Roles",
+    "how-chaos-concentrates-control": "How Chaos Concentrates Control",
+    "digital-mediation-and-the-death-of-nuance": "Could We Leave Tomorrow?",
     "knowledge-management-and-institutional-amnesia": "The Person Who Knew"
   },
   "articleSummaries": {
-    "resolving-active-conflicts": "How a conflict gets managed, starting with two people in a room",
-    "operational-security-mutual-aid": "Keeping your community's tools safe starts with who holds the keys",
-    "making-decisions-without-hierarchy": "No bosses still means deciding who decides",
-    "integrating-new-members-without-dilution": "Growing without watering down what your community is for",
-    "avoiding-burnout-sustainability-in-the-ruins": "When the same few people carry everything",
-    "how-chaos-concentrates-control": "With no leaders, somebody still holds the keys",
-    "digital-mediation-and-the-death-of-nuance": "What corporate platforms cost a community and what to use instead",
-    "knowledge-management-and-institutional-amnesia": "Keeping what your community knows when people move on"
+    "resolving-active-conflicts": "A group can manage a conflict it cannot end.",
+    "operational-security-mutual-aid": "Your group has an unwritten security policy. It says whoever set up the account owns it.",
+    "making-decisions-without-hierarchy": "Somebody in your group already decides. Write down who.",
+    "integrating-new-members-without-dilution": "If new people can water your group down, what was it made of?",
+    "avoiding-burnout-sustainability-in-the-ruins": "When a group has no boss, the boss moves into your head.",
+    "how-chaos-concentrates-control": "Tell people nobody is in charge and somebody still ends up holding the keys.",
+    "digital-mediation-and-the-death-of-nuance": "Ask one question about every tool your group runs on.",
+    "knowledge-management-and-institutional-amnesia": "When one person leaves, how much of your group goes with them?"
   },
   "tripleTextBlock": {
     "title": "A horizontal group still has a structure",
@@ -126,7 +127,7 @@
     "items": [
       {
         "title": "Do we have to start from a blank page?",
-        "answer": "No. Your community starts from a deck of hundreds of cards on values, decision-making, membership, communication and conflict, and the deck keeps growing. Each card is one way to answer a question. Your community picks the cards closest to what it does today, combines them and rewrites what does not fit. Or start from one of thirteen templates. They run from consensus to sortition."
+        "answer": "No. Your community starts from a deck of hundreds of cards on values, decision-making, membership, communication and conflict. The deck keeps growing. Each card is one way to answer a question. Your community picks the cards closest to what it does today, combines them and rewrites what does not fit. Or start from one of thirteen templates. They run from consensus to sortition."
       },
       {
         "title": "Who can see our Rule?",

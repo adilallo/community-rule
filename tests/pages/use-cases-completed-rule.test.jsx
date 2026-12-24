@@ -83,11 +83,11 @@ describe("UseCaseCompletedRulePage", () => {
       }
       if (slug === "boulder-county-street-medics") {
         expect(screen.getByText("Membership")).toBeInTheDocument();
-        expect(screen.getByText(/Tiered Membership/)).toBeInTheDocument();
+        expect(screen.getByText("Roles and teaching")).toBeInTheDocument();
       }
       expect(screen.getByText("Values")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /return/i }),
+        screen.getByRole("button", { name: /back to the story/i }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", {
@@ -187,7 +187,7 @@ describe("UseCaseCompletedRulePage", () => {
     mockDuplicateUseCaseTemplate.mockResolvedValue({
       ok: true,
       id: "rule-copy",
-      title: "Food Not Bombs Boulder Template (Copy)",
+      title: "Boulder Food Not Bombs Template (Copy)",
     });
 
     render(
@@ -215,7 +215,7 @@ describe("UseCaseCompletedRulePage", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: /return/i }));
+    await user.click(screen.getByRole("button", { name: /back to the story/i }));
     expect(mockPush).toHaveBeenCalledWith("/use-cases/mutual-aid-colorado");
   });
 });

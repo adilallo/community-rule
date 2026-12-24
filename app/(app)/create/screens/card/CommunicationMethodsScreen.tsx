@@ -35,7 +35,7 @@ import { MethodCardPolicyDialog } from "../../components/MethodCardPolicyDialog"
 import { useCommunicationPolicySteps } from "../../components/methodCardPolicySteps";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { communicationPresetFor, emptyCommunicationDetails } from "../../../../../lib/create/finalReviewChipPresets";
+import { communicationPresetFor, emptyCommunicationDetails, writerNotesFor } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -213,6 +213,7 @@ export function CommunicationMethodsScreen() {
     pendingDraft ?? emptyCommunicationDetails(),
     handleDraftChange,
     pendingCardId ? communicationPresetFor(pendingCardId) : undefined,
+    pendingCardId ? writerNotesFor("communication", pendingCardId) : undefined,
   );
 
   const isSelectedCardModal =

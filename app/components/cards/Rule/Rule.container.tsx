@@ -49,6 +49,7 @@ const RuleContainer = memo<RuleProps>(
     bottomStatusLabel,
     bottomLinks,
     recommended = false,
+    sizeLabel,
     templateGridFigmaShell = false,
     fluidWidth = false,
     descriptionAtBottom = false,
@@ -132,6 +133,7 @@ const RuleContainer = memo<RuleProps>(
         bottomStatusLabel={bottomStatusLabel}
         bottomLinks={bottomLinks}
         recommended={recommended}
+        sizeLabel={sizeLabel}
         templateGridFigmaShell={templateGridFigmaShell}
         fluidWidth={fluidWidth}
         descriptionAtBottom={descriptionAtBottom}

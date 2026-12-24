@@ -173,7 +173,7 @@ describe("CoreValuesSelectScreen", () => {
     ).not.toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "These are your community's words. Change anything that does not fit.",
+        "These are your community’s words. Change anything that does not fit.",
       ),
     ).toBeInTheDocument();
   });
@@ -337,15 +337,15 @@ describe("CoreValuesSelectScreen", () => {
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
-    expect(await screen.findByPlaceholderText("Policy name")).toHaveValue(
+    expect(await screen.findByPlaceholderText("Card name")).toHaveValue(
       "Accessibility",
     );
-    expect(screen.queryByText("Custom policy details")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your card’s parts")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByPlaceholderText("Policy description")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Custom policy details"),
+      await screen.findByText("Your card’s parts"),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
@@ -366,9 +366,9 @@ describe("CoreValuesSelectScreen", () => {
       within(editing).getByRole("button", { name: "More options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
-    expect(await screen.findByPlaceholderText("Policy name")).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText("Card name")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByPlaceholderText("Policy description")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(
       await screen.findByRole("button", {
@@ -388,12 +388,12 @@ describe("CoreValuesSelectScreen", () => {
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Policy name"),
+        screen.queryByPlaceholderText("Card name"),
       ).not.toBeInTheDocument();
     });
     const valueDialog = screen.getByRole("dialog");
@@ -413,11 +413,11 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Custom policy details"),
+      await screen.findByText("Your card’s parts"),
     ).toBeInTheDocument();
 
     const handles = screen.getAllByRole("button", {
-      name: "Drag to reorder this field",
+      name: "Drag to reorder this part",
     });
     const rows = screen.getAllByRole("listitem");
     const store: Record<string, string> = {};
@@ -435,11 +435,11 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[1], { dataTransfer });
 
-    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Policy name"),
+        screen.queryByPlaceholderText("Card name"),
       ).not.toBeInTheDocument();
     });
 
@@ -469,60 +469,60 @@ describe("CoreValuesSelectScreen", () => {
 
     async function completeAddValueWizard(label: string) {
       fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
-      const nameInput = await screen.findByPlaceholderText("Policy name");
+      const nameInput = await screen.findByPlaceholderText("Card name");
       fireEvent.change(nameInput, { target: { value: label } });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       const descriptionInput =
-        await screen.findByPlaceholderText("Policy description");
+        await screen.findByPlaceholderText("Card description");
       expect(descriptionInput).toHaveValue("");
       fireEvent.change(descriptionInput, {
         target: { value: "A community-authored value." },
       });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(
-        await screen.findByText("Custom policy details"),
+        await screen.findByText("Your card’s parts"),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Add Custom Field" }),
+        screen.getByRole("button", { name: "Add a part" }),
       ).toBeInTheDocument();
-      fireEvent.click(await screen.findByRole("button", { name: "Finalize policy" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Add card" }));
     }
 
     it("collapses the field-type picker after adding a custom field", async () => {
       renderWithProviders(<CoreValuesSelectScreen />);
       fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
-      fireEvent.change(await screen.findByPlaceholderText("Policy name"), {
+      fireEvent.change(await screen.findByPlaceholderText("Card name"), {
         target: { value: CUSTOM_LABEL },
       });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       fireEvent.change(
-        await screen.findByPlaceholderText("Policy description"),
+        await screen.findByPlaceholderText("Card description"),
         { target: { value: "A community-authored value." } },
       );
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(
-        await screen.findByText("Custom policy details"),
+        await screen.findByText("Your card’s parts"),
       ).toBeInTheDocument();
 
       const wizard = screen.getByRole("dialog");
       fireEvent.click(
-        within(wizard).getByRole("button", { name: "Add Custom Field" }),
+        within(wizard).getByRole("button", { name: "Add a part" }),
       );
       fireEvent.click(within(wizard).getByRole("button", { name: "Text" }));
       fireEvent.change(
-        await screen.findByPlaceholderText("Add your text block title"),
-        { target: { value: "Policy title" } },
+        await screen.findByPlaceholderText("Name this part"),
+        { target: { value: "Card title" } },
       );
-      fireEvent.click(screen.getByRole("button", { name: "Add field" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add part" }));
 
       expect(
-        await within(wizard).findByRole("button", { name: "Add Custom Field" }),
+        await within(wizard).findByRole("button", { name: "Add a part" }),
       ).toBeInTheDocument();
       expect(
         within(wizard).queryByRole("button", { name: "Text" }),
       ).not.toBeInTheDocument();
       expect(
-        within(wizard).getByRole("button", { name: "Policy title" }),
+        within(wizard).getByRole("button", { name: "Card title" }),
       ).toBeInTheDocument();
     });
 
@@ -530,7 +530,7 @@ describe("CoreValuesSelectScreen", () => {
       renderWithProviders(<CoreValuesSelectScreen />);
       fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
       expect(
-        await screen.findByPlaceholderText("Policy name"),
+        await screen.findByPlaceholderText("Card name"),
       ).toHaveValue("");
       expect(screen.queryByPlaceholderText("Type to add")).not.toBeInTheDocument();
     });
@@ -538,11 +538,11 @@ describe("CoreValuesSelectScreen", () => {
     it("leaves no chip when the add your own wizard is dismissed", async () => {
       renderWithProviders(<CoreValuesSelectScreen />);
       fireEvent.click(screen.getByRole("button", { name: "Add your own value" }));
-      await screen.findByPlaceholderText("Policy name");
+      await screen.findByPlaceholderText("Card name");
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => {
         expect(
-          screen.queryByPlaceholderText("Policy name"),
+          screen.queryByPlaceholderText("Card name"),
         ).not.toBeInTheDocument();
       });
       expect(countCustomChips(CUSTOM_LABEL)).toBe(0);
@@ -554,7 +554,7 @@ describe("CoreValuesSelectScreen", () => {
       await completeAddValueWizard(CUSTOM_LABEL);
       await waitFor(() => {
         expect(
-          screen.queryByPlaceholderText("Policy name"),
+          screen.queryByPlaceholderText("Card name"),
         ).not.toBeInTheDocument();
       });
       expect(countCustomChips(CUSTOM_LABEL)).toBe(1);

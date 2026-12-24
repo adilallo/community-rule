@@ -57,7 +57,7 @@ describe("kit page", () => {
       screen.getByRole("heading", { level: 2, name: "Office hours" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Download the facilitator guide" }),
+      screen.getByRole("link", { name: "Download the kit" }),
     ).toHaveAttribute(
       "href",
       "https://colorado-mutual-aid.notion.site/Workshop-facilitator-guide-40fb9b9e2d3b81b683c0ca15de007f2a",

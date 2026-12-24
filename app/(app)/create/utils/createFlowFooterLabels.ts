@@ -30,7 +30,6 @@ const DEFAULT_FOOTER_LABEL_BY_STEP: ReadonlyMap<
 > = new Map<CreateFlowStep, keyof FooterMessages>([
   ["confirm-stakeholders", "confirmStakeholders"],
   ["community-context", "confirmDescription"],
-  ["community-structure", "confirmDetails"],
   ["community-size", "confirmSize"],
 ]);
 

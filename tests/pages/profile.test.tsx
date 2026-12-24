@@ -112,7 +112,7 @@ describe("ProfilePageView", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: copy.welcomeTitleReturn.replace("{{name}}", "dani@example.com"),
+        name: copy.welcomeTitleNoRules,
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText(copy.welcomeBodyFirstRule)).not.toBeInTheDocument();
@@ -124,8 +124,17 @@ describe("ProfilePageView", () => {
       screen.getByRole("link", { name: copy.emptyCardBrowse }),
     ).toHaveAttribute("href", "/templates");
 
+    expect(
+      screen.getByRole("link", { name: copy.emptyCardKit }),
+    ).toHaveAttribute("href", "/kit");
+
+    const emptyCard = screen
+      .getByRole("heading", { name: copy.emptyCardTitle })
+      .closest("article, section");
     await user.click(
-      screen.getByRole("button", { name: copy.emptyCardCreate }),
+      within(emptyCard as HTMLElement).getByRole("button", {
+        name: copy.emptyCardCreate,
+      }),
     );
     expect(onStartNewCustomRule).toHaveBeenCalledTimes(1);
   });

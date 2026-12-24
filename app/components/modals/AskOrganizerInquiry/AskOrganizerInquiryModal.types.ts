@@ -9,6 +9,7 @@ export interface AskOrganizerInquiryModalCopy {
   emailLabel: string;
   emailPlaceholder: string;
   emailInvalid: string;
+  emailMissingAt: string;
   questionLabel: string;
   questionPlaceholder: string;
   questionTooShort: string;

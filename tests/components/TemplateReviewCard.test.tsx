@@ -1,4 +1,5 @@
 import { describe } from "vitest";
+import "@testing-library/jest-dom/vitest";
 import {
   componentTestSuite,
   type ComponentTestSuiteConfig,

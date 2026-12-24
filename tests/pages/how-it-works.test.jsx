@@ -11,8 +11,13 @@ import {
 
 vi.mock("next/dynamic", () => ({
   default: (importFn) => {
-    const Component = vi.fn(() => (
-      <section data-testid="related-articles">Related articles</section>
+    const Component = vi.fn(({ relatedPosts }) => (
+      <section data-testid="related-articles">
+        Related articles
+        {relatedPosts.map(({ slug, frontmatter }) => (
+          <p key={slug}>{`${frontmatter.title}: ${frontmatter.description}`}</p>
+        ))}
+      </section>
     ));
     return Component;
   },
@@ -58,6 +63,17 @@ async function renderPage() {
 describe("HowItWorksPage", () => {
   const page = messages.pages.howItWorks;
 
+  test("names and describes related articles the way Learn does", async () => {
+    await renderPage();
+
+    const { articleTitles, articleSummaries } = messages.pages.learn;
+    for (const slug of page.relatedSlugs) {
+      expect(
+        screen.getByText(`${articleTitles[slug]}: ${articleSummaries[slug]}`),
+      ).toBeInTheDocument();
+    }
+  });
+
   test("renders banner, guide sections, related articles, and ask organizer", async () => {
     await renderPage();
 
@@ -96,15 +112,20 @@ describe("HowItWorksPage", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Resolving Active Conflicts" }),
+      screen.getByRole("link", { name: "The Smallest Room" }),
     ).toHaveAttribute("href", "/blog/resolving-active-conflicts");
     expect(screen.queryByText(/\[Confirm how long/)).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Dated entries from groups/),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Updates from groups" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "Updates from groups" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "No community has sent an update yet. Yours can be the first.",
+      ),
+    ).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId("related-articles")).toBeInTheDocument();

@@ -558,3 +558,51 @@ describe("getAcceptedStakeholderInviteView", () => {
     ).toBeNull();
   });
 });
+
+describe("the record of which steps came from the library", () => {
+  const document = {
+    sections: [],
+    decisionCardsWithLibrarySteps: ["changing-this-rule"],
+  };
+
+  beforeEach(() => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    browserHoldsClaimForHashMock.mockResolvedValue(false);
+    isRuleAdminEmailMock.mockReturnValue(false);
+  });
+
+  async function readAs(userId: string | null) {
+    findUniqueMock.mockResolvedValueOnce(
+      row({ document, visibility: RULE_VISIBILITY.public_and_featured }),
+    );
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: userId
+        ? ({ id: userId, email: `${userId}@example.com` } as never)
+        : null,
+      viaShareSlug: false,
+      requestPath: "/api/rules/owned-1",
+    });
+    return resolved?.rule.document;
+  }
+
+  it("reaches the owner, who needs it to publish again", async () => {
+    expect(await readAs("user-1")).toEqual(document);
+  });
+
+  it.each([[null], ["user-2"]])("is left out for reader %s", async (reader) => {
+    expect(await readAs(reader)).toEqual({ sections: [] });
+  });
+
+  it("is left out of the invited view", async () => {
+    stakeholderFindFirstMock.mockResolvedValueOnce({
+      invitedBy: null,
+      rule: row({ document }),
+    });
+    const view = await getAcceptedStakeholderInviteView({
+      userId: "user-2",
+      ruleId: "owned-1",
+    });
+    expect(view?.document).toEqual({ sections: [] });
+  });
+});

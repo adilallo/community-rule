@@ -63,6 +63,7 @@ export function TemplateReviewCard({
     <>
       <Rule
         title={template.title}
+        sizeLabel={catalog?.size}
         description={summary}
         expanded
         size={size}

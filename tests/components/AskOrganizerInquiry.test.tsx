@@ -56,7 +56,7 @@ describe("AskOrganizerInquiryModal", () => {
       await screen.findByRole("heading", { name: "Thanks" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/one of us will write back within two working days/i),
+      screen.getByText(/a person will write back within two working days/i),
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^close$/i }).length,
@@ -118,7 +118,7 @@ describe("AskOrganizerInquiryModal", () => {
     await user.click(screen.getByRole("button", { name: /send question/i }));
 
     expect(
-      await screen.findByText("Enter an email address like name@example.org."),
+      await screen.findByText("That address has no @ in it. Enter one like name@example.org."),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -127,7 +127,9 @@ describe("AskOrganizerInquiryModal", () => {
       "@example.org",
     );
     expect(
-      screen.queryByText("Enter an email address like name@example.org."),
+      screen.queryByText(
+        "That address has no @ in it. Enter one like name@example.org.",
+      ),
     ).not.toBeInTheDocument();
 
     await user.clear(screen.getByRole("textbox", { name: /email address/i }));

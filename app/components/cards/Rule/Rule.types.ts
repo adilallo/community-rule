@@ -104,6 +104,8 @@ export interface RuleProps {
    * `expanded` — Figma `22142:898446` compact `Card / Rule` only.
    */
   recommended?: boolean;
+  /** Figma Card / Tag above the title, e.g. "For 2 to 12 members". */
+  sizeLabel?: string;
   /**
    * Marketing **GovernanceTemplateGrid** / RuleStack shell (Figma [22085:860413](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22085-860413&m=dev); card shell **18375:22616**).
    */
@@ -163,6 +165,7 @@ export interface RuleViewProps {
   bottomStatusLabel?: string;
   bottomLinks?: RuleBottomLink[];
   recommended?: boolean;
+  sizeLabel?: string;
   templateGridFigmaShell?: boolean;
   fluidWidth?: boolean;
   descriptionAtBottom?: boolean;

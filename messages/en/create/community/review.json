@@ -1,7 +1,7 @@
 {
   "header": {
     "title": "Here is your community",
-    "description": "Next you will write your Rule. It holds the values, ways of talking, membership, decisions and conflict practices your community wants to try."
+    "description": "Next your community picks its values, then cards for how you talk, who belongs, how you decide and what happens when you disagree. The cards suggested for a community like yours come first."
   },
   "empty": {
     "title": "No community in progress yet",
@@ -20,7 +20,7 @@
     "setup": "A few more things",
     "edit": "Edit",
     "editAria": "Edit {row}",
-    "sizePeople": "{label} people",
+    "sizePeople": "{label} members",
     "notAnswered": "Not answered"
   }
 }

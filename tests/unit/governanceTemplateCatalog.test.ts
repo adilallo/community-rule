@@ -54,7 +54,7 @@ describe("governanceTemplateCatalog (Figma 21764-16435)", () => {
     expect(templateReviewDocument("consensus", null)).toEqual({
       title: "Consensus",
       description:
-        "Important decisions require unanimous agreement. Proposals pass only if no serious objections remain.",
+        "Members decide big questions together. A proposal passes when no member blocks it.",
     });
     expect(
       templateReviewDocument("consensus", {

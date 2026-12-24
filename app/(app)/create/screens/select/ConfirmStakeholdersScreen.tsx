@@ -15,6 +15,7 @@ import Icon from "../../../../components/asset/icon";
 import { ASSETS, getAssetPath } from "../../../../../lib/assetUtils";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { fetchAuthSession } from "../../../../../lib/create/api";
+import { capitalizeCountWord } from "../../../../../lib/create/inviteSendFailedCopy";
 import { membershipInvitePreview } from "../../../../../lib/create/membershipInvitePreview";
 import {
   INVITE_EMAIL_PATTERN,
@@ -142,7 +143,7 @@ export function ConfirmStakeholdersScreen() {
   const countLine =
     rows.length === 1
       ? t("countOne")
-      : t("countMany").replace("{count}", String(rows.length));
+      : t("countMany").replace("{count}", capitalizeCountWord(rows.length));
 
   const failedInviteEmails = useMemo(() => {
     const raw = state.failedInviteEmails ?? [];

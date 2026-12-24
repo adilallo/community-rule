@@ -1,5 +1,59 @@
 {
   "_comment": "Full templates index — Figma 22142-898446",
   "title": "Templates",
-  "subtitle": "Thirteen patterns groups use to decide. Use one as it is or change it until it fits your community."
+  "subtitle": "Thirteen patterns groups use to decide. Use one as it is or change it until it fits your community.",
+  "cards": {
+    "consensus": {
+      "size": "For 2 to 12 members",
+      "description": "Members decide big questions together. A proposal passes when no member blocks it."
+    },
+    "consensus-clusters": {
+      "size": "For 2 or more members",
+      "description": "Small circles decide the work in their own area. A council of their delegates settles what crosses between them."
+    },
+    "solidarity-network": {
+      "size": "For 2 or more members",
+      "description": "Each cell decides for itself. A hub passes resources between cells and gives none of them orders."
+    },
+    "sortition-jury": {
+      "size": "For 13 or more members",
+      "description": "Members draw names by lot to seat a short-term panel that decides for everyone."
+    },
+    "liquid-democracy": {
+      "size": "For 6 or more members",
+      "description": "Members vote on each question themselves or hand their vote to another member one topic at a time."
+    },
+    "do-ocracy": {
+      "size": "For 2 or more members",
+      "description": "Whoever does the work decides how it gets done."
+    },
+    "quadratic-governance": {
+      "size": "For 6 or more members",
+      "description": "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more."
+    },
+    "federated-clusters": {
+      "size": "For 2 or more member groups",
+      "description": "Member groups share a name and a charter. Each writes its own rules."
+    },
+    "devolution": {
+      "size": "For 1 to 5 members",
+      "description": "One person decides at first. A board takes over next and then the whole community decides."
+    },
+    "benevolent-dictator": {
+      "size": "For any size",
+      "description": "One person decides, with a review each year. When it ends a majority picks the next way to decide."
+    },
+    "petition": {
+      "size": "For 6 or more members",
+      "description": "Any member can propose a change to the Rule. If enough members sign it, every member votes on it."
+    },
+    "self-appointed-board": {
+      "size": "For 13 or more members",
+      "description": "The board chooses its own new members. Members cannot vote it out."
+    },
+    "elected-board": {
+      "size": "For 6 or more members",
+      "description": "Members elect a board for a set term. The board sets policy until the next election."
+    }
+  }
 }

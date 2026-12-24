@@ -88,7 +88,7 @@ describe("CommunityReviewScreen", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(
       screen.getByText(
-        /Next you will write your Rule\. It holds the values, ways of talking, membership, decisions and conflict practices your community wants to try\./i,
+        /Next your community picks its values, then cards for how you talk, who belongs, how you decide and what happens when you disagree\./i,
       ),
     ).toBeInTheDocument();
   });
@@ -142,7 +142,7 @@ describe("CommunityReviewScreen", () => {
     expect(screen.getByText("Also fits")).toBeInTheDocument();
     expect(screen.getByText("Scale")).toBeInTheDocument();
     expect(screen.getByText("Size")).toBeInTheDocument();
-    expect(screen.getByText("13 to 100 people")).toBeInTheDocument();
+    expect(screen.getByText("13 to 100 members")).toBeInTheDocument();
     expect(screen.getByText("Maturity")).toBeInTheDocument();
     expect(screen.getByText("Established")).toBeInTheDocument();
     expect(screen.getByText("A few more things")).toBeInTheDocument();

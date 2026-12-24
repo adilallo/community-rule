@@ -1,7 +1,7 @@
 {
   "_comment": "Shared kebab popover labels for create custom-rule modals.",
   "triggerAriaLabel": "More options",
-  "menuAriaLabel": "Custom rule options",
+  "menuAriaLabel": "Card options",
   "items": {
     "customize": "Customize",
     "duplicate": "Duplicate",
@@ -9,7 +9,7 @@
   },
   "duplicateTitleSuffix": " (copy)",
   "saveEdits": "Save",
-  "customizePolicyTitleLabel": "Policy title",
+  "customizePolicyTitleLabel": "Card title",
   "customizePolicyDescriptionLabel": "Description",
   "cancelCustomize": "Cancel",
   "discardUnsavedCustomizeChanges": "Discard unsaved changes?",
