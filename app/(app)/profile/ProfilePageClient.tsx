@@ -69,6 +69,8 @@ function focusOnProfile(id: string): void {
   const heading = document.getElementById(PROFILE_TITLE_ID);
   if (!heading) return;
   heading.tabIndex = -1;
+  // Not a control: a focus ring would say it can be pressed.
+  heading.style.outline = "none";
   heading.focus();
 }
 
