@@ -88,8 +88,13 @@ async function hasDraftToReplace(
   if (createFlowStateLooksLikeProgress(state)) return true;
   if (hasBrowserCreateFlowDraft()) return true;
   if (!signedIn) return false;
-  const server = await fetchDraftFromServer();
-  return server != null && createFlowStateHasProgress(server);
+  try {
+    const server = await fetchDraftFromServer();
+    return server != null && createFlowStateHasProgress(server);
+  } catch {
+    // A draft may still be there, and applying a template deletes it.
+    return true;
+  }
 }
 
 /**

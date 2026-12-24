@@ -2,7 +2,13 @@ import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useTemplateReviewActions } from "../../../app/(app)/create/hooks/useTemplateReviewActions";
+import { fetchDraftFromServer } from "../../../lib/create/api";
 import { loadTemplateReviewBySlug } from "../../../lib/create/loadTemplateReviewBySlug";
+
+vi.mock("../../../lib/create/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../lib/create/api")>()),
+  fetchDraftFromServer: vi.fn(),
+}));
 
 vi.mock("../../../lib/create/loadTemplateReviewBySlug", () => ({
   loadTemplateReviewBySlug: vi.fn(),
@@ -64,6 +70,7 @@ describe("useTemplateReviewActions", () => {
   function renderActions(
     state: CreateFlowState,
     fromCreateWizard = false,
+    signedIn = false,
   ) {
     return renderHook(() =>
       useTemplateReviewActions({
@@ -73,6 +80,7 @@ describe("useTemplateReviewActions", () => {
         replaceState,
         router,
         fromCreateWizard,
+        signedIn,
         requestConfirm,
         markCreateFlowInteraction,
       }),
@@ -244,5 +252,35 @@ describe("useTemplateReviewActions", () => {
     );
     expect(router.push).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
+  });
+
+  it("asks first when the account's draft could not be loaded", async () => {
+    vi.mocked(fetchDraftFromServer).mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+    requestConfirm.mockResolvedValueOnce(false);
+    const { result } = renderActions({}, false, true);
+
+    await act(async () => {
+      await result.current.handleUseWithoutChanges();
+    });
+
+    expect(requestConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Replace the draft in progress?" }),
+    );
+    expect(router.push).not.toHaveBeenCalled();
+    expect(replaceState).not.toHaveBeenCalled();
+  });
+
+  it("does not ask when the account has no draft", async () => {
+    vi.mocked(fetchDraftFromServer).mockResolvedValueOnce(null);
+    const { result } = renderActions({}, false, true);
+
+    await act(async () => {
+      await result.current.handleUseWithoutChanges();
+    });
+
+    expect(requestConfirm).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalled();
   });
 });
