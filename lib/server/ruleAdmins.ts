@@ -9,11 +9,7 @@ export function isRuleAdmin(user: SessionUser | null): boolean {
   return user?.sessionKind === "login" && isRuleAdminEmail(user.email);
 }
 
-/**
- * Not enough on its own to grant anything: use {@link isRuleAdmin}. Exported
- * only until `app/(admin)/rule-counts/page.tsx` stops calling it.
- */
-export function isRuleAdminEmail(email: string | null | undefined): boolean {
+function isRuleAdminEmail(email: string | null | undefined): boolean {
   if (typeof email !== "string") return false;
   const needle = email.trim().toLowerCase();
   if (needle.length === 0) return false;

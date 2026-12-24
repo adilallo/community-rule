@@ -28,7 +28,7 @@ export default async function MonitorPage() {
   if (!isRuleAdmin(user)) {
     const copy = messages.pages.monitor;
     return (
-      <section className="mx-auto flex w-full max-w-md flex-col gap-4 px-6 py-16">
+      <section className="page-container section-space flex flex-col gap-4">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
           {copy.title}
         </h1>
