@@ -7,6 +7,7 @@ import type {
 } from "../../app/(app)/create/types";
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
@@ -378,7 +379,9 @@ export function buildMethodSelectionsForDocument(
               daIds,
             ),
           },
-          state.customMethodCardFieldBlocksById?.[id],
+          isCatalogMethodCardId(id)
+            ? undefined
+            : state.customMethodCardFieldBlocksById?.[id],
         ) as DecisionApproachDetailEntry,
         ...(supportText ? { supportText } : {}),
       };

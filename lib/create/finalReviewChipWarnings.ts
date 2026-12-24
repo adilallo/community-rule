@@ -10,9 +10,11 @@ import {
   type FinalReviewCategoryNames,
 } from "./buildFinalReviewCategories";
 import { isCatalogMethodCardId } from "./customRuleFacets";
-import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
+import {
+  facetBlockHasContent,
+  type CustomMethodCardFieldBlock,
+} from "./customMethodCardFieldBlocks";
 import { isCustomMethodCardId } from "./isCustomMethodCardId";
-import { facetBlockHasContent } from "./methodCardWizardPrefill";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 import { usesWizardFieldBlocksModalBody } from "./usesWizardFieldBlocksModalBody";
 

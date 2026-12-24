@@ -29,6 +29,19 @@ export type CustomMethodCardFieldBlock =
       defaultPercent: number;
     };
 
+export function facetBlockHasContent(block: CustomMethodCardFieldBlock): boolean {
+  switch (block.kind) {
+    case "text":
+      return block.placeholderText.trim().length > 0;
+    case "badges":
+      return block.options.length > 0;
+    case "proportion":
+      return true;
+    case "upload":
+      return Boolean(block.fileName?.trim() || block.assetUrl?.trim());
+  }
+}
+
 const customMethodTextBlockSchema = z
   .object({
     kind: z.literal("text"),
@@ -73,6 +86,9 @@ export const customMethodCardFieldBlockSchema = z.discriminatedUnion("kind", [
   customMethodProportionBlockSchema,
 ]);
 
+/** A draft with more added parts than this on one card is refused by the server. */
+export const MAX_ADDED_PARTS = 30;
+
 export const customMethodCardFieldBlocksByIdSchema = z
-  .record(z.string().max(80), z.array(customMethodCardFieldBlockSchema).max(30))
+  .record(z.string().max(80), z.array(customMethodCardFieldBlockSchema).max(MAX_ADDED_PARTS))
   .optional();

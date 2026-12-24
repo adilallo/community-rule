@@ -6,7 +6,10 @@ import type {
   DecisionApproachDetailEntry,
   MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
-import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
+import {
+  facetBlockHasContent,
+  type CustomMethodCardFieldBlock,
+} from "./customMethodCardFieldBlocks";
 import { formatConflictApplicableScopeForTextarea } from "./ruleSectionsFromMethodSelections";
 
 /** Seed for {@link CustomMethodCardWizard} when Customize opens on an existing card. */
@@ -231,19 +234,6 @@ export function facetDetailsToWizardFieldBlocks(
   prefill: MethodCardWizardFacetPrefill,
 ): CustomMethodCardFieldBlock[] {
   return mapFacetPrefillToWizardFieldBlocks(prefill);
-}
-
-export function facetBlockHasContent(block: CustomMethodCardFieldBlock): boolean {
-  switch (block.kind) {
-    case "text":
-      return hasTrimmedText(block.placeholderText);
-    case "badges":
-      return block.options.length > 0;
-    case "proportion":
-      return true;
-    case "upload":
-      return Boolean(block.fileName?.trim() || block.assetUrl?.trim());
-  }
 }
 
 function overlayBlockValue(

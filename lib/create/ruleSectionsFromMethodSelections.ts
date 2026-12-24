@@ -7,6 +7,11 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
+import { isCatalogMethodCardId } from "./customRuleFacets";
+import {
+  COPIED_CONSENSUS_LEVEL_ID,
+  foldCopiedOwnParts,
+} from "./methodCardOwnParts";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
 /** Uses filename extension and/or URL path so uploads render as `<img>` vs file link on read-only surfaces. */
@@ -125,6 +130,14 @@ const CM_LABELS: Record<string, string> = {
   processProtocol: "How it works",
   restorationFallbacks: "Protections and fallbacks",
 };
+
+/** Names of a library card's own parts, in the order a finished Rule prints them. */
+export const OWN_PART_LABELS = {
+  communication: COMM_LABELS,
+  membership: MEM_LABELS,
+  decisionApproaches: DEC_LABELS,
+  conflictManagement: CM_LABELS,
+} as const;
 
 function consensusLevelBody(
   value: unknown,
@@ -295,9 +308,13 @@ export function sectionFromCommunication(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      COMM_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      customFieldBlocksById?.[m.id],
+    );
     const e = communityRuleEntryFromMethodChip(m.label, sec, COMM_LABELS, {
-      customFieldBlocks: customFieldBlocksById?.[m.id],
+      customFieldBlocks: addedParts,
       supportText: m.supportText,
     });
     if (e) entries.push(e);
@@ -314,9 +331,13 @@ export function sectionFromMembership(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      MEM_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      customFieldBlocksById?.[m.id],
+    );
     const e = communityRuleEntryFromMethodChip(m.label, sec, MEM_LABELS, {
-      customFieldBlocks: customFieldBlocksById?.[m.id],
+      customFieldBlocks: addedParts,
       supportText: m.supportText,
     });
     if (e) entries.push(e);
@@ -344,7 +365,15 @@ export function sectionFromDecision(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const savedBlocks = customFieldBlocksById?.[m.id];
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      DEC_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      savedBlocks,
+    );
+    const hasOwnLevel =
+      isCatalogMethodCardId(m.id) ||
+      savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
     const merged: Record<string, unknown> = { ...sec };
     const scope = formatScopePayload(
       decisionApproachScopeForPublish(
@@ -360,7 +389,7 @@ export function sectionFromDecision(
       m.label,
       withoutUnpublishedDecisionConsensus(
         merged,
-        customFieldBlocksById?.[m.id],
+        hasOwnLevel ? undefined : addedParts,
       ),
       DEC_LABELS,
       {
@@ -371,7 +400,7 @@ export function sectionFromDecision(
             Number.isNaN(sec.consensusLevel))
             ? undefined
             : null,
-        customFieldBlocks: customFieldBlocksById?.[m.id],
+        customFieldBlocks: addedParts,
         supportText: m.supportText,
         methodId: m.id,
       },
@@ -390,7 +419,11 @@ export function sectionFromConflict(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      CM_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      customFieldBlocksById?.[m.id],
+    );
     const merged: Record<string, unknown> = { ...sec };
     const scope =
       formatScopePayload(sec.selectedApplicableScope) ??
@@ -398,7 +431,7 @@ export function sectionFromConflict(
     if (scope) merged.applicableScope = scope;
     delete merged.selectedApplicableScope;
     const e = communityRuleEntryFromMethodChip(m.label, merged, CM_LABELS, {
-      customFieldBlocks: customFieldBlocksById?.[m.id],
+      customFieldBlocks: addedParts,
       supportText: m.supportText,
     });
     if (e) entries.push(e);
