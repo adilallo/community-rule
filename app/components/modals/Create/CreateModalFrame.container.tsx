@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Figma: ".utility/Step Modal" (20874:172292)
+ * Figma: "Overlay / Modal / Card" (24973:1852)
  *
  * Portal, scrim and dialog box shared by every dialog. Children are the
  * header, body and footer, stacked in a flex column.

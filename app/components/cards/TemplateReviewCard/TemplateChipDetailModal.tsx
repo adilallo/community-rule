@@ -45,7 +45,7 @@ export function TemplateChipDetailModal({
       ariaLabel={resolved?.title || "Template entry details"}
     >
       {resolved?.body ?? (
-        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-secondary)]">
+        <p className="text-medium-paragraph text-[color:var(--color-content-default-secondary)]">
           {t("fallback.bodyLabel")}
         </p>
       )}
@@ -271,7 +271,7 @@ function ReadOnlyScopeField({
   return (
     <div className="flex flex-col gap-2">
       <InputLabel label={label} size="s" palette="default" />
-      <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
+      <div className="flex flex-wrap items-center gap-2">
         {scopes.map((scope) => (
           <Chip
             key={scope}
@@ -297,7 +297,7 @@ function ReadOnlyValueField({
   return (
     <div className="flex flex-col gap-2">
       <InputLabel label={label} size="s" palette="default" />
-      <span className="px-[var(--field-text-inset,0px)] text-medium-label text-[color:var(--color-content-default-primary)]">
+      <span className="text-medium-label text-[color:var(--color-content-default-primary)]">
         {value}
       </span>
     </div>

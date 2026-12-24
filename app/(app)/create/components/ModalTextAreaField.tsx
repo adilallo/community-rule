@@ -138,6 +138,7 @@ function ModalTextAreaFieldComponent({
           <Button
             buttonType="ghost"
             size="small"
+            className="-ml-[var(--space-250)]"
             onClick={() => onChange(draftSource)}
             leadingIcon={
               <Icon
@@ -161,7 +162,7 @@ function ModalTextAreaFieldComponent({
       {showFilledHint ? (
         <p
           id={`${fieldId}-filled-hint`}
-          className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+          className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
         >
           {filledHint}
         </p>
@@ -169,7 +170,7 @@ function ModalTextAreaFieldComponent({
       {writerNote ? (
         <p
           id={writerNoteId}
-          className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+          className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
         >
           {writerNote}
         </p>

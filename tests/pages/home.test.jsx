@@ -1,14 +1,22 @@
 import { describe, test, expect } from "vitest";
 import {
-  renderWithProviders as render,
+  act,
+  renderWithProviders,
   screen,
   waitFor,
 } from "../utils/test-utils";
 import Page from "../../app/(marketing)/page";
 
+/** The page holds an async server part, which React only finishes in an awaited act. */
+function renderPage() {
+  return act(async () => {
+    renderWithProviders(<Page />);
+  });
+}
+
 describe("Page", () => {
   test("renders all main sections", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Check that all main sections are rendered (using getAllByText since there are multiple instances)
     expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
@@ -54,8 +62,8 @@ describe("Page", () => {
     ).toBeGreaterThan(0);
   });
 
-  test("renders hero banner with correct data", () => {
-    render(<Page />);
+  test("renders hero banner with correct data", async () => {
+    await renderPage();
 
     // Check hero banner content (using getAllByText since there are multiple instances)
     expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
@@ -86,7 +94,7 @@ describe("Page", () => {
   });
 
   test("renders CardSteps section with correct data", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Wait for dynamically imported CardSteps component to load
     await waitFor(() => {
@@ -117,7 +125,7 @@ describe("Page", () => {
   });
 
   test("renders feature grid with correct data", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Wait for dynamically imported FeatureGrid component to load
     await waitFor(() => {
@@ -153,7 +161,7 @@ describe("Page", () => {
   });
 
   test("keeps a single page heading and leaves Card Steps unlinked", async () => {
-    render(<Page />);
+    await renderPage();
 
     expect(
       screen.getByRole("heading", {
@@ -187,8 +195,8 @@ describe("Page", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("renders ask organizer section with correct data", () => {
-    render(<Page />);
+  test("renders ask organizer section with correct data", async () => {
+    await renderPage();
 
     // Check ask organizer content (using getAllByText since there are multiple instances)
     expect(screen.getAllByText("Still have questions?").length).toBeGreaterThan(
@@ -201,7 +209,7 @@ describe("Page", () => {
   });
 
   test("renders all component sections", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Check that all major components are present by looking for their content
     // HeroBanner
@@ -232,15 +240,15 @@ describe("Page", () => {
     );
   });
 
-  test("has correct page structure", () => {
-    render(<Page />);
+  test("has correct page structure", async () => {
+    await renderPage();
 
     const mainContainer = screen.getAllByText("Build the structure")[0].closest("div");
     expect(mainContainer).toBeInTheDocument();
   });
 
-  test("renders call-to-action elements", () => {
-    render(<Page />);
+  test("renders call-to-action elements", async () => {
+    await renderPage();
 
     // Check CTA button in hero banner
     expect(
@@ -252,7 +260,7 @@ describe("Page", () => {
   });
 
   test("renders descriptive text content", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Check main description (using getAllByText since there are multiple instances)
     expect(
@@ -286,7 +294,7 @@ describe("Page", () => {
   });
 
   test("renders section titles correctly", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Check all section titles (using getAllByText since there are multiple instances)
     expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
@@ -309,7 +317,7 @@ describe("Page", () => {
   });
 
   test("renders CardSteps step tiles with correct content", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Wait for dynamically imported CardSteps component
     await waitFor(() => {
@@ -332,7 +340,7 @@ describe("Page", () => {
   });
 
   test("renders subtitle content correctly", async () => {
-    render(<Page />);
+    await renderPage();
 
     // Check subtitles (using getAllByText since there are multiple instances)
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);

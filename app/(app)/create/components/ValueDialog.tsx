@@ -28,7 +28,8 @@ export type ValueDialogProps = {
   onClose: () => void;
   onConfirm: () => void;
   onDeselect?: () => void;
-  nextButtonDisabled?: boolean;
+  /** The draft differs from what is saved. Turns Cancel into Save. */
+  changed?: boolean;
   kebabTriggerAriaLabel?: string;
   kebabMenuAriaLabel?: string;
   kebabMenuItems?: ModalHeaderMenuItem[];
@@ -47,7 +48,7 @@ function ValueDialogComponent({
   onClose,
   onConfirm,
   onDeselect,
-  nextButtonDisabled = false,
+  changed = false,
   kebabTriggerAriaLabel,
   kebabMenuAriaLabel,
   kebabMenuItems,
@@ -80,6 +81,8 @@ function ValueDialogComponent({
   const useCustomBody = Boolean(children);
   const showSteps = !useCustomBody && activeStep == null;
   const editing = session === "editing";
+  // Nothing to cancel yet: closing leaves the value out of the Rule.
+  const addOnly = !editing && activeStep == null;
   const primaryLabel = editing ? t.save : t.addToRule;
 
   const stepTitle =
@@ -102,8 +105,7 @@ function ValueDialogComponent({
       title={stepTitle}
       description={activeStep != null ? stepDescription : undefined}
       showBackButton={false}
-      showCancelButton
-      showNextButton
+      changed={addOnly ? undefined : changed}
       showRemoveButton={editing && activeStep == null}
       onCancel={handleRequestClose}
       onNext={onConfirm}
@@ -111,7 +113,6 @@ function ValueDialogComponent({
       cancelButtonText={t.cancel}
       nextButtonText={primaryLabel}
       removeButtonText={t.deselect}
-      nextButtonDisabled={nextButtonDisabled}
       stepper={false}
       kebabTriggerAriaLabel={kebabTriggerAriaLabel}
       kebabMenuAriaLabel={kebabMenuAriaLabel}

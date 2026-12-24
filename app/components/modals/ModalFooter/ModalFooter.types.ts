@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
+
+export const MODAL_FOOTER_ERROR_PLACE_OPTIONS = ["above", "beside"] as const;
+
+export type ModalFooterErrorPlaceValue =
+  (typeof MODAL_FOOTER_ERROR_PLACE_OPTIONS)[number];
+
 export interface ModalFooterProps {
-  /**
-   * `medium` holds M buttons with no edge above. `small` holds S buttons under
-   * a thin line (Share, confirm prompts, Delete account).
-   * @default "medium"
-   */
-  size?: "medium" | "small";
   showBackButton?: boolean;
   showNextButton?: boolean;
   /**
@@ -36,7 +37,36 @@ export interface ModalFooterProps {
    * Custom remove button text. If not provided, uses localized "Remove" from common.json
    */
   removeButtonText?: string;
+  /**
+   * Set this to make Cancel and Next one button: Cancel while false, Next
+   * while true. It is one element throughout, so focus and width stay put.
+   */
+  changed?: boolean;
+  /**
+   * What a screen reader hears when `changed` turns true. If not provided,
+   * uses "You can save your changes." from common.json
+   */
+  changedMessage?: string;
   nextButtonDisabled?: boolean;
+  cancelButtonDisabled?: boolean;
+  /** Id of the form the main button submits. It then ignores `onNext`. */
+  nextButtonForm?: string;
+  /** Focuses the main button when it appears (e.g. Close after a form is sent). */
+  nextButtonAutoFocus?: boolean;
+  /** Draws the main button as an outlined danger action (Delete, Remove). */
+  danger?: boolean;
+  /**
+   * What went wrong when the main button was pressed, in plain red words.
+   * Pass `null` while nothing is wrong: it keeps the line's place, so the
+   * dialog does not grow when words appear. Leave it out where nothing can fail.
+   */
+  error?: string | null;
+  /**
+   * `beside` puts the words left of the buttons from 640. On phones they are
+   * always above.
+   * @default "above"
+   */
+  errorPlace?: ModalFooterErrorPlaceValue;
   currentStep?: number;
   totalSteps?: number;
   /**
@@ -45,6 +75,13 @@ export interface ModalFooterProps {
    * @default true
    */
   stepper?: boolean;
-  footerContent?: React.ReactNode;
-  className?: string;
+  /** At the left, before Remove or Back (e.g. Copy link). */
+  startContent?: ReactNode;
+  /** At the right, before Cancel and Next (e.g. Try again). */
+  footerContent?: ReactNode;
+}
+
+export interface ModalFooterViewProps extends ModalFooterProps {
+  errorId: string;
+  mainButtonId: string;
 }

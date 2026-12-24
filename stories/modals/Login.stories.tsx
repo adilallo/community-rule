@@ -145,10 +145,7 @@ export const FullPageRouteSolid = {
       usePortal={false}
       ariaLabelledBy="login-modal-heading"
       belowCard={
-        <a
-          href="/"
-          className="text-center text-small-paragraph text-[var(--color-content-invert-tertiary)] hover:opacity-90"
-        >
+        <a href="/" className="hover:opacity-90">
           {backToHome}
         </a>
       }
@@ -191,10 +188,7 @@ export const LinkExpired = {
       usePortal={false}
       ariaLabelledBy="login-modal-heading"
       belowCard={
-        <a
-          href="/"
-          className="text-center text-small-paragraph text-[var(--color-content-invert-tertiary)] hover:opacity-90"
-        >
+        <a href="/" className="hover:opacity-90">
           {backToHome}
         </a>
       }
@@ -217,17 +211,14 @@ export const ModalChromeOnly = {
         usePortal={false}
         ariaLabelledBy="login-modal-heading"
         belowCard={
-          <a
-            href="/"
-            className="text-center text-small-paragraph text-[var(--color-content-invert-tertiary)] hover:opacity-90"
-          >
+          <a href="/" className="hover:opacity-90">
             {backToHome}
           </a>
         }
       >
         <p
           id="login-modal-heading"
-          className="px-2 py-4 text-[var(--color-content-default-primary)]"
+          className="p-6 text-[var(--color-content-default-primary)]"
         >
           Placeholder body — use &quot;Header overlay&quot; or &quot;Full-page
           route&quot; for the real flow.
@@ -255,7 +246,7 @@ export const FormOnly = {
     ),
   ],
   render: () => (
-    <div className="mx-auto max-w-[560px] rounded-[20px] bg-[var(--color-surface-default-primary)] p-6 shadow-lg">
+    <div className="mx-auto max-w-[560px] rounded-[20px] bg-[var(--color-surface-default-primary)] shadow-lg">
       <Suspense fallback={<p className="text-small-paragraph">Loading…</p>}>
         <LoginForm />
       </Suspense>

@@ -36,7 +36,7 @@ Reach for these before writing new markup:
 | Mid-paragraph "expand / see all" link button | `app/components/buttons/InlineTextButton` |
 | Help-icon + label above a control | `app/components/type/InputLabel` (`hasHelpIcon` prop) |
 | Toggle chip | `Chip` with `selected` (Chip sets `aria-pressed`; no check mark). A chip that is still being typed is `type="custom"` |
-| Card-click → structured creation modal | `Create` (`size="medium"`, 60% black scrim; full screen below 640) |
+| Card-click → structured creation modal | `Create` (560 wide on a 60% black scrim; full screen below 640) |
 
 If a screen grows a 2nd inline copy of any pattern above, **extract a shared
 component** rather than duplicate. Local section components inside a screen

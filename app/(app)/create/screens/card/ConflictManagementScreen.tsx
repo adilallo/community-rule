@@ -85,15 +85,14 @@ export function ConflictManagementScreen() {
     CustomMethodCardFieldBlock[] | null
   >(null);
 
-  useBeforeUnloadGuard(
-    isMethodCardCustomizeUnloadBlocked(
-      createModalOpen,
-      customizeSnapshotRef.current,
-      pendingDraft,
-      draftFieldBlocks,
-      customizeSnapshotRef.current?.headerDraft ?? null,
-    ),
+  const cardChanged = isMethodCardCustomizeUnloadBlocked(
+    createModalOpen,
+    customizeSnapshotRef.current,
+    pendingDraft,
+    draftFieldBlocks,
+    customizeSnapshotRef.current?.headerDraft ?? null,
   );
+  useBeforeUnloadGuard(cardChanged);
 
   const selectedIds = state.selectedConflictManagementIds ?? [];
 
@@ -739,6 +738,7 @@ export function ConflictManagementScreen() {
         cardLabel={modalConfig.title}
         description={modalConfig.description}
         editing={isSelectedCardModal}
+        changed={cardChanged}
         steps={conflictSteps}
         onClose={handleCreateModalClose}
         onConfirm={handleCreateModalPrimary}

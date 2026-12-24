@@ -6,10 +6,15 @@ import { createOverlayPointerClose } from "./overlayPointerClose";
 import type { CreateModalFrameViewProps } from "./CreateModalFrame.types";
 
 /**
- * Below this height the title scrolls with the body (`group-data-short/dialog`),
- * or the fixed parts would leave no room for the fields.
+ * Below this height the whole dialog scrolls (`group-data-short/dialog`), or
+ * the fixed parts would leave no room for the fields.
  */
-const SHORT_WINDOW_PX = 480;
+const SHORT_WINDOW_PX = 500;
+
+const BACKDROP_CLASS = {
+  dim: "before:bg-black/60",
+  solid: "before:bg-[var(--color-surface-invert-brand-primary)]",
+} as const;
 
 export function CreateModalFrameView({
   isOpen,
@@ -22,7 +27,8 @@ export function CreateModalFrameView({
   children,
   belowCard,
   presentation = "fullscreen",
-  width = 560,
+  backdrop = "dim",
+  usePortal = true,
   viewportHeight,
   viewportOffsetTop,
 }: CreateModalFrameViewProps) {
@@ -31,17 +37,17 @@ export function CreateModalFrameView({
     [onOverlayClick],
   );
 
-  if (!isOpen || typeof document === "undefined") return null;
+  if (!isOpen || (usePortal && typeof document === "undefined")) return null;
 
   const isBottomSheet = presentation === "bottomSheet";
   const isShort = viewportHeight != null && viewportHeight < SHORT_WINDOW_PX;
 
-  return createPortal(
+  const overlay = (
     // The scrim is a pseudo-element so it still covers the page behind the
     // keyboard while this box shrinks to the visible viewport.
     <div
       ref={overlayRef}
-      className={`group/dialog fixed inset-x-0 top-0 z-[9998] flex h-dvh flex-col overflow-y-auto before:fixed before:inset-0 before:-z-10 before:bg-black/60 ${
+      className={`group/dialog fixed inset-x-0 top-0 z-[9998] flex h-dvh flex-col overflow-y-auto before:fixed before:inset-0 before:-z-10 ${BACKDROP_CLASS[backdrop]} ${
         isBottomSheet ? "justify-end" : ""
       } md:items-center md:justify-start md:gap-6 md:p-8 md:data-short:gap-2 md:data-short:p-2`}
       data-short={isShort ? "" : undefined}
@@ -61,9 +67,7 @@ export function CreateModalFrameView({
         aria-labelledby={ariaLabelledBy}
         className={`section-clear flex min-h-0 w-full flex-col bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] outline outline-1 outline-[var(--color-border-default-secondary)] ${
           isBottomSheet ? "max-h-full rounded-t-[var(--radius-500)]" : "h-full"
-        } md:my-auto md:h-auto md:max-w-full md:rounded-[var(--radius-500)] ${
-          width === 546 ? "md:w-[546px]" : "md:w-[560px]"
-        } ${className}`}
+        } md:my-auto md:h-auto md:max-h-[752px] md:w-[560px] md:max-w-full md:rounded-[var(--radius-500)] group-data-short/dialog:overflow-y-auto ${className}`}
       >
         {children}
       </div>
@@ -75,7 +79,8 @@ export function CreateModalFrameView({
           {belowCard}
         </div>
       ) : null}
-    </div>,
-    document.body,
+    </div>
   );
+
+  return usePortal ? createPortal(overlay, document.body) : overlay;
 }

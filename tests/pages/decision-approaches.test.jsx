@@ -275,7 +275,7 @@ describe("Create flow decision-approaches page", () => {
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
   });
 
-  test("re-opening a selected approach shows Save and footer Deselect; Remove stays in the kebab", async () => {
+  test("re-opening a selected approach shows Cancel and footer Deselect; Remove stays in the kebab", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
@@ -299,8 +299,11 @@ describe("Create flow decision-approaches page", () => {
       within(dialogAgain).queryByRole("button", { name: "Add to Rule" }),
     ).not.toBeInTheDocument();
     expect(
-      within(dialogAgain).getByRole("button", { name: "Save" }),
+      within(dialogAgain).getByRole("button", { name: "Cancel" }),
     ).toBeInTheDocument();
+    expect(
+      within(dialogAgain).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
 
     await user.click(
       within(dialogAgain).getByRole("button", { name: "More options" }),
@@ -552,7 +555,7 @@ describe("Create flow decision-approaches page", () => {
       }),
     ).not.toBeInTheDocument();
     await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Save" }),
+      within(doocracyDialog).getByRole("button", { name: "Cancel" }),
     );
     await user.click(
       within(doocracyDialog).getByRole("button", { name: "Close" }),
@@ -651,8 +654,12 @@ describe("Create flow decision-approaches page", () => {
         name: "Select Big decisions",
       }),
     ).toBeInTheDocument();
-    await user.click(within(lazyAgain).getByRole("button", { name: "Save" }));
-    await user.click(within(lazyAgain).getByRole("button", { name: "Close" }));
+    await user.click(
+      within(lazyAgain).getByRole("button", { name: "Cancel" }),
+    );
+    await user.click(
+      within(lazyAgain).getByRole("button", { name: "Close" }),
+    );
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
