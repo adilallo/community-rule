@@ -23,6 +23,7 @@ function DecisionApproachesScreenWithState({ initial }) {
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
 });
 
 describe("Create flow decision-approaches page", () => {
@@ -47,7 +48,7 @@ describe("Create flow decision-approaches page", () => {
     const description = addControl.parentElement;
     expect(description).not.toBeNull();
     expect(description?.textContent).toMatch(
-      /Pick a card for each kind of decision/,
+      /Pick agreements for everyday decisions/,
     );
     expect(description?.textContent).toMatch(/your own/);
   });
@@ -74,35 +75,9 @@ describe("Create flow decision-approaches page", () => {
     expect(addControl).toBeInTheDocument();
     const description = addControl.parentElement;
     expect(description?.textContent).toMatch(
-      /Pick a card for each kind of decision/,
+      /Pick agreements for everyday decisions/,
     );
     expect(description?.textContent).toMatch(/your own/);
-  });
-
-  test("renders message box with title and checkboxes", () => {
-    render(<DecisionApproachesScreen />);
-
-    const region = screen.getByRole("region", {
-      name: "Make sure your Rule covers each of these",
-    });
-    expect(region).toBeInTheDocument();
-
-    expect(
-      within(region).getByRole("checkbox", {
-        name: "Everyday decisions",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(region).getByRole("checkbox", { name: "Shared money" }),
-    ).toBeInTheDocument();
-    expect(
-      within(region).getByRole("checkbox", { name: "Spending" }),
-    ).toBeInTheDocument();
-    expect(
-      within(region).getByRole("checkbox", {
-        name: "Roles and working groups",
-      }),
-    ).toBeInTheDocument();
   });
 
   test("renders card stack with See all decision agreements toggle", () => {
@@ -229,7 +204,7 @@ describe("Create flow decision-approaches page", () => {
     ).toHaveTextContent("SELECTED");
   });
 
-  test("opens approach fields editable without Customize", async () => {
+  test("opens approach fields editable", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
@@ -239,12 +214,6 @@ describe("Create flow decision-approaches page", () => {
       }),
     );
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: "More options" }),
-    );
-    expect(
-      screen.getByRole("menuitem", { name: "Customize" }),
-    ).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", { name: "Core principle" }),
     );
@@ -275,7 +244,7 @@ describe("Create flow decision-approaches page", () => {
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
   });
 
-  test("re-opening a selected approach shows Cancel and footer Deselect; Remove stays in the kebab", async () => {
+  test("re-opening a selected approach shows Cancel and Deselect, and no menu", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
@@ -305,12 +274,9 @@ describe("Create flow decision-approaches page", () => {
       within(dialogAgain).queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
 
-    await user.click(
-      within(dialogAgain).getByRole("button", { name: "More options" }),
-    );
     expect(
-      screen.getByRole("menuitem", { name: "Remove" }),
-    ).toBeInTheDocument();
+      within(dialogAgain).queryByRole("button", { name: "More options" }),
+    ).not.toBeInTheDocument();
   });
 
   test("Deselect from the footer deselects the approach", async () => {
@@ -358,46 +324,26 @@ describe("Create flow decision-approaches page", () => {
       within(dialogAgain).getByRole("button", { name: "Core principle" }),
     );
     const principleField = within(dialogAgain).getByRole("textbox", {
-      name: /core principle/i,
+      name: "Why do you decide this way?",
     });
     await user.clear(principleField);
     await user.type(principleField, "Edited principle");
-    await user.click(within(dialogAgain).getByRole("button", { name: "Save" }));
+    await user.click(within(dialogAgain).getByRole("button", { name: "Done" }));
     await user.click(within(dialogAgain).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
-  });
 
-  test("Remove from the kebab deselects the approach", async () => {
-    const user = userEvent.setup();
-    render(<DecisionApproachesScreen />);
-
-    const card = screen.getByRole("button", {
-      name: /Lazy consensus: A proposal passes/,
-    });
     await user.click(card);
-    await user.click(
+    expect(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Add to Rule",
+        name: "Core principle",
       }),
-    );
-
-    expect(card).toHaveTextContent("SELECTED");
-
-    await user.click(card);
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "More options",
-      }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
-
-    expect(card).not.toHaveTextContent("SELECTED");
+    ).toHaveAccessibleDescription("Finished. Edited principle");
   });
 
-  test("when editing a published rule, method modal kebab has no Duplicate", async () => {
+  test("when editing a published Rule, a card has no menu", async () => {
     const user = userEvent.setup();
     render(
       <DecisionApproachesScreenWithState
@@ -413,275 +359,89 @@ describe("Create flow decision-approaches page", () => {
     });
     await user.click(card);
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: "More options" }),
-    );
     expect(
-      screen.queryByRole("menuitem", { name: "Duplicate" }),
+      within(dialog).queryByRole("button", { name: "More options" }),
     ).not.toBeInTheDocument();
   });
 
-  test("picking a card ticks the jobs it covers", () => {
-    render(
-      <DecisionApproachesScreenWithState
-        initial={{ selectedDecisionApproachIds: ["changing-this-rule"] }}
-      />,
-    );
-    expect(
-      screen.getByRole("checkbox", { name: "Changing this Rule" }),
-    ).toBeChecked();
-  });
-
-  test("Annual budget covers money and spending", () => {
-    render(
-      <DecisionApproachesScreenWithState
-        initial={{ selectedDecisionApproachIds: ["annual-budget"] }}
-      />,
-    );
-    expect(
-      screen.getByRole("checkbox", { name: "Shared money" }),
-    ).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Spending" })).toBeChecked();
-  });
-
-  test("each approach modal includes the key-resource applicable-scope chips", async () => {
-    const user = userEvent.setup();
-    render(<DecisionApproachesScreen />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /Lazy consensus: A proposal passes/,
-      }),
-    );
+  const openScope = async (user, card) => {
+    await user.click(screen.getByRole("button", { name: card }));
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", { name: "Applicable scope" }),
     );
-    expect(
-      within(dialog).getByRole("button", {
-        name: "Select Changing the Rule",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", {
-        name: "Select Changing this Rule",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Select Shared money" }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", {
-        name: "Select Big decisions",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", {
-        name: "Select Spending",
-      }),
-    ).toBeInTheDocument();
-  });
+    return {
+      dialog,
+      chip: (name) => within(dialog).getByRole("button", { name }),
+      press: (name) => user.click(within(dialog).getByRole("button", { name })),
+    };
+  };
+  const LAZY = /Lazy consensus: A proposal passes/;
+  const DO_OCRACY = /Do-ocracy: Whoever does the work/;
 
-  test("clicking a checklist box does not tick it without a covering card", async () => {
+  test("each approach offers the shared scopes and its own", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
-    const money = screen.getByRole("checkbox", { name: "Shared money" });
-    expect(money).not.toBeChecked();
-    await user.click(money);
-    expect(money).not.toBeChecked();
-  });
-
-  test("removing a covering card unticks its jobs", () => {
-    const { rerender } = render(
-      <DecisionApproachesScreenWithState
-        initial={{ selectedDecisionApproachIds: ["annual-budget"] }}
-      />,
-    );
-    expect(screen.getByRole("checkbox", { name: "Spending" })).toBeChecked();
-    rerender(
-      <DecisionApproachesScreenWithState
-        initial={{ selectedDecisionApproachIds: [] }}
-      />,
-    );
+    const { chip } = await openScope(user, LAZY);
+    for (const name of [
+      "Everyday decisions",
+      "Big decisions",
+      "Changing this Rule",
+      "Emergencies",
+      "Shared money",
+      "Spending",
+      "Roles and working groups",
+      "Projects",
+      "Asking someone to leave",
+    ]) {
+      expect(chip(name)).toBeInTheDocument();
+    }
     expect(
-      screen.getByRole("checkbox", { name: "Spending" }),
-    ).not.toBeChecked();
+      screen.queryByRole("button", { name: "Changing the Rule" }),
+    ).not.toBeInTheDocument();
   });
 
   test("applicable-scope chips stay on the approach they were chosen for", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
-    await user.click(
-      screen.getByRole("button", {
-        name: /Lazy consensus: A proposal passes/,
-      }),
-    );
-    const lazyDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(lazyDialog).getByRole("button", { name: "Applicable scope" }),
-    );
-    await user.click(
-      within(lazyDialog).getByRole("button", {
-        name: "Select Shared money",
-      }),
-    );
-    await user.click(within(lazyDialog).getByRole("button", { name: "Save" }));
-    await user.click(
-      within(lazyDialog).getByRole("button", { name: "Add to Rule" }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
+    const lazy = await openScope(user, LAZY);
+    expect(lazy.chip("Shared money")).toHaveAttribute("aria-pressed", "false");
+    await lazy.press("Shared money");
+    await lazy.press("Done");
+    await lazy.press("Add to Rule");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", {
-        name: /Do-ocracy: Whoever does the work/,
-      }),
+    const doOcracy = await openScope(user, DO_OCRACY);
+    expect(doOcracy.chip("Shared money")).toHaveAttribute(
+      "aria-pressed",
+      "false",
     );
-    const doocracyDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Applicable scope" }),
-    );
-    expect(
-      within(doocracyDialog).getByRole("button", {
-        name: "Select Shared money",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(doocracyDialog).queryByRole("button", {
-        name: "Deselect Shared money",
-      }),
-    ).not.toBeInTheDocument();
-    await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Cancel" }),
-    );
-    await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Close" }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
+    await doOcracy.press("Emergencies");
+    await doOcracy.press("Done");
+    await doOcracy.press("Add to Rule");
 
-    await user.click(
-      screen.getByRole("button", {
-        name: /Lazy consensus: A proposal passes/,
-      }),
+    const lazyAgain = await openScope(user, LAZY);
+    expect(lazyAgain.chip("Shared money")).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    const lazyAgain = await screen.findByRole("dialog");
-    await user.click(
-      within(lazyAgain).getByRole("button", { name: "Applicable scope" }),
+    expect(lazyAgain.chip("Emergencies")).toHaveAttribute(
+      "aria-pressed",
+      "false",
     );
-    expect(
-      within(lazyAgain).getByRole("button", {
-        name: "Deselect Shared money",
-      }),
-    ).toBeInTheDocument();
-  });
+    await lazyAgain.press("Done");
+    await lazyAgain.press("Cancel");
 
-  test("highlighting a key-resource chip on a second approach does not rewrite the first", async () => {
-    const user = userEvent.setup();
-    render(<DecisionApproachesScreen />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /Lazy consensus: A proposal passes/,
-      }),
+    const doOcracyAgain = await openScope(user, DO_OCRACY);
+    expect(doOcracyAgain.chip("Emergencies")).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    const lazyDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(lazyDialog).getByRole("button", { name: "Applicable scope" }),
+    expect(doOcracyAgain.chip("Shared money")).toHaveAttribute(
+      "aria-pressed",
+      "false",
     );
-    await user.click(
-      within(lazyDialog).getByRole("button", {
-        name: "Select Shared money",
-      }),
-    );
-    await user.click(within(lazyDialog).getByRole("button", { name: "Save" }));
-    await user.click(
-      within(lazyDialog).getByRole("button", { name: "Add to Rule" }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /Do-ocracy: Whoever does the work/,
-      }),
-    );
-    const doocracyDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Applicable scope" }),
-    );
-    await user.click(
-      within(doocracyDialog).getByRole("button", {
-        name: "Select Big decisions",
-      }),
-    );
-    expect(
-      within(doocracyDialog).getByRole("button", {
-        name: "Select Shared money",
-      }),
-    ).toBeInTheDocument();
-    await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Save" }),
-    );
-    await user.click(
-      within(doocracyDialog).getByRole("button", { name: "Add to Rule" }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /Lazy consensus: A proposal passes/,
-      }),
-    );
-    const lazyAgain = await screen.findByRole("dialog");
-    await user.click(
-      within(lazyAgain).getByRole("button", { name: "Applicable scope" }),
-    );
-    expect(
-      within(lazyAgain).getByRole("button", {
-        name: "Deselect Shared money",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(lazyAgain).getByRole("button", {
-        name: "Select Big decisions",
-      }),
-    ).toBeInTheDocument();
-    await user.click(
-      within(lazyAgain).getByRole("button", { name: "Cancel" }),
-    );
-    await user.click(
-      within(lazyAgain).getByRole("button", { name: "Close" }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /Do-ocracy: Whoever does the work/,
-      }),
-    );
-    const doocracyAgain = await screen.findByRole("dialog");
-    await user.click(
-      within(doocracyAgain).getByRole("button", { name: "Applicable scope" }),
-    );
-    expect(
-      within(doocracyAgain).getByRole("button", {
-        name: "Deselect Big decisions",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(doocracyAgain).getByRole("button", {
-        name: "Select Shared money",
-      }),
-    ).toBeInTheDocument();
   });
 });

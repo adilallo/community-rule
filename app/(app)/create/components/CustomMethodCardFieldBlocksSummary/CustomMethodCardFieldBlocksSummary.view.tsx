@@ -5,6 +5,7 @@ import Chip from "../../../../components/controls/Chip";
 import IncrementerBlock from "../../../../components/controls/IncrementerBlock";
 import InputLabel from "../../../../components/type/InputLabel";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
+import { addedPartTitle } from "../../../../../lib/create/methodCardPartRows";
 import ApplicableScopeField from "../ApplicableScopeField";
 import ModalTextAreaField from "../ModalTextAreaField";
 import { CustomMethodCardUploadBlockRow } from "./CustomMethodCardUploadBlockRow.container";
@@ -25,6 +26,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
   readOnly,
   emptyValue,
   noFileChosen,
+  kindLabels,
   fieldModalsCopy,
   onPatch,
 }: CustomMethodCardFieldBlocksSummaryViewProps) {
@@ -33,11 +35,12 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
   return (
     <div className="flex flex-col gap-6">
       {blocks.map((block) => {
+        const title = addedPartTitle(block, { kinds: kindLabels });
         if (block.kind === "text") {
           return (
             <ModalTextAreaField
               key={block.id}
-              label={block.blockTitle}
+              label={title}
               value={block.placeholderText}
               onChange={(v) =>
                 onPatch(
@@ -57,11 +60,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
           if (readOnly) {
             return (
               <div key={block.id} className="flex flex-col gap-2">
-                <InputLabel
-                  label={block.blockTitle}
-                  size="s"
-                  palette="default"
-                />
+                <InputLabel label={title} size="s" palette="default" />
                 {block.options.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-2">
                     {block.options.map((opt, idx) => (
@@ -87,7 +86,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
           return (
             <ApplicableScopeField
               key={block.id}
-              label={block.blockTitle}
+              label={title}
               addLabel={fm.badges.addOptionLabel}
               scopes={block.options}
               selectedScopes={block.options}
@@ -119,20 +118,12 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
             <div key={block.id}>
               {readOnly ? (
                 <div className="flex flex-col gap-2">
-                  <InputLabel
-                    label={block.blockTitle}
-                    size="s"
-                    palette="default"
-                  />
+                  <InputLabel label={title} size="s" palette="default" />
                   {block.assetUrl?.trim() ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={block.assetUrl.trim()}
-                      alt={
-                        block.fileName?.trim() ||
-                        block.blockTitle ||
-                        noFileChosen
-                      }
+                      alt={block.fileName?.trim() || title}
                       className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
                     />
                   ) : (
@@ -143,7 +134,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                 </div>
               ) : (
                 <CustomMethodCardUploadBlockRow
-                  block={block}
+                  block={{ ...block, blockTitle: title }}
                   blocks={blocks}
                   onPatch={onPatch}
                   uploadFileInputAriaLabel={fm.upload.uploadFileInputAriaLabel}
@@ -155,7 +146,6 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                     fm.upload.clearPendingUploadTooltip
                   }
                   uploadPreviewImageAlt={fm.upload.uploadPreviewImageAlt}
-                  noFileChosen={noFileChosen}
                 />
               )}
             </div>
@@ -165,7 +155,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
         return (
           <IncrementerBlock
             key={block.id}
-            label={block.blockTitle}
+            label={title}
             hasHelpIcon={false}
             value={block.defaultPercent}
             min={1}

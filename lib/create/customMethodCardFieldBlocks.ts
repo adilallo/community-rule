@@ -51,12 +51,15 @@ const customMethodTextBlockSchema = z
   })
   .strict();
 
+/** The server refuses a section with more choices than this. */
+export const MAX_PART_CHOICES = 50;
+
 const customMethodBadgesBlockSchema = z
   .object({
     kind: z.literal("badges"),
     id: z.string().max(80),
     blockTitle: z.string().max(200),
-    options: z.array(z.string().max(200)).max(50),
+    options: z.array(z.string().max(200)).max(MAX_PART_CHOICES),
   })
   .strict();
 

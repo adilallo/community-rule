@@ -106,17 +106,33 @@ describe("isFinalReviewContinueBlocked", () => {
     ).toBe(false);
   });
 
-  it("does not block when a custom card has a title and no fields", () => {
-    const customId = "00000000-0000-4000-8000-000000000194";
+  it("does not block a card with one written section out of three", () => {
     expect(
+      isFinalReviewContinueBlocked({
+        ...completeCardsWithWords,
+        communicationMethodDetailsById: {
+          signal: {
+            corePrinciple: "We talk in the open.",
+            logisticsAdmin: "",
+            codeOfConduct: "",
+          },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("blocks when a custom card has a title and no words", () => {
+    const customId = "00000000-0000-4000-8000-000000000194";
+    const withSummary = (supportText: string) =>
       isFinalReviewContinueBlocked({
         ...completeCardsWithWords,
         selectedCommunicationMethodIds: [customId],
         customMethodCardMetaById: {
-          [customId]: { label: "S13 comms card", supportText: "" },
+          [customId]: { label: "S13 comms card", supportText },
         },
-      }),
-    ).toBe(false);
+      });
+    expect(withSummary("")).toBe(true);
+    expect(withSummary("Post in the hall.")).toBe(false);
   });
 });
 
@@ -180,7 +196,7 @@ describe("finalReviewChipHasWarning", () => {
     ).toBe(false);
   });
 
-  it("does not warn on a custom card that has a title and no fields", () => {
+  it("warns on a custom card that has a title and no words", () => {
     const customId = "00000000-0000-4000-8000-000000000192";
     expect(
       finalReviewChipHasWarning(
@@ -192,7 +208,7 @@ describe("finalReviewChipHasWarning", () => {
         "communication",
         customId,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -236,7 +252,7 @@ describe("finalReviewChipBlocksContinue", () => {
     ).toBe(true);
   });
 
-  it("does not block a custom card that has a title and no fields", () => {
+  it("blocks a custom card that has a title and no words", () => {
     const customId = "00000000-0000-4000-8000-000000000193";
     expect(
       finalReviewChipBlocksContinue(
@@ -248,7 +264,7 @@ describe("finalReviewChipBlocksContinue", () => {
         "communication",
         customId,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 

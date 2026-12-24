@@ -122,12 +122,7 @@ function entriesFromIds(
   for (const id of ids) {
     const presetLabel = byId.get(id);
     const fromCustom = customMeta?.[id]?.label?.trim();
-    const label =
-      typeof presetLabel === "string" && presetLabel.length > 0
-        ? presetLabel
-        : typeof fromCustom === "string" && fromCustom.length > 0
-          ? fromCustom
-          : "";
+    const label = fromCustom || presetLabel || "";
     if (label.length === 0) continue;
     if (seen.has(label)) continue;
     seen.add(label);

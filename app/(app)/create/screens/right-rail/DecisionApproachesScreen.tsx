@@ -6,109 +6,30 @@
  *
  * Layout matches {@link CreateFlowTwoColumnSelectShell}: one column below `lg` (1024px), two columns
  * at `lg+` with a scrollable rail — same breakpoint and height chain as select steps, distinct content.
- *
- * Card click opens Overlay / Modal / Card as a routing view of its parts
- * ({@link MethodCardPolicyDialog}). Confirm persists the chip selection and
- * any edits as a `decisionApproachDetailsById[id]` override.
+ * A card opens in the shared editor ({@link useMethodCardEditor}).
  */
 
-import { useState, useCallback, useMemo, useRef } from "react";
-import { decisionChecklistCheckedIds } from "../../../../../lib/create/decisionJobCoverage";
-import CardStack from "../../../../components/cards/CardStack";
-import HeaderLockup from "../../../../components/type/HeaderLockup";
-import InlineTextButton from "../../../../components/buttons/InlineTextButton";
-import { MethodCardPolicyDialog } from "../../components/MethodCardPolicyDialog";
-import { useDecisionApproachPolicySteps } from "../../components/methodCardPolicySteps";
-import InfoMessageBox from "../../../../components/controls/InfoMessageBox";
-import type { InfoMessageBoxItem } from "../../../../components/controls/InfoMessageBox/InfoMessageBox.types";
+import { useCallback, useMemo, useState } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
-import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
-import { useDiscardCustomizeConfirm } from "../../hooks/useDiscardCustomizeConfirm";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
+import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
-import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
-import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { decisionApproachPresetFor, emptyDecisionApproachTextFields, writerNotesFor } from "../../../../../lib/create/finalReviewChipPresets";
-import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
+import CardStack from "../../../../components/cards/CardStack";
+import HeaderLockup from "../../../../components/type/HeaderLockup";
+import InlineTextButton from "../../../../components/buttons/InlineTextButton";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
-import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
-import { isCustomMethodCardId } from "../../../../../lib/create/isCustomMethodCardId";
-import { decisionApproachFacetMatchesPreset } from "../../../../../lib/create/methodCardFacetMatchesPresetForId";
-import { usesWizardFieldBlocksModalBody } from "../../../../../lib/create/usesWizardFieldBlocksModalBody";
-import { removeMethodCardFromFacetSelection } from "../../../../../lib/create/removeMethodCardFromFacetSelection";
-import {
-  cloneMethodCardBlocksForDuplicate,
-  cloneMethodCardDetailsForDuplicate,
-  duplicateMethodCardTitle,
-  forkMethodCardFacetMapsForDuplicate,
-  omitIdFromStringRecord,
-} from "../../../../../lib/create/duplicateMethodCardModalDraft";
-import type { DecisionApproachDetailEntry } from "../../types";
-import CustomMethodCardModalBody from "../../components/CustomMethodCardModalBody";
-import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
-import { methodCardMetaWithCustomizeHeader } from "../../../../../lib/create/methodCardCustomizeMetaPatch";
-import {
-  buildMethodCardWizardInitialValues,
-  namedCardWizardInitialValues,
-} from "../../../../../lib/create/methodCardWizardPrefill";
-import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
-import {
-  captureMethodCardCustomizeSnapshot,
-  isMethodCardCustomizeUnloadBlocked,
-  type MethodCardCustomizeSnapshot,
-  type MethodCardHeaderDraft,
-} from "../../../../../lib/create/methodCardCustomizeSession";
 
 export function DecisionApproachesScreen() {
   const m = useMessages();
-  const da = m.create.customRule.decisionApproaches;
-  const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const mdUp = useCreateFlowMdUp();
-  const { confirmDiscard, confirmDialog } = useDiscardCustomizeConfirm();
-  const { state, updateState, replaceState, markCreateFlowInteraction } =
-    useCreateFlow();
-  const pendingEphemeralDuplicateIdRef = useRef<string | null>(null);
-  const customizeSnapshotRef = useRef<
-    MethodCardCustomizeSnapshot<DecisionApproachDetailEntry> | null
-  >(null);
+  const da = m.create.customRule.decisionApproaches;
+  const rec = m.create.customRule.recommendations;
+  const { state, markCreateFlowInteraction } = useCreateFlow();
   const [expanded, setExpanded] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [pendingCardId, setPendingCardId] = useState<string | null>(null);
-  const [pendingDraft, setPendingDraft] =
-    useState<DecisionApproachDetailEntry | null>(null);
-  const [addCustomWizardOpen, setAddCustomWizardOpen] = useState(false);
-  const [wizardCustomizeCardId, setWizardCustomizeCardId] = useState<
-    string | null
-  >(null);
-  const [wizardInitialValues, setWizardInitialValues] =
-    useState<MethodCardWizardInitialValues | null>(null);
-  const [draftFieldBlocks, setDraftFieldBlocks] = useState<
-    CustomMethodCardFieldBlock[] | null
-  >(null);
-
-  const cardChanged = isMethodCardCustomizeUnloadBlocked(
-    createModalOpen,
-    customizeSnapshotRef.current,
-    pendingDraft,
-    draftFieldBlocks,
-    customizeSnapshotRef.current?.headerDraft ?? null,
-  );
-  useBeforeUnloadGuard(cardChanged);
 
   const selectedIds = state.selectedDecisionApproachIds ?? [];
-  const messageBoxCheckedIds = decisionChecklistCheckedIds(selectedIds);
-
-  const messageBoxItems: InfoMessageBoxItem[] = useMemo(
-    () =>
-      da.messageBox.items.map((item) => ({
-        id: item.id,
-        label: item.label,
-      })),
-    [da.messageBox.items],
-  );
-
   const mergedMethods = useMemo(
     () =>
       mergePresetMethodsWithCustom(
@@ -118,701 +39,79 @@ export function DecisionApproachesScreen() {
       ),
     [da.methods, selectedIds, state.customMethodCardMetaById],
   );
-
-  const rec = m.create.customRule.recommendations;
-  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit } =
-    useMethodCardDeckOrdering(
+  const {
+    sampleCards,
+    compactCardIds,
+    recommendationsReady,
+    compactLimit,
+    adviceFor,
+  } = useMethodCardDeckOrdering(
     "decisionApproaches",
     mergedMethods,
     selectedIds,
   );
-
-  const handleOpenAddWizard = useCallback(
-    (name = "") => {
-      markCreateFlowInteraction();
-      setWizardCustomizeCardId(null);
-      setWizardInitialValues(namedCardWizardInitialValues(name));
-      setAddCustomWizardOpen(true);
-    },
-    [markCreateFlowInteraction],
+  const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
+    "decisionApproaches",
+    adviceFor,
   );
-
-  const sidebarDescription = (
-    <>
-      {da.sidebar.descriptionBefore}
-      <InlineTextButton
-        className="text-[color:var(--color-content-default-primary)]!"
-        onClick={() => handleOpenAddWizard()}
-      >
-        {da.sidebar.descriptionLinkLabel}
-      </InlineTextButton>
-      {da.sidebar.descriptionAfter}
-    </>
+  const writeOwnCard = useCallback(
+    (name?: string) => openOwnCard("decisionApproaches", name),
+    [openOwnCard],
   );
-
-  const seedDraft = useCallback(
-    (id: string): DecisionApproachDetailEntry => {
-      const saved = state.decisionApproachDetailsById?.[id];
-      if (saved) {
-        return structuredClone(saved);
-      }
-      return emptyDecisionApproachTextFields(decisionApproachPresetFor(id));
-    },
-    [state.decisionApproachDetailsById],
-  );
-
-  const handleCardSelect = useCallback(
-    (id: string) => {
-      markCreateFlowInteraction();
-      const draft = seedDraft(id);
-      const persistedBlocks = state.customMethodCardFieldBlocksById?.[id];
-      const initialBlocks =
-        Array.isArray(persistedBlocks) && persistedBlocks.length > 0
-          ? structuredClone(persistedBlocks)
-          : null;
-      const method = methodById.get(id);
-      const meta = state.customMethodCardMetaById?.[id];
-      const headerDraft: MethodCardHeaderDraft = {
-        title: meta?.label ?? method?.label ?? da.confirmModal.title,
-        description:
-          meta?.supportText ??
-          method?.supportText ??
-          da.confirmModal.description,
-      };
-      customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
-        draft,
-        initialBlocks,
-        headerDraft,
-      );
-      setPendingCardId(id);
-      setPendingDraft(draft);
-      setDraftFieldBlocks(initialBlocks);
-      setCreateModalOpen(true);
-    },
-    [
-      da.confirmModal.description,
-      da.confirmModal.title,
-      markCreateFlowInteraction,
-      methodById,
-      seedDraft,
-      state.customMethodCardFieldBlocksById,
-      state.customMethodCardMetaById,
-    ],
-  );
-
-  const handleDraftChange = useCallback(
-    (next: DecisionApproachDetailEntry) => {
-      markCreateFlowInteraction();
-      setPendingDraft(next);
-    },
-    [markCreateFlowInteraction],
-  );
-  const decisionSteps = useDecisionApproachPolicySteps(
-    pendingDraft ??
-      emptyDecisionApproachTextFields(
-        decisionApproachPresetFor(pendingCardId ?? ""),
-      ),
-    handleDraftChange,
-    pendingCardId ? decisionApproachPresetFor(pendingCardId) : undefined,
-    pendingCardId ? writerNotesFor("decisionApproaches", pendingCardId) : undefined,
-  );
-
-  const isSelectedCardModal =
-    pendingCardId !== null && selectedIds.includes(pendingCardId);
-
-  const customFacetDetailsMatchPreset = useMemo(() => {
-    if (!pendingCardId || !pendingDraft) return false;
-    if (!isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById)) {
-      return false;
-    }
-    return decisionApproachFacetMatchesPreset(pendingDraft, pendingCardId);
-  }, [
-    pendingCardId,
-    pendingDraft,
-    state.customMethodCardMetaById,
-  ]);
-
-  const modalUsesWizardFieldBlocksBody = useMemo(
-    () =>
-      Boolean(
-        pendingCardId &&
-          usesWizardFieldBlocksModalBody({
-            methodId: pendingCardId,
-            meta: state.customMethodCardMetaById,
-            fieldBlocksById: state.customMethodCardFieldBlocksById,
-            modalEditUnlocked: true,
-            draftFieldBlocks,
-            customFacetDetailsMatchPreset,
-          }),
-      ),
-    [
-      customFacetDetailsMatchPreset,
-      draftFieldBlocks,
-      pendingCardId,
-      state.customMethodCardFieldBlocksById,
-      state.customMethodCardMetaById,
-    ],
-  );
-
-  const handleCreateModalClose = useCallback(async () => {
-    if (
-      !(await confirmDiscard(
-        true,
-        customizeSnapshotRef.current,
-        pendingDraft,
-        draftFieldBlocks,
-        customizeSnapshotRef.current?.headerDraft ?? null,
-      ))
-    ) {
-      return;
-    }
-    customizeSnapshotRef.current = null;
-    const ephemeralId = pendingEphemeralDuplicateIdRef.current;
-    if (ephemeralId) {
-      pendingEphemeralDuplicateIdRef.current = null;
-      replaceState((prev) => ({
-        ...prev,
-        customMethodCardMetaById: omitIdFromStringRecord(
-          prev.customMethodCardMetaById,
-          ephemeralId,
-        ),
-        decisionApproachDetailsById: omitIdFromStringRecord(
-          prev.decisionApproachDetailsById,
-          ephemeralId,
-        ),
-        customMethodCardFieldBlocksById: omitIdFromStringRecord(
-          prev.customMethodCardFieldBlocksById,
-          ephemeralId,
-        ),
-      }));
-    }
-    setCreateModalOpen(false);
-    setPendingCardId(null);
-    setPendingDraft(null);
-    setDraftFieldBlocks(null);
-  }, [
-    confirmDiscard,
-    draftFieldBlocks,
-    pendingDraft,
-    replaceState,
-  ]);
-
-  const handleRemoveSelectedFromModal = useCallback(async () => {
-    if (!pendingCardId || !selectedIds.includes(pendingCardId)) {
-      return;
-    }
-    markCreateFlowInteraction();
-    if (
-      !(await confirmDiscard(
-        true,
-        customizeSnapshotRef.current,
-        pendingDraft,
-        draftFieldBlocks,
-        customizeSnapshotRef.current?.headerDraft ?? null,
-      ))
-    ) {
-      return;
-    }
-    customizeSnapshotRef.current = null;
-    updateState(
-      removeMethodCardFromFacetSelection(
-        state,
-        "decisionApproaches",
-        pendingCardId,
-      ),
-    );
-    await handleCreateModalClose();
-  }, [
-    confirmDiscard,
-    draftFieldBlocks,
-    handleCreateModalClose,
-    markCreateFlowInteraction,
-    pendingDraft,
-    pendingCardId,
-    selectedIds,
-    state,
-    updateState,
-  ]);
-
-  const handleCustomize = useCallback(() => {
-    markCreateFlowInteraction();
-    if (!pendingCardId) {
-      return;
-    }
-    const method = methodById.get(pendingCardId);
-    setWizardInitialValues(
-      buildMethodCardWizardInitialValues({
-        cardId: pendingCardId,
-        fallbackTitle: method?.label ?? da.confirmModal.title,
-        fallbackDescription:
-          method?.supportText ?? da.confirmModal.description,
-        meta: state.customMethodCardMetaById,
-        persistedBlocks: state.customMethodCardFieldBlocksById,
-        draftFieldBlocks,
-        facetPrefill: pendingDraft
-          ? {
-              group: "decisionApproaches",
-              draft: pendingDraft,
-              headings: da.sectionHeadings,
-            }
-          : undefined,
-      }),
-    );
-    setWizardCustomizeCardId(pendingCardId);
-    setCreateModalOpen(false);
-    setAddCustomWizardOpen(true);
-  }, [
-    da.confirmModal.description,
-    da.confirmModal.title,
-    da.sectionHeadings,
-    draftFieldBlocks,
-    markCreateFlowInteraction,
-    methodById,
-    pendingCardId,
-    pendingDraft,
-    state.customMethodCardFieldBlocksById,
-    state.customMethodCardMetaById,
-  ]);
-
-  const handleDuplicateCustomCard = useCallback(() => {
-    if (
-      !pendingCardId ||
-      !isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById)
-    ) {
-      return;
-    }
-    markCreateFlowInteraction();
-    const newId = crypto.randomUUID();
-    const meta = state.customMethodCardMetaById![pendingCardId]!;
-    const detailsClone = cloneMethodCardDetailsForDuplicate(
-      pendingDraft,
-      state.decisionApproachDetailsById?.[pendingCardId],
-      () => decisionApproachPresetFor(newId),
-    );
-    const blocksClone = structuredClone(
-      draftFieldBlocks !== null
-        ? draftFieldBlocks
-        : cloneMethodCardBlocksForDuplicate(
-            state.customMethodCardFieldBlocksById,
-            pendingCardId,
-          ),
-    );
-    const suffix = modalKebabMenu.duplicateTitleSuffix;
-    const priorEphemeral = pendingEphemeralDuplicateIdRef.current;
-    const maps = forkMethodCardFacetMapsForDuplicate({
-      customMethodCardMetaById: state.customMethodCardMetaById,
-      facetDetailsById: state.decisionApproachDetailsById,
-      customMethodCardFieldBlocksById: state.customMethodCardFieldBlocksById,
-      omitId: priorEphemeral,
-    });
-    maps.customMethodCardMetaById[newId] = {
-      label: duplicateMethodCardTitle(meta.label, suffix),
-      supportText: meta.supportText,
-    };
-    maps.facetDetailsById[newId] = detailsClone;
-    maps.customMethodCardFieldBlocksById[newId] = blocksClone;
-    updateState({
-      customMethodCardMetaById: maps.customMethodCardMetaById,
-      decisionApproachDetailsById: maps.facetDetailsById,
-      customMethodCardFieldBlocksById: maps.customMethodCardFieldBlocksById,
-    });
-    pendingEphemeralDuplicateIdRef.current = newId;
-    customizeSnapshotRef.current = null;
-    setPendingCardId(newId);
-    setPendingDraft(structuredClone(detailsClone));
-    setDraftFieldBlocks(
-      blocksClone.length > 0 ? structuredClone(blocksClone) : null,
-    );
-  }, [
-    draftFieldBlocks,
-    markCreateFlowInteraction,
-    modalKebabMenu.duplicateTitleSuffix,
-    pendingCardId,
-    pendingDraft,
-    state.customMethodCardFieldBlocksById,
-    state.customMethodCardMetaById,
-    state.decisionApproachDetailsById,
-    updateState,
-  ]);
-
-  const handleDuplicatePrefabCard = useCallback(() => {
-    if (
-      !pendingCardId ||
-      isCustomMethodCardId(pendingCardId, state.customMethodCardMetaById)
-    ) {
-      return;
-    }
-    const method = methodById.get(pendingCardId);
-    if (!method || !pendingDraft) {
-      return;
-    }
-    markCreateFlowInteraction();
-    const newId = crypto.randomUUID();
-    const detailsClone = cloneMethodCardDetailsForDuplicate(
-      pendingDraft,
-      state.decisionApproachDetailsById?.[pendingCardId],
-      () => decisionApproachPresetFor(newId),
-    );
-    const blocksClone = structuredClone(
-      draftFieldBlocks !== null
-        ? draftFieldBlocks
-        : cloneMethodCardBlocksForDuplicate(
-            state.customMethodCardFieldBlocksById,
-            pendingCardId,
-          ),
-    );
-    const suffix = modalKebabMenu.duplicateTitleSuffix;
-    const priorEphemeral = pendingEphemeralDuplicateIdRef.current;
-    const maps = forkMethodCardFacetMapsForDuplicate({
-      customMethodCardMetaById: state.customMethodCardMetaById,
-      facetDetailsById: state.decisionApproachDetailsById,
-      customMethodCardFieldBlocksById: state.customMethodCardFieldBlocksById,
-      omitId: priorEphemeral,
-    });
-    maps.customMethodCardMetaById[newId] = {
-      label: duplicateMethodCardTitle(method.label, suffix),
-      supportText: method.supportText,
-    };
-    maps.facetDetailsById[newId] = detailsClone;
-    maps.customMethodCardFieldBlocksById[newId] = blocksClone;
-    updateState({
-      customMethodCardMetaById: maps.customMethodCardMetaById,
-      decisionApproachDetailsById: maps.facetDetailsById,
-      customMethodCardFieldBlocksById: maps.customMethodCardFieldBlocksById,
-    });
-    pendingEphemeralDuplicateIdRef.current = newId;
-    customizeSnapshotRef.current = null;
-    setPendingCardId(newId);
-    setPendingDraft(structuredClone(detailsClone));
-    setDraftFieldBlocks(
-      blocksClone.length > 0 ? structuredClone(blocksClone) : null,
-    );
-  }, [
-    draftFieldBlocks,
-    markCreateFlowInteraction,
-    methodById,
-    modalKebabMenu.duplicateTitleSuffix,
-    pendingCardId,
-    pendingDraft,
-    state.customMethodCardFieldBlocksById,
-    state.customMethodCardMetaById,
-    state.decisionApproachDetailsById,
-    updateState,
-  ]);
-
-  const kebabMenuItems = useMemo(
-    () =>
-      buildCustomRuleModalKebabMenu(modalKebabMenu, {
-        showCustomize: true,
-        onCustomize: handleCustomize,
-        onDuplicate:
-          (state.editingPublishedRuleId?.trim() ?? "") !== "" || !pendingCardId
-            ? undefined
-            : isCustomMethodCardId(
-                  pendingCardId,
-                  state.customMethodCardMetaById,
-                )
-              ? handleDuplicateCustomCard
-              : handleDuplicatePrefabCard,
-        showRemove: isSelectedCardModal,
-        onRemove: handleRemoveSelectedFromModal,
-      }),
-    [
-      handleCustomize,
-      handleDuplicateCustomCard,
-      handleDuplicatePrefabCard,
-      handleRemoveSelectedFromModal,
-      isSelectedCardModal,
-      modalKebabMenu,
-      pendingCardId,
-      state.customMethodCardMetaById,
-      state.editingPublishedRuleId,
-    ],
-  );
-
-  const handleToggleExpand = useCallback(() => {
-    markCreateFlowInteraction();
-    setExpanded((prev) => !prev);
-  }, [markCreateFlowInteraction]);
-
-  const handleCloseAddWizard = useCallback(() => {
-    const resumeCardId = wizardCustomizeCardId;
-    setAddCustomWizardOpen(false);
-    setWizardCustomizeCardId(null);
-    setWizardInitialValues(null);
-    if (resumeCardId && pendingCardId === resumeCardId) {
-      setCreateModalOpen(true);
-    }
-  }, [pendingCardId, wizardCustomizeCardId]);
-
-  const handleFinalizeCustomCard = useCallback(
-    ({
-      title,
-      description,
-      fieldBlocks,
-    }: {
-      title: string;
-      description: string;
-      fieldBlocks: CustomMethodCardFieldBlock[];
-    }) => {
-      markCreateFlowInteraction();
-      const existingId = wizardCustomizeCardId;
-      if (existingId) {
-        updateState({
-          selectedDecisionApproachIds: moveFacetSelectionIdToFront(
-            selectedIds,
-            existingId,
-          ),
-          customMethodCardMetaById: methodCardMetaWithCustomizeHeader(
-            state.customMethodCardMetaById,
-            existingId,
-            { title, description },
-          ),
-          ...(pendingDraft
-            ? {
-                decisionApproachDetailsById: {
-                  ...(state.decisionApproachDetailsById ?? {}),
-                  [existingId]: pendingDraft,
-                },
-              }
-            : {}),
-          customMethodCardFieldBlocksById: {
-            ...(state.customMethodCardFieldBlocksById ?? {}),
-            [existingId]: fieldBlocks,
-          },
-        });
-        if (pendingDraft) {
-          customizeSnapshotRef.current = captureMethodCardCustomizeSnapshot(
-            pendingDraft,
-            fieldBlocks,
-            { title, description },
-          );
-        }
-        setDraftFieldBlocks(structuredClone(fieldBlocks));
-        setAddCustomWizardOpen(false);
-        return;
-      }
-      const id = crypto.randomUUID();
-      updateState({
-        selectedDecisionApproachIds: moveFacetSelectionIdToFront(
-          selectedIds,
-          id,
-        ),
-        customMethodCardMetaById: {
-          ...(state.customMethodCardMetaById ?? {}),
-          [id]: { label: title, supportText: description },
-        },
-        decisionApproachDetailsById: {
-          ...(state.decisionApproachDetailsById ?? {}),
-          [id]: decisionApproachPresetFor(id),
-        },
-        customMethodCardFieldBlocksById: {
-          ...(state.customMethodCardFieldBlocksById ?? {}),
-          [id]: fieldBlocks,
-        },
-      });
-    },
-    [
-      markCreateFlowInteraction,
-      pendingDraft,
-      selectedIds,
-      state.customMethodCardFieldBlocksById,
-      state.customMethodCardMetaById,
-      state.decisionApproachDetailsById,
-      updateState,
-      wizardCustomizeCardId,
-    ],
-  );
-
-  const handleCreateModalPrimary = useCallback(() => {
-    if (!pendingCardId) {
-      void handleCreateModalClose();
-      return;
-    }
-    markCreateFlowInteraction();
-
-    const persistWizardBlocks =
-      modalUsesWizardFieldBlocksBody && draftFieldBlocks !== null;
-
-    if (selectedIds.includes(pendingCardId)) {
-      replaceState((prev) => {
-        if (persistWizardBlocks) {
-          return {
-            ...prev,
-            customMethodCardFieldBlocksById: {
-              ...(prev.customMethodCardFieldBlocksById ?? {}),
-              [pendingCardId]: structuredClone(draftFieldBlocks ?? []),
-            },
-          };
-        }
-        if (!pendingDraft) {
-          return prev;
-        }
-        return {
-          ...prev,
-          decisionApproachDetailsById: {
-            ...(prev.decisionApproachDetailsById ?? {}),
-            [pendingCardId]: structuredClone(pendingDraft),
-          },
-        };
-      });
-      pendingEphemeralDuplicateIdRef.current = null;
-      customizeSnapshotRef.current = null;
-      void handleCreateModalClose();
-      return;
-    }
-
-    if (!pendingDraft) {
-      void handleCreateModalClose();
-      return;
-    }
-    replaceState((prev) => ({
-      ...prev,
-      selectedDecisionApproachIds: moveFacetSelectionIdToFront(
-        prev.selectedDecisionApproachIds ?? [],
-        pendingCardId,
-      ),
-      decisionApproachDetailsById: {
-        ...(prev.decisionApproachDetailsById ?? {}),
-        [pendingCardId]: structuredClone(pendingDraft),
-      },
-      ...(persistWizardBlocks
-        ? {
-            customMethodCardFieldBlocksById: {
-              ...(prev.customMethodCardFieldBlocksById ?? {}),
-              [pendingCardId]: structuredClone(draftFieldBlocks ?? []),
-            },
-          }
-        : {}),
-    }));
-    pendingEphemeralDuplicateIdRef.current = null;
-    customizeSnapshotRef.current = null;
-    void handleCreateModalClose();
-  }, [
-    draftFieldBlocks,
-    handleCreateModalClose,
-    markCreateFlowInteraction,
-    modalUsesWizardFieldBlocksBody,
-    pendingCardId,
-    pendingDraft,
-    replaceState,
-    selectedIds,
-  ]);
-
-  const modalConfig = pendingCardId
-      ? (() => {
-        const method = methodById.get(pendingCardId);
-        const meta = state.customMethodCardMetaById?.[pendingCardId];
-        const saveLabel = modalKebabMenu.saveEdits;
-        return {
-          title: meta?.label ?? method?.label ?? da.confirmModal.title,
-          description:
-            meta?.supportText ??
-            method?.supportText ??
-            da.confirmModal.description,
-          nextButtonText: isSelectedCardModal
-            ? saveLabel
-            : da.addApproach.nextButtonText,
-        };
-      })()
-    : {
-        title: da.confirmModal.title,
-        description: da.confirmModal.description,
-        nextButtonText: da.confirmModal.nextButtonText,
-      };
 
   return (
     <>
-    <CreateFlowTwoColumnSelectShell
-      contentTopBelowMd="space-800"
-      lgVerticalAlign="start"
-      header={
-        <div className="flex w-full min-w-0 flex-col gap-3 max-lg:pb-[var(--space-200)]">
-          <HeaderLockup
-            title={da.sidebar.title}
-            description={sidebarDescription}
-            size={mdUp ? "L" : "M"}
-            justification="left"
-            className="lg:pt-0 [&_h1]:text-balance"
-          />
-          <InfoMessageBox
-            title={da.messageBox.title}
-            items={messageBoxItems}
-            checkedIds={messageBoxCheckedIds}
+      <CreateFlowTwoColumnSelectShell
+        contentTopBelowMd="space-800"
+        lgVerticalAlign="start"
+        header={
+          <div className="w-full min-w-0 max-lg:pb-[var(--space-200)]">
+            <HeaderLockup
+              title={da.sidebar.title}
+              description={
+                <>
+                  {da.sidebar.descriptionBefore}
+                  <InlineTextButton
+                    className="text-[color:var(--color-content-default-primary)]!"
+                    onClick={() => writeOwnCard()}
+                  >
+                    {da.sidebar.descriptionLinkLabel}
+                  </InlineTextButton>
+                  {da.sidebar.descriptionAfter}
+                </>
+              }
+              size={mdUp ? "L" : "M"}
+              justification="left"
+              className="lg:pt-0 [&_h1]:text-balance"
+            />
+          </div>
+        }
+      >
+        <div className="w-full min-w-0" aria-busy={!recommendationsReady}>
+          <CardStack
+            cards={sampleCards}
+            selectedIds={selectedIds}
+            onCardSelect={(id) => openCard("decisionApproaches", id)}
+            expanded={expanded}
+            onToggleExpand={() => {
+              markCreateFlowInteraction();
+              setExpanded((prev) => !prev);
+            }}
+            hasMore={sampleCards.length > compactLimit}
+            toggleLabel={da.cardStack.toggleSeeAll}
+            showLessLabel={da.cardStack.toggleShowLess}
+            layout="singleStack"
+            compactRecommendedLimit={compactLimit}
+            compactCardIds={compactCardIds}
+            loadingLabel={recommendationsReady ? undefined : rec.loading}
+            ownCard={rec.ownCard}
+            onWriteOwnCard={writeOwnCard}
+            deckName={da.cardStack.deckName}
+            searchCopy={rec.search}
           />
         </div>
-      }
-    >
-      <div
-        className="w-full min-w-0"
-        aria-busy={!recommendationsReady}
-      >
-        <CardStack
-          cards={sampleCards}
-          selectedIds={selectedIds}
-          onCardSelect={handleCardSelect}
-          expanded={expanded}
-          onToggleExpand={handleToggleExpand}
-          hasMore={sampleCards.length > compactLimit}
-          toggleLabel={da.cardStack.toggleSeeAll}
-          showLessLabel={da.cardStack.toggleShowLess}
-          layout="singleStack"
-          compactRecommendedLimit={compactLimit}
-          compactCardIds={compactCardIds}
-          loadingLabel={recommendationsReady ? undefined : rec.loading}
-          ownCard={rec.ownCard}
-          onWriteOwnCard={handleOpenAddWizard}
-          deckName={da.cardStack.deckName}
-          searchCopy={rec.search}
-        />
-      </div>
-
-      <MethodCardPolicyDialog
-        isOpen={createModalOpen}
-        cardLabel={modalConfig.title}
-        description={modalConfig.description}
-        editing={isSelectedCardModal}
-        changed={cardChanged}
-        steps={decisionSteps}
-        onClose={handleCreateModalClose}
-        onConfirm={handleCreateModalPrimary}
-        onDeselect={
-          isSelectedCardModal ? handleRemoveSelectedFromModal : undefined
-        }
-        kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
-        kebabMenuAriaLabel={modalKebabMenu.menuAriaLabel}
-        kebabMenuItems={kebabMenuItems}
-      >
-        {pendingCardId && modalUsesWizardFieldBlocksBody ? (
-          <CustomMethodCardModalBody
-            cardId={pendingCardId}
-            blocksById={state.customMethodCardFieldBlocksById}
-            blocksOverride={
-              draftFieldBlocks !== null ? draftFieldBlocks : undefined
-            }
-            policyMeta={state.customMethodCardMetaById?.[pendingCardId]}
-            showPolicyContentLockupWhenNoBlocks={
-              draftFieldBlocks === null || draftFieldBlocks.length === 0
-            }
-            onFieldBlocksChange={
-              draftFieldBlocks === null
-                ? undefined
-                : (next) => setDraftFieldBlocks(next)
-            }
-          />
-        ) : null}
-      </MethodCardPolicyDialog>
-    </CreateFlowTwoColumnSelectShell>
-      <CustomMethodCardWizard
-        isOpen={addCustomWizardOpen}
-        onClose={handleCloseAddWizard}
-        initialValues={wizardInitialValues}
-        onFinalize={handleFinalizeCustomCard}
-        onPersistCustomUploadFile={(file) =>
-          uploadCreateFlowFile(file, "customMethodAttachment")
-        }
-      />
-      {confirmDialog}
+      </CreateFlowTwoColumnSelectShell>
+      {dialogs}
     </>
   );
 }

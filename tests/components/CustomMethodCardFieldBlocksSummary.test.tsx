@@ -19,6 +19,19 @@ const uploadCopy =
   messages.create.customRule.customMethodCardWizard.fieldModals.upload;
 
 describe("CustomMethodCardFieldBlocksSummary", () => {
+  it("calls a section without a name after its kind", () => {
+    render(
+      <CustomMethodCardFieldBlocksSummary
+        blocks={[
+          { kind: "text", id: "t", blockTitle: " ", placeholderText: "Ask first." },
+          { kind: "badges", id: "b", blockTitle: "", options: ["Tools"] },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Text")).toBeInTheDocument();
+    expect(screen.getByText("Choices")).toBeInTheDocument();
+  });
+
   it("hides Upload when an upload block already has assetUrl; shows preview and remove control", () => {
     const onBlocksChange = vi.fn();
     render(

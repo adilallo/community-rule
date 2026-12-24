@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
+import { consensusSentence } from "../../lib/create/consensusShare";
+import {
+  commitMethodCard,
+  methodCardConsensusLevel,
+  openMethodCardWorkingCopy,
+  type MethodCardDetails,
+} from "../../lib/create/methodCardWorkingCopy";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
@@ -338,5 +345,87 @@ describe("a finished Rule stored only as text", () => {
         words,
       ]);
     }
+  });
+});
+
+describe("an own agreement with a name and one untitled text", () => {
+  const id = "550e8400-e29b-41d4-a716-446655440000";
+  const state: CreateFlowState = {
+    title: "Tern Street Tool Library",
+    selectedCommunicationMethodIds: [id],
+    customMethodCardMetaById: { [id]: { label: "Rota", supportText: "" } },
+    customMethodCardFieldBlocksById: {
+      [id]: [
+        {
+          kind: "text",
+          id: "one",
+          blockTitle: "",
+          placeholderText: "Two people water on Mondays.",
+        },
+      ],
+    },
+  };
+
+  it("prints the text and brings it back for editing", () => {
+    const document = finish(state);
+    expect(printedCard(document, "Rota").blocks).toEqual([
+      { label: "", body: "Two people water on Mondays." },
+    ]);
+    expect(edit(document)).toMatchObject({
+      selectedCommunicationMethodIds: [id],
+      customMethodCardMetaById: state.customMethodCardMetaById,
+      customMethodCardFieldBlocksById: state.customMethodCardFieldBlocksById,
+    });
+  });
+});
+
+describe("a decision card saved from its dialog", () => {
+  const base: CreateFlowState = { title: "Tern Street Tool Library" };
+  const open = (state: CreateFlowState) =>
+    openMethodCardWorkingCopy(state, "decisionApproaches", "lazy-consensus");
+  const save = (words: Record<string, unknown>) => {
+    const card = open(base);
+    const document = finish({
+      ...base,
+      ...commitMethodCard(base, {
+        ...card,
+        details: { ...card.details, ...words } as MethodCardDetails,
+      }),
+    });
+    return { document, card: open(edit(document) as CreateFlowState) };
+  };
+  const printed = (document: Record<string, unknown>, label: string) =>
+    printedCard(document, "Lazy consensus").blocks?.find(
+      (block) => block.label === label,
+    )?.body;
+
+  it.each([0, 51, 67, 72, 75, 100])(
+    "keeps a consensus level of %i",
+    (consensusLevel) => {
+      const { document, card } = save({ consensusLevel });
+      expect(methodCardConsensusLevel(card)).toBe(consensusLevel);
+      expect(printed(document, "Consensus level")).toBe(
+        consensusLevel === 0
+          ? "Every active member. Silence counts as consent."
+          : consensusSentence(consensusLevel, true),
+      );
+    },
+  );
+
+  it.each<[string[]]>([
+    [["Projects"]],
+    [["Emergencies"]],
+    [["Big decisions", "Large tool purchases"]],
+    [["Changing the Rule", "Money"]],
+    [[]],
+  ])("prints and ticks exactly %j as its scope", (selectedApplicableScope) => {
+    const { document, card } = save({ selectedApplicableScope });
+    expect(card.details).toMatchObject({ selectedApplicableScope });
+    expect(
+      (printed(document, "Applicable scope") ?? "")
+        .split("\n")
+        .filter(Boolean)
+        .sort(),
+    ).toEqual([...selectedApplicableScope].sort());
   });
 });

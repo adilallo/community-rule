@@ -1,116 +1,157 @@
 "use client";
 
 import { memo } from "react";
-import Create from "../../../../components/modals/Create";
+import AddCustomField from "../../../../components/controls/AddCustomField";
 import InputWithCounter from "../../../../components/controls/InputWithCounter";
 import TextArea from "../../../../components/controls/TextArea";
-import AddCustomField from "../../../../components/controls/AddCustomField";
-import { CustomMethodCardWizardFieldBodiesView } from "./CustomMethodCardWizardFieldBodies.view";
-import { CustomMethodCardWizardBlocksList } from "./CustomMethodCardWizardBlocksList.container";
+import Create from "../../../../components/modals/Create";
+import type { CreateProps } from "../../../../components/modals/Create/Create.types";
+import {
+  CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
+  CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
+} from "../../../../../lib/create/customMethodCardWizardConstants";
+import { addedPartTitle } from "../../../../../lib/create/methodCardPartRows";
+import { CardPartRow } from "../CardPartRow";
+import { MethodCardAddedPart } from "../MethodCardEditor/MethodCardAddedPart";
+import {
+  ADD_PART_ROW_ID,
+  partRowId,
+} from "../MethodCardEditor/methodCardEditorIds";
 import type { CustomMethodCardWizardViewProps } from "./CustomMethodCardWizard.types";
 
-function CustomMethodCardWizardViewComponent({
-  isOpen,
-  onDismiss,
+function StepFields({
+  words,
   wizardStep,
   title,
   description,
-  policyTitle,
-  policyDescription,
-  addFieldExpanded,
-  copy,
-  maxTitleChars,
-  maxDescriptionChars,
-  onPolicyTitleChange,
-  onPolicyDescriptionChange,
-  onPressAddCustomField,
-  onSelectFieldType,
-  fieldTypeModal,
-  fieldBodiesCopy,
-  fieldBodiesProps,
-  nextDisabled,
-  nextLabel,
-  showBackButton,
-  canGoOn,
-  canGoOnMessage,
-  onBack,
-  onNext,
-  stepper,
-  draftFieldBlocks,
-  onDraftFieldBlocksReorder,
-  onEditFieldBlock,
-  kebabMoreOptionsAriaLabel,
-  kebabMenuAriaLabel,
-  kebabMenuItems,
-}: CustomMethodCardWizardViewProps) {
-  return (
-    <Create
-      isOpen={isOpen}
-      onClose={onDismiss}
-      title={title}
-      description={description}
-      showBackButton={showBackButton}
-      changed={canGoOn}
-      changedMessage={canGoOnMessage}
-      onCancel={onDismiss}
-      onBack={onBack}
-      onNext={onNext}
-      nextButtonText={nextLabel}
-      nextButtonDisabled={nextDisabled}
-      currentStep={wizardStep}
-      totalSteps={3}
-      stepper={stepper}
-      kebabTriggerAriaLabel={kebabMoreOptionsAriaLabel}
-      kebabMenuAriaLabel={kebabMenuAriaLabel}
-      kebabMenuItems={kebabMenuItems}
-    >
-      {fieldTypeModal ? (
-        <CustomMethodCardWizardFieldBodiesView
-          fieldType={fieldTypeModal}
-          copy={fieldBodiesCopy}
-          {...fieldBodiesProps}
-        />
-      ) : null}
-      {!fieldTypeModal && wizardStep === 1 ? (
+  rows,
+  canAddPart,
+  stepTitle,
+  onTitleChange,
+  onDescriptionChange,
+  onOpenPart,
+  onOpenPickKind,
+}: Omit<CustomMethodCardWizardViewProps, "bodyRef" | "copy"> & {
+  stepTitle: string;
+}) {
+  switch (wizardStep) {
+    case 1:
+      return (
         <InputWithCounter
-          placeholder={copy.step1.fieldPlaceholder}
-          value={policyTitle}
-          onChange={onPolicyTitleChange}
-          maxLength={maxTitleChars}
+          label={stepTitle}
+          hasFormHeader={false}
+          value={title}
+          onChange={onTitleChange}
+          maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS}
         />
-      ) : null}
-      {!fieldTypeModal && wizardStep === 2 ? (
+      );
+    case 2:
+      return (
         <TextArea
           hasFormHeader={false}
           hasHelpIcon={false}
-          label={copy.step2.title}
-          placeholder={copy.step2.fieldPlaceholder}
-          value={policyDescription}
-          maxLength={maxDescriptionChars}
-          onChange={(e) => onPolicyDescriptionChange(e.target.value)}
-          textHint={`${policyDescription.length}/${maxDescriptionChars}`}
+          label={stepTitle}
+          value={description}
+          maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS}
+          onChange={(event) => onDescriptionChange(event.target.value)}
+          textHint={`${description.length}/${CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS}`}
           className="w-full"
         />
-      ) : null}
-      {!fieldTypeModal && wizardStep === 3 ? (
-        <div className="flex w-full flex-col gap-6">
-          {draftFieldBlocks.length > 0 ? (
-            <CustomMethodCardWizardBlocksList
-              blocks={draftFieldBlocks}
-              fieldTypeLabels={copy.fieldTypeLabels}
-              dragHandleAriaLabel={copy.step3BlocksList.dragHandleAriaLabel}
-              listLabel={copy.step3BlocksList.listLabel}
-              onBlocksReorder={onDraftFieldBlocksReorder}
-              onEditBlock={onEditFieldBlock}
+      );
+    case 3:
+      return (
+        <div className="flex w-full shrink-0 flex-col gap-[var(--space-200)]">
+          {rows.map(({ partId, ...row }) => (
+            <CardPartRow
+              key={partId}
+              id={partRowId(partId)}
+              {...row}
+              onClick={() => onOpenPart(partId)}
+            />
+          ))}
+          {canAddPart ? (
+            <CardPartRow
+              kind="add"
+              id={ADD_PART_ROW_ID}
+              title={words.addSection.title}
+              line={words.addSection.hint}
+              onClick={onOpenPickKind}
             />
           ) : null}
-          <AddCustomField
-            active={addFieldExpanded}
-            onPressAdd={onPressAddCustomField}
-            onSelectFieldType={onSelectFieldType}
-          />
         </div>
-      ) : null}
+      );
+  }
+}
+
+function CustomMethodCardWizardViewComponent({
+  bodyRef,
+  ...props
+}: CustomMethodCardWizardViewProps) {
+  const { copy, words, place, wizardStep, part } = props;
+  const step = copy.steps[wizardStep];
+  const stepTitle =
+    wizardStep === 1 && props.isExisting
+      ? copy.steps[1].existingTitle
+      : step.title;
+  const partTitle = part ? addedPartTitle(part, words.addSection) : "";
+  const valueName = props.title.trim();
+
+  const dialog: Partial<CreateProps> =
+    place.view === "steps"
+      ? {
+          title: stepTitle,
+          description: step.description,
+          showBackButton: wizardStep > 1,
+          onBack: props.onStepBack,
+          changed: props.canGoOn,
+          changedMessage: props.canGoOnMessage,
+          onCancel: props.onDismiss,
+          onNext: props.onNext,
+          nextButtonText: props.nextLabel,
+          nextButtonDisabled: props.nextDisabled,
+          currentStep: wizardStep,
+          totalSteps: 3,
+          stepper: true,
+        }
+      : {
+          title: part ? partTitle : words.addSection.pickTitle,
+          description: valueName,
+          onHeaderBack: props.onHeaderBack,
+          backAriaLabel: words.backTo.replace("{card}", valueName),
+          showBackButton: false,
+          showNextButton: false,
+          showCancelButton: part !== null,
+          cancelButtonText: words.done,
+          onCancel: props.onHeaderBack,
+          showRemoveButton: Boolean(props.onRemovePart),
+          removeButtonText: words.addSection.remove,
+          onRemove: props.onRemovePart,
+        };
+
+  return (
+    <Create isOpen onClose={props.onDismiss} {...dialog}>
+      <div ref={bodyRef} className="contents">
+        <span role="status" className="sr-only">
+          {props.spoken}
+        </span>
+        {place.view === "steps" ? (
+          <StepFields {...props} stepTitle={stepTitle} />
+        ) : part ? (
+          <MethodCardAddedPart
+            key={part.id}
+            part={part}
+            title={partTitle}
+            canMove={props.canMove}
+            isUploading={props.isUploading}
+            uploadFile={props.onUploadFile}
+            fileHint={copy.fieldModals.upload.uploadHint}
+            onPart={props.onPartChange}
+            onMove={props.onMovePart}
+          />
+        ) : (
+          <AddCustomField onSelectFieldType={props.onPickKind} />
+        )}
+      </div>
     </Create>
   );
 }

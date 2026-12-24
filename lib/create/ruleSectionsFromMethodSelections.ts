@@ -391,6 +391,24 @@ const CARDS_AT_THREE_QUARTERS: ReadonlySet<string> = new Set(
     .map((method) => method.id),
 );
 
+export function isCardAtThreeQuarters(methodId: string): boolean {
+  return CARDS_AT_THREE_QUARTERS.has(methodId);
+}
+
+/** The line this card prints under "Consensus level", or `null` for none. */
+export function printedConsensusLevel(
+  level: number | undefined,
+  methodId: string,
+): string | null {
+  return consensusLevelBody(
+    level,
+    isCardAtThreeQuarters(methodId)
+      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
+      : null,
+    methodId,
+  );
+}
+
 export function sectionFromDecision(
   ms: NonNullable<PublishedMethodSelections["decisionApproaches"]>,
   customFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>,

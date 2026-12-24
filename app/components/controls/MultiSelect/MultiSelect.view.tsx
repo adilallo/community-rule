@@ -23,6 +23,7 @@ function MultiSelectView({
   addButtonText,
   hasCompactAddButton,
   flag,
+  note,
   addButtonAriaLabel,
   chipAriaMode,
   chipSelectAriaLabel,
@@ -151,7 +152,7 @@ function MultiSelectView({
           );
         })}
 
-        {(showAddButton || flag) && (
+        {(showAddButton || flag || note) && (
           <span className="inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)]">
             {showAddButton ? (
               <Button
@@ -196,6 +197,17 @@ function MultiSelectView({
                   className="shrink-0 text-current"
                 />
                 {flag}
+              </span>
+            ) : null}
+            {note ? (
+              <span
+                className={`min-w-0 text-x-small-paragraph ${
+                  isInverse
+                    ? "text-[color:var(--color-content-invert-primary)]"
+                    : "text-[color:var(--color-content-default-primary)]"
+                }`}
+              >
+                {note}
               </span>
             ) : null}
           </span>

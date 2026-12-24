@@ -1,0 +1,734 @@
+import { useEffect, useLayoutEffect, type ComponentType } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
+import { CommunicationMethodsScreen } from "../../app/(app)/create/screens/card/CommunicationMethodsScreen";
+import { ConflictManagementScreen } from "../../app/(app)/create/screens/card/ConflictManagementScreen";
+import { MembershipMethodsScreen } from "../../app/(app)/create/screens/card/MembershipMethodsScreen";
+import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
+import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import type { CreateFlowState } from "../../app/(app)/create/types";
+import { communicationPresetFor } from "../../lib/create/finalReviewChipPresets";
+import * as uploadToServer from "../../lib/create/uploadToServer";
+import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
+import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
+import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
+import {
+  cleanup,
+  dispatchBeforeUnload,
+  renderWithProviders as render,
+  screen,
+  waitFor,
+  within,
+} from "../utils/test-utils";
+
+vi.mock("../../lib/create/uploadToServer", { spy: true });
+
+const OWN_CARD = "550e8400-e29b-41d4-a716-446655440000";
+
+const SAVED_SIGNAL: CreateFlowState = {
+  selectedCommunicationMethodIds: ["signal"],
+  communicationMethodDetailsById: {
+    signal: {
+      corePrinciple: "Saved principle",
+      logisticsAdmin: "Saved logistics",
+      codeOfConduct: "Saved norms",
+    },
+  },
+};
+
+let state: CreateFlowState = {};
+let user: UserEvent;
+
+function Deck({
+  Screen,
+  draft,
+}: {
+  Screen: ComponentType;
+  draft: CreateFlowState;
+}) {
+  const { state: current, replaceState } = useCreateFlow();
+  useLayoutEffect(() => {
+    replaceState(draft);
+  }, [replaceState, draft]);
+  useEffect(() => {
+    state = current;
+  }, [current]);
+  return <Screen />;
+}
+
+function openDeck(Screen: ComponentType, draft: CreateFlowState = {}) {
+  return render(<Deck Screen={Screen} draft={draft} />);
+}
+
+const cardOnDeck = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-card-id="${id}"]`)!;
+
+const dialog = () => screen.getByRole("dialog");
+const button = (name: string) => within(dialog()).getByRole("button", { name });
+const noButton = (name: string) =>
+  expect(
+    within(dialog()).queryByRole("button", { name }),
+  ).not.toBeInTheDocument();
+const press = (name: string) => user.click(button(name));
+const box = () => within(dialog()).getByRole("textbox");
+
+async function openCard(id: string) {
+  if (!cardOnDeck(id)) {
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
+  }
+  await user.click(cardOnDeck(id));
+  return dialog();
+}
+
+/** The section rows of the open card, without the row that adds one. */
+const rows = () =>
+  [...dialog().querySelectorAll<HTMLElement>('[id^="card-part-"]')].map((row) =>
+    row.getAttribute("aria-label"),
+  );
+
+async function replaceWords(text: string) {
+  await user.clear(box());
+  await user.type(box(), text);
+}
+
+function copyOf(document: Record<string, unknown>) {
+  return createFlowStateFromPublishedRule({
+    id: "rule-1",
+    title: "Tern Street Tool Library",
+    summary: null,
+    document: normalizePublishedDocumentForEdit(document),
+  });
+}
+
+beforeEach(() => {
+  state = {};
+  user = userEvent.setup();
+});
+
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+});
+
+describe("a library card", () => {
+  it.each([
+    [
+      "signal",
+      CommunicationMethodsScreen,
+      ["Core principle and scope", "How it works", "Norms"],
+    ],
+    [
+      "open-admission",
+      MembershipMethodsScreen,
+      ["Who it covers and why", "How it works", "Expectations and limits"],
+    ],
+    [
+      "lazy-consensus",
+      DecisionApproachesScreen,
+      [
+        "Core principle",
+        "Applicable scope",
+        "Consensus level",
+        "Step-by-step instructions",
+        "Objections and deadlocks",
+      ],
+    ],
+    [
+      "conflict-ladder",
+      ConflictManagementScreen,
+      [
+        "Core principle",
+        "Applicable scope",
+        "How it works",
+        "Protections and fallbacks",
+      ],
+    ],
+  ] as [string, ComponentType, string[]][])(
+    "opens %s as the list of its sections",
+    async (id, Screen, sections) => {
+      openDeck(Screen);
+      await openCard(id);
+      expect(rows()).toEqual(sections);
+      expect(button("Add your own section")).toHaveAccessibleDescription(
+        "Text, choices, a file or a percentage",
+      );
+      expect(button("Add to Rule")).toBeEnabled();
+      noButton("Deselect");
+      noButton("Cancel");
+      noButton("More options");
+    },
+  );
+
+  it("starts empty, takes a first draft and saves the changed words", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    const row = "Core principle and scope";
+    expect(button(row)).toHaveAccessibleDescription(
+      "Nothing written yet. What does this cover and why?",
+    );
+
+    await press(row);
+    expect(within(dialog()).getByRole("heading", { name: row })).toHaveFocus();
+    expect(box()).toHaveValue("");
+    await press("Generate draft");
+    expect(box()).toHaveValue(communicationPresetFor("signal").corePrinciple);
+    expect(box()).toHaveFocus();
+    noButton("Generate draft");
+
+    await replaceWords("Custom principle");
+    await press("Done");
+    expect(button(row)).toHaveFocus();
+    expect(button(row)).toHaveAccessibleDescription(
+      "Finished. Custom principle",
+    );
+
+    await press("Add to Rule");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(state.communicationMethodDetailsById?.signal).toMatchObject({
+      corePrinciple: "Custom principle",
+      logisticsAdmin: "",
+    });
+    expect(state.customMethodCardMetaById?.signal).toBeUndefined();
+  });
+
+  it("joins the Rule with no words at all", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+  });
+
+  it("drafts every empty section from the list and keeps written ones", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Norms");
+    await user.type(box(), "No pile-ons.");
+    await press("Done");
+    await press("Generate draft");
+    expect(button("Norms")).toHaveAccessibleDescription(
+      "Finished. No pile-ons.",
+    );
+    expect(button("How it works")).toHaveAccessibleDescription(
+      /^Has words you have not opened yet\. /,
+    );
+    noButton("Generate draft");
+    await press("Add to Rule");
+    expect(state.communicationMethodDetailsById?.signal).toEqual({
+      ...communicationPresetFor("signal"),
+      codeOfConduct: "No pile-ons.",
+    });
+  });
+
+  it("walks through its sections with Next section", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await press("Next section");
+    expect(
+      within(dialog()).getByRole("heading", { name: "How it works" }),
+    ).toHaveFocus();
+    await press("Next section");
+    expect(
+      within(dialog()).getByRole("heading", { name: "Norms" }),
+    ).toHaveFocus();
+    noButton("Next section");
+    await press("Back to Signal");
+    expect(button("Norms")).toHaveFocus();
+  });
+
+  it("shows a note to the writer beside the box, never as its text", async () => {
+    openDeck(CommunicationMethodsScreen, {
+      selectedCommunicationMethodIds: ["records-about-people"],
+    });
+    await openCard("records-about-people");
+    await press("Core principle and scope");
+    expect(box()).toHaveValue("");
+    expect(box()).toHaveAccessibleDescription(
+      /Keeping no records about the people we serve is a choice/,
+    );
+  });
+});
+
+describe("a card in the Rule", () => {
+  it("opens with its saved words and closes with Cancel until they change", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    expect(button("How it works")).toHaveAccessibleDescription(
+      "Finished. Saved logistics",
+    );
+    expect(button("Deselect")).toBeInTheDocument();
+    noButton("Add to Rule");
+    noButton("Save");
+    await press("Cancel");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("puts Save in the place of Cancel once something changed", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Core principle and scope");
+    expect(box()).toHaveValue("Saved principle");
+    await replaceWords("Edited principle");
+    await press("Done");
+    noButton("Cancel");
+    await press("Save");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(state.communicationMethodDetailsById?.signal).toEqual({
+      corePrinciple: "Edited principle",
+      logisticsAdmin: "Saved logistics",
+      codeOfConduct: "Saved norms",
+    });
+  });
+
+  it("comes back with its words after Deselect and Undo", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    expect(state.selectedCommunicationMethodIds).toEqual([]);
+    expect(cardOnDeck("signal")).not.toHaveTextContent("SELECTED");
+    expect(
+      screen.getByText("Signal is not in your Rule now."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(state).toMatchObject(SAVED_SIGNAL);
+    expect(cardOnDeck("signal")).toHaveTextContent("SELECTED");
+    expect(cardOnDeck("signal")).toHaveFocus();
+    expect(
+      screen.queryByText("Signal is not in your Rule now."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("goes back to the library agreement and can undo that", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Go back to the library agreement");
+    expect(button("How it works")).not.toHaveAccessibleDescription(
+      /Saved logistics/,
+    );
+    await press("Undo");
+    expect(button("How it works")).toHaveAccessibleDescription(
+      "Finished. Saved logistics",
+    );
+    noButton("Save");
+  });
+
+  it("keeps its sections when only its name was changed", async () => {
+    const details = communicationPresetFor("video-meetings");
+    openDeck(CommunicationMethodsScreen, {
+      selectedCommunicationMethodIds: ["video-meetings"],
+      customMethodCardMetaById: {
+        "video-meetings": { label: "Sunday call", supportText: "We call." },
+      },
+      communicationMethodDetailsById: { "video-meetings": details },
+    });
+    await openCard("video-meetings");
+    expect(
+      within(dialog()).getByRole("heading", { name: "Sunday call" }),
+    ).toBeInTheDocument();
+    expect(rows()).toHaveLength(3);
+    await press("Core principle and scope");
+    expect(box()).toHaveValue(details.corePrinciple);
+  });
+});
+
+describe("the name of a card", () => {
+  const nameField = () =>
+    within(dialog()).getByRole("textbox", { name: "Name" });
+
+  it("changes in the dialog, on the deck and in the Rule", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Edit name and summary");
+    expect(nameField()).toHaveValue("Signal");
+    await user.clear(nameField());
+    await user.type(nameField(), "Our phone tree");
+    await press("Done");
+    expect(button("Edit name and summary")).toHaveFocus();
+    expect(
+      within(dialog()).getByRole("heading", { name: "Our phone tree" }),
+    ).toBeInTheDocument();
+    await press("Save");
+    expect(state.customMethodCardMetaById?.signal?.label).toBe(
+      "Our phone tree",
+    );
+    expect(cardOnDeck("signal")).toHaveTextContent("Our phone tree");
+  });
+
+  it("goes back to the old one when it is left empty", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Edit name and summary");
+    await user.clear(nameField());
+    await press("Done");
+    expect(
+      within(dialog()).getByRole("heading", { name: "Signal" }),
+    ).toBeInTheDocument();
+    noButton("Save");
+  });
+});
+
+describe("closing a card", () => {
+  it("asks nothing when nothing changed", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    expect(dispatchBeforeUnload()).toBe(false);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(state.selectedCommunicationMethodIds ?? []).toEqual([]);
+    expect(state.communicationMethodDetailsById).toBeUndefined();
+  });
+
+  it("goes back to the list first, then asks before new words are lost", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await user.type(box(), "New principle");
+    expect(dispatchBeforeUnload()).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(button("Core principle and scope")).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    const question = "Leave this agreement without saving?";
+    expect(await screen.findByText(question)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep writing" }));
+    await waitFor(() =>
+      expect(screen.queryByText(question)).not.toBeInTheDocument(),
+    );
+    expect(button("Core principle and scope")).toHaveAccessibleDescription(
+      "Finished. New principle",
+    );
+
+    await press("Close");
+    await user.click(await screen.findByRole("button", { name: "Leave" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(state.selectedCommunicationMethodIds ?? []).toEqual([]);
+    expect(state.communicationMethodDetailsById).toBeUndefined();
+  });
+
+  it("keeps the saved words when changes to them are discarded", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Edited principle");
+    await press("Done");
+    await press("Close");
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(state).toMatchObject(SAVED_SIGNAL);
+  });
+
+  it("opens the card again with its words after a reload", async () => {
+    const { unmount } = openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await user.type(box(), "New principle");
+    expect(within(dialog()).getByText("Draft saved")).toBeInTheDocument();
+    unmount();
+
+    openDeck(CommunicationMethodsScreen);
+    expect(button("Core principle and scope")).toHaveAccessibleDescription(
+      "Finished. New principle",
+    );
+    await press("Add to Rule");
+    expect(state.communicationMethodDetailsById?.signal?.corePrinciple).toBe(
+      "New principle",
+    );
+  });
+});
+
+describe("the scope of a conflict agreement", () => {
+  it("comes back on the lines it was typed on", async () => {
+    openDeck(ConflictManagementScreen, {
+      selectedConflictManagementIds: ["conflict-ladder"],
+    });
+    await openCard("conflict-ladder");
+    await press("Applicable scope");
+    await replaceWords("Between members{Enter}Noise, late at night");
+    await press("Done");
+    await press("Save");
+    expect(
+      state.conflictManagementDetailsById?.["conflict-ladder"]
+        ?.selectedApplicableScope,
+    ).toEqual(["Between members", "Noise, late at night"]);
+
+    await openCard("conflict-ladder");
+    await press("Applicable scope");
+    expect(box()).toHaveValue("Between members\nNoise, late at night");
+  });
+});
+
+describe("a card's own sections and the ones a community added", () => {
+  it("are one list on a library card, and a change keeps every one of them", async () => {
+    const draft = copyOf(useCases.boulderCountyStreetMedics.document);
+    const id = "one-person-decides";
+    openDeck(DecisionApproachesScreen, draft);
+    await openCard(id);
+    expect(rows()).toEqual([
+      "Core principle",
+      "Applicable scope",
+      "Consensus level",
+      "Step-by-step instructions",
+      "Objections and deadlocks",
+      "Applies to",
+    ]);
+    const added = draft.customMethodCardFieldBlocksById?.[id];
+    expect(added).toHaveLength(1);
+    const details = draft.decisionApproachDetailsById?.[id];
+
+    await press("Applies to");
+    expect(
+      within(dialog()).getByRole("textbox", { name: "Name this section" }),
+    ).toHaveValue("Applies to");
+    const text = within(dialog()).getByRole("textbox", {
+      name: "What does this section say?",
+    });
+    expect(text).toHaveValue(
+      added?.[0]?.kind === "text" ? added[0].placeholderText : undefined,
+    );
+    await user.clear(text);
+    await user.type(text, "The lead medic on a shift.");
+    await press("Done");
+    await press("Save");
+
+    expect(state.customMethodCardFieldBlocksById?.[id]).toEqual([
+      { ...added?.[0], placeholderText: "The lead medic on a shift." },
+    ]);
+    expect(state.decisionApproachDetailsById?.[id]).toMatchObject({
+      corePrinciple: details?.corePrinciple,
+      stepByStepInstructions: details?.stepByStepInstructions,
+      objectionsDeadlocks: details?.objectionsDeadlocks,
+    });
+  });
+
+  it("are all shown on a community card and kept when its summary changes", async () => {
+    const draft = copyOf(useCases.mutualAidColorado.document);
+    const id = "custom-peer-mediation";
+    const details = draft.conflictManagementDetailsById?.[id];
+    openDeck(ConflictManagementScreen, draft);
+    await openCard(id);
+    expect(rows()).toEqual([
+      "Core principle",
+      "Applicable scope",
+      "How it works",
+      "Protections and fallbacks",
+    ]);
+    for (const title of rows()) {
+      expect(button(title!)).toHaveAccessibleDescription(
+        /^(Finished|Has words you have not opened yet)\. /,
+      );
+    }
+    await press("Edit name and summary");
+    await user.type(
+      within(dialog()).getByRole("textbox", { name: "Summary" }),
+      " Ask first.",
+    );
+    await press("Done");
+    await press("Save");
+    expect(details?.corePrinciple).toBeTruthy();
+    expect(state.conflictManagementDetailsById?.[id]).toEqual(details);
+    expect(state.customMethodCardMetaById?.[id]?.supportText).toMatch(
+      /Ask first\.$/,
+    );
+  });
+});
+
+describe("adding a section", () => {
+  async function addSection(kind: string, name: string) {
+    await press("Add your own section");
+    await press(kind);
+    await user.type(
+      within(dialog()).getByRole("textbox", { name: "Name this section" }),
+      name,
+    );
+  }
+
+  it("holds text, choices or a percentage and is saved with the card", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+
+    await addSection("Text", "Lost phones");
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does this section say?",
+      }),
+      "Tell a keeper the same day.",
+    );
+    await press("Done");
+    expect(button("Lost phones")).toHaveFocus();
+
+    await addSection("Choices", "Who can add people");
+    for (const choice of ["Keepers", "Drivers"]) {
+      await press(wizard.fieldModals.badges.addOptionLabel);
+      await user.keyboard(`${choice}{Enter}`);
+    }
+    await press("Remove Drivers");
+    await press("Done");
+
+    await addSection("Percentage", "How many answer");
+    await press("Done");
+    expect(button("How many answer")).toHaveAccessibleDescription(
+      "Finished. 50%",
+    );
+
+    await press("Save");
+    expect(state.customMethodCardFieldBlocksById?.signal).toEqual([
+      expect.objectContaining({
+        kind: "text",
+        blockTitle: "Lost phones",
+        placeholderText: "Tell a keeper the same day.",
+      }),
+      expect.objectContaining({
+        kind: "badges",
+        blockTitle: "Who can add people",
+        options: ["Keepers"],
+      }),
+      expect.objectContaining({
+        kind: "proportion",
+        blockTitle: "How many answer",
+        defaultPercent: 50,
+      }),
+    ]);
+  });
+
+  it("moves and removes a section and drops one left blank", async () => {
+    openDeck(CommunicationMethodsScreen, {
+      ...SAVED_SIGNAL,
+      customMethodCardFieldBlocksById: {
+        signal: [
+          { kind: "text", id: "a", blockTitle: "First", placeholderText: "1" },
+          { kind: "text", id: "b", blockTitle: "Second", placeholderText: "2" },
+        ],
+      },
+    });
+    await openCard("signal");
+    await press("Add your own section");
+    await press("Text");
+    await press("Done");
+    expect(rows().slice(3)).toEqual(["First", "Second"]);
+    expect(button("Add your own section")).toHaveFocus();
+
+    await press("Second");
+    await press("Move Second up");
+    expect(
+      within(dialog()).getByText("Second is now 1 of 2."),
+    ).toBeInTheDocument();
+    await press("Done");
+    expect(rows().slice(3)).toEqual(["Second", "First"]);
+
+    await press("First");
+    await press("Remove");
+    await press("Save");
+    expect(
+      state.customMethodCardFieldBlocksById?.signal?.map(({ id }) => id),
+    ).toEqual(["b"]);
+  });
+
+  it("waits with Save until its file has arrived", async () => {
+    let arrive: (
+      _result: uploadToServer.UploadToServerResult,
+    ) => void = () => {};
+    vi.mocked(uploadToServer.uploadCreateFlowFile).mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = resolve;
+      }),
+    );
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Add your own section");
+    await press("File");
+    await user.upload(
+      within(dialog()).getByLabelText(
+        wizard.fieldModals.upload.uploadFileInputAriaLabel,
+      ),
+      new File(["%PDF-1.4"], "map.pdf", { type: "application/pdf" }),
+    );
+    await press("Done");
+    expect(button("File")).toHaveAccessibleDescription(/Uploading…/);
+    expect(button("Save")).toBeDisabled();
+
+    arrive({
+      url: "/api/uploads/map",
+      id: "map",
+      mimeType: "application/pdf",
+      byteLength: 8,
+    });
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    await press("Save");
+    expect(state.customMethodCardFieldBlocksById?.signal).toEqual([
+      expect.objectContaining({
+        kind: "upload",
+        fileName: "map.pdf",
+        assetUrl: "/api/uploads/map",
+      }),
+    ]);
+  });
+});
+
+describe("an agreement of the community's own", () => {
+  it("is written as a name and a text and opens again with both", async () => {
+    openDeck(CommunicationMethodsScreen);
+    await user.click(screen.getByRole("button", { name: /^add your own$/i }));
+    expect(
+      within(dialog()).getByRole("heading", { name: "Your own agreement" }),
+    ).toBeInTheDocument();
+    expect(button("Add to Rule")).toBeDisabled();
+    await user.type(
+      within(dialog()).getByRole("textbox", { name: "Name this agreement" }),
+      "Radio net",
+    );
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+      "Channel 5 at 7 pm.",
+    );
+    await press("Add to Rule");
+
+    const [id] = state.selectedCommunicationMethodIds ?? [];
+    expect(state.customMethodCardMetaById?.[id!]).toEqual({
+      label: "Radio net",
+      supportText: "",
+    });
+    expect(state.customMethodCardFieldBlocksById?.[id!]).toEqual([
+      expect.objectContaining({
+        kind: "text",
+        placeholderText: "Channel 5 at 7 pm.",
+      }),
+    ]);
+
+    await openCard(id!);
+    expect(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+    ).toHaveValue("Channel 5 at 7 pm.");
+    expect(button("Deselect")).toBeInTheDocument();
+  });
+
+  it("can be written when all it had was a name", async () => {
+    openDeck(CommunicationMethodsScreen, {
+      selectedCommunicationMethodIds: [OWN_CARD],
+      customMethodCardMetaById: {
+        [OWN_CARD]: { label: "My policy", supportText: "Desc" },
+      },
+    });
+    await openCard(OWN_CARD);
+    await user.type(
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+      "We ask first.",
+    );
+    await press("Save");
+    expect(state.customMethodCardFieldBlocksById?.[OWN_CARD]).toEqual([
+      expect.objectContaining({ placeholderText: "We ask first." }),
+    ]);
+  });
+});

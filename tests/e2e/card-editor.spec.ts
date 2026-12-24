@@ -1,0 +1,160 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/**
+ * One card of a deck from first draft to Rule and back, with a mouse and with
+ * the keyboard alone. Needs no database: the draft is in the browser.
+ */
+const CARD = "Accounts and keys";
+const cardOnDeck = (page: Page) =>
+  page.locator('[data-card-id="accounts-and-keys"]');
+/** The development server's own error window is a dialog too. */
+const dialogOf = (page: Page) =>
+  page.locator("[role=dialog]:not([data-nextjs-dialog])");
+const button = (page: Page, name: string) =>
+  dialogOf(page).getByRole("button", { name, exact: true });
+const box = (page: Page) => dialogOf(page).getByRole("textbox");
+
+type Press = (_page: Page, _target: Locator) => Promise<void>;
+
+const byMouse: Press = (_page, target) => target.click();
+
+/** Tabs on until the control has focus, so one that Tab never reaches fails. */
+const byKeyboard: Press = async (page, target) => {
+  await expect(target).toBeVisible();
+  for (let i = 0; i < 90; i += 1) {
+    if (await target.evaluate((el) => el === document.activeElement)) {
+      await page.keyboard.press("Enter");
+      return;
+    }
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reached ${target}`);
+};
+
+async function openDeck(page: Page, press: Press) {
+  await page.goto("/create/communication-methods", {
+    waitUntil: "networkidle",
+  });
+  await press(page, page.getByRole("button", { name: /^See all/ }));
+}
+
+const windows = [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+];
+
+for (const viewport of windows) {
+  test.describe(`${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const [name, press] of [
+      ["a mouse", byMouse],
+      ["the keyboard alone", byKeyboard],
+    ] as const) {
+      test(`a card is drafted, changed, saved, taken out and put back with ${name}`, async ({
+        page,
+      }) => {
+        await openDeck(page, press);
+        await press(page, cardOnDeck(page));
+
+        await press(page, button(page, "Generate draft"));
+        await press(page, button(page, "Norms"));
+        await expect(
+          dialogOf(page).getByRole("heading", { name: "Norms", exact: true }),
+        ).toBeFocused();
+        const drafted = await box(page).inputValue();
+        expect(drafted.length).toBeGreaterThan(100);
+
+        if (press === byMouse) await box(page).click();
+        else {
+          while (
+            !(await box(page).evaluate((el) => el === document.activeElement))
+          )
+            await page.keyboard.press("Tab");
+        }
+        await page.keyboard.type("Ask Ana first. ");
+        const written = await box(page).inputValue();
+        expect(written).toContain("Ask Ana first. ");
+        expect(written.length).toBeGreaterThan(drafted.length);
+        await press(page, button(page, "Done"));
+        await expect(button(page, "Norms")).toBeFocused();
+        await press(page, button(page, "Add to Rule"));
+        await expect(dialogOf(page)).toHaveCount(0);
+        await expect(cardOnDeck(page)).toBeFocused();
+
+        await press(page, cardOnDeck(page));
+        await press(page, button(page, "Deselect"));
+        await expect(
+          page.getByText(`${CARD} is not in your Rule now.`),
+        ).toBeVisible();
+        await press(
+          page,
+          page.getByRole("button", { name: "Undo", exact: true }),
+        );
+
+        await press(page, cardOnDeck(page));
+        await expect(button(page, "Deselect")).toBeVisible();
+        await press(page, button(page, "Norms"));
+        await expect(box(page)).toHaveValue(written);
+      });
+    }
+
+    test("Escape leaves the section, then asks before new words are lost", async ({
+      page,
+    }) => {
+      await openDeck(page, byKeyboard);
+      await byKeyboard(page, cardOnDeck(page));
+      await byKeyboard(page, button(page, "How it works"));
+      await box(page).fill("Two people hold every key.");
+
+      await page.keyboard.press("Escape");
+      await expect(button(page, "How it works")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(
+        page.getByText("Leave this agreement without saving?"),
+      ).toBeVisible();
+      await byKeyboard(
+        page,
+        page.getByRole("button", { name: "Keep writing", exact: true }),
+      );
+
+      await page.reload({ waitUntil: "networkidle" });
+      await button(page, "How it works").click();
+      await expect(box(page)).toHaveValue("Two people hold every key.");
+    });
+
+    test("Close, Back, Edit and Add your own section are easy to press", async ({
+      page,
+    }) => {
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      // A small round button takes presses 22 out from its middle.
+      const takesPress = async (target: Locator) => {
+        await expect(target).toBeVisible();
+        const area = await target.evaluate((el) => {
+          const { left, top, width, height } = el.getBoundingClientRect();
+          const x = left + width / 2;
+          const y = top + height / 2;
+          return [
+            [x - 21, y],
+            [x + 21, y],
+            [x, y - 21],
+            [x, y + 21],
+          ].every(([px, py]) => {
+            const hit = document.elementFromPoint(px, py);
+            return hit === el || el.contains(hit);
+          });
+        });
+        expect(area).toBe(true);
+      };
+      const add = button(page, "Add your own section");
+      expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (viewport.width < 640) {
+        await takesPress(button(page, "Close"));
+        await takesPress(button(page, "Edit name and summary"));
+        await button(page, "Norms").click();
+        await takesPress(button(page, `Back to ${CARD}`));
+      }
+    });
+  });
+}

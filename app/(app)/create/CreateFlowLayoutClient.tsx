@@ -81,6 +81,8 @@ import {
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import {
+  CREATE_FLOW_FOOTER_MESSAGE_ID,
+  CREATE_FLOW_NOTICES_ID,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "./components/createFlowLayoutTokens";
@@ -90,6 +92,7 @@ import {
   type CustomRuleConfirmFooterStep,
 } from "./utils/customRuleConfirmFooterSteps";
 import {
+  createFlowFooterMessage,
   getDefaultFooterLabel,
   isCommunityContextStepBlocked,
   isCommunityNameStepBlocked,
@@ -771,6 +774,15 @@ function CreateFlowLayoutContent({
         methodCardFacetSectionForConfirmStep(customRuleConfirmFooter.step) !=
           undefined));
 
+  const footerMessage = createFlowFooterMessage(
+    currentStep,
+    state,
+    messages.create.customRule.recommendations.missingParts,
+  );
+  const footerMessageId = footerMessage?.message
+    ? CREATE_FLOW_FOOTER_MESSAGE_ID
+    : undefined;
+
   /** Toast stack above the footer; order is top → bottom. */
   const toasts: Array<{
     key: string;
@@ -1018,7 +1030,11 @@ function CreateFlowLayoutContent({
         {templatePathRedirect ? null : children}
       </div>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
-        <div className="page-container flex flex-col gap-2" aria-live="polite">
+        <div
+          id={CREATE_FLOW_NOTICES_ID}
+          className="page-container flex flex-col gap-2"
+          aria-live="polite"
+        >
           {guestClaims}
           <Suspense fallback={null}>
             <PostLoginDraftTransfer sessionUser={sessionUser} />
@@ -1054,6 +1070,9 @@ function CreateFlowLayoutContent({
             reviewReturnTarget !== "edit-rule"
           }
           proportionBarProgress={proportionBarProgress}
+          message={footerMessage?.message}
+          shortMessage={footerMessage?.shortMessage}
+          messageId={CREATE_FLOW_FOOTER_MESSAGE_ID}
           secondButton={
             isTemplateReviewRoute ? (
               <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
@@ -1214,6 +1233,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="small"
+                  aria-describedby={footerMessageId}
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
@@ -1312,6 +1332,7 @@ function CreateFlowLayoutContent({
                 buttonType="filled"
                 palette="default"
                 size="small"
+                aria-describedby={footerMessageId}
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||

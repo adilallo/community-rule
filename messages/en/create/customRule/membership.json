@@ -11,17 +11,6 @@
     "seeAllLink": "See all membership agreements",
     "deckName": "All membership agreements"
   },
-  "confirmModal": {
-    "title": "Confirm selection",
-    "description": "Confirm to select this option.",
-    "nextButtonText": "Confirm"
-  },
-  "addPlatform": {
-    "nextButtonText": "Add card"
-  },
-  "removePlatform": {
-    "nextButtonText": "Remove"
-  },
   "sectionHeadings": {
     "eligibility": "Who it covers and why",
     "joiningProcess": "How it works",

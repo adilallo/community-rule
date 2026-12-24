@@ -5,7 +5,6 @@ import type {
 } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
-import { facetDetailsToWizardFieldBlocks } from "../../lib/create/methodCardWizardPrefill";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
 
@@ -28,12 +27,35 @@ const PRINTED = [
   ["Objections and deadlocks", DETAILS.objectionsDeadlocks],
 ];
 
-const customizeCopies = (details = DETAILS) =>
-  facetDetailsToWizardFieldBlocks({
-    group: "decisionApproaches",
-    draft: details,
-    headings: decisionApproaches.sectionHeadings,
+/** The second copy those steps saved. Their slider could not hold 0. */
+function customizeCopies(details = DETAILS): CustomMethodCardFieldBlock[] {
+  const headings = decisionApproaches.sectionHeadings;
+  const text = (
+    key: "corePrinciple" | "stepByStepInstructions" | "objectionsDeadlocks",
+  ): CustomMethodCardFieldBlock => ({
+    kind: "text",
+    id: `facet-${key}`,
+    blockTitle: headings[key],
+    placeholderText: details[key],
   });
+  return [
+    text("corePrinciple"),
+    {
+      kind: "badges",
+      id: "facet-applicableScope",
+      blockTitle: headings.applicableScope,
+      options: details.applicableScope,
+    },
+    text("stepByStepInstructions"),
+    {
+      kind: "proportion",
+      id: "facet-consensusLevel",
+      blockTitle: headings.consensusLevel,
+      defaultPercent: Math.max(1, details.consensusLevel ?? 1),
+    },
+    text("objectionsDeadlocks"),
+  ];
+}
 
 /** What the finished Rule prints under the card, as [part, words]. */
 function printed(

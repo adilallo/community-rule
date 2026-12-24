@@ -15,3 +15,8 @@ export const CREATE_FLOW_FOOTER_SCRIM_CLASS =
 
 /** Lets the last option rest above the footer fade. */
 export const CREATE_FLOW_SCROLL_END_PAD_CLASS = "pb-12";
+
+/** The row above the footer where a screen puts a notice about the page. */
+export const CREATE_FLOW_NOTICES_ID = "create-flow-notices";
+
+export const CREATE_FLOW_FOOTER_MESSAGE_ID = "create-flow-footer-message";

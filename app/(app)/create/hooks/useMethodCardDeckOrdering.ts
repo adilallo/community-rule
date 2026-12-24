@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { compactCardIdsWithPicked } from "../../../../lib/create/methodCardDisplayOrder";
 import {
   deriveCompactCards,
@@ -17,6 +17,12 @@ import {
   templateCardIdsForDeck,
   templatePathFromState,
 } from "../../../../lib/create/templatePath";
+import {
+  formatAlternativeReasonLine,
+  formatRecommendationWhyLine,
+} from "../../../../lib/create/formatRecommendationWhyLine";
+import type { RecommendedCard } from "../../../../lib/create/deckTypes";
+import type { MethodCardAdvice } from "./useMethodCardEditor";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import { useMessages } from "../../../contexts/MessagesContext";
 
@@ -91,6 +97,7 @@ export function useMethodCardDeckOrdering(
           ? orderedIds
           : orderedIds.slice(0, TEMPLATE_COMPACT_LIMIT),
         recommendedIds: new Set<string>(),
+        recommendedById: new Map<string, RecommendedCard>(),
         orderedIds,
       };
     }
@@ -102,7 +109,7 @@ export function useMethodCardDeckOrdering(
     [methods, deck.orderedIds],
   );
 
-  const { recommendedIds } = deck;
+  const { recommendedIds, recommendedById } = deck;
 
   const compactCardIds = useMemo(
     () =>
@@ -136,6 +143,29 @@ export function useMethodCardDeckOrdering(
     [rankedMethods],
   );
 
+  const adviceFor = useCallback(
+    (cardId: string): MethodCardAdvice => {
+      const card = recommendedById.get(cardId);
+      if (!card) return {};
+      const other = card.alternative
+        ? methodById.get(card.alternative)
+        : undefined;
+      return {
+        reason:
+          card.tag === "recommended"
+            ? formatRecommendationWhyLine(card.reason, answers, copy)
+            : undefined,
+        alternative: other && {
+          cardId: other.id,
+          label: copy.alternative,
+          name: other.label,
+          reason: formatAlternativeReasonLine(card.alternativeAnswer, copy),
+        },
+      };
+    },
+    [answers, copy, methodById, recommendedById],
+  );
+
   return {
     rankedMethods,
     displayMethods: rankedMethods,
@@ -143,6 +173,7 @@ export function useMethodCardDeckOrdering(
     recommendedIds,
     sampleCards,
     methodById,
+    adviceFor,
     compactLimit,
     showsEveryCard,
     recommendationsReady: true,

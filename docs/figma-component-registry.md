@@ -88,7 +88,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | --- | --- | --- |
 | Overlay / Alert (6351:14646) | **`Alert/`** | Toast and banner; `status` includes `neutral`. Small below 640 and medium above unless `size` is set. Details in **`alerts.mdc`**. |
 | Overlay / Modal / Create, `.utility` / Step Modal | **`Create/`** | **`CreateModalFrame`** (560 wide, full screen below 640), **`CreateModalBody`** (heading, side space and the scrolling middle) and **`useCreateModalA11y.ts`** are shared by every dialog. |
-| Overlay / Modal / Card | — | **`ValueDialog.tsx`** and **`MethodCardPolicyDialog.tsx`** in **`app/(app)/create/components/`**, on **`Create/`**. `.utility` / Step Card is **`ValueDialogStepCard.tsx`** there. |
+| Overlay / Modal / Card | — | **`ValueDialog.tsx`** and **`MethodCardEditor/`** in **`app/(app)/create/components/`**, on **`Create/`**. `.utility` / Step Card is **`ValueDialogStepCard.tsx`** there. |
 | Overlay / Modal / Leave Without Saving | — | Drawn by **`navigation/CreateFlowTopNav`**; copy in `messages/en/create/topNav.json`. |
 | Overlay / Modal / Log In | **`Login/`** | **`LoginForm.tsx`** is also wired from **`AuthModalContext`** and **`/login`**. |
 | Overlay / Tooltip | **`Tooltip/`** | No instance in any frame and no route renders it. |

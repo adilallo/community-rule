@@ -5,7 +5,7 @@ import AddCustomField from "../../app/components/controls/AddCustomField";
 
 describe("AddCustomField tiles", () => {
   it("uses a two-column grid so labels stay in view at phone widths", () => {
-    const { container } = render(<AddCustomField active />);
+    const { container } = render(<AddCustomField />);
     const grid = container.querySelector(".grid");
     expect(grid?.className).toContain("grid-cols-2");
     expect(grid?.className).toContain("sm:grid-cols-4");

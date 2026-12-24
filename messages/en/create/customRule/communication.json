@@ -2,33 +2,14 @@
   "_comment": "Create flow – communication step: page, cards, and add-platform modals",
   "page": {
     "compactTitle": "How does your community talk, meet and keep its records?",
-    "compactDescriptionBefore": "Pick a card for each part of how your community talks. Chat, meetings, records and keys each have cards. Combine them or ",
+    "compactDescriptionBefore": "Pick agreements for your group chat, meetings, the records you keep and who holds the passwords. Combine them or ",
     "compactDescriptionLinkLabel": "add your own",
     "compactDescriptionAfter": ".",
     "expandedTitle": "How does your community talk, meet and keep its records?",
-    "expandedDescriptionBefore": "Pick a card for each part of how your community talks. Chat, meetings, records and keys each have cards. Combine them or ",
+    "expandedDescriptionBefore": "Pick agreements for your group chat, meetings, the records you keep and who holds the passwords. Combine them or ",
     "expandedDescriptionAfter": ".",
     "seeAllLink": "See all communication agreements",
     "deckName": "All communication agreements"
-  },
-  "parts": {
-    "coveredLabel": "Parts covered",
-    "chat": "Chat",
-    "meetings": "Meetings",
-    "records": "Records",
-    "keys": "Keys",
-    "chatAndMeetings": "Chat and meetings"
-  },
-  "confirmModal": {
-    "title": "Confirm selection",
-    "description": "Confirm to select this option.",
-    "nextButtonText": "Confirm"
-  },
-  "addPlatform": {
-    "nextButtonText": "Add card"
-  },
-  "removePlatform": {
-    "nextButtonText": "Remove"
   },
   "sectionHeadings": {
     "corePrinciple": "Core principle and scope",

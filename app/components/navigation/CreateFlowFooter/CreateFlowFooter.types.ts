@@ -11,6 +11,15 @@ export interface CreateFlowFooterProps {
    */
   secondButton?: React.ReactNode;
   /**
+   * A line beside the second button. Pass an empty string while there is
+   * nothing to say: only a change to a line already in the page is read out.
+   */
+  message?: string;
+  /** Shorter words for below 640. */
+  shortMessage?: string;
+  /** Id for the second button's `aria-describedby`. */
+  messageId?: string;
+  /**
    * Whether to show the progress bar
    * @default true
    */

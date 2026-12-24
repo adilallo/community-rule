@@ -321,6 +321,25 @@ describe("MultiSelect – behaviour specifics", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a note after the add chip without the warning mark", () => {
+    const { container } = render(
+      <MultiSelect
+        options={[{ id: "1", label: "Signal", state: "selected" }]}
+        hasAddButton
+        addButtonText="Add card"
+        note="No agreement yet for meetings."
+      />,
+    );
+    const note = screen.getByText("No agreement yet for meetings.");
+    expect(
+      screen
+        .getByRole("button", { name: "Add card" })
+        .compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(note.querySelector("svg, img")).toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("names add chips with a section-specific aria label", () => {
     render(
       <MultiSelect

@@ -10,16 +10,16 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
-import { methodLabelFor } from "./finalReviewChipPresets";
+import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds } from "./idAliases";
-import type { TemplateFacetGroupKey } from "./templateReviewMapping";
+import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
 
 function customMethodCardMetaFromPublishedSelections(
   ms: PublishedMethodSelections,
 ): CreateFlowState["customMethodCardMetaById"] | undefined {
   const meta: NonNullable<CreateFlowState["customMethodCardMetaById"]> = {};
   const absorb = (
-    groupKey: TemplateFacetGroupKey,
+    groupKey: MethodFacetGroupKey,
     rows:
       | Array<{
           id: string;
@@ -32,12 +32,19 @@ function customMethodCardMetaFromPublishedSelections(
     for (const row of rows) {
       const id = typeof row.id === "string" ? row.id.trim() : "";
       if (!id) continue;
-      if (methodLabelFor(groupKey, id).length > 0) continue;
       const label = typeof row.label === "string" ? row.label.trim() : "";
       if (!label) continue;
-      const supportText =
+      const summary =
         typeof row.supportText === "string" ? row.supportText : "";
-      meta[id] = { label, supportText };
+      const libraryLabel = methodLabelFor(groupKey, id);
+      // Rules published before the library changed its capitals.
+      const keepsLibraryName =
+        label.toLowerCase() === libraryLabel.toLowerCase();
+      if (keepsLibraryName && !summary) continue;
+      meta[id] = {
+        label: keepsLibraryName ? libraryLabel : label,
+        supportText: summary || methodSupportTextFor(groupKey, id),
+      };
     }
   };
   absorb("communication", ms.communication);

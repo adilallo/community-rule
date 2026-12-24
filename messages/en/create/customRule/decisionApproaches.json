@@ -2,58 +2,14 @@
   "_comment": "Create flow — decision approaches (Figma Flow — Right Rail `20523:23509`)",
   "sidebar": {
     "title": "How does your community decide, for small things and for big ones?",
-    "descriptionBefore": "Pick a card for each kind of decision. Each card’s scope says which decisions it governs. Combine cards, change their words or ",
+    "descriptionBefore": "Pick agreements for everyday decisions, big decisions, changing this Rule, emergencies, shared money, spending and roles. Combine agreements, change their words or ",
     "descriptionLinkLabel": "add your own",
     "descriptionAfter": "."
-  },
-  "messageBox": {
-    "title": "Make sure your Rule covers each of these",
-    "items": [
-      {
-        "id": "everyday",
-        "label": "Everyday decisions"
-      },
-      {
-        "id": "big",
-        "label": "Big decisions"
-      },
-      {
-        "id": "amend",
-        "label": "Changing this Rule"
-      },
-      {
-        "id": "emergency",
-        "label": "Emergencies"
-      },
-      {
-        "id": "finances",
-        "label": "Shared money"
-      },
-      {
-        "id": "spending",
-        "label": "Spending"
-      },
-      {
-        "id": "roles",
-        "label": "Roles and working groups"
-      }
-    ]
   },
   "cardStack": {
     "toggleSeeAll": "See all decision agreements",
     "deckName": "All decision agreements",
     "toggleShowLess": "Show less"
-  },
-  "confirmModal": {
-    "title": "Confirm selection",
-    "description": "Confirm to select this option.",
-    "nextButtonText": "Confirm"
-  },
-  "addApproach": {
-    "nextButtonText": "Add card"
-  },
-  "removeApproach": {
-    "nextButtonText": "Remove"
   },
   "sectionHeadings": {
     "corePrinciple": "Core principle",
@@ -69,8 +25,13 @@
   },
   "scopeAddButtonLabel": "Add a scope",
   "defaultScopeChips": [
-    "Changing the Rule",
-    "Money",
+    "Everyday decisions",
+    "Big decisions",
+    "Changing this Rule",
+    "Emergencies",
+    "Shared money",
+    "Spending",
+    "Roles and working groups",
     "Projects",
     "Asking someone to leave"
   ],

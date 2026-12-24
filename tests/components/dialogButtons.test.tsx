@@ -4,10 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DeleteAccount from "../../app/components/modals/DeleteAccount";
 import { FinalReviewCommunityContextEditModal } from "../../app/(app)/create/components/FinalReviewCommunityContextEditModal";
 import { FinalReviewTitleEditModal } from "../../app/(app)/create/components/FinalReviewTitleEditModal";
-import {
-  MethodCardPolicyDialog,
-  type MethodCardPolicyStep,
-} from "../../app/(app)/create/components/MethodCardPolicyDialog";
+import { CommunicationMethodsScreen } from "../../app/(app)/create/screens/card/CommunicationMethodsScreen";
 import { renderWithProviders, screen, within } from "../utils/test-utils";
 
 const DISCARD_TITLE = "Discard unsaved changes?";
@@ -185,49 +182,31 @@ describe("Community name with no words left", () => {
 });
 
 describe("A library card", () => {
-  const steps: MethodCardPolicyStep[] = [
-    {
-      id: "core",
-      title: "Who holds the keys",
-      emptyDescription: "Write this part of the card.",
-      done: false,
-      summary: "",
-      renderEditor: () => <textarea aria-label="Who holds the keys" />,
-    },
-  ];
-  const base = {
-    isOpen: true,
-    cardLabel: "Accounts and keys",
-    steps,
-    onClose: vi.fn(),
-    onConfirm: vi.fn(),
+  afterEach(() => sessionStorage.clear());
+
+  const openSignal = async () => {
+    await userEvent.click(document.querySelector('[data-card-id="signal"]')!);
+    return screen.getByRole("dialog");
   };
 
-  it("shows only Add to Rule when it is not in the Rule", () => {
-    renderWithProviders(<MethodCardPolicyDialog {...base} editing={false} />);
-    const dialog = screen.getByRole("dialog");
+  it("shows only Add to Rule when it is not in the Rule", async () => {
+    renderWithProviders(<CommunicationMethodsScreen />);
+    const dialog = await openSignal();
     expect(labels(dialog)).toEqual(["Add to Rule"]);
     expect(bottomButtons(dialog)[0]).toBeEnabled();
   });
 
-  it("shows Deselect, then Cancel or Save, when it is in the Rule", () => {
-    const { rerender } = renderWithProviders(
-      <MethodCardPolicyDialog
-        {...base}
-        editing
-        changed={false}
-        onDeselect={vi.fn()}
-      />,
-    );
-    const dialog = screen.getByRole("dialog");
+  it("shows Deselect, then Cancel or Save, when it is in the Rule", async () => {
+    renderWithProviders(<CommunicationMethodsScreen />);
+    await userEvent.click(bottomButtons(await openSignal())[0]);
+    const dialog = await openSignal();
     expect(labels(dialog)).toEqual(["Deselect", "Cancel"]);
-    const right = bottomButtons(dialog)[1];
-    right.focus();
-    rerender(
-      <MethodCardPolicyDialog {...base} editing changed onDeselect={vi.fn()} />,
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Edit name and summary" }),
     );
+    await userEvent.type(within(dialog).getAllByRole("textbox")[0], "s");
+    await userEvent.click(bottomButtons(dialog)[0]);
     expect(labels(dialog)).toEqual(["Deselect", "Save"]);
-    expect(right).toHaveFocus();
     bottomButtons(dialog).forEach((button) => expect(button).toBeEnabled());
   });
 });

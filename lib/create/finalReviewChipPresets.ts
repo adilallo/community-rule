@@ -311,13 +311,11 @@ export function methodLabelFor(
   return method?.label ?? "";
 }
 
-/** Label for publish / review: preset JSON row, else user-authored wizard meta. */
+/** Label for publish / review: the community's own name, else the library's. */
 export function publishedMethodDisplayLabel(
   groupKey: TemplateFacetGroupKey,
   id: string,
   customMeta?: CreateFlowState["customMethodCardMetaById"],
 ): string {
-  const preset = methodLabelFor(groupKey, id);
-  if (preset.length > 0) return preset;
-  return customMeta?.[id]?.label?.trim() ?? "";
+  return customMeta?.[id]?.label?.trim() || methodLabelFor(groupKey, id);
 }

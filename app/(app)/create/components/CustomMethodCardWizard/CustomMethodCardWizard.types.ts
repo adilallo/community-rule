@@ -1,71 +1,13 @@
 import type { RefObject } from "react";
-import type { AddCustomFieldType } from "../../../../components/controls/AddCustomField/AddCustomField.types";
-import type { ModalHeaderMenuItem } from "../../../../components/modals/ModalHeader/ModalHeader.types";
+import type { AddCustomFieldType } from "../../../../components/controls/AddCustomField";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
-
-export interface CustomMethodCardWizardFieldBodiesCopy {
-  text: {
-    blockTitleLabel: string;
-    blockTitlePlaceholder: string;
-    placeholderLabel: string;
-    placeholderFieldPlaceholder: string;
-  };
-  badges: {
-    blockTitleLabel: string;
-    blockTitlePlaceholder: string;
-    optionsLabel: string;
-    addOptionLabel: string;
-  };
-  upload: {
-    blockTitleLabel: string;
-    blockTitlePlaceholder: string;
-    uploadFileInputAriaLabel: string;
-    uploadHint: string;
-    uploadPreviewImageAlt: string;
-    clearPendingUploadAriaLabel: string;
-    clearPendingUploadTooltip: string;
-  };
-  proportion: {
-    blockTitleLabel: string;
-    blockTitlePlaceholder: string;
-    defaultLabel: string;
-    decrementAriaLabel: string;
-    incrementAriaLabel: string;
-  };
-}
-
-export interface CustomMethodCardWizardCopy {
-  step1: { title: string; description: string; fieldPlaceholder: string };
-  step2: { title: string; description: string; fieldPlaceholder: string };
-  step3: { title: string; description: string };
-  step3BlocksList: {
-    listLabel: string;
-    dragHandleAriaLabel: string;
-  };
-  fieldTypeLabels: Record<AddCustomFieldType, string>;
-  footerFinalize: string;
-  fieldModals: {
-    addField: string;
-    saveField: string;
-    text: CustomMethodCardWizardFieldBodiesCopy["text"] & {
-      title: string;
-      description: string;
-    };
-    badges: CustomMethodCardWizardFieldBodiesCopy["badges"] & {
-      title: string;
-      description: string;
-    };
-    upload: CustomMethodCardWizardFieldBodiesCopy["upload"] & {
-      title: string;
-      description: string;
-    };
-    proportion: CustomMethodCardWizardFieldBodiesCopy["proportion"] & {
-      title: string;
-      description: string;
-    };
-  };
-}
+import type wizardMessages from "../../../../../messages/en/create/customRule/customMethodCardWizard.json";
+import type { UploadSectionFile } from "../../hooks/useRunningUploads";
+import type {
+  CardDialogCopy,
+  MethodCardRow,
+} from "../MethodCardEditor/MethodCardEditor.types";
 
 export interface CustomMethodCardWizardProps {
   isOpen: boolean;
@@ -79,78 +21,52 @@ export interface CustomMethodCardWizardProps {
     fieldBlocks: CustomMethodCardFieldBlock[];
   }) => void;
   /**
-   * Persists custom-method upload files to `POST /api/uploads` (purpose
-   * `customMethodAttachment`). When omitted, upload field only stores `fileName`.
+   * Stores a section's file. Without it the file goes to `POST /api/uploads`
+   * with purpose `customMethodAttachment`.
    */
-  onPersistCustomUploadFile?: (file: File) => Promise<{ url: string }>;
+  onPersistCustomUploadFile?: UploadSectionFile;
 }
 
-export interface CustomMethodCardWizardFieldBodiesViewProps {
-  fieldType: AddCustomFieldType;
-  copy: CustomMethodCardWizardFieldBodiesCopy;
-  textBlockTitle: string;
-  textPlaceholderBody: string;
-  onTextBlockTitleChange: (_v: string) => void;
-  onTextPlaceholderBodyChange: (_v: string) => void;
-  badgeBlockTitle: string;
-  badgeOptions: string[];
-  onBadgeBlockTitleChange: (_v: string) => void;
-  onBadgeAddOption: (_v: string) => void;
-  uploadBlockTitle: string;
-  onUploadBlockTitleChange: (_v: string) => void;
-  fileInputRef: RefObject<HTMLInputElement | null>;
-  onFileChosen: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onFilesDropped?: (_files: FileList) => void;
-  /** Clears chosen file, preview URL, and related errors so the user can pick again. */
-  onClearPendingUpload: () => void;
-  /** When set after a successful upload, shows an inline image preview in the modal. */
-  uploadAssetPreviewUrl?: string | null;
-  /** Shown under the upload control while saving to the server. */
-  uploadPersisting?: boolean;
-  /** Replaces upload hint text while `uploadPersisting` is true. */
-  uploadBusyHint?: string;
-  uploadErrorMessage?: string | null;
-  proportionBlockTitle: string;
-  proportionDefault: number;
-  onProportionBlockTitleChange: (_v: string) => void;
-  onProportionDefaultChange: (_v: number) => void;
-}
+export type CustomMethodCardWizardPlace =
+  | { view: "steps" }
+  | { view: "pickKind" }
+  | { view: "part"; partId: string };
 
 export interface CustomMethodCardWizardViewProps {
-  isOpen: boolean;
-  onDismiss: () => void;
+  copy: typeof wizardMessages;
+  words: CardDialogCopy;
+  place: CustomMethodCardWizardPlace;
   wizardStep: 1 | 2 | 3;
+  /** The value already has a name, so step 1 does not call it new. */
+  isExisting: boolean;
   title: string;
   description: string;
-  policyTitle: string;
-  policyDescription: string;
-  addFieldExpanded: boolean;
-  copy: CustomMethodCardWizardCopy;
-  maxTitleChars: number;
-  maxDescriptionChars: number;
-  onPolicyTitleChange: (v: string) => void;
-  onPolicyDescriptionChange: (v: string) => void;
-  onPressAddCustomField: () => void;
-  onSelectFieldType: (t: AddCustomFieldType) => void;
-  fieldTypeModal: AddCustomFieldType | null;
-  fieldBodiesCopy: CustomMethodCardWizardFieldBodiesCopy;
-  fieldBodiesProps: Omit<
-    CustomMethodCardWizardFieldBodiesViewProps,
-    "fieldType" | "copy"
-  >;
-  draftFieldBlocks: CustomMethodCardFieldBlock[];
-  onDraftFieldBlocksReorder: (_next: CustomMethodCardFieldBlock[]) => void;
-  onEditFieldBlock: (_block: CustomMethodCardFieldBlock) => void;
-  nextDisabled: boolean;
+  rows: MethodCardRow[];
+  canAddPart: boolean;
+  /** The open section. */
+  part: CustomMethodCardFieldBlock | null;
+  isUploading: boolean;
+  canMove: { up: boolean; down: boolean };
+  /** Said out loud after a move. */
+  spoken: string;
   nextLabel: string;
-  showBackButton: boolean;
-  /** False on an unnamed card, where the right button is Cancel. */
+  nextDisabled: boolean;
+  /** False on an unnamed value, where the right button is Cancel. */
   canGoOn: boolean;
   canGoOnMessage: string;
-  onBack: () => void;
+  bodyRef: RefObject<HTMLDivElement | null>;
+  onTitleChange: (_value: string) => void;
+  onDescriptionChange: (_value: string) => void;
+  onOpenPart: (_partId: string) => void;
+  onOpenPickKind: () => void;
+  onPickKind: (_kind: AddCustomFieldType) => void;
+  onPartChange: (_change: Partial<CustomMethodCardFieldBlock>) => void;
+  onUploadFile: UploadSectionFile;
+  onMovePart: (_by: -1 | 1) => void;
+  /** Missing on a section every value keeps. */
+  onRemovePart?: () => void;
+  onHeaderBack: () => void;
+  onDismiss: () => void;
+  onStepBack: () => void;
   onNext: () => void;
-  stepper: boolean;
-  kebabMoreOptionsAriaLabel: string;
-  kebabMenuAriaLabel: string;
-  kebabMenuItems: ModalHeaderMenuItem[];
 }

@@ -46,6 +46,17 @@ describe("TextBlock", () => {
     );
   });
 
+  it("draws no empty heading over a row without a label", () => {
+    render(
+      <TextBlock
+        title="Garden rota"
+        rows={[{ label: "", body: "Two people water on Mondays." }]}
+      />,
+    );
+    expect(screen.getByText("Two people water on Mondays.")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+  });
+
   it("renders body paragraphs above labeled rows when both are set", () => {
     render(
       <TextBlock

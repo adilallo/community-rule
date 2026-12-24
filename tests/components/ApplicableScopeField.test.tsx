@@ -49,9 +49,9 @@ describe("ApplicableScopeField behavior", () => {
   it("renders each scope as a chip", () => {
     renderWithProviders(<ApplicableScopeField {...baseProps} />);
 
-    expect(screen.getByRole("button", { name: /Deselect Finance/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Select Operations/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Select Product/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Finance" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Operations" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Product" })).toBeInTheDocument();
   });
 
   it("calls onToggleScope when a chip is clicked", async () => {
@@ -61,7 +61,7 @@ describe("ApplicableScopeField behavior", () => {
       <ApplicableScopeField {...baseProps} onToggleScope={onToggleScope} />,
     );
 
-    await user.click(screen.getByRole("button", { name: /Select Operations/i }));
+    await user.click(screen.getByRole("button", { name: "Operations" }));
     expect(onToggleScope).toHaveBeenCalledWith("Operations");
   });
 
@@ -120,18 +120,37 @@ describe("ApplicableScopeField behavior", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("does not render a section help icon", () => {
+  it("names the group of scopes by its label", () => {
     renderWithProviders(<ApplicableScopeField {...baseProps} />);
 
-    expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Applicable Scope" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a tip only when it has one, and keeps the group's name", () => {
+    const { rerender } = renderWithProviders(
+      <ApplicableScopeField {...baseProps} />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /about applicable scope/i }),
+    ).not.toBeInTheDocument();
+
+    rerender(<ApplicableScopeField {...baseProps} tip="Where it applies." />);
+    expect(
+      screen.getByRole("button", { name: /about applicable scope/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Applicable Scope" }),
+    ).toBeInTheDocument();
   });
 
   it("exposes selected state on chips and keeps unselected chips enabled", () => {
     renderWithProviders(<ApplicableScopeField {...baseProps} />);
 
-    const selected = screen.getByRole("button", { name: /Deselect Finance/i });
+    const selected = screen.getByRole("button", { name: "Finance" });
     const unselected = screen.getByRole("button", {
-      name: /Select Operations/i,
+      name: "Operations",
     });
 
     expect(selected).toHaveAttribute("aria-pressed", "true");
@@ -144,10 +163,10 @@ describe("ApplicableScopeField behavior", () => {
     renderWithProviders(<ApplicableScopeField {...baseProps} readOnly />);
 
     expect(
-      screen.getByRole("button", { name: /Deselect Finance/i }),
+      screen.getByRole("button", { name: "Finance" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: /Select Operations/i }),
+      screen.getByRole("button", { name: "Operations" }),
     ).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: /Add Applicable Scope/i }),

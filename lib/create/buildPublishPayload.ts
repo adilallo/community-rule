@@ -13,6 +13,7 @@ import {
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
+  methodSupportTextFor,
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
@@ -22,6 +23,7 @@ import {
   withFinishedDecisionWording,
 } from "./finishedCardWording";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
+import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
@@ -284,12 +286,14 @@ function pickMethodIds(
   return derived;
 }
 
+/** The library's own summary is not printed, also when only the name changed. */
 function publishedRowSupportText(
+  groupKey: MethodFacetGroupKey,
   id: string,
   meta: CreateFlowState["customMethodCardMetaById"],
 ): string | undefined {
   const t = meta?.[id]?.supportText?.trim();
-  return t && t.length > 0 ? t : undefined;
+  return t && t !== methodSupportTextFor(groupKey, id) ? t : undefined;
 }
 
 /**
@@ -313,6 +317,7 @@ export function buildMethodSelectionsForDocument(
     out.communication = commIds.map((id) => {
       const override = state.communicationMethodDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "communication",
         id,
         state.customMethodCardMetaById,
       );
@@ -337,6 +342,7 @@ export function buildMethodSelectionsForDocument(
     out.membership = memIds.map((id) => {
       const override = state.membershipMethodDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "membership",
         id,
         state.customMethodCardMetaById,
       );
@@ -361,6 +367,7 @@ export function buildMethodSelectionsForDocument(
     out.decisionApproaches = daIds.map((id) => {
       const override = state.decisionApproachDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "decisionApproaches",
         id,
         state.customMethodCardMetaById,
       );
@@ -396,6 +403,7 @@ export function buildMethodSelectionsForDocument(
     out.conflictManagement = cmIds.map((id) => {
       const override = state.conflictManagementDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "conflictManagement",
         id,
         state.customMethodCardMetaById,
       );

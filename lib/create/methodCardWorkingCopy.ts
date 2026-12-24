@@ -23,13 +23,18 @@ import {
   methodLabelFor,
   methodSupportTextFor,
 } from "./finalReviewChipPresets";
+import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
+import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
   removeMethodCardFromFacetSelection,
   type MethodFacetGroupKey,
 } from "./removeMethodCardFromFacetSelection";
 import { reorderCustomMethodCardFieldBlocks } from "./reorderCustomMethodCardFieldBlocks";
-import { OWN_PART_LABELS } from "./ruleSectionsFromMethodSelections";
+import {
+  isCardAtThreeQuarters,
+  OWN_PART_LABELS,
+} from "./ruleSectionsFromMethodSelections";
 
 export type MethodCardDetails =
   | CommunicationMethodDetailEntry
@@ -101,7 +106,29 @@ function detailsRecord(
   >;
 }
 
-function partValue(details: MethodCardDetails, partId: string): unknown {
+/** `undefined` when the card names no share at all, 0 when it was left without one. */
+export function methodCardConsensusLevel({
+  cardId,
+  details,
+}: Pick<MethodCardWorkingCopy, "cardId" | "details">): number | undefined {
+  const saved =
+    "consensusLevel" in details ? details.consensusLevel : undefined;
+  return (
+    saved ??
+    (isCardAtThreeQuarters(cardId) ? CONSENSUS_DEFAULT_LEVEL : undefined)
+  );
+}
+
+/** Scopes on offer but not ticked are not what the card says. */
+function partValue(
+  card: Pick<MethodCardWorkingCopy, "cardId" | "details">,
+  partId: string,
+): unknown {
+  const { details } = card;
+  if (partId === "applicableScope" && "selectedApplicableScope" in details) {
+    return details.selectedApplicableScope;
+  }
+  if (partId === "consensusLevel") return methodCardConsensusLevel(card);
   return (details as unknown as Record<string, unknown>)[partId];
 }
 
@@ -111,16 +138,17 @@ function valueHasContent(value: unknown): boolean {
   return typeof value === "number";
 }
 
+/** A saved card with no scope of its own ticked prints them all, so it opens with them ticked. */
 function withOwnScopeTicked(details: MethodCardDetails): MethodCardDetails {
   if (!("applicableScope" in details)) return details;
   const { applicableScope, selectedApplicableScope } = details;
-  return selectedApplicableScope.some((s) => applicableScope.includes(s))
+  return withoutDecisionApproachKeyResourceLabels(selectedApplicableScope)
+    .length > 0
     ? details
     : {
         ...details,
         selectedApplicableScope: [
-          ...applicableScope,
-          ...selectedApplicableScope,
+          ...new Set([...applicableScope, ...selectedApplicableScope]),
         ],
       };
 }
@@ -145,7 +173,7 @@ function libraryDetails(
 function ownPartIds(copy: MethodCardWorkingCopy): readonly string[] {
   const order = EDITOR_PART_ORDER[copy.group];
   return isCatalogMethodCardId(copy.cardId) ||
-    order.some((partId) => valueHasContent(partValue(copy.details, partId)))
+    order.some((partId) => valueHasContent(partValue(copy, partId)))
     ? order
     : [];
 }
@@ -161,7 +189,7 @@ export function methodCardPartHasWords(
   const added = copy.addedParts.find((part) => part.id === partId);
   return added
     ? facetBlockHasContent(added)
-    : valueHasContent(partValue(copy.details, partId));
+    : valueHasContent(partValue(copy, partId));
 }
 
 export function isMethodCardPartFinished(
@@ -222,7 +250,21 @@ export function draftMethodCardParts(
   copy: MethodCardWorkingCopy,
   partId?: string,
 ): MethodCardWorkingCopy {
-  const library = libraryDetails(copy.group, copy.cardId);
+  const library = {
+    cardId: copy.cardId,
+    details: libraryDetails(copy.group, copy.cardId),
+  };
+  const libraryText = (id: string) => {
+    const text = partValue(library, id) as string;
+    // The first draft names the library's share, and the card may have another.
+    return id === "stepByStepInstructions"
+      ? stepsWithShare(
+          text,
+          methodCardConsensusLevel(library) ?? 0,
+          methodCardConsensusLevel(copy) ?? 0,
+        )
+      : text;
+  };
   const drafted = Object.fromEntries(
     EDITOR_PART_ORDER[copy.group]
       .filter((id) => partId === undefined || id === partId)
@@ -231,7 +273,7 @@ export function draftMethodCardParts(
           typeof partValue(library, id) === "string" &&
           !methodCardPartHasWords(copy, id),
       )
-      .map((id) => [id, partValue(library, id)]),
+      .map((id) => [id, libraryText(id)]),
   );
   return { ...copy, details: { ...copy.details, ...drafted } };
 }
@@ -244,6 +286,62 @@ export function addMethodCardPart(
   return copy.addedParts.length >= MAX_ADDED_PARTS
     ? copy
     : { ...copy, addedParts: [...copy.addedParts, part] };
+}
+
+/** Finds the part in the copy it is given, so a slow file upload keeps newer words. */
+export function changeMethodCardPart(
+  copy: MethodCardWorkingCopy,
+  partId: string,
+  change: (_part: CustomMethodCardFieldBlock) => CustomMethodCardFieldBlock,
+): MethodCardWorkingCopy {
+  return {
+    ...copy,
+    addedParts: copy.addedParts.map((part) =>
+      part.id === partId ? change(part) : part,
+    ),
+  };
+}
+
+/** What a new percentage starts at; left there with no name, it says nothing. */
+const NEW_PART_PERCENT = 50;
+
+export function newMethodCardPart(
+  kind: CustomMethodCardFieldBlock["kind"],
+): CustomMethodCardFieldBlock {
+  const base = { id: crypto.randomUUID(), blockTitle: "" };
+  switch (kind) {
+    case "text":
+      return { ...base, kind, placeholderText: "" };
+    case "badges":
+      return { ...base, kind, options: [] };
+    case "upload":
+      return { ...base, kind };
+    case "proportion":
+      return { ...base, kind, defaultPercent: NEW_PART_PERCENT };
+  }
+}
+
+export function isBlankMethodCardPart(
+  part: CustomMethodCardFieldBlock,
+): boolean {
+  if (part.blockTitle.trim().length > 0) return false;
+  return part.kind === "proportion"
+    ? part.defaultPercent === NEW_PART_PERCENT
+    : !facetBlockHasContent(part);
+}
+
+/**
+ * A card the community wrote as one text: a name, that text and any sections
+ * after it. The text has no title of its own, which is how it is told apart
+ * from an older card made of titled sections.
+ */
+export function isMethodCardOneText(copy: MethodCardWorkingCopy): boolean {
+  const [first] = copy.addedParts;
+  return (
+    ownPartIds(copy).length === 0 &&
+    first?.kind === "text" &&
+    first.blockTitle.trim() === ""
+  );
 }
 
 export function removeMethodCardPart(
@@ -274,14 +372,14 @@ export function moveMethodCardPart(
 }
 
 function contentKey(copy: MethodCardWorkingCopy): string {
-  const { name, summary, details, addedParts } = copy;
+  const { name, summary, addedParts } = copy;
   return JSON.stringify([
     name,
     summary,
-    EDITOR_PART_ORDER[copy.group].map((id) => partValue(details, id)),
-    "selectedApplicableScope" in details
-      ? [...details.selectedApplicableScope].sort()
-      : [],
+    EDITOR_PART_ORDER[copy.group].map((id) => {
+      const value = partValue(copy, id);
+      return Array.isArray(value) ? [...value].sort() : value;
+    }),
     addedParts,
   ]);
 }
@@ -307,12 +405,6 @@ export function methodCardHasNoWords(copy: MethodCardWorkingCopy): boolean {
       (value) => typeof value === "string" && valueHasContent(value),
     ) && !copy.addedParts.some(facetBlockHasContent)
   );
-}
-
-export function countEmptyMethodCardParts(copy: MethodCardWorkingCopy): number {
-  return methodCardPartIds(copy).filter(
-    (partId) => !methodCardPartHasWords(copy, partId),
-  ).length;
 }
 
 /** The library card with its stored text, for "go back to the library card". */
@@ -373,12 +465,31 @@ function cardPatch(
   };
 }
 
+/**
+ * When only shared scope names are ticked, the Rule prints the card's other
+ * scopes along with them, as old drafts expect. Scopes nobody ticked are left
+ * out here, so what prints is what was ticked.
+ */
+function withoutUntickedScopes(copy: MethodCardWorkingCopy): MethodCardDetails {
+  const { group, details } = copy;
+  if (group !== "decisionApproaches" || !("applicableScope" in details)) {
+    return details;
+  }
+  const { selectedApplicableScope } = details;
+  return withoutDecisionApproachKeyResourceLabels(selectedApplicableScope)
+    .length > 0
+    ? details
+    : { ...details, applicableScope: [...selectedApplicableScope] };
+}
+
 /** Saves the copy into the Rule. A card not picked yet joins at the end. */
 export function commitMethodCard(
   state: CreateFlowState,
   copy: MethodCardWorkingCopy,
 ): Partial<CreateFlowState> {
-  const { group, cardId, name, summary, details, addedParts } = copy;
+  const { group, cardId, addedParts } = copy;
+  const name = copy.name.trim();
+  const summary = copy.summary.trim();
   const selectedIds = [...facetRow(group).selectionIds(state)];
   const keepsLibraryName =
     isCatalogMethodCardId(cardId) &&
@@ -389,7 +500,7 @@ export function commitMethodCard(
     {
       group,
       cardId,
-      details,
+      details: withoutUntickedScopes(copy),
       meta: keepsLibraryName
         ? undefined
         : { label: name, supportText: summary },

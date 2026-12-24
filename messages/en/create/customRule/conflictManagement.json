@@ -11,17 +11,6 @@
     "seeAllLink": "See all conflict agreements",
     "deckName": "All conflict agreements"
   },
-  "confirmModal": {
-    "title": "Confirm selection",
-    "description": "Confirm to select this option.",
-    "nextButtonText": "Confirm"
-  },
-  "addApproach": {
-    "nextButtonText": "Add card"
-  },
-  "removeApproach": {
-    "nextButtonText": "Remove"
-  },
   "sectionHeadings": {
     "corePrinciple": "Core principle",
     "applicableScope": "Applicable scope",

@@ -8,7 +8,6 @@ import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
 import {
   addMethodCardPart,
   commitMethodCard,
-  countEmptyMethodCardParts,
   deselectMethodCard,
   differsFromLibraryCard,
   draftMethodCardParts,
@@ -119,7 +118,6 @@ describe("opening a card", () => {
         isMethodCardPartFinished(copy, id),
       ),
     ).toEqual(["logisticsAdmin"]);
-    expect(countEmptyMethodCardParts(copy)).toBe(2);
   });
 
   it("opens a community's own card with only the parts it added", () => {
