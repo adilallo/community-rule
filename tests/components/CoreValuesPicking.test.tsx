@@ -1,0 +1,349 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
+import { renderWithProviders } from "../utils/test-utils";
+import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  resetAnonymousDraftWriteTracking,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/CoreValuesSelectScreen";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
+
+const search = vi.hoisted(() => ({ value: "" }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useSearchParams: () => new URLSearchParams(search.value),
+}));
+
+const SIX = coreValues.values.slice(0, 6);
+const SEVENTH = coreValues.values[6];
+
+function openValues(draft: Record<string, unknown> = {}) {
+  localStorage.setItem(
+    CREATE_FLOW_ANONYMOUS_KEY,
+    JSON.stringify({ title: "Garden coop", ...draft }),
+  );
+  return renderWithProviders(
+    <CreateFlowProvider enableLocalDraftMirroring>
+      <CoreValuesSelectScreen />
+    </CreateFlowProvider>,
+  );
+}
+
+function reload() {
+  cleanup();
+  resetAnonymousDraftWriteTracking();
+  return renderWithProviders(
+    <CreateFlowProvider enableLocalDraftMirroring>
+      <CoreValuesSelectScreen />
+    </CreateFlowProvider>,
+  );
+}
+
+function savedPicks(): string[] {
+  const raw = localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}";
+  return JSON.parse(raw).selectedCoreValueIds ?? [];
+}
+
+function valueNames(): string[] {
+  return screen
+    .getAllByRole("button")
+    .filter((button) => button.hasAttribute("aria-pressed"))
+    .map((chip) => chip.textContent ?? "");
+}
+
+async function openValue(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name }));
+  return screen.findByRole("dialog");
+}
+
+afterEach(() => {
+  search.value = "";
+  cleanup();
+  localStorage.clear();
+  resetAnonymousDraftWriteTracking();
+});
+
+describe("Opening a value picks nothing", () => {
+  it("leaves the picks alone while the dialog is open and after a reload", async () => {
+    openValues();
+    await openValue("Accountability");
+    // The draft is written to the browser on a short delay.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(savedPicks()).toEqual([]);
+
+    reload();
+    expect(await screen.findByText("0 of 6 picked")).toBeInTheDocument();
+  });
+
+  it("keeps the saved picks in order when Cancel closes a new value", async () => {
+    openValues({ selectedCoreValueIds: ["consensus", "agency"] });
+    const dialog = await openValue("Accountability");
+    expect(screen.getByText("2 of 6 picked")).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(savedPicks()).toEqual(["consensus", "agency"]);
+  });
+
+  it("keeps a value added with Add to Rule after a reload", async () => {
+    openValues();
+    const dialog = await openValue("Accountability");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add to Rule" }),
+    );
+    await waitFor(() => expect(savedPicks()).toEqual(["accountability"]));
+    reload();
+    expect(await screen.findByText("1 of 6 picked")).toBeInTheDocument();
+  });
+});
+
+describe("Values row", () => {
+  it("shows the count, Search and Write a value, and no other add control", async () => {
+    openValues();
+    expect(await screen.findByText("0 of 6 picked")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Write a value" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Pick the values your community already acts on."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("add your own")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add your own value")).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("finds a value by any part of its name and offers the typed word last", async () => {
+    openValues();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Search" }),
+    );
+    const field = screen.getByRole("searchbox");
+    expect(field).toHaveFocus();
+    const before = valueNames();
+    expect(before).toHaveLength(coreValues.values.length);
+
+    await userEvent.type(field, "rest");
+    expect(valueNames()).toEqual(["Restorative justice"]);
+    expect(
+      screen.getByRole("button", { name: "Add “rest”" }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("status")
+        .some((node) => /\b1\b/.test(node.textContent ?? "")),
+    ).toBe(true);
+  });
+
+  it("hides the add chip for a name that is already a value", async () => {
+    openValues();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Search" }),
+    );
+    await userEvent.type(screen.getByRole("searchbox"), "trust");
+    expect(valueNames()).toContain("Trust");
+    expect(
+      screen.queryByRole("button", { name: /^Add “/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says so when nothing matches", async () => {
+    openValues();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Search" }),
+    );
+    await userEvent.type(screen.getByRole("searchbox"), "zzzz");
+    expect(screen.getByText("No match in the list.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add “zzzz”" }),
+    ).toBeInTheDocument();
+  });
+
+  it("clears the search and returns focus to Search on Escape", async () => {
+    openValues();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Search" }),
+    );
+    await userEvent.type(screen.getByRole("searchbox"), "rest{Escape}");
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
+    expect(valueNames()).toHaveLength(coreValues.values.length);
+  });
+});
+
+describe("Write a value", () => {
+  async function write(name: string) {
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Write a value" }),
+    );
+    const field = screen.getByPlaceholderText("Name the value");
+    expect(field).toHaveFocus();
+    await userEvent.type(field, `${name}{Enter}`);
+    return screen.findByRole("dialog");
+  }
+
+  it("opens the value dialog with the typed name and picks it first", async () => {
+    openValues({ selectedCoreValueIds: ["accountability"] });
+    const dialog = await write("Rest");
+    expect(
+      within(dialog).getByRole("heading", { name: "Rest" }),
+    ).toBeInTheDocument();
+    expect(savedPicks()).toEqual(["accountability"]);
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add to Rule" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("2 of 6 picked")).toBeInTheDocument(),
+    );
+    expect(valueNames()[0]).toBe("Rest");
+    await waitFor(() => expect(savedPicks()).toHaveLength(2));
+
+    reload();
+    expect(await screen.findByText("2 of 6 picked")).toBeInTheDocument();
+    expect(valueNames()[0]).toBe("Rest");
+  });
+
+  it("adds nothing when the new value is cancelled", async () => {
+    openValues();
+    const dialog = await write("Rest");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(valueNames()).not.toContain("Rest");
+    expect(savedPicks()).toEqual([]);
+  });
+
+  it("opens the value already in the list instead of a second one", async () => {
+    openValues();
+    const dialog = await write("  accountability ");
+    expect(
+      within(dialog).getByRole("heading", { name: "Accountability" }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add to Rule" }),
+    );
+    await waitFor(() => expect(savedPicks()).toEqual(["accountability"]));
+  });
+});
+
+describe("After the dialog", () => {
+  it("closes the field and moves focus to the value just written", async () => {
+    openValues();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Write a value" }),
+    );
+    await userEvent.type(
+      screen.getByPlaceholderText("Name the value"),
+      "Rest{Enter}",
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add to Rule" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Rest" })).toHaveFocus(),
+    );
+    expect(
+      screen.queryByPlaceholderText("Name the value"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the typed name when a new value is cancelled", async () => {
+    openValues();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Search" }),
+    );
+    await userEvent.type(screen.getByRole("searchbox"), "rest");
+    await userEvent.click(screen.getByRole("button", { name: "Add “rest”" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("searchbox")).toHaveValue("rest");
+  });
+
+  it("keeps a written value in the list when it is deselected", async () => {
+    openValues({
+      selectedCoreValueIds: ["own"],
+      coreValuesChipsSnapshot: [
+        { id: "own", label: "Rest", state: "selected" },
+      ],
+      coreValueDetailsByChipId: {
+        own: { meaning: "We stop on Sundays.", signals: "" },
+      },
+    });
+    let dialog = await openValue("Rest");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Deselect" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("0 of 6 picked")).toBeInTheDocument(),
+    );
+    const chip = screen.getByRole("button", { name: "Rest", pressed: false });
+    await waitFor(() => expect(chip).toHaveFocus());
+    dialog = await openValue("Rest");
+    expect(within(dialog).getByText("We stop on Sundays.")).toBeInTheDocument();
+  });
+
+  it("adds a duplicate only with Add to Rule", async () => {
+    openValues({ selectedCoreValueIds: ["accountability"] });
+    const dialog = await openValue("Accountability");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "More options" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    expect(savedPicks()).toEqual(["accountability"]);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add to Rule" }),
+    );
+    expect(await screen.findByText("2 of 6 picked")).toBeInTheDocument();
+    expect(valueNames()[0]).toMatch(/^Accountability.+/);
+  });
+});
+
+describe("Order", () => {
+  const draft = { selectedCoreValueIds: ["trust", "consensus"] };
+
+  it("keeps deck values in alphabetical order the first time", async () => {
+    openValues(draft);
+    await screen.findByText("2 of 6 picked");
+    expect(valueNames()[0]).toBe("Accessibility");
+  });
+
+  it("puts the picks first when the step is opened from Edit your Rule", async () => {
+    search.value = "reviewReturn=edit-rule";
+    openValues(draft);
+    await screen.findByText("2 of 6 picked");
+    expect(valueNames().slice(0, 3)).toEqual([
+      "Trust",
+      "Consensus",
+      "Accessibility",
+    ]);
+  });
+});
+
+describe("Six picked", () => {
+  it("turns off the other chips and Write a value, and still opens a picked one", async () => {
+    openValues({ selectedCoreValueIds: SIX.map((value) => value.id) });
+    expect(await screen.findByText("6 of 6 picked")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Write a value" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: SEVENTH.label })).toBeDisabled();
+    expect(screen.queryByText(/^Six of six values/)).not.toBeInTheDocument();
+    expect(await openValue(SIX[0].label)).toBeInTheDocument();
+  });
+});

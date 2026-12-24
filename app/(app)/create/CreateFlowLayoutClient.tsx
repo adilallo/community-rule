@@ -1230,26 +1230,16 @@ function CreateFlowLayoutContent({
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
-                {customRuleConfirmFooter.step === "core-values" ? (
+                {customRuleConfirmFooter.step === "core-values" &&
+                !reviewReturnTarget ? (
                   <Button
-                    buttonType="ghost"
+                    buttonType="outline"
                     palette="default"
                     size="medium"
                     disabled={isPublishing}
-                    onClick={() => {
-                      if (reviewReturnTarget) {
-                        router.push(
-                          createFlowStepPathAfterStrippingReviewReturn(
-                            reviewReturnTarget,
-                            searchParams,
-                          ),
-                        );
-                        return;
-                      }
-                      goToNextStep();
-                    }}
+                    onClick={() => goToNextStep()}
                   >
-                    {footer.skipForNow}
+                    {footer.skip}
                   </Button>
                 ) : null}
                 <Button

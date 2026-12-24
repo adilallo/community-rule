@@ -37,7 +37,7 @@ export function CreateFlowTwoColumnSelectShell({
   return (
     <CreateFlowStepShell
       contentTopBelowMd={contentTopBelowMd}
-      className={`${start ? "md:pt-[var(--space-1000)]" : "md:my-auto md:pt-0 tall:lg:my-0"} lg:pt-0 tall:lg:h-full tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:items-stretch tall:lg:self-stretch tall:lg:overflow-y-clip`}
+      className={`${start ? "md:pt-[28px]" : "md:my-auto md:pt-0 tall:lg:my-0"} lg:pt-0 tall:lg:h-full tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:items-stretch tall:lg:self-stretch tall:lg:overflow-y-clip`}
     >
       <div
         className={`mx-auto flex w-full min-w-0 max-w-[704px] flex-col gap-[var(--space-400)] md:gap-[var(--space-600)] lg:max-w-none lg:flex-row ${
@@ -46,7 +46,7 @@ export function CreateFlowTwoColumnSelectShell({
       >
         <div
           className={`flex w-full min-w-0 shrink-0 flex-col items-start gap-[var(--space-200)] lg:flex-1 ${
-            start ? "lg:pt-[var(--space-1000)]" : ""
+            start ? "lg:pt-[28px]" : ""
           }`}
         >
           {header}

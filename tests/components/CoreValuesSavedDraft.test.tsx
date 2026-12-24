@@ -23,13 +23,9 @@ function openSavedDraft(draft: Record<string, unknown>) {
 
 function valueNamesOnScreen(): string[] {
   return screen
-    .getAllByRole("button", { name: /^(Select|Deselect) / })
-    .map((button) =>
-      (button.getAttribute("aria-label") ?? "").replace(
-        /^(Select|Deselect) /,
-        "",
-      ),
-    );
+    .getAllByRole("button")
+    .filter((button) => button.hasAttribute("aria-pressed"))
+    .map((button) => button.textContent ?? "");
 }
 
 describe("Core values from a draft saved with older names", () => {
@@ -70,7 +66,7 @@ describe("Core values from a draft saved with older names", () => {
     });
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Select Fair pay" }),
+      await screen.findByRole("button", { name: "Fair pay" }),
     );
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(

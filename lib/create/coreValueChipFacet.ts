@@ -84,6 +84,21 @@ export function removeCoreValueChipFromDraft(
   return out;
 }
 
+/** A value people wrote stays in the list when it is no longer picked. */
+export function unpickCoreValueInDraft(
+  state: CreateFlowState,
+  chipId: string,
+): Partial<CreateFlowState> {
+  return {
+    selectedCoreValueIds: (state.selectedCoreValueIds ?? []).filter(
+      (id) => id !== chipId,
+    ),
+    coreValuesChipsSnapshot: (state.coreValuesChipsSnapshot ?? []).map((row) =>
+      row.id === chipId ? { ...row, state: "unselected" } : row,
+    ),
+  };
+}
+
 /** Clone a core value chip with a suffixed label; returns null when at capacity. */
 export function duplicateCoreValueChipInDraft(
   state: CreateFlowState,

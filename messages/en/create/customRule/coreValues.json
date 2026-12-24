@@ -1,16 +1,20 @@
 {
   "header": {
     "title": "Choose up to six core values",
-    "descriptionLead": "Pick the values your community already acts on or ",
-    "addLink": "add your own",
-    "descriptionTrail": "."
+    "description": "Pick the values your community already acts on."
   },
-  "searchPlaceholder": "Search values",
-  "addYourOwnValue": "Add your own value",
-  "multiSelect": {
-    "addButtonText": "Add value",
+  "tools": {
     "selectionCount": "{count} of {max} picked",
-    "limitReached": "Six of six values selected. Remaining values are unavailable until one is removed."
+    "search": "Search",
+    "searchLabel": "Search values",
+    "closeSearch": "Close search",
+    "write": "Write a value",
+    "writePlaceholder": "Name the value",
+    "confirmWrite": "Use this name",
+    "closeWrite": "Close Write a value",
+    "found": "Values found: {count}",
+    "noMatch": "No match in the list.",
+    "add": "Add “{name}”"
   },
   "detailModal": {
     "subtitle": "Edit or add to this description to say what this value means to your community.",
