@@ -11,7 +11,6 @@ const STATIC_PUBLIC_PATHS = [
   "/learn",
   "/templates",
   "/kit",
-  "/press",
   "/privacy",
   "/cookies",
 ] as const;

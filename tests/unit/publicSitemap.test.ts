@@ -21,7 +21,8 @@ describe("buildPublicSitemap", () => {
     expect(urls).not.toContain(sitemapUrl("/how-it-works"));
     expect(urls).not.toContain(sitemapUrl("/terms"));
     expect(urls).toContain(sitemapUrl("/kit"));
-    expect(urls).toContain(sitemapUrl("/press"));
+    // The page is out of search until its words are approved.
+    expect(urls).not.toContain(sitemapUrl("/press"));
     expect(urls).toContain(sitemapUrl("/privacy"));
     expect(urls).toContain(sitemapUrl("/cookies"));
 

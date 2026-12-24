@@ -1,15 +1,14 @@
 {
-  "_comment": "Press page at /press. Figma Press / Embargoed (24810:39764). The release and Boulder count join this page when the embargo lifts at 6am Mountain time on 18 February 2027. Downloadable kit files are named without links until those files exist.",
+  "_comment": "Press page at /press. Figma Press / Embargoed (24810:39764). The release and Boulder count join this page when the embargo lifts. No embargo date goes on the page, or in this file, until the page's words are approved: every page sends this file to the browser. Downloadable kit files are named without links until those files exist.",
   "banner": {
     "title": "Press",
     "description": "Code under GPL-3.0. Guides, zines and findings under CC BY-SA 4.0. Cards and templates in the public domain under CC0.",
     "author": "Media Economies Design Lab",
-    "date": "2027-02-05"
+    "date": "2026-12-23"
   },
-  "updated": "Last updated 5 February 2027. Embargoed until 6am Mountain time on Thursday 18 February 2027.",
+  "updated": "Last updated 23 December 2026.",
   "intro": [
-    "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
-    "The University of Colorado Boulder’s news office sends the release to journalists under embargo on Tuesday 16 February 2027. It goes public here at 6am Mountain time on Thursday 18 February 2027, with the Boulder count of Rules written by kind of group."
+    "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo."
   ],
   "sections": [
     {
@@ -48,7 +47,7 @@
     {
       "heading": "Who can see a community’s Rule?",
       "paragraphs": [
-        "Only the people you share it with. Rules are private by default. A Rule is public and featured only when a community asks us in writing."
+        "Only the people you share it with. Every Rule starts private. A Rule is public and featured only when a community asks us in writing."
       ]
     },
     {
