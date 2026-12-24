@@ -192,9 +192,7 @@ const dialogs: Dialogs[] = [
     heading: "Leave for now?",
     sheet: true,
     open: async (page) => {
-      await saveDraft(page);
-      await page.goto("/create/community-name", { waitUntil: "networkidle" });
-      await expect(page.getByRole("textbox").first()).toHaveValue(draft.title);
+      await review(page);
       await page.getByRole("button", { name: "Exit", exact: true }).click();
     },
   },
@@ -493,12 +491,33 @@ for (const view of windows) {
   });
 }
 
+/**
+ * What Copy link put on the clipboard. Only Chromium lets a test read the real
+ * one, and the other browsers reject the permission by name, so there the page
+ * gets a clipboard that keeps the text.
+ */
+async function clipboard(page: Page, browserName: string) {
+  if (browserName === "chromium") {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    return () => page.evaluate(() => navigator.clipboard.readText());
+  }
+  const copied: string[] = [];
+  await page.exposeFunction("keepCopied", (text: string) => copied.push(text));
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (window as unknown as { keepCopied: unknown }).keepCopied,
+      },
+    }),
+  );
+  return async () => copied.at(-1);
+}
+
 for (const view of windows.filter(({ width }) => width < 640)) {
   test.describe(`Share at ${view.width} by ${view.height}`, () => {
-    test.use({
-      viewport: view,
-      permissions: ["clipboard-read", "clipboard-write"],
-    });
+    test.use({ viewport: view });
 
     async function openShare(page: Page) {
       await finished(page);
@@ -533,21 +552,27 @@ for (const view of windows.filter(({ width }) => width < 640)) {
       ).toBe(view.width);
     });
 
-    test("Copy link and Done work when pressed", async ({ page }) => {
+    test("Copy link and Done work when pressed", async ({
+      page,
+      browserName,
+    }) => {
+      const copiedText = await clipboard(page, browserName);
       const { dialog, copy, done } = await openShare(page);
       await copy.click();
       await expect(
         footerOf(dialog).getByRole("button", { name: "Copied" }),
       ).toBeInViewport({ ratio: 1 });
       await expect(done).toBeInViewport({ ratio: 1 });
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-        LINK,
-      );
+      expect(await copiedText()).toBe(LINK);
       await done.click();
       await expect(dialog).toHaveCount(0);
     });
 
-    test("Copy link and Done work from the keyboard", async ({ page }) => {
+    test("Copy link and Done work from the keyboard", async ({
+      page,
+      browserName,
+    }) => {
+      const copiedText = await clipboard(page, browserName);
       const { dialog, copy, done } = await openShare(page);
       await dialog.getByRole("button", { name: "Close" }).focus();
       const isFocused = (button: Locator) =>
@@ -562,9 +587,7 @@ for (const view of windows.filter(({ width }) => width < 640)) {
       await expect(
         footerOf(dialog).getByRole("button", { name: "Copied" }),
       ).toBeFocused();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-        LINK,
-      );
+      expect(await copiedText()).toBe(LINK);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await expect(dialog).toHaveCount(0);
@@ -611,8 +634,14 @@ test("the line above the buttons shows only while words scroll under it", async 
     }, top);
   await scrollTo(0);
   await expect.poll(() => line(page.getByRole("dialog"))).toBe(true);
-  await scrollTo(1000);
-  await expect.poll(() => line(page.getByRole("dialog"))).toBe(false);
+  // WebKit brings the text cursor into view a moment after typing, which can
+  // undo one scroll.
+  await expect
+    .poll(async () => {
+      await scrollTo(1000);
+      return line(page.getByRole("dialog"));
+    })
+    .toBe(false);
 });
 
 test("a long dialog stops at 752 tall and its words scroll by keyboard", async ({
