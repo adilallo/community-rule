@@ -22,5 +22,11 @@
     "editAria": "Edit {row}",
     "sizePeople": "{label} members",
     "notAnswered": "Not answered"
+  },
+  "scaleChips": {
+    "local": "Works locally",
+    "regional": "Works regionally",
+    "national": "Works nationally",
+    "global": "Works globally"
   }
 }
