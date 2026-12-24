@@ -61,7 +61,9 @@ export function PostLoginDraftTransfer({
     searchParams,
     interactionTouched,
   });
-  latestRef.current = { pathname, router, searchParams, interactionTouched };
+  useEffect(() => {
+    latestRef.current = { pathname, router, searchParams, interactionTouched };
+  });
 
   useEffect(() => {
     mountedRef.current = true;

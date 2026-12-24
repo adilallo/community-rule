@@ -31,7 +31,7 @@ export function useCreateFlowExit({
   clearState: CreateFlowExitClearState;
   router: AppRouterLike;
   user: { id: string; email: string } | null;
-  /** When save fails, surface the server message in the create shell banner (no leave confirm). */
+  /** Shown when a save fails. The person stays on the step and the browser copy is kept. */
   setDraftSaveBannerMessage?: (_message: string | null) => void;
   /** When exit would discard unsaved work, return true to proceed. Defaults to denying leave. */
   confirmLeave?: () => Promise<boolean>;
@@ -48,71 +48,63 @@ export function useCreateFlowExit({
         if (!confirmed) return;
       }
 
-      if (saveDraft && isBackendSyncEnabled()) {
-        const prepared = await stateWithPendingCommunityAvatar(state);
-        if (prepared.ok === false) {
-          setDraftSaveBannerMessage?.(messages.create.upload.errors.generic);
+      const editingId = state.editingPublishedRuleId?.trim() ?? "";
+
+      // The Leave dialog says the answers stay in this browser. Changes to a
+      // finished Rule are the exception: the next Create rule would open them
+      // as if they were a new draft.
+      if (!saveDraft || (editingId === "" && !isBackendSyncEnabled())) {
+        if (editingId !== "") clearState();
+        router.push("/");
+        return;
+      }
+
+      const prepared = await stateWithPendingCommunityAvatar(state);
+      if (prepared.ok === false) {
+        setDraftSaveBannerMessage?.(messages.create.upload.errors.generic);
+        return;
+      }
+      const draftState = prepared.state;
+      const saveFailed = messages.create.topNav.draftSaveBannerDescription;
+
+      if (editingId !== "") {
+        const payloadResult = buildPublishPayload(draftState);
+        if (payloadResult.ok === false) {
+          setDraftSaveBannerMessage?.(
+            payloadResult.error === "missingCommunityName"
+              ? messages.create.reviewAndComplete.publish.missingCommunityName
+              : saveFailed,
+          );
           return;
         }
-        const draftState = prepared.state;
-        const editingId =
-          typeof draftState.editingPublishedRuleId === "string"
-            ? draftState.editingPublishedRuleId.trim()
-            : "";
-        if (editingId.length > 0) {
-          const payloadResult = buildPublishPayload(draftState);
-          if (payloadResult.ok === false) {
-            setDraftSaveBannerMessage?.(
-              payloadResult.error === "missingCommunityName"
-                ? messages.create.reviewAndComplete.publish
-                    .missingCommunityName
-                : payloadResult.error,
-            );
-            return;
-          }
-          const { title, summary, document } = payloadResult;
-          const updateResult = await updatePublishedRule(editingId, {
-            title,
-            summary: summary ?? null,
-            document,
-          });
-          if (updateResult.ok === true) {
-            writeLastPublishedRule({
-              id: editingId,
-              title,
-              summary: summary ?? null,
-              document,
-            });
-            setDraftSaveBannerMessage?.(null);
-          } else {
-            setDraftSaveBannerMessage?.(updateResult.error);
-            return;
-          }
-        } else {
-          if (!createFlowStateHasProgress(draftState)) {
-            setDraftSaveBannerMessage?.(null);
-            clearState();
-            router.push("/");
-            return;
-          }
-          const payload: CreateFlowState = {
-            ...draftState,
-            ...(currentStep ? { currentStep } : {}),
-          };
-          const result = await saveDraftToServer(payload);
-          if (result.ok === true) {
-            setDraftSaveBannerMessage?.(null);
-          } else {
-            setDraftSaveBannerMessage?.(
-              result.status === undefined
-                ? messages.create.topNav.draftSaveBannerDescription
-                : result.message,
-            );
-            return;
-          }
+        const { title, summary, document } = payloadResult;
+        const updateResult = await updatePublishedRule(editingId, {
+          title,
+          summary: summary ?? null,
+          document,
+        });
+        if (updateResult.ok === false) {
+          setDraftSaveBannerMessage?.(saveFailed);
+          return;
+        }
+        writeLastPublishedRule({
+          id: editingId,
+          title,
+          summary: summary ?? null,
+          document,
+        });
+      } else if (createFlowStateHasProgress(draftState)) {
+        const result = await saveDraftToServer({
+          ...draftState,
+          ...(currentStep ? { currentStep } : {}),
+        });
+        if (result.ok === false) {
+          setDraftSaveBannerMessage?.(saveFailed);
+          return;
         }
       }
 
+      setDraftSaveBannerMessage?.(null);
       clearState();
       router.push("/");
     },
