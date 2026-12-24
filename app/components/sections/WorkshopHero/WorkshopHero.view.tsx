@@ -14,11 +14,12 @@ const CARD_CLASS: Record<string, string> = {
   red: "bg-[var(--color-surface-invert-brand-red)] text-[var(--color-content-invert-brand-red)]",
 };
 
-const DESKTOP_CARD_CLASS = [
-  "left-[8%] top-[18%] w-[46%] -rotate-3",
-  "left-[28%] top-[8%] w-[42%] rotate-[9deg]",
-  "left-0 top-[34%] w-[48%] -rotate-[15deg]",
-  "left-[36%] top-[42%] w-[52%] rotate-[16deg]",
+/** Each card's middle, as drawn in a 564 by 480 picture, and its turn. */
+const CARD_PLACE_CLASS = [
+  "left-[17.3%] top-[52.1%] -rotate-15",
+  "left-[44.2%] top-[31.7%] -rotate-3",
+  "left-[58.2%] top-[49.6%] rotate-9",
+  "left-[75%] top-[73%] rotate-16",
 ];
 
 function WorkshopHeroView({ className = "" }: { className?: string }) {
@@ -43,37 +44,59 @@ function WorkshopHeroView({ className = "" }: { className?: string }) {
               {copy.body}
             </p>
           </div>
-          <Button
-            href={href}
-            size="large"
-            className="self-start md:button-m lg:button-l"
-          >
-            {copy.button}
-          </Button>
+          <div className="flex flex-col items-start gap-4">
+            <Button
+              href={href}
+              size="medium"
+              className="self-start max-md:button-l lg:button-l"
+            >
+              {copy.button}
+            </Button>
+            <div className="flex flex-col items-start gap-1">
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-large-paragraph">
+                {copy.kitLine}
+              </p>
+              <a
+                href={copy.kitHref}
+                target="_blank"
+                rel="noopener"
+                aria-label={copy.kitLinkLabel}
+                className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4"
+              >
+                {copy.kitLink}
+              </a>
+            </div>
+          </div>
           <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
             {copy.credit}
           </p>
         </div>
         <div className="order-1 min-w-0 lg:order-2">
-          <div className="flex flex-col lg:hidden">
+          <div className="flex flex-col md:hidden">
             {copy.cards.map((card, index) => (
               <div
                 key={card.id}
-                className={`rounded-[16px] px-4 py-6 ${CARD_CLASS[card.color] ?? ""} ${index > 0 ? "-mt-3" : ""}`}
+                className={`h-[151px] rounded-[var(--radius-400)] px-4 py-6 ${CARD_CLASS[card.color] ?? ""} ${index > 0 ? "-mt-[89px]" : ""}`}
               >
-                <p className="small-heading">{card.label}</p>
+                <p className="font-bricolage-grotesque text-small-heading">
+                  {card.label}
+                </p>
               </div>
             ))}
           </div>
-          <div className="relative hidden h-[480px] lg:block">
-            {copy.cards.map((card, index) => (
-              <div
-                key={card.id}
-                className={`absolute rounded-[16px] px-4 py-6 ${CARD_CLASS[card.color] ?? ""} ${DESKTOP_CARD_CLASS[index] ?? ""}`}
-              >
-                <p className="small-heading">{card.label}</p>
-              </div>
-            ))}
+          <div className="mx-auto hidden max-w-[529px] md:@container md:block lg:max-w-[564px]">
+            <div className="relative aspect-[564/480]">
+              {copy.cards.map((card, index) => (
+                <div
+                  key={card.id}
+                  className={`absolute aspect-[3/4] w-[33.4%] -translate-1/2 rounded-[2.84cqw] px-[2.84cqw] py-[4.26cqw] ${CARD_CLASS[card.color] ?? ""} ${CARD_PLACE_CLASS[index] ?? ""}`}
+                >
+                  <p className="font-bricolage-grotesque text-[4.26cqw] leading-[1.33] font-bold">
+                    {card.label}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

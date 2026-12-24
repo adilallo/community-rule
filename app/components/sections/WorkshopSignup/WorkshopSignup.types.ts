@@ -1,8 +1,5 @@
-import type { FormEvent } from "react";
-import type {
-  WorkshopFieldErrors,
-  WorkshopFormValues,
-} from "../../../../lib/workshopSignup";
+import type { FormEvent, RefObject } from "react";
+import type { WorkshopFieldErrors } from "../../../../lib/workshopSignup";
 
 export type WorkshopSignupStatus =
   | "idle"
@@ -16,21 +13,17 @@ export interface WorkshopSignupProps {
   className?: string;
   issuedAt: number;
   schedulingUrl?: string;
-  sourceUrl?: string;
   initialStatus?: Exclude<WorkshopSignupStatus, "sending">;
   initialLarge?: boolean;
-  initialValues?: WorkshopFormValues;
-  initialFieldErrors?: WorkshopFieldErrors;
 }
 
 export interface WorkshopSignupViewProps {
   className: string;
   issuedAt: number;
   schedulingUrl: string;
-  sourceUrl: string;
   status: WorkshopSignupStatus;
   largeOrganization: boolean;
-  values: WorkshopFormValues;
   fieldErrors: WorkshopFieldErrors;
+  sentTitleRef: RefObject<HTMLHeadingElement | null>;
   onSubmit: (_event: FormEvent<HTMLFormElement>) => void;
 }

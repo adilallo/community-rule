@@ -16,8 +16,17 @@ import type { WorkshopSignupViewProps } from "./WorkshopSignup.types";
 
 /** The page draws its fields taller and rounder than the create flow does. */
 const FIELD_CLASS =
-  "field rounded-[var(--radius-300)] border-[var(--color-border-default-tertiary)] bg-[var(--color-surface-default-primary)] px-[var(--space-400)]";
+  "field rounded-[var(--radius-300)] bg-[var(--color-surface-default-primary)] px-[var(--space-400)]";
 const FIELD_ROW_CLASS = `${FIELD_CLASS} h-12 lg:h-[52px]`;
+
+/** The shapes behind the form, placed from the top corners of its column. */
+const SHAPE_CLASSES = [
+  "size-[280px] rounded-full left-[41px] top-[156px] lg:left-[-106px] lg:top-[210px] bg-[var(--color-surface-invert-brand-lavender)] opacity-60",
+  "size-80 rounded-[32px] rotate-[5deg] right-[-43px] top-[144px] lg:right-[-11px] lg:top-[198px] bg-[var(--color-surface-invert-brand-kiwi)] opacity-60",
+  "size-[300px] rotate-[25deg] left-[15px] top-[658px] lg:left-[-178px] lg:top-[735px] bg-[var(--color-surface-invert-brand-red)]",
+  "h-[260px] w-[364px] rounded-full rotate-[35deg] right-[-194px] top-[1291px] lg:right-[-181px] lg:top-[1417px] bg-[var(--color-surface-invert-brand-secondary)]",
+  "size-80 rounded-[64px] rotate-[-15deg] left-[-38px] top-[1231px] lg:left-[-104px] lg:top-[1499px] bg-[var(--color-surface-invert-brand-teal)]",
+];
 
 function describedBy(...ids: Array<string | false | undefined>) {
   return ids.filter(Boolean).join(" ") || undefined;
@@ -37,87 +46,92 @@ function WorkshopSignupView({
   className,
   issuedAt,
   schedulingUrl,
-  sourceUrl,
   status,
   largeOrganization,
-  values,
   fieldErrors,
+  sentTitleRef,
   onSubmit,
 }: WorkshopSignupViewProps) {
   const copy = useMessages().pages.workshops.signup;
   const sending = status === "sending";
   const sent = status === "sent";
-  const showSummary =
-    status === "invalid" && Object.keys(fieldErrors).length > 0;
-  const banner =
+  const notSent =
     status === "failed"
       ? copy.errors.failed
       : status === "rate_limited"
         ? copy.errors.rateLimited
-        : showSummary
-          ? copy.errors.summary
-          : null;
+        : null;
 
   return (
     <section
       id={WORKSHOP_SIGNUP_ANCHOR_ID}
       data-figma-node="24323-55538"
       tabIndex={-1}
-      className={`scroll-mt-28 outline-none bg-[var(--color-surface-default-primary)] py-[var(--space-1000)] md:py-[var(--space-1800)] lg:py-[var(--space-3000)] ${className}`}
+      className={`scroll-mt-28 overflow-x-clip outline-none bg-[var(--color-surface-default-primary)] py-[var(--space-1000)] md:py-[var(--space-1800)] lg:py-[var(--space-3000)] ${className}`}
     >
-      <div className="page-container grid gap-12 lg:grid-cols-[minmax(0,1fr)_max(368px,calc((100%-var(--space-1200))/3))] lg:gap-[var(--space-600)]">
+      <div className="page-container grid gap-6 lg:grid-cols-[minmax(0,1fr)_max(368px,calc((100%-var(--space-1200))/3))] ">
         <div className="relative min-w-0">
-          <div
-            className="pointer-events-none absolute -left-32 top-[176px] hidden size-[280px] rotate-[15deg] rounded-full bg-[var(--color-surface-invert-brand-lavender)] lg:block"
-            aria-hidden
-          />
-          <div
-            className="pointer-events-none absolute -left-10 bottom-24 hidden size-[240px] -rotate-[15deg] rounded-[64px] bg-[var(--color-surface-invert-brand-teal)] lg:block"
-            aria-hidden
-          />
+          {sent
+            ? null
+            : SHAPE_CLASSES.map((shape) => (
+                <div
+                  key={shape}
+                  className={`pointer-events-none absolute hidden md:block ${shape}`}
+                  aria-hidden
+                />
+              ))}
           <div className="relative flex flex-col gap-4 text-[var(--color-content-default-primary)]">
-            <h2 className="x-large-heading">{copy.title}</h2>
-            <p className="medium-paragraph max-w-[640px]">{copy.intro}</p>
+            <h2 className="font-bricolage-grotesque text-x-large-heading">
+              {copy.title}
+            </h2>
+            <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)] lg:text-[var(--color-content-default-primary)]">
+              {copy.intro}
+            </p>
           </div>
 
-          <div className="relative mt-6 md:mt-8 md:rounded-[24px] md:bg-[var(--color-surface-default-secondary)] md:p-8 lg:p-12">
+          <div className="relative mt-6 md:rounded-[var(--radius-500)] md:border md:border-[var(--color-border-default-secondary)] md:bg-[var(--color-surface-default-secondary)] md:p-8 lg:mt-12 lg:p-12">
             {sent ? (
-              <div className="flex flex-col items-start gap-4">
-                <p className="text-[20px] font-medium leading-7 text-[var(--color-content-default-primary)]">
-                  {largeOrganization
-                    ? copy.sent.largeTitle
-                    : copy.sent.standardTitle}
-                </p>
-                <p className="medium-paragraph text-[var(--color-content-default-tertiary)]">
-                  {largeOrganization
-                    ? copy.sent.largeBody
-                    : copy.sent.standardBody}
-                </p>
-                {largeOrganization ? (
-                  schedulingUrl ? (
-                    <Button href={schedulingUrl} size="medium">
-                      {copy.sent.largeButton}
-                    </Button>
-                  ) : (
-                    <p className="medium-label text-[var(--color-content-default-primary)]">
-                      {copy.sent.largeButton}
+              <div className="flex flex-col items-start gap-6">
+                <div className="flex flex-col gap-2">
+                  <h3
+                    ref={sentTitleRef}
+                    tabIndex={-1}
+                    className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] outline-none"
+                  >
+                    {copy.sent.title}
+                  </h3>
+                  <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+                    {copy.sent.body}
+                  </p>
+                </div>
+                {largeOrganization && schedulingUrl ? (
+                  <div className="flex flex-col items-start gap-3">
+                    <p className="text-medium-label text-[var(--color-content-default-primary)]">
+                      {copy.sent.scheduleLead}
                     </p>
-                  )
-                ) : (
+                    <Button href={schedulingUrl} size="medium">
+                      {copy.sent.scheduleButton}
+                    </Button>
+                  </div>
+                ) : null}
+                <div className="flex flex-col items-start gap-3">
+                  <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+                    {copy.sent.kitBody}
+                  </p>
                   <Button
                     href={copy.side.kitHref}
                     buttonType="outline"
                     size="medium"
                   >
-                    {copy.sent.standardButton}
+                    {copy.sent.kitButton}
                   </Button>
-                )}
+                </div>
               </div>
             ) : (
               <form
                 action="/api/workshop-signup"
                 method="post"
-                className="flex flex-col gap-10"
+                className="flex flex-col gap-10 md:gap-8 lg:gap-10"
                 onSubmit={onSubmit}
                 noValidate
               >
@@ -127,7 +141,6 @@ function WorkshopSignupView({
                   value={issuedAt}
                 />
                 <input type="hidden" name="sourcePage" value="/workshops" />
-                <input type="hidden" name="sourceUrl" value={sourceUrl} />
                 <div
                   className="absolute left-[-9999px] h-px w-px overflow-hidden"
                   aria-hidden="true"
@@ -142,12 +155,12 @@ function WorkshopSignupView({
                   </label>
                 </div>
 
-                {banner ? (
+                {status === "invalid" ? (
                   <Alert
                     type="banner"
                     status="danger"
                     size="s"
-                    title={banner}
+                    title={copy.errors.summary}
                     hasBodyText={false}
                   />
                 ) : null}
@@ -168,26 +181,24 @@ function WorkshopSignupView({
                   >
                     <p
                       id="workshop-challenges-label"
-                      className="medium-label text-[var(--color-content-default-primary)]"
+                      className="text-medium-label text-[var(--color-content-default-primary)]"
                     >
                       {copy.challenges.label}
                     </p>
                     <p
                       id="workshop-challenges-hint"
-                      className="small-paragraph text-[var(--color-content-default-tertiary)]"
+                      className="text-small-paragraph text-[var(--color-content-default-tertiary)]"
                     >
                       {copy.challenges.hint}
                     </p>
-                    <div className="flex flex-col items-start gap-3">
+                    <div className="flex flex-col items-start md:gap-3">
                       {copy.challenges.options.map((option) => {
                         const checkbox = (
                           <Checkbox
                             name="challenges"
                             value={option.id}
                             label={option.label}
-                            defaultChecked={values.challenges.includes(
-                              option.id,
-                            )}
+                            className="max-md:py-2.5"
                           />
                         );
                         return option.id === "something-else" ? (
@@ -200,7 +211,6 @@ function WorkshopSignupView({
                               <Field
                                 label={copy.challenges.otherLabel}
                                 name="challengeOther"
-                                defaultValue={values.challengeOther}
                                 maxLength={200}
                                 invalid={Boolean(fieldErrors.challengeOther)}
                                 message={errorText(
@@ -228,7 +238,7 @@ function WorkshopSignupView({
                   <div className="flex flex-col gap-2">
                     <label
                       htmlFor="workshop-unspokenQuestion"
-                      className="medium-label text-[var(--color-content-default-primary)]"
+                      className="text-medium-label text-[var(--color-content-default-primary)]"
                     >
                       {copy.question.label}{" "}
                       <span className="text-[var(--color-content-default-tertiary)]">
@@ -237,20 +247,30 @@ function WorkshopSignupView({
                     </label>
                     <p
                       id="workshop-unspokenQuestion-hint"
-                      className="small-paragraph text-[var(--color-content-default-tertiary)]"
+                      className="text-small-paragraph text-[var(--color-content-default-tertiary)]"
                     >
                       {copy.question.hint}
                     </p>
                     <textarea
                       id="workshop-unspokenQuestion"
                       name="unspokenQuestion"
-                      defaultValue={values.unspokenQuestion}
-                      maxLength={1000}
                       aria-invalid={
                         Boolean(fieldErrors.unspokenQuestion) || undefined
                       }
-                      aria-describedby="workshop-unspokenQuestion-hint"
+                      aria-describedby={describedBy(
+                        "workshop-unspokenQuestion-hint",
+                        Boolean(fieldErrors.unspokenQuestion) &&
+                          "workshop-unspokenQuestion-error",
+                      )}
                       className={`${FIELD_CLASS} field-area [--field-area-max:none] [--field-area-min:100px] py-[var(--space-300)] lg:[--field-area-min:120px]`}
+                    />
+                    <FieldError
+                      id="workshop-unspokenQuestion-error"
+                      message={errorText(
+                        fieldErrors,
+                        "unspokenQuestion",
+                        copy.errors,
+                      )}
                     />
                   </div>
                 </fieldset>
@@ -262,7 +282,7 @@ function WorkshopSignupView({
                   <Field
                     label={copy.organizationName.label}
                     name="organizationName"
-                    defaultValue={values.organizationName}
+                    required
                     maxLength={150}
                     invalid={Boolean(fieldErrors.organizationName)}
                     message={errorText(
@@ -274,9 +294,9 @@ function WorkshopSignupView({
                   <SelectField
                     label={copy.organizationKind.label}
                     name="organizationKind"
+                    required
                     placeholder={copy.organizationKind.placeholder}
                     options={copy.organizationKind.options}
-                    defaultValue={values.organizationKind}
                     invalid={Boolean(fieldErrors.organizationKind)}
                     message={errorText(
                       fieldErrors,
@@ -288,9 +308,9 @@ function WorkshopSignupView({
                     label={copy.members.label}
                     hint={copy.members.hint}
                     name="memberCount"
+                    required
                     placeholder={copy.members.placeholder}
                     options={copy.members.options}
-                    defaultValue={values.memberCount}
                     invalid={Boolean(fieldErrors.memberCount)}
                     message={errorText(fieldErrors, "memberCount", copy.errors)}
                   />
@@ -303,7 +323,8 @@ function WorkshopSignupView({
                   <Field
                     label={copy.name.label}
                     name="contactName"
-                    defaultValue={values.contactName}
+                    autoComplete="name"
+                    required
                     maxLength={100}
                     invalid={Boolean(fieldErrors.contactName)}
                     message={errorText(fieldErrors, "contactName", copy.errors)}
@@ -311,8 +332,9 @@ function WorkshopSignupView({
                   <Field
                     label={copy.email.label}
                     name="email"
+                    required
                     type="email"
-                    defaultValue={values.email}
+                    autoComplete="email"
                     invalid={Boolean(fieldErrors.email)}
                     message={errorText(fieldErrors, "email", copy.errors)}
                   />
@@ -322,17 +344,25 @@ function WorkshopSignupView({
                     name="role"
                     placeholder={copy.role.placeholder}
                     options={copy.role.options}
-                    defaultValue={values.role}
                     invalid={Boolean(fieldErrors.role)}
                     message={errorText(fieldErrors, "role", copy.errors)}
                   />
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  <Button type="submit" size="large" disabled={sending}>
+                  {notSent ? (
+                    <Alert
+                      type="banner"
+                      status="danger"
+                      size="s"
+                      title={notSent}
+                      hasBodyText={false}
+                    />
+                  ) : null}
+                  <Button type="submit" size="large" loading={sending}>
                     {sending ? copy.sending : copy.send}
                   </Button>
-                  <p className="text-[12px] leading-4 text-[var(--color-content-default-tertiary)]">
+                  <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] lg:text-x-small-paragraph">
                     {copy.assurance}
                   </p>
                 </div>
@@ -341,31 +371,31 @@ function WorkshopSignupView({
           </div>
         </div>
 
-        <aside className="flex flex-col gap-8 lg:pt-[156px]">
-          <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2">
+        <aside className="relative flex flex-col gap-6 lg:gap-12 lg:pt-[156px]">
+          <div className="flex flex-col gap-6">
+            <div className="mb-2 flex flex-col gap-2 md:px-8 lg:px-0">
               <p className="x-small-label-caps text-[var(--color-content-default-tertiary)]">
                 {copy.side.eyebrow}
               </p>
-              <h3 className="x-small-heading text-[var(--color-content-default-primary)]">
+              <h3 className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)]">
                 {copy.side.title}
               </h3>
             </div>
             {copy.side.questions.map((item) => (
-              <div key={item.q} className="flex flex-col gap-2">
+              <div key={item.q} className="flex flex-col gap-2 md:px-8 lg:px-0">
                 <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
                   {item.q}
                 </p>
-                <p className="small-paragraph text-[var(--color-content-default-tertiary)]">
+                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                   {item.a}
                 </p>
               </div>
             ))}
-            <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4">
+            <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4 md:px-8 lg:px-4">
               <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
                 {copy.side.volunteerTitle}
               </p>
-              <p className="small-paragraph text-[var(--color-content-default-tertiary)]">
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                 {copy.side.volunteerBodyBefore}
                 {copy.side.volunteerLink ? (
                   <a href={copy.side.kitHref} className="underline">
@@ -384,23 +414,23 @@ function WorkshopSignupView({
               </Button>
             </div>
           </div>
-          <div className="flex flex-col gap-6 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-6">
+          <div className="flex flex-col gap-6 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-8 py-6 lg:px-6">
             <p className="x-small-label-caps text-[var(--color-content-default-primary)]">
               {copy.side.nextTitle}
             </p>
             <ol className="flex flex-col gap-4">
               {copy.side.steps.map((step, index) => (
                 <li key={step} className="flex items-baseline gap-3">
-                  <span className="medium-label text-[var(--color-content-default-brand-teal)]">
+                  <span className="w-2.5 shrink-0 text-small-label text-[var(--color-content-default-brand-teal)]">
                     {index + 1}
                   </span>
-                  <span className="small-paragraph text-[var(--color-content-default-tertiary)]">
+                  <span className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
                     {step}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="border-t border-[var(--color-border-default-secondary)] pt-4 text-[12px] leading-[14px] text-[var(--color-content-default-tertiary)]">
+            <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-label text-[var(--color-content-default-tertiary)]">
               {copy.side.nextCredit}
             </p>
           </div>
@@ -415,7 +445,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   return (
     <p
       id={id}
-      className="small-paragraph text-[var(--color-content-default-utility-negative)]"
+      className="text-small-paragraph text-[var(--color-content-default-utility-negative)]"
     >
       {message}
     </p>
@@ -425,16 +455,18 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 function Field({
   label,
   name,
-  defaultValue,
   maxLength,
+  required,
+  autoComplete,
   invalid,
   message,
   type = "text",
 }: {
   label: string;
   name: string;
-  defaultValue: string;
   maxLength?: number;
+  required?: boolean;
+  autoComplete?: string;
   invalid: boolean;
   message?: string;
   type?: string;
@@ -444,7 +476,7 @@ function Field({
     <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className="medium-label text-[var(--color-content-default-primary)]"
+        className="text-medium-label text-[var(--color-content-default-primary)]"
       >
         {label}
       </label>
@@ -452,8 +484,9 @@ function Field({
         id={id}
         name={name}
         type={type}
-        defaultValue={defaultValue}
         maxLength={maxLength}
+        required={required}
+        autoComplete={autoComplete}
         aria-invalid={invalid || undefined}
         aria-describedby={message ? `${id}-error` : undefined}
         className={FIELD_ROW_CLASS}
@@ -470,7 +503,7 @@ function SelectField({
   name,
   placeholder,
   options,
-  defaultValue,
+  required,
   invalid,
   message,
 }: {
@@ -480,7 +513,7 @@ function SelectField({
   name: string;
   placeholder: string;
   options: ReadonlyArray<{ id: string; label: string }>;
-  defaultValue: string;
+  required?: boolean;
   invalid: boolean;
   message?: string;
 }) {
@@ -489,7 +522,7 @@ function SelectField({
     <div className="flex flex-col gap-2">
       <label
         htmlFor={id}
-        className="medium-label text-[var(--color-content-default-primary)]"
+        className="text-medium-label text-[var(--color-content-default-primary)]"
       >
         {label}{" "}
         {optional ? (
@@ -501,7 +534,7 @@ function SelectField({
       {hint ? (
         <p
           id={`${id}-hint`}
-          className="small-paragraph text-[var(--color-content-default-tertiary)]"
+          className="text-small-paragraph text-[var(--color-content-default-tertiary)]"
         >
           {hint}
         </p>
@@ -510,7 +543,7 @@ function SelectField({
         <select
           id={id}
           name={name}
-          defaultValue={defaultValue}
+          required={required}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy(
             Boolean(hint) && `${id}-hint`,
