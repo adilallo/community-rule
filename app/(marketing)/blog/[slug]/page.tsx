@@ -19,6 +19,7 @@ import messages from "../../../../messages/en/index";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
 import ContentTemplateDecorativeShapes from "../../_components/ContentTemplateDecorativeShapes";
+import WriteItDown from "./_components/WriteItDown";
 import "../blog.css";
 
 // Code split RelatedArticles - blog-specific, below the fold
@@ -220,19 +221,18 @@ export default async function BlogPostPage({ params }: PageProps) {
         <ContentBanner post={post} />
 
         <div className="relative w-full overflow-x-clip">
-          <ContentTemplateDecorativeShapes
-            variant="article"
-            slug={post.slug}
-          />
+          <ContentTemplateDecorativeShapes slug={post.slug} />
 
           <article
             data-node-id="19031:10426"
-            className="page-container relative z-10 pb-[var(--space-600)] pt-[var(--space-600)] md:pb-[var(--space-1200)] md:pt-[var(--space-1200)]"
+            className="page-container relative z-10 pb-[var(--space-600)] pt-[var(--space-600)] md:pb-[var(--space-800)] md:pt-[var(--space-1200)]"
           >
             <div className="post-body page-measure text-medium-paragraph text-[var(--color-content-invert-primary)] md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph">
               <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
             </div>
           </article>
+
+          <WriteItDown />
         </div>
 
         {/* Related Articles Section */}

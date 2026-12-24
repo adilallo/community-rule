@@ -39,7 +39,8 @@ export function governanceTemplateIconPath(slug: string): string {
 }
 
 /**
- * Order matches the Figma stack (top → bottom).
+ * Every full list of templates shows them in this order. Figma: Templates
+ * (22142:898446), left to right, top to bottom.
  */
 export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
   {
@@ -48,6 +49,27 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
     ...cardCopy.consensus,
     backgroundColor: "bg-[var(--color-surface-invert-positive-secondary)]",
     iconPath: governanceTemplateIconPath("consensus"),
+  },
+  {
+    slug: "do-ocracy",
+    title: "Do-ocracy",
+    ...cardCopy["do-ocracy"],
+    backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
+    iconPath: governanceTemplateIconPath("do-ocracy"),
+  },
+  {
+    slug: "devolution",
+    title: "Devolution",
+    ...cardCopy.devolution,
+    backgroundColor: "bg-[var(--color-surface-invert-negative-secondary)]",
+    iconPath: governanceTemplateIconPath("devolution"),
+  },
+  {
+    slug: "quadratic-governance",
+    title: "Quadratic Governance",
+    ...cardCopy["quadratic-governance"],
+    backgroundColor: "bg-[var(--color-surface-invert-brand-secondary)]",
+    iconPath: governanceTemplateIconPath("quadratic-governance"),
   },
   {
     slug: "consensus-clusters",
@@ -64,13 +86,6 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
     iconPath: governanceTemplateIconPath("solidarity-network"),
   },
   {
-    slug: "sortition-jury",
-    title: "Sortition (Jury)",
-    ...cardCopy["sortition-jury"],
-    backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
-    iconPath: governanceTemplateIconPath("sortition-jury"),
-  },
-  {
     slug: "liquid-democracy",
     title: "Liquid Democracy",
     ...cardCopy["liquid-democracy"],
@@ -78,32 +93,11 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
     iconPath: governanceTemplateIconPath("liquid-democracy"),
   },
   {
-    slug: "do-ocracy",
-    title: "Do-ocracy",
-    ...cardCopy["do-ocracy"],
-    backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
-    iconPath: governanceTemplateIconPath("do-ocracy"),
-  },
-  {
-    slug: "quadratic-governance",
-    title: "Quadratic Governance",
-    ...cardCopy["quadratic-governance"],
-    backgroundColor: "bg-[var(--color-surface-invert-brand-secondary)]",
-    iconPath: governanceTemplateIconPath("quadratic-governance"),
-  },
-  {
-    slug: "federated-clusters",
-    title: "Federated Clusters",
-    ...cardCopy["federated-clusters"],
-    backgroundColor: "bg-[var(--color-surface-invert-brand-primary)]",
-    iconPath: governanceTemplateIconPath("federated-clusters"),
-  },
-  {
-    slug: "devolution",
-    title: "Devolution",
-    ...cardCopy.devolution,
-    backgroundColor: "bg-[var(--color-surface-invert-negative-secondary)]",
-    iconPath: governanceTemplateIconPath("devolution"),
+    slug: "sortition-jury",
+    title: "Sortition (Jury)",
+    ...cardCopy["sortition-jury"],
+    backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
+    iconPath: governanceTemplateIconPath("sortition-jury"),
   },
   {
     slug: "benevolent-dictator",
@@ -125,6 +119,13 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
     ...cardCopy["self-appointed-board"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-rust)]",
     iconPath: governanceTemplateIconPath("self-appointed-board"),
+  },
+  {
+    slug: "federated-clusters",
+    title: "Federated Clusters",
+    ...cardCopy["federated-clusters"],
+    backgroundColor: "bg-[var(--color-surface-invert-brand-primary)]",
+    iconPath: governanceTemplateIconPath("federated-clusters"),
   },
   {
     slug: "elected-board",

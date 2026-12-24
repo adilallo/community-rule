@@ -77,12 +77,20 @@ export function gridEntriesForSlugOrderWithCatalogFallback(
   return out;
 }
 
+const catalogPosition = new Map(
+  GOVERNANCE_TEMPLATE_CATALOG.map((entry, index) => [entry.slug, index] as const),
+);
+
 /**
- * Full templates index: `featured` first, then `sortOrder`, then title.
+ * Full templates index in catalog order. A saved template the catalog does not
+ * list goes last, by `sortOrder` and then title.
  */
 export function gridEntriesForFullCatalog(templates: RuleTemplateDto[]): TemplateGridCardEntry[] {
+  const position = (t: RuleTemplateDto) =>
+    catalogPosition.get(t.slug) ?? GOVERNANCE_TEMPLATE_CATALOG.length;
   const withSort = [...templates].sort((a, b) => {
-    if (a.featured !== b.featured) return a.featured ? -1 : 1;
+    const byCatalog = position(a) - position(b);
+    if (byCatalog !== 0) return byCatalog;
     if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
     return a.title.localeCompare(b.title);
   });
@@ -90,7 +98,7 @@ export function gridEntriesForFullCatalog(templates: RuleTemplateDto[]): Templat
 }
 
 /**
- * Marketing `/templates`: use API order when rows exist; otherwise static catalog.
+ * Marketing `/templates`: saved templates when there are any, otherwise the static catalog.
  */
 export function gridEntriesForFullCatalogWithFallback(
   templates: RuleTemplateDto[],

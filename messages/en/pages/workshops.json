@@ -5,6 +5,10 @@
     "title": "Get the rules right before the hard decision",
     "body": "Facilitators from the Media Economies Design Lab at the University of Colorado Boulder help your board, committee or council work through a hard challenge and agree on the rules that will carry you through it.",
     "button": "Talk to a facilitator",
+    "kitLine": "The kit is free for volunteer-run groups. Any member can run it.",
+    "kitLink": "Get the kit",
+    "kitLinkLabel": "Get the kit, opens in a new tab",
+    "kitHref": "/kit",
     "credit": "From the lab and the organizers working with it.",
     "cards": [
       { "id": "talk", "label": "How you talk", "color": "yellow" },
@@ -156,12 +160,12 @@
       "role": "Choose a role from the list."
     },
     "sent": {
-      "standardTitle": "Thank you. Dani Shipley will read this closely and write back within two working days.",
-      "standardBody": "If you want a head start, the kit has the facilitator guide with its printable worksheets, for five short meetings.",
-      "standardButton": "Get the kit",
-      "largeTitle": "Thank you. Dani Shipley will read this closely and write back within two working days.",
-      "largeBody": "Organizations of this size start with a call.",
-      "largeButton": "Choose a time"
+      "title": "Thank you.",
+      "body": "Dani Shipley will read this closely and write back within two working days.",
+      "scheduleLead": "Want to pick a time now?",
+      "scheduleButton": "Choose a time",
+      "kitBody": "If you want a head start, the kit has the facilitator guide with its printable worksheets, for five short meetings.",
+      "kitButton": "Get the kit"
     },
     "side": {
       "eyebrow": "Media Economies Design Lab at the University of Colorado Boulder",
@@ -197,8 +201,16 @@
     "honeypotLabel": "Company website"
   },
   "confirmationMail": {
-    "intro": "Thank you. Dani Shipley will read this closely and write back within two working days.",
+    "subject": "Got it",
+    "heading": "Got it",
+    "preview": "Thanks for writing to us about {organization}.",
+    "previewUnnamed": "Thanks for writing to us.",
+    "reply": "Dani Shipley will read it closely and reply within two working days, usually with a question or two and a few times to talk.",
+    "scheduleLead": "Want to pick a time now?",
+    "scheduleButton": "Choose a time",
     "kit": "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what the room works through, at communityrule.info/kit.",
-    "signOff": "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder"
+    "signOff": "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder",
+    "why": "Sent because you wrote to us at {host}.",
+    "madeBy": "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309"
   }
 }

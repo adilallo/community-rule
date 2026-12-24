@@ -1756,6 +1756,7 @@
 }
 
 @utility accordion-s {
+  --accordion-row: 88px;
   --accordion-pad: var(--space-500);
   --accordion-gap: var(--space-400);
   --accordion-title-gap: var(--space-150);
@@ -1767,6 +1768,7 @@
   --accordion-answer-line: 20px;
 }
 @utility accordion-m {
+  --accordion-row: 104px;
   --accordion-pad: var(--space-600);
   --accordion-gap: var(--space-600);
   --accordion-title-gap: var(--space-100);
@@ -1778,6 +1780,7 @@
   --accordion-answer-line: 24px;
 }
 @utility accordion-l {
+  --accordion-row: 135px;
   --accordion-pad: var(--space-800);
   --accordion-gap: var(--space-1200);
   --accordion-title-gap: var(--space-100);

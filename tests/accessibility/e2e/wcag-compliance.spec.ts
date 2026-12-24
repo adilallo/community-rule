@@ -230,7 +230,9 @@ test.describe("Accessibility Testing", () => {
       // Test skip link functionality
       const firstSkipLink = skipLinks.first();
       if (await firstSkipLink.isVisible()) {
-        await firstSkipLink.click();
+        // The link sits off screen until it has focus, so a mouse cannot reach it.
+        await firstSkipLink.focus();
+        await page.keyboard.press("Enter");
         // Should navigate to target without errors
       }
     }

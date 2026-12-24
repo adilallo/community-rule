@@ -27,6 +27,7 @@ export function CreateFlowTemplatesPageClient({
         />
         <GovernanceTemplateGrid
           entries={initialGridEntries}
+          titleAs="h2"
           hrefForTemplate={(slug) =>
             buildTemplateReviewHref(slug, { fromCreateWizard: true })
           }

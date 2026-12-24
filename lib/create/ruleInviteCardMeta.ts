@@ -1,6 +1,6 @@
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 import { formatInviteCountWord } from "./parseInviteEmails";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 
 const DESCRIPTION_MAX = 140;
 

@@ -91,7 +91,7 @@ const VARIANT_STYLES: Record<
     title:
       "font-bricolage-grotesque text-medium-heading md:text-large-heading lg:text-xx-large-heading text-[color:var(--color-content-default-primary)]",
     subtitle:
-      "text-small-paragraph md:text-x-large-paragraph text-[color:var(--color-content-default-primary)]",
+      "max-w-[938px] text-small-paragraph md:text-x-large-paragraph text-[color:var(--color-content-default-primary)]",
   },
   login: {
     container: "relative flex w-full flex-col items-start justify-center",

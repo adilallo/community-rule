@@ -24,23 +24,20 @@ export default function TemplatesPageClient({
 
   return (
     <div className="w-full bg-black text-[var(--color-content-default-primary,white)]">
-      <div className="page-container pt-[var(--space-200)] pb-[var(--space-1000)] md:pb-[var(--space-1800)] lg:pt-0 lg:pb-[80px]">
+      <div className="page-container pt-[var(--space-200)] pb-[var(--space-200)] lg:py-0">
         <HeaderLockup
           title={t("title")}
           description={t("subtitle")}
           justification="left"
           size="M"
-          className="lg:lockup-l [&>h1]:text-balance"
+          className="[&>h1]:text-balance [&>p]:max-w-[640px] lg:lockup-l"
         />
         <div className="mt-[var(--space-300)] md:mt-[var(--space-500)] lg:mt-[36px]">
           {/* Suspense boundary required by `useSearchParams` below
               (Next.js 15+ static-generation contract). */}
           <Suspense
             fallback={
-              <TemplatesGrid
-                entries={initialGridEntries}
-                fromFlow={false}
-              />
+              <TemplatesGrid entries={initialGridEntries} fromFlow={false} />
             }
           >
             <TemplatesGridWithSearchParams
@@ -64,9 +61,7 @@ function TemplatesGridWithSearchParams({
 }) {
   const searchParams = useSearchParams();
   const fromFlow = searchParams.get("fromFlow") === "1";
-  return (
-    <TemplatesGrid entries={initialGridEntries} fromFlow={fromFlow} />
-  );
+  return <TemplatesGrid entries={initialGridEntries} fromFlow={fromFlow} />;
 }
 
 function TemplatesGrid({
@@ -83,6 +78,9 @@ function TemplatesGrid({
   return (
     <GovernanceTemplateGrid
       entries={entries}
+      titleAs="h2"
+      className="max-md:gap-[var(--space-200)]"
+      cardClassName="md:min-h-[286px]"
       hrefForTemplate={(slug) =>
         buildTemplateReviewHref(slug, { fromCreateWizard: fromFlow })
       }

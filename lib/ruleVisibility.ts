@@ -15,7 +15,7 @@ export function isRuleVisibility(value: unknown): value is RuleVisibility {
   );
 }
 
-/** Listed / indexed / sitemap: public and featured only. */
+/** Listed / indexed: public and featured only. */
 export function isListedPublishedRule(row: {
   visibility: RuleVisibility;
 }): boolean {

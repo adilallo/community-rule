@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { publishedRuleAnalyticsFromDocument } from "../../lib/create/publishedRuleAnalytics";
 import {
   TEAM_RULE_DRAFT_TITLE,
+  TEAM_RULE_SECTIONS,
   TEAM_RULE_TITLE,
   buildAdoptedTeamRule,
 } from "../../lib/create/teamRule";
@@ -11,7 +12,13 @@ const findManyMock = vi.fn();
 const updateMock = vi.fn();
 const updateManyMock = vi.fn();
 const createMock = vi.fn();
+const homeFindFirst = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/server/db", () => ({
+  prisma: { publishedRule: { findFirst: homeFindFirst } },
+}));
+vi.mock("../../lib/server/env", () => ({ isDatabaseConfigured: () => true }));
 
+import { loadStoredTeamRuleSections } from "../../lib/server/teamRule";
 import { seedTeamRule } from "../../prisma/seed/teamRule";
 
 function prismaStub() {
@@ -168,6 +175,36 @@ describe("seedTeamRule", () => {
     });
   });
 
+  it("rewrites a stored Rule when only one part's text differs", async () => {
+    const adopted = buildAdoptedTeamRule();
+    const document = structuredClone(adopted.document) as {
+      sections: Array<{ entries: Array<{ body: string }> }>;
+    };
+    document.sections[0]!.entries[0]!.body = "";
+    findManyMock.mockResolvedValueOnce([
+      {
+        id: "adopted-1",
+        title: adopted.title,
+        summary: adopted.summary,
+        document,
+        visibility: RULE_VISIBILITY.public_and_featured,
+        communityLocation: null,
+        orgType: null,
+        seeded: true,
+        claimTokenHash: null,
+      },
+    ]);
+
+    const result = await seedTeamRule(prismaStub() as never);
+
+    expect(result.action).toBe("updated");
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ document: adopted.document }),
+      }),
+    );
+  });
+
   it("does not rewrite a row that already matches the adopted Rule", async () => {
     const adopted = buildAdoptedTeamRule();
     const analytics = publishedRuleAnalyticsFromDocument(adopted.document);
@@ -266,6 +303,20 @@ describe("seedTeamRule", () => {
 
     const byId = (id: string) => stored.find((each) => each.id === id);
 
+    async function expectHomeToFindOnly(id: string) {
+      let found: Row[] = [];
+      homeFindFirst.mockImplementation(async ({ where }) => {
+        found = stored.filter((each) =>
+          Object.entries(where).every(
+            ([key, value]) => each[key as keyof Row] === value,
+          ),
+        );
+        return found[0] ?? null;
+      });
+      expect(await loadStoredTeamRuleSections()).toEqual(TEAM_RULE_SECTIONS);
+      expect(found.map((each) => each.id)).toEqual([id]);
+    }
+
     async function expectSecondRunToChangeNothing() {
       const before = structuredClone(stored);
       for (const mock of [updateMock, updateManyMock, createMock]) {
@@ -312,6 +363,7 @@ describe("seedTeamRule", () => {
           seeded: true,
           claimTokenHash: null,
         });
+        await expectHomeToFindOnly("made-by-seed");
         await expectSecondRunToChangeNothing();
       },
     );
@@ -331,6 +383,7 @@ describe("seedTeamRule", () => {
         document: { sections: [] },
         visibility: RULE_VISIBILITY.private,
       });
+      await expectHomeToFindOnly("team");
       await expectSecondRunToChangeNothing();
     });
 
@@ -351,6 +404,7 @@ describe("seedTeamRule", () => {
 
       expect(result).toMatchObject({ action: "updated", id: "team" });
       expect(byId("team")!.claimTokenHash).toBeNull();
+      await expectHomeToFindOnly("team");
       await expectSecondRunToChangeNothing();
     });
 
@@ -374,6 +428,7 @@ describe("seedTeamRule", () => {
           )
           .map((each) => each.id),
       ).toEqual(["first"]);
+      await expectHomeToFindOnly("first");
       await expectSecondRunToChangeNothing();
     });
   });

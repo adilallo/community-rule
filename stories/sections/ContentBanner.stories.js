@@ -1,6 +1,6 @@
 import React from "react";
 import ContentBanner from "../../app/components/sections/ContentBanner";
-import howItWorks from "../../messages/en/pages/howItWorks.json";
+import kit from "../../messages/en/pages/kit.json";
 import useCasesDetail from "../../messages/en/pages/useCasesDetail.json";
 
 const mockBlogPost = {
@@ -24,11 +24,11 @@ const mockBlogPost = {
 };
 
 const guidePost = {
-  slug: "__how-it-works__",
-  frontmatter: howItWorks.banner,
+  slug: "__kit__",
+  frontmatter: kit.banner,
   content: "",
   htmlContent: "",
-  filePath: "messages/en/pages/howItWorks.json",
+  filePath: "messages/en/pages/kit.json",
   lastModified: new Date("2027-02-18"),
 };
 
@@ -93,10 +93,12 @@ export const Guide = {
   args: {
     post: guidePost,
     variant: "guide",
+    artSrc: "/assets/marketing/page-banners/privacy.webp",
+    updatedLabel: "Last updated August 15, 2026.",
   },
   decorators: [
     (Story) => (
-      <div className="bg-[var(--color-surface-default-primary)]">
+      <div className="section-tint [--section-surface:#f4f3f1]">
         <Story />
       </div>
     ),

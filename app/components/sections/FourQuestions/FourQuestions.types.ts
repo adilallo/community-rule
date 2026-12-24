@@ -25,5 +25,11 @@ export interface FourQuestionsViewProps {
   wishParagraphs: string[];
   statsHeading: string;
   statsSource: string;
+  /** Empty hides the figures with their heading. */
   stats: FourQuestionStat[];
+}
+
+export interface FourQuestionsProps {
+  /** `false` leaves out the three figures, which Press holds until they are counted. */
+  hasStats?: boolean;
 }

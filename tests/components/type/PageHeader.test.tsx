@@ -23,6 +23,19 @@ describe("PageHeader", () => {
     );
   });
 
+  it("puts the page's own buttons under the title", () => {
+    render(
+      <PageHeader title="Learn" actions={<button type="button">Ask</button>} />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    const button = screen.getByRole("button", { name: "Ask" });
+    expect(
+      heading.compareDocumentPosition(button) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("omits CTA when ctaText is absent", () => {
     render(
       <PageHeader title="Only title" description="Only description" />,
@@ -49,7 +62,7 @@ describe("PageHeader", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("renders use-cases lg single-line title segments when singleLineTitleFromLg", () => {
+  it("breaks the title between its lines on tablets only", () => {
     render(
       <PageHeader
         title={["See how groups use", "CommunityRule"]}
@@ -61,9 +74,10 @@ describe("PageHeader", () => {
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading).toHaveTextContent(/See how groups use CommunityRule/);
-    expect(
-      heading.querySelectorAll("span.block.lg\\:inline"),
-    ).toHaveLength(2);
+    const [first, space, second] = heading.children;
+    expect(first).toHaveClass("md:max-lg:block", { exact: true });
+    expect(space).toHaveClass("md:max-lg:hidden", { exact: true });
+    expect(second).toHaveClass("md:max-lg:block", { exact: true });
     expect(heading.closest("section")).toHaveAttribute(
       "data-figma-node",
       "21004-24825",

@@ -112,6 +112,8 @@ function ContentLockupView({
                   {subtitle}
                   {linkInline && link ? <> {link}</> : null}
                 </p>
+              ) : variant === "learn" ? (
+                <p className={styles.subtitle}>{subtitle}</p>
               ) : (
                 <h2 className={styles.subtitle}>{subtitle}</h2>
               )

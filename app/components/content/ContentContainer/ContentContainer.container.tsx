@@ -34,6 +34,9 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     leadingImageAlt,
     showLeadingImage: showLeadingImageProp = true,
     showByline: showBylineProp = true,
+    dateLabel,
+    badge,
+    titleTag = sizeProp === "useCase" ? "h1" : "h3",
   }) => {
     const size = sizeProp;
     const tone = toneProp;
@@ -63,7 +66,7 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     const iconImage = leadingImageSrc ?? getIconImage(post.slug);
     const iconAlt = leadingImageAlt ?? "";
 
-    const formattedDate = formatMonthYear(post.frontmatter.date);
+    const formattedDate = dateLabel ?? formatMonthYear(post.frontmatter.date);
 
     const isUseCase = size === "useCase";
 
@@ -134,8 +137,9 @@ const ContentContainerContainer = memo<ContentContainerProps>(
         authorClasses={authorClasses}
         dateClasses={dateClasses}
         formattedDate={formattedDate}
-        titleTag={isUseCase ? "h1" : "h3"}
-        titleId={isUseCase ? "content-banner-title" : undefined}
+        badge={badge}
+        titleTag={titleTag}
+        titleId={titleTag === "h1" ? "content-banner-title" : undefined}
       />
     );
   },

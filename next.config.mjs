@@ -1,4 +1,5 @@
 import createMDX from "@next/mdx";
+import htmlBots from "next/dist/shared/lib/router/utils/html-bots.js";
 
 /* eslint-env node */
 
@@ -64,6 +65,12 @@ const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
   serverExternalPackages: ["@prisma/client"],
+  // These readers do not wait for a title that is streamed in later. Setting
+  // the list replaces Next's own, so Bluesky's preview reader is added to it.
+  htmlLimitedBots: new RegExp(
+    `${htmlBots.HTML_LIMITED_BOT_UA_RE.source}|Bluesky Cardyb`,
+    "i",
+  ),
   // React Compiler — annotation mode: opt-in via the `"use memo"` directive at
   // the top of a component/hook. With no annotations in the codebase yet, this
   // is plumbing only (no behavior change). Migrate hand-written `useMemo`/
@@ -164,6 +171,20 @@ const nextConfig = {
           {
             key: "X-Robots-Tag",
             value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
+        // The form used to keep answers in this cookie for 15 minutes. Clears
+        // copies set just before that stopped. Safe to delete a day after the
+        // first deploy that includes it.
+        source: "/workshops",
+        has: [{ type: "cookie", key: "workshop_signup_draft" }],
+        headers: [
+          {
+            key: "Set-Cookie",
+            value:
+              "workshop_signup_draft=; Path=/workshops; Max-Age=0; HttpOnly; SameSite=Lax",
           },
         ],
       },

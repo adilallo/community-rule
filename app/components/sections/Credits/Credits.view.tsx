@@ -10,7 +10,7 @@ function CreditsView({ heading, rows }: CreditsViewProps) {
       className="page-container section-space bg-black"
       aria-labelledby="about-credits-heading"
     >
-      <div className="page-measure flex flex-col items-center gap-12">
+      <div className="page-measure flex pt-[41px] flex-col items-center gap-12">
         <h2
           id="about-credits-heading"
           className="text-center font-bricolage-grotesque text-heading-l text-[var(--color-content-default-primary)]"
