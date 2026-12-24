@@ -2,13 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import AskOrganizerInquiryModal from "../../app/components/modals/AskOrganizerInquiry";
-import messages from "../../messages/en/index";
-import {
-  fireEvent,
-  renderWithProviders,
-  screen,
-  waitFor,
-} from "../utils/test-utils";
+import { MessagesProvider } from "../../app/contexts/MessagesContext";
+// The words public pages get. The full set would hide a missing file.
+import messages from "../../messages/en/marketing";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const copy = messages.modals.askOrganizerInquiry;
 const discard = messages.create.customRule.modalKebabMenu;
@@ -16,7 +13,11 @@ const send = vi.fn();
 const onClose = vi.fn();
 beforeEach(() => {
   vi.stubGlobal("fetch", send);
-  renderWithProviders(<AskOrganizerInquiryModal isOpen onClose={onClose} />);
+  render(
+    <MessagesProvider messages={messages}>
+      <AskOrganizerInquiryModal isOpen onClose={onClose} />
+    </MessagesProvider>,
+  );
 });
 afterEach(() => {
   send.mockReset();
