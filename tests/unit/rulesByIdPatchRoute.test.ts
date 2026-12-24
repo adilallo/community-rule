@@ -184,4 +184,91 @@ describe("PATCH /api/rules/[id]", () => {
     expect(res.status).toBe(401);
     expect(updateMock).not.toHaveBeenCalled();
   });
+
+  describe("a copy its owner has not edited yet", () => {
+    const document = {
+      sections: [],
+      coreValues: [],
+      orgType: "mutualAid",
+      communityLocation: "Boulder, CO",
+    };
+
+    async function save(
+      stored: Record<string, unknown>,
+      body: Record<string, unknown>,
+    ) {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      findUniqueMock.mockResolvedValueOnce({
+        id: "r1",
+        userId: "user-1",
+        summary: null,
+        document,
+        uneditedCopy: true,
+        ...stored,
+      });
+      updateMock.mockResolvedValueOnce({});
+      const res = await PATCH(
+        new NextRequest("https://x.test/api/rules/r1", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title: "T", summary: null, ...body }),
+        }),
+        makeContext("r1"),
+      );
+      expect(await res.json()).toEqual({ ok: true });
+      return updateMock.mock.calls[0][0].data as Record<string, unknown>;
+    }
+
+    it("loses the mark and keeps its type and place on the first edit", async () => {
+      const data = await save(
+        {},
+        { document: { sections: [], coreValues: [{ label: "Care" }] } },
+      );
+      expect(data).toMatchObject({
+        uneditedCopy: false,
+        orgType: "mutualAid",
+        communityLocation: "Boulder, CO",
+        document: {
+          coreValues: [{ label: "Care" }],
+          orgType: "mutualAid",
+          communityLocation: "Boulder, CO",
+        },
+      });
+    });
+
+    it("keeps the mark when only the title changed", async () => {
+      expect(
+        await save({}, { title: "New name", document }),
+      ).not.toHaveProperty("uneditedCopy");
+    });
+
+    it("never gets the mark back", async () => {
+      expect(
+        await save({ uneditedCopy: false }, { document }),
+      ).not.toHaveProperty("uneditedCopy");
+    });
+  });
+
+  it("takes a new type and place over the stored ones", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: "user-1",
+      document: { orgType: "mutualAid", communityLocation: "Boulder, CO" },
+    });
+    updateMock.mockResolvedValueOnce({});
+    const document = { orgType: "dao", communityLocation: "Portland, ME" };
+    await PATCH(
+      new NextRequest("https://x.test/api/rules/r1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "T", summary: null, document }),
+      }),
+      makeContext("r1"),
+    );
+    expect(updateMock.mock.calls[0][0].data).toMatchObject({
+      ...document,
+      document,
+    });
+  });
 });

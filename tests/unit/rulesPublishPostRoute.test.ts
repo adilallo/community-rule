@@ -234,6 +234,9 @@ describe("POST /api/rules", () => {
         }),
       }),
     );
+    expect(publishedRuleCreateMock.mock.calls[0][0].data).not.toHaveProperty(
+      "uneditedCopy",
+    );
   });
 
   it("uses a transaction and sends stakeholder invites", async () => {

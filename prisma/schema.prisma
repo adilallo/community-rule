@@ -101,6 +101,10 @@ model PublishedRule {
   /// Catalog rows from seed (team Rule, pilots). Cleanup never deletes these,
   /// even after they are taken out of the featured list.
   seeded         Boolean        @default(false)
+  /// A copy its owner has not edited yet, so the launch counts leave it out.
+  /// The first saved change other than the title turns it off for good. False
+  /// says nothing about copies made before this column.
+  uneditedCopy   Boolean        @default(false)
   /// Rotating public path `/r/{shareSlug}`. Null while private. Replaced when a link is turned back on.
   shareSlug      String?        @unique
   /// Optional city or region from the description step. Used for launch counts.

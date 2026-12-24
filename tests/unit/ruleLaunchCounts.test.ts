@@ -242,6 +242,7 @@ describe("loadRuleLaunchCounts", () => {
     id: string;
     userId: string | null;
     seeded: boolean;
+    uneditedCopy: boolean;
     orgType: string | null;
     communityLocation: string | null;
     document: Record<string, unknown>;
@@ -254,6 +255,7 @@ describe("loadRuleLaunchCounts", () => {
       id,
       userId: `owner-${id}`,
       seeded: false,
+      uneditedCopy: false,
       orgType: null,
       communityLocation: null,
       document: {},
@@ -285,7 +287,28 @@ describe("loadRuleLaunchCounts", () => {
     });
   });
 
-  it("leaves out a duplicate, whose type and place are only in its document", async () => {
+  it("leaves out a marked copy, whatever its type and place say", async () => {
+    for (let i = 0; i < 4; i += 1) store({ ...boulder, document: boulder });
+    store({ ...boulder, document: boulder, uneditedCopy: true });
+    store({ document: { sections: [] }, uneditedCopy: true });
+    expect(await loadRuleLaunchCounts()).toEqual({
+      finished: 4,
+      cells: [other(4)],
+    });
+  });
+
+  it("does not let a marked copy decide which state a city is in", async () => {
+    const montana = { orgType: "mutualAid", communityLocation: "Boulder, MT" };
+    store({ ...montana, document: montana, uneditedCopy: true });
+    store({ orgType: "mutualAid", communityLocation: "Boulder" });
+    for (let i = 0; i < 4; i += 1) store({ ...boulder, document: boulder });
+    expect(await loadRuleLaunchCounts()).toEqual({
+      finished: 5,
+      cells: [named("mutualAid", "Boulder, CO", 5)],
+    });
+  });
+
+  it("leaves out an unmarked duplicate, whose type and place are only in its document", async () => {
     for (let i = 0; i < 5; i += 1) store({ ...boulder, document: boulder });
     store({ document: boulder });
     store({ document: { communityLocation: "Boulder, CO" } });

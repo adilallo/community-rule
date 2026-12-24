@@ -86,18 +86,18 @@ export function aggregateRuleLaunchCounts(
 }
 
 /**
- * Counts for every reader of the numbers, without sample Rules or the copies
- * that can be recognized.
+ * Counts for every reader of the numbers, without sample Rules or copies their
+ * owners have not edited.
  *
- * Nothing stored says "this is a copy". Duplicate copies the document but not
- * the type and place columns, and every other write fills those from the
- * document, so blank columns beside a filled document mean an unedited
- * duplicate. Any other copy looks like a Rule its group wrote and is counted.
+ * Copies made before `uneditedCopy` existed do not carry it. Of those, only
+ * Duplicate can be told apart: it copies the document but not the type and
+ * place columns, and every other write fills those from the document. The
+ * other old copies look like a Rule their group wrote and are counted.
  */
 export async function loadRuleLaunchCounts(): Promise<RuleLaunchCounts> {
   const [rules, blankRules] = await Promise.all([
     prisma.publishedRule.findMany({
-      where: { seeded: false },
+      where: { seeded: false, uneditedCopy: false },
       select: {
         id: true,
         userId: true,
@@ -106,7 +106,12 @@ export async function loadRuleLaunchCounts(): Promise<RuleLaunchCounts> {
       },
     }),
     prisma.publishedRule.findMany({
-      where: { seeded: false, orgType: null, communityLocation: null },
+      where: {
+        seeded: false,
+        uneditedCopy: false,
+        orgType: null,
+        communityLocation: null,
+      },
       select: { id: true, document: true },
     }),
   ]);

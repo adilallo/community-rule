@@ -60,6 +60,7 @@ export const POST = apiRoute<RouteContext>(
         document: normalizePublishedDocumentForEdit(
           fixture.document,
         ) as Prisma.InputJsonValue,
+        uneditedCopy: true,
       },
     });
 

@@ -82,6 +82,7 @@ describe("POST /api/use-cases/[slug]/duplicate", () => {
         data: expect.objectContaining({
           userId: "u1",
           title: "Boulder Food Not Bombs Template (Copy)",
+          uneditedCopy: true,
           document: expect.objectContaining({
             methodSelections: expect.objectContaining({
               membership: expect.arrayContaining([

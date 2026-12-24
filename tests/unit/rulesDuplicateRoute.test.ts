@@ -126,7 +126,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
-  // The finished-Rule counts know a duplicate only by these blank columns.
+  // The finished-Rule counts know an older duplicate only by these blank columns.
   it("copies the document but leaves the type and place columns blank", async () => {
     const document = { orgType: "mutualAid", communityLocation: "Boulder, CO" };
     isDatabaseConfiguredMock.mockReturnValue(true);
@@ -148,6 +148,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
       data: Record<string, unknown>;
     };
     expect(data.document).toEqual(document);
+    expect(data.uneditedCopy).toBe(true);
     expect(data).not.toHaveProperty("orgType");
     expect(data).not.toHaveProperty("communityLocation");
   });
