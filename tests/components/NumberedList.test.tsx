@@ -65,6 +65,14 @@ describe("NumberedList (behavioral tests)", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the text at body size inside its measure", () => {
+    render(<NumberedList items={mockItems} />);
+    expect(screen.getByText("This is the first step description")).toHaveClass(
+      "text-medium-paragraph",
+      "max-w-[490px]",
+    );
+  });
+
   it("renders numbered indicators", () => {
     const { container } = render(<NumberedList items={mockItems} />);
     const numbers = container.querySelectorAll("ol > li");

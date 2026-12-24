@@ -35,15 +35,16 @@ export function InformationalScreen() {
           title={copy.title}
           description={copy.description}
           justification="left"
+          className="[&>p]:text-medium-paragraph [&>p]:max-w-[534px]!"
         />
         <div className="mt-auto w-full">
           <NumberedList items={items} />
         </div>
         <div
-          className="flex w-full flex-col items-start gap-3 border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
+          className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-medium-paragraph--line-height)] [--link-text:var(--text-medium-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
           data-figma-node="25849:15228"
         >
-          <p className="w-full text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+          <p className="w-full measure-medium text-medium-paragraph text-[var(--color-content-default-tertiary)]">
             {copy.kitLine}
           </p>
           <Link

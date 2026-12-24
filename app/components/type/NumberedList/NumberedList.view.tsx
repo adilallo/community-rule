@@ -43,9 +43,9 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
 
             {item.description ? (
               <p
-                className={`max-w-[640px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
+                className={`max-w-[490px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
                   isM
-                    ? "text-small-paragraph"
+                    ? "text-medium-paragraph"
                     : "text-x-small-paragraph"
                 }`}
               >
