@@ -12,13 +12,13 @@ const DRAFT = {
 /** The server log of a local run with no mail server, where the links are written. */
 const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
 
-async function openPhotoStepAsGuest(page: Page): Promise<void> {
+async function openPhotoStepAsGuest(page: Page, seed = DRAFT): Promise<void> {
   await page.addInitScript((draft) => {
     if (window.sessionStorage.getItem("e2e-draft-seeded")) return;
     window.sessionStorage.setItem("e2e-draft-seeded", "1");
     window.localStorage.setItem("create-flow-anonymous", JSON.stringify(draft));
     window.localStorage.setItem("create-flow-anonymous-rev", "1");
-  }, DRAFT);
+  }, seed);
   await page.goto("/create/community-upload");
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(
@@ -58,6 +58,12 @@ async function browserDraftTitle(page: Page): Promise<unknown> {
     () =>
       JSON.parse(window.localStorage.getItem("create-flow-anonymous") ?? "{}")
         .title,
+  );
+}
+
+async function pendingSave(page: Page): Promise<string | null> {
+  return page.evaluate(() =>
+    window.localStorage.getItem("create-flow-transfer-pending"),
   );
 }
 
@@ -178,10 +184,21 @@ test.describe("Emailed links to Profile", () => {
     });
   });
 
-  async function expectOneDraftInAccount(page: Page): Promise<void> {
+  async function expectOneDraftInAccount(
+    page: Page,
+    title = DRAFT.title,
+  ): Promise<void> {
     const response = await page.request.get("/api/drafts/me");
     expect(response.status()).toBe(200);
-    expect((await response.json()).draft?.payload?.title).toBe(DRAFT.title);
+    expect((await response.json()).draft?.payload?.title).toBe(title);
+  }
+
+  async function sendSaveLink(page: Page, email: string): Promise<void> {
+    await page.locator('input[type="email"]').fill(email);
+    await page.getByRole("button", { name: "Send the link" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Here is your community" }),
+    ).toBeVisible();
   }
 
   async function confirmLink(page: Page, link: string): Promise<void> {
@@ -283,5 +300,80 @@ test.describe("Emailed links to Profile", () => {
 
     await expect(page).toHaveURL(/\/$/);
     expect(await browserDraftTitle(page)).toBe(DRAFT.title);
+  });
+
+  for (const { name, oldFlag } of [
+    { name: "its own save link waiting", oldFlag: false },
+    { name: "the flag an earlier version stored", oldFlag: true },
+  ]) {
+    test(`a browser with a different draft and ${name} opens someone else's link and both drafts are kept`, async ({
+      browser,
+    }, testInfo) => {
+      const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+      const other = {
+        title: "Mill Lane Tenants Union",
+        communityContext: "We rent on the same street.",
+      };
+      const contexts = await Promise.all(
+        ["a", "b"].map((side) =>
+          browser.newContext({
+            extraHTTPHeaders: { "x-forwarded-for": `e2e-${side}-${stamp}` },
+          }),
+        ),
+      );
+      try {
+        const [first, second] = await Promise.all(
+          contexts.map((context) => context.newPage()),
+        );
+        const firstEmail = `first-${stamp}@example.org`.toLowerCase();
+        const secondEmail = `second-${stamp}@example.org`.toLowerCase();
+        await openPhotoStepAsGuest(first);
+        await sendSaveLink(first, firstEmail);
+        await openPhotoStepAsGuest(second, other);
+        await sendSaveLink(second, secondEmail);
+
+        const firstId = await pendingSave(first);
+        const secondId = await pendingSave(second);
+        expect(firstId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(secondId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(secondId).not.toBe(firstId);
+        if (oldFlag) {
+          await second.evaluate(() =>
+            window.localStorage.setItem("create-flow-transfer-pending", "1"),
+          );
+        }
+
+        await confirmLink(second, await readLinkFor(firstEmail));
+        await expect(second).toHaveURL(/\/profile$/);
+        await expect(second.getByText(DRAFT.title)).toHaveCount(1);
+        await expectOneDraftInAccount(second);
+        expect(await browserDraftTitle(second)).toBe(other.title);
+      } finally {
+        await Promise.all(contexts.map((context) => context.close()));
+      }
+    });
+  }
+
+  test("answers changed after the link was asked for reach the account", async ({
+    page,
+  }, testInfo) => {
+    const email = `later-${testInfo.project.name}-${Date.now()}@example.org`;
+    const later = "Oak Street Garden and Orchard";
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+
+    await page.goto("/create/community-name");
+    const field = page.getByRole("textbox").first();
+    await expect(field).toHaveValue(DRAFT.title);
+    await field.fill(later);
+    await expect.poll(() => browserDraftTitle(page)).toBe(later);
+
+    await confirmLink(page, await readLinkFor(email));
+    await expect(
+      page.getByRole("heading", { name: "Here is your community" }),
+    ).toBeVisible();
+    await expect(page).not.toHaveURL(/draftSave|syncDraft/);
+    await expectOneDraftInAccount(page, later);
+    expect(await pendingSave(page)).toBeNull();
   });
 });

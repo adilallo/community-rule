@@ -32,7 +32,10 @@ import { readLimitedJson } from "../../../../../lib/server/validation/requestBod
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
-import { createFlowStepPathWithSyncDraft } from "../../../../(app)/create/utils/createFlowPaths";
+import {
+  createFlowStepPathWithSyncDraft,
+  withoutDraftSaveId,
+} from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
 const IP_MIN_INTERVAL_MS = 20 * 1000;
@@ -55,7 +58,9 @@ function isSaveProgressRequest(
   draft: { communitySaveEmail?: string } | undefined,
 ): boolean {
   return (
-    nextPath === createFlowStepPathWithSyncDraft("review") &&
+    nextPath != null &&
+    withoutDraftSaveId(nextPath) ===
+      createFlowStepPathWithSyncDraft("review") &&
     normalizeEmail(draft?.communitySaveEmail) === email
   );
 }

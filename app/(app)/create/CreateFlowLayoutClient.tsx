@@ -50,6 +50,7 @@ import {
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
+  withDraftSaveId,
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
@@ -698,8 +699,10 @@ function CreateFlowLayoutContent({
     try {
       const stepAfterSave = getNextStep("community-save");
       const segment = stepAfterSave ?? "review";
-      const rawNext = `/create/${segment}?syncDraft=1`;
-      const nextPath = safeInternalPath(rawNext);
+      const saveId = crypto.randomUUID();
+      const nextPath = safeInternalPath(
+        withDraftSaveId(createFlowStepPathWithSyncDraft(segment), saveId),
+      );
       const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
       writeAnonymousCreateFlowState({
         ...draftPayload,
@@ -713,7 +716,7 @@ function CreateFlowLayoutContent({
         setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
-      setTransferPendingFlag();
+      setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
       setSaveSentEmail(trimmed);
       goToNextStep();
@@ -736,7 +739,10 @@ function CreateFlowLayoutContent({
     if (!saveSentEmail) return;
     setCommunitySaveMagicLinkError(null);
     rememberLoginEmail(saveSentEmail);
-    const nextPath = safeInternalPath("/create/review?syncDraft=1");
+    const saveId = crypto.randomUUID();
+    const nextPath = safeInternalPath(
+      withDraftSaveId(createFlowStepPathWithSyncDraft("review"), saveId),
+    );
     const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
     try {
       const result = await requestMagicLink(saveSentEmail, nextPath, {
@@ -745,7 +751,10 @@ function CreateFlowLayoutContent({
       });
       if (result.ok === false) {
         setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
+        return;
       }
+      // The new link replaces the first one, which no longer works.
+      setTransferPendingFlag(saveId);
     } catch {
       setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     }

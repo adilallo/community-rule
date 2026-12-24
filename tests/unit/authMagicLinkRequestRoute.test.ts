@@ -191,6 +191,16 @@ describe("POST /api/auth/magic-link/request", () => {
       expect(sendMagicLinkEmailMock).not.toHaveBeenCalled();
     });
 
+    it("sends the saved-draft mail for a path that names the save, and keeps the name on the link", async () => {
+      const next = `${saveRequest.next}&draftSave=save-1`;
+      const res = await post({ ...saveRequest, next });
+      expect(res.status).toBe(200);
+      expect(sendSaveProgressEmailMock).toHaveBeenCalledTimes(1);
+      expect(createMock).toHaveBeenCalledWith({
+        data: expect.objectContaining({ nextPath: next }),
+      });
+    });
+
     it.each([
       ["a different address", { ...saveRequest, email: "other@example.com" }],
       ["another step", { ...saveRequest, next: "/create/final-review" }],

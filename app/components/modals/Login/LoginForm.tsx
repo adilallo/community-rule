@@ -24,6 +24,7 @@ import {
   readAnonymousCreateFlowState,
   setTransferPendingFlag,
 } from "../../../(app)/create/utils/anonymousDraftStorage";
+import { withDraftSaveId } from "../../../(app)/create/utils/createFlowPaths";
 
 /** Mail icon for login modal (inline SVG; same pattern as InfoMessageBox ExclamationIconInline). */
 function MailIconInline() {
@@ -232,7 +233,8 @@ export default function LoginForm({
     setSending(true);
     try {
       const rawNext = magicLinkNextPath ?? nextParam;
-      const nextPath = safeInternalPath(rawNext);
+      const saveId = crypto.randomUUID();
+      const nextPath = withDraftSaveId(safeInternalPath(rawNext), saveId);
       const shouldAttachDraft = shouldAttachCreateFlowDraft(variant, nextPath);
       const localDraft = readAnonymousCreateFlowState();
       const draft =
@@ -257,7 +259,7 @@ export default function LoginForm({
         return;
       }
       if (shouldAttachDraft) {
-        setTransferPendingFlag();
+        setTransferPendingFlag(saveId);
       }
       setEmail(trimmed);
       writeLastLoginEmail(trimmed);

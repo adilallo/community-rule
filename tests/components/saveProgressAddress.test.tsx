@@ -149,3 +149,53 @@ describe("the address from Save your progress", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("which save a browser is waiting for", () => {
+  const PENDING_KEY = "create-flow-transfer-pending";
+
+  /** The id in each link that was asked for, in order. */
+  function sentSaveIds() {
+    return vi
+      .mocked(fetch)
+      .mock.calls.filter(([input]) => String(input).includes("magic-link"))
+      .map(([, init]) => {
+        const { next } = JSON.parse(String(init?.body)) as { next: string };
+        return new URL(next, "https://x.test").searchParams.get("draftSave");
+      });
+  }
+
+  it("remembers the id in the link and never the address", async () => {
+    await submitAddress("ana@example.org");
+    await screen.findByText(save.sentToastTitle);
+    const [id] = sentSaveIds();
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(localStorage.getItem(PENDING_KEY)).toBe(id);
+    expect(id).not.toContain("ana");
+  });
+
+  it("remembers nothing when the send failed", async () => {
+    sendStatus = 500;
+    await submitAddress("ana@example.org");
+    await screen.findByText(save.sendError);
+    expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("waits for the newest link after Resend, and for the old one when Resend fails", async () => {
+    const user = await submitAddress("ana@example.org");
+    await screen.findByText(save.sentToastTitle);
+    sendStatus = 429;
+    await user.click(screen.getByRole("button", { name: save.sentToastAction }));
+    await screen.findByText(login.errors.rateLimited.replace("{seconds}", "45"));
+    const [first] = sentSaveIds();
+    expect(localStorage.getItem(PENDING_KEY)).toBe(first);
+
+    sendStatus = 200;
+    await user.click(screen.getByRole("button", { name: save.sentToastAction }));
+    await vi.waitFor(() => {
+      const ids = sentSaveIds();
+      expect(ids).toHaveLength(3);
+      expect(localStorage.getItem(PENDING_KEY)).toBe(ids[2]);
+    });
+    expect(new Set(sentSaveIds()).size).toBe(3);
+  });
+});

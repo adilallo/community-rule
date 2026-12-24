@@ -6,9 +6,15 @@ import {
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
   hasTransferPendingFlag,
+  isPendingTransfer,
   readAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
+import {
+  CREATE_FLOW_DRAFT_SAVE_QUERY,
+  CREATE_FLOW_SYNC_DRAFT_QUERY,
+  CREATE_FLOW_SYNC_DRAFT_VALUE,
+} from "./utils/createFlowPaths";
 import { parseCreateFlowScreenFromPathname } from "./utils/flowSteps";
 import { loadServerDraft, saveDraftToServer } from "../../../lib/create/api";
 import {
@@ -36,10 +42,11 @@ function buildPayloadWithStep(
 
 /**
  * After a login link, `?syncDraft=1` or the pending flag asks for the browser
- * draft to move into the account. The flag is only set in the browser that
- * asked for the link, so flag plus `syncDraft` means this draft is the newer
- * copy of what the link carried. Any other mix of two different drafts keeps
- * both: an account holds one draft, and saving here would erase it.
+ * draft to move into the account. Only a flag that names this very link means
+ * the browser draft is the newer copy of what the link carried. A flag alone
+ * proves nothing: it can wait for another link, sent to another address. Any
+ * other mix of two different drafts keeps both, because an account holds one
+ * draft and saving here would erase it.
  */
 export function PostLoginDraftTransfer({
   sessionUser,
@@ -50,7 +57,8 @@ export function PostLoginDraftTransfer({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const syncDraft = searchParams.get("syncDraft");
+  const syncDraft = searchParams.get(CREATE_FLOW_SYNC_DRAFT_QUERY);
+  const saveId = searchParams.get(CREATE_FLOW_DRAFT_SAVE_QUERY);
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
   const attemptedRef = useRef(false);
   const mountedRef = useRef(false);
@@ -74,7 +82,7 @@ export function PostLoginDraftTransfer({
 
   useEffect(() => {
     if (sessionUser == null) return;
-    const isFromLink = syncDraft === "1";
+    const isFromLink = syncDraft === CREATE_FLOW_SYNC_DRAFT_VALUE;
     if (!isFromLink && !hasTransferPendingFlag()) return;
     if (attemptedRef.current) return;
 
@@ -83,8 +91,11 @@ export function PostLoginDraftTransfer({
     const stripSyncDraft = () => {
       const latest = latestRef.current;
       const params = new URLSearchParams(latest.searchParams.toString());
-      if (!latest.pathname || !params.has("syncDraft")) return;
-      params.delete("syncDraft");
+      if (!latest.pathname || !params.has(CREATE_FLOW_SYNC_DRAFT_QUERY)) {
+        return;
+      }
+      params.delete(CREATE_FLOW_SYNC_DRAFT_QUERY);
+      params.delete(CREATE_FLOW_DRAFT_SAVE_QUERY);
       const q = params.toString();
       latest.router.replace(q ? `${latest.pathname}?${q}` : latest.pathname);
     };
@@ -94,7 +105,7 @@ export function PostLoginDraftTransfer({
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
 
-      if (!local || !isFromLink || !hasTransferPendingFlag()) {
+      if (!local || !isFromLink || !isPendingTransfer(saveId)) {
         const loaded = await loadServerDraft();
         if (!mountedRef.current) return;
         if (loaded.ok === false) {
@@ -167,7 +178,7 @@ export function PostLoginDraftTransfer({
       });
       stripSyncDraft();
     })();
-  }, [sessionUser, pathname, syncDraft, replaceState]);
+  }, [sessionUser, pathname, syncDraft, saveId, replaceState]);
 
   if (!hasSaveFailed) return null;
 

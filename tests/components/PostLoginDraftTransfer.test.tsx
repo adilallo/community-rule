@@ -74,8 +74,8 @@ describe("PostLoginDraftTransfer", () => {
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify({ title: "Garden Club" }),
     );
-    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
-    mockSearchParams("syncDraft=1");
+    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-1");
+    mockSearchParams("syncDraft=1&draftSave=save-1");
     vi.mocked(flushPendingCommunityAvatar).mockReset();
     vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
     testPathname.mockReturnValue("/create/community-save");
@@ -277,14 +277,58 @@ describe("PostLoginDraftTransfer", () => {
       expect(hasFlag()).toBe(false);
     });
 
-    it("keeps both drafts when the link opens in a browser that holds another one", async () => {
-      localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
-      accountHolds({ title: "Tenants Union" });
+    it.each([
+      ["no link of its own", null, "syncDraft=1&draftSave=save-1"],
+      ["a link for another draft", "save-2", "syncDraft=1&draftSave=save-1"],
+      ["a flag from before links had an id", "1", "syncDraft=1&draftSave=save-1"],
+      ["an old flag and an old link", "1", "syncDraft=1"],
+      ["an old flag and a link that copies it", "1", "syncDraft=1&draftSave=1"],
+      ["its own link and an old one opened", "save-1", "syncDraft=1"],
+    ])(
+      "keeps both drafts when the browser holds a different one and waits for %s",
+      async (_label, flag, query) => {
+        localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+        if (flag) localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, flag);
+        mockSearchParams(query);
+        accountHolds({ title: "Tenants Union" });
+        renderTransfer();
+
+        await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
+        expect(saveDraftToServer).not.toHaveBeenCalled();
+        expect(storedDraft()).toEqual({ title: "Garden Club" });
+      },
+    );
+
+    it("saves edits made after the link was asked for, without asking the account first", async () => {
+      localStorage.setItem(
+        CREATE_FLOW_ANONYMOUS_KEY,
+        JSON.stringify({ title: "Garden Club", summary: "Written since" }),
+      );
+      accountHolds({ title: "Garden Club" });
       renderTransfer();
 
-      await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
-      expect(saveDraftToServer).not.toHaveBeenCalled();
-      expect(storedDraft()).toEqual({ title: "Garden Club" });
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/community-save"),
+      );
+      expect(loadServerDraft).not.toHaveBeenCalled();
+      expect(saveDraftToServer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Garden Club",
+          summary: "Written since",
+        }),
+      );
+      expect(screen.getByTestId("summary")).toHaveTextContent("Written since");
+    });
+
+    it("saves the same draft even when the flag names no link", async () => {
+      localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
+      accountHolds({ title: "Garden Club" });
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/community-save"),
+      );
+      expect(hasFlag()).toBe(false);
     });
 
     it("does not replace a different account draft after a login that carried no draft", async () => {

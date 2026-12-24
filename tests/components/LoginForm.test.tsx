@@ -67,6 +67,12 @@ function renderLoginForm() {
   );
 }
 
+/** The id in the link's return path, which the browser has to remember as well. */
+function sentSaveId(): string {
+  const nextPath = vi.mocked(requestMagicLink).mock.calls.at(-1)?.[1] ?? "";
+  return new URLSearchParams(nextPath.split("?")[1]).get("draftSave") ?? "none";
+}
+
 describe("LoginForm", () => {
   beforeEach(() => {
     vi.mocked(requestMagicLink).mockReset();
@@ -213,11 +219,13 @@ describe("LoginForm", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "save@example.com",
-        "/create/community-structure?syncDraft=1",
+        expect.stringMatching(
+          /^\/create\/community-structure\?syncDraft=1&draftSave=[\w-]{36}$/,
+        ),
         undefined,
       );
     });
-    expect(setTransferPendingFlag).toHaveBeenCalled();
+    expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
   });
 
   it("keepRule variant claims without attaching a create-flow draft", async () => {
@@ -288,11 +296,13 @@ describe("LoginForm", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "guest@example.com",
-        "/create/confirm-stakeholders?syncDraft=1",
+        expect.stringMatching(
+          /^\/create\/confirm-stakeholders\?syncDraft=1&draftSave=[\w-]{36}$/,
+        ),
         expect.objectContaining({ title: "Guest draft" }),
       );
     });
-    expect(setTransferPendingFlag).toHaveBeenCalled();
+    expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
     window.localStorage.removeItem("create-flow-anonymous");
   });
 
