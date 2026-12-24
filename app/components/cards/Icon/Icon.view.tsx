@@ -35,7 +35,7 @@ export function IconView({
       {/* Title — Figma XX Large / Label (32 / 36) */}
       <h3
         id={interactive ? undefined : layoutTitleId}
-        className="w-full text-left text-xx-large-label text-[var(--color-content-default-primary)]"
+        className="w-full text-left text-xx-large-label lg:max-lg2:text-[28px] lg:max-lg2:leading-[32px] text-[var(--color-content-default-primary)]"
       >
         {title}
       </h3>
