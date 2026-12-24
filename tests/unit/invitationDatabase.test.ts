@@ -45,6 +45,7 @@ import { POST as RESEND } from "../../app/api/rules/[id]/stakeholders/[stakehold
  */
 describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   let owner: { id: string; email: string };
+  let neighbor: { id: string; email: string };
   let network: string;
 
   const document = {
@@ -103,16 +104,18 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     const suffix = randomUUID().slice(0, 8);
     owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.org` };
+    neighbor = { id: `next-${suffix}`, email: `next-${suffix}@example.org` };
     network = `network-${suffix}`;
-    await prisma.user.create({ data: owner });
+    await prisma.user.createMany({ data: [owner, neighbor] });
     getSessionUserMock.mockResolvedValue(owner);
     sendInviteMock.mockReset();
     sendInviteMock.mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
-    await prisma.publishedRule.deleteMany({ where: { userId: owner.id } });
-    await prisma.user.deleteMany({ where: { id: owner.id } });
+    const ids = [owner.id, neighbor.id];
+    await prisma.publishedRule.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
     vi.unstubAllEnvs();
   });
 
@@ -131,6 +134,28 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       await prisma.publishedRule.count({ where: { userId: owner.id } }),
     ).toBe(1);
     expect(sendInviteMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets two accounts on one network finish with invitations", async () => {
+    const first = await publish(["rosa@example.org"]);
+    getSessionUserMock.mockResolvedValue(neighbor);
+    const second = await publish(["dev@example.org"]);
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(sendInviteMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks one account to wait a minute before a second Rule with invitations", async () => {
+    await publish(["rosa@example.org"]);
+    network = `other-${network}`;
+    const refused = await publish(["dev@example.org"], "Another community");
+
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).details.retryAfterMs).toBeGreaterThan(0);
+    expect(
+      await prisma.publishedRule.count({ where: { userId: owner.id } }),
+    ).toBe(1);
+    expect(sendInviteMock).toHaveBeenCalledTimes(1);
   });
 
   it("stores only the people whose mail left", async () => {

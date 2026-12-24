@@ -58,6 +58,8 @@ const ANONYMOUS_PUBLISH_IP_WINDOW_MS = 60_000;
 
 const DRAFT_DELETE_ATTEMPTS = 3;
 const STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS = 60_000;
+/** Each one is its own connection, and a mail server refuses too many. */
+const INVITE_MAILS_AT_ONCE = 5;
 
 /** How far back a finish that lost its answer is still recognized. */
 const REPEATED_PUBLISH_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -252,15 +254,14 @@ export const POST = apiRoute(
     );
 
     if (inviteEmails.length > 0) {
-      const ip = clientIp(request);
-      const ipKey = `publish-stakeholders-ip:${ip}`;
+      const accountKey = `publish-stakeholders-account:${user.id}`;
       const invitesAllowed =
-        rateLimitCoolingDown(ipKey, STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS) ||
+        rateLimitCoolingDown(accountKey, STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS) ||
         (await consumeAccountInvites(user.id, inviteEmails.length));
       if (!invitesAllowed) {
         return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
       }
-      const rl = rateLimitKey(ipKey, STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS);
+      const rl = rateLimitKey(accountKey, STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS);
       if (rl.ok === false) {
         return rateLimited(rl.retryAfterMs);
       }
@@ -337,8 +338,8 @@ export const POST = apiRoute(
     });
 
     const origin = getPublicOrigin(request);
-    const failedEmails: string[] = [];
-    for (const inv of invites) {
+    const unsent = new Set<string>();
+    const sendInvite = async (inv: (typeof invites)[number]) => {
       const verifyUrl = stakeholderInviteVerifyUrl(origin, inv.token);
       try {
         await sendRuleStakeholderInviteEmail({
@@ -351,7 +352,7 @@ export const POST = apiRoute(
           document,
         });
       } catch (err) {
-        failedEmails.push(inv.email);
+        unsent.add(inv.email);
         logRouteError("rules.publish", requestId, err, {
           phase: "sendRuleStakeholderInviteEmail",
         });
@@ -367,7 +368,18 @@ export const POST = apiRoute(
           });
         }
       }
-    }
+    };
+    const waiting = [...invites];
+    await Promise.all(
+      Array.from({ length: INVITE_MAILS_AT_ONCE }, async () => {
+        for (let inv = waiting.shift(); inv; inv = waiting.shift()) {
+          await sendInvite(inv);
+        }
+      }),
+    );
+    const failedEmails = invites
+      .map((inv) => inv.email)
+      .filter((email) => unsent.has(email));
 
     await linkUploadsToRule({
       ruleId: rule.id,

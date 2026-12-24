@@ -508,7 +508,7 @@ describe("POST /api/rules", () => {
       expect(rateLimitKeyMock).not.toHaveBeenCalled();
     });
 
-    it("refuses the 301st invitation of the day without starting the wait for the network", async () => {
+    it("refuses the 301st invitation of the day without starting the wait", async () => {
       stakeholderCountMock.mockResolvedValue(300);
 
       const res = await publishWithInvite();
@@ -526,7 +526,7 @@ describe("POST /api/rules", () => {
       expect(transactionMock).not.toHaveBeenCalled();
     });
 
-    it("asks a second person on the network to wait without using up their invitations", async () => {
+    it("asks an account to wait a minute without using up its invitations", async () => {
       rateLimitCoolingDownMock.mockReturnValue(true);
       rateLimitKeyMock.mockReturnValue({ ok: false, retryAfterMs: 12_000 });
 
@@ -536,8 +536,60 @@ describe("POST /api/rules", () => {
       expect(await res.json()).toMatchObject({
         details: { retryAfterMs: 12_000 },
       });
+      expect(rateLimitKeyMock).toHaveBeenCalledWith(
+        "publish-stakeholders-account:user-1",
+        60_000,
+      );
       expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
     });
+  });
+
+  it("mails five people at a time and names the refused in list order", async () => {
+    const emails = Array.from({ length: 12 }, (_, i) => `p${i}@example.org`);
+    const refused = ["p1@example.org", "p7@example.org", "p11@example.org"];
+    transactionMock.mockResolvedValueOnce({
+      rule: {
+        id: "rule-many",
+        title: "Juniper Street Food Share",
+        summary: null,
+        createdAt: new Date("2026-01-02T00:00:00.000Z"),
+      },
+      invites: emails.map((email) => ({ email, token: `token-${email}` })),
+    });
+    let open = 0;
+    let mostOpen = 0;
+    sendInviteMock.mockImplementation(async ({ to }: { to: string }) => {
+      open += 1;
+      mostOpen = Math.max(mostOpen, open);
+      // The first refusal answers last.
+      await new Promise((done) => setTimeout(done, to === refused[0] ? 60 : 5));
+      open -= 1;
+      if (refused.includes(to)) throw new Error("refused");
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Juniper Street Food Share",
+          summary: null,
+          document: {},
+          stakeholderEmails: emails,
+        }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(mostOpen).toBe(5);
+    expect(sendInviteMock.mock.calls.map(([mail]) => mail.to)).toEqual(emails);
+    expect((await res.json()).failedEmails).toEqual(refused);
+    expect(
+      stakeholderDeleteManyMock.mock.calls
+        .map(([args]) => args.where.email)
+        .sort(),
+    ).toEqual([...refused].sort());
   });
 
   it("creates an unlisted rule when there is no session", async () => {
