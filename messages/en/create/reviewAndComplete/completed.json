@@ -16,7 +16,7 @@
   "inviteCardTitle": "Invite your members when it reads right",
   "inviteCardBody": "Each person gets a private link to read it.",
   "readyTitle": "Ready for your members?",
-  "readyBody": "Every Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.",
+  "readyBody": "Every Rule starts private. Only the people you invite can read it until you turn on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.",
   "inviteYourMembers": "Invite your members",
   "noRuleTitle": "No finished Rule here yet",
   "noRuleDescription": "Open this page from your profile after you finish, or finish a Rule first.",
@@ -48,5 +48,6 @@
   "agreementHelper": "Add the date your community agreed to this Rule and how it agreed.",
   "agreed": "Agreed",
   "agreedOn": "Agreed {date}",
-  "penHolder": "{email} holds the pen. Only that address can edit this Rule."
+  "onlyYouCanEdit": "Only you can edit this Rule, logged in as {email}. The people you invite can read it.",
+  "onlyThisBrowserCanEdit": "Only you can edit this Rule, in this browser. Log in to edit it from another device."
 }

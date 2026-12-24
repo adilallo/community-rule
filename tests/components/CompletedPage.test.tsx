@@ -257,7 +257,7 @@ describe("CompletedScreen", () => {
       await screen.findByRole("heading", { name: "QA Tenants Union" }),
     ).toBeInTheDocument();
     await waitFor(() => {
-      expect(testRouter.replace).toHaveBeenCalledWith("/create/completed");
+      expect(window.location.pathname).toBe("/create/completed");
     });
     const stored = JSON.parse(
       sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY) ?? "null",
@@ -360,7 +360,7 @@ describe("CompletedScreen", () => {
         }),
       );
       await waitFor(() => {
-        expect(testRouter.push).toHaveBeenCalledWith("/create/final-review");
+        expect(testRouter.push).toHaveBeenCalledWith("/create/edit-rule");
       });
       unmount();
 
@@ -393,12 +393,12 @@ describe("CompletedScreen", () => {
     expect(sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY)).toBeNull();
   });
 
-  it("shows not yet agreed and names the pen holder", () => {
+  it("shows not yet agreed and tells the maker who can edit", () => {
     sessionStorage.setItem(
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify({
         ...storedRuleFixture,
-        ownerEmail: "pen@example.org",
+        ownerEmail: "maya@example.org",
       }),
     );
     render(<CompletedScreen />);
@@ -413,7 +413,20 @@ describe("CompletedScreen", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "pen@example.org holds the pen. Only that address can edit this Rule.",
+        "Only you can edit this Rule, logged in as maya@example.org. The people you invite can read it.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("tells a maker who is not logged in that only this browser can edit", () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify(storedRuleFixture),
+    );
+    render(<CompletedScreen />);
+    expect(
+      screen.getByText(
+        "Only you can edit this Rule, in this browser. Log in to edit it from another device.",
       ),
     ).toBeInTheDocument();
   });
@@ -431,7 +444,7 @@ describe("CompletedScreen", () => {
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify({
         ...storedRuleFixture,
-        ownerEmail: "pen@example.org",
+        ownerEmail: "maya@example.org",
       }),
     );
     render(<CompletedScreen />);
@@ -494,7 +507,7 @@ describe("CompletedScreen", () => {
             },
           ],
         },
-        ownerEmail: "pen@example.org",
+        ownerEmail: "maya@example.org",
         agreement: { recorded: false, date: null, how: null },
       },
     });

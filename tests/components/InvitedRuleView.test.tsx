@@ -69,6 +69,11 @@ describe("InvitedRuleView", () => {
       ),
     ).toBeInTheDocument();
     expect(
+      screen.getByText(
+        "Only maya@example.com can edit this Rule. You can read it and make a copy.",
+      ),
+    ).toBeInTheDocument();
+    expect(
       screen.getAllByRole("button", { name: "Make a copy of this Rule" })
         .length,
     ).toBeGreaterThan(0);
@@ -77,7 +82,7 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.",
+        "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Care")).toBeInTheDocument();

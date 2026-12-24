@@ -90,14 +90,14 @@ export function InvitedRuleView({
     parsePublishedDocumentForCommunityRuleDisplay(document);
   const possessive = communityPossessive(title);
   const lastChanged = formatInviteLastChanged(updatedAt);
-  const penEmail = ownerEmail ?? inviterEmail;
+  const makerEmail = ownerEmail ?? inviterEmail;
   const bannerTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)
     : t("bannerTitleNoEmail");
-  const bannerDescription = penEmail
-    ? t("bannerWhoCanEdit").replace("{email}", penEmail)
+  const bannerDescription = makerEmail
+    ? t("bannerWhoCanEdit").replace("{email}", makerEmail)
     : t("bannerDescription");
-  const whoCanEdit = penEmail ?? t("whoCanEditUnknown");
+  const whoCanEdit = makerEmail ?? t("whoCanEditUnknown");
   const linkOn =
     visibility === RULE_VISIBILITY.shared_by_link ||
     visibility === RULE_VISIBILITY.public_and_featured;
@@ -267,7 +267,11 @@ export function InvitedRuleView({
             <RuleAgreementStatus
               className="print:hidden"
               agreement={agreement}
-              ownerEmail={penEmail}
+              whoCanEdit={
+                makerEmail
+                  ? t("onlyMakerCanEdit").replace("{email}", makerEmail)
+                  : t("onlyMakerCanEditUnknown")
+              }
               canRecord={false}
               copy={{
                 notYetAgreed: t("notYetAgreed"),
@@ -275,7 +279,6 @@ export function InvitedRuleView({
                 recordAgreement: "",
                 agreed: t("agreed"),
                 agreedOn: t("agreedOn"),
-                penHolder: t("penHolder"),
               }}
             />
             <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
@@ -330,7 +333,7 @@ export function InvitedRuleView({
                 <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
                   {t("copyCardTitle")}
                 </h2>
-                <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
                   {t("copyCardBody").replace("{counts}", countsSpoken)}
                 </p>
                 <Button
@@ -341,7 +344,7 @@ export function InvitedRuleView({
                 >
                   {t("makeACopy")}
                 </Button>
-                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                <p className="measure-small text-small-paragraph text-[var(--color-content-default-tertiary)]">
                   {t("copyCardHelper")}
                 </p>
               </div>
@@ -349,7 +352,7 @@ export function InvitedRuleView({
                 <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
                   {t("startCardTitle")}
                 </h2>
-                <p className="text-large-paragraph text-[var(--color-content-invert-secondary)]">
+                <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
                   {t("startCardBody").replace("{possessive}", possessive)}
                 </p>
                 <Button
@@ -361,7 +364,7 @@ export function InvitedRuleView({
                 >
                   {t("makeACopy")}
                 </Button>
-                <p className="text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+                <p className="measure-small text-small-paragraph text-[var(--color-content-invert-tertiary)]">
                   {privacy}
                 </p>
               </div>

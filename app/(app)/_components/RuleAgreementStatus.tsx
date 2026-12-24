@@ -9,12 +9,12 @@ export type RuleAgreementStatusCopy = {
   recordAgreement: string;
   agreed: string;
   agreedOn: string;
-  penHolder: string;
 };
 
 type RuleAgreementStatusProps = {
   agreement: RuleAgreement;
-  ownerEmail: string | null;
+  /** One line naming who can edit the Rule, written for the person reading. */
+  whoCanEdit: string;
   canRecord: boolean;
   onRecord?: () => void;
   copy: RuleAgreementStatusCopy;
@@ -23,7 +23,7 @@ type RuleAgreementStatusProps = {
 
 export function RuleAgreementStatus({
   agreement,
-  ownerEmail,
+  whoCanEdit,
   canRecord,
   onRecord,
   copy,
@@ -35,10 +35,6 @@ export function RuleAgreementStatus({
       : copy.agreed
     : copy.notYetAgreed;
   const helper = agreement.recorded ? agreement.how : copy.agreementHelper;
-  const penLine =
-    ownerEmail && ownerEmail.length > 0
-      ? copy.penHolder.replace("{email}", ownerEmail)
-      : null;
 
   return (
     <div
@@ -48,7 +44,7 @@ export function RuleAgreementStatus({
         {heading}
       </p>
       {helper ? (
-        <p className="text-small-paragraph text-[var(--color-content-invert-primary)]">
+        <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-primary)]">
           {helper}
         </p>
       ) : null}
@@ -64,11 +60,9 @@ export function RuleAgreementStatus({
           {copy.recordAgreement}
         </Button>
       ) : null}
-      {penLine ? (
-        <p className="text-small-paragraph text-[var(--color-content-invert-tertiary)]">
-          {penLine}
-        </p>
-      ) : null}
+      <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+        {whoCanEdit}
+      </p>
     </div>
   );
 }

@@ -165,7 +165,7 @@ export function CompletedScreen() {
         agreement: nextAgreement,
       };
       writeLastPublishedRule(loaded);
-      router.replace("/create/completed");
+      window.history.replaceState(null, "", "/create/completed");
     })();
     return () => {
       cancelled = true;
@@ -174,8 +174,8 @@ export function CompletedScreen() {
 
   useEffect(() => {
     if (!celebrateInUrl && !copiedInUrl) return;
-    router.replace("/create/completed");
-  }, [celebrateInUrl, copiedInUrl, router]);
+    window.history.replaceState(null, "", "/create/completed");
+  }, [celebrateInUrl, copiedInUrl]);
 
   const handleSaveAgreement = useCallback(async () => {
     if (!rule || recordBusy) return;
@@ -195,8 +195,7 @@ export function CompletedScreen() {
   }, [rule, recordBusy, recordDate, recordHow]);
 
   const handleEdit = async () => {
-    if (await editFinishedRule())
-      router.push(createFlowStepPath("final-review"));
+    if (await editFinishedRule()) router.push(createFlowStepPath("edit-rule"));
   };
 
   const handleInviteMembers = async () => {
@@ -353,7 +352,14 @@ export function CompletedScreen() {
                 {isCopy ? null : (
                   <RuleAgreementStatus
                     agreement={agreement}
-                    ownerEmail={rule.ownerEmail ?? null}
+                    whoCanEdit={
+                      rule.ownerEmail
+                        ? completed.onlyYouCanEdit.replace(
+                            "{email}",
+                            rule.ownerEmail,
+                          )
+                        : completed.onlyThisBrowserCanEdit
+                    }
                     canRecord
                     onRecord={() => {
                       setRecordDate(agreement.date ?? "");
@@ -367,7 +373,6 @@ export function CompletedScreen() {
                       recordAgreement: completed.recordAgreement,
                       agreed: completed.agreed,
                       agreedOn: completed.agreedOn,
-                      penHolder: completed.penHolder,
                     }}
                   />
                 )}
@@ -446,7 +451,7 @@ function CopyReadyNextStep({
         <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
           {completed.inviteCardTitle}
         </h2>
-        <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
           {completed.inviteCardBody}
         </p>
         <Button size="large" className="self-start" onClick={onInvite}>
@@ -457,7 +462,7 @@ function CopyReadyNextStep({
         <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
           {completed.readyTitle}
         </h2>
-        <p className="text-large-paragraph text-[var(--color-content-invert-secondary)]">
+        <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
           {completed.readyBody}
         </p>
         <Button
