@@ -164,8 +164,11 @@ export async function sendRuleFollowUpEmail(
   input: RuleFollowUpMailInput,
 ): Promise<void> {
   const { subject, text, html } = buildRuleFollowUpMail(input);
+  const sender = process.env.RULE_FOLLOW_UP_FROM?.trim();
+  const from = sender ? formatMailFrom(sender) : undefined;
   await sendHtmlMail({
     to: input.to,
+    ...(from ? { from, replyTo: from } : {}),
     subject,
     text,
     html,

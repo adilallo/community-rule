@@ -82,7 +82,7 @@ function buildBrandedVerifyMail(
     copy.closing,
     "",
     MADE_BY,
-    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
     `About CommunityRule ${aboutUrl}`,
     "",
     copy.why,
