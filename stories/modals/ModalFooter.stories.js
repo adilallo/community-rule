@@ -1,4 +1,7 @@
 import ModalFooter from "../../app/components/modals/ModalFooter";
+import askOrganizer from "../../messages/en/modals/askOrganizerInquiry.json";
+import deleteAccount from "../../messages/en/modals/deleteAccount.json";
+import profile from "../../messages/en/pages/profile.json";
 
 export default {
   title: "Components/Modals/ModalFooter",
@@ -48,6 +51,20 @@ export default {
     stepper: {
       control: "boolean",
       description: "Whether to render the centered stepper",
+    },
+    error: {
+      control: "text",
+      description:
+        "Plain red words when the main button failed. null keeps an empty line for them",
+    },
+    errorPlace: {
+      control: "select",
+      options: ["above", "beside"],
+      description: "Where the words sit from 640. Always above on phones",
+    },
+    danger: {
+      control: "boolean",
+      description: "Draw the main button as an outlined danger action",
     },
     onBack: { action: "back-clicked" },
     onNext: { action: "next-clicked" },
@@ -102,5 +119,24 @@ export const RemoveAndSave = {
     showRemoveButton: true,
     showNextButton: true,
     nextButtonText: "Save",
+  },
+};
+
+export const ErrorAbove = {
+  args: {
+    showNextButton: true,
+    nextButtonText: askOrganizer.submitButton,
+    error: askOrganizer.sendFailed,
+  },
+};
+
+export const ErrorBeside = {
+  args: {
+    showCancelButton: true,
+    showNextButton: true,
+    danger: true,
+    nextButtonText: deleteAccount.confirm,
+    error: profile.deleteAccountFailed,
+    errorPlace: "beside",
   },
 };

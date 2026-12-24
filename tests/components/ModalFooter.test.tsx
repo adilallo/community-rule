@@ -112,4 +112,50 @@ describe("ModalFooter", () => {
     expect(onNext).toHaveBeenCalledTimes(1);
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps an empty place for the error, then ties the words to the main button", () => {
+    const footer = (error: string | null) => (
+      <ModalFooter
+        showCancelButton
+        showNextButton
+        nextButtonText="Delete draft"
+        error={error}
+      />
+    );
+    const { rerender } = renderWithProviders(footer(null));
+    const button = screen.getByRole("button", { name: "Delete draft" });
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(button).not.toHaveAttribute("aria-describedby");
+
+    rerender(footer("The draft was not deleted."));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The draft was not deleted.",
+    );
+    expect(button).toHaveAccessibleDescription("The draft was not deleted.");
+    expect(
+      screen.getByRole("button", { name: "Cancel" }),
+    ).not.toHaveAccessibleDescription();
+  });
+
+  it("gives focus back to the main button only when it was dropped", () => {
+    const footer = (error: string | null) => (
+      <>
+        <input aria-label="Name" />
+        <ModalFooter showNextButton error={error} />
+      </>
+    );
+    const { rerender } = renderWithProviders(footer(null));
+    const field = screen.getByRole("textbox", { name: "Name" });
+    field.focus();
+    rerender(footer("First."));
+    expect(field).toHaveFocus();
+    field.blur();
+    rerender(footer("Second."));
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+  });
+
+  it("has no place for an error in a dialog where nothing can fail", () => {
+    renderWithProviders(<ModalFooter showNextButton />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

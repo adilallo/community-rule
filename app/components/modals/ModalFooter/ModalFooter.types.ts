@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
 
+export const MODAL_FOOTER_ERROR_PLACE_OPTIONS = ["above", "beside"] as const;
+
+export type ModalFooterErrorPlaceValue =
+  (typeof MODAL_FOOTER_ERROR_PLACE_OPTIONS)[number];
+
 export interface ModalFooterProps {
   showBackButton?: boolean;
   showNextButton?: boolean;
@@ -50,6 +55,18 @@ export interface ModalFooterProps {
   nextButtonAutoFocus?: boolean;
   /** Draws the main button as an outlined danger action (Delete, Remove). */
   danger?: boolean;
+  /**
+   * What went wrong when the main button was pressed, in plain red words.
+   * Pass `null` while nothing is wrong: it keeps the line's place, so the
+   * dialog does not grow when words appear. Leave it out where nothing can fail.
+   */
+  error?: string | null;
+  /**
+   * `beside` puts the words left of the buttons from 640. On phones they are
+   * always above.
+   * @default "above"
+   */
+  errorPlace?: ModalFooterErrorPlaceValue;
   currentStep?: number;
   totalSteps?: number;
   /**
@@ -62,4 +79,9 @@ export interface ModalFooterProps {
   startContent?: ReactNode;
   /** At the right, before Cancel and Next (e.g. Try again). */
   footerContent?: ReactNode;
+}
+
+export interface ModalFooterViewProps extends ModalFooterProps {
+  errorId: string;
+  mainButtonId: string;
 }

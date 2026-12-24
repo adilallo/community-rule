@@ -86,16 +86,9 @@ export function ExpiredInviteScreen() {
         >
           {sent ? null : (
             <>
-              {formError ? (
-                <p
-                  role="alert"
-                  className="text-[14px] text-[var(--color-border-default-utility-negative)]"
-                >
-                  {formError}
-                </p>
-              ) : null}
               <form
                 id={formId}
+                aria-live="polite"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendLink();
@@ -113,6 +106,7 @@ export function ExpiredInviteScreen() {
                   onChange={(event) => {
                     setEmail(event.target.value);
                     setEmailError("");
+                    setFormError("");
                   }}
                   disabled={submitting}
                   error={Boolean(emailError)}
@@ -131,6 +125,7 @@ export function ExpiredInviteScreen() {
           nextButtonText={t("sendNewLink")}
           nextButtonForm={formId}
           nextButtonDisabled={submitting}
+          error={sent ? undefined : formError || null}
           startContent={<LoginBackLink />}
         />
       </Login>

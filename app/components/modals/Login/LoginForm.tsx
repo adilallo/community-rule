@@ -7,7 +7,6 @@ import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
 import TextInput from "../../controls/TextInput";
 import HeaderLockup from "../../type/HeaderLockup";
-import Alert from "../Alert";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import ModalFooter from "../ModalFooter";
 import { LoginBackLink } from "./LoginBackLink";
@@ -307,6 +306,8 @@ export default function LoginForm({
 
   const submitLabel = linkExpired ? t("sendNewLink") : t("sendMagicLink");
 
+  const fieldError = emailError || formError || urlErrorMessage;
+
   const asksForEmail = !sent && !isWrongAccount && !loggedInOnSpentLink;
 
   return (
@@ -332,6 +333,7 @@ export default function LoginForm({
           <>
             <form
               id={LOGIN_FORM_ID}
+              aria-live="polite"
               onSubmit={(e) => {
                 e.preventDefault();
                 void sendLink();
@@ -349,12 +351,13 @@ export default function LoginForm({
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setEmailError("");
+                  setFormError("");
                   stripErrorQuery();
                 }}
                 disabled={submitting}
-                error={Boolean(emailError)}
+                error={Boolean(fieldError)}
                 textHint={
-                  emailError ||
+                  fieldError ||
                   (variant === "saveProgress"
                     ? t("saveProgressEmailHint")
                     : variant === "invite"
@@ -390,41 +393,6 @@ export default function LoginForm({
         ) : null}
       </CreateModalBody>
 
-      {(urlErrorMessage || formError) && (
-        <div className="pointer-events-none fixed inset-x-0 top-4 z-[10000] flex justify-center px-4 md:top-6">
-          <div className="pointer-events-auto flex w-full max-w-[560px] flex-col gap-2">
-            {urlErrorMessage ? (
-              <Alert
-                type="banner"
-                status="danger"
-                size="s"
-                title={urlErrorMessage}
-                hasBodyText={false}
-                hasLeadingIcon
-                onClose={() => {
-                  stripErrorQuery();
-                }}
-                className="w-full"
-              />
-            ) : null}
-            {formError ? (
-              <Alert
-                type="banner"
-                status="danger"
-                size="s"
-                title={formError}
-                hasBodyText={false}
-                hasLeadingIcon
-                onClose={() => {
-                  setFormError("");
-                }}
-                className="w-full"
-              />
-            ) : null}
-          </div>
-        </div>
-      )}
-
       {sent ? (
         <ModalFooter
           showNextButton
@@ -449,6 +417,7 @@ export default function LoginForm({
           nextButtonText={t("logoutAndContinue")}
           nextButtonDisabled={submitting}
           onNext={() => void handleLogoutAndContinue()}
+          error={formError || null}
           startContent={<LoginBackLink />}
         />
       ) : loggedInOnSpentLink ? (

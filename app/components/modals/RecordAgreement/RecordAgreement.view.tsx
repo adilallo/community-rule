@@ -2,7 +2,6 @@
 
 import { memo } from "react";
 import TextInput from "../../controls/TextInput";
-import Alert from "../Alert";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
@@ -46,19 +45,6 @@ export const RecordAgreementView = memo(function RecordAgreementView({
         description={copy.description}
         titleId={titleId}
       >
-        {saveFailed ? (
-          <Alert
-            type="banner"
-            status="danger"
-            size="s"
-            title={copy.saveFailedTitle}
-            description={copy.saveFailedDescription}
-            hasLeadingIcon
-            hasBodyText
-            hasTrailingIcon={false}
-            className="w-full"
-          />
-        ) : null}
         <TextInput
           hasHelpIcon={false}
           label={copy.dateLabel}
@@ -84,6 +70,8 @@ export const RecordAgreementView = memo(function RecordAgreementView({
         nextButtonText={copy.save}
         cancelButtonDisabled={saveBusy}
         nextButtonDisabled={saveBusy}
+        error={saveFailed ? copy.saveFailed : null}
+        errorPlace="beside"
         onCancel={onClose}
         onNext={onSave}
       />

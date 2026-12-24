@@ -51,14 +51,16 @@ export type ProfilePageViewProps = {
   showDraftCard: boolean;
   ruleDeleteOpen: boolean;
   ruleDeleteBusy: boolean;
+  ruleDeleteError: string | null;
   draftDeleteOpen: boolean;
   draftDeleteBusy: boolean;
+  draftDeleteError: string | null;
   accountDeleteOpen: boolean;
   accountDeleteBusy: boolean;
   accountDeleteError: string | null;
   actionError: string | null;
   profileSuccessMessage: string | null;
-  /** Offers to keep Rules made before signing in; its error shows with the page messages. */
+  /** Offers to keep Rules made before signing in. */
   guestClaims?: ReactNode;
   emailChangeOpen: boolean;
   emailChangeValue: string;
@@ -66,7 +68,6 @@ export type ProfilePageViewProps = {
   emailChangeBusy: boolean;
   emailChangeRequestSent: boolean;
   emailChangeModalError: string | null;
-  onDismissEmailChangeModalError: () => void;
   onOpenEmailChange: () => void;
   onCloseEmailChange: () => void;
   onSubmitEmailChange: () => void;
@@ -178,8 +179,10 @@ export function ProfilePageView({
   showDraftCard,
   ruleDeleteOpen,
   ruleDeleteBusy,
+  ruleDeleteError,
   draftDeleteOpen,
   draftDeleteBusy,
+  draftDeleteError,
   accountDeleteOpen,
   accountDeleteBusy,
   accountDeleteError,
@@ -192,7 +195,6 @@ export function ProfilePageView({
   emailChangeBusy,
   emailChangeRequestSent,
   emailChangeModalError,
-  onDismissEmailChangeModalError,
   onOpenEmailChange,
   onCloseEmailChange,
   onSubmitEmailChange,
@@ -542,6 +544,7 @@ export function ProfilePageView({
         nextButtonText={t("deleteRuleConfirmCta")}
         cancelButtonDisabled={ruleDeleteBusy}
         nextButtonDisabled={ruleDeleteBusy}
+        error={ruleDeleteError}
         onCancel={onCloseDeleteRule}
         onNext={onConfirmDeleteRule}
       />
@@ -559,6 +562,7 @@ export function ProfilePageView({
         nextButtonText={t("deleteDraftConfirmCta")}
         cancelButtonDisabled={draftDeleteBusy}
         nextButtonDisabled={draftDeleteBusy}
+        error={draftDeleteError}
         onCancel={onCloseDeleteDraft}
         onNext={onConfirmDeleteDraft}
       />
@@ -610,36 +614,22 @@ export function ProfilePageView({
             <Icon name="mail" size={22} aria-hidden />
           </div>
         ) : (
-          <TextInput
-            type="email"
-            inputSize="medium"
-            label={t("emailChangeNewEmailLabel")}
-            placeholder={t("emailChangeNewEmailPlaceholder")}
-            value={emailChangeValue}
-            onChange={(e) => onEmailChangeValueChange(e.target.value)}
-            disabled={emailChangeBusy}
-            error={Boolean(emailChangeModalError)}
-            autoComplete="email"
-          />
-        )}
-      </Dialog>
-
-      {emailChangeOpen && emailChangeModalError ? (
-        <div className="pointer-events-none fixed inset-x-0 top-6 z-[10001] flex justify-center px-4 md:top-10">
-          <div className="pointer-events-auto w-full max-w-[min(480px,calc(100%-2rem))]">
-            <Alert
-              type="banner"
-              status="danger"
-              size="s"
-              title={emailChangeModalError}
-              hasBodyText={false}
-              hasLeadingIcon
-              onClose={onDismissEmailChangeModalError}
-              className="w-full"
+          <div aria-live="polite">
+            <TextInput
+              type="email"
+              inputSize="medium"
+              label={t("emailChangeNewEmailLabel")}
+              placeholder={t("emailChangeNewEmailPlaceholder")}
+              value={emailChangeValue}
+              onChange={(e) => onEmailChangeValueChange(e.target.value)}
+              disabled={emailChangeBusy}
+              error={Boolean(emailChangeModalError)}
+              textHint={emailChangeModalError || false}
+              autoComplete="email"
             />
           </div>
-        </div>
-      ) : null}
+        )}
+      </Dialog>
     </>
   );
 }

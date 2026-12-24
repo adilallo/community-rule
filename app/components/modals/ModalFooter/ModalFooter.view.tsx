@@ -2,7 +2,7 @@
 
 import Button from "../../buttons/Button";
 import Stepper from "../../progress/Stepper";
-import type { ModalFooterProps } from "./ModalFooter.types";
+import type { ModalFooterViewProps } from "./ModalFooter.types";
 
 // The shared off label is too dark to read on a dialog's black surface.
 const OFF_LABEL = "disabled:text-[var(--color-content-default-tertiary)]!";
@@ -27,25 +27,51 @@ export function ModalFooterView({
   nextButtonForm,
   nextButtonAutoFocus = false,
   danger = false,
+  error,
+  errorPlace = "above",
+  errorId,
+  mainButtonId,
   currentStep,
   totalSteps,
   stepper: stepperProp,
   startContent,
   footerContent,
-}: ModalFooterProps) {
+}: ModalFooterViewProps) {
   const shouldShowStepper =
     stepperProp !== undefined
       ? stepperProp
       : currentStep !== undefined && totalSteps !== undefined;
   const showStartBack = showBackButton && !showRemoveButton;
   const oneButton = changed !== undefined;
+  const hasErrorLine = error !== undefined;
+  const errorBeside = hasErrorLine && errorPlace === "beside";
+  const mainButtonDescribedBy = error ? errorId : undefined;
 
   return (
     <div
-      className="shrink-0 rounded-b-[inherit] border-t border-transparent bg-[var(--color-surface-default-primary)] px-5 pt-[19px] pb-5 peer-data-more/body:border-[var(--color-border-default-secondary)] md:px-6 md:pb-6"
+      className={`shrink-0 rounded-b-[inherit] border-t border-transparent bg-[var(--color-surface-default-primary)] px-5 pb-5 peer-data-more/body:border-[var(--color-border-default-secondary)] md:px-6 md:pb-6 ${
+        hasErrorLine ? "pt-[3px]" : "pt-[19px]"
+      } ${errorBeside ? "md:flex md:items-center md:gap-2 md:pt-[19px]" : ""}`}
       data-figma-node="22078:587758"
     >
-      <div className="relative flex flex-wrap items-center gap-2">
+      {hasErrorLine ? (
+        <div
+          role="alert"
+          className={`mb-6 min-h-4 ${errorBeside ? "md:mb-0 md:min-w-0 md:flex-1" : ""}`}
+        >
+          {error ? (
+            <p
+              id={errorId}
+              className="text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
+            >
+              {error}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <div
+        className={`relative flex flex-wrap items-center gap-2 ${errorBeside ? "md:shrink-0" : ""}`}
+      >
         {startContent}
         {showRemoveButton ? (
           <Button buttonType="outline" danger size="medium" onClick={onRemove}>
@@ -70,6 +96,8 @@ export function ModalFooterView({
           {oneButton ? (
             <>
               <Button
+                id={mainButtonId}
+                aria-describedby={changed ? mainButtonDescribedBy : undefined}
                 type={changed && nextButtonForm ? "submit" : "button"}
                 form={changed ? nextButtonForm : undefined}
                 buttonType={changed ? "filled" : "outline"}
@@ -114,6 +142,8 @@ export function ModalFooterView({
           ) : null}
           {showNextButton && !oneButton ? (
             <Button
+              id={mainButtonId}
+              aria-describedby={mainButtonDescribedBy}
               type={nextButtonForm ? "submit" : "button"}
               form={nextButtonForm}
               buttonType={danger ? "outline" : "filled"}

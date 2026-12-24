@@ -47,6 +47,7 @@ export function MakeACopyDialog({
       nextButtonText={t("confirm")}
       cancelButtonDisabled={busy}
       nextButtonDisabled={busy}
+      error={error}
       onCancel={onClose}
       onNext={() => {
         if (trimmed.length === 0) {
@@ -93,11 +94,6 @@ export function MakeACopyDialog({
       <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
         {t("saveTo").replace("{email}", viewerEmail)}
       </p>
-      {error ? (
-        <p role="alert" className="text-small-paragraph text-[var(--color-border-default-utility-negative)]">
-          {error}
-        </p>
-      ) : null}
     </Dialog>
   );
 }

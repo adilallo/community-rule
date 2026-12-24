@@ -4,7 +4,6 @@ import Link from "next/link";
 import Create from "../Create";
 import TextInput from "../../controls/TextInput";
 import TextArea from "../../controls/TextArea";
-import Alert from "../Alert";
 import {
   ASK_ORGANIZER_INQUIRY_FORM_ID,
   ORGANIZER_INQUIRY_HONEYPOT_FIELD,
@@ -31,23 +30,7 @@ export function AskOrganizerInquiryModalView({
   onMessageChange,
   onHoneypotChange,
   onSubmit,
-  onDismissFailed,
 }: AskOrganizerInquiryModalViewProps) {
-  const failedToast = sendFailed ? (
-    <Alert
-      type="toast"
-      status="danger"
-      size="s"
-      title={copy.sendFailedTitle}
-      description={copy.sendFailedDescription}
-      hasLeadingIcon
-      hasBodyText
-      hasTrailingIcon={false}
-      onClose={onDismissFailed}
-      className="w-full"
-    />
-  ) : null;
-
   return (
     <Create
       isOpen={isOpen}
@@ -59,6 +42,7 @@ export function AskOrganizerInquiryModalView({
       nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
       nextButtonDisabled={submitting}
       nextButtonAutoFocus={success}
+      error={success ? undefined : sendFailed ? copy.sendFailed : null}
       onNext={onClose}
       ariaLabel={copy.ariaDialog}
       belowCard={
@@ -80,7 +64,6 @@ export function AskOrganizerInquiryModalView({
           onSubmit={onSubmit}
           noValidate
         >
-          {failedToast}
           <TextInput
             type="email"
             name="email"

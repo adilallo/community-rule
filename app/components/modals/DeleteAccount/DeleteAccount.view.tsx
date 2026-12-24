@@ -5,7 +5,6 @@ import Avatar from "../../asset/Avatar";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
-import Alert from "../Alert";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
@@ -51,18 +50,6 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         description={copy.description}
         titleId={titleId}
       >
-        {error ? (
-          <Alert
-            type="banner"
-            status="danger"
-            size="s"
-            title={error}
-            hasBodyText={false}
-            hasLeadingIcon
-            hasTrailingIcon={false}
-            className="w-full"
-          />
-        ) : null}
         <div className="flex flex-col gap-2">
           <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
             {copy.yourRules}
@@ -126,6 +113,8 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         cancelButtonText={copy.cancel}
         nextButtonText={copy.confirm}
         nextButtonDisabled={busy || !understood}
+        error={error ?? null}
+        errorPlace="beside"
         onCancel={onClose}
         onNext={onConfirm}
       />
