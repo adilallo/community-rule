@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Create from "../Create";
 import TextInput from "../../controls/TextInput";
 import TextArea from "../../controls/TextArea";
@@ -10,6 +9,8 @@ import {
 } from "../../../../lib/organizerInquiryConstants";
 import type { AskOrganizerInquiryModalViewProps } from "./AskOrganizerInquiryModal.types";
 
+const EMERGENCY_HINT_ID = `${ASK_ORGANIZER_INQUIRY_FORM_ID}-emergency-hint`;
+
 /**
  * Figma: Overlay / Modal / Ask an Organizer (22078:587823)
  * Sent 25032:48584, send failed 25032:48642
@@ -18,6 +19,7 @@ export function AskOrganizerInquiryModalView({
   isOpen,
   onClose,
   copy,
+  formRef,
   email,
   message,
   honeypot,
@@ -40,26 +42,23 @@ export function AskOrganizerInquiryModalView({
       showBackButton={false}
       nextButtonText={success ? copy.closeAfterSuccess : copy.submitButton}
       nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
-      nextButtonDisabled={submitting}
       nextButtonAutoFocus={success}
       error={success ? undefined : sendFailed ? copy.sendFailed : null}
       onNext={onClose}
       ariaLabel={copy.ariaDialog}
-      belowCard={
-        success ? undefined : (
-          <Link
-            href="/"
-            className="text-small-paragraph text-[var(--color-content-default-primary)] text-center hover:opacity-90"
-            onClick={() => onClose()}
-          >
-            {copy.backToHome}
-          </Link>
-        )
+      // Turning Send off would drop the focus on it, so it only dims.
+      className={submitting ? "[&_button[type=submit]]:opacity-60" : ""}
+      startContent={
+        <span role="status" className="sr-only">
+          {success ? `${copy.successTitle}. ${copy.successDescription}` : null}
+        </span>
       }
     >
       {success ? null : (
         <form
+          ref={formRef}
           id={ASK_ORGANIZER_INQUIRY_FORM_ID}
+          aria-busy={submitting}
           className="relative flex flex-col gap-6"
           onSubmit={onSubmit}
           noValidate
@@ -72,27 +71,31 @@ export function AskOrganizerInquiryModalView({
             placeholder={copy.emailPlaceholder}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
-            error={emailError}
-            textHint={
-              emailError
-                ? email.includes("@")
-                  ? copy.emailInvalid
-                  : copy.emailMissingAt
-                : false
-            }
+            error={emailError !== null}
+            textHint={emailError ?? false}
+            className="max-md:h-11"
             inputSize="medium"
             hasHelpIcon={false}
           />
 
-          <TextArea
-            name="message"
-            label={copy.questionLabel}
-            placeholder={copy.questionPlaceholder}
-            value={message}
-            onChange={(e) => onMessageChange(e.target.value)}
-            error={questionError}
-            textHint={questionError ? copy.questionTooShort : false}
-          />
+          <div className="flex flex-col gap-[var(--space-200)]">
+            <TextArea
+              name="message"
+              label={copy.questionLabel}
+              placeholder={copy.questionPlaceholder}
+              value={message}
+              onChange={(e) => onMessageChange(e.target.value)}
+              error={questionError !== null}
+              textHint={questionError ?? false}
+              aria-describedby={EMERGENCY_HINT_ID}
+            />
+            <p
+              id={EMERGENCY_HINT_ID}
+              className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+            >
+              {copy.emergencyHint}
+            </p>
+          </div>
 
           <div
             aria-hidden="true"
