@@ -19,7 +19,7 @@ import type { AlertProps } from "./Alert.types";
 type AlertSizeKey = AlertSizeValue | "responsive";
 
 const TOAST_PADDING_CLASS =
-  "page-container pt-[var(--space-400)] pb-[var(--space-500)]";
+  "page-container pt-[var(--space-400)] pb-[var(--space-300)]";
 
 const BANNER_PADDING_CLASS: Record<AlertSizeKey, string> = {
   s: "p-[var(--space-300)]",
@@ -121,6 +121,7 @@ const AlertContainer = memo<AlertProps>(
     type: typeProp = "toast",
     size,
     hasLeadingIcon = true,
+    leadingIconName,
     hasBodyText = true,
     onClose,
     hasTrailingIcon = Boolean(onClose),
@@ -134,7 +135,10 @@ const AlertContainer = memo<AlertProps>(
     const sizeKey = size ?? "responsive";
     const colors = STATUS_CLASS[status];
     const iconName: IconName =
-      type === "toast" && status === "positive" ? "check_circle" : "error";
+      leadingIconName ??
+      (type === "toast" && (status === "positive" || status === "default")
+        ? "check_circle"
+        : "error");
 
     const surfaceClasses =
       type === "toast"

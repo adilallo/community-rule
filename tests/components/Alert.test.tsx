@@ -92,6 +92,10 @@ describe("Alert dismiss control", () => {
     );
     const row = () => screen.getByRole("button", { name: "Undo" }).parentElement;
     expect(row()).toHaveClass("justify-between");
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveClass(
+      "button-s",
+      "md:button-l",
+    );
     rerender(
       <Alert title="T" type="banner" actionLabel="Undo" onAction={vi.fn()} />,
     );

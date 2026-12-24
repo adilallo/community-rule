@@ -27,6 +27,8 @@ export interface AlertProps {
    * @default true
    */
   hasLeadingIcon?: boolean;
+  /** Replaces the icon the status gives. */
+  leadingIconName?: IconName;
   /**
    * Whether to show body text/description (Figma prop).
    * @default true

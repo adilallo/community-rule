@@ -25,17 +25,26 @@ export function AlertView({
 }: AlertViewProps) {
   const action =
     actionLabel && onAction ? (
-      <button
-        type="button"
-        onClick={onAction}
-        className={
-          actionBesideText
-            ? "min-h-[24px] shrink-0 cursor-pointer text-medium-label underline-offset-[3px] hover:underline"
-            : "mt-[var(--space-100)] cursor-pointer text-small-label underline underline-offset-[3px]"
-        }
-      >
-        {actionLabel}
-      </button>
+      actionBesideText ? (
+        <Button
+          buttonType="ghost"
+          palette={closePalette}
+          size="small"
+          onClick={onAction}
+          // The negative margin centers it on the first line on phones.
+          className="-mt-[6px] self-start md:mt-0 md:self-center md:button-l"
+        >
+          {actionLabel}
+        </Button>
+      ) : (
+        <button
+          type="button"
+          onClick={onAction}
+          className="mt-[var(--space-100)] cursor-pointer text-small-label underline underline-offset-[3px]"
+        >
+          {actionLabel}
+        </button>
+      )
     ) : null;
 
   return (
