@@ -47,7 +47,8 @@ function WorkshopSignupView({
   const copy = useMessages().pages.workshops.signup;
   const sending = status === "sending";
   const sent = status === "sent";
-  const showSummary = status === "invalid" && Object.keys(fieldErrors).length > 0;
+  const showSummary =
+    status === "invalid" && Object.keys(fieldErrors).length > 0;
   const banner =
     status === "failed"
       ? copy.errors.failed
@@ -66,8 +67,14 @@ function WorkshopSignupView({
     >
       <div className="page-container grid gap-12 lg:grid-cols-[minmax(0,1fr)_max(368px,calc((100%-var(--space-1200))/3))] lg:gap-[var(--space-600)]">
         <div className="relative min-w-0">
-          <div className="pointer-events-none absolute -left-32 top-[176px] hidden size-[280px] rotate-[15deg] rounded-full bg-[var(--color-surface-invert-brand-lavender)] lg:block" aria-hidden />
-          <div className="pointer-events-none absolute -left-10 bottom-24 hidden size-[240px] -rotate-[15deg] rounded-[64px] bg-[var(--color-surface-invert-brand-teal)] lg:block" aria-hidden />
+          <div
+            className="pointer-events-none absolute -left-32 top-[176px] hidden size-[280px] rotate-[15deg] rounded-full bg-[var(--color-surface-invert-brand-lavender)] lg:block"
+            aria-hidden
+          />
+          <div
+            className="pointer-events-none absolute -left-10 bottom-24 hidden size-[240px] -rotate-[15deg] rounded-[64px] bg-[var(--color-surface-invert-brand-teal)] lg:block"
+            aria-hidden
+          />
           <div className="relative flex flex-col gap-4 text-[var(--color-content-default-primary)]">
             <h2 className="x-large-heading">{copy.title}</h2>
             <p className="medium-paragraph max-w-[640px]">{copy.intro}</p>
@@ -77,10 +84,14 @@ function WorkshopSignupView({
             {sent ? (
               <div className="flex flex-col items-start gap-4">
                 <p className="text-[20px] font-medium leading-7 text-[var(--color-content-default-primary)]">
-                  {largeOrganization ? copy.sent.largeTitle : copy.sent.standardTitle}
+                  {largeOrganization
+                    ? copy.sent.largeTitle
+                    : copy.sent.standardTitle}
                 </p>
                 <p className="medium-paragraph text-[var(--color-content-default-tertiary)]">
-                  {largeOrganization ? copy.sent.largeBody : copy.sent.standardBody}
+                  {largeOrganization
+                    ? copy.sent.largeBody
+                    : copy.sent.standardBody}
                 </p>
                 {largeOrganization ? (
                   schedulingUrl ? (
@@ -93,7 +104,11 @@ function WorkshopSignupView({
                     </p>
                   )
                 ) : (
-                  <Button href={copy.side.kitHref} buttonType="outline" size="medium">
+                  <Button
+                    href={copy.side.kitHref}
+                    buttonType="outline"
+                    size="medium"
+                  >
                     {copy.sent.standardButton}
                   </Button>
                 )}
@@ -106,13 +121,24 @@ function WorkshopSignupView({
                 onSubmit={onSubmit}
                 noValidate
               >
-                <input type="hidden" name={WORKSHOP_STARTED_AT_FIELD} value={issuedAt} />
+                <input
+                  type="hidden"
+                  name={WORKSHOP_STARTED_AT_FIELD}
+                  value={issuedAt}
+                />
                 <input type="hidden" name="sourcePage" value="/workshops" />
                 <input type="hidden" name="sourceUrl" value={sourceUrl} />
-                <div className="absolute left-[-9999px] h-px w-px overflow-hidden" aria-hidden="true">
+                <div
+                  className="absolute left-[-9999px] h-px w-px overflow-hidden"
+                  aria-hidden="true"
+                >
                   <label>
                     {copy.honeypotLabel}
-                    <input name={WORKSHOP_HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
+                    <input
+                      name={WORKSHOP_HONEYPOT_FIELD}
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
                   </label>
                 </div>
 
@@ -135,7 +161,8 @@ function WorkshopSignupView({
                     aria-labelledby="workshop-challenges-label"
                     aria-describedby={describedBy(
                       "workshop-challenges-hint",
-                      Boolean(fieldErrors.challenges) && "workshop-challenges-error",
+                      Boolean(fieldErrors.challenges) &&
+                        "workshop-challenges-error",
                     )}
                     className="flex flex-col gap-3"
                   >
@@ -158,11 +185,16 @@ function WorkshopSignupView({
                             name="challenges"
                             value={option.id}
                             label={option.label}
-                            defaultChecked={values.challenges.includes(option.id)}
+                            defaultChecked={values.challenges.includes(
+                              option.id,
+                            )}
                           />
                         );
                         return option.id === "something-else" ? (
-                          <div key={option.id} className="group flex w-full flex-col items-start gap-3">
+                          <div
+                            key={option.id}
+                            className="group flex w-full flex-col items-start gap-3"
+                          >
                             {checkbox}
                             <div className="hidden w-full group-has-[:checked]:block">
                               <Field
@@ -171,7 +203,11 @@ function WorkshopSignupView({
                                 defaultValue={values.challengeOther}
                                 maxLength={200}
                                 invalid={Boolean(fieldErrors.challengeOther)}
-                                message={errorText(fieldErrors, "challengeOther", copy.errors)}
+                                message={errorText(
+                                  fieldErrors,
+                                  "challengeOther",
+                                  copy.errors,
+                                )}
                               />
                             </div>
                           </div>
@@ -182,7 +218,11 @@ function WorkshopSignupView({
                     </div>
                     <FieldError
                       id="workshop-challenges-error"
-                      message={errorText(fieldErrors, "challenges", copy.errors)}
+                      message={errorText(
+                        fieldErrors,
+                        "challenges",
+                        copy.errors,
+                      )}
                     />
                   </div>
                   <div className="flex flex-col gap-2">
@@ -191,7 +231,9 @@ function WorkshopSignupView({
                       className="medium-label text-[var(--color-content-default-primary)]"
                     >
                       {copy.question.label}{" "}
-                      <span className="text-[var(--color-content-default-tertiary)]">{copy.optional}</span>
+                      <span className="text-[var(--color-content-default-tertiary)]">
+                        {copy.optional}
+                      </span>
                     </label>
                     <p
                       id="workshop-unspokenQuestion-hint"
@@ -204,7 +246,9 @@ function WorkshopSignupView({
                       name="unspokenQuestion"
                       defaultValue={values.unspokenQuestion}
                       maxLength={1000}
-                      aria-invalid={Boolean(fieldErrors.unspokenQuestion) || undefined}
+                      aria-invalid={
+                        Boolean(fieldErrors.unspokenQuestion) || undefined
+                      }
                       aria-describedby="workshop-unspokenQuestion-hint"
                       className={`${FIELD_CLASS} field-area [--field-area-max:none] [--field-area-min:100px] py-[var(--space-300)] lg:[--field-area-min:120px]`}
                     />
@@ -221,7 +265,11 @@ function WorkshopSignupView({
                     defaultValue={values.organizationName}
                     maxLength={150}
                     invalid={Boolean(fieldErrors.organizationName)}
-                    message={errorText(fieldErrors, "organizationName", copy.errors)}
+                    message={errorText(
+                      fieldErrors,
+                      "organizationName",
+                      copy.errors,
+                    )}
                   />
                   <SelectField
                     label={copy.organizationKind.label}
@@ -230,7 +278,11 @@ function WorkshopSignupView({
                     options={copy.organizationKind.options}
                     defaultValue={values.organizationKind}
                     invalid={Boolean(fieldErrors.organizationKind)}
-                    message={errorText(fieldErrors, "organizationKind", copy.errors)}
+                    message={errorText(
+                      fieldErrors,
+                      "organizationKind",
+                      copy.errors,
+                    )}
                   />
                   <SelectField
                     label={copy.members.label}
@@ -304,7 +356,9 @@ function WorkshopSignupView({
                 <p className="text-[14px] font-bold leading-5 text-[var(--color-content-default-primary)]">
                   {item.q}
                 </p>
-                <p className="small-paragraph text-[var(--color-content-default-tertiary)]">{item.a}</p>
+                <p className="small-paragraph text-[var(--color-content-default-tertiary)]">
+                  {item.a}
+                </p>
               </div>
             ))}
             <div className="flex flex-col gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-4">
@@ -320,7 +374,12 @@ function WorkshopSignupView({
                 ) : null}
                 {copy.side.volunteerBodyAfter}
               </p>
-              <Button href={copy.side.kitHref} buttonType="outline" size="medium" className="w-full">
+              <Button
+                href={copy.side.kitHref}
+                buttonType="outline"
+                size="medium"
+                className="w-full"
+              >
                 {copy.side.volunteerButton}
               </Button>
             </div>
@@ -383,7 +442,10 @@ function Field({
   const id = `workshop-${name}`;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="medium-label text-[var(--color-content-default-primary)]">
+      <label
+        htmlFor={id}
+        className="medium-label text-[var(--color-content-default-primary)]"
+      >
         {label}
       </label>
       <input
@@ -425,14 +487,22 @@ function SelectField({
   const id = `workshop-${name}`;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="medium-label text-[var(--color-content-default-primary)]">
+      <label
+        htmlFor={id}
+        className="medium-label text-[var(--color-content-default-primary)]"
+      >
         {label}{" "}
         {optional ? (
-          <span className="text-[var(--color-content-default-tertiary)]">{optional}</span>
+          <span className="text-[var(--color-content-default-tertiary)]">
+            {optional}
+          </span>
         ) : null}
       </label>
       {hint ? (
-        <p id={`${id}-hint`} className="small-paragraph text-[var(--color-content-default-tertiary)]">
+        <p
+          id={`${id}-hint`}
+          className="small-paragraph text-[var(--color-content-default-tertiary)]"
+        >
           {hint}
         </p>
       ) : null}
