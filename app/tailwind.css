@@ -1858,6 +1858,19 @@
     max-width: calc((100% - 264px) / 12 * 8 + 168px);
   }
 }
+/* The widest a paragraph gets at 12, 14, 16 and 18, about 75 characters. */
+@utility measure-x-small {
+  max-width: 440px;
+}
+@utility measure-small {
+  max-width: 490px;
+}
+@utility measure-medium {
+  max-width: 560px;
+}
+@utility measure-large {
+  max-width: 640px;
+}
 
 /*
  * The box a title sits in beside its content. With the 24px gutter its padding
@@ -1994,17 +2007,6 @@
   background-color: var(--section-surface);
   background-image: linear-gradient(#d7d7d7 73%, #fff);
   background-blend-mode: color-burn;
-}
-
-/* How wide a paragraph may run, by the size of its text: 14, 16 and 18. */
-@utility measure-small {
-  max-width: 490px;
-}
-@utility measure-medium {
-  max-width: 560px;
-}
-@utility measure-large {
-  max-width: 640px;
 }
 
 /*

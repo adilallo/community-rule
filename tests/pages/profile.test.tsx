@@ -34,6 +34,8 @@ function viewProps(
     ruleDeleteBusy: false,
     draftDeleteOpen: false,
     draftDeleteBusy: false,
+    draftDeleteError: null,
+    ruleDeleteError: null,
     accountDeleteOpen: false,
     accountDeleteBusy: false,
     accountDeleteError: null,
@@ -45,7 +47,6 @@ function viewProps(
     emailChangeBusy: false,
     emailChangeRequestSent: false,
     emailChangeModalError: null,
-    onDismissEmailChangeModalError: vi.fn(),
     onOpenEmailChange: vi.fn(),
     onCloseEmailChange: vi.fn(),
     onSubmitEmailChange: vi.fn(),
@@ -220,7 +221,7 @@ describe("ProfilePageView", () => {
         {...viewProps({
           accountDeleteOpen: true,
           accountDeleteBusy: true,
-          accountDeleteError: copy.actionError,
+          accountDeleteError: copy.deleteAccountFailed,
           onCloseDeleteAccount,
         })}
       />,
@@ -229,7 +230,7 @@ describe("ProfilePageView", () => {
     const dialog = screen.getByRole("dialog", {
       name: messages.modals.deleteAccount.title,
     });
-    expect(within(dialog).getByText(copy.actionError)).toBeInTheDocument();
+    expect(within(dialog).getByText(copy.deleteAccountFailed)).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", {
         name: messages.modals.deleteAccount.cancel,

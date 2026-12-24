@@ -28,6 +28,7 @@
   "titleEditModal": {
     "title": "Community name",
     "description": "Update the name shown on your public CommunityRule.",
+    "nameRequired": "Add your community’s name to save it.",
     "ariaEditTitle": "Edit {name}"
   },
   "bindingArbitrationWarning": {

@@ -22,8 +22,7 @@ export type RecordAgreementCopy = {
   howPlaceholder: string;
   cancel: string;
   save: string;
-  saveFailedTitle: string;
-  saveFailedDescription: string;
+  saveFailed: string;
   closeDialogAriaLabel: string;
 };
 

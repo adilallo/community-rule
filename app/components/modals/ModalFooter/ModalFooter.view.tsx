@@ -2,10 +2,12 @@
 
 import Button from "../../buttons/Button";
 import Stepper from "../../progress/Stepper";
-import type { ModalFooterProps } from "./ModalFooter.types";
+import type { ModalFooterViewProps } from "./ModalFooter.types";
+
+// The shared off label is too dark to read on a dialog's black surface.
+const OFF_LABEL = "disabled:text-[var(--color-content-default-tertiary)]!";
 
 export function ModalFooterView({
-  size = "medium",
   showBackButton = false,
   showNextButton = false,
   showCancelButton = false,
@@ -18,63 +20,145 @@ export function ModalFooterView({
   cancelButtonText,
   nextButtonText,
   removeButtonText,
+  changed,
+  changedMessage,
   nextButtonDisabled = false,
+  cancelButtonDisabled = false,
+  nextButtonForm,
+  nextButtonAutoFocus = false,
+  danger = false,
+  error,
+  errorPlace = "above",
+  errorId,
+  mainButtonId,
   currentStep,
   totalSteps,
   stepper: stepperProp,
+  startContent,
   footerContent,
-  className = "",
-}: ModalFooterProps) {
+}: ModalFooterViewProps) {
   const shouldShowStepper =
     stepperProp !== undefined
       ? stepperProp
       : currentStep !== undefined && totalSteps !== undefined;
   const showStartBack = showBackButton && !showRemoveButton;
-  const showTrailing = showCancelButton || showNextButton;
+  const oneButton = changed !== undefined;
+  const hasErrorLine = error !== undefined;
+  const errorBeside = hasErrorLine && errorPlace === "beside";
+  const mainButtonDescribedBy = error ? errorId : undefined;
 
   return (
     <div
-      className={`relative flex shrink-0 flex-wrap items-center gap-2 rounded-b-[inherit] bg-[var(--color-surface-default-primary)] ${
-        size === "small"
-          ? "border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-6"
-          : "min-h-16 px-5 py-[13px] md:px-3"
-      } ${className}`}
+      className={`shrink-0 rounded-b-[inherit] border-t border-transparent bg-[var(--color-surface-default-primary)] px-5 pb-5 peer-data-more/body:border-[var(--color-border-default-secondary)] md:px-6 md:pb-6 ${
+        hasErrorLine ? "pt-[3px]" : "pt-[19px]"
+      } ${errorBeside ? "md:flex md:items-center md:gap-2 md:pt-[19px]" : ""}`}
       data-figma-node="22078:587758"
     >
-      {showRemoveButton ? (
-        <Button buttonType="outline" danger size={size} onClick={onRemove}>
-          {removeButtonText}
-        </Button>
-      ) : null}
-
-      {showStartBack ? (
-        <Button buttonType="outline" size={size} onClick={onBack}>
-          {backButtonText}
-        </Button>
-      ) : null}
-
-      {shouldShowStepper && currentStep && totalSteps ? (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-          <Stepper active={currentStep} totalSteps={totalSteps} />
+      {hasErrorLine ? (
+        <div
+          role="alert"
+          className={`mb-6 min-h-4 ${errorBeside ? "md:mb-0 md:min-w-0 md:flex-1" : ""}`}
+        >
+          {error ? (
+            <p
+              id={errorId}
+              className="measure-x-small text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
+            >
+              {error}
+            </p>
+          ) : null}
         </div>
       ) : null}
+      <div
+        className={`relative flex flex-wrap items-center gap-2 ${errorBeside ? "md:shrink-0" : ""}`}
+      >
+        {startContent}
+        {showRemoveButton ? (
+          <Button buttonType="outline" danger size="medium" onClick={onRemove}>
+            {removeButtonText}
+          </Button>
+        ) : null}
 
-      {showTrailing ? (
+        {showStartBack ? (
+          <Button buttonType="outline" size="medium" onClick={onBack}>
+            {backButtonText}
+          </Button>
+        ) : null}
+
+        {shouldShowStepper && currentStep && totalSteps ? (
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <Stepper active={currentStep} totalSteps={totalSteps} />
+          </div>
+        ) : null}
+
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {showCancelButton ? (
-            <Button buttonType="outline" size={size} onClick={onCancel}>
+          {footerContent}
+          {oneButton ? (
+            <>
+              <Button
+                id={mainButtonId}
+                aria-describedby={changed ? mainButtonDescribedBy : undefined}
+                type={changed && nextButtonForm ? "submit" : "button"}
+                form={changed ? nextButtonForm : undefined}
+                buttonType={changed ? "filled" : "outline"}
+                size="medium"
+                onClick={
+                  !changed ? onCancel : nextButtonForm ? undefined : onNext
+                }
+                disabled={changed ? nextButtonDisabled : cancelButtonDisabled}
+                className={OFF_LABEL}
+              >
+                {/* Both labels stay, so the button is as wide as the longer one. */}
+                <span className="grid justify-items-center">
+                  <span
+                    className={`col-start-1 row-start-1 ${changed ? "invisible" : ""}`}
+                    aria-hidden={changed || undefined}
+                  >
+                    {cancelButtonText}
+                  </span>
+                  <span
+                    className={`col-start-1 row-start-1 ${changed ? "" : "invisible"}`}
+                    aria-hidden={!changed || undefined}
+                  >
+                    {nextButtonText}
+                  </span>
+                </span>
+              </Button>
+              <span role="status" className="sr-only">
+                {changed ? changedMessage : null}
+              </span>
+            </>
+          ) : null}
+          {showCancelButton && !oneButton ? (
+            <Button
+              buttonType="outline"
+              size="medium"
+              onClick={onCancel}
+              disabled={cancelButtonDisabled}
+              className={OFF_LABEL}
+            >
               {cancelButtonText}
             </Button>
           ) : null}
-          {showNextButton ? (
-            <Button size={size} onClick={onNext} disabled={nextButtonDisabled}>
+          {showNextButton && !oneButton ? (
+            <Button
+              id={mainButtonId}
+              aria-describedby={mainButtonDescribedBy}
+              type={nextButtonForm ? "submit" : "button"}
+              form={nextButtonForm}
+              buttonType={danger ? "outline" : "filled"}
+              danger={danger}
+              size="medium"
+              onClick={nextButtonForm ? undefined : onNext}
+              disabled={nextButtonDisabled}
+              autoFocus={nextButtonAutoFocus}
+              className={OFF_LABEL}
+            >
               {nextButtonText}
             </Button>
           ) : null}
         </div>
-      ) : null}
-
-      {footerContent}
+      </div>
     </div>
   );
 }

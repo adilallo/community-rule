@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -18,6 +18,7 @@ export function ExpiredInviteScreen() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const errorId = useId();
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
@@ -105,25 +106,29 @@ export function ExpiredInviteScreen() {
                 onChange={(event) => {
                   setEmail(event.target.value);
                   setEmailError("");
+                  setFormError("");
                 }}
                 disabled={submitting}
                 error={Boolean(emailError)}
                 maxLength={EMAIL_MAX_LEN}
               />
-              {emailError || formError ? (
-                <p
-                  role="alert"
-                  className="text-small-paragraph text-[var(--color-border-default-utility-negative)]"
-                >
-                  {emailError || formError}
-                </p>
-              ) : null}
+              <div role="alert">
+                {emailError || formError ? (
+                  <p
+                    id={errorId}
+                    className="text-small-paragraph text-[var(--color-content-default-negative-primary)]"
+                  >
+                    {emailError || formError}
+                  </p>
+                ) : null}
+              </div>
               <Button
                 type="submit"
                 size="large"
                 buttonType="filled"
                 palette="default"
                 disabled={submitting}
+                aria-describedby={emailError || formError ? errorId : undefined}
                 className="w-full"
               >
                 {t("sendNewLink")}

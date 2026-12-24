@@ -18,6 +18,7 @@ export { useMediaQuery,
   BREAKPOINTS,
 } from "./useMediaQuery";
 export { useCreateRuleLink } from "./useCreateRuleLink";
+export { useAskBeforeClosing } from "./useAskBeforeClosing";
 export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
 export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";

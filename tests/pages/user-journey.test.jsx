@@ -1,4 +1,5 @@
 import {
+  act,
   renderWithProviders as render,
   screen,
   cleanup,
@@ -15,17 +16,22 @@ vi.mock("next/dynamic", async () => {
   return { default: syncDynamic };
 });
 
+/** The page holds an async server part, which React only finishes in an awaited act. */
 function renderPageWithFooter() {
-  return render(
-    <>
-      <Page />
-      <Footer />
-    </>,
-  );
+  return act(async () => {
+    render(
+      <>
+        <Page />
+        <Footer />
+      </>,
+    );
+  });
 }
 
 function renderPage() {
-  return render(<Page />);
+  return act(async () => {
+    render(<Page />);
+  });
 }
 
 afterEach(() => {
@@ -35,7 +41,7 @@ afterEach(() => {
 describe("User Journey Integration", () => {
   test("new user discovers the application through hero section", async () => {
     const user = userEvent.setup();
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     expect(
       screen.getByText(/Settle four things early/),
@@ -53,7 +59,7 @@ describe("User Journey Integration", () => {
 
   test("user explores different governance types", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       expect(screen.getByText("Devolution")).toBeInTheDocument();
@@ -72,7 +78,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user navigates through the application using header navigation", async () => {
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     const navigationLinks = screen.getAllByRole("link");
     const headerNavLinks = navigationLinks.filter(
@@ -90,7 +96,7 @@ describe("User Journey Integration", () => {
 
   test("user seeks help through ask organizer section", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderPage();
 
     expect(screen.getByText("Still have questions?")).toBeInTheDocument();
     expect(
@@ -105,7 +111,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user explores the process through CardSteps", async () => {
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       expect(
@@ -126,7 +132,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user accesses contact information through footer", async () => {
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     const emailLink = screen.getByRole("link", { name: "medlab@colorado.edu" });
     expect(emailLink).toHaveAttribute("href", "mailto:medlab@colorado.edu");
@@ -147,7 +153,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user explores features and benefits", async () => {
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       expect(
@@ -166,7 +172,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user interacts with logo wall and social proof", async () => {
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     await waitFor(() => {
       const logoImages = screen.getAllByRole("img");
@@ -188,7 +194,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user completes the full journey from discovery to action", async () => {
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     expect(screen.getByText("Build the structure")).toBeInTheDocument();
     expect(screen.getByText("before you need it")).toBeInTheDocument();
@@ -220,7 +226,7 @@ describe("User Journey Integration", () => {
   });
 
   test("user can access all navigation options consistently", async () => {
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     const footerLinks = screen.getAllByRole("link");
     const navigationLinks = footerLinks.filter(
@@ -238,7 +244,7 @@ describe("User Journey Integration", () => {
 
   test("user can complete actions without errors", async () => {
     const user = userEvent.setup();
-    renderPageWithFooter();
+    await renderPageWithFooter();
 
     const buttons = screen.getAllByRole("button");
     const links = screen.getAllByRole("link");

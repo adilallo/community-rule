@@ -42,10 +42,7 @@ function LoginWithSearchParams({
         onClose={closeToHome}
         ariaLabelledBy={headingId}
         belowCard={
-          <Link
-            href="/"
-            className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
-          >
+          <Link href="/" className="hover:opacity-90">
             {t("backToHome")}
           </Link>
         }

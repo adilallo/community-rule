@@ -84,14 +84,14 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Figma (typical) | Code (`app/components/modals/`) | Notes |
 | --- | --- | --- |
 | Overlay / Alert (6351:14646) | **`Alert/`** | Toast and banner; `status` includes `neutral`. Small below 640 and medium above unless `size` is set. Details in **`alerts.mdc`**. |
-| Overlay / Modal / Create, `.utility` / Step Modal | **`Create/`** | **`CreateModalFrame`** (546 or 560 wide, full screen below 640), **`CreateModalBody`** (the scrolling middle) and **`useCreateModalA11y.ts`** are shared by every dialog. |
+| Overlay / Modal / Create, `.utility` / Step Modal | **`Create/`** | **`CreateModalFrame`** (560 wide, full screen below 640), **`CreateModalBody`** (heading, side space and the scrolling middle) and **`useCreateModalA11y.ts`** are shared by every dialog. |
 | Overlay / Modal / Card | — | **`ValueDialog.tsx`** and **`MethodCardPolicyDialog.tsx`** in **`app/(app)/create/components/`**, on **`Create/`**. `.utility` / Step Card is **`ValueDialogStepCard.tsx`** there. |
 | Overlay / Modal / Leave Without Saving | — | Drawn by **`navigation/CreateFlowTopNav`**; copy in `messages/en/create/topNav.json`. |
 | Overlay / Modal / Log In | **`Login/`** | **`LoginForm.tsx`** is also wired from **`AuthModalContext`** and **`/login`**. |
 | Overlay / Tooltip | **`Tooltip/`** | No instance in any frame and no route renders it. |
 | Dialog (short confirm) | **`Dialog/`** | Reuses **`CreateModalFrame`** and **`useCreateModalA11y`**. |
 | Context menu | **`Popover/`** | Rows are **`layout/ListItem`**. |
-| Headers / footers (often under Utility in Figma) | **`ModalHeader/`**, **`ModalFooter/`** | Composed chrome; **canonical code** is under **`modals/`**. |
+| Headers / footers (often under Utility in Figma) | **`ModalHeader/`**, **`ModalFooter/`** | Composed chrome; **canonical code** is under **`modals/`**. **`ModalFooter`** is the only button row a dialog has: `changed` turns Cancel into the main button, `error` holds the red words. **`Create`** and **`Dialog`** take the same props. |
 | Overlay / Modal / Share | **`Share/`** | Share modal; icons via `shareIconPath()` in `lib/assetUtils.ts`. |
 
 - **Pattern:** **`container` / `view` / `types`** for **`Alert`**, **`Create`**, **`Dialog`**, **`Login`**, **`Tooltip`**, **`ModalHeader`**, **`ModalFooter`**.
@@ -192,7 +192,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Three-step explainer + CTA | **`TripleStep/`** | Figma [**22084-859256**](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22084-859256); **`/use-cases`** (illustration column deferred). |
 | Type / Numbered List (+ item) | **`NumberedList/`** | Holds `.utility` / Number Indicator. |
 | `.utility/Input label` (often filed under Utility in Figma) | **`InputLabel/`** | See also **Utility conventions** — **`InputLabel`** is canonical under **`type/`**. |
-| “Community Rule” published body (Sections canvas) | **`CommunityRule/`** | Composes **`Section`** + **`TextBlock`**. Category + entries; optional entry **`blocks`**; plain **`body`** splits on blank lines. Type / Community Rule Shared Terms is a section built by **`lib/create/sharedTermsSection.ts`**. |
+| “Community Rule” published body (Sections canvas) | **`CommunityRule/`** | Composes **`Section`** + **`TextBlock`**. Category + entries; optional entry **`blocks`**; plain **`body`** splits on blank lines. |
 | Community Rule **Section** (rail + category + stack) | **`Section/`** | Figma [**22002:30757**](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22002-30757). Optional vertical rail (`showRail`). |
 | Community Rule **Text Block** (title + paragraphs or labeled rows) | **`TextBlock/`** | Figma Utility [**22001:29793**](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22001-29793). **`rows`** for label + body stacks (12px / 8px gaps). |
 

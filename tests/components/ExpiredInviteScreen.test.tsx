@@ -67,4 +67,20 @@ describe("ExpiredInviteScreen", () => {
     expect(sentHeading).toHaveFocus();
     expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument();
   });
+
+  it("says above the button when the link could not be sent", async () => {
+    const user = userEvent.setup();
+    resendMock.mockResolvedValue({ ok: false });
+    render(<ExpiredInviteScreen />);
+    const field = screen.getByRole("textbox", { name: /email address/i });
+    await user.type(field, "maya@example.org");
+    const send = screen.getByRole("button", { name: /send/i });
+    await user.click(send);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Try again.",
+    );
+    expect(send).toHaveAccessibleDescription("Something went wrong. Try again.");
+    await user.type(field, "x");
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+  });
 });

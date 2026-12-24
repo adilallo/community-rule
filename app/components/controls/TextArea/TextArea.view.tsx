@@ -50,7 +50,7 @@ export const TextAreaView = forwardRef<HTMLTextAreaElement, TextAreaViewProps>(
       {hint ? (
         <p
           id={hintId}
-          className={`px-[var(--field-text-inset,0px)] text-x-small-paragraph ${
+          className={`text-x-small-paragraph ${
             error
               ? "text-[color:var(--color-content-default-negative-primary)]"
               : "text-[color:var(--field-hint,var(--color-content-default-tertiary))]"

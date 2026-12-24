@@ -14,7 +14,7 @@ function CustomMethodCardPresetEditPlaceholderComponent() {
   const body = m.create.customRule.customMethodCardWizard.editModal.placeholderBody;
 
   return (
-    <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
+    <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
       {body}
     </p>
   );

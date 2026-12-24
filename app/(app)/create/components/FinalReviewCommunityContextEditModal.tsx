@@ -5,7 +5,8 @@
  * {@link CreateFlowScreenView} `community-context` step.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import Create from "../../../components/modals/Create";
 import TextArea from "../../../components/controls/TextArea";
@@ -37,7 +38,7 @@ export function FinalReviewCommunityContextEditModal({
   );
 
   const [draft, setDraft] = useState("");
-  const initialRef = useRef("");
+  const [initial, setInitial] = useState("");
   const seededOpenRef = useRef(false);
 
   useEffect(() => {
@@ -49,22 +50,23 @@ export function FinalReviewCommunityContextEditModal({
     seededOpenRef.current = true;
     const seed = initialValue;
     setDraft(seed);
-    initialRef.current = seed;
+    setInitial(seed);
   }, [isOpen, initialValue]);
 
-  const isDirty = useMemo(
-    () => draft !== initialRef.current,
-    [draft],
-  );
+  const isDirty = draft !== initial;
 
   useBeforeUnloadGuard(isOpen && isDirty);
+
+  const { requestClose, confirmDialog } = useAskBeforeClosing(
+    isDirty,
+    onClose,
+  );
 
   const characterHint = tField("characterCountTemplate")
     .replace("{current}", String(draft.length))
     .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH));
 
   const handleSave = () => {
-    if (!isDirty) return;
     const trimmed = draft.trimEnd();
     const capped = trimmed.slice(0, COMMUNITY_CONTEXT_FIELD_MAX_LENGTH);
     onSave(capped);
@@ -72,30 +74,33 @@ export function FinalReviewCommunityContextEditModal({
   };
 
   return (
-    <Create
-      isOpen={isOpen}
-      onClose={onClose}
-      title={tModal("title")}
-      description={tModal("description")}
-      showBackButton={false}
-      showNextButton
-      nextButtonText={tSave("saveButton")}
-      nextButtonDisabled={!isDirty}
-      onNext={handleSave}
-      ariaLabel={tModal("title")}
-    >
-      <TextArea
-        label={tModal("title")}
-        placeholder={tField("placeholder")}
-        value={draft}
-        onChange={(e) => {
-          setDraft(e.target.value);
-        }}
-        hasFormHeader={false}
-        hasHelpIcon={false}
-        textHint={characterHint}
-        maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
-      />
-    </Create>
+    <>
+      <Create
+        isOpen={isOpen}
+        onClose={requestClose}
+        title={tModal("title")}
+        description={tModal("description")}
+        showBackButton={false}
+        changed={isDirty}
+        onCancel={requestClose}
+        nextButtonText={tSave("saveButton")}
+        onNext={handleSave}
+        ariaLabel={tModal("title")}
+      >
+        <TextArea
+          label={tModal("title")}
+          placeholder={tField("placeholder")}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+          }}
+          hasFormHeader={false}
+          hasHelpIcon={false}
+          textHint={characterHint}
+          maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
+        />
+      </Create>
+      {confirmDialog}
+    </>
   );
 }
