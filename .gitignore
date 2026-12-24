@@ -59,9 +59,6 @@ npm-cache/
 # Workshop facilitator portraits
 !public/assets/marketing/workshops/*.png
 
-# How-it-works flow screens (Figma figures)
-!public/assets/marketing/how-it-works/*.png
-
 # Open Graph 1200×630 share images (`npm run generate:og-images`)
 !public/assets/marketing/og-image.png
 !public/assets/marketing/og-image-templates.png

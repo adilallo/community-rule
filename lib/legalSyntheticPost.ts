@@ -1,6 +1,6 @@
 import type { BlogPost } from "./content";
 
-export type LegalDocumentSlug = "privacy" | "terms" | "cookies" | "kit" | "press";
+export type LegalDocumentSlug = "privacy" | "terms" | "cookies" | "kit";
 
 export type LegalDocumentSection = {
   heading: string;
@@ -17,6 +17,7 @@ export type LegalDocumentMessages = {
   updated: string;
   intro: string[];
   sections: LegalDocumentSection[];
+  closing?: { text: string; button: string; href: string };
 };
 
 const PATH_BY_SLUG: Record<LegalDocumentSlug, string> = {
@@ -24,7 +25,6 @@ const PATH_BY_SLUG: Record<LegalDocumentSlug, string> = {
   terms: "/terms",
   cookies: "/cookies",
   kit: "/kit",
-  press: "/press",
 };
 
 export function legalPathForSlug(slug: LegalDocumentSlug): string {

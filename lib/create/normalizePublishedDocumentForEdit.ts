@@ -14,7 +14,7 @@ import {
 import { enrichDisplaySection } from "./publishedDocumentToDisplaySections";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 
 type MethodGroupKey = Exclude<TemplateFacetGroupKey, "coreValues">;
 

@@ -4,11 +4,11 @@
     "title": "Cookies",
     "description": "CommunityRule uses cookies to keep you logged in and to let you claim a Rule you finished without logging in.",
     "author": "Media Economies Design Lab",
-    "date": "2026-08-15"
+    "date": "2026-12-23"
   },
-  "updated": "Last updated August 15, 2026.",
+  "updated": "Last updated December 23, 2026.",
   "intro": [
-    "CommunityRule sets a cookie named cr_session after you log in. It keeps you logged in for up to 30 days. When you finish a Rule without logging in, we also set cr_rule_claim so that logging in later on this browser can attach that Rule to your account. There are no advertising or analytics cookies to turn off."
+    "CommunityRule sets a cookie named cr_session after you log in. It keeps you logged in for up to 30 days. When you finish a Rule without logging in, we also set cr_rule_claim so that logging in later on this browser can attach that Rule to your account. Adding a logo or finishing a Rule without logging in sets one more small cookie each, described below. There are no advertising or analytics cookies to turn off."
   ],
   "sections": [
     {
@@ -21,6 +21,24 @@
       "heading": "The claim cookie",
       "paragraphs": [
         "Set when you finish a Rule without logging in. It is httpOnly, lasts up to 30 days, and is cleared after a successful login claim. Clearing this site’s cookies means you cannot attach that guest-finished Rule to an account from this browser."
+      ]
+    },
+    {
+      "heading": "The logo cookie",
+      "paragraphs": [
+        "Named cr_upload_grant. Set when you add a logo without logging in, so that this browser can show the logo and attach it to your Rule. It is httpOnly and lasts up to 30 days."
+      ]
+    },
+    {
+      "heading": "The publishing limit cookie",
+      "paragraphs": [
+        "Named cr_anon_pub. Set when you finish a Rule without logging in. It holds a random code that tells this browser apart from others on the same network, so that one busy browser does not use up the limit for everyone in the room. It is httpOnly and lasts up to 30 days."
+      ]
+    },
+    {
+      "heading": "The team cookie",
+      "paragraphs": [
+        "Named workshop_inquiry_admin. Set only for the CommunityRule team, for 12 hours, when they open the page that lists workshop messages."
       ]
     },
     {

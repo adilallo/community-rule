@@ -23,7 +23,6 @@ function YourTurnView({
   faqHref,
   or,
   askOrganizer,
-  illustrationCaption,
   createRuleLink,
   onAskOrganizer,
 }: YourTurnViewProps) {
@@ -33,7 +32,7 @@ function YourTurnView({
       className="border-b border-[var(--color-border-default-secondary)] section-charcoal [--section-surface:var(--color-surface-default-tertiary)]"
       aria-labelledby="about-your-turn-heading"
     >
-      <div className="page-container section-space flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-6">
+      <div className="page-container section-space lg:grid lg:grid-cols-2 lg:gap-6">
         <div className="flex min-w-0 flex-col gap-[30px] md:gap-8 lg:gap-12">
           <div className="flex flex-col gap-5 md:gap-6">
             <div
@@ -41,7 +40,10 @@ function YourTurnView({
               aria-hidden
             >
               {COLOR_BARS.map((bar) => (
-                <span key={bar} className={`h-full flex-1 rounded-sm ${bar}`} />
+                <span
+                  key={bar}
+                  className={`h-full flex-1 lg:rounded-[2px] ${bar}`}
+                />
               ))}
             </div>
             <h2
@@ -74,7 +76,7 @@ function YourTurnView({
               {facilitator}
             </Button>
           </div>
-          <p className="font-inter text-paragraph-s text-[var(--color-content-default-secondary)]">
+          <p className="font-inter text-paragraph-s text-[var(--color-content-default-secondary)] lg:[--link-line:20px] lg:[--link-text:14px]">
             {questionsLead}{" "}
             <Link
               href={faqHref}
@@ -93,11 +95,6 @@ function YourTurnView({
             >
               {askOrganizer}
             </Link>
-          </p>
-        </div>
-        <div className="flex h-[246px] w-full flex-col items-start justify-end md:max-lg:hidden rounded-[var(--radius-300)] border border-dashed border-[var(--color-border-default-tertiary)] bg-[var(--color-surface-default-secondary)] p-6 lg:h-[340px]">
-          <p className="font-inter text-paragraph-xxs text-[var(--color-content-default-tertiary)]">
-            {illustrationCaption}
           </p>
         </div>
       </div>
