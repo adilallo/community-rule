@@ -44,6 +44,20 @@ describe("buildPublishPayload", () => {
     expect(r.document.orgType).toBe("mutualAid");
   });
 
+  it("saves the review card's color with the Rule", () => {
+    const withColor = (previewSurfaceColor: string | undefined) => {
+      const r = buildPublishPayload({
+        title: "Oak Park Commons",
+        previewSurfaceColor,
+      });
+      return r.ok ? r.document.surfaceColor : r;
+    };
+    expect(withColor("hsl(72, 92%, 89%)")).toBe("hsl(72, 92%, 89%)");
+    // Too dark for the text on it.
+    expect(withColor("hsl(12, 50%, 20%)")).toBeUndefined();
+    expect(withColor(undefined)).toBeUndefined();
+  });
+
   it("returns title and fallback Overview section when no sections", () => {
     const r = buildPublishPayload({ title: "Oak Park Commons" });
     expect(r.ok).toBe(true);

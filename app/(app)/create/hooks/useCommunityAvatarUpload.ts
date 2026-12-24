@@ -96,6 +96,8 @@ export function useCommunityAvatarUpload(): {
         updateState({
           communityAvatarUrl: url,
           communityAvatarFileName: file.name,
+          // The next review takes its color from the new photo.
+          previewSurfaceColor: undefined,
         });
       } catch (err) {
         setErrorMessage(resolveUploadError(err));

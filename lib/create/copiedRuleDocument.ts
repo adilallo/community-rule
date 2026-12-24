@@ -4,6 +4,7 @@ import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocume
 const IDENTITY_KEYS = [
   "communityAvatarUrl",
   "communityAvatarFileName",
+  "surfaceColor",
   "communityContext",
   "communityLocation",
   "orgType",
@@ -37,7 +38,7 @@ export function duplicateRuleTitle(title: string): string {
   return `${kept.trimEnd()}${COPY_ENDING}`;
 }
 
-/** Copy cards and text; drop name, description, photo, and save-email. */
+/** Copy cards and text; drop name, description, photo, color, and save-email. */
 export function stripCopiedRuleDocument(
   document: unknown,
 ): Record<string, unknown> {

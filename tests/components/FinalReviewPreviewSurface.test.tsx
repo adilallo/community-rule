@@ -24,10 +24,17 @@ vi.mock("../../lib/create/previewSurfaceColor", async (importOriginal) => {
     >();
   return {
     ...actual,
-    dominantColorFromImageUrl: vi.fn(async () => "rgb(12, 80, 40)"),
-    randomPreviewSurfaceColor: vi.fn(() => "hsl(12, 50%, 80%)"),
+    dominantColorFromImageUrl: vi.fn(async () => "hsl(20, 48%, 82%)"),
+    randomPreviewSurfaceColor: vi.fn(() => "hsl(72, 92%, 89%)"),
   };
 });
+
+/** The filled card around the community's name. */
+function reviewCard(): HTMLElement | null {
+  return screen
+    .getByRole("button", { name: /Oak Park Commons/i })
+    .closest<HTMLElement>('[style*="background-color"]');
+}
 
 function FinalReviewWithAvatar() {
   const { replaceState } = useCreateFlow();
@@ -76,8 +83,9 @@ describe("Final review preview surface", () => {
     render(<FinalReviewWithAvatar />);
 
     await waitFor(() => {
-      const card = screen.getByRole("button", { name: /Oak Park Commons/i });
-      expect(card).toHaveStyle({ backgroundColor: "rgb(12, 80, 40)" });
+      expect(reviewCard()).toHaveStyle({
+        backgroundColor: "hsl(20, 48%, 82%)",
+      });
     });
     expect(vi.mocked(dominantColorFromImageUrl)).toHaveBeenCalledWith(
       "/api/uploads/avatar-1",
@@ -102,7 +110,7 @@ describe("Final review preview surface", () => {
     );
 
     await waitFor(() => {
-      expect(latest.previewSurfaceColor).toBe("hsl(12, 50%, 80%)");
+      expect(latest.previewSurfaceColor).toBe("hsl(72, 92%, 89%)");
     });
     expect(vi.mocked(randomPreviewSurfaceColor)).toHaveBeenCalled();
   });
@@ -113,7 +121,7 @@ describe("Final review preview surface", () => {
       JSON.stringify({
         title: "Oak Park Commons",
         communityContext: "Local mutual aid.",
-        previewSurfaceColor: "hsl(200, 60%, 80%)",
+        previewSurfaceColor: "hsl(174, 97%, 89%)",
       }),
     );
     let latest: CreateFlowState = {};
@@ -130,7 +138,7 @@ describe("Final review preview surface", () => {
     );
 
     await waitFor(() => {
-      expect(latest.previewSurfaceColor).toBe("hsl(200, 60%, 80%)");
+      expect(latest.previewSurfaceColor).toBe("hsl(174, 97%, 89%)");
     });
     expect(vi.mocked(randomPreviewSurfaceColor)).not.toHaveBeenCalled();
   });
@@ -142,19 +150,115 @@ describe("Final review preview surface", () => {
         initial={{
           title: "Oak Park Commons",
           communityContext: "Local mutual aid.",
-          previewSurfaceColor: "hsl(200, 60%, 80%)",
+          previewSurfaceColor: "hsl(174, 97%, 89%)",
         }}
         onState={() => {}}
       />,
     );
 
     await waitFor(() => {
-      const card = screen.getByRole("button", { name: /Oak Park Commons/i });
-      expect(card.style.backgroundColor).not.toBe("");
+      expect(reviewCard()).toHaveStyle({
+        backgroundColor: "hsl(174, 97%, 89%)",
+      });
     });
     expect(vi.mocked(randomPreviewSurfaceColor)).not.toHaveBeenCalled();
-    const card = screen.getByRole("button", { name: /Oak Park Commons/i });
-    expect(card.style.backgroundColor).not.toBe("rgb(12, 80, 40)");
+  });
+
+  it("swaps an older draft's random color for one of the eight tints", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        initial={{
+          title: "Oak Park Commons",
+          communityContext: "Local mutual aid.",
+          previewSurfaceColor: "hsl(200, 60%, 80%)",
+        }}
+        onState={(state) => {
+          latest = state;
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(latest.previewSurfaceColor).toBe("hsl(72, 92%, 89%)");
+    });
+  });
+
+  it("keeps the photo's color on the draft, for the finished Rule", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        initial={{
+          title: "Oak Park Commons",
+          communityContext: "Local mutual aid.",
+          communityAvatarUrl: "/api/uploads/avatar-1",
+        }}
+        onState={(state) => {
+          latest = state;
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(latest.previewSurfaceColor).toBe("hsl(20, 48%, 82%)");
+    });
+  });
+
+  it("keeps the photo's color when the photo no longer loads", async () => {
+    vi.mocked(dominantColorFromImageUrl).mockResolvedValueOnce(null);
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        initial={{
+          title: "Oak Park Commons",
+          communityContext: "Local mutual aid.",
+          communityAvatarUrl: "/api/uploads/avatar-1",
+          previewSurfaceColor: "hsl(340, 48%, 82%)",
+        }}
+        onState={(state) => {
+          latest = state;
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(reviewCard()).toHaveStyle({
+        backgroundColor: "hsl(340, 48%, 82%)",
+      });
+    });
+    expect(latest.previewSurfaceColor).toBe("hsl(340, 48%, 82%)");
+  });
+
+  it("does not store a tint while a guest's photo is still being read", async () => {
+    let latest: CreateFlowState = {};
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Oak Park Commons",
+        communityContext: "Local mutual aid.",
+        communityAvatarFileName: "garden.png",
+      }),
+    );
+    render(
+      <FinalReviewWithStateProbe
+        initial={{
+          title: "Oak Park Commons",
+          communityContext: "Local mutual aid.",
+          communityAvatarFileName: "garden.png",
+        }}
+        onState={(state) => {
+          latest = state;
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(reviewCard()).toHaveStyle({
+        backgroundColor: "hsl(174, 97%, 89%)",
+      });
+    });
+    expect(latest.previewSurfaceColor).toBeUndefined();
+    expect(vi.mocked(randomPreviewSurfaceColor)).not.toHaveBeenCalled();
   });
 
   it("does not write this tab’s older draft over a newer one when resolving the fill", async () => {
