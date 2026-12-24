@@ -16,6 +16,7 @@ import TripleTextBlock from "../../components/type/TripleTextBlock";
 import type { TripleTextBlockColumn } from "../../components/type/TripleTextBlock";
 import FaqAccordion from "../../components/sections/Accordion";
 import AskOrganizer from "../../components/sections/AskOrganizer";
+import LearnHeaderButtons from "./_components/LearnHeaderButtons";
 import WorkerCoopMark from "../../../public/assets/vector/worker-coop.svg";
 import MutualAidMark from "../../../public/assets/vector/mutual-aid.svg";
 import OpenSourceMark from "../../../public/assets/vector/open-source.svg";
@@ -148,6 +149,13 @@ export default function LearnPage() {
         headingAlign="center"
         sectionMinimal
         singleLineTitleFromLg
+        actions={
+          <LearnHeaderButtons
+            guideText={page.pageHeader.guideText}
+            guideHref={page.contentLockup.ctaHref}
+            askText={page.pageHeader.askText}
+          />
+        }
       />
 
       <UseCasesOrgs>

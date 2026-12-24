@@ -23,6 +23,19 @@ describe("PageHeader", () => {
     );
   });
 
+  it("puts the page's own buttons under the title", () => {
+    render(
+      <PageHeader title="Learn" actions={<button type="button">Ask</button>} />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    const button = screen.getByRole("button", { name: "Ask" });
+    expect(
+      heading.compareDocumentPosition(button) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("omits CTA when ctaText is absent", () => {
     render(
       <PageHeader title="Only title" description="Only description" />,

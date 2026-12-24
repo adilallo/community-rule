@@ -1,9 +1,13 @@
+import type { ReactNode } from "react";
+
 export interface PageHeaderProps {
   /** Single line or stacked lines inside one `<h1>` (matches Figma line breaks when centered). */
   title: string | readonly string[];
   description?: string;
   ctaText?: string;
   ctaHref?: string;
+  /** More than one button, under the title. */
+  actions?: ReactNode;
   /** `center` stacks and centers the headline (Section/PageHeader minimal / use cases). */
   headingAlign?: "start" | "center";
   /**

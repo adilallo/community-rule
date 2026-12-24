@@ -9,6 +9,7 @@ function PageHeaderView({
   description,
   ctaText,
   ctaHref,
+  actions,
   headingAlign = "start",
   sectionMinimal = false,
   singleLineTitleFromLg = false,
@@ -91,6 +92,7 @@ function PageHeaderView({
             </Button>
           </div>
         ) : null}
+        {actions}
       </div>
     </section>
   );

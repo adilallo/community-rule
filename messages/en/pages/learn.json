@@ -1,7 +1,9 @@
 {
   "_comment": "Learn page. The use-cases index redirects here. Pilot pages stay at /use-cases/[slug]. Article bylines stay off until their dates are approved.",
   "pageHeader": {
-    "title": ["See how communities use", "CommunityRule"]
+    "title": ["See how communities use", "CommunityRule"],
+    "guideText": "Read the guide",
+    "askText": "Ask an organizer"
   },
   "caseStudyTiles": {
     "mutualAidColoradoAlt": "",

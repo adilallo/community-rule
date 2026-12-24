@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import LearnPage from "../../app/(marketing)/learn/page";
 
@@ -67,6 +67,24 @@ describe("LearnPage", () => {
     vi.clearAllMocks();
     const { getAllBlogPosts } = await import("../../lib/content");
     vi.mocked(getAllBlogPosts).mockReturnValue(mockPosts);
+  });
+
+  it("offers the guide and an organizer in the phone header", async () => {
+    render(<LearnPage />);
+
+    const header = screen
+      .getByRole("heading", { level: 1 })
+      .closest("section")!;
+    const guide = within(header).getByRole("link", { name: "Read the guide" });
+    expect(guide).toHaveAttribute("href", "/how-it-works");
+    expect(guide.parentElement).toHaveClass("md:hidden");
+
+    fireEvent.click(
+      within(header).getByRole("button", { name: "Ask an organizer" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Ask an organizer" }),
+    ).toBeInTheDocument();
   });
 
   it("renders the learn sections, with the guide first and the FAQ open", () => {
