@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The team's Rule on the Home hero. A press on a chip opens
- * that part; a press anywhere else on the card opens the whole Rule.
+ * The team's Rule on the Home hero. Its name opens the whole Rule and each chip
+ * opens that part. The card is not a control, because it holds some.
  */
 
 import { memo } from "react";
@@ -33,39 +33,18 @@ function HeroTeamRuleCardComponent({
   ruleClassName = "",
 }: HeroTeamRuleCardProps) {
   return (
-    <div
-      className={`relative w-full min-w-0 cursor-pointer ${className}`}
-      onClick={(event) => {
-        if (
-          (event.target as HTMLElement).closest(
-            "button:not([data-hero-open-rule])",
-          )
-        ) {
-          return;
-        }
-        onOpen();
-      }}
-    >
-      <button
-        type="button"
-        className="peer sr-only"
-        data-hero-open-rule=""
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpen();
-        }}
-      >
-        {ariaLabel}
-      </button>
+    <div className={`relative w-full min-w-0 ${className}`}>
       <Rule
         title={title}
+        onTitleClick={onOpen}
+        titleEditAriaLabel={ariaLabel}
         description={description}
         expanded
         size="M"
         interactive={false}
         hideCategoryAddButton
         backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"
-        className={`outline-2 -outline-offset-2 outline-transparent outline-solid [--rule-edge-space:var(--space-400)] [--rule-gap:var(--space-300)] [--rule-header:88px] [--rule-title-pad:var(--space-300)_var(--space-400)] hover:outline-[var(--color-border-invert-brand-primary)] peer-focus-visible:shadow-[var(--shadow-focus-default)] forced-colors:peer-focus-visible:outline-[Highlight] ${ruleClassName}`}
+        className={`[--rule-edge-space:var(--space-400)] [--rule-gap:var(--space-300)] [--rule-header:88px] [--rule-title-pad:var(--space-300)_var(--space-400)] [&_[data-testid=rule-title-edit]]:decoration-2 [&_[data-testid=rule-title-edit]]:underline-offset-4 [&_[data-testid=rule-title-edit]:hover]:underline [&_[data-testid=rule-title-edit]:active]:opacity-70 ${ruleClassName}`}
         categories={categories}
         icon={
           // eslint-disable-next-line @next/next/no-img-element -- decorative brand mark beside the title

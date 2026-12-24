@@ -54,6 +54,25 @@ describe("the team's whole Rule on Home", () => {
     render(<HeroBanner title="Test" />);
   });
 
+  it("opens from the Rule's name", async () => {
+    const name = screen.getByRole("button", { name: OPEN_RULE });
+    expect(name).toHaveTextContent(TEAM_RULE_TITLE);
+    await userEvent.click(name);
+    expect(
+      screen.getByRole("dialog", { name: TEAM_RULE_TITLE }),
+    ).toBeInTheDocument();
+  });
+
+  it("does nothing on a press between two chips", async () => {
+    const card = screen.getByRole("article");
+    await userEvent.click(card);
+    await userEvent.click(screen.getByText("Values"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open Transparency" }).parentElement!,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("moves focus into the Rule and keeps it there", async () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: OPEN_RULE }));
@@ -65,14 +84,14 @@ describe("the team's whole Rule on Home", () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
   });
 
-  it("closes with Escape and gives focus back to the card", async () => {
+  it("closes with Escape and gives focus back to the name", async () => {
     const user = userEvent.setup();
-    const card = screen.getByRole("button", { name: OPEN_RULE });
-    card.focus();
+    const name = screen.getByRole("button", { name: OPEN_RULE });
+    name.focus();
     await user.keyboard("{Enter}");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(card).toHaveFocus();
+    expect(name).toHaveFocus();
   });
 
   it("closes with the back button", async () => {
