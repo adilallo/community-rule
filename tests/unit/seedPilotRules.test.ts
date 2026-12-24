@@ -257,8 +257,9 @@ describe("seedPilotRules", () => {
       claimTokenHash: "a-guest-browser",
       createdAt: 1,
     };
-    type Row = Omit<typeof guestRule, "claimTokenHash"> & {
+    type Row = Omit<typeof guestRule, "claimTokenHash" | "visibility"> & {
       claimTokenHash: string | null;
+      visibility: string;
     };
 
     /** Answers the seed's own query, so a looser one would find the guest's row. */
