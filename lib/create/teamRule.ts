@@ -1,4 +1,5 @@
-import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
+import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 
 /** Staging still lists the September draft under this title. */
 export const TEAM_RULE_DRAFT_TITLE = "The CommunityRule Project";
@@ -12,7 +13,7 @@ const TEAM_RULE_SUMMARY =
  * The parts are stored as finished text, never as card ids. A card id would
  * let the deck fill gaps with limits and votes the team never agreed to.
  */
-const TEAM_RULE_SECTIONS = [
+export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
   {
     categoryName: RULE_SECTION_CATEGORY.values,
     entries: [

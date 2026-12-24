@@ -3,6 +3,7 @@ import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/
 import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
 import {
   TEAM_RULE_DRAFT_TITLE,
+  TEAM_RULE_SECTIONS,
   TEAM_RULE_TITLE,
   buildAdoptedTeamRule,
 } from "../../lib/create/teamRule";
@@ -144,6 +145,10 @@ describe("adopted team Rule", () => {
 
   it("prints the adopted text under each part, word for word", () => {
     expect(displayedParts()).toEqual(ADOPTED_PARTS);
+  });
+
+  it("shows on Home exactly as a stored copy shows", () => {
+    expect(displayedSections()).toEqual(TEAM_RULE_SECTIONS);
   });
 
   it("leaves no part without text, so a chip never opens empty", () => {

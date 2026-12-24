@@ -16,11 +16,11 @@ import {
   membershipPresetFor,
   mergeCoreValueDetailWithPresets,
 } from "./finalReviewChipPresets";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import {
   communityRuleEntryFromMethodChip,
   formatScopePayload,
   nonEmptyTrimmed,
-  RULE_SECTION_CATEGORY,
   sectionFromCommunication,
   sectionFromConflict,
   sectionFromDecision,

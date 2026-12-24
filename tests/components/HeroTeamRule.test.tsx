@@ -1,34 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import HeroBanner from "../../app/components/sections/HeroBanner";
-import {
-  fetchListedPublishedRules,
-  fetchPublishedRuleDetail,
-} from "../../lib/create/api";
-import {
-  TEAM_RULE_TITLE,
-  buildAdoptedTeamRule,
-} from "../../lib/create/teamRule";
+import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 
-vi.mock("../../lib/create/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/create/api")>()),
-  fetchListedPublishedRules: vi.fn(async () => null),
-  fetchPublishedRuleDetail: vi.fn(async () => null),
-}));
-
-type Section = {
-  categoryName: string;
-  entries: Array<{ title: string; body: string }>;
-};
-
-const PARTS = (buildAdoptedTeamRule().document.sections as Section[]).flatMap(
-  (section) =>
-    section.entries.map((entry) => ({
-      title: entry.title,
-      body: entry.body,
-    })),
-);
+const PARTS = TEAM_RULE_SECTIONS.flatMap((section) => section.entries);
 
 describe("the team's Rule chips on Home", () => {
   it.each(PARTS)(
@@ -104,27 +80,29 @@ describe("the team's whole Rule on Home", () => {
   });
 });
 
-it("shows the adopted text when the stored Rule has only a title for a part", async () => {
-  const rule = {
-    id: "stored",
-    title: TEAM_RULE_TITLE,
-    document: {
-      sections: [
-        {
-          categoryName: "Values",
-          entries: [{ title: "Transparency", body: "" }],
-        },
-      ],
-    },
-  };
-  vi.mocked(fetchListedPublishedRules).mockResolvedValueOnce([rule] as never);
-  vi.mocked(fetchPublishedRuleDetail).mockResolvedValueOnce({ rule } as never);
-  render(<HeroBanner title="Test" />);
-  await vi.waitFor(() => expect(fetchPublishedRuleDetail).toHaveBeenCalled());
-  await userEvent.click(
-    screen.getByRole("button", { name: "Open Transparency" }),
-  );
-  expect(
-    screen.getByRole("dialog", { name: "Transparency" }),
-  ).toHaveTextContent(PARTS[0].body);
+describe("the team's Rule from the database", () => {
+  const stored = (body: string) =>
+    Promise.resolve([
+      { categoryName: "Values", entries: [{ title: "Transparency", body }] },
+    ]);
+
+  it("takes the place of the built-in copy", async () => {
+    render(
+      <HeroBanner title="Test" storedRuleSections={stored("Newer words.")} />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open Transparency" }),
+    );
+    expect(await screen.findByText("Newer words.")).toBeInTheDocument();
+  });
+
+  it("falls back to the adopted text for a part stored without any", async () => {
+    render(<HeroBanner title="Test" storedRuleSections={stored("")} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open Transparency" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Transparency" }),
+    ).toHaveTextContent(PARTS[0].body);
+  });
 });

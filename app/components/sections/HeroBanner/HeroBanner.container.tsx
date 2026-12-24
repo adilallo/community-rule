@@ -9,22 +9,14 @@ import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { useCreateRuleLink } from "../../../hooks";
 import type { Category } from "../../cards/Rule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
-import {
-  fetchListedPublishedRules,
-  fetchPublishedRuleDetail,
-} from "../../../../lib/create/api";
-import {
-  TEAM_RULE_TITLE,
-  buildAdoptedTeamRule,
-} from "../../../../lib/create/teamRule";
-import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
+import { TEAM_RULE_SECTIONS } from "../../../../lib/create/teamRule";
 import HeroBannerView from "./HeroBanner.view";
 import type { HeroBannerProps } from "./HeroBanner.types";
 import type { TeamRulePartOverlayModel } from "./HeroTeamRuleOverlays";
 
 function chipsFromLabels(
   labels: string[],
-  onChipClick: (categoryName: string, chipId: string) => void,
+  onChipClick: (_categoryName: string, _chipId: string) => void,
   categoryName: string,
   chipSelectAriaLabel: string,
 ): Category {
@@ -38,10 +30,6 @@ function chipsFromLabels(
       state: "unselected" as const,
     })),
   };
-}
-
-function sectionsFromDocument(document: unknown): CommunityRuleSection[] {
-  return parsePublishedDocumentForCommunityRuleDisplay(document);
 }
 
 function chipKey(value: string): string {
@@ -62,7 +50,9 @@ function entryForChip(
   entries: CommunityRuleSection["entries"],
   chipId: string,
 ) {
-  const matches = entries.filter((item) => entryMatchesChip(item.title, chipId));
+  const matches = entries.filter((item) =>
+    entryMatchesChip(item.title, chipId),
+  );
   if (matches.length <= 1) return matches[0];
   return matches.reduce((best, item) => {
     const bestDelta = Math.abs(chipKey(best.title).length - chipId.length);
@@ -88,7 +78,7 @@ function partBody(
 }
 
 const HeroBannerContainer = memo<HeroBannerProps>(
-  ({ title, subtitle, description }) => {
+  ({ title, subtitle, description, storedRuleSections }) => {
     const messages = useMessages();
     const tHome = useTranslation("pages.home.heroBanner");
     const tHero = useTranslation("heroBanner");
@@ -100,28 +90,17 @@ const HeroBannerContainer = memo<HeroBannerProps>(
       CommunityRuleSection[] | null
     >(null);
 
-    const fixture = useMemo(() => buildAdoptedTeamRule(), []);
-    const fixtureSections = useMemo(
-      () => sectionsFromDocument(fixture.document),
-      [fixture],
-    );
-    const displaySections = liveSections ?? fixtureSections;
+    const displaySections = liveSections ?? TEAM_RULE_SECTIONS;
 
     useEffect(() => {
       let cancelled = false;
-      void (async () => {
-        const listed = await fetchListedPublishedRules();
-        if (cancelled || !listed) return;
-        const match = listed.find((rule) => rule.title === TEAM_RULE_TITLE);
-        if (!match) return;
-        const detail = await fetchPublishedRuleDetail(match.id);
-        if (cancelled || !detail) return;
-        setLiveSections(sectionsFromDocument(detail.rule.document));
-      })();
+      void storedRuleSections?.then((stored) => {
+        if (!cancelled && stored) setLiveSections(stored);
+      });
       return () => {
         cancelled = true;
       };
-    }, []);
+    }, [storedRuleSections]);
 
     const createRuleLink = useCreateRuleLink();
 
@@ -144,10 +123,10 @@ const HeroBannerContainer = memo<HeroBannerProps>(
           // A copy stored before the parts had their own text has only titles.
           body:
             partBody(displaySections, categoryName, chipId) ||
-            partBody(fixtureSections, categoryName, chipId),
+            partBody(TEAM_RULE_SECTIONS, categoryName, chipId),
         });
       },
-      [displaySections, fixtureSections, messages],
+      [displaySections, messages],
     );
 
     const ruleCategories = useMemo<Category[]>(() => {
