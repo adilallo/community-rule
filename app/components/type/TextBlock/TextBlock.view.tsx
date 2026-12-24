@@ -17,7 +17,7 @@ const ROW_LABEL_CLASS =
   "font-medium text-[14px] leading-[18px] text-[var(--color-content-invert-primary)] shrink-0";
 
 const PARAGRAPH_CLASS =
-  "text-small-paragraph text-[var(--color-content-invert-primary)] shrink-0";
+  "measure-medium text-medium-paragraph text-[var(--color-content-invert-primary)] shrink-0";
 
 function bodyToParagraphs(body: string): string[] {
   return body

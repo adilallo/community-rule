@@ -1975,6 +1975,17 @@
   background-blend-mode: color-burn;
 }
 
+/* How wide a paragraph may run, by the size of its text: 14, 16 and 18. */
+@utility measure-small {
+  max-width: 490px;
+}
+@utility measure-medium {
+  max-width: 560px;
+}
+@utility measure-large {
+  max-width: 640px;
+}
+
 /*
  * Contrast themes drop box-shadow and background color, which carry the focus
  * rings, the progress bar and most chosen states.

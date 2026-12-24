@@ -61,6 +61,8 @@ function HeaderLockupView({
       {hasDescription ? (
         <Description
           className={`min-w-0 whitespace-pre-wrap ${styles.description} ${
+            isLeft && size === "L" ? "measure-large" : ""
+          } ${
             isInverse
               ? "text-[color:var(--color-content-invert-tertiary)]"
               : "text-[color:var(--color-content-default-tertiary)]"
