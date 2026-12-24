@@ -11,6 +11,7 @@ import { useCreateFlowUploadBusy } from "../../context/CreateFlowUploadBusyConte
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { useCommunityAvatarUpload } from "../../hooks/useCommunityAvatarUpload";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useFitsCreateFlowMain } from "../../hooks/useFitsCreateFlowMain";
 import type { CreateFlowState } from "../../types";
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
 import {
@@ -54,6 +55,7 @@ export function CommunityReviewScreen() {
   const { state, updateState, markCreateFlowInteraction, draftRead } =
     useCreateFlow();
   const mdUp = useCreateFlowMdUp();
+  const [rowRef, fits] = useFitsCreateFlowMain();
 
   /**
    * Leftover pin from an older draft: go on to the template path. The pin stays
@@ -314,9 +316,16 @@ export function CommunityReviewScreen() {
       : null;
 
   return (
-    <CreateFlowStepShell className="pb-[var(--space-800)] pt-3 md:pb-[var(--space-800)] md:pt-11 lg:pt-[18px]">
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)]">
-        <div className="title-column lg:col-span-4 lg:pt-5">
+    <CreateFlowStepShell className="pb-[var(--space-800)] pt-3 md:pb-[var(--space-800)] md:pt-11 lg:py-0 tall:lg:my-auto">
+      <div
+        ref={rowRef}
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)] lg:py-[18px] ${
+          fits ? "tall:lg:items-center" : ""
+        }`}
+      >
+        <div
+          className={`title-column lg:col-span-4 lg:pt-5 ${fits ? "tall:lg:pt-0" : ""}`}
+        >
           <CreateFlowHeaderLockup
             title={copy.review.header.title}
             description={copy.review.header.description}
