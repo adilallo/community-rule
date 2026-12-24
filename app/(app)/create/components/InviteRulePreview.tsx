@@ -17,8 +17,7 @@ import { usePreviewSurfaceColor } from "../hooks/usePreviewSurfaceColor";
 const MAX_ENTRIES = 2;
 
 /** `next/image` cannot load blob previews, and asks for uploads without the session. */
-const NATIVE_IMAGE_URL =
-  /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
+const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
 
 /** Final review already keeps the color on the draft; this page only reads it. */
 const keepNothing = () => {};
@@ -68,10 +67,9 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
         <div className="flex w-full items-center gap-[var(--space-300)]">
           {logo ? (
             NATIVE_IMAGE_URL.test(logo.src) ? (
-              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+              // eslint-disable-next-line @next/next/no-img-element
               <img {...logo} />
             ) : (
-              // eslint-disable-next-line jsx-a11y/alt-text
               <Image {...logo} />
             )
           ) : (

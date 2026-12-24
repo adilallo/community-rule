@@ -107,7 +107,8 @@ export function PublishedStakeholdersManagePanel({
     const res = await deleteRuleStakeholder(ruleId, id);
     setBusy(null);
     if (res.ok === true) {
-      removedIndexRef.current = items?.findIndex((row) => row.id === id) ?? null;
+      removedIndexRef.current =
+        items?.findIndex((row) => row.id === id) ?? null;
       void load();
       return;
     }

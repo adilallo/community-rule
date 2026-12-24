@@ -137,7 +137,9 @@ describe("Invite your members footer", () => {
       const message = await screen.findByText(
         "Your changes did not save. Check your connection and try again.",
       );
-      await waitFor(() => expect(document.activeElement).toContainElement(message));
+      await waitFor(() =>
+        expect(document.activeElement).toContainElement(message),
+      );
       expect(document.activeElement).not.toBe(document.body);
     }
     expect(screen.queryByText(/Database unavailable/)).not.toBeInTheDocument();

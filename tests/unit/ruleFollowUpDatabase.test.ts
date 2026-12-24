@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const sendFollowUpMock = vi.fn();
