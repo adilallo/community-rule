@@ -5,10 +5,12 @@
  * with Has Steps on, open (circle) or done (tick).
  */
 
-import { memo, useId, type Ref } from "react";
+import { memo, useId } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 
 export type ValueDialogStepCardProps = {
+  /** Focus comes back to this id from the step, so it must stay the same. */
+  id?: string;
   /** Shown with `stepBadgeLabel`, before the title of a row not yet done. */
   stepNumber?: number;
   stepBadgeLabel?: string;
@@ -16,17 +18,16 @@ export type ValueDialogStepCardProps = {
   description: string;
   done: boolean;
   onClick: () => void;
-  buttonRef?: Ref<HTMLButtonElement>;
 };
 
 function ValueDialogStepCardComponent({
+  id,
   stepNumber,
   stepBadgeLabel,
   title,
   description,
   done,
   onClick,
-  buttonRef,
 }: ValueDialogStepCardProps) {
   const t = useTranslation("create.draftField");
   const stateId = useId();
@@ -34,7 +35,7 @@ function ValueDialogStepCardComponent({
 
   return (
     <button
-      ref={buttonRef}
+      id={id}
       type="button"
       onClick={onClick}
       aria-label={title}

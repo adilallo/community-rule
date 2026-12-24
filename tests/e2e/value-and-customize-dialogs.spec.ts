@@ -68,10 +68,21 @@ test("a value step returns to its row and asks about changed words", async ({
   await rows(page).nth(1).click();
   const field = page.getByRole("dialog").getByRole("textbox");
   await expect(field).toBeFocused();
+  const discard = page.getByRole("button", { name: "Discard", exact: true });
+  const keep = page.getByRole("button", { name: "Keep editing" });
   await field.fill("Bare beds.");
+  for (const leave of [
+    () => page.getByRole("button", { name: "Back to Ecology" }).click(),
+    () => page.mouse.click(5, 5),
+    () => page.goBack(),
+  ]) {
+    await leave();
+    await keep.click();
+    await expect(discard).toHaveCount(0);
+    await expect(field).toHaveValue("Bare beds.");
+  }
   await page.keyboard.press("Escape");
-  const ask = page.getByRole("dialog").last();
-  await ask.getByRole("button", { name: /discard/i }).click();
+  await discard.click();
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).nth(1)).toBeFocused();
   await expect(rows(page).nth(1)).not.toContainText("Bare beds.");

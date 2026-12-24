@@ -462,11 +462,13 @@ describe("Value steps", () => {
     await waitFor(() => expect(savedMeaning()).toBe("Something else."));
   });
 
-  it("asks when Close or browser Back leaves a changed step, and keeps the words on Keep editing", async () => {
+  it("asks when the back arrow or browser Back leaves a changed step, and keeps the words on Keep editing", async () => {
     const dialog = await changeMeaning();
     for (const leave of [
       () =>
-        userEvent.click(within(dialog).getByRole("button", { name: "Close" })),
+        userEvent.click(
+          within(dialog).getByRole("button", { name: "Back to Accountability" }),
+        ),
       async () => {
         fireEvent.popState(window);
       },
@@ -479,6 +481,24 @@ describe("Value steps", () => {
       // Back is listened for again a frame after the answer.
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
+  });
+
+  it("draws a back arrow in the place of Close only on a step", async () => {
+    openValues(picked);
+    const dialog = await openValue("Accountability");
+    const back = { name: "Back to Accountability" };
+    expect(within(dialog).queryByRole("button", back)).toBeNull();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: MEANING_ROW }),
+    );
+    expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", back));
+    expect(
+      within(dialog).getByRole("button", { name: MEANING_ROW }),
+    ).toHaveFocus();
+    expect(
+      within(dialog).getByRole("button", { name: "Close" }),
+    ).toBeInTheDocument();
   });
 
   it("goes back to the list on browser Back from an unchanged step", async () => {

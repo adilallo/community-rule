@@ -10,8 +10,7 @@ import {
   memo,
   useCallback,
   useEffect,
-  useLayoutEffect,
-  useRef,
+  useId,
   useState,
   type ReactNode,
 } from "react";
@@ -70,35 +69,20 @@ function ValueDialogComponent({
   const [activeStep, setActiveStep] = useState<ValueDialogStep | null>(null);
   /** The words as they were when the step opened. Discard puts them back. */
   const [stepStart, setStepStart] = useState("");
-  const rowRefs = useRef<Record<ValueDialogStep, HTMLButtonElement | null>>({
-    meaning: null,
-    signals: null,
-  });
-  const leftStepRef = useRef<ValueDialogStep | null>(null);
+  const rowId = useId();
+  const onStep = activeStep != null;
   const stepChanged = activeStep != null && draft[activeStep] !== stepStart;
 
   useEffect(() => {
-    if (!isOpen) {
-      setActiveStep(null);
-      leftStepRef.current = null;
-    }
+    if (!isOpen) setActiveStep(null);
   }, [isOpen]);
-
-  useLayoutEffect(() => {
-    if (activeStep != null || leftStepRef.current == null) return;
-    rowRefs.current[leftStepRef.current]?.focus();
-    leftStepRef.current = null;
-  }, [activeStep]);
 
   const openStep = (step: ValueDialogStep) => {
     setStepStart(draft[step]);
     setActiveStep(step);
   };
 
-  const returnToList = useCallback(() => {
-    leftStepRef.current = activeStep;
-    setActiveStep(null);
-  }, [activeStep]);
+  const returnToList = useCallback(() => setActiveStep(null), []);
 
   const dropStep = useCallback(() => {
     if (activeStep != null && stepChanged) {
@@ -118,7 +102,7 @@ function ValueDialogComponent({
     },
   );
 
-  const handleRequestClose = activeStep != null ? requestStepClose : onClose;
+  const handleRequestClose = onStep ? requestStepClose : onClose;
 
   useCreateFlowDialogHistory(isOpen, handleRequestClose);
 
@@ -127,7 +111,6 @@ function ValueDialogComponent({
   const useCustomBody = Boolean(children);
   const showSteps = !useCustomBody && activeStep == null;
   const editing = session === "editing";
-  const onStep = activeStep != null;
   // Nothing to cancel yet: closing leaves the value out of the Rule.
   const addOnly = !editing && !onStep;
   const primaryLabel = editing || onStep ? t.save : t.addToRule;
@@ -149,7 +132,9 @@ function ValueDialogComponent({
     <>
       <Create
         isOpen={isOpen}
-        onClose={handleRequestClose}
+        onClose={onClose}
+        onHeaderBack={onStep ? requestStepClose : undefined}
+        backAriaLabel={t.backToValue.replace("{value}", valueLabel)}
         title={stepTitle}
         description={activeStep != null ? stepDescription : undefined}
         showBackButton={false}
@@ -176,9 +161,7 @@ function ValueDialogComponent({
         ) : showSteps ? (
           <div className="flex w-full flex-col gap-[8px]">
             <ValueDialogStepCard
-              buttonRef={(row) => {
-                rowRefs.current.meaning = row;
-              }}
+              id={`${rowId}-meaning`}
               title={t.meaningLabel}
               description={
                 meaningDone ? draft.meaning : t.meaningDescription
@@ -187,9 +170,7 @@ function ValueDialogComponent({
               onClick={() => openStep("meaning")}
             />
             <ValueDialogStepCard
-              buttonRef={(row) => {
-                rowRefs.current.signals = row;
-              }}
+              id={`${rowId}-signals`}
               title={t.signalsLabel}
               description={
                 signalsDone

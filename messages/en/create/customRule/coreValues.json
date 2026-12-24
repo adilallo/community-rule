@@ -25,6 +25,7 @@
     "signalsDescription": "How do we know when we are not living up to this value?",
     "noSignalsFlag": "No signals of violation yet. Add them so your community knows when this value is at risk.",
     "signalsStepDescription": "How do we know when we are not living up to {value}?",
+    "backToValue": "Back to {value}",
     "addToRule": "Add to Rule",
     "deselect": "Deselect",
     "cancel": "Cancel",
