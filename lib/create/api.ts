@@ -100,16 +100,25 @@ export async function respondToPendingGuestClaims(
   }
 }
 
+/** Without a limit, a server that never answers leaves the field locked for good. */
+const EMAILED_LINK_TIMEOUT_MS = 20_000;
+
 async function postEmailedLinkRequest(
   path: string,
   body: Record<string, unknown>,
 ): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    EMAILED_LINK_TIMEOUT_MS,
+  );
   try {
     const res = await fetch(path, {
       method: "POST",
       credentials: "include",
       headers: jsonHeaders,
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     if (res.ok) return { ok: true };
     const data = await safeParseJsonResponse(res);
@@ -120,6 +129,8 @@ async function postEmailedLinkRequest(
     };
   } catch {
     return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

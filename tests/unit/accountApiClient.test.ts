@@ -68,6 +68,38 @@ describe("calls whose error text reaches a person", () => {
   });
 });
 
+describe("a request for an emailed link that gets no answer", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["requestMagicLink", () => requestMagicLink("maya@example.org")],
+    ["requestEmailChange", () => requestEmailChange("maya@example.org")],
+  ])("%s stops waiting after 20 seconds", async (_name, call) => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
+      ),
+    );
+    const settled = vi.fn();
+    const result = call().then(settled);
+
+    await vi.advanceTimersByTimeAsync(19_900);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    await result;
+    expect(settled).toHaveBeenCalledWith({ ok: false, error: PRODUCT_WORDS });
+  });
+});
+
 describe("calls that report only whether they worked", () => {
   it("never throw", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
