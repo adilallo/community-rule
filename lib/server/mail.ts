@@ -215,11 +215,9 @@ export async function sendWorkshopInquiryNotification(
   });
 }
 
-export async function sendWorkshopInquiryConfirmation(input: {
-  to: string;
-  largeOrganization: boolean;
-  schedulingUrl: string;
-}): Promise<void> {
+export async function sendWorkshopInquiryConfirmation(
+  input: Parameters<typeof buildWorkshopConfirmationMail>[0] & { to: string },
+): Promise<void> {
   const { subject, text, html } = buildWorkshopConfirmationMail(input);
   await sendHtmlMail({
     to: input.to,
