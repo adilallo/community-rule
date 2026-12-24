@@ -54,9 +54,32 @@ describe("buildTemplateCustomizePrefill", () => {
     };
     expect(buildTemplateCustomizePrefill(body)).toEqual({
       selectedCommunicationMethodIds: ["in-person-meetings", "loomio"],
-      selectedMembershipMethodIds: ["peer-sponsorship"],
+      selectedMembershipMethodIds: ["vouching"],
       selectedDecisionApproachIds: ["consensus-decision-making"],
       selectedConflictManagementIds: ["restorative-justice"],
+    });
+  });
+
+  it("selects today's card for a title from before it was renamed or moved", () => {
+    expect(
+      buildTemplateCustomizePrefill({
+        sections: [
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Slack" }],
+          },
+          {
+            categoryName: "Decision-making",
+            entries: [
+              { title: "Sociocracy" },
+              { title: "Collaborative Platforms" },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({
+      selectedCommunicationMethodIds: ["slack", "loomio"],
+      selectedDecisionApproachIds: ["consent-sociocracy"],
     });
   });
 

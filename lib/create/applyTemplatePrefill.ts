@@ -3,9 +3,16 @@ import type {
   CreateFlowState,
 } from "../../app/(app)/create/types";
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
-import { assignTemplateMethodSlugsToPrefill } from "./customRuleFacets";
+import {
+  assignTemplateMethodSlugsToPrefill,
+  templateCategoryToFacetGroupKey,
+} from "./customRuleFacets";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
-import { methodSlugFromTitle } from "./methodSlugFromTitle";
+import type { DeckId } from "./deckTypes";
+import {
+  methodFromTemplateTitle,
+  methodSlugFromTitle,
+} from "./methodSlugFromTitle";
 import {
   communicationPresetFor,
   conflictManagementPresetFor,
@@ -107,8 +114,8 @@ function buildCoreValuePrefill(
  *   values still appear selected.
  * - `selectedCommunicationMethodIds`, `selectedMembershipMethodIds`,
  *   `selectedDecisionApproachIds`, `selectedConflictManagementIds` — chip
- *   ids derived via {@link methodSlugFromTitle}, matching the `methods[].id`
- *   produced by the one-time messages ingest.
+ *   ids derived via {@link methodFromTemplateTitle}. An old title can name a
+ *   card that now sits in another deck, so it is selected there.
  *
  * Returns an empty object for malformed bodies (no sections array).
  */
@@ -143,22 +150,29 @@ export function buildTemplateCustomizePrefill(
   if (!Array.isArray(sections)) return {};
 
   const prefill: Partial<CreateFlowState> = {};
+  const idsByDeck = new Map<DeckId, string[]>();
 
   for (const raw of sections) {
     if (!isTemplateSection(raw)) continue;
-    const key = normaliseCategoryKey(raw.categoryName as string);
+    const group = templateCategoryToFacetGroupKey(raw.categoryName as string);
     const titles = entryTitles(raw.entries);
-    if (titles.length === 0) continue;
+    if (!group || titles.length === 0) continue;
 
-    if (key === "values" || key === "corevalues") {
+    if (group === "coreValues") {
       Object.assign(prefill, buildCoreValuePrefill(titles));
       continue;
     }
 
-    const slugs = titles.map(methodSlugFromTitle).filter((s) => s.length > 0);
-    if (slugs.length === 0) continue;
-
-    assignTemplateMethodSlugsToPrefill(prefill, key, slugs);
+    for (const title of titles) {
+      const method = methodFromTemplateTitle(group, title);
+      if (!method) continue;
+      const ids = idsByDeck.get(method.deck) ?? [];
+      if (!ids.includes(method.id)) ids.push(method.id);
+      idsByDeck.set(method.deck, ids);
+    }
+  }
+  for (const [deck, ids] of idsByDeck) {
+    assignTemplateMethodSlugsToPrefill(prefill, normaliseCategoryKey(deck), ids);
   }
 
   return prefill;
