@@ -12,7 +12,10 @@ import {
   sendEmailChangeEmail,
   sendEmailChangeNoticeToCurrentAddress,
 } from "../../../../../lib/server/mail";
-import { rateLimitKey } from "../../../../../lib/server/rateLimit";
+import {
+  rateLimitCoolingDown,
+  rateLimitKey,
+} from "../../../../../lib/server/rateLimit";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import {
@@ -74,25 +77,18 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     request.headers.get("x-real-ip") ??
     "unknown";
 
-  const rlEmail = rateLimitKey(
-    `email-change-email:${newEmail}`,
-    EMAIL_MIN_INTERVAL_MS,
-  );
-  if (rlEmail.ok === false) {
-    return rateLimited(rlEmail.retryAfterMs);
-  }
-
-  const rlIp = rateLimitKey(`email-change-ip:${ip}`, IP_MIN_INTERVAL_MS);
-  if (rlIp.ok === false) {
-    return rateLimited(rlIp.retryAfterMs);
-  }
-
-  const rlUser = rateLimitKey(
-    `email-change-user:${user.id}`,
-    EMAIL_MIN_INTERVAL_MS,
-  );
-  if (rlUser.ok === false) {
-    return rateLimited(rlUser.retryAfterMs);
+  const limits: [key: string, minIntervalMs: number][] = [
+    [`email-change-email:${newEmail}`, EMAIL_MIN_INTERVAL_MS],
+    [`email-change-ip:${ip}`, IP_MIN_INTERVAL_MS],
+    [`email-change-user:${user.id}`, EMAIL_MIN_INTERVAL_MS],
+  ];
+  // A refusal under one limit must not use up the others.
+  const refusing = limits.find((limit) => rateLimitCoolingDown(...limit));
+  for (const limit of refusing ? [refusing] : limits) {
+    const allowed = rateLimitKey(...limit);
+    if (allowed.ok === false) {
+      return rateLimited(allowed.retryAfterMs);
+    }
   }
 
   const existing = await prisma.user.findUnique({ where: { email: newEmail } });
@@ -116,14 +112,15 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const tokenHash = hashSessionToken(token, pepper);
   const expiresAt = new Date(Date.now() + EMAIL_CHANGE_TTL_MS);
 
-  await prisma.emailChangeToken.deleteMany({ where: { userId: user.id } });
-  await prisma.emailChangeToken.create({
-    data: {
-      userId: user.id,
-      newEmail,
-      tokenHash,
-      expiresAt,
-    },
+  const link = { newEmail, tokenHash, expiresAt };
+  const earlierLink = await prisma.emailChangeToken.findUnique({
+    where: { userId: user.id },
+    select: { newEmail: true, tokenHash: true, expiresAt: true },
+  });
+  await prisma.emailChangeToken.upsert({
+    where: { userId: user.id },
+    create: { userId: user.id, ...link },
+    update: link,
   });
 
   const origin = getPublicOrigin(request);
@@ -133,7 +130,15 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     await sendEmailChangeEmail(newEmail, verifyUrl, origin);
   } catch (err) {
     logRouteError(SCOPE, requestId, err, { phase: "sendEmailChangeEmail" });
-    await prisma.emailChangeToken.deleteMany({ where: { userId: user.id } });
+    // One row per account: put an earlier link back so it still works.
+    if (earlierLink) {
+      await prisma.emailChangeToken.updateMany({
+        where: { tokenHash },
+        data: earlierLink,
+      });
+    } else {
+      await prisma.emailChangeToken.deleteMany({ where: { tokenHash } });
+    }
     return errorJson("mail_failed", "Could not send email", 502);
   }
 

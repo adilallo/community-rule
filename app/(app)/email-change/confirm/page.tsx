@@ -22,6 +22,31 @@ function EmailChangeConfirmWithParams() {
   const tLogin = useTranslation("pages.login");
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
+  const withoutLink = ((): { title: string; description: string } => {
+    switch (searchParams.get("error")) {
+      case "email_change_invalid":
+      case "email_change_expired":
+        return {
+          title: t("emailChangeSpentTitle"),
+          description: t("emailChangeSpentDescription"),
+        };
+      case "email_change_taken":
+        return {
+          title: t("emailChangeSpentTitle"),
+          description: t("emailChangeVerifyTaken"),
+        };
+      case "email_change_server":
+        return {
+          title: t("emailChangeConfirmTitle"),
+          description: tLogin("errors.serverError"),
+        };
+      default:
+        return {
+          title: t("emailChangeConfirmMissingTitle"),
+          description: t("emailChangeConfirmMissingDescription"),
+        };
+    }
+  })();
 
   return (
     <ConfirmLinkScreen
@@ -32,8 +57,8 @@ function EmailChangeConfirmWithParams() {
       token={token}
       backHref="/"
       backLabel={tLogin("backToHome")}
-      missingTitle={t("emailChangeConfirmMissingTitle")}
-      missingDescription={t("emailChangeConfirmMissingDescription")}
+      missingTitle={withoutLink.title}
+      missingDescription={withoutLink.description}
       missingHref="/profile"
       missingButtonLabel={t("emailChangeConfirmMissingButton")}
     />

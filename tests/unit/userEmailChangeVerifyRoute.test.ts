@@ -7,6 +7,7 @@ const hashSessionTokenMock = vi.fn();
 const getValidatedSessionTokenHashForUserMock = vi.fn();
 const createSessionForUserMock = vi.fn();
 const setSessionCookieMock = vi.fn();
+const getSessionUserMock = vi.fn();
 const emailChangeFindUniqueMock = vi.fn();
 const transactionMock = vi.fn();
 
@@ -20,6 +21,7 @@ vi.mock("../../lib/server/hash", () => ({
 }));
 
 vi.mock("../../lib/server/session", () => ({
+  getSessionUser: () => getSessionUserMock(),
   getValidatedSessionTokenHashForUser: (...args: unknown[]) =>
     getValidatedSessionTokenHashForUserMock(...args),
   createSessionForUser: (...args: unknown[]) =>
@@ -48,6 +50,8 @@ beforeEach(() => {
   emailChangeFindUniqueMock.mockReset();
   transactionMock.mockReset();
 
+  getSessionUserMock.mockReset();
+  getSessionUserMock.mockResolvedValue({ id: "u1", email: "old@x.com" });
   getSessionPepperMock.mockReturnValue("pepper");
   hashSessionTokenMock.mockReturnValue("token-hash");
 });
@@ -179,22 +183,16 @@ describe("POST /api/user/email-change/verify", () => {
     getValidatedSessionTokenHashForUserMock.mockResolvedValueOnce("keep-hash");
 
     transactionMock.mockImplementationOnce(
-      async (fn: (tx: Record<string, unknown>) => Promise<void>) => {
+      async (fn: (tx: Record<string, unknown>) => Promise<unknown>) => {
         const tx = {
           emailChangeToken: {
-            findUnique: vi.fn().mockResolvedValue({
-              id: "tok1",
-              userId: "u1",
-              newEmail: "new@x.com",
-              expiresAt: future,
-            }),
-            delete: vi.fn().mockResolvedValue({}),
+            deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
           },
           user: {
             findFirst: vi.fn().mockResolvedValue({ id: "u2" }),
           },
         };
-        await fn(tx as Record<string, unknown>);
+        return fn(tx as Record<string, unknown>);
       },
     );
 
@@ -217,19 +215,12 @@ describe("POST /api/user/email-change/verify", () => {
 
     const sessionDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
     const userUpdate = vi.fn().mockResolvedValue({});
-    const tokenDelete = vi.fn().mockResolvedValue({});
 
     transactionMock.mockImplementationOnce(
-      async (fn: (tx: Record<string, unknown>) => Promise<void>) => {
+      async (fn: (tx: Record<string, unknown>) => Promise<unknown>) => {
         const tx = {
           emailChangeToken: {
-            findUnique: vi.fn().mockResolvedValue({
-              id: "tok1",
-              userId: "u1",
-              newEmail: "new@x.com",
-              expiresAt: future,
-            }),
-            delete: tokenDelete,
+            deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
           },
           user: {
             findFirst: vi.fn().mockResolvedValue(null),
@@ -237,7 +228,7 @@ describe("POST /api/user/email-change/verify", () => {
           },
           session: { deleteMany: sessionDeleteMany },
         };
-        await fn(tx as Record<string, unknown>);
+        return fn(tx as Record<string, unknown>);
       },
     );
 
@@ -268,16 +259,10 @@ describe("POST /api/user/email-change/verify", () => {
 
     const sessionDeleteMany = vi.fn().mockResolvedValue({ count: 2 });
     transactionMock.mockImplementationOnce(
-      async (fn: (tx: Record<string, unknown>) => Promise<void>) => {
+      async (fn: (tx: Record<string, unknown>) => Promise<unknown>) => {
         const tx = {
           emailChangeToken: {
-            findUnique: vi.fn().mockResolvedValue({
-              id: "tok1",
-              userId: "u1",
-              newEmail: "new@x.com",
-              expiresAt: future,
-            }),
-            delete: vi.fn().mockResolvedValue({}),
+            deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
           },
           user: {
             findFirst: vi.fn().mockResolvedValue(null),
@@ -285,7 +270,7 @@ describe("POST /api/user/email-change/verify", () => {
           },
           session: { deleteMany: sessionDeleteMany },
         };
-        await fn(tx as Record<string, unknown>);
+        return fn(tx as Record<string, unknown>);
       },
     );
 
@@ -302,5 +287,61 @@ describe("POST /api/user/email-change/verify", () => {
     });
     expect(createSessionForUserMock).toHaveBeenCalledWith("u1");
     expect(setSessionCookieMock).toHaveBeenCalled();
+  });
+
+  it("treats a link another request already spent as used", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    emailChangeFindUniqueMock.mockResolvedValueOnce({
+      id: "tok1",
+      userId: "u1",
+      newEmail: "new@x.com",
+      expiresAt: new Date(Date.now() + 60_000),
+      tokenHash: "token-hash",
+    });
+    getValidatedSessionTokenHashForUserMock.mockResolvedValueOnce("keep-hash");
+    const userUpdate = vi.fn();
+    transactionMock.mockImplementationOnce(
+      async (fn: (tx: Record<string, unknown>) => Promise<unknown>) =>
+        fn({
+          emailChangeToken: {
+            deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+          },
+          user: { findFirst: vi.fn(), update: userUpdate },
+        }),
+    );
+
+    const res = await POST(postWithToken("long-enough-token"));
+    expect(res.headers.get("location")).toContain("error=email_change_expired");
+    expect(userUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a failed email-change link", () => {
+  beforeEach(() => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    emailChangeFindUniqueMock.mockResolvedValue(null);
+  });
+
+  it("goes to Profile, which shows the message, for someone logged in", async () => {
+    const res = await GET(getWithToken("long-enough-token"));
+    expect(res.headers.get("location")).toBe(
+      "https://x.test/profile?error=email_change_expired",
+    );
+  });
+
+  it("goes to the confirm page, which shows the message, when logged out", async () => {
+    getSessionUserMock.mockResolvedValue(null);
+    const res = await GET(getWithToken("long-enough-token"));
+    expect(res.headers.get("location")).toBe(
+      "https://x.test/email-change/confirm?error=email_change_expired",
+    );
+  });
+
+  it("still says something when the session cannot be read", async () => {
+    getSessionUserMock.mockRejectedValue(new Error("db down"));
+    const res = await GET(getWithToken("short"));
+    expect(res.headers.get("location")).toBe(
+      "https://x.test/email-change/confirm?error=email_change_invalid",
+    );
   });
 });

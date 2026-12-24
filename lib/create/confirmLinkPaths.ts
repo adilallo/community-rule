@@ -49,6 +49,17 @@ export function emailChangeConfirmPath(token: string): string {
   return `/email-change/confirm?token=${encodeURIComponent(token)}`;
 }
 
+export type EmailChangeFailure = "invalid" | "expired" | "taken" | "server";
+
+/** A logged-out Profile has no place for this message, so the confirm page says it. */
+export function emailChangeFailurePath(
+  failure: EmailChangeFailure,
+  opts: { isLoggedIn: boolean },
+): string {
+  const page = opts.isLoggedIn ? "/profile" : "/email-change/confirm";
+  return `${page}?error=email_change_${failure}`;
+}
+
 export function emailChangeVerifyPath(token: string): string {
   return `/api/user/email-change/verify?token=${encodeURIComponent(token)}`;
 }
