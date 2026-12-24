@@ -55,7 +55,7 @@ export function CreateFlowTwoColumnSelectShell({
         </div>
         <div
           data-create-flow-keep-place-scroll
-          className={`relative -mx-1 flex w-auto min-w-0 flex-col items-start gap-[var(--space-800)] overflow-x-hidden px-1 ${CREATE_FLOW_SCROLL_END_PAD_CLASS} ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
+          className={`relative -mx-1 flex w-auto min-w-0 flex-col items-start gap-[var(--space-800)] overflow-x-clip px-1 ${CREATE_FLOW_SCROLL_END_PAD_CLASS} ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:flex-1 ${
             start ? "lg:pt-[var(--space-1000)]" : "lg:pt-[var(--space-1200)]"
           } tall:lg:max-h-full tall:lg:min-h-0 tall:lg:overflow-y-auto`}
         >
