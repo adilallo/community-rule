@@ -205,7 +205,7 @@ export default function HowItWorksTeamRule({
             className="max-w-[400px]"
           />
         </div>
-        <figcaption className="text-small-paragraph sm:text-medium-paragraph lg:text-large-paragraph">
+        <figcaption className="text-small-paragraph md:text-medium-paragraph lg:text-large-paragraph">
           {teamRule.caption}
         </figcaption>
       </figure>

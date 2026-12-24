@@ -133,10 +133,10 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
         />
         <article
           data-figma-node="22015:42622"
-          className="flex w-full items-center justify-center self-stretch px-[var(--space-600)] py-[var(--space-800)] sm:px-[var(--space-800)] md:px-[var(--space-1200)] lg:px-[var(--space-1800)] xl:px-[256px]"
+          className="page-container py-[var(--space-800)]"
         >
           <div
-            className="use-case-body"
+            className="use-case-body page-measure"
             dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
           />
         </article>

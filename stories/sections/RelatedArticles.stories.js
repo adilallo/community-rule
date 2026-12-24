@@ -1,4 +1,5 @@
 import RelatedArticles from "../../app/components/sections/RelatedArticles";
+import { RELATED_ARTICLES_PALETTE_OPTIONS } from "../../lib/propNormalization";
 
 const mockRelatedPosts = [
   {
@@ -37,11 +38,16 @@ export default {
     docs: {
       description: {
         component:
-          "The RelatedArticles component displays a carousel of related blog posts with progress bars on mobile and a scrollable slider on desktop.",
+          "The RelatedArticles component shows up to three related articles under an article or the guide. They stack on phones, sit two across from 640 and three across from 1024.",
       },
     },
   },
   argTypes: {
+    palette: {
+      control: "select",
+      options: RELATED_ARTICLES_PALETTE_OPTIONS,
+      description: "Inverse has the dark heading for light and tinted pages",
+    },
     relatedPosts: {
       control: "object",
       description: "Array of related blog post objects",
@@ -58,6 +64,21 @@ export const Default = {
     relatedPosts: mockRelatedPosts,
     currentPostSlug: "current-article",
   },
+};
+
+export const Inverse = {
+  args: {
+    relatedPosts: mockRelatedPosts,
+    currentPostSlug: "current-article",
+    palette: "inverse",
+  },
+  decorators: [
+    (Story) => (
+      <div className="bg-[var(--color-surface-invert-brand-teal)]">
+        <Story />
+      </div>
+    ),
+  ],
 };
 
 export const TwoArticles = {

@@ -22,26 +22,26 @@ function ContentBannerGuideView({
 
   return (
     <section
-      className="relative w-full overflow-clip px-[var(--space-500)] py-[var(--space-600)] sm:px-[var(--space-800)] sm:py-[var(--space-800)] lg:px-[var(--space-1200)] lg:py-[var(--space-1000)] xl:px-[var(--space-1800)] xl:py-[var(--space-2100)]"
+      className="page-container relative overflow-clip pb-[var(--space-600)] pt-[var(--space-400)] md:pt-[var(--space-600)] lg:py-[var(--space-1000)] xl:py-[var(--space-2100)]"
       aria-labelledby="content-banner-title"
     >
       <div
-        className="mx-auto flex w-full max-w-[1024px] flex-col items-start gap-[var(--space-600)] md:flex-row md:items-start md:gap-[var(--space-600)] lg:items-center lg:gap-[var(--space-800)] xl:max-w-[1312px] xl:gap-[var(--space-1400)]"
+        className="flex w-full flex-col items-start gap-[var(--space-600)] md:flex-row lg:items-center lg:gap-[var(--space-800)] xl:gap-[var(--space-1400)]"
         data-node-id="19189:9358"
       >
         <div
-          className="flex w-full shrink-0 flex-col items-start justify-center gap-[var(--space-400)] md:max-w-[280px] lg:max-w-[365px] xl:max-w-[623px]"
+          className="flex w-full shrink-0 flex-col items-start justify-center gap-[var(--space-300)] md:max-w-[280px] md:gap-[18px] lg:max-w-[365px] lg:gap-[var(--space-600)] xl:max-w-[623px]"
           data-node-id="19189:9171"
         >
           <div className="flex w-full flex-col items-start gap-[var(--space-100)] text-left text-[var(--color-content-default-primary)]">
             <h1
               id="content-banner-title"
-              className="w-full font-bricolage font-medium text-[32px] leading-[110%] sm:text-[40px] lg:text-medium-display"
+              className="w-full font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display"
             >
               {title}
             </h1>
             {description ? (
-              <p className="w-full font-normal text-[16px] leading-[130%] sm:text-large-paragraph">
+              <p className="w-full text-x-small-paragraph sm2:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph">
                 {description}
               </p>
             ) : null}
@@ -58,7 +58,7 @@ function ContentBannerGuideView({
         </div>
 
         <div
-          className="flex w-full shrink-0 items-center justify-center max-sm:pb-[var(--space-600)] md:flex-1 md:justify-end"
+          className="flex w-full shrink-0 items-center justify-center md:flex-1 md:justify-end"
           data-node-id="22078:806960"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -95,18 +95,17 @@ function ContentBannerArticleView({
       className="
         relative z-[1] w-full overflow-visible
         min-h-[275px]
-        pt-[var(--space-400)] px-[var(--space-400)]
+        pt-[var(--space-400)]
         pb-[var(--space-1800)]
-        sm:min-h-[326px] sm:pb-[var(--space-1200)]
-        md:min-h-[224px] md:px-[var(--space-600)] md:pb-0
-        md:pt-[var(--space-200)]
-        lg:min-h-[358.4px] lg:px-[var(--space-1200)] lg:py-[var(--space-1000)]
-        xl:min-h-[504px] xl:px-[var(--space-1800)] xl:py-[var(--space-2100)]
+        sm2:min-h-[326px] sm2:pt-[var(--space-300)] sm2:pb-[var(--space-1200)]
+        md:min-h-[252px] md:py-[var(--space-600)]
+        lg:min-h-[358.4px] lg:py-[var(--space-1000)]
+        xl:min-h-[504px] xl:py-[var(--space-2100)]
       "
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -bottom-[var(--space-600)] sm:-bottom-[var(--space-800)] md:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 -bottom-[var(--space-600)] sm2:-bottom-[var(--space-800)] md:hidden"
         data-name="ContentBannerBackgroundHorizontal"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -130,23 +129,25 @@ function ContentBannerArticleView({
         />
       </div>
 
-      <div
-        data-node-id="19189:9010"
-        className="
-          relative z-10
-          max-w-[calc(100%-96px)]
-          sm:max-w-[calc(100%-151px)]
-          md:max-w-[280px]
-          lg:max-w-[365px]
-          xl:max-w-[623px]
-        "
-      >
-        <ContentContainer
-          post={post}
-          size="responsive"
-          leadingImageSrc={leadingImageSrc}
-          leadingImageAlt={leadingImageAlt}
-        />
+      <div className="page-container relative z-10">
+        <div
+          data-node-id="19189:9010"
+          className="
+            max-w-[calc(100%-91px)]
+            sm2:max-w-[calc(100%-131px)]
+            md:max-w-[280px]
+            lg:max-w-[365px]
+            xl:max-w-[623px]
+          "
+        >
+          <ContentContainer
+            post={post}
+            size="responsive"
+            width="100%"
+            leadingImageSrc={leadingImageSrc}
+            leadingImageAlt={leadingImageAlt}
+          />
+        </div>
       </div>
     </div>
   );
@@ -182,11 +183,11 @@ function ContentBannerUseCaseView({
     >
       <div
         data-figma-node="22015:42621"
-        className="mx-auto flex w-full max-w-[1024px] flex-col items-start gap-4 px-[var(--space-500)] pb-[var(--space-600)] pt-[var(--space-400)] lg:grid lg:grid-cols-2 lg:items-center lg:gap-[27px] lg:px-[var(--space-1800)] lg:py-[var(--space-1000)]"
+        className="page-container flex flex-col items-start gap-[var(--space-400)] pb-[var(--space-600)] pt-[var(--space-400)] md:flex-row md:gap-[var(--space-600)] md:pt-[var(--space-600)] lg:items-center lg:py-[var(--space-1000)]"
       >
         <div
           data-node-id="19189:9171"
-          className="flex w-full min-w-0 max-w-[189px] shrink-0 flex-col lg:max-w-[365px]"
+          className="flex w-full max-w-[189px] shrink-0 flex-col md:max-w-[280px] lg:max-w-[368px] xl:max-w-[421px]"
         >
           <ContentContainer
             post={post}
@@ -198,7 +199,7 @@ function ContentBannerUseCaseView({
           />
         </div>
 
-        <div className="flex min-w-0 w-full">
+        <div className="flex w-full min-w-0 md:flex-1">
           <Rule
             title={rulePreview.title}
             description={rulePreview.description}

@@ -3,17 +3,15 @@
  * X Large/Paragraph — Inter 24px / 32px, inverse primary on brand surface.
  */
 .use-case-body {
-  width: 100%;
-  max-width: 700px;
   font-family: var(--font-inter, Inter, sans-serif);
   font-size: 18px;
   font-weight: 400;
-  line-height: 130%;
+  line-height: 24px;
   color: var(--color-content-invert-primary);
   word-break: break-word;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .use-case-body {
     font-size: 24px;
     line-height: 32px;
@@ -28,7 +26,7 @@
   margin-block-start: 1em;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .use-case-body p + p {
     margin-block-start: 32px;
   }

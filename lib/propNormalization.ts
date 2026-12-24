@@ -143,6 +143,10 @@ export const ASK_ORGANIZER_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type AskOrganizerPaletteValue =
   (typeof ASK_ORGANIZER_PALETTE_OPTIONS)[number];
 
+export const RELATED_ARTICLES_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type RelatedArticlesPaletteValue =
+  (typeof RELATED_ARTICLES_PALETTE_OPTIONS)[number];
+
 export const RULE_SIZE_OPTIONS = ["M", "L"] as const;
 export type RuleSizeValue = (typeof RULE_SIZE_OPTIONS)[number];
 

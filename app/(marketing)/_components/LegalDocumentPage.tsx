@@ -21,7 +21,7 @@ type LegalDocumentPageProps = {
 const INLINE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
 
 const ARTICLE_COLUMN_CLASS =
-  "mx-auto flex w-full flex-col gap-[var(--space-800)] text-[var(--color-content-default-primary)] text-medium-paragraph sm:max-w-[390px] sm:text-large-paragraph md:max-w-[472px] lg:max-w-[700px] lg:text-x-large-paragraph xl:max-w-none xl:text-xx-large-paragraph";
+  "page-measure flex flex-col gap-[var(--space-800)] text-medium-paragraph text-[var(--color-content-default-primary)] md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph";
 
 const LINK_CLASS = "underline decoration-solid underline-offset-2";
 
@@ -170,7 +170,7 @@ export default async function LegalDocumentPage({
         />
 
         <article
-          className="relative z-10 flex w-full justify-center p-[var(--space-600)] sm:px-0 sm:py-[var(--space-800)] xl:px-[calc(268/1440*100%)]"
+          className="page-container relative z-10 pb-[var(--space-1200)] pt-[var(--space-600)] md:pb-[var(--space-2400)] md:pt-[var(--space-1200)] xl:pb-[var(--space-3000)]"
           data-node-id="19003:23574"
         >
           <div className={ARTICLE_COLUMN_CLASS}>

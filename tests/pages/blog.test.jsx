@@ -185,8 +185,7 @@ describe("BlogPostPage", () => {
     const article = document.querySelector("article");
     expect(article).toBeInTheDocument();
     expect(article).toHaveClass(
-      "p-[var(--space-600)]",
-      "sm:py-[var(--space-800)]",
+      "page-container",
     );
 
     // Check content is rendered
@@ -281,8 +280,7 @@ describe("BlogPostPage", () => {
     expect(contentDiv).toHaveClass("text-medium-paragraph");
 
     const article = contentDiv?.closest("article");
-    expect(article).toHaveClass("p-[var(--space-600)]");
-    expect(article).toHaveClass("sm:py-[var(--space-800)]");
+    expect(article).toHaveClass("page-container");
     expect(article).not.toHaveClass("-mt-[var(--space-1200)]");
   });
 
@@ -295,12 +293,12 @@ describe("BlogPostPage", () => {
     const contentDiv = screen
       .getByText(/This is the article content/)
       .closest("div.post-body");
-    expect(contentDiv).toHaveClass("sm:text-large-paragraph");
+    expect(contentDiv).toHaveClass("md:text-large-paragraph");
     expect(contentDiv).toHaveClass("lg:text-x-large-paragraph");
     expect(contentDiv).toHaveClass("xl:text-xx-large-paragraph");
   });
 
-  it("applies responsive max-width constraints", async () => {
+  it("keeps the text to the page grid's reading width", async () => {
     const BlogPostPageComponent = await BlogPostPage({
       params: { slug: "test-article" },
     });
@@ -310,11 +308,8 @@ describe("BlogPostPage", () => {
       .getByText(/This is the article content/)
       .closest("div.post-body");
     const article = contentDiv?.closest("article");
-    expect(contentDiv).toHaveClass("sm:max-w-[390px]");
-    expect(contentDiv).toHaveClass("md:max-w-[472px]");
-    expect(contentDiv).toHaveClass("lg:max-w-[700px]");
-    expect(contentDiv).toHaveClass("xl:max-w-none");
-    expect(article).toHaveClass("xl:px-[calc(268/1440*100%)]");
+    expect(contentDiv).toHaveClass("page-measure");
+    expect(article).toHaveClass("page-container");
   });
 
   it("includes structured data scripts", async () => {
