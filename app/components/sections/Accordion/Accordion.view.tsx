@@ -4,37 +4,65 @@ import { memo } from "react";
 import LayoutAccordion from "../../layout/Accordion";
 import type { FaqAccordionViewProps } from "./Accordion.types";
 
+const LAYOUT_CLASSES = {
+  centered: {
+    section: "bg-[var(--color-surface-default-secondary)]",
+    inner: "heading-gap flex flex-col",
+    heading:
+      "text-center text-large-heading text-[var(--color-content-default-brand-primary)] lg:text-x-large-heading xl:text-xx-large-heading",
+    rows: "page-measure",
+    row: "lg:accordion-m xl:accordion-l",
+  },
+  split: {
+    section: "",
+    inner: "page-cols gap-y-[var(--space-600)] md:gap-y-[var(--space-800)]",
+    heading:
+      "text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading",
+    rows: "col-span-full lg:col-span-8",
+    row: "md:accordion-m",
+  },
+};
+
 function FaqAccordionView({
   title,
+  lead,
   items,
+  layout = "centered",
+  firstOpen = true,
   headingId,
-  id,
   className = "",
 }: FaqAccordionViewProps) {
+  const classes = LAYOUT_CLASSES[layout];
   return (
     <section
-      id={id}
       data-figma-node="22130-889248"
       aria-labelledby={headingId}
-      tabIndex={-1}
-      className={`scroll-mt-28 bg-[var(--color-surface-default-secondary)] outline-none ${className}`.trim()}
+      className={`${classes.section} ${className}`.trim()}
     >
-      <div className="page-container section-space heading-gap flex flex-col">
-        <h2
-          id={headingId}
-          className="text-center font-bricolage-grotesque text-large-heading text-[var(--color-content-default-brand-primary)] lg:text-x-large-heading xl:text-xx-large-heading"
-        >
-          {title}
-        </h2>
-        <div className="page-measure">
+      <div className={`page-container section-space ${classes.inner}`}>
+        <div className="col-span-full flex flex-col gap-[var(--space-300)] lg:col-span-4">
+          <h2
+            id={headingId}
+            tabIndex={-1}
+            className={`scroll-mt-28 font-bricolage-grotesque outline-none ${classes.heading}`}
+          >
+            {title}
+          </h2>
+          {lead ? (
+            <p className="max-w-[620px] text-large-paragraph text-[var(--color-content-default-primary)]">
+              {lead}
+            </p>
+          ) : null}
+        </div>
+        <div className={classes.rows}>
           {items.map((item, index) => (
             <LayoutAccordion
               key={`${item.title}-${index}`}
               title={item.title}
               subhead={item.subhead}
               size="s"
-              className="-mx-[var(--space-400)] lg:accordion-m xl:accordion-l"
-              defaultOpen={index === 0}
+              className={`-mx-[var(--space-400)] ${classes.row}`}
+              defaultOpen={firstOpen && index === 0}
             >
               {item.answer}
             </LayoutAccordion>

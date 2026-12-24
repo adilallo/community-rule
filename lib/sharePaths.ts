@@ -21,6 +21,9 @@ export function buildPublicRuleUrl(origin: string, ruleId: string): string {
 
 export const ASK_ORGANIZER_HASH = "ask-organizer";
 
+/** "Settle six things before you start" on How it works. */
+export const HOW_IT_WORKS_SIX_THINGS_ID = "six-things";
+
 /** Home Ask an organizer section. Exports link here; they do not embed the form. */
 export function askOrganizerUrl(origin: string): string {
   const base = origin.replace(/\/$/, "");

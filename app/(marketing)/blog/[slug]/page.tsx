@@ -220,10 +220,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         <ContentBanner post={post} />
 
         <div className="relative w-full overflow-x-clip">
-          <ContentTemplateDecorativeShapes
-            variant="article"
-            slug={post.slug}
-          />
+          <ContentTemplateDecorativeShapes slug={post.slug} />
 
           <article
             data-node-id="19031:10426"

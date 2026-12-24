@@ -62,18 +62,6 @@ export function tripleStepShapePath(): string {
 }
 
 /**
- * How-it-works body ornaments (`public/assets/shapes/how-shape-*.svg`,
- * Figma **22078:791901**).
- */
-export function howItWorksOrnamentRightPath(): string {
-  return "assets/shapes/how-shape-2.svg";
-}
-
-export function howItWorksOrnamentLeftPath(): string {
-  return "assets/shapes/how-shape-1.svg";
-}
-
-/**
  * Guide ContentBanner logo mark (Figma **22078:806960**).
  */
 export function guideBannerLogoArrowPath(): string {
@@ -122,9 +110,9 @@ export function featurePanelPath(key: FeaturePanelKey): string {
   return `assets/marketing/feature-${key}.svg`;
 }
 
-/** Flow-screen figures on `/how-it-works`. */
-export function howItWorksFigureAssetPath(slug: string): string {
-  return `assets/marketing/how-it-works/${slug}.png`;
+/** Product pictures on `/how-it-works`. */
+export function howItWorksPicturePath(slug: string): string {
+  return `assets/marketing/how-it-works/${slug}.webp`;
 }
 
 /** Feature-grid card glyphs in `public/assets/icons/` (Figma **18632:10668**). */

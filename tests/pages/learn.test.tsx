@@ -104,7 +104,9 @@ describe("LearnPage", () => {
     const faq = screen.getByRole("region", {
       name: "Get answers to your questions",
     });
-    expect(faq).toHaveAttribute("id", "faq");
+    expect(
+      within(faq).getByRole("heading", { level: 2 }),
+    ).toHaveAttribute("id", "faq");
     expect(
       within(faq).getByRole("button", {
         name: "Do we have to start from a blank page?",
