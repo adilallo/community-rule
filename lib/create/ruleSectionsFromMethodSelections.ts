@@ -414,7 +414,9 @@ export function sectionFromDecision(
     const isLevelInWords =
       !hasNumber &&
       addedParts.some(
-        ({ blockTitle }) => blockTitle.trim() === DEC_LABELS.consensusLevel,
+        ({ blockTitle }) =>
+          blockTitle.trim().toLowerCase() ===
+          DEC_LABELS.consensusLevel.toLowerCase(),
       );
     const merged: Record<string, unknown> = { ...sec };
     const scope = formatScopePayload(
