@@ -5,6 +5,8 @@ import {
   EMPTY_WORKSHOP_FORM_VALUES,
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_STARTED_AT_FIELD,
+  checkWorkshopFormValues,
+  readWorkshopFormValues,
 } from "../../../../lib/workshopSignup";
 import WorkshopSignupView from "./WorkshopSignup.view";
 import type { WorkshopSignupProps, WorkshopSignupStatus } from "./WorkshopSignup.types";
@@ -27,26 +29,34 @@ function WorkshopSignupContainer({
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const answers = {
+      challenges: data.getAll("challenges"),
+      challengeOther: data.get("challengeOther"),
+      unspokenQuestion: data.get("unspokenQuestion"),
+      organizationName: data.get("organizationName"),
+      organizationKind: data.get("organizationKind"),
+      memberCount: data.get("memberCount"),
+      contactName: data.get("contactName"),
+      email: data.get("email"),
+      role: data.get("role"),
+      sourcePage: "/workshops",
+      sourceUrl,
+      [WORKSHOP_HONEYPOT_FIELD]: data.get(WORKSHOP_HONEYPOT_FIELD),
+      [WORKSHOP_STARTED_AT_FIELD]: Number(data.get(WORKSHOP_STARTED_AT_FIELD) ?? issuedAt),
+    };
+    const missing = checkWorkshopFormValues(readWorkshopFormValues(answers));
+    if (Object.keys(missing).length > 0) {
+      setFieldErrors(missing);
+      setStatus("invalid");
+      return;
+    }
+    setFieldErrors({});
     setStatus("sending");
     try {
       const response = await fetch("/api/workshop-signup", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({
-          challenges: data.getAll("challenges"),
-          challengeOther: data.get("challengeOther"),
-          unspokenQuestion: data.get("unspokenQuestion"),
-          organizationName: data.get("organizationName"),
-          organizationKind: data.get("organizationKind"),
-          memberCount: data.get("memberCount"),
-          contactName: data.get("contactName"),
-          email: data.get("email"),
-          role: data.get("role"),
-          sourcePage: "/workshops",
-          sourceUrl,
-          [WORKSHOP_HONEYPOT_FIELD]: data.get(WORKSHOP_HONEYPOT_FIELD),
-          [WORKSHOP_STARTED_AT_FIELD]: Number(data.get(WORKSHOP_STARTED_AT_FIELD) ?? issuedAt),
-        }),
+        body: JSON.stringify(answers),
       });
       const body = (await response.json()) as {
         status?: string;

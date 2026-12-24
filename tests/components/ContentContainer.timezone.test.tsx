@@ -1,4 +1,3 @@
-import React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import ContentContainer from "../../app/components/content/ContentContainer";
