@@ -5,15 +5,12 @@
  * Includes logo and action buttons (Share, Export, Edit, Exit).
  */
 
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { IconName } from "../../asset/icon";
-
-export type CreateFlowTopNavActionMenuItem = {
-  id: string;
-  label: string;
-  leadingIcon: IconName;
-  onClick: () => void;
-};
+import type {
+  Dispatch,
+  KeyboardEventHandler,
+  RefObject,
+  SetStateAction,
+} from "react";
 
 export interface CreateFlowTopNavProps {
   /**
@@ -71,6 +68,10 @@ export interface CreateFlowTopNavProps {
   /** Label for Duplicate when {@link hasDuplicate} is true. */
   duplicateLabel?: string;
   duplicateAriaLabel?: string;
+  /** Name of the header, for pages outside the create flow. */
+  bannerAriaLabel?: string;
+  /** Name of the buttons' navigation, for pages outside the create flow. */
+  navAriaLabel?: string;
   /**
    * Callback when Manage Stakeholders is clicked
    */
@@ -94,22 +95,15 @@ export interface CreateFlowTopNavProps {
 /** Resolved copy and menu state; supplied by the container. */
 export type CreateFlowTopNavViewProps = CreateFlowTopNavProps & {
   exitButtonText: string;
-  useKebabMenu: boolean;
   exportMenuOpen: boolean;
   setExportMenuOpen: Dispatch<SetStateAction<boolean>>;
-  actionsMenuOpen: boolean;
-  setActionsMenuOpen: Dispatch<SetStateAction<boolean>>;
   exportWrapRef: RefObject<HTMLDivElement | null>;
-  actionsWrapRef: RefObject<HTMLDivElement | null>;
+  onExportMenuKeyDown: KeyboardEventHandler<HTMLDivElement>;
   exportMenuId: string;
-  actionsMenuId: string;
-  actionMenuItems: CreateFlowTopNavActionMenuItem[];
   exportPopoverMenuAriaLabel: string;
   exportPopoverPdfLabel: string;
   exportPopoverMarkdownLabel: string;
   exportPopoverPrintLabel: string;
-  moreOptionsAriaLabel: string;
-  actionsMenuAriaLabel: string;
   shareLabel: string;
   exportLabel: string;
   editLabel: string;

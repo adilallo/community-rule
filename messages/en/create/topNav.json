@@ -11,8 +11,6 @@
   "exportAriaLabel": "Export",
   "editAriaLabel": "Edit",
   "manageStakeholdersAriaLabel": "Invite your members",
-  "moreOptionsAriaLabel": "More options",
-  "actionsMenuAriaLabel": "Create flow actions",
   "leaveConfirmLoss": "Leave for now? Your progress will be lost.",
   "leaveConfirmTitle": "Leave for now?",
   "leaveConfirmDescription": "Your answers stay in this browser. Add an email to reach them from another device.",

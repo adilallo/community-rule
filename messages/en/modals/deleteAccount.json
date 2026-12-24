@@ -4,7 +4,7 @@
   "description": "This deletes your account and every Rule you made. The people you invited lose access to them. Export any Rule you want to keep first.",
   "yourRules": "Your Rules",
   "exportPdf": "PDF",
-  "exportMarkdown": "RULE.md",
+  "exportMarkdown": "Markdown",
   "confirmLabel": "I understand this cannot be undone",
   "confirmHint": "Choose this to continue.",
   "cancel": "Cancel",

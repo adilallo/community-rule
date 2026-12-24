@@ -10,7 +10,7 @@ export default {
     docs: {
       description: {
         component:
-          "Account deletion lists each owned Rule with PDF and RULE.md export, then requires a confirmation checkbox.",
+          "Account deletion lists each owned Rule with PDF and Markdown export, then requires a confirmation checkbox.",
       },
     },
   },

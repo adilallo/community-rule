@@ -1,10 +1,6 @@
 import React from "react";
-import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import {
-  renderWithProviders as render,
-  screen,
-  waitFor,
-} from "../utils/test-utils";
+import { describe, it, expect, vi } from "vitest";
+import { renderWithProviders as render, screen } from "../utils/test-utils";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowTopNav from "../../app/components/navigation/CreateFlowTopNav";
@@ -73,8 +69,8 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
   });
 
   it.each([
-    ["RULE.md", "markdown"],
-    ["PDF", "pdf"],
+    ["Download Markdown", "markdown"],
+    ["Download PDF", "pdf"],
     ["Print", "print"],
   ] as const)(
     "opens export menu and calls onSelectExportFormat for %s",
@@ -185,109 +181,96 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
   });
 });
 
-describe("CreateFlowTopNav (viewport < sm2 / 440px)", () => {
-  const defaultInnerWidth = 1200;
-
-  beforeEach(() => {
+describe("CreateFlowTopNav header", () => {
+  it("shows every action as a button on a phone", () => {
+    const width = window.innerWidth;
     Object.defineProperty(window, "innerWidth", {
       writable: true,
       configurable: true,
       value: 320,
     });
-  });
-
-  afterEach(() => {
+    render(
+      <CreateFlowTopNav
+        hasShare
+        hasExport
+        hasEdit
+        exitLabel="Done"
+        onSelectExportFormat={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Share", "Export", "Edit", "Done"]);
     Object.defineProperty(window, "innerWidth", {
       writable: true,
       configurable: true,
-      value: defaultInnerWidth,
+      value: width,
     });
   });
 
-  const completedScreenProps = {
-    hasShare: true,
-    hasExport: true,
-    hasEdit: true,
-    saveDraftOnExit: true,
-    onShare: vi.fn(),
-    onSelectExportFormat: vi.fn(),
-    onEdit: vi.fn(),
-    onExit: vi.fn(),
-  } as const;
-
-  it("collapses secondary actions into a kebab menu", async () => {
-    render(<CreateFlowTopNav {...completedScreenProps} />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "More options" }),
-      ).toBeInTheDocument();
-    });
-
+  it("takes names for pages outside the create flow", () => {
+    render(
+      <CreateFlowTopNav bannerAriaLabel="Rule" navAriaLabel="Rule actions" />,
+    );
+    expect(screen.getByRole("banner", { name: "Rule" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Share" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Export" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Save and exit" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("opens kebab menu with share, export formats, edit, and save & exit", async () => {
-    const user = userEvent.setup();
-    render(<CreateFlowTopNav {...completedScreenProps} />);
-
-    const kebab = await screen.findByRole("button", { name: "More options" });
-    await user.click(kebab);
-
-    expect(screen.getByRole("menuitem", { name: "Share" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: "PDF" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: "RULE.md" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: "Print" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("menuitem", { name: "Download CSV" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: "Save and exit" }),
+      screen.getByRole("navigation", { name: "Rule actions" }),
     ).toBeInTheDocument();
   });
+});
 
-  it("invokes handlers from kebab menu items", async () => {
+describe("CreateFlowTopNav Export menu keys", () => {
+  const openMenu = async () => {
     const user = userEvent.setup();
-    const handleShare = vi.fn();
-    const handleEdit = vi.fn();
-    const handleExit = vi.fn();
-
+    const onSelectExportFormat = vi.fn();
     render(
       <CreateFlowTopNav
-        {...completedScreenProps}
-        onShare={handleShare}
-        onEdit={handleEdit}
-        onExit={handleExit}
+        hasExport
+        onSelectExportFormat={onSelectExportFormat}
       />,
     );
+    const trigger = screen.getByRole("button", { name: "Export" });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    return { user, trigger, onSelectExportFormat };
+  };
+  const item = (name: string) => screen.getByRole("menuitem", { name });
 
-    const kebab = await screen.findByRole("button", { name: "More options" });
-    await user.click(kebab);
-    await user.click(screen.getByRole("menuitem", { name: "Share" }));
-    expect(handleShare).toHaveBeenCalledTimes(1);
+  it("moves through the items with the arrow keys, Home and End", async () => {
+    const { user } = await openMenu();
+    expect(item("Download PDF")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(item("Download Markdown")).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(item("Print")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(item("Download PDF")).toHaveFocus();
+    await user.keyboard("{ArrowUp}");
+    expect(item("Print")).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(item("Download PDF")).toHaveFocus();
+  });
 
-    await user.click(kebab);
-    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    expect(handleEdit).toHaveBeenCalledTimes(1);
+  it("closes on Escape with focus back on Export", async () => {
+    const { user, trigger } = await openMenu();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
 
-    await user.click(kebab);
-    await user.click(screen.getByRole("menuitem", { name: "Save and exit" }));
-    expect(handleExit).toHaveBeenCalledTimes(1);
+  it("closes when Tab leaves it", async () => {
+    const { user } = await openMenu();
+    await user.keyboard("{Tab}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("is back on Export before the export starts", async () => {
+    const { user, trigger, onSelectExportFormat } = await openMenu();
+    onSelectExportFormat.mockImplementation(() =>
+      expect(trigger).toHaveFocus(),
+    );
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onSelectExportFormat).toHaveBeenCalledWith("markdown");
+    expect(onSelectExportFormat).toHaveBeenCalledTimes(1);
   });
 });
