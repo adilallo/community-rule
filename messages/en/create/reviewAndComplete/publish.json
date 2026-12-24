@@ -2,9 +2,10 @@
   "publishBannerTitle": "Could not finish",
   "notSavedTitle": "Your Rule was not saved",
   "changesNotSaved": "Your changes did not save. Check your connection and try again.",
-  "connectionLost": "Something went wrong. Check your connection and try again.",
+  "connectionLost": "Your Rule is saved. Check your connection and try again.",
   "missingCommunityName": "Add a community name before you finish.",
   "publishButtonPublishing": "Finishing…",
   "genericPublishFailed": "Something went wrong. Try again.",
-  "anonymousRateLimited": "Too many Rules were finished from this network just now. Wait a minute and press Finish again. Your Rule is still here."
+  "anonymousRateLimited": "Too many Rules were finished from this network just now. Wait a minute and press Finish again. Your Rule is still here.",
+  "invitesRateLimited": "You can finish one Rule with invitations each minute. Wait a minute and try again. Your Rule is still here."
 }

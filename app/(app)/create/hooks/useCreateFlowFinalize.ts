@@ -59,17 +59,22 @@ function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
   return !status || status === 502 || status === 504;
 }
 
-function saveRefusalCopy(refusal: SaveRefusal): {
-  title: string;
-  message: string;
-} {
+function saveRefusalCopy(
+  refusal: SaveRefusal,
+  isGuest: boolean,
+): { title: string; message: string } {
   const copy = messages.create.reviewAndComplete.publish;
   const { status, retryAfterMs, error } = refusal;
   if (status === 429 && retryAfterMs === undefined) {
     return { title: copy.notSavedTitle, message: error };
   }
   const title = copy.publishBannerTitle;
-  if (status === 429) return { title, message: copy.anonymousRateLimited };
+  if (status === 429) {
+    return {
+      title,
+      message: isGuest ? copy.anonymousRateLimited : copy.invitesRateLimited,
+    };
+  }
   if (!status || status >= 500) {
     return { title, message: copy.changesNotSaved };
   }
@@ -345,7 +350,7 @@ export function useCreateFlowFinalize({
             });
             return;
           }
-          const copy = saveRefusalCopy(updateResult);
+          const copy = saveRefusalCopy(updateResult, isGuest);
           showBanner(copy.title, copy.message);
           return;
         }
@@ -420,7 +425,7 @@ export function useCreateFlowFinalize({
           },
         });
       }
-      const copy = saveRefusalCopy(publishResult);
+      const copy = saveRefusalCopy(publishResult, isGuest);
       showBanner(copy.title, copy.message);
     },
     [

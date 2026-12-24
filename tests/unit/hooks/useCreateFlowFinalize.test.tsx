@@ -1308,8 +1308,9 @@ describe("useCreateFlowFinalize", () => {
       });
 
       expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(result.current.publishBannerTitle).toBe("Could not finish");
       expect(result.current.publishBannerMessage).toBe(
-        copy.publish.connectionLost,
+        "Your Rule is saved. Check your connection and try again.",
       );
       expect(updateState).not.toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1483,7 +1484,7 @@ describe("useCreateFlowFinalize", () => {
       expect(updateState).not.toHaveBeenCalled();
     });
 
-    it("keeps the network wait for a short limit", async () => {
+    it("names no button when invitations have to wait a minute", async () => {
       const shown = await finishWith({
         ok: false,
         status: 429,
@@ -1491,7 +1492,9 @@ describe("useCreateFlowFinalize", () => {
         retryAfterMs: 30_000,
       });
       expect(shown.publishBannerTitle).toBe(publishCopy.publishBannerTitle);
-      expect(shown.publishBannerMessage).toBe(publishCopy.anonymousRateLimited);
+      expect(shown.publishBannerMessage).toBe(
+        "You can finish one Rule with invitations each minute. Wait a minute and try again. Your Rule is still here.",
+      );
     });
 
     it.each([
