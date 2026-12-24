@@ -3,7 +3,7 @@
   "hero": {
     "title": "How your community writes its Rule",
     "lead": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
-    "dispute": "In the middle of a dispute? Start with The Smallest Room.",
+    "dispute": "In the middle of a dispute? Read The Smallest Room first.",
     "note": "Take the four questions in whatever order your community chooses."
   },
   "path": [
@@ -104,7 +104,7 @@
       },
       {
         "title": "Read it through",
-        "body": "Your Rule fits on one card. Open any part to change it. This Rule belongs to the people who build CommunityRule.",
+        "body": "You see your whole Rule in one place. Open any part to change it. This Rule belongs to the people who build CommunityRule.",
         "picture": {
           "slug": "read-it-through",
           "alt": "The Rule of the CommunityRule Creative Team on one yellow card, with its values as the first part."
@@ -122,7 +122,7 @@
       {
         "time": "60 minutes",
         "title": "Meeting 1",
-        "body": "Everyone writes down a question your community has never asked out loud. Start with the one of the four questions that drew the most."
+        "body": "Everyone writes down a question your community has never asked out loud. Start with the one of the four questions most people wrote about."
       },
       {
         "time": "45 minutes each",
@@ -132,7 +132,7 @@
       {
         "time": "45 minutes",
         "title": "Meeting 5",
-        "body": "Say what each value looks like when it is slipping. Then someone who wrote the least reads the whole draft aloud."
+        "body": "Say what it looks like when members do not live up to each value. Then someone who wrote the least reads the whole draft aloud."
       }
     ],
     "kit": "The kit is free for volunteer-run groups."
@@ -140,9 +140,9 @@
   "agree": {
     "number": "3",
     "title": "Agree on it",
-    "lead": "Send the draft to every member and give them at least seven days to object. The next regular meeting settles any objections the way the draft says. If nobody objects in time the Rule counts.",
+    "lead": "Send the draft to every member and give them at least seven days to object. The next regular meeting settles any objections the way the draft says. If nobody objects in time your community has agreed to it.",
     "after": {
-      "title": "Once it counts",
+      "title": "Once your community has agreed",
       "steps": [
         {
           "title": "Put it where people look",
@@ -154,7 +154,7 @@
         },
         {
           "title": "Set a date to read it again",
-          "body": "Ask whether anyone has seen a value slip. Change the Rule if someone has."
+          "body": "Ask whether anyone has seen the group go against a value. Change the Rule if someone has."
         },
         {
           "title": "Tell us what it changed",
@@ -177,10 +177,10 @@
     "items": [
       {
         "title": "Check that your community is not in the middle of a dispute",
-        "answer": "A group in the middle of a dispute cannot write fair rules. Everyone is arguing about an outcome and a Rule is about method. Write it after the dispute and start with The Smallest Room for now."
+        "answer": "A group in the middle of a dispute cannot write fair rules. Everyone is arguing about one decision and a Rule is about how to make every decision. Write it after the dispute and start with The Smallest Room for now."
       },
       {
-        "title": "Choose whose email goes in",
+        "title": "Choose whose email can edit the Rule",
         "answer": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. Use your community’s shared inbox if it has one. Write down who can open that inbox and check the list whenever someone leaves. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
       },
       {
@@ -206,7 +206,7 @@
     "lead": "These are the ways meetings stall that we see most, with a short fix for each.",
     "items": [
       {
-        "title": "Your community splits on a card",
+        "title": "Members disagree about what to pick",
         "answer": "This is the argument the meetings are for. It costs less now than in the middle of a dispute. Ask what the community did the last time it came up and pick that card. Give the other card a meeting of its own."
       },
       {
@@ -222,7 +222,7 @@
         "answer": "Go around the room once before opening it up. The facilitator speaks last."
       },
       {
-        "title": "The room starts reliving an old conflict",
+        "title": "People start arguing about an old conflict",
         "answer": "Bring it back to method. Ask what you would want the Rule to say next time."
       },
       {
