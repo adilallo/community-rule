@@ -1,7 +1,9 @@
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
+import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { parseDocumentSectionsForDisplay } from "./buildPublishPayload";
 import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { withDecisionApproachKeyResourceScopes } from "./decisionApproachKeyResources";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
@@ -80,6 +82,33 @@ function parseConsensusPercent(body: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+const OFFERED_DECISION_SCOPES = new Set(
+  withDecisionApproachKeyResourceScopes(
+    decisionApproachesMessages.methods.flatMap(
+      (method) => method.sections.applicableScope,
+    ),
+  ),
+);
+
+/**
+ * Older decision cards list their scopes on one line with commas. A comma can
+ * also belong to a community's own sentence, so the line is only split when it
+ * names a scope the site offers.
+ */
+function scopesFromText(body: string, groupKey: MethodGroupKey): string[] {
+  const items = (separator: string) =>
+    body
+      .split(separator)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+  const lines = items("\n");
+  if (groupKey !== "decisionApproaches" || lines.length !== 1) return lines;
+  const parts = items(",");
+  return parts.some((part) => OFFERED_DECISION_SCOPES.has(part))
+    ? parts
+    : lines;
+}
+
 function sectionsRecordFromEntry(
   entry: CommunityRuleSection["entries"][number],
   groupKey: MethodGroupKey,
@@ -95,12 +124,9 @@ function sectionsRecordFromEntry(
     if (percent !== null) {
       out.consensusLevel = percent;
     } else if (key === "applicableScope") {
-      const lines = body
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
-      out.applicableScope = lines;
-      out.selectedApplicableScope = lines;
+      const scopes = scopesFromText(body, groupKey);
+      out.applicableScope = scopes;
+      out.selectedApplicableScope = scopes;
     } else if (key && key !== "consensusLevel") {
       out[key] = body;
     } else if (body) {
@@ -109,7 +135,9 @@ function sectionsRecordFromEntry(
   }
 
   const firstPart = Object.keys(PART_NAMES_BY_GROUP[groupKey])[0];
-  out[firstPart] = [out[firstPart], ...withoutPart].filter(Boolean).join("\n\n");
+  out[firstPart] = [out[firstPart], ...withoutPart]
+    .filter(Boolean)
+    .join("\n\n");
   return out;
 }
 
@@ -228,9 +256,9 @@ function methodSelectionsFromDisplaySections(
 function hasMethodSelections(ms: PublishedMethodSelections): boolean {
   return Boolean(
     ms.communication?.length ||
-      ms.membership?.length ||
-      ms.decisionApproaches?.length ||
-      ms.conflictManagement?.length,
+    ms.membership?.length ||
+    ms.decisionApproaches?.length ||
+    ms.conflictManagement?.length,
   );
 }
 

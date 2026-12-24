@@ -137,15 +137,69 @@ describe("words of a Rule stored only as text", () => {
   it("reads every line of a scope as one item", () => {
     const ms = selectionsFrom("Conflict management", {
       title: "Conflict ladder",
-      blocks: [
-        { label: "Applies to", body: "Rows, late notes\nShared tools" },
-      ],
+      blocks: [{ label: "Applies to", body: "Rows, late notes\nShared tools" }],
     });
     expect(ms.conflictManagement?.[0]?.sections.applicableScope).toEqual([
       "Rows, late notes",
       "Shared tools",
     ]);
   });
+
+  it("reads the scopes an example Rule lists on one line of a decision card one by one", () => {
+    const ms = normalizePublishedDocumentForEdit(
+      useCasesCompletedRules.boulderCountyStreetMedics.document,
+    ).methodSelections as PublishedMethodSelections;
+    const scopeOf = (label: string) => {
+      const sections = ms.decisionApproaches?.find(
+        (row) => row.label === label,
+      )?.sections;
+      expect(sections?.selectedApplicableScope).toEqual(
+        sections?.applicableScope,
+      );
+      return sections?.applicableScope;
+    };
+    expect(scopeOf("Decision speeds")).toEqual([
+      "Which card to use",
+      "Everyday decisions",
+      "Emergencies",
+      "Roles and working groups",
+    ]);
+    expect(scopeOf("One person decides")).toEqual([
+      "Decisions that affect everyone",
+      "Big decisions",
+      "Changing this Rule",
+    ]);
+  });
+
+  it.each([
+    [
+      "Decision-making",
+      "decisionApproaches",
+      "The shed, the tools and the van",
+    ],
+    [
+      "Decision-making",
+      "decisionApproaches",
+      "Fiscal sponsor, parent or legal entity",
+    ],
+    [
+      "Decision-making",
+      "decisionApproaches",
+      "Emergencies, day or night\nBig decisions",
+    ],
+    ["Conflict management", "conflictManagement", "Emergencies, Big decisions"],
+  ] as const)(
+    "keeps commas in a scope of %s (%s): %s",
+    (category, group, body) => {
+      const ms = selectionsFrom(category, {
+        title: "Our own card",
+        blocks: [{ label: "Applies to", body }],
+      });
+      expect(ms[group]?.[0]?.sections.applicableScope).toEqual(
+        body.split("\n"),
+      );
+    },
+  );
 
   it("uses the library words the finished Rule shows for the old filler text", () => {
     const ms = selectionsFrom("Membership", {
@@ -168,6 +222,8 @@ describe("words of a Rule stored only as text", () => {
         membership: ms.membership?.map((row) => ({ ...row, sections: {} })),
       },
     };
-    expect(normalizePublishedDocumentForEdit(storedWithoutWords)).toEqual(whole);
+    expect(normalizePublishedDocumentForEdit(storedWithoutWords)).toEqual(
+      whole,
+    );
   });
 });
