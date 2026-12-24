@@ -42,6 +42,9 @@ export default {
     nextButtonDisabled: {
       control: { type: "boolean" },
     },
+    changed: {
+      control: { type: "boolean" },
+    },
     presentation: {
       control: { type: "select" },
       options: ["fullscreen", "bottomSheet"],
@@ -224,15 +227,15 @@ export const SelectedModuleRemove = {
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
-          Selected module: danger Remove on the left, Save on the right.
+          Selected module: danger Remove on the left, Cancel on the right until
+          something changes.
         </p>
       </div>
     ),
     showBackButton: false,
     showRemoveButton: true,
-    showNextButton: true,
+    changed: false,
     nextButtonText: "Save",
-    nextButtonDisabled: false,
   },
   render: Template,
 };

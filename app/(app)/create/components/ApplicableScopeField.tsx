@@ -125,6 +125,7 @@ function ApplicableScopeFieldComponent({
                 e.preventDefault();
                 submitDraft();
               } else if (e.key === "Escape") {
+                e.preventDefault();
                 setDraft("");
                 setIsAdding(false);
               }

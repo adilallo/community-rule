@@ -144,6 +144,9 @@ export interface CustomMethodCardWizardViewProps {
   nextDisabled: boolean;
   nextLabel: string;
   showBackButton: boolean;
+  /** False on an unnamed card, where the right button is Cancel. */
+  canGoOn: boolean;
+  canGoOnMessage: string;
   onBack: () => void;
   onNext: () => void;
   stepper: boolean;

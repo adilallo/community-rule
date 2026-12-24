@@ -31,6 +31,8 @@ function CustomMethodCardWizardViewComponent({
   nextDisabled,
   nextLabel,
   showBackButton,
+  canGoOn,
+  canGoOnMessage,
   onBack,
   onNext,
   stepper,
@@ -48,7 +50,9 @@ function CustomMethodCardWizardViewComponent({
       title={title}
       description={description}
       showBackButton={showBackButton}
-      showNextButton
+      changed={canGoOn}
+      changedMessage={canGoOnMessage}
+      onCancel={onDismiss}
       onBack={onBack}
       onNext={onNext}
       nextButtonText={nextLabel}

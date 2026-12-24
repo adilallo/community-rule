@@ -17,6 +17,8 @@ const ModalFooterContainer = memo<ModalFooterProps>((props) => {
   const resolvedCancelText = props.cancelButtonText ?? t("buttons.cancel");
   const resolvedNextText = props.nextButtonText ?? t("buttons.next");
   const resolvedRemoveText = props.removeButtonText ?? t("buttons.remove");
+  const resolvedChangedMessage =
+    props.changedMessage ?? t("dialogs.changesCanBeSaved");
 
   return (
     <ModalFooterView
@@ -25,6 +27,7 @@ const ModalFooterContainer = memo<ModalFooterProps>((props) => {
       cancelButtonText={resolvedCancelText}
       nextButtonText={resolvedNextText}
       removeButtonText={resolvedRemoveText}
+      changedMessage={resolvedChangedMessage}
     />
   );
 });

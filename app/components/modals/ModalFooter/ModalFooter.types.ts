@@ -32,6 +32,16 @@ export interface ModalFooterProps {
    * Custom remove button text. If not provided, uses localized "Remove" from common.json
    */
   removeButtonText?: string;
+  /**
+   * Set this to make Cancel and Next one button: Cancel while false, Next
+   * while true. It is one element throughout, so focus and width stay put.
+   */
+  changed?: boolean;
+  /**
+   * What a screen reader hears when `changed` turns true. If not provided,
+   * uses "You can save your changes." from common.json
+   */
+  changedMessage?: string;
   nextButtonDisabled?: boolean;
   cancelButtonDisabled?: boolean;
   /** Id of the form the main button submits. It then ignores `onNext`. */

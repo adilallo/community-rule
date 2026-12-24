@@ -82,4 +82,34 @@ describe("ModalFooter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
+
+  it("turns one button from Cancel into the main one and keeps it in place", () => {
+    const onCancel = vi.fn();
+    const onNext = vi.fn();
+    const footer = (changed: boolean) => (
+      <ModalFooter
+        changed={changed}
+        nextButtonText="Save"
+        onCancel={onCancel}
+        onNext={onNext}
+      />
+    );
+    const { rerender } = renderWithProviders(footer(false));
+    const button = screen.getByRole("button", { name: "Cancel" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    button.focus();
+    fireEvent.click(button);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    rerender(footer(true));
+    expect(screen.getByRole("button", { name: "Save" })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You can save your changes.",
+    );
+    fireEvent.click(button);
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
 });

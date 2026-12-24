@@ -30,7 +30,7 @@ export function CreateView({
       isOpen={isOpen}
       onOverlayClick={onClose}
       className={className}
-      ariaLabel={ariaLabel}
+      ariaLabel={ariaLabel ?? (ariaLabelledBy ? undefined : title)}
       ariaLabelledBy={ariaLabelledBy}
       overlayRef={overlayRef}
       dialogRef={createRef}

@@ -5,8 +5,7 @@ import Stepper from "../../progress/Stepper";
 import type { ModalFooterProps } from "./ModalFooter.types";
 
 // The shared off label is too dark to read on a dialog's black surface.
-const OFF_LABEL =
-  "disabled:text-[var(--color-content-default-tertiary)]!";
+const OFF_LABEL = "disabled:text-[var(--color-content-default-tertiary)]!";
 
 export function ModalFooterView({
   showBackButton = false,
@@ -21,6 +20,8 @@ export function ModalFooterView({
   cancelButtonText,
   nextButtonText,
   removeButtonText,
+  changed,
+  changedMessage,
   nextButtonDisabled = false,
   cancelButtonDisabled = false,
   nextButtonForm,
@@ -37,6 +38,7 @@ export function ModalFooterView({
       ? stepperProp
       : currentStep !== undefined && totalSteps !== undefined;
   const showStartBack = showBackButton && !showRemoveButton;
+  const oneButton = changed !== undefined;
 
   return (
     <div
@@ -65,7 +67,41 @@ export function ModalFooterView({
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {footerContent}
-          {showCancelButton ? (
+          {oneButton ? (
+            <>
+              <Button
+                type={changed && nextButtonForm ? "submit" : "button"}
+                form={changed ? nextButtonForm : undefined}
+                buttonType={changed ? "filled" : "outline"}
+                size="medium"
+                onClick={
+                  !changed ? onCancel : nextButtonForm ? undefined : onNext
+                }
+                disabled={changed ? nextButtonDisabled : cancelButtonDisabled}
+                className={OFF_LABEL}
+              >
+                {/* Both labels stay, so the button is as wide as the longer one. */}
+                <span className="grid justify-items-center">
+                  <span
+                    className={`col-start-1 row-start-1 ${changed ? "invisible" : ""}`}
+                    aria-hidden={changed || undefined}
+                  >
+                    {cancelButtonText}
+                  </span>
+                  <span
+                    className={`col-start-1 row-start-1 ${changed ? "" : "invisible"}`}
+                    aria-hidden={!changed || undefined}
+                  >
+                    {nextButtonText}
+                  </span>
+                </span>
+              </Button>
+              <span role="status" className="sr-only">
+                {changed ? changedMessage : null}
+              </span>
+            </>
+          ) : null}
+          {showCancelButton && !oneButton ? (
             <Button
               buttonType="outline"
               size="medium"
@@ -76,7 +112,7 @@ export function ModalFooterView({
               {cancelButtonText}
             </Button>
           ) : null}
-          {showNextButton ? (
+          {showNextButton && !oneButton ? (
             <Button
               type={nextButtonForm ? "submit" : "button"}
               form={nextButtonForm}
