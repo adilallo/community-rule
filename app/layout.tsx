@@ -23,24 +23,14 @@ import "./globals.css";
 // per static page); `(app)`/`(admin)`/`(dev)` get the full tree. See
 // `messages/en/marketing.ts` and `docs/perf/next16-eval.md`.
 
+// The italic is in globals.css. Asked for here, it would load first on every
+// page, and a second call for it alone makes some builds fail.
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-inter",
   display: "swap",
   preload: true,
-  fallback: ["system-ui", "arial"],
-});
-
-// Joins the family above, so the browser fetches it only on a page with italic
-// text. In one call with the upright, every page would load it first.
-const interItalic = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: "italic",
-  variable: "--font-inter-italic",
-  display: "swap",
-  preload: false,
   fallback: ["system-ui", "arial"],
 });
 
@@ -154,9 +144,7 @@ async function Umami() {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="font-sans">
-      <body
-        className={`${inter.variable} ${interItalic.variable} ${bricolageGrotesque.variable}`}
-      >
+      <body className={`${inter.variable} ${bricolageGrotesque.variable}`}>
         <Suspense fallback={null}>
           <Umami />
         </Suspense>
