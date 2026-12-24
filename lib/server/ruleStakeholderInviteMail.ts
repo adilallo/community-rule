@@ -99,7 +99,7 @@ export function buildRuleStakeholderInviteMail(
     why,
     "",
     MAIL_MADE_BY,
-    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
     `About CommunityRule ${aboutUrl}`,
   ].join("\n");
 

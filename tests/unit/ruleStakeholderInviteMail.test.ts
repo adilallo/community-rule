@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAIL_MEDLAB_LOGO_PATH,
   RULE_STAKEHOLDER_INVITE_LOGO_PATH,
@@ -28,6 +28,8 @@ describe("ruleStakeholderInviteCopyUrl", () => {
 });
 
 describe("buildRuleStakeholderInviteMail", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   const mail = buildRuleStakeholderInviteMail({
     to: "rosa@example.org",
     verifyUrl: VERIFY_URL,
@@ -116,6 +118,18 @@ describe("buildRuleStakeholderInviteMail", () => {
       expect(part).not.toContain("Ask the community to invite");
       expect(part).not.toContain("sent the invitation");
     }
+  });
+
+  it("names the privacy page Privacy in the plain text", () => {
+    vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
+    const { text } = buildRuleStakeholderInviteMail({
+      to: "rosa@example.org",
+      verifyUrl: VERIFY_URL,
+      origin: "https://communityrule.info",
+      communityName: "Juniper Street Food Share",
+      inviterEmail: "maya@example.org",
+    });
+    expect(text).toContain("\nPrivacy https://communityrule.info/privacy\n");
   });
 
   it("heads the letter with its subject", () => {

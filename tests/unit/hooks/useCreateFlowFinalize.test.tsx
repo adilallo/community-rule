@@ -1359,7 +1359,7 @@ describe("useCreateFlowFinalize", () => {
         copy.publish.publishBannerTitle,
       );
       expect(first.current.publishBannerMessage).toBe(
-        copy.publish.connectionLost,
+        copy.publish.changesNotSaved,
       );
 
       vi.mocked(publishRule).mockResolvedValueOnce({
@@ -1496,8 +1496,8 @@ describe("useCreateFlowFinalize", () => {
 
     it.each([
       [500, "changesNotSaved"],
-      [502, "connectionLost"],
-      [504, "connectionLost"],
+      [502, "changesNotSaved"],
+      [504, "changesNotSaved"],
       [413, "genericPublishFailed"],
     ] as const)("shows no server text for a %s", async (status, key) => {
       const shown = await finishWith({

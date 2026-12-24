@@ -70,10 +70,7 @@ function saveRefusalCopy(refusal: SaveRefusal): {
   }
   const title = copy.publishBannerTitle;
   if (status === 429) return { title, message: copy.anonymousRateLimited };
-  if (saveOutcomeUnknown(refusal)) {
-    return { title, message: copy.connectionLost };
-  }
-  if (status !== undefined && status >= 500) {
+  if (!status || status >= 500) {
     return { title, message: copy.changesNotSaved };
   }
   return { title, message: copy.genericPublishFailed };

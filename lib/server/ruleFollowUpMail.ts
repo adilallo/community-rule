@@ -1,7 +1,10 @@
 import { ASSETS, getAssetPath } from "../assetUtils";
 import { communityPossessive } from "../create/ruleInviteCardMeta";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
-import { MAIL_MADE_BY, MAIL_MEDLAB_LOGO_PATH } from "./ruleStakeholderInviteMail";
+import {
+  MAIL_MADE_BY,
+  MAIL_MEDLAB_LOGO_PATH,
+} from "./ruleStakeholderInviteMail";
 
 export const RULE_FOLLOW_UP_LOGO_PATH = getAssetPath(ASSETS.LOGO_MARK);
 
@@ -38,12 +41,10 @@ function originHost(origin: string): string {
   }
 }
 
-const EDIT_LINE =
-  "Change anything that already reads wrong. Open the Rule and choose Edit. It is easier to fix today than in a year.";
-const PDF_LABEL = "Download the PDF";
 const SIGN_OFF = "The CommunityRule Creative Team";
 
 type Link = { label: string; url: string };
+type Line = (string | Link)[];
 
 type FollowUpVersion = {
   subject: string;
@@ -51,46 +52,75 @@ type FollowUpVersion = {
   heading: string;
   intro: string;
   button: Link;
-  /** Second link under the button. */
-  pdfLink?: Link;
-  leadIns: string[];
+  linkNote: Line;
+  leadIns: Line[];
 };
+
+type FollowUpLinks = { origin: string; pdfUrl: string; markdownUrl: string };
 
 function invitedVersion(
   communityName: string,
-  pdfUrl: string,
+  { origin, pdfUrl, markdownUrl }: FollowUpLinks,
 ): FollowUpVersion {
+  const host = originHost(origin);
   return {
     subject: `Has every member read ${communityPossessive(communityName)} Rule?`,
     previewText: "Give them at least seven days to object.",
     heading: "Ask every member to read your Rule",
     intro: `You finished a sketch of the Rule for ${communityName} two days ago. The people you invited can read it.`,
-    button: { label: PDF_LABEL, url: pdfUrl },
+    button: { label: "Download the PDF", url: pdfUrl },
+    linkNote: [
+      "Or ",
+      { label: "download Markdown", url: markdownUrl },
+      " for a wiki or a repository.",
+    ],
     leadIns: [
-      `Give every member at least seven days to object before you call it agreed. ${EDIT_LINE}`,
-      "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
+      [
+        "Give every member at least seven days to object before you call it agreed. Change anything that already reads wrong. Open the Rule and choose Edit. It is easier to fix today than in a year.",
+      ],
+      [
+        "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
+      ],
+      [
+        "Bring it to office hours if you want a second read. You do not need to sign up. The next one is listed at ",
+        { label: `${host}/kit`, url: `${origin}/kit` },
+        ".",
+      ],
+      [
+        `Which two communities should hear about CommunityRule next? Send them to ${host} or tell us through Ask an organizer.`,
+      ],
     ],
   };
 }
 
 function notInvitedVersion(
   communityName: string,
-  pdfUrl: string,
-  origin: string,
+  { origin, pdfUrl, markdownUrl }: FollowUpLinks,
 ): FollowUpVersion {
   return {
-    subject: `${communityPossessive(communityName)} Rule, ready to print`,
-    previewText:
-      "Each person gets a private link. Nobody else can read it unless you turn on a link.",
-    heading: "Invite your members when it reads right",
-    intro: `You finished a sketch of the Rule for ${communityName} two days ago. Each person gets a private link. Nobody else can read it unless you turn on a link.`,
+    subject: `Has anyone else read ${communityPossessive(communityName)} Rule?`,
+    previewText: "Right now only you can see it.",
+    heading: "Invite your members",
+    intro: `You finished a sketch of the Rule for ${communityName} two days ago. So far only you can read it.`,
     // The invite page needs a Rule loaded in the browser first, which only
     // Profile does, so the button cannot open that page directly.
     button: { label: "Invite your members", url: `${origin}/profile` },
-    pdfLink: { label: PDF_LABEL, url: pdfUrl },
+    linkNote: [
+      "Or ",
+      { label: "get the kit", url: `${origin}/kit` },
+      ", ",
+      { label: "download the PDF", url: pdfUrl },
+      " or ",
+      { label: "download Markdown", url: markdownUrl },
+      ".",
+    ],
     leadIns: [
-      EDIT_LINE,
-      "The kit is free for volunteer-run groups. Any member can run it.",
+      [
+        "A Rule one person wrote is a draft. Invite your members to read it and give them at least seven days to object before you call it agreed. Each person gets a private link. Nobody else can read it unless you turn on a link.",
+      ],
+      [
+        "Not ready to send it? Bring it to a meeting first. The kit is free for volunteer-run groups. Any member can run it.",
+      ],
     ],
   };
 }
@@ -100,17 +130,17 @@ export function buildRuleFollowUpMail(
 ): RuleFollowUpMailContent {
   const communityName = input.communityName.trim() || "A community";
   const origin = input.origin.replace(/\/$/, "");
-  const host = originHost(origin);
+  const links: FollowUpLinks = {
+    origin,
+    pdfUrl: input.pdfUrl,
+    markdownUrl: input.markdownUrl,
+  };
   const version = input.invited
-    ? invitedVersion(communityName, input.pdfUrl)
-    : notInvitedVersion(communityName, input.pdfUrl, origin);
-  const officeHours =
-    "Bring it to office hours if you want a second read. You do not need to sign up. The next one is listed at ";
-  const kit: Link = { label: `${host}/kit`, url: `${origin}/kit` };
-  const nextCommunities = `Which two communities should hear about CommunityRule next? Send them to ${host} or tell us through Ask an organizer.`;
-  const why = `We will not send another reminder about this Rule. You got it because you finished a Rule at ${host}.`;
+    ? invitedVersion(communityName, links)
+    : notInvitedVersion(communityName, links);
+  const why = `We will not send another reminder about this Rule. You got it because you finished a Rule at ${originHost(origin)}.`;
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
-  const { subject, previewText, pdfLink } = version;
+  const { subject, previewText } = version;
 
   const text = [
     version.heading,
@@ -120,35 +150,29 @@ export function buildRuleFollowUpMail(
     version.button.label,
     version.button.url,
     "",
-    ...(pdfLink ? [pdfLink.label, pdfLink.url, ""] : []),
-    "Or download Markdown for a wiki or a repository.",
-    input.markdownUrl,
+    lineText(version.linkNote),
+    ...version.linkNote
+      .filter((part) => typeof part !== "string")
+      .map(
+        ({ label, url }) => `${label[0].toUpperCase()}${label.slice(1)} ${url}`,
+      ),
     "",
-    ...version.leadIns.flatMap((leadIn) => [leadIn, ""]),
-    `${officeHours}${kit.label}.`,
-    "",
-    nextCommunities,
-    "",
+    ...version.leadIns.flatMap((leadIn) => [lineText(leadIn), ""]),
     SIGN_OFF,
     "",
     why,
     "",
     MAIL_MADE_BY,
-    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
     `About CommunityRule ${aboutUrl}`,
   ].join("\n");
 
-  const leadInsHtml = [
-    ...version.leadIns.map(escapeHtml),
-    `${escapeHtml(officeHours)}${linkHtml(kit)}.`,
-    escapeHtml(nextCommunities),
-  ]
+  const leadInsHtml = version.leadIns
     .map(
       (leadIn) =>
-        `<p style="margin:0 0 20px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${leadIn}</p>`,
+        `<p style="margin:0 0 20px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${lineHtml(leadIn)}</p>`,
     )
     .join("\n            ");
-  const markdownHtml = `Or download ${linkHtml({ label: "Markdown", url: input.markdownUrl })} for a wiki or a repository.`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -183,7 +207,7 @@ export function buildRuleFollowUpMail(
               <a href="${escapeHtml(version.button.url)}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${version.button.label}</a>
             </p>
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">
-              ${pdfLink ? `${linkHtml(pdfLink)}<br />` : ""}${markdownHtml}
+              ${lineHtml(version.linkNote)}
             </p>
             <div style="height:1px;background:#e4e4e4;margin:0 0 32px;"></div>
             ${leadInsHtml}
@@ -208,6 +232,18 @@ export function buildRuleFollowUpMail(
   return { subject, previewText, text, html };
 }
 
-function linkHtml({ label, url }: Link): string {
-  return `<a href="${escapeHtml(url)}" style="color:#000000;text-decoration:underline;">${escapeHtml(label)}</a>`;
+function lineText(line: Line): string {
+  return line
+    .map((part) => (typeof part === "string" ? part : part.label))
+    .join("");
+}
+
+function lineHtml(line: Line): string {
+  return line
+    .map((part) =>
+      typeof part === "string"
+        ? escapeHtml(part)
+        : `<a href="${escapeHtml(part.url)}" style="color:#000000;text-decoration:underline;">${escapeHtml(part.label)}</a>`,
+    )
+    .join("");
 }
