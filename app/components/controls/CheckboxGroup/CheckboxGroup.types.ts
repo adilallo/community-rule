@@ -16,6 +16,11 @@ export interface CheckboxGroupProps {
    * @default "default"
    */
   palette?: PaletteValue;
+  /**
+   * Label size: 14/20 for `s`, 16/24 for `m`.
+   * @default "s"
+   */
+  size?: "s" | "m";
   disabled?: boolean;
   options?: CheckboxOption[];
   className?: string;
@@ -26,6 +31,7 @@ export interface CheckboxGroupViewProps {
   groupId: string;
   value: string[];
   palette: PaletteValue;
+  size: "s" | "m";
   disabled: boolean;
   options: CheckboxOption[];
   className: string;

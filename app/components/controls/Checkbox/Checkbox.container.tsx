@@ -15,6 +15,7 @@ const CheckboxContainer = memo<CheckboxProps>(
     checked,
     defaultChecked,
     palette = "default",
+    size = "s",
     disabled = false,
     label,
     subtext,
@@ -39,6 +40,7 @@ const CheckboxContainer = memo<CheckboxProps>(
         checked={checked}
         defaultChecked={defaultChecked}
         palette={palette}
+        size={size}
         disabled={disabled}
         label={label}
         subtext={subtext}

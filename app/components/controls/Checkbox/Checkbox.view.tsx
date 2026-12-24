@@ -7,6 +7,7 @@ export function CheckboxView({
   checked,
   defaultChecked,
   palette,
+  size,
   disabled,
   label,
   subtext,
@@ -60,14 +61,16 @@ export function CheckboxView({
         </span>
       </span>
       {label ? (
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)] pt-[var(--space-050)] text-small-paragraph break-words">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)] text-small-paragraph break-words">
           <span
             id={labelId}
-            className={
+            className={`${
+              size === "m" ? "text-medium-paragraph" : "pt-[var(--space-050)]"
+            } ${
               inverse
                 ? "text-[color:var(--color-content-invert-primary)]"
                 : "text-[color:var(--color-content-default-primary)]"
-            }
+            }`}
           >
             {label}
           </span>
