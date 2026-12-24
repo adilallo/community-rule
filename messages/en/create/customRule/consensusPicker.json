@@ -1,0 +1,44 @@
+{
+  "_comment": "create/customRule — consensus level picker. The words under `share` are the ones the picker writes into a card's own sentence.",
+  "name": "Consensus level",
+  "wordsLabel": "The words your Rule prints",
+  "levelNames": {
+    "none": "No set share",
+    "moreThanHalf": "More than half",
+    "twoThirds": "Two thirds",
+    "threeQuarters": "Three quarters",
+    "everyone": "Everyone",
+    "percent": "{n} percent"
+  },
+  "arcLabels": {
+    "twoThirds": "2/3",
+    "threeQuarters": "3/4"
+  },
+  "share": {
+    "moreThanHalf": "more than half",
+    "twoThirds": "two thirds",
+    "threeQuarters": "three quarters",
+    "all": "all",
+    "percent": "{n} percent",
+    "atLeast": "at least {share}",
+    "sentence": "{share} of the active members who vote"
+  },
+  "yesVotes": "{needed} of {people} vote yes",
+  "objectionsOne": "1 objection stops it",
+  "objectionsMany": "{count} objections stop it",
+  "spoken": "{level}, {example}",
+  "noShareFound": "We did not find a share in these words, so the level stays as it is.",
+  "shareTooLow": "The share these words name is half or less, so the level stays as it is.",
+  "upload": {
+    "button": "Upload text",
+    "undo": "Undo upload",
+    "hint": "Plain text or Markdown, up to 200 KB",
+    "done": "The words from {file} are in the box.",
+    "shortened": "The words from {file} are in the box. We kept the first {max} characters.",
+    "undone": "Your earlier words are back.",
+    "wrongType": "Choose a plain text or Markdown file.",
+    "tooLarge": "This file is over 200 KB. Choose a smaller one.",
+    "empty": "This file has no words in it.",
+    "unreadable": "We could not read this file. Save it as plain text and try again."
+  }
+}
