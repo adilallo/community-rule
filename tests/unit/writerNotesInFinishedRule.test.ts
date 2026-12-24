@@ -181,7 +181,7 @@ describe("notes for the person writing a Rule", () => {
 describe("how Changing this Rule finishes", () => {
   it.each([
     ["no method", [], "noMethod"],
-    ["only everyday cards", ["decision-speeds"], "noMethod"],
+    ["only everyday cards", ["when-to-ask-the-group"], "noMethod"],
     ["a vote", ["majority-rule"], "vote"],
     ["agreement", ["consensus-decision-making"], "noVote"],
     ["agreement that falls back to a vote", ["modified-consensus"], "either"],

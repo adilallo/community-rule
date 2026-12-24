@@ -145,7 +145,7 @@ describe("known clashes between cards", () => {
 
   it("records who decides a hire and who decides spending", () => {
     const pairs = conflictsFile.pairs.map(({ a, b }) => `${a} ${b}`);
-    expect(pairs).toContain("decision-speeds pay-and-hiring");
+    expect(pairs).toContain("when-to-ask-the-group pay-and-hiring");
     expect(pairs).toContain("spending-limits annual-budget");
   });
 });

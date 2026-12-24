@@ -77,19 +77,19 @@
   ],
   "methods": [
     {
-      "id": "decision-speeds",
-      "label": "Decision speeds",
-      "supportText": "We sort each decision by how hard it is to undo and who it touches, then use the speed that fits.",
+      "id": "when-to-ask-the-group",
+      "label": "When to ask the group",
+      "supportText": "Any member can act alone on what is easy to undo, and anything harder to undo goes to the group first.",
       "sections": {
-        "corePrinciple": "Most choices do not need a meeting, and a few need all of us. Before we pick a method, we sort the decision with two questions. How hard is it to undo, and who does it touch? The harder it is to undo and the wider it reaches, the more voices it gets. Sorting pulls against habit, since a group used to deciding everything together has to let small things go. It breaks when people call their own decisions small to avoid asking.",
+        "corePrinciple": "Most choices do not need a meeting. A member can fix a broken link or answer an email without asking anyone. A few choices need all of us because they are hard to undo and affect everyone. So before acting, a member asks whether we could undo it and who it affects. This pulls against the habit of deciding everything together. It breaks when people call their own decisions small to avoid asking.",
         "applicableScope": [
           "Everyday decisions",
-          "Sorting decisions",
+          "When to ask first",
           "Small spending"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Just do it covers what is easy to undo and touches only your own work. Act without asking. Do it and tell covers what is easy to undo but touches others. Act, then tell the people it touches. Ask first covers what is hard to undo but stays inside your own area. Post your plan where every member will see it and wait three days for concerns. Decide together covers what is hard to undo and touches everyone, such as a lease, a hire, pay, a grant, the rules for joining or this Rule. That is a decision of the whole group. Each other method in our Rule governs the decisions its scope names.",
-        "objectionsDeadlocks": "When unsure, or when two methods could apply, we use the one that needs more of us. A member who thinks a decision went too fast says so where every member will see it, and it moves up. An ask first concern still open after a week becomes a decision of the whole group. Spending over $50 needs one other member’s written agreement, and over $500 is decide together. With no time to sort, any member acts to keep people safe and tells every member within 24 hours."
+        "stepByStepInstructions": "If it is easy to undo and affects only your own work, do it. Fixing a typo is one example.\n\nIf it is easy to undo but affects other people, do it and then tell them. Moving a shared folder is one example.\n\nIf it is hard to undo but stays within the work you look after, post your plan where every member will see it and wait three days for concerns. Deleting old files is one example.\n\nIf it is hard to undo and affects everyone, it is a decision of the whole group. Signing a lease, hiring someone, setting pay, accepting a grant, changing who can join and changing this Rule all belong here.\n\nWhere another part of this Rule covers a decision, follow that part.",
+        "objectionsDeadlocks": "When you are unsure, or two parts of this Rule could apply, choose the one that asks more of us. A member who thinks a decision went too fast says so where every member will see it. The decision then moves up to the next step. If a concern about a posted plan is still open after a week, the whole group decides.\n\nAny member can spend up to $50. Up to $500 needs one other member’s written agreement and more than $500 is a decision of the whole group.\n\nWhen there is no time to ask, any member acts to keep people safe and tells every member within 24 hours."
       }
     },
     {

@@ -22,13 +22,13 @@ describe("deriveCompactCards", () => {
       5,
     );
     expect(result.compactCardIds).toEqual([
-      "decision-speeds",
+      "when-to-ask-the-group",
       "modified-consensus",
       "emergency-decisions",
       "on-site-lead",
       "how-we-are-covered",
     ]);
-    expect(result.recommendedIds.has("decision-speeds")).toBe(false);
+    expect(result.recommendedIds.has("when-to-ask-the-group")).toBe(false);
     expect(result.recommendedIds.has("on-site-lead")).toBe(true);
   });
 
@@ -45,7 +45,7 @@ describe("deriveCompactCards", () => {
       7,
     );
     expect(result.compactCardIds).toEqual([
-      "decision-speeds",
+      "when-to-ask-the-group",
       "modified-consensus",
       "changing-this-rule",
       "emergency-decisions",

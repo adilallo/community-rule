@@ -122,7 +122,7 @@ const COMPOSITION_BY_SLUG: Record<
   }
 > = {
   consensus: {
-    decisionMaking: "Decision speeds, Consensus decision-making, Modified consensus",
+    decisionMaking: "When to ask the group, Consensus decision-making, Modified consensus",
     membership: "Members approve new members, Vouching",
     values: "Consensus, Community care, Horizontalism",
     communication: "How we run meetings, In-person meetings, Loomio",

@@ -124,7 +124,7 @@ describe("Create flow decision-approaches page", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: /Decision speeds: We sort each decision/,
+        name: /When to ask the group: Any member can act alone/,
       }),
     ).toBeInTheDocument();
   });
@@ -177,7 +177,7 @@ describe("Create flow decision-approaches page", () => {
         .filter((label) => label.includes(": "));
 
     const labelsBefore = cardLabels();
-    expect(labelsBefore[0]).toMatch(/^Decision speeds:/);
+    expect(labelsBefore[0]).toMatch(/^When to ask the group:/);
     expect(labelsBefore.some((label) => label.startsWith("Consent (sociocracy):"))).toBe(
       true,
     );
