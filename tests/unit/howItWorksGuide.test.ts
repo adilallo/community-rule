@@ -19,7 +19,7 @@ describe("howItWorksGuide", () => {
       "By CommunityRule Creative Team. 18 February 2027. 1 minute read. ",
     );
     expect(formatHowItWorksByline(page, minutes)).toBe(
-      `By CommunityRule Creative Team. 18 February 2027. ${minutes} minutes read. `,
+      `By CommunityRule Creative Team. 18 February 2027. ${minutes} minute read. `,
     );
     const guideText = collectHowItWorksGuideText(page);
     expect(guideText).toContain(

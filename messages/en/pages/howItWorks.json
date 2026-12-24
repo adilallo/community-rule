@@ -7,9 +7,7 @@
     "date": "2027-02-18"
   },
   "byline": {
-    "template": "By {author}. {date}. {minutes} {unit} read. ",
-    "minute": "minute",
-    "minutes": "minutes",
+    "template": "By {author}. {date}. {minutes} minute read. ",
     "beforeYouStart": "Before you start",
     "end": "."
   },

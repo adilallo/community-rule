@@ -84,12 +84,10 @@ export function formatHowItWorksByline(
   page: HowItWorksMessages,
   minutes: number,
 ): string {
-  const unit = minutes === 1 ? page.byline.minute : page.byline.minutes;
   return page.byline.template
     .replace("{author}", page.banner.author)
     .replace("{date}", formatHowItWorksDate(page.banner.date))
-    .replace("{minutes}", String(minutes))
-    .replace("{unit}", unit);
+    .replace("{minutes}", String(minutes));
 }
 
 export function howItWorksWikiMarkdown(
