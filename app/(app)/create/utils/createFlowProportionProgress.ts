@@ -4,6 +4,7 @@ import { FLOW_STEP_ORDER, getStepIndex } from "./flowSteps";
 
 /**
  * One `ProportionBarState` per index in `FLOW_STEP_ORDER` (same length).
+ * The bar has no 2-4 or 2-5 yet, so decisions and conflict repeat 2-3 and 3-0.
  * Third Create Community step (`community-structure`) uses `1-2` per Figma.
  */
 const PROPORTION_BY_STEP_INDEX: readonly ProportionBarState[] = [
@@ -16,13 +17,13 @@ const PROPORTION_BY_STEP_INDEX: readonly ProportionBarState[] = [
   "1-6", // community-upload
   "1-7", // community-save
   "1-8", // review
-  "2-0", // core-values (same fill as 1-8)
-  "2-1", // communication-methods (Figma — Compact Card Stack)
-  "2-2", // membership-methods (Figma — Compact Card Stack `20858:13947`)
+  "2-1", // core-values
+  "2-2", // communication-methods (Figma — Compact Card Stack)
+  "2-3", // membership-methods (Figma — Compact Card Stack `20858:13947`)
   "2-3", // decision-approaches (Figma Flow — Right Rail `20523:23509`)
-  "3-0", // conflict-management (Figma Flow — Compact Card Stack `20879:15979`; start of Review segment)
-  "3-2", // final-review
-  "3-2", // confirm-stakeholders (same fill as final-review)
+  "3-0", // conflict-management (Figma Flow — Compact Card Stack `20879:15979`)
+  "3-1", // final-review
+  "3-2", // confirm-stakeholders
   "3-2", // completed
 ] as const;
 

@@ -28,21 +28,24 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
       "1-7",
     );
     expect(getProportionBarProgressForCreateFlowStep("review")).toBe("1-8");
+  });
+
+  it("starts part 2 with one step filled on core-values", () => {
     expect(getProportionBarProgressForCreateFlowStep("core-values")).toBe(
-      "2-0",
+      "2-1",
     );
   });
 
-  it("uses 2-1 on communication-methods", () => {
+  it("uses 2-2 on communication-methods", () => {
     expect(
       getProportionBarProgressForCreateFlowStep("communication-methods"),
-    ).toBe("2-1");
+    ).toBe("2-2");
   });
 
-  it("uses 2-2 on membership-methods", () => {
+  it("uses 2-3 on membership-methods", () => {
     expect(
       getProportionBarProgressForCreateFlowStep("membership-methods"),
-    ).toBe("2-2");
+    ).toBe("2-3");
   });
 
   it("uses 2-3 on decision-approaches (Figma Flow — Right Rail)", () => {
@@ -57,13 +60,20 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
     ).toBe("3-0");
   });
 
-  it("uses 3-2 on confirm-stakeholders (same fill as final-review)", () => {
+  it("uses 3-1 on final-review and 3-2 once the Rule is complete", () => {
+    expect(getProportionBarProgressForCreateFlowStep("final-review")).toBe(
+      "3-1",
+    );
+    expect(getProportionBarProgressForCreateFlowStep("completed")).toBe("3-2");
+  });
+
+  it("uses 3-2 on confirm-stakeholders", () => {
     expect(
       getProportionBarProgressForCreateFlowStep("confirm-stakeholders"),
     ).toBe("3-2");
   });
 
-  it("uses 3-2 on edit-rule (same as final-review segment)", () => {
+  it("uses 3-2 on edit-rule (the end of the Review part)", () => {
     expect(getProportionBarProgressForCreateFlowStep("edit-rule")).toBe("3-2");
   });
 });
