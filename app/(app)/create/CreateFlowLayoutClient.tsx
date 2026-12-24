@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -141,6 +142,8 @@ function productCopyForCreateFlowSaveError(
   return raw;
 }
 
+const subscribeToNothing = () => () => {};
+
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
     { id: string; email: string } | null | undefined
@@ -254,7 +257,11 @@ function CreateFlowLayoutContent({
   >(null);
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
   /** Outlives the toast and a refresh, unlike `saveSentEmail`. */
-  const [saveLinkRequested, setSaveLinkRequested] = useState(false);
+  const saveLinkRequested = useSyncExternalStore(
+    subscribeToNothing,
+    hasTransferPendingFlag,
+    () => false,
+  );
   const [isOffline, setIsOffline] = useState(false);
   const [completedFlowBanner, setCompletedFlowBanner] = useState<{
     key: string;
@@ -405,6 +412,9 @@ function CreateFlowLayoutContent({
     confirmLeave,
   });
 
+  /** A press before the session answers, kept so it is not lost. */
+  const waitingExitRef = useRef<{ saveDraft?: boolean } | null>(null);
+
   const handleExit = async (opts?: { saveDraft?: boolean }) => {
     // Direct template preview: browsing a catalog card, nothing collected yet.
     // In-flow (`?fromFlow=1`) still has community progress — keep save / confirm.
@@ -414,7 +424,10 @@ function CreateFlowLayoutContent({
       return;
     }
 
-    if (!sessionResolved) return;
+    if (!sessionResolved) {
+      waitingExitRef.current = opts ?? {};
+      return;
+    }
 
     if (currentStep === "completed") {
       runCompletedStepExit({
@@ -464,6 +477,13 @@ function CreateFlowLayoutContent({
     await runAuthenticatedExit(opts);
   };
 
+  useEffect(() => {
+    const waitingExit = waitingExitRef.current;
+    if (!sessionResolved || waitingExit === null) return;
+    waitingExitRef.current = null;
+    void handleExit(waitingExit);
+  });
+
   const templatePathRedirect = templatePathSkippedCommunityRedirect(
     currentStep,
     templatePathFromState(state)?.mode,
@@ -484,10 +504,6 @@ function CreateFlowLayoutContent({
       router.replace(CREATE_ROUTES.review);
     }
   }, [sessionResolved, sessionUser, currentStep, router, templatePathRedirect]);
-
-  useEffect(() => {
-    setSaveLinkRequested(hasTransferPendingFlag());
-  }, [currentStep, sessionUser]);
 
   useEffect(() => {
     clearAttempted();
@@ -688,7 +704,6 @@ function CreateFlowLayoutContent({
         return;
       }
       setTransferPendingFlag();
-      setSaveLinkRequested(true);
       updateState({ communitySaveEmail: trimmed });
       setSaveSentEmail(trimmed);
       goToNextStep();
