@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -69,15 +70,14 @@ import {
 } from "../../../lib/create/publishedDocumentToCreateFlowState";
 import { METHOD_FACET_API_SECTION_IDS } from "../../../lib/create/customRuleFacets";
 import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
-import {
-  createFlowStateForEditingPublishedRule,
-  publishedRuleEditWouldReplaceDraft,
-} from "../../../lib/create/beginEditingPublishedRule";
+import { ruleSurfaceColor } from "../../../lib/create/previewSurfaceColor";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../lib/create/invitePaths";
+import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
+import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import {
@@ -259,9 +259,8 @@ function CreateFlowLayoutContent({
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [tabConflictBanner, setTabConflictBanner] = useState(false);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
-  const [completedHasPublishedRule, setCompletedHasPublishedRule] =
-    useState(false);
-  const [completedCopiedReady, setCompletedCopiedReady] = useState(false);
+  const editFinishedRule = useEditFinishedRule(requestConfirm);
+  const storedFinishedRule = useLastPublishedRule();
   type LeaveConfirmChoice = "leave" | "save" | "cancel";
   const leaveConfirmResolverRef = useRef<
     ((choice: LeaveConfirmChoice) => void) | null
@@ -610,15 +609,7 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "completed") {
-      setCompletedFlowBanner(null);
-      setCompletedHasPublishedRule(false);
-      setCompletedCopiedReady(false);
-      return;
-    }
-    const last = readLastPublishedRule();
-    setCompletedHasPublishedRule(Boolean(last));
-    setCompletedCopiedReady(Boolean(last?.copiedFromTitle));
+    if (currentStep !== "completed") setCompletedFlowBanner(null);
   }, [currentStep]);
 
   const handleCommunitySaveMagicLinkSubmit = useCallback(async (
@@ -734,12 +725,29 @@ function CreateFlowLayoutContent({
     ? "max-md:flex-col max-md:items-stretch"
     : "max-md:flex-col max-md:items-center";
   const mainResponsiveLayout = `${mainMaxMdCross} max-md:justify-start md:flex-row md:justify-center`;
-  const completedSurfaceClass = !isCompletedStep
-    ? ""
-    : completedCopiedReady ||
-        searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE
-      ? "bg-[var(--color-surface-invert-brand-lavender)]"
-      : "bg-[var(--color-surface-invert-brand-teal)]";
+  /** Null while `?ruleId=` is still loading another Rule. */
+  const finishedRuleIdParam = searchParams.get("ruleId");
+  const finishedRule =
+    isCompletedStep &&
+    storedFinishedRule &&
+    (!finishedRuleIdParam || finishedRuleIdParam === storedFinishedRule.id)
+      ? storedFinishedRule
+      : null;
+  const isCopyReady =
+    isCompletedStep &&
+    (Boolean(finishedRule?.copiedFromTitle) ||
+      searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE);
+  const canShareFinishedRule = finishedRule !== null && !isCopyReady;
+  const completedSurfaceClass = isCompletedStep
+    ? "bg-[var(--section-surface)]"
+    : "";
+  const completedSurfaceStyle = isCompletedStep
+    ? ({
+        "--section-surface": isCopyReady
+          ? "var(--color-surface-invert-brand-lavender)"
+          : ruleSurfaceColor(finishedRule?.document),
+      } as CSSProperties)
+    : undefined;
   const saveDraftOnExit =
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
     (isCreateTemplatesPickerRoute && Boolean(sessionUser));
@@ -865,7 +873,10 @@ function CreateFlowLayoutContent({
   ].filter((b): b is NonNullable<typeof b> => b !== null);
 
   return (
-    <div className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}>
+    <div
+      className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}
+      style={completedSurfaceStyle}
+    >
       <Suspense fallback={null}>
         <CreateFlowPendingAvatarFlush
           sessionUser={sessionUser}
@@ -945,12 +956,9 @@ function CreateFlowLayoutContent({
         onContinue={confirmCustomizeDialog}
       />
       <CreateFlowTopNav
-        hasShare={isCompletedStep}
-        hasExport={isCompletedStep}
-        hasEdit={
-          isCompletedStep &&
-          (Boolean(sessionUser) || completedHasPublishedRule)
-        }
+        hasShare={canShareFinishedRule}
+        hasExport={canShareFinishedRule}
+        hasEdit={finishedRule !== null}
         hasManageStakeholders={isEditRuleStep}
         saveDraftOnExit={saveDraftOnExit}
         onShare={
@@ -963,21 +971,7 @@ function CreateFlowLayoutContent({
           isCompletedStep
             ? () => {
                 void (async () => {
-                  const last = readLastPublishedRule();
-                  if (!last) return;
-                  if (publishedRuleEditWouldReplaceDraft(state, last)) {
-                    const agreed = await requestConfirm({
-                      title: messages.create.topNav.editReplaceDraftTitle,
-                      description:
-                        messages.create.topNav.editReplaceDraftDescription,
-                      proceedText:
-                        messages.create.topNav.editReplaceDraftProceed,
-                      cancelText:
-                        messages.create.topNav.editReplaceDraftCancel,
-                    });
-                    if (!agreed) return;
-                  }
-                  replaceState(createFlowStateForEditingPublishedRule(last));
+                  if (!(await editFinishedRule())) return;
                   router.push(createFlowStepPath("final-review"));
                 })();
               }
@@ -998,6 +992,13 @@ function CreateFlowLayoutContent({
             : undefined
         }
         onExit={(opts) => void handleExit(opts)}
+        exitLabel={
+          !isCompletedStep
+            ? undefined
+            : isCopyReady
+              ? messages.create.topNav.saveAndExit
+              : create.reviewAndComplete.completed.done
+        }
         palette={isCompletedStep ? "inverse" : undefined}
         className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />

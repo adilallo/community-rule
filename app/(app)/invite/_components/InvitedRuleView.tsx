@@ -32,6 +32,7 @@ import {
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { MakeACopyDialog } from "./MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
+import { RuleFactRow } from "../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
 import type { RuleAgreement } from "../../../../lib/ruleAgreement";
 import {
@@ -162,6 +163,7 @@ export function InvitedRuleView({
         title: result.title,
         summary: result.summary,
         document: result.document,
+        finishedAt: new Date().toISOString(),
         copiedFromTitle: result.copiedFromTitle,
         copiedNameHit: result.copiedNameHit,
       });
@@ -316,9 +318,9 @@ export function InvitedRuleView({
               <div className="flex w-full flex-col print:hidden">
                 <h2 className="sr-only">{t("factsHeading")}</h2>
                 <dl className="border-t border-[var(--color-border-default-primary)]">
-                  <FactRow label={t("whoCanEdit")} value={whoCanEdit} />
-                  <FactRow label={t("whoCanSee")} value={whoCanSee} />
-                  <FactRow label={t("lastChanged")} value={lastChanged} />
+                  <RuleFactRow label={t("whoCanEdit")} value={whoCanEdit} />
+                  <RuleFactRow label={t("whoCanSee")} value={whoCanSee} />
+                  <RuleFactRow label={t("lastChanged")} value={lastChanged} />
                 </dl>
               </div>
               <div className="section-clear flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)] print:hidden">
@@ -379,19 +381,6 @@ export function InvitedRuleView({
           void handleCopy(communityName);
         }}
       />
-    </div>
-  );
-}
-
-function FactRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-[var(--space-400)] border-b border-[var(--color-border-default-primary)] py-[var(--space-300)]">
-      <dt className="w-[132px] shrink-0 text-small-label text-[var(--color-content-invert-tertiary)]">
-        {label}
-      </dt>
-      <dd className="min-w-0 flex-1 text-medium-paragraph text-[var(--color-content-invert-primary)] break-words">
-        {value}
-      </dd>
     </div>
   );
 }

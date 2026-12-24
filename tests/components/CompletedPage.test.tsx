@@ -5,6 +5,7 @@ import {
   renderWithProviders as render,
   screen,
   waitFor,
+  within,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { CompletedScreen } from "../../app/(app)/create/screens/completed/CompletedScreen";
@@ -13,7 +14,13 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../../app/(app)/create/utils/flowSteps";
+import { createRuleEntryPath } from "../../app/(app)/create/utils/createRuleEntry";
+import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { formatInviteLastChanged } from "../../lib/create/inviteLastChanged";
+import { ruleSurfaceColor } from "../../lib/create/previewSurfaceColor";
 import { testRouter } from "../mocks/navigation";
+
+const LOGO_URL = "/api/uploads/11111111-1111-4111-8111-111111111111";
 
 const fetchPublishedRuleDetail = vi.hoisted(() => vi.fn());
 const patchRuleAgreement = vi.hoisted(() => vi.fn());
@@ -52,6 +59,13 @@ const storedRuleFixture = {
   },
 };
 
+function storeRule(extra: Record<string, unknown> = {}) {
+  sessionStorage.setItem(
+    CREATE_FLOW_LAST_PUBLISHED_KEY,
+    JSON.stringify({ ...storedRuleFixture, ...extra }),
+  );
+}
+
 function mockSearchParams(record?: Record<string, string>) {
   vi.mocked(useSearchParams).mockReturnValue(
     new URLSearchParams(record ?? undefined) as NonNullable<
@@ -66,6 +80,8 @@ describe("CompletedScreen", () => {
     fetchPublishedRuleDetail.mockReset();
     patchRuleAgreement.mockReset();
     testRouter.replace.mockReset();
+    testRouter.push.mockReset();
+    localStorage.clear();
     mockSearchParams();
   });
 
@@ -73,16 +89,51 @@ describe("CompletedScreen", () => {
     sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
   });
 
-  it("renders without crashing", () => {
+  it("says there is no finished Rule and offers to start one", () => {
     render(<CompletedScreen />);
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("No finished Rule here yet");
+    fireEvent.click(screen.getByRole("button", { name: "Create rule" }));
+    expect(testRouter.push).toHaveBeenCalledWith(createRuleEntryPath());
+    expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
-  it("shows no placeholder title or document when session is empty", () => {
+  it("goes back to a draft in progress when there is no finished Rule", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Juniper Street Food Share" }),
+    );
     render(<CompletedScreen />);
-    const h1 = screen.getByRole("heading", { level: 1 });
-    expect(h1.textContent).toBe("");
-    expect(screen.queryByText("Values")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(testRouter.replace).toHaveBeenCalledWith(createRuleEntryPath());
+    });
+  });
+
+  it("draws nothing but the page color while another Rule is loading", () => {
+    storeRule();
+    fetchPublishedRuleDetail.mockReturnValue(new Promise(() => {}));
+    mockSearchParams({ ruleId: "rule-owned" });
+    render(<CompletedScreen />);
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.queryByText("Fixture value title")).not.toBeInTheDocument();
+  });
+
+  it("draws the page in the Rule's own color, with its logo", () => {
+    storeRule({
+      document: {
+        ...storedRuleFixture.document,
+        surfaceColor: "hsl(200, 60%, 80%)",
+        communityAvatarUrl: LOGO_URL,
+      },
+    });
+    const { container } = render(<CompletedScreen />);
+    expect(
+      container
+        .querySelector<HTMLElement>(".section-tint")
+        ?.style.getPropertyValue("--section-surface"),
+    ).toBe(ruleSurfaceColor({ surfaceColor: "hsl(200, 60%, 80%)" }));
+    expect(container.querySelector(`img[src="${LOGO_URL}"]`)).not.toBeNull();
   });
 
   it("keeps the heading in place while the Rule column scrolls", () => {
@@ -104,15 +155,20 @@ describe("CompletedScreen", () => {
     expect(ruleColumn).not.toContainElement(heading);
   });
 
-  it("offers Ask an organizer under the finished Rule heading", () => {
+  it("offers Ask an organizer under the finished Rule", () => {
     sessionStorage.setItem(
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify(storedRuleFixture),
     );
     render(<CompletedScreen />);
+    const link = screen.getByRole("link", {
+      name: "Tell an organizer what changed",
+    });
+    expect(link).toHaveAttribute("href", "/#ask-organizer");
     expect(
-      screen.getByRole("link", { name: "Tell an organizer what changed" }),
-    ).toHaveAttribute("href", "/#ask-organizer");
+      screen.getByText("Fixture channel").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("renders header and document from sessionStorage", () => {
@@ -133,12 +189,9 @@ describe("CompletedScreen", () => {
   });
 
   it("does not show post-publish toast without celebrate query", () => {
+    storeRule();
     render(<CompletedScreen />);
-    expect(
-      screen.queryByText(
-        "Your sketch is ready",
-      ),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Your sketch is ready")).not.toBeInTheDocument();
     expect(
       screen.queryByText(
         "This is what your community will see. Talk it through together to make it your Rule.",
@@ -165,14 +218,13 @@ describe("CompletedScreen", () => {
   });
 
   it("shows post-publish toast in status region when celebrate query is set", () => {
+    storeRule();
     mockSearchParams({
       [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
         CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
     });
     render(<CompletedScreen />);
-    expect(
-      screen.getByText("Your sketch is ready"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Your sketch is ready")).toBeInTheDocument();
     expect(
       screen.getByText(
         "This is what your community will see. Talk it through together to make it your Rule.",
@@ -225,18 +277,101 @@ describe("CompletedScreen", () => {
       }),
     );
     render(<CompletedScreen />);
-    const banner = screen.getByText(
-      "Log in to keep this Rule on your profile",
-    );
+    const banner = screen.getByText("Log in to save this Rule");
     expect(banner.closest("[class*='fixed']")).toBeNull();
     const values = screen.getByText("Values");
     const ruleColumn = values.closest("div[class*='overflow-y-auto']");
     expect(ruleColumn).toBeTruthy();
     expect(ruleColumn?.contains(banner)).toBe(true);
     expect(
-      banner.compareDocumentPosition(values) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      banner.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("opens the login dialog from the guest claim hint", async () => {
+    storeRule({ guestBanner: "claimHint" });
+    render(<CompletedScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "Log in to keep this Rule on your profile",
+    );
+  });
+
+  it("does not bring a closed guest notice back", () => {
+    storeRule({ guestBanner: "claimHint" });
+    render(<CompletedScreen />);
+    fireEvent.click(
+      within(screen.getByRole("alert")).getByRole("button", { name: /close/i }),
+    );
+    expect(
+      screen.queryByText("Log in to save this Rule"),
+    ).not.toBeInTheDocument();
+    expect(
+      JSON.parse(
+        sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY) ?? "null",
+      ),
+    ).toEqual(storedRuleFixture);
+  });
+
+  describe("a fresh copy", () => {
+    const copy = {
+      copiedFromTitle: "Juniper Street Food Share",
+      finishedAt: "2026-12-20T12:00:00.000Z",
+    };
+
+    it("says who can edit and see it, in lavender, with no agreement box", () => {
+      storeRule(copy);
+      const { container } = render(<CompletedScreen />);
+      expect(
+        container
+          .querySelector<HTMLElement>(".section-tint")
+          ?.style.getPropertyValue("--section-surface"),
+      ).toBe("var(--color-surface-invert-brand-lavender)");
+      expect(screen.getByText("Only you for now")).toBeInTheDocument();
+      expect(
+        screen.getByText(formatInviteLastChanged(copy.finishedAt)),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Not yet agreed")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Tell an organizer what changed" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("takes the copy to the invitation step", async () => {
+      storeRule(copy);
+      render(<CompletedScreen />);
+      const [invite] = screen.getAllByRole("button", {
+        name: "Invite your members",
+      });
+      fireEvent.click(invite!);
+      await waitFor(() => {
+        expect(testRouter.push).toHaveBeenCalledWith(
+          "/create/confirm-stakeholders?manageStakeholders=1&reviewReturn=completed",
+        );
+      });
+    });
+
+    it("offers to add a description only when there is none", async () => {
+      storeRule({ ...copy, summary: null });
+      const { unmount } = render(<CompletedScreen />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Add a description of your community",
+        }),
+      );
+      await waitFor(() => {
+        expect(testRouter.push).toHaveBeenCalledWith("/create/final-review");
+      });
+      unmount();
+
+      storeRule(copy);
+      render(<CompletedScreen />);
+      expect(
+        screen.queryByRole("button", {
+          name: "Add a description of your community",
+        }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("sends a non-owner ?ruleId= load to the reader page", async () => {
@@ -304,18 +439,14 @@ describe("CompletedScreen", () => {
     expect(
       await screen.findByRole("heading", { name: "Record your agreement" }),
     ).toBeInTheDocument();
-    fireEvent.change(
-      screen.getByLabelText("Date your community agreed"),
-      { target: { value: "25 April 2027" } },
-    );
-    fireEvent.change(
-      screen.getByLabelText("How your community agreed"),
-      { target: { value: "Show of hands" } },
-    );
+    fireEvent.change(screen.getByLabelText("Date your community agreed"), {
+      target: { value: "25 April 2027" },
+    });
+    fireEvent.change(screen.getByLabelText("How your community agreed"), {
+      target: { value: "Show of hands" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(
-      await screen.findByText("Agreed 25 April 2027"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Agreed 25 April 2027")).toBeInTheDocument();
     expect(screen.getByText("Show of hands")).toBeInTheDocument();
     expect(patchRuleAgreement).toHaveBeenCalledWith("rule-fixture-1", {
       date: "25 April 2027",
