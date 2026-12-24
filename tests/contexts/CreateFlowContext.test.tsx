@@ -15,6 +15,9 @@ import {
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import { seedContinuedDraftLocalStorage } from "../../app/(app)/create/utils/seedContinuedDraftLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
+import { groupAnswersFromCreateFlowState } from "../../lib/create/groupAnswers";
+import { setupTraitsFromTickedIds } from "../../lib/create/setupTraits";
 
 /**
  * Harness: mounts a consumer that renders the state we want to assert on and
@@ -72,6 +75,21 @@ function Harness() {
       </div>
       <div data-testid="maturity">
         {(state.selectedMaturityIds ?? []).join(",")}
+      </div>
+    </>
+  );
+}
+
+function CommunityAnswersProbe() {
+  const { state } = useCreateFlow();
+  const answers = groupAnswersFromCreateFlowState(state);
+  return (
+    <>
+      <div data-testid="answers">{JSON.stringify(answers)}</div>
+      <div data-testid="cards">
+        {recommendDeck(deckData("decisionApproaches"), answers)
+          .shown.map((card) => card.id)
+          .join(",")}
       </div>
     </>
   );
@@ -359,6 +377,44 @@ describe("CreateFlowContext — another tab’s draft", () => {
   afterEach(() => {
     window.localStorage.clear();
     resetAnonymousDraftWriteTracking();
+  });
+
+  it("keeps every community answer and recommends from them after a reload", async () => {
+    const wizard = (
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Harness />
+        <CommunityAnswersProbe />
+      </CreateFlowProvider>
+    );
+    const { unmount } = render(wizard);
+    const unanswered = screen.getByTestId("cards").textContent;
+    act(() => {
+      getUpdateState()({
+        title: "River",
+        selectedOrganizationTypeIds: ["workersCoop", "mutualAid"],
+        selectedScaleIds: ["regional"],
+        selectedCommunitySizeIds: ["thirteenToOneHundred"],
+        selectedMaturityIds: ["established"],
+        setupTraits: setupTraitsFromTickedIds(["employer", "risky"]),
+      });
+    });
+    const answers = screen.getByTestId("answers").textContent;
+    const cards = screen.getByTestId("cards").textContent;
+    expect(cards).not.toBe(unanswered);
+    await waitFor(() => {
+      expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
+        "employer",
+      );
+    });
+
+    unmount();
+    resetAnonymousDraftWriteTracking();
+    render(wizard);
+    await waitFor(() => {
+      expect(screen.getByTestId("title").textContent).toBe("River");
+    });
+    expect(screen.getByTestId("answers").textContent).toBe(answers);
+    expect(screen.getByTestId("cards").textContent).toBe(cards);
   });
 
   it("does not let this tab overwrite a newer draft from another tab", async () => {
