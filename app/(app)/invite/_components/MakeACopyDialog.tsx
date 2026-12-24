@@ -110,11 +110,11 @@ export function MakeACopyDialog({
             </p>
           </div>
         </div>
-        <p className="px-3 text-small-paragraph text-[var(--color-content-default-tertiary)]">
+        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[var(--color-content-default-tertiary)]">
           {t("saveTo").replace("{email}", viewerEmail)}
         </p>
         {error ? (
-          <p role="alert" className="px-3 text-small-paragraph text-[var(--color-border-default-utility-negative)]">
+          <p role="alert" className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[var(--color-border-default-utility-negative)]">
             {error}
           </p>
         ) : null}

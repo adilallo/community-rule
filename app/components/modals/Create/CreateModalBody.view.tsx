@@ -23,9 +23,9 @@ export interface CreateModalBodyProps {
 /**
  * Title block and scrolling body of a dialog.
  *
- * Fields run 8px from the dialog's edge on phones and 12px from 640px, and
- * carry 12px of padding of their own. `--field-text-inset` moves their labels
- * and hints in by the same 12px, so all text lines up with the title.
+ * On phones everything starts 20px from the edge. From 640px fields start at
+ * 12px, and `--field-text-inset` moves their labels and hints in by another
+ * 12px, so all text lines up with the title.
  */
 export function CreateModalBody({
   title,
@@ -55,7 +55,7 @@ export function CreateModalBody({
       ) : null}
       {children ? (
         <div
-          className={`scrollbar-design relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-2 [--field-text-inset:12px] md:px-3 ${
+          className={`scrollbar-design relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 md:px-3 md:[--field-text-inset:12px] ${
             isSmall ? "gap-3 pb-6" : "gap-[var(--space-600)] pt-2 pb-4"
           } group-data-short/dialog:flex-none group-data-short/dialog:overflow-visible`}
         >

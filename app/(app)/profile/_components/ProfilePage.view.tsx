@@ -668,7 +668,7 @@ export function ProfilePageView({
         }
       >
         {emailChangeRequestSent ? (
-          <div className="flex flex-col gap-3 px-3 pt-2">
+          <div className="flex flex-col gap-3 px-[var(--field-text-inset,0px)] pt-2">
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
               <Icon name="mail" size={22} aria-hidden />
             </div>

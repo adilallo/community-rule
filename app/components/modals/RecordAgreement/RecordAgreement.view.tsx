@@ -50,7 +50,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
         titleId={titleId}
       >
         {saveFailed ? (
-          <div className="px-3">
+          <div className="px-[var(--field-text-inset,0px)]">
             <Alert
               type="banner"
               status="danger"
@@ -82,7 +82,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
         />
       </CreateModalBody>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] px-2 py-4 md:px-3">
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-3">
         <Button
           type="button"
           buttonType="outline"

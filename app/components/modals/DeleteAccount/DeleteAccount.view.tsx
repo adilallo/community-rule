@@ -53,7 +53,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         titleId={titleId}
       >
         {error ? (
-          <div className="px-3">
+          <div className="px-[var(--field-text-inset,0px)]">
             <Alert
               type="banner"
               status="danger"
@@ -66,7 +66,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
             />
           </div>
         ) : null}
-        <p className="w-full px-3 text-small-label text-[var(--color-content-default-secondary)]">
+        <p className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]">
           {copy.yourRules}
         </p>
         {rules.map((rule) => (
@@ -110,7 +110,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
             </div>
           </div>
         ))}
-        <div className="px-3">
+        <div className="px-[var(--field-text-inset,0px)]">
           <Checkbox
             checked={understood}
             disabled={busy}
@@ -120,7 +120,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         </div>
       </CreateModalBody>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] px-2 py-4 md:px-3">
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-3">
         <Button
           type="button"
           buttonType="outline"

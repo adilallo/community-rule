@@ -37,7 +37,7 @@ export function ModalFooterView({
       className={`relative flex shrink-0 flex-wrap items-center gap-2 rounded-b-[inherit] bg-[var(--color-surface-default-primary)] ${
         size === "small"
           ? "border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-6"
-          : "min-h-16 px-2 py-[13px] md:px-3"
+          : "min-h-16 px-5 py-[13px] md:px-3"
       } ${className}`}
       data-figma-node="22078:587758"
     >

@@ -44,7 +44,7 @@ function ShareLinkField(props: { label: string; value: string; hint: string }) {
         aria-label={props.label}
         className="h-[44px] w-full rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
       />
-      <p className="w-full px-3 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+      <p className="w-full px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
         {props.hint}
       </p>
     </div>
@@ -59,7 +59,7 @@ function PersonRow(props: {
   action?: ReactNode;
 }) {
   return (
-    <div className="flex w-full shrink-0 items-center gap-3 overflow-hidden px-3">
+    <div className="flex w-full shrink-0 items-center gap-3 overflow-hidden px-[var(--field-text-inset,0px)]">
       <Avatar
         alt=""
         initials={props.initials}
@@ -218,7 +218,7 @@ export const ShareView = memo(function ShareView({
       >
         {confirmRemove ? (
           showRemoveError ? (
-            <div className="px-3">
+            <div className="px-[var(--field-text-inset,0px)]">
               <Alert
                 type="banner"
                 status="danger"
@@ -281,7 +281,7 @@ export const ShareView = memo(function ShareView({
               </Button>
             </div>
             {inviteError ? (
-              <p className="-mt-3 px-3 text-x-small-paragraph text-[var(--color-content-default-negative-primary)]">
+              <p className="-mt-3 px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[var(--color-content-default-negative-primary)]">
                 {inviteError}
               </p>
             ) : null}
@@ -290,7 +290,7 @@ export const ShareView = memo(function ShareView({
               <div className="flex w-full shrink-0 flex-col items-start gap-3">
                 <p
                   id={`${titleId}-people`}
-                  className="w-full px-3 text-small-label text-[var(--color-content-default-secondary)]"
+                  className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]"
                 >
                   {copy.peopleWithAccess}
                 </p>
@@ -319,7 +319,7 @@ export const ShareView = memo(function ShareView({
                   ))}
                 </ul>
                 {overflowLabel ? (
-                  <p className="w-full px-3 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+                  <p className="w-full px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
                     {overflowLabel}
                   </p>
                 ) : null}
@@ -335,11 +335,11 @@ export const ShareView = memo(function ShareView({
                 <>
                   <p
                     id={`${titleId}-who-can-read`}
-                    className="w-full px-3 text-small-label text-[var(--color-content-default-secondary)]"
+                    className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]"
                   >
                     {copy.whoCanRead}
                   </p>
-                  <div className="flex w-full items-center gap-3 pl-3">
+                  <div className="flex w-full items-center gap-3 pl-[var(--field-text-inset,0px)]">
                     <ShareGlyph name={linkOn ? "language" : "lock"} />
                     <div className="min-w-0 flex-1">
                       <SelectInput
@@ -359,7 +359,7 @@ export const ShareView = memo(function ShareView({
                     </div>
                   </div>
                   {!showConfirm && !showError ? (
-                    <p className="w-full px-3 text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                    <p className="w-full px-[var(--field-text-inset,0px)] text-small-paragraph text-[var(--color-content-default-tertiary)]">
                       {linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint}
                     </p>
                   ) : null}
@@ -453,7 +453,7 @@ export const ShareView = memo(function ShareView({
       </CreateModalBody>
 
       <div
-        className={`flex shrink-0 items-center border-t border-solid border-[var(--color-border-default-secondary)] px-2 py-4 md:px-3 ${
+        className={`flex shrink-0 items-center border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-3 ${
           confirmRemove
             ? "justify-end gap-2"
             : showCopyLink

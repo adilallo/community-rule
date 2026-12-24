@@ -81,7 +81,7 @@ export function PendingGuestClaimsPrompt({
           </>
         }
       >
-        <ul className="flex flex-col gap-2 px-3">
+        <ul className="flex flex-col gap-2 px-[var(--field-text-inset,0px)]">
           {rules.map((rule) => (
             <li
               key={rule.id}
