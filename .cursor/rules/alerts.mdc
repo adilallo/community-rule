@@ -23,7 +23,7 @@ Do **not** recreate the same job with ad-hoc UI: bordered `<p>`, free-standing `
 | --- | --- | --- |
 | Layout | `type` | `toast` — bottom accent bar, top rounded corners; `banner` — full rounded block, inline or stacked. |
 | Intent | `status` | `default` \| `positive` \| `warning` \| `danger` \| `neutral`. `neutral` is a banner only: a thin black edge with no fill, for messages on light surfaces. |
-| Density | `size` | `s` \| `m` (Figma S/M). Leave it out on pages: the alert is S on phones and M from 640. Pass `s` inside dialogs and narrow columns. Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
+| Density | `size` | `s` \| `m` (Figma S/M). Leave it out on pages: the alert is S on phones and M from 640. Pass `s` in narrow columns. Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
 | Copy | `title`, `description?` | Required title; optional description when `hasBodyText` is true. |
 | Icon | `hasLeadingIcon?` | Default `true`. |
 | Body | `hasBodyText?` | Default `true`; set `false` for title-only. |
@@ -34,11 +34,11 @@ Valid enum slices for Storybook / guards: `ALERT_*_OPTIONS` in `lib/propNormaliz
 ## Choosing toast vs banner
 
 - **`toast`** — transient edge / bottom emphasis (e.g. completed flow), strong bottom border accent.
-- **`banner`** — rounded block; for messages that belong to a place in the page (a form, a dialog, a section).
+- **`banner`** — rounded block; for messages that belong to a place in the page (a form, a section).
 
 ## Where page messages sit
 
-At the **bottom of the page, margin to margin** (`page-container`), above the create flow footer when there is one. In a dialog they run between the dialog's own margins. Keep the wrapper **in the page's flow** (`tall:sticky tall:bottom-0`, or a row above the footer) instead of `fixed`: in windows under 480px tall the message then scrolls with the page, and it never covers buttons. Examples: `CreateFlowLayoutClient`, `CompletedScreen`, `UseCaseCompletedRule.view`.
+At the **bottom of the page, margin to margin** (`page-container`), above the create flow footer when there is one. Keep the wrapper **in the page's flow** (`tall:sticky tall:bottom-0`, or a row above the footer) instead of `fixed`: in windows under 480px tall the message then scrolls with the page, and it never covers buttons. Examples: `CreateFlowLayoutClient`, `CompletedScreen`, `UseCaseCompletedRule.view`.
 
 ## Exemptions (do not force `Alert`)
 
@@ -46,6 +46,16 @@ At the **bottom of the page, margin to margin** (`page-container`), above the cr
 2. **Marketing layout** — `HeroBanner`, `ContentBanner` are not system alerts.
 3. **Landmarks** — `role="banner"` on headers/nav is not the `Alert` “banner” type.
 4. **A11y-only live regions** — e.g. tooltip / incrementer `aria-live` for widget state, not product notifications.
+5. **Anything inside a dialog** — see below.
+
+## Messages in a dialog
+
+No toast and no `Alert` inside a dialog.
+
+- **It worked:** the pressed button says so for three seconds, or the dialog already shows the result.
+- **It failed:** plain red words that say what happened and what to do next. Under the field when the field is the cause (`error` and `textHint`), otherwise in the dialog's button row through its `error` prop.
+- Pass `error={null}` while nothing is wrong. The row then keeps an empty line for the words, so the dialog stays the same size when they appear.
+- `errorPlace="beside"` puts the words left of the buttons from 640. Use it for short dialogs with one or two buttons. The default is above.
 
 ## Copy
 

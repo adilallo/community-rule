@@ -85,15 +85,14 @@ export function DecisionApproachesScreen() {
     CustomMethodCardFieldBlock[] | null
   >(null);
 
-  useBeforeUnloadGuard(
-    isMethodCardCustomizeUnloadBlocked(
-      createModalOpen,
-      customizeSnapshotRef.current,
-      pendingDraft,
-      draftFieldBlocks,
-      customizeSnapshotRef.current?.headerDraft ?? null,
-    ),
+  const cardChanged = isMethodCardCustomizeUnloadBlocked(
+    createModalOpen,
+    customizeSnapshotRef.current,
+    pendingDraft,
+    draftFieldBlocks,
+    customizeSnapshotRef.current?.headerDraft ?? null,
   );
+  useBeforeUnloadGuard(cardChanged);
 
   const selectedIds = state.selectedDecisionApproachIds ?? [];
   const messageBoxCheckedIds = decisionChecklistCheckedIds(selectedIds);
@@ -780,6 +779,7 @@ export function DecisionApproachesScreen() {
         cardLabel={modalConfig.title}
         description={modalConfig.description}
         editing={isSelectedCardModal}
+        changed={cardChanged}
         steps={decisionSteps}
         onClose={handleCreateModalClose}
         onConfirm={handleCreateModalPrimary}

@@ -13,8 +13,9 @@ import Checkbox from "../../controls/Checkbox";
 import SelectInput from "../../controls/SelectInput";
 import TextInput from "../../controls/TextInput";
 import Alert from "../Alert";
-import { CreateModalBody } from "../Create/CreateModalBody.view";
+import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
+import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
 import type { SharePerson } from "../../../../lib/ruleShareTypes";
 import type { ShareViewProps } from "./Share.types";
@@ -44,7 +45,7 @@ function ShareLinkField(props: { label: string; value: string; hint: string }) {
         aria-label={props.label}
         className="h-[44px] w-full rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
       />
-      <p className="w-full px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+      <p className="w-full text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
         {props.hint}
       </p>
     </div>
@@ -59,7 +60,7 @@ function PersonRow(props: {
   action?: ReactNode;
 }) {
   return (
-    <div className="flex w-full shrink-0 items-center gap-3 overflow-hidden px-[var(--field-text-inset,0px)]">
+    <div className="flex w-full shrink-0 items-center gap-3">
       <Avatar
         alt=""
         initials={props.initials}
@@ -110,6 +111,7 @@ function ReaderRow({
           palette="default"
           size="xsmall"
           disabled={disabled}
+          className="-mr-[var(--space-200)]"
           onClick={onRemove}
         >
           {removeLabel}
@@ -172,7 +174,6 @@ export const ShareView = memo(function ShareView({
     <CreateModalFrame
       isOpen={isOpen}
       onOverlayClick={onClose}
-      width={546}
       className={className}
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
@@ -186,15 +187,11 @@ export const ShareView = memo(function ShareView({
       />
 
       <CreateModalBody
-        size="small"
         header={
-          <div
-            data-figma-node="24972-2094"
-            className="flex flex-col gap-1 px-5 py-6 md:px-6"
-          >
+          <div data-figma-node="24972-2094" className="flex flex-col gap-2">
             <h1
               id={titleId}
-              className={`w-full font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] ${
+              className={`w-full font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] ${
                 confirmRemove ? "break-all" : "truncate"
               }`}
             >
@@ -203,7 +200,7 @@ export const ShareView = memo(function ShareView({
                 : copy.title}
             </h1>
             <p
-              className={`w-full text-small-paragraph text-[var(--color-content-default-tertiary)] ${
+              className={`w-full text-medium-paragraph text-[var(--color-content-default-tertiary)] ${
                 confirmRemove ? "" : "truncate"
               }`}
             >
@@ -218,22 +215,20 @@ export const ShareView = memo(function ShareView({
       >
         {confirmRemove ? (
           showRemoveError ? (
-            <div className="px-[var(--field-text-inset,0px)]">
-              <Alert
-                type="banner"
-                status="danger"
-                size="s"
-                title={copy.removeFailedTitle}
-                description={copy.removeFailedDescription}
-                hasLeadingIcon
-                hasBodyText
-                hasTrailingIcon={false}
-                className="w-full"
-              />
-            </div>
+            <Alert
+              type="banner"
+              status="danger"
+              size="s"
+              title={copy.removeFailedTitle}
+              description={copy.removeFailedDescription}
+              hasLeadingIcon
+              hasBodyText
+              hasTrailingIcon={false}
+              className="w-full"
+            />
           ) : null
         ) : (
-          <div className="flex flex-1 flex-col gap-5">
+          <>
             {showLoadError ? (
               <Alert
                 type="banner"
@@ -281,7 +276,7 @@ export const ShareView = memo(function ShareView({
               </Button>
             </div>
             {inviteError ? (
-              <p className="-mt-3 px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[var(--color-content-default-negative-primary)]">
+              <p className="-mt-4 text-x-small-paragraph text-[var(--color-content-default-negative-primary)]">
                 {inviteError}
               </p>
             ) : null}
@@ -290,7 +285,7 @@ export const ShareView = memo(function ShareView({
               <div className="flex w-full shrink-0 flex-col items-start gap-3">
                 <p
                   id={`${titleId}-people`}
-                  className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]"
+                  className="w-full text-small-label text-[var(--color-content-default-secondary)]"
                 >
                   {copy.peopleWithAccess}
                 </p>
@@ -319,7 +314,7 @@ export const ShareView = memo(function ShareView({
                   ))}
                 </ul>
                 {overflowLabel ? (
-                  <p className="w-full px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+                  <p className="w-full text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
                     {overflowLabel}
                   </p>
                 ) : null}
@@ -335,11 +330,11 @@ export const ShareView = memo(function ShareView({
                 <>
                   <p
                     id={`${titleId}-who-can-read`}
-                    className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]"
+                    className="w-full text-small-label text-[var(--color-content-default-secondary)]"
                   >
                     {copy.whoCanRead}
                   </p>
-                  <div className="flex w-full items-center gap-3 pl-[var(--field-text-inset,0px)]">
+                  <div className="flex w-full items-center gap-3">
                     <ShareGlyph name={linkOn ? "language" : "lock"} />
                     <div className="min-w-0 flex-1">
                       <SelectInput
@@ -359,7 +354,7 @@ export const ShareView = memo(function ShareView({
                     </div>
                   </div>
                   {!showConfirm && !showError ? (
-                    <p className="w-full px-[var(--field-text-inset,0px)] text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                    <p className="w-full text-small-paragraph text-[var(--color-content-default-tertiary)]">
                       {linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint}
                     </p>
                   ) : null}
@@ -393,6 +388,7 @@ export const ShareView = memo(function ShareView({
                   palette="default"
                   size="small"
                   onClick={onTurnOffLink}
+                  className="-ml-[var(--space-250)]"
                 >
                   {copy.turnOffLink}
                 </Button>
@@ -448,51 +444,34 @@ export const ShareView = memo(function ShareView({
                 className="w-full max-md:mt-auto max-md:box-content max-md:h-[60px]"
               />
             ) : null}
-          </div>
+          </>
         )}
       </CreateModalBody>
 
-      <div
-        className={`flex shrink-0 items-center border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-3 ${
-          confirmRemove
-            ? "justify-end gap-2"
-            : showCopyLink
-              ? "justify-between"
-              : "justify-start"
-        }`}
-      >
-        {confirmRemove ? (
-          <>
-            <Button
-              type="button"
-              buttonType="outline"
-              palette="default"
-              size="small"
-              disabled={removeBusy}
-              onClick={onCancelRemove}
-            >
-              {copy.removeCancel}
-            </Button>
-            <Button
-              type="button"
-              buttonType="outline"
-              palette="default"
-              size="small"
-              danger
-              disabled={removeBusy}
-              onClick={onConfirmRemove}
-            >
-              {copy.remove}
-            </Button>
-          </>
-        ) : (
-          <>
-            {showCopyLink ? (
+      {confirmRemove ? (
+        <ModalFooter
+          showCancelButton
+          showNextButton
+          danger
+          cancelButtonText={copy.removeCancel}
+          nextButtonText={copy.remove}
+          cancelButtonDisabled={removeBusy}
+          nextButtonDisabled={removeBusy}
+          onCancel={onCancelRemove}
+          onNext={onConfirmRemove}
+        />
+      ) : (
+        <ModalFooter
+          showNextButton
+          nextButtonText={copy.done}
+          onNext={onClose}
+          startContent={
+            showCopyLink ? (
               <Button
                 type="button"
                 buttonType="outline"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={!copyEnabled}
                 aria-pressed={linkCopied || undefined}
                 leadingIcon={
@@ -502,32 +481,23 @@ export const ShareView = memo(function ShareView({
               >
                 {linkCopied ? copy.copied : copy.copyLink}
               </Button>
-            ) : null}
-            <div className="flex items-center gap-2">
-              {showLoadError ? (
-                <Button
-                  type="button"
-                  buttonType="outline"
-                  palette="default"
-                  size="small"
-                  onClick={onRetryLoad}
-                >
-                  {copy.retry}
-                </Button>
-              ) : null}
+            ) : null
+          }
+          footerContent={
+            showLoadError ? (
               <Button
                 type="button"
-                buttonType="filled"
+                buttonType="outline"
                 palette="default"
-                size="small"
-                onClick={onClose}
+                size="medium"
+                onClick={onRetryLoad}
               >
-                {copy.done}
+                {copy.retry}
               </Button>
-            </div>
-          </>
-        )}
-      </div>
+            ) : null
+          }
+        />
+      )}
     </CreateModalFrame>
   );
 });

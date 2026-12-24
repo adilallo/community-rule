@@ -56,8 +56,6 @@ export function useAsyncConfirm() {
         onClose={() => close(false)}
         title={options.title}
         description={options.description}
-        size="small"
-        width={546}
         presentation="bottomSheet"
         showBackButton={false}
         showCancelButton

@@ -94,6 +94,36 @@ describe("TemplateCustomizeDialog", () => {
     ).toHaveValue("Juniper Street");
   });
 
+  it("shows Cancel until there is a name, then Continue", async () => {
+    const user = userEvent.setup();
+    const props = {
+      isOpen: true,
+      templateTitle: "Consensus",
+      valuesCount: 3,
+      cardsCount: 10,
+      initialDescription: "",
+      initialLocation: "",
+      onClose: vi.fn(),
+      onContinue: vi.fn(),
+    };
+    const { unmount } = render(
+      <TemplateCustomizeDialog {...props} initialTitle="" />,
+    );
+    const button = screen.getByRole("button", { name: "Cancel" });
+    expect(button).toBeEnabled();
+    await user.type(
+      screen.getByRole("textbox", { name: /what is your community called/i }),
+      "J",
+    );
+    expect(screen.getByRole("button", { name: "Continue" })).toBe(button);
+    unmount();
+
+    render(
+      <TemplateCustomizeDialog {...props} initialTitle="Juniper Street" />,
+    );
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+  });
+
   it("links the change-later hint and city optional hint to their fields", () => {
     render(
       <TemplateCustomizeDialog

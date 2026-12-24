@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Button from "../../components/buttons/Button";
-import Alert from "../../components/modals/Alert";
 import Dialog from "../../components/modals/Dialog";
 import { useTranslation } from "../../contexts/MessagesContext";
 import {
@@ -33,7 +31,9 @@ export function PendingGuestClaimsPrompt({
       if (busy) return;
       setBusy(true);
       setError(null);
-      const result = await respondToPendingGuestClaims(action);
+      const result = await respondToPendingGuestClaims(action).catch(() => ({
+        ok: false as const,
+      }));
       setBusy(false);
       if (!result.ok) {
         setError(t("guestClaimsError"));
@@ -48,60 +48,33 @@ export function PendingGuestClaimsPrompt({
   if (rules.length === 0 || dismissed) return null;
 
   return (
-    <>
-      <Dialog
-        isOpen
-        onClose={() => {
-          if (!busy) setDismissed(true);
-        }}
-        title={t("guestClaimsTitle")}
-        description={t("guestClaimsDescription")}
-        footer={
-          <>
-            <Button
-              type="button"
-              size="small"
-              buttonType="outline"
-              palette="default"
-              onClick={() => void run("decline")}
-              disabled={busy}
-            >
-              {t("guestClaimsDecline")}
-            </Button>
-            <Button
-              type="button"
-              size="small"
-              buttonType="filled"
-              palette="default"
-              onClick={() => void run("attach")}
-              disabled={busy}
-            >
-              {t("guestClaimsAttach")}
-            </Button>
-          </>
-        }
-      >
-        <ul className="flex flex-col gap-2 px-[var(--field-text-inset,0px)]">
-          {rules.map((rule) => (
-            <li
-              key={rule.id}
-              className="text-small-paragraph text-[var(--color-content-default-primary)]"
-            >
-              {rule.title}
-            </li>
-          ))}
-        </ul>
-      </Dialog>
-      {error ? (
-        <Alert
-          type="toast"
-          status="danger"
-          title={error}
-          hasBodyText={false}
-          onClose={() => setError(null)}
-          className="w-full"
-        />
-      ) : null}
-    </>
+    <Dialog
+      isOpen
+      onClose={() => {
+        if (!busy) setDismissed(true);
+      }}
+      title={t("guestClaimsTitle")}
+      description={t("guestClaimsDescription")}
+      showCancelButton
+      showNextButton
+      cancelButtonText={t("guestClaimsDecline")}
+      nextButtonText={t("guestClaimsAttach")}
+      cancelButtonDisabled={busy}
+      nextButtonDisabled={busy}
+      error={error}
+      onCancel={() => void run("decline")}
+      onNext={() => void run("attach")}
+    >
+      <ul className="flex flex-col gap-2">
+        {rules.map((rule) => (
+          <li
+            key={rule.id}
+            className="text-medium-paragraph text-[var(--color-content-default-primary)]"
+          >
+            {rule.title}
+          </li>
+        ))}
+      </ul>
+    </Dialog>
   );
 }
