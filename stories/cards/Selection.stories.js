@@ -1,5 +1,5 @@
 import Selection from "../../app/components/cards/Selection";
-import { SELECTION_SIZE_OPTIONS } from "../../lib/propNormalization";
+import { SELECTION_ORIENTATION_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Cards/Selection",
@@ -9,171 +9,74 @@ export default {
     docs: {
       description: {
         component:
-          "Selectable option with size variants: `s` (chip), `m` (compact tile), and `l` (full-width row). Used in the create-flow question-and-options layout.",
+          "Figma Card / Selection (16775:28761). `vertical` is the deck tile, `horizontal` the wider row used on Decisions. Hover and focus are CSS.",
       },
     },
   },
   argTypes: {
-    label: {
-      control: { type: "text" },
-      description: "Primary label text",
-    },
-    supportText: {
-      control: { type: "text" },
-      description: "Supporting description below the label",
-    },
-    recommended: {
-      control: { type: "boolean" },
-      description: "Show yellow RECOMMENDED pill",
-    },
-    selected: {
-      control: { type: "boolean" },
-      description: "Show black SELECTED pill and dotted border",
-    },
-    size: {
-      control: { type: "select" },
-      options: [...SELECTION_SIZE_OPTIONS],
-      description: "s = chip, m = compact tile, l = full-width row",
-    },
+    label: { control: { type: "text" } },
+    supportText: { control: { type: "text" } },
+    statusLine: { control: { type: "text" } },
+    hasRecommendedTag: { control: { type: "boolean" } },
+    selected: { control: { type: "boolean" } },
+    disabled: { control: { type: "boolean" } },
+    hasHelpIcon: { control: { type: "boolean" } },
     orientation: {
       control: { type: "select" },
-      options: ["horizontal", "vertical"],
-      description: "Legacy layout flag. Prefer size (`horizontal` → m, `vertical` → l).",
-    },
-    showInfoIcon: {
-      control: { type: "boolean" },
-      description:
-        "Optional helper ? next to the label. Off in product until tooltip behavior ships.",
+      options: SELECTION_ORIENTATION_OPTIONS,
     },
     onClick: { action: "clicked" },
   },
+  decorators: [
+    (Story) => (
+      <div className="w-[368px] max-w-full">
+        <Story />
+      </div>
+    ),
+  ],
   tags: ["autodocs"],
 };
 
-export const Default = {
-  args: {
-    label: "Label",
-    supportText: "Members vote to resolve a dispute democratically.",
-    recommended: true,
-    selected: false,
-    size: "m",
-    showInfoIcon: false,
-  },
+const args = {
+  label: "Signal",
+  supportText: "Private group chats for day-to-day coordination.",
 };
 
-export const SizeChip = {
-  args: {
-    label: "Worker-owned",
-    supportText: "Hidden on the chip; used for the accessible name.",
-    recommended: false,
-    selected: false,
-    size: "s",
-  },
+export const Default = { args };
+
+export const HasRecommendedTag = { args: { ...args, hasRecommendedTag: true } };
+
+export const Selected = { args: { ...args, selected: true } };
+
+export const Disabled = { args: { ...args, disabled: true } };
+
+export const HasStatusLine = {
+  args: { ...args, statusLine: "Covers chat", selected: true },
 };
 
-export const HorizontalRecommended = {
-  args: {
-    label: "Label",
-    supportText:
-      "Collaborative work to reach a resolution that all parties can agree upon.",
-    recommended: true,
-    selected: false,
-    orientation: "horizontal",
-  },
+export const Horizontal = {
+  args: { ...args, orientation: "horizontal", hasRecommendedTag: true },
 };
 
-export const HorizontalSelected = {
-  args: {
-    label: "Label",
-    supportText: "Members vote to resolve a dispute democratically.",
-    recommended: false,
-    selected: true,
-    orientation: "horizontal",
-  },
-};
-
-export const VerticalRecommended = {
-  args: {
-    label: "Label",
-    supportText: "Invite-only",
-    recommended: true,
-    selected: false,
-    orientation: "vertical",
-    showInfoIcon: false,
-  },
-};
-
-export const VerticalSelected = {
-  args: {
-    label: "Label",
-    supportText: "Invite-only",
-    recommended: false,
-    selected: true,
-    orientation: "vertical",
-    showInfoIcon: false,
-  },
-};
-
-export const AllVariants = {
+export const AllStates = {
   render: () => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
-      <div className="space-y-2">
-        <p className="font-inter text-sm font-medium text-gray-600">
-          Horizontal + Recommended
-        </p>
-        <Selection
-          label="Label"
-          supportText="Members vote to resolve a dispute democratically."
-          recommended={true}
-          selected={false}
-          orientation="horizontal"
-        />
-      </div>
-      <div className="space-y-2">
-        <p className="font-inter text-sm font-medium text-gray-600">
-          Horizontal + Selected
-        </p>
-        <Selection
-          label="Label"
-          supportText="Members vote to resolve a dispute democratically."
-          recommended={false}
-          selected={true}
-          orientation="horizontal"
-        />
-      </div>
-      <div className="space-y-2">
-        <p className="font-inter text-sm font-medium text-gray-600">
-          Vertical + Recommended
-        </p>
-        <Selection
-          label="Label"
-          supportText="Invite-only"
-          recommended={true}
-          selected={false}
-          orientation="vertical"
-          showInfoIcon={false}
-        />
-      </div>
-      <div className="space-y-2">
-        <p className="font-inter text-sm font-medium text-gray-600">
-          Vertical + Selected
-        </p>
-        <Selection
-          label="Label"
-          supportText="Invite-only"
-          recommended={false}
-          selected={true}
-          orientation="vertical"
-          showInfoIcon={false}
-        />
-      </div>
+    <div className="flex flex-col gap-[var(--space-300)]">
+      {SELECTION_ORIENTATION_OPTIONS.flatMap((orientation) =>
+        [
+          {},
+          { hasRecommendedTag: true },
+          { selected: true },
+          { disabled: true },
+          { statusLine: "Covers chat" },
+        ].map((state) => (
+          <Selection
+            key={`${orientation}-${Object.keys(state)[0] ?? "default"}`}
+            {...args}
+            {...state}
+            orientation={orientation}
+          />
+        )),
+      )}
     </div>
   ),
-  parameters: {
-    docs: {
-      description: {
-        story: "All four variants: horizontal/vertical × recommended/selected.",
-      },
-    },
-  },
 };

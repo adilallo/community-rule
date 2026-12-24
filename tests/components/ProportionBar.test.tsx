@@ -22,7 +22,6 @@ const config: ComponentTestSuiteConfig<ProportionBarProps> = {
   optionalProps: {
     progress: "3-2",
     className: "custom-class",
-    variant: "segmented",
   },
   primaryRole: "progressbar",
   testCases: {
@@ -41,8 +40,8 @@ describe("ProportionBar (behavioral tests)", () => {
   it("renders proportion bar with correct progress value", () => {
     render(<ProportionBar progress="2-1" />);
     const progressbar = screen.getByRole("progressbar");
-    // 2-1 (Figma `17861:33241`): first section full + second section 1/4 filled = 1.25.
-    expect(progressbar).toHaveAttribute("aria-valuenow", "1.25");
+    // First section full plus one fifth of the second.
+    expect(progressbar).toHaveAttribute("aria-valuenow", "1.2");
     expect(progressbar).toHaveAttribute("aria-valuemin", "0");
     expect(progressbar).toHaveAttribute("aria-valuemax", "3");
   });
@@ -55,20 +54,22 @@ describe("ProportionBar (behavioral tests)", () => {
   it("defaults to progress 3-2 when progress is not specified", () => {
     render(<ProportionBar />);
     const progressbar = screen.getByRole("progressbar");
-    // 3-2: First two sections full (2) + third section 2/3 filled = 2 + 2/3 ≈ 2.667
-    expect(progressbar).toHaveAttribute("aria-valuenow", "2.6666666666666665");
+    expect(progressbar).toHaveAttribute("aria-valuenow", "3");
   });
 
   it("handles all proportion states correctly", () => {
+    // Figma `17790:19708`: eight parts, then five, then two.
     const testCases = [
-      { progress: "1-0" as const, expected: 1 / 9 },
-      { progress: "1-5" as const, expected: 6 / 9 },
+      { progress: "1-0" as const, expected: 0 },
+      { progress: "1-5" as const, expected: 5 / 8 },
       { progress: "1-8" as const, expected: 1 },
-      { progress: "2-0" as const, expected: 1 }, // First section full, second empty
-      { progress: "2-2" as const, expected: 1 + 1 / 2 }, // 1 + 1/2 per Figma `18861:15250`
-      { progress: "2-3" as const, expected: 1 + 3 / 4 }, // 1 + 3/4 per Figma `21434:17632`
-      { progress: "3-0" as const, expected: 2 }, // First two sections full, third empty
-      { progress: "3-2" as const, expected: 2 + 2 / 3 }, // First two sections full, third section 2/3 filled
+      { progress: "2-0" as const, expected: 1 },
+      { progress: "2-3" as const, expected: 1 + 3 / 5 },
+      { progress: "2-4" as const, expected: 1 + 4 / 5 },
+      { progress: "2-5" as const, expected: 2 },
+      { progress: "3-0" as const, expected: 2 },
+      { progress: "3-1" as const, expected: 2.5 },
+      { progress: "3-2" as const, expected: 3 },
     ];
 
     testCases.forEach(({ progress, expected }) => {
@@ -77,5 +78,10 @@ describe("ProportionBar (behavioral tests)", () => {
       expect(progressbar).toHaveAttribute("aria-valuenow", String(expected));
       unmount();
     });
+  });
+
+  it("draws no fill until a part is done", () => {
+    const { container } = render(<ProportionBar progress="1-0" />);
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });
 });

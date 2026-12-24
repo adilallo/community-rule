@@ -74,7 +74,6 @@ export function useUseCaseCompletedRuleActions({
           pathname && pathname.length > 0
             ? pathname
             : `/use-cases/${slug}/rule`,
-        backdropVariant: "blurredYellow",
       });
       return;
     }
@@ -90,7 +89,6 @@ export function useUseCaseCompletedRuleActions({
             pathname && pathname.length > 0
               ? pathname
               : `/use-cases/${slug}/rule`,
-          backdropVariant: "blurredYellow",
         });
         return;
       }

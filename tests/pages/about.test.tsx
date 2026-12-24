@@ -127,7 +127,7 @@ describe("AboutPage", () => {
       "/learn#faq",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Create rule" }));
+    fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
     expect(testRouter.push).toHaveBeenCalledWith("/create/informational");
 
     fireEvent.click(screen.getByRole("button", { name: "Share your experiences" }));

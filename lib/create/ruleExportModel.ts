@@ -1,6 +1,7 @@
 import type { CommunityRuleEntry } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import exportCopy from "../../messages/en/create/export.json";
 import type { RuleAgreement } from "../ruleAgreement";
+import { communityLogoUrl } from "./communityLogoUrl";
 import { communityInviteInitials } from "./ruleInviteCardMeta";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 import { APPLICABLE_SCOPE_LABEL } from "./ruleSectionsFromMethodSelections";
@@ -77,13 +78,6 @@ function entryLines(entry: CommunityRuleEntry): RuleExportLine[] {
   return lines;
 }
 
-function photoUrlFromDocument(document: Record<string, unknown>): string | undefined {
-  const raw = document.communityAvatarUrl;
-  if (typeof raw !== "string") return undefined;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
 function finishedOn(value: string | Date | null | undefined): string | undefined {
   if (value == null) return undefined;
   const date = typeof value === "string" ? new Date(value) : value;
@@ -131,7 +125,7 @@ export function buildRuleExportDocument(
     title: title.length > 0 ? title : "Rule",
     summary,
     initials: communityInviteInitials(title.length > 0 ? title : "Rule"),
-    photoUrl: photoUrlFromDocument(rule.document),
+    photoUrl: communityLogoUrl(rule.document.communityAvatarUrl) ?? undefined,
     finishedOn: finishedOn(rule.finishedAt),
     ...(agreement ? { agreement } : {}),
     sections,

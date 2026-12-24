@@ -6,7 +6,6 @@ import { GovernanceTemplateGrid } from "../GovernanceTemplateGrid";
 import { GovernanceTemplateGridSkeleton } from "../GovernanceTemplateGrid/GovernanceTemplateGridSkeleton";
 import type { RuleStackViewProps } from "./RuleStack.types";
 
-/** Figma **Section / RuleStack** [22085:860413](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22085-860413&m=dev). */
 export function RuleStackView({
   className,
   onTemplateClick,
@@ -15,41 +14,25 @@ export function RuleStackView({
   sectionTitle,
   sectionSubtitle,
   seeAllTemplatesLabel,
-  twoColumnsFromMd = false,
 }: RuleStackViewProps) {
   return (
     <section
-      data-figma-node="22085-860413"
-      className={`
-        w-full bg-transparent flex flex-col
-        px-[20px] py-[32px]
-        min-[640px]:px-[32px] min-[640px]:py-[48px]
-        min-[1024px]:px-[64px] min-[1024px]:py-[64px]
-        min-[1440px]:px-[96px]
-        gap-[24px]
-        min-[1024px]:gap-[40px]
-        ${className}
-      `}
+      data-figma-node="17435:19767"
+      className={`page-container section-space heading-gap flex flex-col ${className}`.trim()}
     >
       <SectionHeader
         title={sectionTitle}
         subtitle={sectionSubtitle}
-        variant="multi-line"
-        ruleStackDesktopTypeScale
-        twoColumnsFromMd={twoColumnsFromMd}
+        hasSmallPhoneText
       />
 
       {gridEntries === null ? (
-        <GovernanceTemplateGridSkeleton
-          count={4}
-          twoColumnsFromMd={twoColumnsFromMd}
-        />
+        <GovernanceTemplateGridSkeleton count={4} />
       ) : (
         <GovernanceTemplateGrid
           entries={gridEntries}
           hrefForTemplate={hrefForTemplate}
           onTemplateClick={onTemplateClick}
-          twoColumnsFromMd={twoColumnsFromMd}
         />
       )}
 

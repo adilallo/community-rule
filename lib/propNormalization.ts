@@ -12,24 +12,8 @@
 // Generic shared values
 // ---------------------------------------------------------------------------
 
-export const MODE_OPTIONS = ["standard", "inverse"] as const;
-export type ModeValue = (typeof MODE_OPTIONS)[number];
-
-export const STATE_OPTIONS = [
-  "default",
-  "hover",
-  "focus",
-  "selected",
-] as const;
-export type StateValue = (typeof STATE_OPTIONS)[number];
-
-export const INPUT_STATE_OPTIONS = [
-  "default",
-  "active",
-  "hover",
-  "focus",
-] as const;
-export type InputStateValue = (typeof INPUT_STATE_OPTIONS)[number];
+export const PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type PaletteValue = (typeof PALETTE_OPTIONS)[number];
 
 export const SIZE_OPTIONS = [
   "xsmall",
@@ -39,14 +23,6 @@ export const SIZE_OPTIONS = [
   "xlarge",
 ] as const;
 export type SizeValue = (typeof SIZE_OPTIONS)[number];
-
-export const SMALL_MEDIUM_LARGE_OPTIONS = [
-  "small",
-  "medium",
-  "large",
-] as const;
-export type SmallMediumLargeValue =
-  (typeof SMALL_MEDIUM_LARGE_OPTIONS)[number];
 
 export const ALIGNMENT_OPTIONS = ["center", "left"] as const;
 export type AlignmentValue = (typeof ALIGNMENT_OPTIONS)[number];
@@ -60,6 +36,7 @@ export const ALERT_STATUS_OPTIONS = [
   "positive",
   "warning",
   "danger",
+  "neutral",
 ] as const;
 export type AlertStatusValue = (typeof ALERT_STATUS_OPTIONS)[number];
 
@@ -91,24 +68,34 @@ export type NavigationItemSizeValue =
 
 export const CONTENT_LOCKUP_VARIANT_OPTIONS = [
   "hero",
-  "feature",
+  "about",
+  "book",
   "learn",
   "ask",
-  "ask-inverse",
-  "modal",
   "login",
 ] as const;
 export type ContentLockupVariantValue =
   (typeof CONTENT_LOCKUP_VARIANT_OPTIONS)[number];
 
+export const CONTENT_LOCKUP_SIZE_OPTIONS = ["S", "M", "L"] as const;
+export type ContentLockupSizeValue =
+  (typeof CONTENT_LOCKUP_SIZE_OPTIONS)[number];
+
+export const CONTENT_LOCKUP_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type ContentLockupPaletteValue =
+  (typeof CONTENT_LOCKUP_PALETTE_OPTIONS)[number];
+
 export const NUMBERED_LIST_SIZE_OPTIONS = ["M", "S"] as const;
 export type NumberedListSizeValue = (typeof NUMBERED_LIST_SIZE_OPTIONS)[number];
 
-export const HEADER_LOCKUP_JUSTIFICATION_OPTIONS = ["left", "center"] as const;
+export const HEADER_LOCKUP_JUSTIFICATION_OPTIONS = [
+  "left",
+  "centered",
+] as const;
 export type HeaderLockupJustificationValue =
   (typeof HEADER_LOCKUP_JUSTIFICATION_OPTIONS)[number];
 
-export const HEADER_LOCKUP_SIZE_OPTIONS = ["L", "M"] as const;
+export const HEADER_LOCKUP_SIZE_OPTIONS = ["L", "M", "S"] as const;
 export type HeaderLockupSizeValue =
   (typeof HEADER_LOCKUP_SIZE_OPTIONS)[number];
 
@@ -134,17 +121,9 @@ export const CONTENT_THUMBNAIL_VARIANT_OPTIONS = [
 export type ContentThumbnailVariantValue =
   (typeof CONTENT_THUMBNAIL_VARIANT_OPTIONS)[number];
 
-export const SECTION_HEADER_VARIANT_OPTIONS = [
-  "default",
-  "multi-line",
-] as const;
-export type SectionHeaderVariantValue =
-  (typeof SECTION_HEADER_VARIANT_OPTIONS)[number];
-
 export const QUOTE_BLOCK_VARIANT_OPTIONS = [
-  "compact",
   "standard",
-  "extended",
+  "citation",
   "statement",
 ] as const;
 export type QuoteBlockVariantValue =
@@ -158,35 +137,18 @@ export const STEP_SIZE_OPTIONS = [
 ] as const;
 export type StepSizeValue = (typeof STEP_SIZE_OPTIONS)[number];
 
-export const ASK_ORGANIZER_VARIANT_OPTIONS = [
-  "centered",
-  "left-aligned",
-  "compact",
-  "inverse",
-] as const;
-export type AskOrganizerVariantValue =
-  (typeof ASK_ORGANIZER_VARIANT_OPTIONS)[number];
+export const ACCORDION_SIZE_OPTIONS = ["s", "m", "l"] as const;
+export type AccordionSizeValue = (typeof ACCORDION_SIZE_OPTIONS)[number];
 
-export const TOGGLE_GROUP_POSITION_OPTIONS = [
-  "left",
-  "middle",
-  "right",
-] as const;
-export type ToggleGroupPositionValue =
-  (typeof TOGGLE_GROUP_POSITION_OPTIONS)[number];
+export const ASK_ORGANIZER_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type AskOrganizerPaletteValue =
+  (typeof ASK_ORGANIZER_PALETTE_OPTIONS)[number];
 
-export const LABEL_VARIANT_OPTIONS = ["default", "horizontal"] as const;
-export type LabelVariantValue = (typeof LABEL_VARIANT_OPTIONS)[number];
+export const RELATED_ARTICLES_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type RelatedArticlesPaletteValue =
+  (typeof RELATED_ARTICLES_PALETTE_OPTIONS)[number];
 
-export const TEXT_AREA_APPEARANCE_OPTIONS = [
-  "default",
-  "embedded",
-  "compose",
-] as const;
-export type TextAreaAppearanceValue =
-  (typeof TEXT_AREA_APPEARANCE_OPTIONS)[number];
-
-export const RULE_SIZE_OPTIONS = ["XS", "S", "M", "L"] as const;
+export const RULE_SIZE_OPTIONS = ["M", "L"] as const;
 export type RuleSizeValue = (typeof RULE_SIZE_OPTIONS)[number];
 
 export const CHIP_STATE_OPTIONS = [
@@ -197,14 +159,14 @@ export const CHIP_STATE_OPTIONS = [
 ] as const;
 export type ChipStateValue = (typeof CHIP_STATE_OPTIONS)[number];
 
+export const CHIP_TYPE_OPTIONS = ["default", "custom"] as const;
+export type ChipTypeValue = (typeof CHIP_TYPE_OPTIONS)[number];
+
 export const CHIP_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type ChipPaletteValue = (typeof CHIP_PALETTE_OPTIONS)[number];
 
 export const CHIP_SIZE_OPTIONS = ["s", "m"] as const;
 export type ChipSizeValue = (typeof CHIP_SIZE_OPTIONS)[number];
-
-export const SELECTION_SIZE_OPTIONS = ["s", "m", "l"] as const;
-export type SelectionSizeValue = (typeof SELECTION_SIZE_OPTIONS)[number];
 
 export const SELECTION_ORIENTATION_OPTIONS = [
   "horizontal",
@@ -223,16 +185,9 @@ export const INPUT_LABEL_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type InputLabelPaletteValue =
   (typeof INPUT_LABEL_PALETTE_OPTIONS)[number];
 
-export const MENU_ITEM_STATE_OPTIONS = [
-  "default",
-  "hover",
-  "selected",
-] as const;
-export type MenuItemStateValue =
-  (typeof MENU_ITEM_STATE_OPTIONS)[number];
-
-export const MENU_ITEM_MODE_OPTIONS = ["default", "inverse"] as const;
-export type MenuItemModeValue = (typeof MENU_ITEM_MODE_OPTIONS)[number];
+export const MENU_ITEM_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type MenuItemPaletteValue =
+  (typeof MENU_ITEM_PALETTE_OPTIONS)[number];
 
 export const MENU_ITEM_SIZE_OPTIONS = MENU_SIZE_OPTIONS;
 export type MenuItemSizeValue = MenuSizeValue;
@@ -243,24 +198,13 @@ export type ButtonTypeValue = (typeof BUTTON_TYPE_OPTIONS)[number];
 export const BUTTON_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type ButtonPaletteValue = (typeof BUTTON_PALETTE_OPTIONS)[number];
 
-export const BUTTON_STATE_OPTIONS = [
-  "default",
-  "focus",
-  "active",
-  "hover",
-  "disabled",
-] as const;
-export type ButtonStateValue = (typeof BUTTON_STATE_OPTIONS)[number];
-
 export const UPLOAD_STATE_OPTIONS = [
   "default",
-  "hover",
-  "focus",
-  "active",
-  "disabled",
-  "error",
   "dragover",
   "uploading",
+  "uploaded",
+  "disabled",
+  "error",
 ] as const;
 export type UploadStateValue = (typeof UPLOAD_STATE_OPTIONS)[number];
 
@@ -268,12 +212,28 @@ export const INCREMENTER_BLOCK_STATE_OPTIONS = ["default", "disabled"] as const;
 export type IncrementerBlockStateValue =
   (typeof INCREMENTER_BLOCK_STATE_OPTIONS)[number];
 
-export const PROPORTION_BAR_VARIANT_OPTIONS = [
-  "default",
-  "segmented",
+export const PROPORTION_BAR_STATE_OPTIONS = [
+  "1-0",
+  "1-1",
+  "1-2",
+  "1-3",
+  "1-4",
+  "1-5",
+  "1-6",
+  "1-7",
+  "1-8",
+  "2-0",
+  "2-1",
+  "2-2",
+  "2-3",
+  "2-4",
+  "2-5",
+  "3-0",
+  "3-1",
+  "3-2",
 ] as const;
-export type ProportionBarVariantValue =
-  (typeof PROPORTION_BAR_VARIANT_OPTIONS)[number];
+export type ProportionBarStateValue =
+  (typeof PROPORTION_BAR_STATE_OPTIONS)[number];
 
 export const AVATAR_SIZE_OPTIONS = [
   "small",

@@ -1,3 +1,4 @@
+import type { useCreateRuleLink } from "../../../hooks";
 import type { Category } from "../../cards/Rule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
 import type { TeamRulePartOverlayModel } from "./HeroTeamRuleOverlays";
@@ -15,7 +16,7 @@ export interface HeroBannerViewProps {
   facilitatorCta: string;
   facilitatorHref: string;
   createRuleCta: string;
-  onCreateRule: () => void;
+  createRuleLink: ReturnType<typeof useCreateRuleLink>;
   ruleTitle: string;
   ruleDescription: string;
   ruleCategories: Category[];

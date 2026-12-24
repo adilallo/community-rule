@@ -6,24 +6,25 @@ import MultiSelectView from "./MultiSelect.view";
 import type { MultiSelectProps } from "./MultiSelect.types";
 
 /**
- * Figma: "Control / MultiSelect". Labelled set of chips for
+ * Figma: "Control / Multi-Select" (19688:38384). Labelled set of chips for
  * picking multiple values, with an optional add button for custom entries.
  */
 const MultiSelectContainer = memo<MultiSelectProps>(
   ({
     label,
-    showHelpIcon = false,
+    hasHelpIcon = false,
     size: sizeProp = "m",
     palette: paletteProp = "default",
     options,
     onChipClick,
     onAddClick,
-    addButton: addButtonProp = true,
+    hasAddButton = true,
     addButtonText,
+    hasCompactAddButton = false,
     addButtonAriaLabel: addButtonAriaLabelProp,
     chipAriaMode = "toggle",
     flag,
-    formHeader = true,
+    hasFormHeader = true,
     helperText,
     groupName,
     selectionMode = "multiple",
@@ -43,14 +44,15 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     return (
       <MultiSelectView
         label={label}
-        showHelpIcon={showHelpIcon}
+        hasHelpIcon={hasHelpIcon}
         size={size}
         palette={palette}
         options={options}
         onChipClick={onChipClick}
         onAddClick={onAddClick}
-        addButton={addButtonProp}
+        hasAddButton={hasAddButton}
         addButtonText={addButtonText}
+        hasCompactAddButton={hasCompactAddButton}
         flag={flag}
         addButtonAriaLabel={
           addButtonAriaLabelProp ||
@@ -62,7 +64,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         chipDeselectAriaLabel={t("chipDeselect")}
         chipMissingWordsAriaLabel={t("chipMissingWords")}
         chipMissingSignalsAriaLabel={t("chipMissingSignals")}
-        formHeader={formHeader}
+        hasFormHeader={hasFormHeader}
         helperText={helperText}
         groupName={groupName}
         selectionMode={selectionMode}

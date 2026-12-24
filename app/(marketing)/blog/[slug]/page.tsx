@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
+import type { CSSProperties } from "react";
 import type { BlogPost } from "../../../../lib/content";
 import {
   getBlogPostBySlug,
@@ -24,9 +25,7 @@ import "../blog.css";
 const RelatedArticles = dynamic(
   () => import("../../../components/sections/RelatedArticles"),
   {
-    loading: () => (
-      <section className="py-[var(--space-800)] min-h-[400px]" />
-    ),
+    loading: () => <section className="section-space min-h-[400px]" />,
     ssr: true,
   },
 );
@@ -124,8 +123,6 @@ export default async function BlogPostPage({ params }: PageProps) {
   }
 
   // Get related articles with improved algorithm
-  const allPosts = getAllPosts();
-  const slugOrder = allPosts.map((post) => post.slug);
   const relatedArticles = getRelatedBlogPosts(
     post.slug,
     post.frontmatter.related,
@@ -217,8 +214,8 @@ export default async function BlogPostPage({ params }: PageProps) {
       />
 
       <div
-        className="relative min-h-screen overflow-x-clip"
-        style={{ backgroundColor }}
+        className="section-tint relative min-h-screen overflow-x-clip"
+        style={{ "--section-surface": backgroundColor } as CSSProperties}
       >
         <ContentBanner post={post} />
 
@@ -230,14 +227,9 @@ export default async function BlogPostPage({ params }: PageProps) {
 
           <article
             data-node-id="19031:10426"
-            className="
-              relative z-10 flex w-full justify-center
-              p-[var(--space-600)]
-              sm:px-0 sm:py-[var(--space-800)]
-              xl:px-[calc(268/1440*100%)]
-            "
+            className="page-container relative z-10 pb-[var(--space-600)] pt-[var(--space-600)] md:pb-[var(--space-1200)] md:pt-[var(--space-1200)]"
           >
-            <div className="post-body w-full text-[var(--color-content-invert-primary)] text-medium-paragraph sm:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph sm:max-w-[390px] md:max-w-[472px] lg:max-w-[700px] xl:max-w-none">
+            <div className="post-body page-measure text-medium-paragraph text-[var(--color-content-invert-primary)] md:text-large-paragraph lg:text-x-large-paragraph xl:text-xx-large-paragraph">
               <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
             </div>
           </article>
@@ -247,11 +239,11 @@ export default async function BlogPostPage({ params }: PageProps) {
         <RelatedArticles
           relatedPosts={relatedArticles}
           currentPostSlug={post.slug}
-          slugOrder={slugOrder}
+          palette="inverse"
         />
 
         {/* Ask Organizer Section */}
-        <AskOrganizer {...askOrganizerData} variant="inverse" />
+        <AskOrganizer {...askOrganizerData} palette="inverse" />
       </div>
     </>
   );

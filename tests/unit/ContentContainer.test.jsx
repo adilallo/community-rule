@@ -80,7 +80,6 @@ describe("ContentContainer", () => {
     expect(title).toBeInTheDocument();
     expect(title).toHaveClass(
       "font-bricolage-grotesque",
-      "font-medium",
       "text-xx-small-display",
       "text-[var(--color-content-invert-brand-navy)]",
     );
@@ -239,7 +238,7 @@ describe("ContentContainer", () => {
     expect(icon).toHaveClass("w-[60px]", "h-[30px]");
 
     const title = screen.getByText("Test Article Title");
-    expect(title).toHaveClass("text-[18px]", "leading-[22px]");
+    expect(title).toHaveClass("text-xx-small-display");
 
     const description = screen.getByText(/This is a test article description/);
     expect(description).toHaveClass("text-x-small-paragraph");

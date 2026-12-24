@@ -28,29 +28,33 @@ function WorkshopHeroView({ className = "" }: { className?: string }) {
   return (
     <section
       data-figma-node="24258-40644"
-      className={`bg-[var(--color-surface-default-primary)] px-[var(--space-400)] pb-[var(--space-1800)] pt-[var(--space-1200)] md:px-[var(--space-1200)] lg:px-[var(--space-2400)] lg:pb-[120px] lg:pt-[96px] ${className}`}
+      className={`bg-[var(--color-surface-default-primary)] ${className}`}
     >
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-12">
-        <div className="order-2 flex min-w-0 flex-1 flex-col gap-8 lg:order-1">
+      <div className="page-container flex flex-col gap-6 py-[var(--space-1200)] md:gap-12 md:py-[var(--space-1800)] lg:grid lg:grid-cols-2 lg:items-center lg:pt-[var(--space-2400)] lg:pb-[var(--space-3000)] lg:gap-6">
+        <div className="order-2 flex min-w-0 flex-col gap-8 lg:order-1">
           <div className="flex flex-col gap-4">
             <p className="x-small-label-caps text-[var(--color-content-default-tertiary)]">
               {copy.eyebrow}
             </p>
-            <h1 className="x-large-display text-[var(--color-content-default-primary)]">
+            <h1 className="font-bricolage-grotesque text-small-display text-[var(--color-content-default-primary)] md:text-large-display lg:text-x-large-display">
               {copy.title}
             </h1>
-            <p className="large-paragraph text-[var(--color-content-default-tertiary)]">
+            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-large-paragraph">
               {copy.body}
             </p>
           </div>
-          <Button href={href} size="small" className="self-start">
+          <Button
+            href={href}
+            size="large"
+            className="self-start md:button-m lg:button-l"
+          >
             {copy.button}
           </Button>
-          <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-[12px] leading-4 text-[var(--color-content-default-tertiary)]">
+          <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
             {copy.credit}
           </p>
         </div>
-        <div className="order-1 min-w-0 flex-1 lg:order-2">
+        <div className="order-1 min-w-0 lg:order-2">
           <div className="flex flex-col lg:hidden">
             {copy.cards.map((card, index) => (
               <div

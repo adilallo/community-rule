@@ -65,10 +65,10 @@ describe("CommunityStructureSelectScreen", () => {
     renderWithProviders(<CommunityStructureSelectScreen />);
 
     expect(
-      screen.getByRole("button", { name: "Add a main kind" }),
+      screen.getByRole("button", { name: "Add your own: What kind of community are you, mainly?" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Add another kind" }),
+      screen.getByRole("button", { name: "Add your own: Anything else that fits?" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add option" }),

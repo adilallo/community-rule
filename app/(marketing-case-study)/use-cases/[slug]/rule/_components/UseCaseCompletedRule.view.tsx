@@ -1,16 +1,12 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import CommunityRule from "../../../../../components/type/CommunityRule";
 import { RuleDocumentScrollRegion } from "../../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { communityPossessive } from "../../../../../../lib/create/ruleInviteCardMeta";
 import CreateFlowTopNav from "../../../../../components/navigation/CreateFlowTopNav";
 import Alert from "../../../../../components/modals/Alert";
 import { CreateFlowHeaderLockup } from "../../../../../(app)/create/components/CreateFlowHeaderLockup";
-import {
-  CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
-  CREATE_FLOW_MD_UP_GRID_CELL_CLASS,
-  CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
-} from "../../../../../(app)/create/components/createFlowLayoutTokens";
 import type { UseCaseCompletedRuleViewProps } from "./UseCaseCompletedRule.types";
 
 export function UseCaseCompletedRuleView({
@@ -30,51 +26,25 @@ export function UseCaseCompletedRuleView({
 
   return (
     <>
-      {/*
-        Mobile: grid scrolls (title and rule together).
-        Desktop: viewport-tall columns; rule scrolls in the right column only.
-      */}
+      {/* Below `lg` title and Rule scroll together; from `lg` only the Rule scrolls. */}
       <div
-        className="flex min-h-0 w-full flex-1 flex-col overflow-hidden md:h-full"
-        style={{ background: pageBg }}
+        className="section-tint flex w-full flex-1 flex-col tall:min-h-0 tall:overflow-hidden"
+        style={{ "--section-surface": pageBg } as CSSProperties}
       >
-        {actionBanner ? (
-          <div
-            className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-5 pt-2 ${CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS}`}
-          >
-            <div className="pointer-events-auto w-full max-w-[639px]">
-              <Alert
-                type="banner"
-                status={actionBanner.status}
-                title={actionBanner.title}
-                description={actionBanner.description}
-                hasLeadingIcon
-                hasBodyText={Boolean(actionBanner.description)}
-                onClose={onActionBannerClose}
-                className="w-full"
-              />
-            </div>
-          </div>
-        ) : null}
         <CreateFlowTopNav
           hasShare
           hasDuplicate
           duplicateLabel={duplicateLabel}
           duplicateAriaLabel={duplicateAriaLabel}
           exitLabel={exitLabel}
-          buttonPalette="inverse"
-          className="relative z-[21] shrink-0 !bg-transparent"
+          palette="inverse"
+          className="relative z-[21] shrink-0"
           onShare={onShare}
           onDuplicate={onDuplicate}
           onExit={onExit}
         />
-        <div
-          className={`mx-auto grid w-full min-h-0 flex-1 grid-cols-1 gap-4 px-5 max-md:max-w-[639px] max-md:gap-6 max-md:overflow-y-auto max-md:overscroll-y-contain max-md:pt-[var(--space-800)] max-md:pb-8 md:h-full md:flex-1 md:grid-cols-2 md:grid-rows-1 md:items-start md:justify-items-center md:gap-[var(--space-1200)] md:overflow-hidden md:px-12 md:py-0 ${CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS}`}
-        >
-          <div
-            className={`relative z-[1] flex flex-col justify-start max-md:shrink-0 max-md:pb-4 md:sticky md:top-0 md:z-[1] md:flex md:h-[calc(100dvh-4rem)] md:max-h-[calc(100dvh-4rem)] md:flex-col md:justify-center md:self-start md:overflow-hidden md:pb-8 ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
-            style={{ background: pageBg }}
-          >
+        <div className="page-container flex flex-1 flex-col gap-[var(--space-600)] pt-[var(--space-800)] pb-[var(--space-800)] tall:min-h-0 tall:overflow-y-auto tall:overscroll-y-contain lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:overflow-hidden">
+          <div className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-8">
             <CreateFlowHeaderLockup
               title={fixture.title}
               description={fixture.summary}
@@ -84,16 +54,16 @@ export function UseCaseCompletedRuleView({
           </div>
           <RuleDocumentScrollRegion
             label={`${communityPossessive(fixture.title)} Rule`}
-            className={`scrollbar-hide relative z-0 flex min-h-min flex-col overflow-x-hidden max-md:shrink-0 md:h-[calc(100dvh-4rem)] md:max-h-[calc(100dvh-4rem)] md:min-h-0 md:self-start md:overflow-y-auto ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
+            className="scrollbar-hide relative flex min-w-0 shrink-0 flex-col overflow-x-hidden tall:lg:min-h-0 tall:lg:overflow-y-auto"
           >
             <div
-              className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 md:block"
+              className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 tall:lg:block"
               style={{
                 backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${pageBg} 55%, transparent), color-mix(in srgb, ${pageBg} 20%, transparent) 50%, transparent)`,
               }}
               aria-hidden
             />
-            <div className="w-full min-w-0 py-0 md:pb-8">
+            <div className="w-full min-w-0 lg:pb-[var(--space-2400)]">
               <CommunityRule
                 sections={sections}
                 useCardStyle={!mdUp}
@@ -103,6 +73,20 @@ export function UseCaseCompletedRuleView({
             </div>
           </RuleDocumentScrollRegion>
         </div>
+        {actionBanner ? (
+          <div className="page-container z-20 shrink-0">
+            <Alert
+              type="banner"
+              status={actionBanner.status}
+              title={actionBanner.title}
+              description={actionBanner.description}
+              hasLeadingIcon
+              hasBodyText={Boolean(actionBanner.description)}
+              onClose={onActionBannerClose}
+              className="w-full"
+            />
+          </div>
+        ) : null}
       </div>
     </>
   );

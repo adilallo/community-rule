@@ -188,7 +188,7 @@ export function PublishedStakeholdersManagePanel({
             id="published-stakeholder-email"
             type="email"
             inputSize="small"
-            showHelpIcon={false}
+            hasHelpIcon={false}
             label={t("managePublished.emailLabel")}
             placeholder={t("managePublished.emailPlaceholder")}
             value={email}
@@ -201,7 +201,7 @@ export function PublishedStakeholdersManagePanel({
             autoComplete="email"
           />
         </div>
-        <div className="shrink-0 pt-[29px]">
+        <div className="shrink-0 pt-[33px] md:pt-[35px]">
           <Button
             type="button"
             size="small"

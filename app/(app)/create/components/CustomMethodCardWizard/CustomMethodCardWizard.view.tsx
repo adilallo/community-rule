@@ -11,6 +11,7 @@ import type { CustomMethodCardWizardViewProps } from "./CustomMethodCardWizard.t
 
 function CustomMethodCardWizardViewComponent({
   isOpen,
+  width,
   onDismiss,
   wizardStep,
   title,
@@ -44,6 +45,7 @@ function CustomMethodCardWizardViewComponent({
   return (
     <Create
       isOpen={isOpen}
+      width={width}
       onClose={onDismiss}
       title={title}
       description={description}
@@ -56,7 +58,6 @@ function CustomMethodCardWizardViewComponent({
       currentStep={wizardStep}
       totalSteps={3}
       stepper={stepper}
-      backdropVariant="blurredYellow"
       kebabTriggerAriaLabel={kebabMoreOptionsAriaLabel}
       kebabMenuAriaLabel={kebabMenuAriaLabel}
       kebabMenuItems={kebabMenuItems}
@@ -78,9 +79,8 @@ function CustomMethodCardWizardViewComponent({
       ) : null}
       {!fieldTypeModal && wizardStep === 2 ? (
         <TextArea
-          appearance="default"
-          formHeader={false}
-          showHelpIcon={false}
+          hasFormHeader={false}
+          hasHelpIcon={false}
           label={copy.step2.title}
           placeholder={copy.step2.fieldPlaceholder}
           value={policyDescription}
@@ -88,7 +88,6 @@ function CustomMethodCardWizardViewComponent({
           onChange={(e) => onPolicyDescriptionChange(e.target.value)}
           textHint={`${policyDescription.length}/${maxDescriptionChars}`}
           className="w-full"
-          rows={4}
         />
       ) : null}
       {!fieldTypeModal && wizardStep === 3 ? (

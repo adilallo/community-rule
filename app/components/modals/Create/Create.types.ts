@@ -1,8 +1,9 @@
 import type { RefObject } from "react";
+import type { CreateModalBodySizeValue } from "./CreateModalBody.view";
 import type {
-  CreateModalBackdropVariant,
   CreateModalPresentationValue,
-} from "./CreateModalFrame.view";
+  CreateModalWidthValue,
+} from "./CreateModalFrame.types";
 import type { ModalHeaderMenuItem } from "../ModalHeader/ModalHeader.types";
 
 export interface CreateProps {
@@ -35,18 +36,17 @@ export interface CreateProps {
   className?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
-  /** Figma / design alignment (unused in implementation). */
-  createBlockArray?: boolean;
-  textInput?: boolean;
-  textArea?: boolean;
-  multiSelect?: boolean;
-  upload?: boolean;
-  proportion?: boolean;
   /**
-   * Backdrop behind the dialog. `blurredYellow` matches the login-style blurred brand overlay.
-   * @default "default"
+   * `small` is the 20/28 title with S buttons under a thin line, used by the
+   * confirm prompts. `medium` is the 28/36 title with M buttons.
+   * @default "medium"
    */
-  backdropVariant?: CreateModalBackdropVariant;
+  size?: CreateModalBodySizeValue;
+  /**
+   * Card width from 640px.
+   * @default 560
+   */
+  width?: CreateModalWidthValue;
   /** Passed through to ModalFooter; set explicitly when step visibility must not infer from steps alone. */
   stepper?: boolean;
   kebabTriggerAriaLabel?: string;
@@ -54,7 +54,10 @@ export interface CreateProps {
   kebabMenuItems?: ModalHeaderMenuItem[];
   /** Rendered below the dialog card on the backdrop (e.g. “Back to home”). */
   belowCard?: React.ReactNode;
-  /** `sheet` is the phone full-viewport layout used by Ask an organizer. */
+  /**
+   * Layout below 640px.
+   * @default "fullscreen"
+   */
   presentation?: CreateModalPresentationValue;
 }
 
@@ -87,14 +90,12 @@ export interface CreateViewProps {
   ariaLabelledBy?: string;
   createRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
-  backdropVariant: CreateModalBackdropVariant;
+  size: CreateModalBodySizeValue;
+  width: CreateModalWidthValue;
   stepper?: boolean;
   kebabTriggerAriaLabel?: string;
   kebabMenuAriaLabel?: string;
   kebabMenuItems?: ModalHeaderMenuItem[];
   belowCard?: React.ReactNode;
   presentation: CreateModalPresentationValue;
-  viewportHeight?: number;
-  /** `visualViewport.offsetTop`, so a phone sheet tracks the visible region on iOS. */
-  viewportOffsetTop?: number;
 }

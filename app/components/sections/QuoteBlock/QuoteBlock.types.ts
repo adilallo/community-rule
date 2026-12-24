@@ -1,12 +1,9 @@
-export type QuoteBlockVariantValue =
-  | "compact"
-  | "standard"
-  | "extended"
-  | "statement"
-  | "citation";
+import type { QuoteBlockVariantValue } from "../../../../lib/propNormalization";
+
+export type { QuoteBlockVariantValue };
 
 export interface QuoteBlockProps {
-  /** Default `standard` (home portrait quote). **`statement`** = yellow Section / Quote (**About** + **`/use-cases`** — two paragraphs below **`lg`**, one paragraph from **`lg`**; [21967-24638](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21967-24638&m=dev)). */
+  /** Default `standard` (home portrait quote). **`citation`** = the same card in lavender with no portrait (Workshops). **`statement`** = yellow Section / Quote (**About** + **`/use-cases`** — two paragraphs below **`lg`**, one paragraph from **`lg`**; [21967-24638](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21967-24638&m=dev)). */
   variant?: QuoteBlockVariantValue;
   className?: string;
   quote?: string;
@@ -33,8 +30,13 @@ export interface QuoteBlockProps {
 }
 
 export interface VariantConfig {
+  figmaNode: string;
   container: string;
   card: string;
+  /** Card color. */
+  surface: string;
+  /** Color of the shapes behind the text. */
+  decor: string;
   gap: string;
   avatarGap: string;
   avatar: string;
@@ -42,12 +44,13 @@ export interface VariantConfig {
   author: string;
   source: string;
   showDecor: boolean;
+  hasAvatar: boolean;
+  /** The source is a title, so it takes quotation marks. */
+  isSourceQuoted: boolean;
   /**
    * When true, render Figma **Section/Quote** layout (yellow surface; stacked copy below **`lg`**, single paragraph from **`lg`**; no attribution).
    */
   statementLayout?: boolean;
-  /** Lavender citation quote used on Workshops. No avatar. */
-  citationLayout?: boolean;
 }
 
 export interface QuoteBlockViewProps {

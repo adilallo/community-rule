@@ -9,7 +9,7 @@ interface QuoteDecorProps {
 const QuoteDecor = memo<QuoteDecorProps>(({ className = "" }) => {
   return (
     <svg
-      className={`text-[var(--color-surface-invert-brand-primary)] opacity-100 ${className}`}
+      className={className}
       viewBox="400 0 442 163"
       aria-hidden="true"
       overflow="visible"

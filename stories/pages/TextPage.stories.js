@@ -33,6 +33,6 @@ export const CommunitySave = {
     mainAlign: "center",
     inputType: "email",
     showCharacterCount: false,
-    headerJustification: "center",
+    headerJustification: "centered",
   },
 };

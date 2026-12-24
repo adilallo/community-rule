@@ -22,7 +22,7 @@ type HowItWorksMessages = typeof howItWorksPage;
 const INLINE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
 const LINK_CLASS = "underline decoration-solid underline-offset-2";
 const ARTICLE_COLUMN_CLASS =
-  "mx-auto flex w-full flex-col gap-[var(--space-800)] text-[var(--color-content-default-primary)] text-medium-paragraph sm:max-w-[390px] sm:text-large-paragraph md:max-w-[472px] lg:max-w-[700px] lg:text-x-large-paragraph xl:max-w-none xl:text-xx-large-paragraph";
+  "page-measure flex flex-col gap-[var(--space-800)] text-medium-paragraph text-[var(--color-content-default-primary)] md:gap-[var(--space-1800)] md:text-x-large-paragraph xl:text-xx-large-paragraph";
 
 function isSafeHref(href: string): boolean {
   return (
@@ -142,7 +142,7 @@ function FlowFigure({
           className="h-auto w-full"
         />
       </div>
-      <figcaption className="text-small-paragraph sm:text-medium-paragraph lg:text-large-paragraph">
+      <figcaption className="text-small-paragraph md:text-medium-paragraph lg:text-large-paragraph">
         {caption}
       </figcaption>
     </figure>

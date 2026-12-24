@@ -21,7 +21,6 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
     onExportPdf,
     onExportMarkdown,
     className = "",
-    backdropVariant = "blurredYellow",
   } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -46,7 +45,6 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
       onExportPdf={onExportPdf}
       onExportMarkdown={onExportMarkdown}
       className={className}
-      backdropVariant={backdropVariant}
       dialogRef={dialogRef}
       overlayRef={overlayRef}
       titleId={titleId}

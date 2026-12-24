@@ -23,7 +23,7 @@ const config: ComponentTestSuiteConfig<AskOrganizerProps> = {
     description: "Description",
     buttonText: "Button",
     className: "custom",
-    variant: "centered",
+    palette: "default",
   },
   primaryRole: "region",
   testCases: {
@@ -91,44 +91,26 @@ describe("AskOrganizer (behavioral tests)", () => {
     ).toBeInTheDocument();
   });
 
-  it("use-case-detail variant uses inverse lockup and figma node", () => {
-    const { container } = render(
+  it("reads dark on light with the inverse palette", () => {
+    render(
       <AskOrganizer
         title="Still have questions?"
         subtitle="Get answers from an experienced organizer"
-        buttonText="Ask an Organizer"
-        variant="use-case-detail"
+        palette="inverse"
       />,
     );
-    const section = container.querySelector('[data-figma-node="22015-42624"]');
-    expect(section).toBeInTheDocument();
-    expect(section).toHaveClass("py-[var(--space-800)]");
-    expect(section).not.toHaveClass("py-[var(--space-2400)]");
     expect(
       screen.getByRole("heading", { name: "Still have questions?" }),
-    ).toBeInTheDocument();
+    ).toHaveClass("text-[color:var(--color-content-invert-primary)]");
+    expect(screen.getByTestId("ask-organizer-cta")).toHaveClass(
+      "bg-[var(--color-surface-default-secondary)]",
+    );
   });
 
-  it("centered variant uses baseline section padding per Figma 17487-12288", () => {
-    const { container } = render(
-      <AskOrganizer
-        title="Still have questions?"
-        subtitle="Get answers from an experienced organizer"
-        variant="centered"
-      />,
-    );
-    const section = container.querySelector('[data-figma-node="18116-15960"]');
-    expect(section).toHaveClass(
-      "py-[var(--space-1000)]",
-      "px-[var(--space-800)]",
-    );
-    expect(section).not.toHaveClass("py-[var(--space-2400)]");
-  });
-
-  it("does not force 358px min-width below md (fits 320px baseline)", () => {
+  it("sits on the page margins", () => {
     const { container } = render(<AskOrganizer title="Test Title" />);
-    const inner = container.querySelector("section > div");
-    expect(inner).toHaveClass("min-w-0", "md:min-w-[358px]");
-    expect(inner?.className).not.toContain(" min-w-[358px]");
+    expect(
+      container.querySelector('[data-figma-node="17487-12261"]'),
+    ).toHaveClass("page-container", "py-[var(--space-1000)]");
   });
 });

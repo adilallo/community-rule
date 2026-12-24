@@ -1,36 +1,39 @@
 import type { ReactNode } from "react";
-
-export type ContentLockupVariantValue =
-  | "hero"
-  | "feature"
-  | "learn"
-  | "about"
-  | "book"
-  | "ask"
-  | "ask-inverse"
-  | "modal"
-  | "login";
+import type {
+  ContentLockupPaletteValue,
+  ContentLockupSizeValue,
+  ContentLockupVariantValue,
+} from "../../../../lib/propNormalization";
 
 export type ContentLockupAlignmentValue = "center" | "left";
 
-export type ContentLockupHeadingLevel = "h1" | "h2";
+export type ContentLockupHeadingLevel = "h1" | "h2" | "h3";
 
 export interface ContentLockupProps {
   title?: string;
   subtitle?: string;
   description?: string;
-  ctaText?: string;
-  ctaHref?: string;
-  buttonClassName?: string;
   /**
-   * Content lockup variant.
+   * Figma `Size`. Add `md:content-lockup-m` and the like to `className` to
+   * change size at a breakpoint. Read only when `variant` is not set.
+   * @default "M"
    */
+  size?: ContentLockupSizeValue;
+  /**
+   * Figma `Palette`: `default` for dark surfaces, `inverse` for light ones.
+   * @default "default"
+   */
+  palette?: ContentLockupPaletteValue;
+  /** Icon above the title, 32, 40 or 48 square by size. */
+  icon?: ReactNode;
+  /** Buttons under the text. */
+  buttons?: ReactNode;
+  /** The look of one page section, in place of `size`. */
   variant?: ContentLockupVariantValue;
   linkText?: string;
   linkHref?: string;
   /**
-   * Feature lockup: put `linkText` in the subtitle paragraph instead of
-   * a separate line under it.
+   * Put `linkText` at the end of the subtitle instead of on a line under it.
    */
   linkInline?: boolean;
   /**
@@ -50,6 +53,7 @@ export interface ContentLockupProps {
    * @default "h1"
    */
   headingLevel?: ContentLockupHeadingLevel;
+  className?: string;
 }
 
 export interface VariantStyle {
@@ -60,32 +64,18 @@ export interface VariantStyle {
   title: string;
   subtitle: string;
   description?: string;
-  shape: string;
+  shape?: string;
 }
 
-export interface ContentLockupViewProps {
-  title?: string;
-  subtitle?: string;
-  description?: string;
-  ctaText?: string;
-  ctaHref?: string;
-  buttonClassName: string;
-  variant:
-    | "hero"
-    | "feature"
-    | "learn"
-    | "about"
-    | "book"
-    | "ask"
-    | "ask-inverse"
-    | "modal"
-    | "login";
-  linkText?: string;
-  linkHref?: string;
+export interface ContentLockupViewProps extends Omit<
+  ContentLockupProps,
+  "size" | "palette"
+> {
   linkInline: boolean;
-  alignment: "center" | "left";
-  titleId?: string;
-  titleContent?: ReactNode;
+  alignment: ContentLockupAlignmentValue;
   headingLevel: ContentLockupHeadingLevel;
+  className: string;
+  iconClassName: string;
+  linkClassName: string;
   styles: VariantStyle;
 }

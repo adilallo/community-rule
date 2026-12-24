@@ -113,14 +113,17 @@ describe("Rule Component", () => {
     expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
-  it("applies hover effects correctly", () => {
-    render(<Rule {...defaultProps} onClick={() => {}} />);
-
+  it("shows the hover edge only on a card that can be pressed", () => {
+    const hoverEdge =
+      "hover:outline-[var(--color-border-invert-brand-primary)]";
+    const { unmount } = render(<Rule {...defaultProps} onClick={() => {}} />);
     const card = screen.getByRole("button");
-    expect(card).toHaveClass(
-      "hover:shadow-[0px_0px_64px_0px_rgba(0,0,0,0.15)]",
-      "transition-shadow",
-    );
+    expect(card).toHaveClass(hoverEdge);
+    expect(card.className).not.toMatch(/hover:shadow/);
+    unmount();
+
+    render(<Rule {...defaultProps} />);
+    expect(screen.getByRole("article")).not.toHaveClass(hoverEdge);
   });
 
   it("renders with proper accessibility attributes", () => {
@@ -185,19 +188,12 @@ describe("Rule Component", () => {
     expect(onCard).not.toHaveBeenCalled();
   });
 
-  it("applies proper sizing for expanded states", () => {
-    render(<Rule {...defaultProps} expanded={true} size="L" />);
+  it.each(["M", "L"])("fills its container at size %s", (size) => {
+    render(<Rule {...defaultProps} expanded size={size} />);
 
     const card = screen.getByRole("article");
-    expect(card).toHaveClass("w-[568px]");
-  });
-
-  it("fluidWidth expanded cards fill the container", () => {
-    render(<Rule {...defaultProps} expanded={true} size="L" fluidWidth />);
-
-    const card = screen.getByRole("article");
-    expect(card).not.toHaveClass("w-[568px]");
-    expect(card).toHaveClass("w-full");
+    expect(card).toHaveClass("w-full", `rule-${size.toLowerCase()}`);
+    expect(card).toHaveAttribute("data-expanded", "true");
   });
 
   it("applies proper accessibility attributes", () => {
@@ -214,12 +210,11 @@ describe("Rule Component", () => {
     expect(screen.queryByTestId("icon")).not.toBeInTheDocument();
   });
 
-  it("applies proper border and shadow classes", () => {
+  it("applies the shared shadow", () => {
     render(<Rule {...defaultProps} />);
 
     const card = screen.getByRole("article");
     expect(card).toHaveClass("shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)]");
-    expect(card).toHaveClass("rounded-[var(--radius-300)]");
   });
 
   it("keeps a static card title out of the heading outline", () => {
@@ -230,53 +225,16 @@ describe("Rule Component", () => {
     expect(title.tagName).toBe("P");
   });
 
-  it("applies proper font classes for title", () => {
-    render(<Rule {...defaultProps} size="L" />);
+  it("wraps a long title instead of cutting it", () => {
+    const longTitle = "Mutual Aid and Neighborhood Resilience Collective";
+    render(<Rule {...defaultProps} title={longTitle} />);
 
-    const title = screen.getByText("Test Rule");
-    // Check for responsive font classes - at 1440px+ it should have font-bricolage-grotesque and X Large Heading
-    expect(title.className).toMatch(
-      /min-\[1440px\]:font-bricolage-grotesque/,
-    );
-    expect(title.className).toMatch(/min-\[1440px\]:text-x-large-heading/);
+    const title = screen.getByText(longTitle);
+    expect(title).toHaveClass("font-bricolage-grotesque", "break-words");
+    expect(title.className).not.toMatch(/truncate|line-clamp/);
   });
 
-  it("applies template-grid title and description type scales", () => {
-    render(
-      <Rule
-        {...defaultProps}
-        templateGridFigmaShell
-        description="Important decisions require unanimous agreement."
-      />,
-    );
-
-    const title = screen.getByText("Test Rule");
-    expect(title).toHaveClass("font-bricolage-grotesque");
-    expect(title.className).toMatch(/max-\[639px\]:text-small-heading/);
-    expect(title.className).toMatch(
-      /min-\[640px\]:max-\[767px\]:text-x-large-heading/,
-    );
-    expect(title.className).toMatch(
-      /min-\[768px\]:max-\[1023px\]:text-small-heading/,
-    );
-    expect(title.className).toMatch(/min-\[1024px\]:text-x-large-heading/);
-    expect(title.className).not.toMatch(/text-x-small-heading/);
-
-    const description = screen.getByText(
-      "Important decisions require unanimous agreement.",
-    );
-    expect(description.className).toMatch(/max-\[639px\]:text-small-label/);
-    expect(description.className).toMatch(
-      /min-\[640px\]:max-\[767px\]:text-large-label/,
-    );
-    expect(description.className).toMatch(
-      /min-\[768px\]:max-\[1023px\]:text-small-label/,
-    );
-    expect(description.className).toMatch(/min-\[1024px\]:text-large-label/);
-    expect(description.className).not.toMatch(/text-x-small-label/);
-  });
-
-  it("renders expanded state with categories", () => {
+  it("puts the description under the categories, behind a top edge", () => {
     const categories = [
       {
         name: "Values",
@@ -287,40 +245,12 @@ describe("Rule Component", () => {
     ];
     render(<Rule {...defaultProps} expanded={true} categories={categories} />);
 
-    expect(screen.getByText("Values")).toBeInTheDocument();
-    const description = screen.getByText("This is a test rule description");
-    expect(
-      description.compareDocumentPosition(screen.getByText("Values")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
-    expect(description.parentElement).toHaveClass("border-b");
-  });
-
-  it("pins the description under categories when descriptionAtBottom is set", () => {
-    const categories = [
-      {
-        name: "Values",
-        chipOptions: [
-          { id: "v1", label: "Consciousness", state: "unselected" },
-        ],
-      },
-    ];
-    render(
-      <Rule
-        {...defaultProps}
-        expanded={true}
-        descriptionAtBottom
-        categories={categories}
-      />,
-    );
-
     const description = screen.getByText("This is a test rule description");
     expect(
       screen.getByText("Values").compareDocumentPosition(description) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     expect(description.parentElement).toHaveClass("border-t");
-    expect(description.parentElement).not.toHaveClass("border-b");
   });
 
   it("applies a runtime surface color over the background class", () => {
@@ -349,14 +279,14 @@ describe("Rule Component", () => {
     expect(screen.getByText("CE")).toBeInTheDocument();
   });
 
-  it("shows template recommended tag when collapsed and recommended is true", () => {
-    render(<Rule {...defaultProps} recommended />);
+  it("shows the Recommended tag on a collapsed card", () => {
+    render(<Rule {...defaultProps} hasRecommendedTag />);
 
     expect(screen.getByText("RECOMMENDED")).toBeInTheDocument();
   });
 
-  it("does not show template recommended tag when expanded", () => {
-    render(<Rule {...defaultProps} recommended expanded categories={[]} />);
+  it("does not show the Recommended tag on an expanded card", () => {
+    render(<Rule {...defaultProps} hasRecommendedTag expanded categories={[]} />);
 
     expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });

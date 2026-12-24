@@ -9,16 +9,8 @@ import { useMessages, useTranslation } from "../../../../contexts/MessagesContex
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
-import { useCreateFlowLgUp } from "../../hooks/useCreateFlowLgUp";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
-import {
-  CREATE_FLOW_MD_UP_GRID_CELL_CLASS,
-  CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS,
-} from "../../components/createFlowLayoutTokens";
-import {
-  getAssetPath,
-  vectorMarkPath,
-} from "../../../../../lib/assetUtils";
+import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
 import { CREATE_FLOW_REVIEW_RETURN_QUERY_KEY } from "../../utils/flowSteps";
 import type { CreateFlowStep } from "../../types";
@@ -84,7 +76,6 @@ function CommunityReviewAnswerRow({
 /** Create Community review — Figma `19706:12135` (`/create/review`; two columns from `lg:`; column caps in `createFlowLayoutTokens`). */
 export function CommunityReviewScreen() {
   const router = useRouter();
-  const lgUp = useCreateFlowLgUp();
   const messages = useMessages();
   const t = useTranslation("create.community.review");
   const { state } = useCreateFlow();
@@ -217,12 +208,9 @@ export function CommunityReviewScreen() {
   if (!cardTitle) {
     return (
       <CreateFlowStepShell
-        variant="centeredNarrow"
         contentTopBelowMd="space-1400"
       >
-        <div
-          className={`flex flex-col items-start gap-6 ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
-        >
+        <div className="page-measure flex flex-col items-start gap-6">
           <CreateFlowHeaderLockup
             title={t("empty.title")}
             description={t("empty.description")}
@@ -241,33 +229,26 @@ export function CommunityReviewScreen() {
   }
 
   return (
-    <CreateFlowStepShell
-      variant="wideGridLoosePadding"
-      contentTopBelowMd="space-1400"
-    >
-      <div
-        className={`flex w-full min-w-0 flex-col items-center gap-6 lg:mx-auto lg:w-full lg:grid lg:grid-cols-2 lg:items-center lg:justify-items-center lg:gap-x-[var(--space-1200)] lg:gap-y-6 ${CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS}`}
-      >
-        <div
-          className={`flex flex-col justify-center lg:min-h-[212px] ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}
-        >
+    <CreateFlowStepShell className="my-auto py-[var(--space-800)]">
+      <div className="flex w-full min-w-0 flex-col gap-3 md:gap-[var(--space-800)] lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-[var(--space-600)]">
+        <div className="flex flex-col lg:col-span-4">
           <CreateFlowHeaderLockup
             title={t("header.title")}
             description={t("header.description")}
           />
         </div>
-        <div className={`flex flex-col ${CREATE_FLOW_MD_UP_GRID_CELL_CLASS}`}>
+        <div className="flex min-w-0 flex-col lg:col-span-8">
           <Rule
             title={cardTitle}
             description={cardDescription}
-            size={lgUp ? "L" : "M"}
-            expanded={false}
+            size="M"
             backgroundColor="bg-[var(--color-teal-teal50,#c9fef9)]"
-            logoUrl={
-              avatarUrl ?? getAssetPath(vectorMarkPath("mutual-aid"))
-            }
+            logoUrl={avatarUrl ?? undefined}
             logoAlt={cardTitle}
-            className="rounded-[24px]"
+            communityInitials={
+              avatarUrl ? undefined : communityInitialsFromTitle(cardTitle)
+            }
+            className="w-full md:rule-l"
           />
           <div className="mt-[var(--space-600)] flex w-full flex-col divide-y divide-[var(--color-border-default-secondary)]">
             <CommunityReviewAnswerRow

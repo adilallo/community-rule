@@ -1,13 +1,12 @@
-export type TagVariant = "recommended" | "selected" | "templateRecommended";
+export type TagVariant = "recommended" | "selected" | "outline";
 
 export interface TagProps {
   /**
-   * Visual variant: recommended (yellow), selected (dark on light),
-   * or templateRecommended (dark pill on pastel `Card / Rule` — Figma
-   * `22142:898446`).
+   * Figma: Type. Recommended is yellow, Selected is white on #303030, Outline
+   * is black on a light card. `[--tag-label:…]` recolors Selected's words.
    */
   variant: TagVariant;
-  /** Tag text. Defaults to "RECOMMENDED" or "SELECTED" when not provided. */
+  /** Tag text. Defaults to "RECOMMENDED" or "SELECTED"; Outline has no default. */
   children?: React.ReactNode;
   className?: string;
 }

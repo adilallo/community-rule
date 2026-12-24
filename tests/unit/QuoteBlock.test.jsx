@@ -51,26 +51,33 @@ describe("QuoteBlock Component", () => {
     expect(section).toHaveClass("custom-class");
   });
 
-  test("renders different variants", () => {
-    const { rerender } = render(
-      <QuoteBlock quote="Test quote" author="Test Author" variant="compact" />,
+  test("runs to the screen edges on phones and to the margins above", () => {
+    render(<QuoteBlock quote="Test quote" author="Test Author" />);
+
+    expect(screen.getByRole("region")).toHaveClass(
+      "md:page-container",
+      "md:section-space",
+    );
+    expect(screen.getByRole("region")).not.toHaveClass("page-container");
+  });
+
+  test("citation is the lavender card with no portrait", () => {
+    render(
+      <QuoteBlock
+        variant="citation"
+        quote="Test quote"
+        author="Test Author"
+        source="Test role"
+      />,
     );
 
-    // Compact variant should have different styling
-    const section = screen.getByRole("region");
-    expect(section).toHaveClass(
-      "py-[var(--space-800)]",
-      "px-[var(--space-400)]",
+    expect(screen.getByRole("region")).toHaveAttribute(
+      "data-figma-node",
+      "23983-53436",
     );
-
-    rerender(
-      <QuoteBlock quote="Test quote" author="Test Author" variant="extended" />,
-    );
-
-    // Extended variant should have different styling
-    expect(section).toHaveClass(
-      "py-[var(--space-1200)]",
-      "px-[var(--space-600)]",
+    expect(document.querySelector("img")).not.toBeInTheDocument();
+    expect(screen.getByText("Test role").className).not.toContain(
+      "before:content",
     );
   });
 
@@ -125,18 +132,6 @@ describe("QuoteBlock Component", () => {
     expect(decor).toBeInTheDocument();
   });
 
-  test("does not render decorative elements for compact variant", () => {
-    render(
-      <QuoteBlock quote="Test quote" author="Test Author" variant="compact" />,
-    );
-
-    // Should not render QuoteDecor for compact variant
-    const decor = document.querySelector(
-      '[class*="pointer-events-none absolute z-0"]',
-    );
-    expect(decor).not.toBeInTheDocument();
-  });
-
   test("renders with proper semantic structure", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
@@ -166,7 +161,7 @@ describe("QuoteBlock Component", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
     const section = document.querySelector("section");
-    expect(section).toHaveClass("md:py-[var(--space-800)]");
+    expect(section).toHaveClass("md:section-space");
 
     const card = section.querySelector(
       '[class*="bg-[var(--color-surface-invert-brand-secondary)]"]',
@@ -190,14 +185,14 @@ describe("QuoteBlock Component", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
     const quoteElement = screen.getByText("Test quote");
-    expect(quoteElement).toHaveClass("font-bricolage-grotesque", "font-normal");
+    expect(quoteElement).toHaveClass("font-bricolage-grotesque", "font-medium");
   });
 
   test("renders with proper author styling", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
     const authorElement = screen.getByText("Test Author");
-    expect(authorElement).toHaveClass("font-normal", "uppercase");
+    expect(authorElement).toHaveClass("font-medium", "uppercase");
   });
 
   test("applies responsive text sizing", () => {

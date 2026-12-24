@@ -21,7 +21,7 @@ const LoginContainer = memo<LoginProps>(
     ariaLabel,
     ariaLabelledBy,
     usePortal = true,
-    backdropVariant = "blurredYellow",
+    backdropVariant = "default",
   }) => {
     const dialogRef = useRef<HTMLDivElement>(null);
     const backdropRef = useRef<HTMLDivElement>(null);

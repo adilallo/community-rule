@@ -80,18 +80,34 @@ describe("CardStack Component", () => {
     expect(screen.queryByText("?")).not.toBeInTheDocument();
   });
 
-  test("expanded tiles use the compact 142px CardSelection height", () => {
+  test("See all shows every card two across from 640, with rows of equal height", () => {
     render(<CardStack cards={SAMPLE_CARDS} expanded={true} />);
 
-    const tiles = screen.getAllByRole("button", {
-      name: "Option A: Description A",
-    });
-    expect(tiles.length).toBeGreaterThan(0);
-    for (const tile of tiles) {
-      expect(tile.className).toMatch(/142px/);
-      expect(tile).toHaveClass("flex-col");
-      expect(tile).not.toHaveClass("flex-row");
-    }
+    const tile = screen.getByRole("button", { name: "Option A: Description A" });
+    expect(tile).toHaveClass("flex-1");
+    expect(tile.className).not.toMatch(/(^|\s)(min-)?h-\[/);
+    expect(tile.parentElement.parentElement).toHaveClass(
+      "grid-cols-1",
+      "md:grid-cols-2",
+    );
+  });
+
+  test("the deck gives each card four columns and centers a short last row", () => {
+    const cards = ["A", "B", "C", "D", "E"].map((name) => ({
+      id: name,
+      label: `Card ${name}`,
+      supportText: name,
+      recommended: true,
+    }));
+    render(<CardStack cards={cards} expanded={false} />);
+
+    const cell = (name) =>
+      screen.getByRole("button", { name: `Card ${name}: ${name}` })
+        .parentElement;
+    for (const { id } of cards) expect(cell(id)).toHaveClass("col-span-4");
+    expect(cell("D")).toHaveClass("lg:col-start-3");
+    expect(cell("E")).toHaveClass("md:max-lg:col-start-3");
+    expect(cell("C").className).not.toMatch(/col-start/);
   });
 
   test("shows See all toggle when hasMore is true", () => {

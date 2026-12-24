@@ -192,7 +192,7 @@ export function FinalReviewScreen({
       return {
         name: row.name,
         chipOptions,
-        addButton: effectiveGroupKey != null,
+        hasAddButton: effectiveGroupKey != null,
         addButtonText,
         addButtonAriaLabel,
         chipAriaMode: "label" as const,
@@ -320,7 +320,6 @@ export function FinalReviewScreen({
         <Alert
           type="banner"
           status="warning"
-          size="m"
           title={t("missingWordsWarning.title")}
           description={t("missingWordsWarning.description").replace(
             "{labels}",
@@ -333,7 +332,6 @@ export function FinalReviewScreen({
         <Alert
           type="banner"
           status="warning"
-          size="m"
           title={t("bindingArbitrationWarning.title")}
           description={t("bindingArbitrationWarning.description")}
           hasTrailingIcon={false}
@@ -357,7 +355,6 @@ export function FinalReviewScreen({
         )}
         size={mdUp ? "L" : "M"}
         expanded={true}
-        descriptionAtBottom
         backgroundColor="bg-transparent"
         surfaceColor={surfaceColor}
         logoUrl={avatarUrl ?? undefined}
@@ -366,7 +363,7 @@ export function FinalReviewScreen({
           avatarUrl ? undefined : communityInitialsFromTitle(ruleCardTitle)
         }
         categories={finalReviewCategories}
-        className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS}${surfaceColor ? "" : "invisible"}`}
+        className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS} ${surfaceColor ? "" : "invisible"}`}
       />
       <FinalReviewChipEditModal
         isOpen={activeEditTarget !== null}

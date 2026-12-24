@@ -17,7 +17,7 @@ describe("AskOrganizerInquiryModal", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens as a phone sheet and sends the question into the sent state", async () => {
+  it("fills the screen on phones and sends the question into the sent state", async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue({
       ok: true,
@@ -28,7 +28,7 @@ describe("AskOrganizerInquiryModal", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("dialog")).toHaveClass("h-full", "max-h-full");
+      expect(screen.getByRole("dialog")).toHaveClass("h-full", "md:h-auto");
     });
     expect(
       screen.getByRole("heading", { name: "Ask an organizer" }),

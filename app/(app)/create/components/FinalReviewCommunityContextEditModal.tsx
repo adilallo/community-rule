@@ -9,7 +9,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import Create from "../../../components/modals/Create";
 import TextArea from "../../../components/controls/TextArea";
-import ContentLockup from "../../../components/type/ContentLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
 
 /** Matches `community-context` step and `createFlowSchemas` communityContext.max(200). */
@@ -76,17 +75,8 @@ export function FinalReviewCommunityContextEditModal({
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      backdropVariant="blurredYellow"
-      headerContent={
-        <div className="bg-[var(--color-surface-default-primary)] px-[24px] py-[12px] shrink-0">
-          <ContentLockup
-            title={tModal("title")}
-            description={tModal("description")}
-            variant="modal"
-            alignment="left"
-          />
-        </div>
-      }
+      title={tModal("title")}
+      description={tModal("description")}
       showBackButton={false}
       showNextButton
       nextButtonText={tSave("saveButton")}
@@ -94,23 +84,18 @@ export function FinalReviewCommunityContextEditModal({
       onNext={handleSave}
       ariaLabel={tModal("title")}
     >
-      <div className="pb-2">
-        <TextArea
-          className="!transition-none"
-          label={tModal("title")}
-          placeholder={tField("placeholder")}
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
-          }}
-          size="medium"
-          formHeader={false}
-          showHelpIcon={false}
-          textHint={characterHint}
-          maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
-          rows={4}
-        />
-      </div>
+      <TextArea
+        label={tModal("title")}
+        placeholder={tField("placeholder")}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value);
+        }}
+        hasFormHeader={false}
+        hasHelpIcon={false}
+        textHint={characterHint}
+        maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
+      />
     </Create>
   );
 }

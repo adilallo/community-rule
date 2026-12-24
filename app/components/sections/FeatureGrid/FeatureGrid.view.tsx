@@ -20,7 +20,7 @@ function FeatureTileBody({ feature }: { feature: Feature }) {
         />
       </div>
       <div className="flex w-full flex-col gap-[var(--space-200)]">
-        <p className="font-medium text-[18px] leading-[24px] text-[var(--color-content-invert-primary)]">
+        <p className="font-medium text-large-label text-[var(--color-content-invert-primary)]">
           {feature.title}
         </p>
         <p className={`text-small-paragraph ${feature.descriptionClassName}`}>
@@ -46,20 +46,20 @@ function FeatureGridView({
 
   return (
     <section
-      className={`p-0 ${className}`}
+      className={`mx-auto w-full max-w-[1440px] md:max-lg:page-margins lg:py-[80px] ${className}`.trim()}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : ariaLabel}
     >
       <div
         data-figma-node="18632-10668"
-        className="rounded-none bg-[#111111] px-[var(--space-400)] py-[var(--space-800)] md:p-[var(--space-1200)] lg:p-[var(--space-1800)]"
+        className="flex w-full flex-col gap-[var(--space-1000)] bg-[#111111] px-[var(--space-500)] py-[var(--space-800)] md:gap-[var(--space-1200)] md:rounded-[var(--radius-500)] md:p-[var(--space-1200)] lg:flex-row lg:items-center lg:gap-[var(--space-600)] lg:p-[var(--space-1800)]"
       >
-        <div className="mx-auto flex w-full flex-col gap-[var(--space-1000)] md:gap-[var(--space-1200)] lg:flex-row lg:items-center lg:gap-[var(--space-1800)]">
           <div className="lg:min-w-0 lg:flex-1">
             <ContentLockup
                 title={title}
                 subtitle={subtitle}
-                variant="feature"
+                size="S"
+                className="md:content-lockup-m"
                 linkText={linkText}
                 linkHref={linkHref}
                 linkInline
@@ -68,7 +68,7 @@ function FeatureGridView({
               />
           </div>
 
-          <div className="grid w-full grid-cols-1 gap-[var(--space-200)] md:grid-cols-2 md:gap-[var(--space-400)] lg:flex-1">
+          <div className="grid w-full grid-cols-1 gap-[var(--space-400)] md:grid-cols-2 md:gap-[var(--space-600)] lg:min-w-0 lg:flex-1">
             {features.map((feature) => {
               const tileClassName = `flex flex-col gap-[var(--space-400)] p-[var(--space-600)] ${feature.backgroundColor} rounded-[var(--radius-200)] md:rounded-[var(--radius-400)] lg:rounded-[var(--radius-500)]`;
               if (feature.href) {
@@ -89,7 +89,6 @@ function FeatureGridView({
               );
             })}
           </div>
-        </div>
       </div>
     </section>
   );

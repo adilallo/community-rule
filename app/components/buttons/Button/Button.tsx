@@ -3,11 +3,10 @@ import type {
   SizeValue,
   ButtonTypeValue,
   ButtonPaletteValue,
-  ButtonStateValue,
 } from "../../../../lib/propNormalization";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   /**
    * Button type (Figma prop).
    * @default "filled"
@@ -19,35 +18,40 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
    */
   palette?: ButtonPaletteValue;
   /**
-   * Button size.
+   * Button size. To change it at a breakpoint, add the size utility to
+   * `className`, for example `md:button-m`.
    * @default "xsmall"
    */
   size?: SizeValue;
-  /**
-   * Button state (Figma prop).
-   * @default "default"
-   */
-  state?: ButtonStateValue;
   /**
    * Danger treatment beside Type. Renders the outline button in red.
    * @default false
    */
   danger?: boolean;
   /**
-   * Whether to show a leading icon (Figma prop).
-   * @default false
+   * Whether to show `leadingIcon` (Figma prop).
+   * @default true when `leadingIcon` is set
    */
-  hasIconLeading?: boolean;
+  hasLeadingIcon?: boolean;
+  leadingIcon?: React.ReactNode;
   /**
-   * Whether to show a following icon (Figma prop).
-   * @default false
+   * Whether to show `trailingIcon` (Figma prop).
+   * @default true when `trailingIcon` is set
    */
-  hasIconFollowing?: boolean;
+  hasTrailingIcon?: boolean;
+  trailingIcon?: React.ReactNode;
   /**
-   * Whether to show text (Figma prop).
+   * Whether to show the label (Figma prop). Give the button an `ariaLabel`
+   * when this is false.
    * @default true
    */
   hasText?: boolean;
+  /**
+   * Figma `State=Loading`: a spinner before the label, in the resting colors.
+   * The button ignores clicks but keeps focus.
+   * @default false
+   */
+  loading?: boolean;
   className?: string;
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
@@ -60,17 +64,65 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   ariaLabel?: string;
 }
 
+const SIZE_CLASS: Record<SizeValue, string> = {
+  xsmall: "button-xs",
+  small: "button-s",
+  medium: "button-m",
+  large: "button-l",
+  xlarge: "button-xl",
+};
+
+const DISABLED_DEFAULT =
+  "disabled:bg-[var(--color-surface-default-secondary)] disabled:text-[var(--color-content-invert-tertiary)]";
+const DISABLED_INVERSE =
+  "disabled:bg-[var(--color-surface-invert-secondary)] disabled:text-[var(--color-content-default-tertiary)]";
+const FOCUS_DEFAULT =
+  "focus-visible:shadow-[var(--shadow-focus-default)] active:shadow-none";
+const FOCUS_INVERSE =
+  "focus-visible:shadow-[var(--shadow-focus-invert)] active:shadow-none";
+
+type ButtonVariant =
+  | "filled"
+  | "filled-inverse"
+  | "outline"
+  | "outline-inverse"
+  | "ghost"
+  | "ghost-inverse"
+  | "danger"
+  | "danger-inverse";
+
+const VARIANT_CLASS: Record<ButtonVariant, string> = {
+  filled: `bg-[var(--color-surface-invert-primary)] text-[var(--button-label,var(--color-content-invert-primary))] outline-transparent hover:text-[var(--color-content-invert-brand-primary)] hover:outline-[var(--color-border-invert-brand-primary)] hover:[--edge:var(--button-edge-filled-hover)] active:bg-[var(--color-surface-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:outline-[var(--color-border-invert-brand-primary)] ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
+  "filled-inverse": `bg-[var(--color-surface-default-secondary)] text-[var(--button-inverse-label,var(--color-content-default-primary))] outline-transparent hover:text-[var(--button-inverse-label-hover,var(--color-content-default-brand-primary))] hover:outline-[var(--color-border-default-brand-primary)] hover:[--edge:var(--button-edge-filled-hover)] active:bg-[var(--color-surface-default-brand-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-brand-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
+  outline: `bg-transparent text-[var(--color-content-default-primary)] outline-[var(--color-border-invert-primary)] hover:text-[var(--color-content-default-brand-primary)] hover:outline-[var(--color-border-default-brand-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-brand-primary)] ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
+  "outline-inverse": `bg-transparent text-[var(--color-content-invert-primary)] outline-[var(--color-border-default-primary)] hover:text-[var(--color-content-invert-brand-primary)] hover:outline-[var(--color-border-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:outline-[var(--color-border-invert-brand-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
+  ghost: `bg-transparent text-[var(--color-content-default-primary)] outline-transparent hover:text-[var(--color-content-default-brand-primary)] focus-visible:text-[var(--color-content-default-brand-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-brand-primary)] ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
+  "ghost-inverse": `bg-transparent text-[var(--color-content-invert-primary)] outline-transparent focus-visible:text-[var(--color-content-invert-brand-primary)] active:bg-[var(--color-surface-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:outline-[var(--color-border-invert-brand-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
+  danger: `bg-transparent text-[var(--color-content-default-negative-primary)] outline-[var(--color-border-default-negative-primary)] hover:bg-[var(--color-surface-invert-negative-secondary)] hover:text-[var(--color-content-invert-negative-primary)] active:bg-[var(--color-surface-invert-negative-primary)] active:text-[var(--color-content-invert-primary)] ${FOCUS_DEFAULT} ${DISABLED_DEFAULT}`,
+  "danger-inverse": `bg-transparent text-[var(--color-content-invert-negative-primary)] outline-[var(--color-border-invert-negative-primary)] active:bg-[var(--color-surface-default-negative-primary)] active:text-[var(--color-content-default-primary)] active:outline-[var(--color-border-default-negative-primary)] ${FOCUS_INVERSE} ${DISABLED_INVERSE}`,
+};
+
+// Hover and focus change color and edge only. Scale is for the press alone:
+// on hover it blurs the label.
+const BASE_CLASS =
+  "inline-flex items-center justify-center box-border whitespace-nowrap shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent] rounded-[var(--radius-full)] font-inter cursor-pointer [--edge:var(--button-edge)] active:[--edge:var(--button-edge-active)] outline-solid outline-[length:var(--edge)] outline-offset-[calc(var(--edge)*-1)] transition-[transform,color,background-color,outline-color,box-shadow] duration-150 ease-out active:scale-[0.98] disabled:outline-transparent disabled:cursor-not-allowed disabled:active:scale-100";
+
+const ICON_CLASS =
+  "flex size-[var(--button-icon)] shrink-0 items-center justify-center [&>svg]:size-full [&>img]:size-full";
+
 const Button = memo<ButtonProps>(
   ({
     children,
-    buttonType: typeProp,
-    palette: paletteProp,
-    size: sizeProp = "xsmall",
-    state: _stateProp,
+    buttonType = "filled",
+    palette = "default",
+    size = "xsmall",
     danger = false,
-    hasIconLeading = false,
-    hasIconFollowing = false,
+    leadingIcon,
+    hasLeadingIcon = Boolean(leadingIcon),
+    trailingIcon,
+    hasTrailingIcon = Boolean(trailingIcon),
     hasText = true,
+    loading = false,
     className = "",
     disabled = false,
     type: htmlType = "button",
@@ -81,119 +133,71 @@ const Button = memo<ButtonProps>(
     ariaLabel,
     ...props
   }) => {
-    const buttonType = typeProp ?? "filled";
-    const buttonPalette = paletteProp ?? "default";
-    const size = sizeProp;
+    const base = danger ? "danger" : buttonType;
+    const variant: ButtonVariant =
+      palette === "inverse" ? `${base}-inverse` : base;
 
-    // Map type + palette to variant string for styling (internal use only)
-    const getVariantFromTypeAndPalette = (
-      type: typeof buttonType,
-      palette: typeof buttonPalette,
-    ): string => {
-      if (type === "filled" && palette === "default") return "filled";
-      if (type === "filled" && palette === "inverse") return "filled-inverse";
-      if (type === "outline" && palette === "default") return "outline";
-      if (type === "outline" && palette === "inverse") return "outline-inverse";
-      if (type === "ghost" && palette === "default") return "ghost";
-      return "ghost-inverse";
-    };
-
-    const variant = danger
-      ? buttonPalette === "inverse"
-        ? "danger-inverse"
-        : "danger"
-      : getVariantFromTypeAndPalette(buttonType, buttonPalette);
-
-    const sizeStyles: Record<string, string> = {
-      xsmall: "p-[var(--space-100)] gap-[var(--space-050)]",
-      small: "p-[var(--space-200)] gap-[var(--space-050)]",
-      medium: "p-[var(--space-250)] gap-[var(--space-100)]",
-      large: "p-[var(--space-300)] gap-[var(--space-150)]",
-      xlarge: "p-[var(--space-400)] gap-[var(--space-200)]",
-    };
-
-    const strokeStyles: Record<string, string> = {
-      xsmall: "border-[1px] active:border-[1.25px]",
-      small: "border-[1.25px] active:border-[1.5px]",
-      medium: "border-[1.5px] active:border-[1.75px]",
-      large: "border-[1.75px]",
-      xlarge: "border-[2px]",
-    };
-
-    const fontStyles: Record<string, string> = {
-      xsmall: "text-xx-small-label",
-      small: "text-x-small-label",
-      medium: "text-small-label",
-      large: "text-medium-label",
-      xlarge: "text-x-large-label",
-    };
-
-    const variantStyles: Record<string, string> = {
-      filled:
-        "bg-[var(--color-surface-invert-primary)] text-[var(--color-content-invert-primary)] border-transparent hover:bg-[var(--color-surface-invert-primary)] hover:text-[var(--color-content-invert-brand-primary)] hover:border-[var(--color-border-invert-brand-primary)] focus-visible:bg-[var(--color-surface-invert-primary)] focus-visible:text-[var(--color-content-invert-brand-primary)] focus-visible:outline-none focus-visible:border-transparent focus-visible:shadow-[var(--shadow-focus-default)] active:bg-[var(--color-surface-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:border-[var(--color-border-invert-brand-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-default-secondary)] disabled:text-[var(--color-content-invert-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      "filled-inverse":
-        "bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] border-transparent hover:bg-[var(--color-surface-default-primary)] hover:text-[var(--color-content-default-brand-primary)] hover:border-[var(--color-border-default-brand-primary)] focus-visible:bg-[var(--color-surface-default-primary)] focus-visible:text-[var(--color-content-default-brand-primary)] focus-visible:outline-none focus-visible:border-transparent focus-visible:shadow-[var(--shadow-focus-invert)] active:bg-[var(--color-surface-default-brand-primary)] active:text-[var(--color-content-default-primary)] active:border-[var(--color-border-default-brand-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-invert-secondary)] disabled:text-[var(--color-content-default-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      outline:
-        "bg-transparent text-[var(--color-content-default-primary)] border-[var(--color-border-invert-primary)] hover:bg-transparent hover:text-[var(--color-content-default-brand-primary)] hover:border-[var(--color-border-default-brand-primary)] focus-visible:bg-transparent focus-visible:text-[var(--color-content-default-primary)] focus-visible:outline-none focus-visible:border-[var(--color-border-invert-primary)] focus-visible:shadow-[var(--shadow-focus-default)] active:bg-transparent active:text-[var(--color-content-default-primary)] active:border-[var(--color-border-default-brand-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-default-secondary)] disabled:text-[var(--color-content-invert-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      "outline-inverse":
-        "bg-transparent text-[var(--color-content-invert-primary)] border-[var(--color-border-default-primary)] hover:bg-transparent hover:text-[var(--color-content-invert-brand-primary)] hover:border-[var(--color-border-invert-brand-primary)] focus-visible:bg-transparent focus-visible:text-[var(--color-content-invert-primary)] focus-visible:outline-none focus-visible:border-[var(--color-border-default-primary)] focus-visible:shadow-[var(--shadow-focus-invert)] active:bg-transparent active:text-[var(--color-content-invert-primary)] active:border-[var(--color-border-invert-brand-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-invert-secondary)] disabled:text-[var(--color-content-default-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      ghost:
-        "bg-transparent text-[var(--color-content-default-brand-primary)] border-transparent hover:bg-transparent hover:text-[var(--color-content-default-primary)] hover:border-transparent focus-visible:bg-transparent focus-visible:text-[var(--color-content-default-brand-primary)] focus-visible:outline-none focus-visible:border-transparent focus-visible:shadow-[var(--shadow-focus-default)] active:bg-transparent active:text-[var(--color-content-default-primary)] active:border-[var(--color-border-default-brand-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-default-secondary)] disabled:text-[var(--color-content-invert-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      "ghost-inverse":
-        "bg-transparent text-[var(--color-content-invert-primary)] border-transparent hover:bg-transparent hover:text-[var(--color-content-invert-primary)] hover:border-transparent focus-visible:bg-transparent focus-visible:text-[var(--color-content-invert-brand-primary)] focus-visible:outline-none focus-visible:border-transparent focus-visible:shadow-[var(--shadow-focus-invert)] active:bg-[var(--color-surface-invert-brand-primary)] active:text-[var(--color-content-invert-primary)] active:border-[var(--color-border-invert-brand-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-invert-secondary)] disabled:text-[var(--color-content-default-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      danger:
-        "bg-transparent text-[var(--color-content-default-negative-primary)] border-[var(--color-border-default-negative-primary)] hover:bg-[var(--color-surface-invert-negative-secondary)] hover:text-[var(--color-content-invert-negative-primary)] hover:border-[var(--color-border-default-negative-primary)] focus-visible:bg-transparent focus-visible:text-[var(--color-content-default-negative-primary)] focus-visible:outline-none focus-visible:border-[var(--color-border-default-negative-primary)] focus-visible:shadow-[var(--shadow-focus-default)] active:bg-[var(--color-surface-invert-negative-primary)] active:text-[var(--color-content-invert-primary)] active:border-[var(--color-border-default-negative-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-default-secondary)] disabled:text-[var(--color-content-invert-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-      "danger-inverse":
-        "bg-transparent text-[var(--color-content-invert-negative-primary)] border-[var(--color-border-invert-negative-primary)] hover:bg-transparent hover:text-[var(--color-content-invert-negative-primary)] hover:border-[var(--color-border-invert-negative-primary)] focus-visible:bg-transparent focus-visible:text-[var(--color-content-invert-negative-primary)] focus-visible:outline-none focus-visible:border-[var(--color-border-invert-negative-primary)] focus-visible:shadow-[var(--shadow-focus-invert)] active:bg-[var(--color-surface-default-negative-primary)] active:text-[var(--color-content-default-primary)] active:border-[var(--color-border-default-negative-primary)] active:shadow-none active:scale-[0.98] disabled:bg-[var(--color-surface-invert-secondary)] disabled:text-[var(--color-content-default-tertiary)] disabled:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-    };
-
-    // Hover/focus: color + border only — no scale and no extra outline (those
-    // enlarge the label). Press: active:scale-[0.98]. Same rule for nav items
-    // and cards: color, opacity, or shadow on hover; scale only on press.
-    // State prop is informational for Figma alignment; CSS pseudo-classes own
-    // the actual interaction states.
-    const baseStyles = `inline-flex items-center justify-start box-border whitespace-nowrap shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent] ${sizeStyles[size]} rounded-[var(--radius-full)] ${fontStyles[size]} transition-[transform,color,background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer ${variantStyles[variant]} ${strokeStyles[size]}`;
-    const combinedStyles = `${baseStyles} ${className}`;
+    const combinedStyles = `${BASE_CLASS} ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${className}`;
 
     const sharedA11y = {
       ...(ariaLabel && { "aria-label": ariaLabel }),
-      ...(disabled && { "aria-disabled": true }),
+      ...((disabled || loading) && { "aria-disabled": true }),
+      ...(loading && { "aria-busy": true }),
       tabIndex: disabled ? -1 : 0,
     };
 
-    // Filter children based on hasIconLeading, hasIconFollowing, hasText props
-    // For now, we render all children but these props are available for future icon support
-    const renderContent = () => {
-      if (!hasText && !hasIconLeading && !hasIconFollowing) {
-        return children; // If all are false, render children as-is (backward compatibility)
-      }
-      // TODO: When icon support is added, filter children based on these props
-      return children;
-    };
+    const handleClick: typeof onClick = loading
+      ? (event) => event.preventDefault()
+      : onClick;
+
+    const content = (
+      <>
+        {loading ? (
+          <span
+            aria-hidden
+            className="size-[var(--button-spinner)] shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+          />
+        ) : hasLeadingIcon && leadingIcon ? (
+          <span aria-hidden className={ICON_CLASS}>
+            {leadingIcon}
+          </span>
+        ) : null}
+        {hasText ? children : null}
+        {hasTrailingIcon && trailingIcon ? (
+          <span aria-hidden className={ICON_CLASS}>
+            {trailingIcon}
+          </span>
+        ) : null}
+      </>
+    );
 
     if (href && !disabled) {
-      const anchorProps: React.AnchorHTMLAttributes<HTMLAnchorElement> = {
-        href,
-        className: combinedStyles,
-        onClick,
-        ...sharedA11y,
-        ...(target && { target }),
-        ...(rel && { rel }),
-      };
-
-      return <a {...anchorProps}>{renderContent()}</a>;
+      return (
+        <a
+          href={href}
+          className={combinedStyles}
+          onClick={handleClick}
+          {...sharedA11y}
+          {...(target && { target })}
+          {...(rel && { rel })}
+        >
+          {content}
+        </a>
+      );
     }
 
-    const buttonProps: React.ButtonHTMLAttributes<HTMLButtonElement> = {
-      type: htmlType,
-      className: combinedStyles,
-      disabled,
-      onClick,
-      ...sharedA11y,
-      ...props,
-    };
-
-    return <button {...buttonProps}>{renderContent()}</button>;
+    return (
+      <button
+        type={htmlType}
+        className={combinedStyles}
+        disabled={disabled}
+        onClick={handleClick}
+        {...sharedA11y}
+        {...props}
+      >
+        {content}
+      </button>
+    );
   },
 );
 
