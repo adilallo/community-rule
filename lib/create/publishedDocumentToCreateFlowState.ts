@@ -11,15 +11,15 @@ import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor } from "./finalReviewChipPresets";
-import { migrateSavedDeckIds } from "./idAliases";
-import type { TemplateFacetGroupKey } from "./templateReviewMapping";
+import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
+import type { DeckId } from "./deckTypes";
 
 function customMethodCardMetaFromPublishedSelections(
   ms: PublishedMethodSelections,
 ): CreateFlowState["customMethodCardMetaById"] | undefined {
   const meta: NonNullable<CreateFlowState["customMethodCardMetaById"]> = {};
   const absorb = (
-    groupKey: TemplateFacetGroupKey,
+    deck: DeckId,
     rows:
       | Array<{
           id: string;
@@ -32,7 +32,9 @@ function customMethodCardMetaFromPublishedSelections(
     for (const row of rows) {
       const id = typeof row.id === "string" ? row.id.trim() : "";
       if (!id) continue;
-      if (methodLabelFor(groupKey, id).length > 0) continue;
+      // A renamed library card would pass for one the community wrote.
+      const card = resolveMethodId(deck, id);
+      if (!card || methodLabelFor(card.deck, card.id).length > 0) continue;
       const label = typeof row.label === "string" ? row.label.trim() : "";
       if (!label) continue;
       const supportText =

@@ -388,6 +388,31 @@ describe("createFlowStateFromPublishedRule", () => {
     });
   });
 
+  it("does not take an old library name for the community's own", () => {
+    const patch = createFlowStateFromPublishedRule({
+      id: "r1",
+      title: "T",
+      summary: "",
+      document: {
+        methodSelections: {
+          membership: [
+            {
+              id: "open-access",
+              label: "Open Access",
+              sections: {
+                eligibility: "Anyone",
+                joiningProcess: "",
+                expectations: "",
+              },
+            },
+          ],
+        },
+      },
+    });
+    expect(patch.selectedMembershipMethodIds).toEqual(["open-admission"]);
+    expect(patch.customMethodCardMetaById).toBeUndefined();
+  });
+
   it("sets sections to [] even when methodSelections is missing (edit hydrate)", () => {
     const partial = createFlowStateFromPublishedRule({
       id: "rule-2",

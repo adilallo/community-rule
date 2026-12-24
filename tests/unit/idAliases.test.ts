@@ -168,4 +168,97 @@ describe("deck id aliases", () => {
     });
     expect(next.coreValuesChipsSnapshot?.[0]?.label).toBe("Fair Remuneration");
   });
+
+  describe("a card the community customized", () => {
+    const part = (id: string) => [
+      { id, kind: "text" as const, blockTitle: "Ours", placeholderText: id },
+    ];
+
+    it("keeps its name and added parts when its id changes", () => {
+      const draft = migrateLegacyCreateFlowState({
+        selectedMembershipMethodIds: ["open-access"],
+        customMethodCardMetaById: {
+          "open-access": { label: "Come on in", supportText: "Anyone" },
+          "custom-1": { label: "Garden day", supportText: "" },
+        },
+        customMethodCardFieldBlocksById: { "open-access": part("a") },
+      });
+      expect(draft.selectedMembershipMethodIds).toEqual(["open-admission"]);
+      expect(draft.customMethodCardMetaById).toEqual({
+        "open-admission": { label: "Come on in", supportText: "Anyone" },
+        "custom-1": { label: "Garden day", supportText: "" },
+      });
+      expect(draft.customMethodCardFieldBlocksById).toEqual({
+        "open-admission": part("a"),
+      });
+      expect(migrateLegacyCreateFlowState(draft)).toEqual(draft);
+    });
+
+    it("keeps what is already under the new id", () => {
+      const words = (eligibility: string) => ({
+        eligibility,
+        joiningProcess: "",
+        expectations: "",
+      });
+      const draft = migrateLegacyCreateFlowState({
+        selectedMembershipMethodIds: ["open-access", "open-admission"],
+        membershipMethodDetailsById: {
+          "open-access": words("Before"),
+          "open-admission": words("After"),
+        },
+        customMethodCardMetaById: {
+          "open-access": { label: "Before", supportText: "" },
+          "open-admission": { label: "After", supportText: "" },
+        },
+        customMethodCardFieldBlocksById: {
+          "open-access": part("before"),
+          "open-admission": part("after"),
+        },
+      });
+      expect(draft.selectedMembershipMethodIds).toEqual(["open-admission"]);
+      expect(draft.membershipMethodDetailsById).toEqual({
+        "open-admission": words("After"),
+      });
+      expect(draft.customMethodCardMetaById).toEqual({
+        "open-admission": { label: "After", supportText: "" },
+      });
+      expect(draft.customMethodCardFieldBlocksById).toEqual({
+        "open-admission": part("after"),
+      });
+    });
+
+    it("follows the deck it was picked in when several decks had the id", () => {
+      const saved = {
+        customMethodCardMetaById: {
+          "lottery-sortition": { label: "Names in a hat", supportText: "" },
+        },
+        customMethodCardFieldBlocksById: { "lottery-sortition": part("a") },
+      };
+      const newIds = (picks: Parameters<typeof migrateLegacyCreateFlowState>[0]) => {
+        const draft = migrateLegacyCreateFlowState({ ...saved, ...picks });
+        expect(Object.keys(draft.customMethodCardFieldBlocksById ?? {})).toEqual(
+          Object.keys(draft.customMethodCardMetaById ?? {}),
+        );
+        return Object.keys(draft.customMethodCardMetaById ?? {});
+      };
+      expect(
+        newIds({ selectedMembershipMethodIds: ["lottery-sortition"] }),
+      ).toEqual(["lottery-for-limited-places"]);
+      expect(
+        newIds({ selectedConflictManagementIds: ["lottery-sortition"] }),
+      ).toEqual(["random-choice"]);
+    });
+
+    it("keeps the name of a deck value the community customized", () => {
+      const draft = migrateLegacyCreateFlowState({
+        selectedCoreValueIds: ["57"],
+        customMethodCardMetaById: {
+          "57": { label: "Everyone pitches in", supportText: "" },
+        },
+      });
+      expect(draft.customMethodCardMetaById).toEqual({
+        contribution: { label: "Everyone pitches in", supportText: "" },
+      });
+    });
+  });
 });

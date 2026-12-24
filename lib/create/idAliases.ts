@@ -94,11 +94,10 @@ export function remapCoreValueRecord<T>(
 }
 
 function remapIdList(
-  ids: string[] | undefined,
+  ids: string[],
   deck: DeckId,
   into: Map<DeckId, string[]>,
 ): void {
-  if (!ids) return;
   for (const id of ids) {
     const next = resolveMethodId(deck, id);
     if (!next) continue;
@@ -122,6 +121,38 @@ const DETAIL_KEYS = {
   communication: "communicationMethodDetailsById",
 } as const satisfies Record<DeckId, keyof CreateFlowState>;
 
+function pickedMethodIds(state: CreateFlowState, deck: DeckId): string[] {
+  const ids = state[METHOD_ID_KEYS[deck]];
+  return Array.isArray(ids) ? ids : [];
+}
+
+/**
+ * Names and added parts are keyed by card id alone, and one old id can mean a
+ * different card in each deck. Only a deck that uses the card can say where it
+ * went. What is already under the new id wins, then a picked card's.
+ */
+function moveCardRecord<T>(
+  record: Record<string, T>,
+  state: CreateFlowState,
+): Record<string, T> {
+  const out = remapCoreValueRecord(record, state.selectedCoreValueIds);
+  const used = [
+    ...DECK_IDS.map((deck) => [deck, pickedMethodIds(state, deck)] as const),
+    ...DECK_IDS.map(
+      (deck) => [deck, Object.keys(state[DETAIL_KEYS[deck]] ?? {})] as const,
+    ),
+  ];
+  for (const [deck, ids] of used) {
+    for (const id of ids) {
+      const next = resolveMethodId(deck, id);
+      if (record[id] === undefined || !next || next.id === id) continue;
+      delete out[id];
+      out[next.id] ??= record[id];
+    }
+  }
+  return out;
+}
+
 /**
  * Remap saved method and core-value ids onto the remade decks.
  * Safe to run more than once: stable ids pass through.
@@ -131,23 +162,23 @@ export function migrateSavedDeckIds(
 ): CreateFlowState {
   const byDeck = new Map<DeckId, string[]>();
   for (const deck of DECK_IDS) {
-    const key = METHOD_ID_KEYS[deck];
-    const ids = state[key];
-    remapIdList(Array.isArray(ids) ? (ids as string[]) : undefined, deck, byDeck);
+    remapIdList(pickedMethodIds(state, deck), deck, byDeck);
   }
 
   const detailsByDeck = new Map<DeckId, Record<string, unknown>>();
-  for (const deck of DECK_IDS) {
-    const key = DETAIL_KEYS[deck];
-    const details = state[key];
-    if (!details || typeof details !== "object") continue;
-    for (const [id, value] of Object.entries(details as Record<string, unknown>)) {
-      const resolved = resolveMethodId(deck, id);
-      if (!resolved) continue;
-      const next = detailsByDeck.get(resolved.deck) ?? {};
-      if (next[resolved.id] === undefined) next[resolved.id] = value;
-      detailsByDeck.set(resolved.deck, next);
-    }
+  const savedDetails = DECK_IDS.flatMap((deck) => {
+    const picked = pickedMethodIds(state, deck);
+    return Object.entries(state[DETAIL_KEYS[deck]] ?? {}).map(([id, value]) => {
+      const next = resolveMethodId(deck, id);
+      const rank = next?.id === id ? 0 : picked.includes(id) ? 1 : 2;
+      return { next, value, rank };
+    });
+  });
+  for (const { next, value } of savedDetails.sort((a, b) => a.rank - b.rank)) {
+    if (!next) continue;
+    const details = detailsByDeck.get(next.deck) ?? {};
+    details[next.id] ??= value;
+    detailsByDeck.set(next.deck, details);
   }
   const detailsOut: Partial<CreateFlowState> = {};
   for (const deck of DECK_IDS) {
@@ -168,6 +199,7 @@ export function migrateSavedDeckIds(
   const pickedValueIds = state.selectedCoreValueIds ?? [];
   const coreDetails = state.coreValueDetailsByChipId;
   const blocks = state.customMethodCardFieldBlocksById;
+  const meta = state.customMethodCardMetaById;
 
   // Editing a published Rule must not reword values the community agreed to.
   const keepsPublishedNames = Boolean(state.editingPublishedRuleId);
@@ -213,12 +245,8 @@ export function migrateSavedDeckIds(
         }
       : {}),
     ...(blocks
-      ? {
-          customMethodCardFieldBlocksById: remapCoreValueRecord(
-            blocks,
-            pickedValueIds,
-          ),
-        }
+      ? { customMethodCardFieldBlocksById: moveCardRecord(blocks, state) }
       : {}),
+    ...(meta ? { customMethodCardMetaById: moveCardRecord(meta, state) } : {}),
   };
 }
