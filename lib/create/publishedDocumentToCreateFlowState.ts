@@ -74,11 +74,17 @@ export function isPublishedRuleSelectionMissing(
  * empty, or {@link createFlowStateFromPublishedRule} produced
  * `customMethodCardMetaById` for user-authored method UUIDs that `state` does
  * not have yet (final-review chips use meta + id when no preset label exists).
+ *
+ * Never for a draft that already carries this Rule's id: the id is only written
+ * together with the whole Rule, so a part that is empty now was emptied by the
+ * person editing, and hydrating again would undo their edit.
  */
 export function isPublishedRuleHydratePatchIncomplete(
   state: CreateFlowState,
   patch: Partial<CreateFlowState>,
 ): boolean {
+  const editingId = state.editingPublishedRuleId?.trim();
+  if (editingId && editingId === patch.editingPublishedRuleId) return false;
   if (isPublishedRuleSelectionMissing(state, patch)) return true;
   const pm = patch.customMethodCardMetaById;
   if (!pm || Object.keys(pm).length === 0) return false;
