@@ -80,24 +80,24 @@
     "communication": {
       "corePrinciple": "What does this cover and why?",
       "logisticsAdmin": "Who does what and when?",
-      "codeOfConduct": "What does everyone here agree to?"
+      "codeOfConduct": "What do we always do or never do?"
     },
     "membership": {
       "eligibility": "Who does this cover and why?",
       "joiningProcess": "Who does what and when?",
-      "expectations": "What do you ask of each other and where does it end?"
+      "expectations": "What do we expect and where does it stop?"
     },
     "decisionApproaches": {
-      "corePrinciple": "Why do you decide this way?",
+      "corePrinciple": "What do we hold to and why?",
       "applicableScope": "What does this cover?",
-      "stepByStepInstructions": "What steps do you take to reach a decision?",
-      "objectionsDeadlocks": "What happens when someone objects or nobody can agree?"
+      "stepByStepInstructions": "What happens first and what happens next?",
+      "objectionsDeadlocks": "What happens when someone objects or we get stuck?"
     },
     "conflictManagement": {
-      "corePrinciple": "Why do you handle conflict this way?",
+      "corePrinciple": "What do we hold to and why?",
       "applicableScope": "What does this cover?",
       "processProtocol": "Who does what and when?",
-      "restorationFallbacks": "Who stays safe and what happens if this does not work?"
+      "restorationFallbacks": "Who is protected and what do we do if this fails?"
     }
   }
 }

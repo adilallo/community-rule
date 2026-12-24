@@ -472,7 +472,7 @@
           "label": "Changing this Rule",
           "displayTier": "floor",
           "rank": 7,
-          "why": "A Rule that does not say how it changes either freezes or gets rewritten by whoever holds the pen."
+          "why": "A Rule that does not say how it changes either freezes or gets rewritten by whoever can edit it."
         },
         {
           "id": "emergency",
