@@ -12,6 +12,7 @@ import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalRe
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 
 function catalogChipName(label: string) {
   return new RegExp(`^${label}(, missing (words|signals))?$`);
@@ -144,7 +145,7 @@ describe("FinalReviewScreen", () => {
     expect(description.parentElement).toHaveClass("border-t");
   });
 
-  it("uses a random light background when no logo is uploaded", async () => {
+  it("uses one of the eight tints when no logo is uploaded", async () => {
     render(
       <FinalReviewWithFlowState
         title="Oak Park Commons"
@@ -153,16 +154,12 @@ describe("FinalReviewScreen", () => {
     );
     await waitFor(() => {
       const card = screen.getByRole("article");
-      const raw = card.style.backgroundColor;
-      expect(raw).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
-      const channels = raw
-        .split(/[^\d]+/)
-        .filter(Boolean)
-        .map(Number);
-      const lightness =
-        (Math.max(...channels) + Math.min(...channels)) / 2 / 255;
-      expect(lightness).toBeGreaterThanOrEqual(0.74);
-      expect(lightness).toBeLessThanOrEqual(0.9);
+      const tints = PREVIEW_SURFACE_TINTS.map((tint) => {
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = tint;
+        return probe.style.backgroundColor;
+      });
+      expect(tints).toContain(card.style.backgroundColor);
     });
   });
 
