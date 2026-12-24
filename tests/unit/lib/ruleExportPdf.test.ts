@@ -1,0 +1,226 @@
+import { inflateSync } from "node:zlib";
+import PDFDocument from "pdfkit";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ruleExportDocumentToPdfBytes } from "../../../lib/create/ruleExportPdf";
+import type { RuleExportDocument } from "../../../lib/create/ruleExportModel";
+import {
+  createPdfTypesetter,
+  type PdfSpan,
+} from "../../../lib/create/ruleExportPdfText";
+import { readPdfFont } from "../../../lib/server/pdfFonts";
+
+// jsdom puts its own Uint8Array in place of Node's, and pdfkit then takes the
+// compressed parts of the file for text and damages them.
+beforeAll(() => {
+  vi.stubGlobal("Uint8Array", Object.getPrototypeOf(Buffer));
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+const baseRule: RuleExportDocument = {
+  title: "Elm Street Garden",
+  summary: "We grow food together.",
+  initials: "ES",
+  agreement: { recorded: false, date: null, how: null },
+  sections: [
+    {
+      title: "Values",
+      cards: [
+        {
+          title: "Care",
+          lines: [
+            { body: "We look after each other." },
+            { lead: "Signals of violation", body: "Nobody checks in." },
+          ],
+        },
+      ],
+    },
+  ],
+  takeaway: "Has your Rule changed how your community works?",
+  takeawayUrl: "https://communityrule.info/#ask-organizer",
+  credit: "Written with CommunityRule. communityrule.info",
+};
+
+async function pdfOf(rule: Partial<RuleExportDocument> = {}) {
+  const loaded: string[] = [];
+  const bytes = await ruleExportDocumentToPdfBytes(
+    { ...baseRule, ...rule },
+    (file) => {
+      loaded.push(file);
+      return readPdfFont(file);
+    },
+  );
+  const raw = Buffer.from(bytes).toString("latin1");
+  const pages = [...raw.matchAll(/\/Type \/Page\b(?!s)/g)].length;
+  return { raw, pages, loaded };
+}
+
+const unescaped = (text: string): string => text.replace(/\\([()\\])/g, "$1");
+
+/** The name a PDF reader shows, which the file keeps in an object of its own. */
+function documentTitle(raw: string): string | undefined {
+  const id = raw.match(/\/Title (\d+) 0 R/)?.[1];
+  const title = raw.match(
+    new RegExp(`\\n${id} 0 obj\\n\\(([\\s\\S]*?)\\)\\nendobj`),
+  )?.[1];
+  return title && unescaped(title);
+}
+
+/** A PDF text string with letters outside Latin is UTF-16 after a mark. */
+function utf16(text: string): string {
+  return Buffer.from(`\ufeff${text}`, "utf16le").swap16().toString("latin1");
+}
+
+function pageContents(raw: string): string {
+  return [...raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+    .map(([, stream]) => {
+      try {
+        return inflateSync(Buffer.from(stream, "latin1")).toString("latin1");
+      } catch {
+        return "";
+      }
+    })
+    .join("\n");
+}
+
+const tagCount = (raw: string, tag: string): number =>
+  [...raw.matchAll(new RegExp(`/S /${tag}\\b`, "g"))].length;
+
+async function typesetter(spans: PdfSpan[]) {
+  const doc = new PDFDocument({ autoFirstPage: true, margin: 0 });
+  const type = createPdfTypesetter(doc, readPdfFont);
+  await type.prepare(spans);
+  return type;
+}
+
+async function linesOf(text: string, width = 480, style: PdfSpan["style"] = "regular") {
+  const spans: PdfSpan[] = [{ text, style }];
+  return (await typesetter(spans)).layout(spans, 10, width);
+}
+
+describe("the PDF of a finished Rule", () => {
+  it("carries the Rule's name, its language and tagged headings", async () => {
+    const { raw, pages } = await pdfOf();
+    expect(documentTitle(raw)).toBe("Elm Street Garden");
+    expect(raw).toContain("/DisplayDocTitle true");
+    expect(raw).toContain("/Lang (en)");
+    expect(raw).toContain("/Marked true");
+    expect(tagCount(raw, "H1")).toBe(1);
+    // Agreement and Values.
+    expect(tagCount(raw, "H2")).toBe(2);
+    expect(tagCount(raw, "H3")).toBe(1);
+    expect(tagCount(raw, "Link")).toBe(1);
+    expect(raw).toContain("/URI (https://communityrule.info/#ask-organizer)");
+    expect(pages).toBe(1);
+  });
+
+  it("keeps the credit and page number out of the text on every page", async () => {
+    const body = "Anyone may ask a question before the group decides. ".repeat(20);
+    const { raw, pages } = await pdfOf({
+      sections: [
+        {
+          title: "Decision-making",
+          cards: Array.from({ length: 12 }, (_, index) => ({
+            title: `Card ${index}`,
+            lines: [{ body }],
+          })),
+        },
+      ],
+    });
+    expect(pages).toBeGreaterThan(1);
+    const footers = pageContents(raw).match(/\/Artifact <<\s*\/Type \/Pagination/g);
+    expect(footers).toHaveLength(pages);
+  });
+
+  it("names a Rule in its own script and embeds a font that has it", async () => {
+    const title = "مجتمع الحديقة";
+    const { raw, loaded } = await pdfOf({ title });
+    expect(documentTitle(raw)).toBe(utf16(title));
+    expect(raw).toMatch(/\/FontName \/[A-Z]{6}\+NotoSansArabic/);
+    expect(loaded).toContain("Arabic");
+    // The letters a reader copies or hears are the writer's, in their order.
+    const spoken = `/ActualText (${utf16(title)})`;
+    expect(unescaped(pageContents(raw)).includes(spoken)).toBe(true);
+  });
+
+  it("loads only the fonts an English Rule needs", async () => {
+    const { loaded } = await pdfOf();
+    expect(loaded.sort()).toEqual(["Bricolage-700", "Inter-400", "Inter-500"]);
+  });
+});
+
+describe("the PDF's lines", () => {
+  it.each([
+    ["Привет, Ελληνικά, Tiếng Việt", "Inter-400"],
+    ["שלום", "Hebrew"],
+    ["नमस्ते", "Devanagari"],
+    ["我们，（可以）。", "CJK"],
+    ["ようこそ", "CJK"],
+    ["환영합니다", "Hangul"],
+    ["ยินดีต้อนรับ", "Thai"],
+    ["স্বাগত", "Bengali"],
+    ["வரவேற்பு", "Tamil"],
+    ["🌱", "Emoji"],
+  ])("sets %s in one font that has every letter", async (text, font) => {
+    const [line] = await linesOf(text);
+    expect(new Set(line.atoms.map((atom) => atom.font))).toEqual(new Set([font]));
+    expect(line.atoms.map((atom) => atom.text).join("")).not.toContain("□");
+  });
+
+  it("orders right-to-left words from the right and turns their brackets", async () => {
+    const [line] = await linesOf("שלום (Garden 2026) עולם");
+    expect(line.rightToLeft).toBe(true);
+    const seen = line.atoms.map((atom) => atom.text.trim()).filter(Boolean);
+    // First in the array is furthest left on the page.
+    expect(seen[0]).toBe("עולם");
+    expect(seen.at(-1)).toBe("שלום");
+    expect(seen).toContain("Garden 2026");
+    expect(seen.indexOf("(")).toBeLessThan(seen.indexOf("Garden 2026"));
+    expect(seen.indexOf(")")).toBeGreaterThan(seen.indexOf("Garden 2026"));
+    expect(line.needsActualText).toBe(true);
+    expect(line.text).toBe("שלום (Garden 2026) עולם");
+  });
+
+  it("breaks Thai between words and keeps every letter", async () => {
+    const text = "เราปลูกอาหารด้วยกันทุกวันเสาร์และยินดีต้อนรับทุกคน".repeat(3);
+    const lines = await linesOf(text, 200);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.map((line) => line.text).join("")).toBe(text);
+    for (const line of lines) expect(line.width).toBeLessThanOrEqual(200);
+  });
+
+  it("breaks a word that is wider than the page", async () => {
+    const word = "averylongword".repeat(20);
+    const lines = await linesOf(word, 200);
+    expect(lines.map((line) => line.text).join("")).toBe(word);
+    for (const line of lines) expect(line.width).toBeLessThanOrEqual(200);
+  });
+
+  it("keeps the writer's own line breaks", async () => {
+    const lines = await linesOf("One\r\nTwo\n\nThree");
+    expect(lines.map((line) => line.text)).toEqual(["One", "Two", "Three"]);
+  });
+
+  it("prints a box for a letter no font has, and still reads the letter out", async () => {
+    const [line] = await linesOf("Old 𓀀 sign");
+    expect(line.atoms.map((atom) => atom.text).join("")).toBe("Old □ sign");
+    expect(line.text).toBe("Old 𓀀 sign");
+    expect(line.needsActualText).toBe(true);
+  });
+
+  it("writes the same file from the part of pdfkit that browsers get", async () => {
+    vi.resetModules();
+    vi.doMock(
+      "pdfkit",
+      () => import("../../../node_modules/pdfkit/js/pdfkit.browser.mjs"),
+    );
+    const inBrowser = await import("../../../lib/create/ruleExportPdf");
+    const bytes = await inBrowser.ruleExportDocumentToPdfBytes(
+      baseRule,
+      readPdfFont,
+    );
+    vi.doUnmock("pdfkit");
+    expect(Buffer.from(bytes).toString("latin1")).toContain("/Type /Catalog");
+  });
+});

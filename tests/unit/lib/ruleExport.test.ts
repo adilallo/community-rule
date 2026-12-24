@@ -2,28 +2,18 @@ import matter from "gray-matter";
 import { describe, it, expect } from "vitest";
 import {
   buildPrintableRuleHtmlDocument,
-  buildStoredRulePdfBlob,
+  buildStoredRulePdfBytes,
   exportFilenameBase,
   exportStoredRuleAsMarkdown,
 } from "../../../lib/create/ruleExport";
 import { storedRuleToExportSource } from "../../../lib/create/lastPublishedRule";
 import {
   RULE_MD_FILENAME,
+  buildRuleExportDocument,
   exportPdfFilename,
 } from "../../../lib/create/ruleExportModel";
+import { readPdfFont } from "../../../lib/server/pdfFonts";
 import exportCopy from "../../../messages/en/create/export.json";
-
-async function readBlobAsArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
-  if (typeof blob.arrayBuffer === "function") {
-    return blob.arrayBuffer();
-  }
-  return new Promise<ArrayBuffer>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = (): void => resolve(r.result as ArrayBuffer);
-    r.onerror = (): void => reject(new Error("FileReader failed"));
-    r.readAsArrayBuffer(blob);
-  });
-}
 
 const origin = "https://communityrule.info";
 
@@ -190,17 +180,31 @@ describe("ruleExport", () => {
     expect(html).toContain("Values &lt;x&gt;");
   });
 
-  it("buildStoredRulePdfBlob produces application/pdf with takeaway and no names", async () => {
-    const blob = buildStoredRulePdfBlob(source, origin);
-    expect(blob.type).toBe("application/pdf");
-    expect(blob.size).toBeGreaterThan(500);
-    const buf = new Uint8Array(await readBlobAsArrayBuffer(blob));
-    expect(String.fromCharCode(...buf.subarray(0, 5))).toBe("%PDF-");
-    const raw = new TextDecoder("latin1").decode(buf);
-    expect(raw).toContain("Garden Norms");
-    expect(raw).toContain("Has your Rule changed how your community works?");
-    expect(raw).not.toContain("Maya Chen");
-    expect(raw).not.toContain("maya@example.com");
+  it("prints with the site's fonts, whole cards, and the credit on every page", () => {
+    const paged = buildPrintableRuleHtmlDocument(source, origin, true);
+    expect(paged).toContain(`${origin}/fonts/pdf/Inter-400.woff`);
+    expect(paged).toContain(`${origin}/fonts/pdf/Bricolage-700.woff`);
+    expect(paged).toMatch(/\.card \{[^}]*break-inside: avoid/);
+    expect(paged).toMatch(/@bottom-left \{ content: "Written with CommunityRule/);
+    expect(paged).toContain("content: counter(page)");
+    expect(paged).not.toContain('class="footer"');
+    // A browser with no text in its page margins shows the credit once instead.
+    const plain = buildPrintableRuleHtmlDocument(source, origin);
+    expect(plain).toContain(
+      '<div class="footer">Written with CommunityRule. communityrule.info</div>',
+    );
+  });
+
+  it("writes a PDF with the Rule's name as its title and no people's names", async () => {
+    const bytes = await buildStoredRulePdfBytes(source, origin, readPdfFont);
+    const raw = Buffer.from(bytes).toString("latin1");
+    expect(raw.slice(0, 5)).toBe("%PDF-");
+    expect(raw).toMatch(/obj\n\(Garden Norms\)/);
+    // The PDF encodes its text by glyph, so read the model it is drawn from.
+    const model = JSON.stringify(buildRuleExportDocument(source, origin));
+    expect(model).toContain("Has your Rule changed how your community works?");
+    expect(model).not.toContain("Maya Chen");
+    expect(model).not.toContain("maya@example.com");
   });
 
   it("exports an empty document without throwing", () => {

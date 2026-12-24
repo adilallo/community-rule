@@ -5,6 +5,7 @@ import {
   getSessionPepper,
   isDatabaseConfigured,
 } from "../../../../../../lib/server/env";
+import { readPdfFont } from "../../../../../../lib/server/pdfFonts";
 import { getPublicOrigin } from "../../../../../../lib/server/publicOrigin";
 import {
   dbUnavailable,
@@ -115,7 +116,7 @@ export const GET = apiRoute<RouteContext>(
     };
 
     if (format === "pdf") {
-      const bytes = buildStoredRulePdfBytes(source, origin);
+      const bytes = await buildStoredRulePdfBytes(source, origin, readPdfFont);
       return new NextResponse(Buffer.from(bytes), {
         headers: {
           "Content-Type": "application/pdf",

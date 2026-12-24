@@ -5,6 +5,7 @@ import { MessagesProvider } from "../../../app/contexts/MessagesContext";
 import messages from "../../../messages/en/index";
 import { useCompletedRuleShareExport } from "../../../app/(app)/create/hooks/useCompletedRuleShareExport";
 import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
+import { readPdfFont } from "../../../lib/server/pdfFonts";
 import {
   DISCORD_WEB_DM_HUB_URL,
   DISCORD_NATIVE_DM_HUB_URL,
@@ -23,6 +24,13 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return <MessagesProvider messages={messages}>{children}</MessagesProvider>;
+}
+
+/** The browser fetches the PDF's fonts from the site. */
+async function fontFromDisk(input: RequestInfo | URL) {
+  const file = String(input).match(/^\/fonts\/pdf\/(.+)\.woff$/)?.[1];
+  if (!file) return new Response(null, { status: 404 });
+  return new Response(Buffer.from(await readPdfFont(file)));
 }
 
 describe("useCompletedRuleShareExport", () => {
@@ -294,7 +302,7 @@ describe("useCompletedRuleShareExport", () => {
     openSpy.mockRestore();
   });
 
-  it("onSelectExportFormat pdf triggers download with community-rule pdf filename", () => {
+  it("onSelectExportFormat pdf triggers download with community-rule pdf filename", async () => {
     vi.mocked(readLastPublishedRule).mockReturnValue({
       ...mockRule,
       document: {
@@ -317,6 +325,7 @@ describe("useCompletedRuleShareExport", () => {
       configurable: true,
     });
 
+    vi.stubGlobal("fetch", vi.fn(fontFromDisk));
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
@@ -331,8 +340,8 @@ describe("useCompletedRuleShareExport", () => {
         { wrapper },
       );
 
-      act(() => {
-        result.current.onSelectExportFormat("pdf");
+      await act(async () => {
+        await result.current.onSelectExportFormat("pdf");
       });
 
       expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
@@ -350,5 +359,68 @@ describe("useCompletedRuleShareExport", () => {
       Reflect.deleteProperty(URL, "revokeObjectURL");
       clickSpy.mockRestore();
     }
+  });
+
+  it("says so when the PDF cannot be made", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+    const setBanner = vi.fn();
+    const { result } = renderHook(
+      () => useCompletedRuleShareExport({ setActionBanner: setBanner }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.onSelectExportFormat("pdf");
+    });
+
+    expect(setBanner).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "completedExportFailed" }),
+    );
+  });
+
+  it("clears the blocked-print message once Print opens, and prints after the page loads", async () => {
+    const openSpy = vi
+      .spyOn(window, "open")
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce(window);
+    const createObjectURL = vi
+      .fn()
+      .mockReturnValue("blob:http://localhost/print");
+    Object.defineProperty(URL, "createObjectURL", {
+      value: createObjectURL,
+      configurable: true,
+    });
+    const setBanner = vi.fn();
+    const { result } = renderHook(
+      () => useCompletedRuleShareExport({ setActionBanner: setBanner }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.onSelectExportFormat("print");
+    });
+    expect(setBanner).toHaveBeenLastCalledWith(
+      expect.objectContaining({ key: "completedPrintBlocked" }),
+    );
+
+    await act(async () => {
+      await result.current.onSelectExportFormat("print");
+    });
+    expect(setBanner).toHaveBeenLastCalledWith(null);
+    expect(openSpy).toHaveBeenLastCalledWith(
+      "blob:http://localhost/print",
+      "_blank",
+    );
+    const page = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(createObjectURL.mock.lastCall?.[0] as Blob);
+    });
+    Reflect.deleteProperty(URL, "createObjectURL");
+    expect(page).toContain(`<base href="${window.location.origin}/"/>`);
+    expect(page).toContain("document.fonts.ready.then(() => print())");
   });
 });

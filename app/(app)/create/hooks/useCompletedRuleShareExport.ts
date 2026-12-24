@@ -103,7 +103,7 @@ export function useCompletedRuleShareExport({
   sharePublishedRuleViaSignal: () => Promise<void>;
   sharePublishedRuleViaSlack: () => Promise<void>;
   sharePublishedRuleViaDiscord: () => Promise<void>;
-  onSelectExportFormat: (_format: RuleExportFormat) => void;
+  onSelectExportFormat: (_format: RuleExportFormat) => Promise<void>;
 } {
   const t = useTranslation("create.reviewAndComplete.completed");
 
@@ -320,7 +320,7 @@ export function useCompletedRuleShareExport({
   ]);
 
   const onSelectExportFormat = useCallback(
-    (format: RuleExportFormat) => {
+    async (format: RuleExportFormat) => {
       if (typeof window === "undefined") return;
       const rule = readLastPublishedRule();
       if (!rule) {
@@ -337,17 +337,19 @@ export function useCompletedRuleShareExport({
       const exportSource = storedRuleToExportSource(rule);
       try {
         if (format === "pdf") {
-          downloadStoredRuleAsPdf(exportSource, origin);
+          await downloadStoredRuleAsPdf(exportSource, origin);
         } else if (format === "print") {
           const opened = printStoredRule(exportSource, origin);
-          if (!opened) {
-            setActionBanner({
-              key: "completedPrintBlocked",
-              status: "warning",
-              title: t("printBlockedTitle"),
-              description: t("printBlockedDescription"),
-            });
-          }
+          setActionBanner(
+            opened
+              ? null
+              : {
+                  key: "completedPrintBlocked",
+                  status: "warning",
+                  title: t("printBlockedTitle"),
+                  description: t("printBlockedDescription"),
+                },
+          );
         } else {
           downloadStoredRuleAsMarkdown(exportSource, origin);
         }

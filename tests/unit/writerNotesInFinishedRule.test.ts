@@ -11,7 +11,6 @@ import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocu
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import {
   buildPrintableRuleHtmlDocument,
-  buildStoredRulePdfBytes,
   exportStoredRuleAsMarkdown,
 } from "../../lib/create/ruleExport";
 import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
@@ -76,8 +75,6 @@ function published(state: CreateFlowState) {
 /** Every reader's version of one Rule, as plain text. */
 function finishedOutputs(state: CreateFlowState): Record<string, string> {
   const rule = published(state);
-  const pdf = Buffer.from(buildStoredRulePdfBytes(rule, origin));
-  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   return {
     page: JSON.stringify(
       parsePublishedDocumentForCommunityRuleDisplay(rule.document),
