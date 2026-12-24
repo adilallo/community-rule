@@ -37,9 +37,9 @@ const PRESS_AREA =
   "relative before:absolute before:inset-x-0 before:-inset-y-[7px] md:before:-inset-y-1";
 const CHIP =
   "flex min-h-[30px] max-w-full items-center gap-[var(--space-100)] rounded-[18px] border-[1.5px] px-[8.5px] py-[5px] text-left text-[12px] font-medium leading-[14px] md:min-h-[36px] md:px-[10.5px] md:text-[14px] md:leading-[18px]";
-const TEXT_COLUMN = "relative min-w-0 pr-[44px] md:pr-[76px]";
+const TEXT_COLUMN = "relative min-w-0 pr-[44px] max-[359px]:pr-[36px] md:pr-[76px]";
 
-export const COMMUNITY_CARD_NAME_TEXT = `break-words font-bricolage-grotesque text-[24px] font-bold leading-[32px] md:text-[36px] md:leading-[44px] ${INK}`;
+export const COMMUNITY_CARD_NAME_TEXT = `break-words font-bricolage-grotesque text-[24px] font-bold leading-[32px] max-[359px]:text-[16px] max-[359px]:leading-[24px] md:text-[36px] md:leading-[44px] ${INK}`;
 export const COMMUNITY_CARD_DESCRIPTION_TEXT = `break-words text-[14px] leading-[20px] md:text-[16px] md:leading-[24px] ${INK}`;
 
 interface CommunityCardProps {
@@ -208,7 +208,7 @@ export function CommunityCard({
   return (
     <article
       aria-label={answers.name}
-      className="w-full rounded-[var(--radius-500)] bg-[var(--color-teal-teal50,#c9fef9)] px-[var(--space-400)] py-[var(--space-200)] md:px-[var(--space-600)] md:py-[var(--space-300)]"
+      className="w-full rounded-[var(--radius-500)] bg-[var(--color-teal-teal50,#c9fef9)] px-[var(--space-400)] py-[var(--space-200)] max-[359px]:px-[var(--space-300)] md:px-[var(--space-600)] md:py-[var(--space-300)]"
     >
       <div
         className={`grid min-h-[97.5px] grid-cols-[105px_minmax(0,1fr)] border-b-[1.5px] md:min-h-[127.5px] md:grid-cols-[138px_minmax(0,1fr)] ${LINE}`}
