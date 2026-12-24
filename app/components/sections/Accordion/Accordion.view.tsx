@@ -10,6 +10,7 @@ const LAYOUT_CLASSES = {
     inner: "heading-gap flex flex-col max-md:gap-[var(--space-400)]",
     heading:
       "text-center text-medium-heading text-[var(--color-content-default-brand-primary)] md:text-large-heading lg:text-x-large-heading xl:text-xx-large-heading",
+    intro: "",
     rows: "page-measure",
     row: "lg:accordion-m xl:accordion-l",
   },
@@ -18,6 +19,8 @@ const LAYOUT_CLASSES = {
     inner: "page-cols gap-y-[var(--space-600)] md:gap-y-[var(--space-800)]",
     heading:
       "text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading",
+    // Lines the heading up with the first row's title.
+    intro: "lg:pt-[29px]",
     rows: "col-span-full lg:col-span-8",
     row: "md:accordion-m",
   },
@@ -40,7 +43,9 @@ function FaqAccordionView({
       className={`${classes.section} ${className}`.trim()}
     >
       <div className={`page-container section-space ${classes.inner}`}>
-        <div className="col-span-full flex flex-col gap-[var(--space-300)] lg:col-span-4">
+        <div
+          className={`col-span-full flex flex-col gap-[var(--space-300)] lg:col-span-4 ${classes.intro}`}
+        >
           <h2
             id={headingId}
             tabIndex={-1}
@@ -49,7 +54,7 @@ function FaqAccordionView({
             {title}
           </h2>
           {lead ? (
-            <p className="max-w-[620px] text-large-paragraph text-[var(--color-content-default-primary)]">
+            <p className="max-w-[620px] text-medium-paragraph text-[var(--color-content-default-primary)] md:text-large-paragraph">
               {lead}
             </p>
           ) : null}
@@ -64,7 +69,11 @@ function FaqAccordionView({
               className={`-mx-[var(--space-400)] ${classes.row}`}
               defaultOpen={firstOpen && index === 0}
             >
-              {item.answer}
+              {layout === "split" ? (
+                <div className="max-w-[560px]">{item.answer}</div>
+              ) : (
+                item.answer
+              )}
             </LayoutAccordion>
           ))}
         </div>
