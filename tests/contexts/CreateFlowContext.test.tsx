@@ -562,4 +562,44 @@ describe("CreateFlowContext — another tab’s draft", () => {
       Storage.prototype.setItem = originalSetItem;
     }
   });
+
+  it("says the draft has been read in the same paint that shows it", () => {
+    const seen: string[] = [];
+    function Probe() {
+      const { state, draftRead } = useCreateFlow();
+      useEffect(() => {
+        seen.push(`${draftRead ? "read" : "unread"}:${state.title ?? ""}`);
+      });
+      return null;
+    }
+    const page = (sessionKnown: boolean) => (
+      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+        <Probe />
+      </CreateFlowProvider>
+    );
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Tern Street Tool Library" }),
+    );
+
+    const { rerender } = render(page(false));
+    expect(new Set(seen)).toEqual(new Set(["unread:"]));
+    rerender(page(true));
+    expect(seen.filter((entry) => entry.startsWith("read:"))).not.toContain(
+      "read:",
+    );
+    expect(seen.at(-1)).toBe("read:Tern Street Tool Library");
+  });
+
+  it("says the draft has been read when there is none", () => {
+    function Probe() {
+      return <p>{useCreateFlow().draftRead ? "read" : "unread"}</p>;
+    }
+    render(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Probe />
+      </CreateFlowProvider>,
+    );
+    expect(screen.getByText("read")).toBeInTheDocument();
+  });
 });

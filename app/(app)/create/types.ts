@@ -306,4 +306,10 @@ export interface CreateFlowContextValue {
    */
   interactionTouched: boolean;
   markCreateFlowInteraction: () => void;
+  /**
+   * True once the draft kept in this browser is in `state`, or there is none.
+   * It waits for the session, and does not cover a draft still loading from the
+   * account.
+   */
+  draftRead: boolean;
 }

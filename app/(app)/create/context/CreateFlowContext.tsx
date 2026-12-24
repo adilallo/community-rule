@@ -86,6 +86,7 @@ export function CreateFlowProvider({
   // `mount-once` effect below replays the read on the client.
   const [state, setState] = useState<CreateFlowState>({});
   const [interactionTouched, setInteractionTouched] = useState(false);
+  const [draftRead, setDraftRead] = useState(false);
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
@@ -270,6 +271,8 @@ export function CreateFlowProvider({
 
     applyStoredDraft();
     storedDraftReadRef.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- must land in the same paint as the draft
+    setDraftRead(true);
     window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
     window.addEventListener("storage", onStorage);
     return () => {
@@ -355,6 +358,7 @@ export function CreateFlowProvider({
     setMethodSectionsPinCommitted,
     interactionTouched,
     markCreateFlowInteraction,
+    draftRead,
   };
 
   return (
