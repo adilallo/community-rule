@@ -5,7 +5,7 @@ const isDatabaseConfiguredMock = vi.fn();
 const getOpsPruneTokenMock = vi.fn();
 const getRuleAdminEmailsMock = vi.fn();
 const getSessionUserMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 const findManyMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -27,7 +27,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 import { GET } from "../../app/api/ops/rule-counts/route";
@@ -43,13 +43,13 @@ beforeEach(() => {
   getOpsPruneTokenMock.mockReset();
   getRuleAdminEmailsMock.mockReset();
   getSessionUserMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   findManyMock.mockReset();
   isDatabaseConfiguredMock.mockReturnValue(true);
   getOpsPruneTokenMock.mockReturnValue("secret");
   getRuleAdminEmailsMock.mockReturnValue(["ops@example.org"]);
   getSessionUserMock.mockResolvedValue(null);
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
   findManyMock.mockResolvedValue([
     { orgType: "mutualAid", communityLocation: "Boulder" },
     { orgType: "mutualAid", communityLocation: "Boulder" },

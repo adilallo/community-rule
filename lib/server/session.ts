@@ -38,7 +38,8 @@ import { hashSessionToken, newSessionToken } from "./hash";
  *    again.
  * 5. **Invitation sessions.** A session started from a stakeholder invitation
  *    is `invite`. Print, PDF, and Make a copy still work. Changing email or
- *    deleting the account needs a login link to the current address.
+ *    deleting the account needs a login link to the current address, and so
+ *    do named-admin rights (`isRuleAdmin`).
  * 6. **Guest claims.** New sessions do not attach guest Rules. Claims travel
  *    with the login request and wait on the session until attach or decline.
  */
@@ -48,6 +49,9 @@ const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30;
 const SESSION_GLOBAL_PRUNE_PROB = 0.05;
 
 export type SessionKind = "login" | "invite";
+
+/** Carries `sessionKind` so that no check on the user can lose sight of it. */
+export type SessionUser = User & { sessionKind: SessionKind };
 
 export type SessionInfo = {
   user: User;
@@ -89,9 +93,9 @@ export async function getSession(): Promise<SessionInfo | null> {
   };
 }
 
-export async function getSessionUser(): Promise<User | null> {
+export async function getSessionUser(): Promise<SessionUser | null> {
   const session = await getSession();
-  return session?.user ?? null;
+  return session ? { ...session.user, sessionKind: session.kind } : null;
 }
 
 /**

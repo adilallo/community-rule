@@ -94,7 +94,7 @@ describe.skipIf(databaseUrl === "")("Rule access writes on Postgres", () => {
     path: string,
     body: unknown,
   ) {
-    getSessionUserMock.mockResolvedValue(admin);
+    getSessionUserMock.mockResolvedValue({ ...admin, sessionKind: "login" });
     return handler(
       new NextRequest(`https://x.test/api/rules/${ruleId}/${path}`, {
         method: "PATCH",

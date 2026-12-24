@@ -6,7 +6,7 @@ const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -33,7 +33,7 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 import { PATCH } from "../../app/api/rules/[id]/agreement/route";
@@ -48,11 +48,11 @@ beforeEach(() => {
   updateMock.mockReset();
   getSessionUserMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionUserMock.mockResolvedValue({ id: "user-1", email: "a@b.c" });
   browserHoldsClaimForHashMock.mockResolvedValue(false);
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
 });
 
 describe("PATCH /api/rules/[id]/agreement", () => {

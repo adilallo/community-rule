@@ -1,4 +1,3 @@
-import type { User } from "@prisma/client";
 import {
   LISTED_PUBLISHED_RULE_WHERE,
   canReadPublishedRule,
@@ -14,6 +13,7 @@ import {
   logPrivilegedRuleRead,
   ruleReadAccess,
 } from "./ruleAccess";
+import type { SessionUser } from "./session";
 
 /**
  * Public fields safe to expose via readable rule detail surfaces
@@ -120,7 +120,7 @@ async function resolveAccessForRow(opts: {
     stakeholders: Array<{ email: string; userId: string | null }>;
   };
   viaShareSlug: boolean;
-  user: User | null;
+  user: SessionUser | null;
   requestPath: string;
 }): Promise<ReadablePublishedRule | null> {
   const { row, viaShareSlug, user, requestPath } = opts;
@@ -167,7 +167,7 @@ export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
 export async function getReadablePublishedRule(opts: {
   idOrSlug: string;
-  user: User | null;
+  user: SessionUser | null;
   viaShareSlug: boolean;
   requestPath: string;
   lookup?: "id" | "shareSlug";

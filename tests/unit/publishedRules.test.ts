@@ -8,7 +8,7 @@ const findManyMock = vi.fn();
 const stakeholderFindManyMock = vi.fn();
 const stakeholderFindFirstMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 const logAdminRuleReadMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -40,7 +40,7 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 vi.mock("../../lib/server/adminRuleReadLog", () => ({
@@ -85,12 +85,12 @@ beforeEach(() => {
   stakeholderFindManyMock.mockReset();
   stakeholderFindFirstMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   logAdminRuleReadMock.mockReset();
   rateLimitKeyMock.mockReset();
   rateLimitCoolingDownMock.mockReset();
   browserHoldsClaimForHashMock.mockResolvedValue(false);
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
   logAdminRuleReadMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true });
   rateLimitCoolingDownMock.mockReturnValue(false);
@@ -310,7 +310,7 @@ describe("getReadablePublishedRule", () => {
 
   it("fails an admin read it cannot log, instead of answering as if the Rule were missing", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
-    isRuleAdminEmailMock.mockReturnValue(true);
+    isRuleAdminMock.mockReturnValue(true);
     logAdminRuleReadMock.mockRejectedValue(new Error("log table unavailable"));
     findUniqueMock.mockResolvedValueOnce(row());
     await expect(
@@ -333,7 +333,7 @@ describe("getReadablePublishedRule", () => {
       }),
     );
     for (const isAdmin of [false, true]) {
-      isRuleAdminEmailMock.mockReturnValue(isAdmin);
+      isRuleAdminMock.mockReturnValue(isAdmin);
       const resolved = await getReadablePublishedRule({
         idOrSlug: "k7f2-9qxm",
         user: isAdmin
@@ -348,7 +348,7 @@ describe("getReadablePublishedRule", () => {
 
   it("logs named-admin reads of private Rules", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
-    isRuleAdminEmailMock.mockReturnValue(true);
+    isRuleAdminMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(row());
     const resolved = await getReadablePublishedRule({
       idOrSlug: "owned-1",
@@ -568,7 +568,7 @@ describe("the record of which steps came from the library", () => {
   beforeEach(() => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     browserHoldsClaimForHashMock.mockResolvedValue(false);
-    isRuleAdminEmailMock.mockReturnValue(false);
+    isRuleAdminMock.mockReturnValue(false);
   });
 
   async function readAs(userId: string | null) {
