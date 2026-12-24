@@ -1,7 +1,11 @@
 import PDFDocument from "pdfkit";
 
 import exportCopy from "../../messages/en/create/export.json";
-import type { RuleExportCard, RuleExportDocument } from "./ruleExportModel";
+import {
+  RULE_TEXT,
+  type RuleExportCard,
+  type RuleExportDocument,
+} from "./ruleExportModel";
 import {
   createPdfTypesetter,
   type PdfDocument,
@@ -13,6 +17,9 @@ import {
 const POINTS_PER_MM = 72 / 25.4;
 const mm = (value: number): number => value * POINTS_PER_MM;
 
+/** The printed page is measured in CSS pixels, 96 to the inch. */
+const px = (value: number): number => value * 0.75;
+
 const PAGE_W = 612;
 const PAGE_H = 792;
 const MARGIN_X = mm(16.9);
@@ -20,7 +27,6 @@ const MARGIN_TOP = mm(12.7);
 const FOOTER_BASELINE = PAGE_H - mm(9.5);
 const CONTENT_BOTTOM = PAGE_H - mm(16);
 const CONTENT_W = PAGE_W - 2 * MARGIN_X;
-const CONTENT_H = CONTENT_BOTTOM - MARGIN_TOP;
 const HEADER_INDENT = mm(25.4);
 const MARK_RADIUS = mm(9.5);
 
@@ -28,13 +34,11 @@ const INK = "#141414";
 const FOOTER_INK = "#464646";
 
 const SIZE = {
-  name: 16,
-  initials: 11,
-  summary: 10,
-  part: 14,
-  card: 11,
-  body: 9.5,
-  small: 8,
+  name: px(32),
+  initials: px(24),
+  part: px(24),
+  card: px(16),
+  small: px(RULE_TEXT.small.size),
 } as const;
 
 type Block = {
@@ -44,11 +48,29 @@ type Block = {
   gapAfter: number;
 };
 
+/** A page may hold this many lines of a paragraph, never one on its own. */
+const MIN_LINES = 2;
+
 const linesHeight = (lines: readonly PdfTextLine[]): number =>
   lines.reduce((sum, line) => sum + line.height, 0);
 
-const blocksHeight = (blocks: readonly Block[]): number =>
-  blocks.reduce((sum, block) => sum + linesHeight(block.lines) + block.gapAfter, 0);
+/** The first lines that must share a page. */
+const openingLines = (lines: readonly PdfTextLine[]): readonly PdfTextLine[] =>
+  lines.length < 2 * MIN_LINES ? lines : lines.slice(0, MIN_LINES);
+
+/** Height of a heading with at least two lines of the text under it. */
+function openingHeight([title, ...paragraphs]: readonly Block[]): number {
+  let height = linesHeight(title.lines) + title.gapAfter;
+  let count = 0;
+  for (const { lines, gapAfter } of paragraphs) {
+    const opening = openingLines(lines);
+    height += linesHeight(opening);
+    count += opening.length;
+    if (count >= MIN_LINES) break;
+    height += gapAfter;
+  }
+  return height;
+}
 
 function agreementLines(
   agreement: NonNullable<RuleExportDocument["agreement"]>,
@@ -105,7 +127,26 @@ export async function ruleExportDocumentToPdfBytes(
     size: number,
     gapAfter: number,
     width = CONTENT_W,
-  ): Block => ({ tag, spans, gapAfter, lines: type.layout(spans, size, width) });
+  ): Block => ({
+    tag,
+    spans,
+    gapAfter,
+    lines: type.layout(spans, size, width),
+  });
+
+  const paragraph = (
+    spans: PdfSpan[],
+    text: keyof typeof RULE_TEXT,
+    gapAfter: number,
+    width = CONTENT_W,
+  ): Block =>
+    block(
+      "P",
+      spans,
+      px(RULE_TEXT[text].size),
+      gapAfter,
+      Math.min(px(RULE_TEXT[text].measure), width),
+    );
 
   const cardSpans = (card: RuleExportCard): PdfSpan[][] =>
     card.lines.map((line) =>
@@ -117,7 +158,12 @@ export async function ruleExportDocumentToPdfBytes(
   const agreement = rule.agreement ? agreementLines(rule.agreement) : [];
   const takeaway: PdfSpan[] = [
     ...plain(`${rule.takeaway} `),
-    { text: rule.takeawayUrl, style: "regular", href: rule.takeawayUrl },
+    {
+      // Broken over two lines, a screen reader hears two links.
+      text: rule.takeawayLink.replace(/ /g, "\u00a0"),
+      style: "regular",
+      href: rule.takeawayUrl,
+    },
   ];
 
   await type.prepare([
@@ -203,6 +249,11 @@ export async function ruleExportDocumentToPdfBytes(
       element.add(link);
       link.add(doc.markStructureContent("Link"));
       const end = type.drawAtom(atom, at, baseline, line.size);
+      doc
+        .lineWidth(line.size * 0.06)
+        .moveTo(at, baseline + line.size * 0.15)
+        .lineTo(end, baseline + line.size * 0.15)
+        .stroke();
       doc.endMarkedContent();
       doc.link(at, y, end - at, line.height, atom.href, {
         structParent: link,
@@ -222,22 +273,29 @@ export async function ruleExportDocumentToPdfBytes(
   ): void {
     const element = doc.struct(tag);
     root.add(element);
-    for (const line of lines) {
-      if (y + line.height > CONTENT_BOTTOM) addPage();
-      drawLine(line, x, width, element, tag);
+    let rest = lines;
+    while (rest.length > 0) {
+      let fits = 0;
+      let bottom = y;
+      while (
+        fits < rest.length &&
+        bottom + rest[fits].height <= CONTENT_BOTTOM
+      ) {
+        bottom += rest[fits].height;
+        fits += 1;
+      }
+      if (fits < rest.length) {
+        fits = Math.min(fits, rest.length - MIN_LINES);
+        if (fits < MIN_LINES) fits = 0;
+      }
+      rest
+        .slice(0, fits)
+        .forEach((line) => drawLine(line, x, width, element, tag));
+      rest = rest.slice(fits);
+      if (rest.length > 0) addPage();
     }
     element.end();
     y += gapAfter;
-  }
-
-  /** Height that must fit under a heading so it is not left alone. */
-  function openingHeight(blocks: readonly Block[]): number {
-    const whole = blocksHeight(blocks);
-    if (whole <= CONTENT_H) return whole;
-    const [title, first] = blocks;
-    return (
-      blocksHeight([title]) + linesHeight((first?.lines ?? []).slice(0, 2))
-    );
   }
 
   addPage();
@@ -266,7 +324,7 @@ export async function ruleExportDocumentToPdfBytes(
   );
   if (rule.summary.length > 0) {
     drawBlock(
-      block("P", plain(rule.summary), SIZE.summary, 0, headerWidth),
+      paragraph(plain(rule.summary), "summary", 0, headerWidth),
       headerX,
       headerWidth,
     );
@@ -276,7 +334,7 @@ export async function ruleExportDocumentToPdfBytes(
   if (rule.agreement) {
     const blocks = [
       block("H2", heading(exportCopy.agreementHeading), SIZE.part, mm(1.5)),
-      ...agreement.map((text) => block("P", plain(text), SIZE.body, mm(1.5))),
+      ...agreement.map((text) => paragraph(plain(text), "body", mm(1.5))),
     ];
     keepTogether(openingHeight(blocks));
     blocks.forEach((item) => drawBlock(item));
@@ -287,16 +345,10 @@ export async function ruleExportDocumentToPdfBytes(
     const title = block("H2", heading(section.title), SIZE.part, mm(2));
     const cards = section.cards.map((card) => [
       block("H3", heading(card.title), SIZE.card, mm(0.8)),
-      ...cardSpans(card).map((spans) => block("P", spans, SIZE.body, mm(1.5))),
+      ...cardSpans(card).map((spans) => paragraph(spans, "body", mm(1.5))),
     ]);
     const ruleGap = mm(3);
-    const opening = ruleGap + blocksHeight([title]);
-    const firstCard = openingHeight(cards[0]);
-    keepTogether(
-      opening + firstCard <= CONTENT_H
-        ? opening + firstCard
-        : opening + blocksHeight(cards[0].slice(0, 1)) + mm(12),
-    );
+    keepTogether(ruleGap + openingHeight([title]) + openingHeight(cards[0]));
     doc.markContent("Artifact", { type: "Layout" });
     doc
       .lineWidth(mm(0.25))
@@ -318,9 +370,9 @@ export async function ruleExportDocumentToPdfBytes(
     y += mm(1.5);
   }
 
-  const closing = block("P", takeaway, SIZE.small, 0);
+  const closing = paragraph(takeaway, "small", 0);
   y += mm(2);
-  keepTogether(blocksHeight([closing]));
+  keepTogether(linesHeight(closing.lines));
   drawBlock(closing);
 
   root.end();

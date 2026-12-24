@@ -137,8 +137,9 @@ describe("ruleExport", () => {
     expect(md).toContain("## Values");
     expect(md).toContain("### Solidarity");
     expect(md).not.toContain("## Shared terms");
-    expect(md).toContain(exportCopy.takeaway);
-    expect(md).toContain("https://communityrule.info/#ask-organizer");
+    expect(md).toContain(
+      "Has your Rule changed how your community works? [Tell an organizer what changed.](https://communityrule.info/#ask-organizer)",
+    );
     expect(md).not.toContain("Maya Chen");
     expect(md).not.toContain("maya@example.com");
     expect(md).not.toContain("whenNoCardCoversIt");
@@ -150,8 +151,9 @@ describe("ruleExport", () => {
     expect(html).toContain("@page { size: letter;");
     expect(html).toContain("Garden Norms");
     expect(html).toContain(exportCopy.credit);
-    expect(html).toContain(exportCopy.takeaway);
-    expect(html).toContain("https://communityrule.info/#ask-organizer");
+    expect(html).toContain(
+      'Has your Rule changed how your community works? <a href="https://communityrule.info/#ask-organizer">Tell an organizer what changed.</a>',
+    );
     expect(html).not.toContain("Shared terms");
     expect(html).not.toContain("Maya Chen");
     expect(html).not.toContain("maya@example.com");
@@ -184,7 +186,13 @@ describe("ruleExport", () => {
     const paged = buildPrintableRuleHtmlDocument(source, origin, true);
     expect(paged).toContain(`${origin}/fonts/pdf/Inter-400.woff`);
     expect(paged).toContain(`${origin}/fonts/pdf/Bricolage-700.woff`);
-    expect(paged).toMatch(/\.card \{[^}]*break-inside: avoid/);
+    // A long agreement runs on to the next page, without a line left alone.
+    expect(paged).not.toContain("break-inside");
+    expect(paged).toMatch(/h2, h3,[^{]*\{ break-after: avoid/);
+    expect(paged).toMatch(
+      /p \{[^}]*font-size: 14px;[^}]*max-width: 490px; orphans: 2; widows: 2/,
+    );
+    expect(paged).toContain("margin: 12.7mm 16.9mm 64px");
     expect(paged).toMatch(/@bottom-left \{ content: "Written with CommunityRule/);
     expect(paged).toContain("content: counter(page)");
     expect(paged).not.toContain('class="footer"');

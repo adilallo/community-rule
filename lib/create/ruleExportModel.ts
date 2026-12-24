@@ -42,9 +42,17 @@ export type RuleExportDocument = {
   agreement?: RuleAgreement;
   sections: RuleExportSection[];
   takeaway: string;
+  takeawayLink: string;
   takeawayUrl: string;
   credit: string;
 };
+
+/** Text sizes on paper and the width a paragraph stops at, in CSS pixels. */
+export const RULE_TEXT = {
+  summary: { size: 16, measure: 560 },
+  body: { size: 14, measure: 490 },
+  small: { size: 12, measure: 440 },
+} as const;
 
 function leadIn(label: string): string {
   const trimmed = label.trim();
@@ -78,7 +86,9 @@ function entryLines(entry: CommunityRuleEntry): RuleExportLine[] {
   return lines;
 }
 
-function finishedOn(value: string | Date | null | undefined): string | undefined {
+function finishedOn(
+  value: string | Date | null | undefined,
+): string | undefined {
   if (value == null) return undefined;
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return undefined;
@@ -90,8 +100,7 @@ export function buildRuleExportDocument(
   origin: string,
 ): RuleExportDocument {
   const title = rule.title.trim();
-  const summary =
-    typeof rule.summary === "string" ? rule.summary.trim() : "";
+  const summary = typeof rule.summary === "string" ? rule.summary.trim() : "";
   const display = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const sections: RuleExportSection[] = [];
   for (const section of display) {
@@ -130,6 +139,7 @@ export function buildRuleExportDocument(
     ...(agreement ? { agreement } : {}),
     sections,
     takeaway: exportCopy.takeaway,
+    takeawayLink: exportCopy.takeawayLink,
     takeawayUrl: askOrganizerUrl(origin),
     credit: exportCopy.credit,
   };

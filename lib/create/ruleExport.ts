@@ -2,6 +2,7 @@ import exportCopy from "../../messages/en/create/export.json";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   RULE_MD_FILENAME,
+  RULE_TEXT,
   buildRuleExportDocument,
   exportPdfFilename,
   yamlQuote,
@@ -79,7 +80,7 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
       }
     }
   }
-  front.push(`${doc.takeaway} ${doc.takeawayUrl}`, "");
+  front.push(`${doc.takeaway} [${doc.takeawayLink}](${doc.takeawayUrl})`, "");
   return `${front.join("\n").trimEnd()}\n`;
 }
 
@@ -143,7 +144,8 @@ export function ruleExportDocumentToPrintHtml(
     .join("");
   const fontFace = (family: string, weight: number, file: string): string =>
     `@font-face { font-family: "${family}"; font-weight: ${weight}; src: url("${origin}/fonts/pdf/${file}.woff") format("woff"); }`;
-  const footerText = "font: 400 12px Inter, system-ui, sans-serif; color: #464646;";
+  const footerText =
+    "font: 400 12px Inter, system-ui, sans-serif; color: #464646;";
   const styles = `
 ${fontFace("Inter", 400, "Inter-400")}
 ${fontFace("Inter", 500, "Inter-500")}
@@ -159,24 +161,25 @@ h1, h2, h3 { font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif; f
 .photo.initials { border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 500; }
 .group { min-width: 0; flex: 1; }
 h1 { font-size: 32px; line-height: 40px; }
-.summary { font-size: 16px; line-height: 24px; margin: 8px 0 0; font-weight: 400; }
+.summary { font-size: ${RULE_TEXT.summary.size}px; line-height: 24px; max-width: ${RULE_TEXT.summary.measure}px; margin: 8px 0 0; font-weight: 400; }
 section { border-top: 1px solid #141414; padding-top: 16px; margin-top: 20px; }
 h2 { font-size: 24px; line-height: 32px; margin-bottom: 12px; }
-h2, h3 { break-after: avoid; }
-.card { margin: 0 0 12px; break-inside: avoid; }
+h2, h3, h2 + p:not(:last-child), h3 + p:not(:last-child) { break-after: avoid; }
+.card { margin: 0 0 12px; }
 h3 { font-size: 16px; line-height: 22px; margin-bottom: 8px; }
-p { margin: 0 0 8px; font-size: 14px; line-height: 20px; white-space: pre-line; overflow-wrap: anywhere; }
+p { margin: 0 0 8px; font-size: ${RULE_TEXT.body.size}px; line-height: 20px; max-width: ${RULE_TEXT.body.measure}px; orphans: 2; widows: 2; white-space: pre-line; overflow-wrap: anywhere; }
+p:dir(rtl) { margin-left: auto; }
 h1, h2, h3 { overflow-wrap: anywhere; }
 .lead { font-weight: 500; }
-.takeaway { margin-top: 24px; font-size: 12px; }
-.takeaway a { color: #141414; }
+.takeaway { margin-top: 24px; font-size: ${RULE_TEXT.small.size}px; max-width: ${RULE_TEXT.small.measure}px; }
+.takeaway a { color: #141414; white-space: nowrap; }
 .footer { color: #464646; font-size: 12px; margin-top: 24px; }
 `.replace(/\n/g, "");
 
   const footer = marginBoxes
     ? ""
     : `<div class="footer">${escapeHtml(doc.credit)}</div>`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><base href="${escapeHtml(origin)}/"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1 dir="auto">${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayUrl)}</a></p>${footer}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><base href="${escapeHtml(origin)}/"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1 dir="auto">${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayLink)}</a></p>${footer}</body></html>`;
 }
 
 export function exportStoredRuleAsMarkdown(

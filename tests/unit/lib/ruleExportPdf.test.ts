@@ -38,6 +38,7 @@ const baseRule: RuleExportDocument = {
     },
   ],
   takeaway: "Has your Rule changed how your community works?",
+  takeawayLink: "Tell an organizer what changed.",
   takeawayUrl: "https://communityrule.info/#ask-organizer",
   credit: "Written with CommunityRule. communityrule.info",
 };
@@ -94,7 +95,11 @@ async function typesetter(spans: PdfSpan[]) {
   return type;
 }
 
-async function linesOf(text: string, width = 480, style: PdfSpan["style"] = "regular") {
+async function linesOf(
+  text: string,
+  width = 480,
+  style: PdfSpan["style"] = "regular",
+) {
   const spans: PdfSpan[] = [{ text, style }];
   return (await typesetter(spans)).layout(spans, 10, width);
 }
@@ -116,7 +121,9 @@ describe("the PDF of a finished Rule", () => {
   });
 
   it("keeps the credit and page number out of the text on every page", async () => {
-    const body = "Anyone may ask a question before the group decides. ".repeat(20);
+    const body = "Anyone may ask a question before the group decides. ".repeat(
+      20,
+    );
     const { raw, pages } = await pdfOf({
       sections: [
         {
@@ -129,7 +136,9 @@ describe("the PDF of a finished Rule", () => {
       ],
     });
     expect(pages).toBeGreaterThan(1);
-    const footers = pageContents(raw).match(/\/Artifact <<\s*\/Type \/Pagination/g);
+    const footers = pageContents(raw).match(
+      /\/Artifact <<\s*\/Type \/Pagination/g,
+    );
     expect(footers).toHaveLength(pages);
   });
 
@@ -150,6 +159,106 @@ describe("the PDF of a finished Rule", () => {
   });
 });
 
+describe("the PDF's page breaks", () => {
+  type Drawn = { page: number; text: string; x: number; y: number };
+
+  /** Every line drawn, in the order it is read, without the page footers. */
+  async function drawnLines(rule: Partial<RuleExportDocument>) {
+    const drawn: Drawn[] = [];
+    let page = 0;
+    const addPage = PDFDocument.prototype.addPage;
+    const text = PDFDocument.prototype.text;
+    vi.spyOn(PDFDocument.prototype, "addPage").mockImplementation(function (
+      this: InstanceType<typeof PDFDocument>,
+      ...args
+    ) {
+      page += 1;
+      return addPage.apply(this, args);
+    });
+    vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (
+      this: InstanceType<typeof PDFDocument>,
+      ...args: unknown[]
+    ) {
+      const [words, x, y] = args as [string, number, number];
+      if (y < 760) drawn.push({ page, text: words, x, y });
+      return text.apply(this, args as Parameters<typeof text>);
+    });
+    await pdfOf(rule);
+    vi.restoreAllMocks();
+    return drawn;
+  }
+
+  const sentence = "Anyone may ask a question before the group decides. ";
+  /** Cards that push the next one down the page by one line at a time. */
+  const cardsBefore = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      title: `Before ${index}`,
+      lines: [{ body: "One line." }],
+    }));
+  const section = (cards: RuleExportDocument["sections"][number]["cards"]) => ({
+    sections: [{ title: "Conflict management", cards }],
+  });
+
+  it("stops a paragraph at 490 wide on the same page and margins", async () => {
+    const lines = await drawnLines(
+      section([{ title: "Hearing", lines: [{ body: sentence.repeat(6) }] }]),
+    );
+    const doc = new PDFDocument({ font: "", margin: 0 });
+    doc.registerFont("body", await readPdfFont("Inter-400"));
+    const body = lines.filter((line) => /question|decides/.test(line.text));
+    expect(body.length).toBeGreaterThan(2);
+    for (const { text, x } of body) {
+      expect(x).toBeCloseTo((16.9 * 72) / 25.4, 3);
+      const width = doc.font("body").fontSize(10.5).widthOfString(text);
+      expect(width).toBeLessThanOrEqual(490 * 0.75);
+    }
+  });
+
+  it("runs a long agreement on to the next page and leaves no line alone", async () => {
+    for (let before = 8; before < 20; before += 1) {
+      const lines = await drawnLines(
+        section([
+          ...cardsBefore(before),
+          { title: "Hearing", lines: [{ body: sentence.repeat(9) }] },
+        ]),
+      );
+      const start = lines.findIndex((line) => line.text === "Hearing");
+      const body = lines
+        .slice(start + 1)
+        .filter((line) => /question|decides|group|Anyone/.test(line.text));
+      const perPage = new Map<number, number>();
+      for (const { page } of body) {
+        perPage.set(page, (perPage.get(page) ?? 0) + 1);
+      }
+      for (const count of perPage.values()) {
+        expect(count).toBeGreaterThanOrEqual(2);
+      }
+      expect(body[1].page).toBe(lines[start].page);
+    }
+  });
+
+  it("counts two short paragraphs as the two lines under a heading", async () => {
+    let moved = 0;
+    for (let before = 8; before < 24; before += 1) {
+      const lines = await drawnLines(
+        section([
+          ...cardsBefore(before),
+          {
+            title: "Hearing",
+            lines: [{ body: "First short." }, { body: "Second short." }],
+          },
+        ]),
+      );
+      const page = (text: string) =>
+        lines.find((line) => line.text === text)?.page;
+      expect(page("First short.")).toBe(page("Hearing"));
+      expect(page("Second short.")).toBe(page("Hearing"));
+      if (page("Hearing") !== page(`Before ${before - 1}`)) moved += 1;
+    }
+    expect(moved).toBeGreaterThan(0);
+  });
+});
+
 describe("the PDF's lines", () => {
   it.each([
     ["Привет, Ελληνικά, Tiếng Việt", "Inter-400"],
@@ -164,7 +273,9 @@ describe("the PDF's lines", () => {
     ["🌱", "Emoji"],
   ])("sets %s in one font that has every letter", async (text, font) => {
     const [line] = await linesOf(text);
-    expect(new Set(line.atoms.map((atom) => atom.font))).toEqual(new Set([font]));
+    expect(new Set(line.atoms.map((atom) => atom.font))).toEqual(
+      new Set([font]),
+    );
     expect(line.atoms.map((atom) => atom.text).join("")).not.toContain("□");
   });
 
