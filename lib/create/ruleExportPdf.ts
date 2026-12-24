@@ -34,6 +34,8 @@ const CONTENT_W = PAGE_W - 2 * MARGIN_X;
 const HEADER_INDENT = mm(25.4);
 const MARK_SIZE = mm(19);
 const MARK_SCALE = MARK_SIZE / COMMUNITY_MARK_SIZE;
+const LOGO_RING = px(2);
+const DIVIDER_GAP = mm(3);
 
 const INK = "#141414";
 const FOOTER_INK = "#464646";
@@ -314,6 +316,21 @@ export async function ruleExportDocumentToPdfBytes(
         height: MARK_SIZE,
       })
       .restore();
+    doc
+      .lineWidth(LOGO_RING)
+      .circle(MARGIN_X + radius, y + radius, radius - LOGO_RING / 2)
+      .stroke();
+  }
+
+  function drawDivider(): void {
+    doc.markContent("Artifact", { type: "Layout" });
+    doc
+      .lineWidth(mm(0.25))
+      .moveTo(MARGIN_X, y)
+      .lineTo(PAGE_W - MARGIN_X, y)
+      .stroke();
+    doc.endMarkedContent();
+    y += DIVIDER_GAP;
   }
 
   function drawMark(): void {
@@ -368,7 +385,8 @@ export async function ruleExportDocumentToPdfBytes(
       block("H2", heading(exportCopy.agreementHeading), SIZE.part, mm(1.5)),
       ...agreement.map((text) => paragraph(plain(text), "body", mm(1.5))),
     ];
-    keepTogether(openingHeight(blocks));
+    keepTogether(DIVIDER_GAP + openingHeight(blocks));
+    drawDivider();
     blocks.forEach((item) => drawBlock(item));
     y += mm(2);
   }
@@ -379,16 +397,10 @@ export async function ruleExportDocumentToPdfBytes(
       block("H3", heading(card.title), SIZE.card, mm(0.8)),
       ...cardSpans(card).map((spans) => paragraph(spans, "body", mm(1.5))),
     ]);
-    const ruleGap = mm(3);
-    keepTogether(ruleGap + openingHeight([title]) + openingHeight(cards[0]));
-    doc.markContent("Artifact", { type: "Layout" });
-    doc
-      .lineWidth(mm(0.25))
-      .moveTo(MARGIN_X, y)
-      .lineTo(PAGE_W - MARGIN_X, y)
-      .stroke();
-    doc.endMarkedContent();
-    y += ruleGap;
+    keepTogether(
+      DIVIDER_GAP + openingHeight([title]) + openingHeight(cards[0]),
+    );
+    drawDivider();
     drawBlock(title);
     const bookmark = doc.outline.addItem(section.title, { expanded: true });
     section.cards.forEach((card, index) => {

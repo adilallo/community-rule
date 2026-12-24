@@ -196,6 +196,9 @@ describe("the picture beside the Rule's name", () => {
     const { raw } = await pdfOf({}, logo);
     expect(raw).toContain("/DCTDecode");
     expect(pageContents(raw)).not.toContain(WHITE);
+    const ring = "1.5 w";
+    expect(pageContents(raw)).toContain(ring);
+    expect(await contents("Elm Street Garden")).not.toContain(ring);
   });
 });
 

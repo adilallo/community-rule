@@ -165,7 +165,7 @@ body { font-family: Inter, system-ui, sans-serif; font-size: 12pt; line-height: 
 h1, h2, h3 { font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif; font-weight: 700; margin: 0; }
 .header { display: flex; gap: 24px; align-items: center; padding-bottom: 12px; }
 .photo, .mark { width: 72px; height: 72px; flex-shrink: 0; }
-.photo { border-radius: 9999px; object-fit: cover; }
+.photo { box-sizing: border-box; border: 2px solid #141414; border-radius: 9999px; object-fit: cover; }
 .photo + .mark { display: none; }
 .mark { fill: #000; print-color-adjust: exact; }
 .mark text { fill: #fff; font: 700 ${COMMUNITY_MARK_LETTER_SIZE}px Inter, system-ui, sans-serif; text-anchor: middle; }
