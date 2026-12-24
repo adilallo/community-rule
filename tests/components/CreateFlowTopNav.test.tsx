@@ -125,6 +125,7 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
     render(<CreateFlowTopNav hasExit={false} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByRole("link")).toBeInTheDocument();
+    expect(screen.getByText("CommunityRule")).not.toHaveClass("hidden");
   });
 
   it("renders Duplicate button when hasDuplicate is true", () => {

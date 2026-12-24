@@ -17,7 +17,7 @@ export const TEMPLATE_GRID_FALLBACK_PRESENTATION = {
 /** `size` is missing only for a saved template the catalog does not list. */
 export type TemplateGridCardEntry = Omit<
   GovernanceTemplateCatalogEntry,
-  "size"
+  "size" | "about" | "goodFor"
 > & { size?: string };
 
 function presentationForSlug(slug: string): Pick<

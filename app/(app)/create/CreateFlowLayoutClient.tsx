@@ -12,6 +12,10 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
 import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
+import {
+  TemplateShownProvider,
+  useTemplateShown,
+} from "./context/TemplateShownContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
@@ -167,6 +171,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowUploadBusyProvider>
+        <TemplateShownProvider>
         <Suspense fallback={null}>
           <CreateFlowLayoutContent
             sessionUser={sessionUser}
@@ -183,6 +188,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
             {children}
           </CreateFlowLayoutContent>
         </Suspense>
+        </TemplateShownProvider>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
@@ -241,6 +247,7 @@ function CreateFlowLayoutContent({
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
   const { busy: uploadBusy } = useCreateFlowUploadBusy();
+  const { shown: templateShown } = useTemplateShown();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
@@ -973,7 +980,7 @@ function CreateFlowLayoutContent({
         hasShare={canShareFinishedRule}
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
-        hasExit={!isEditRuleStep}
+        hasExit={!isEditRuleStep && !isTemplateReviewRoute}
         saveDraftOnExit={saveDraftOnExit}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined
@@ -1064,7 +1071,7 @@ function CreateFlowLayoutContent({
                   buttonType="ghost"
                   palette="default"
                   size="small"
-                  disabled={isApplyingTemplate}
+                  disabled={isApplyingTemplate || !templateShown}
                   className="md:button-m"
                   onClick={() => void handleUseTemplateWithoutChanges()}
                 >
@@ -1074,7 +1081,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="small"
-                  disabled={isApplyingTemplate}
+                  disabled={isApplyingTemplate || !templateShown}
                   className="md:button-m"
                   onClick={() => void handleCustomizeTemplate()}
                 >

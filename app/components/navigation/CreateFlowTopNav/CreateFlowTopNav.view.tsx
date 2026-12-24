@@ -57,6 +57,9 @@ export function CreateFlowTopNavView({
   bannerAriaLabel,
   navAriaLabel,
 }: CreateFlowTopNavViewProps) {
+  const hasButtons =
+    hasShare || hasExport || hasEdit || hasDuplicate || hasExit;
+
   return (
     <header
       className={`w-full ${palette === "inverse" ? "md:section-header-band" : "bg-[var(--color-surface-default-primary)]"} ${className}`}
@@ -68,7 +71,11 @@ export function CreateFlowTopNavView({
         role="navigation"
         aria-label={navAriaLabel}
       >
-        <Logo size="createFlowTop" wordmark palette={palette} />
+        <Logo
+          size={hasButtons ? "createFlowTop" : "createFlow"}
+          wordmark
+          palette={palette}
+        />
 
         <div className="flex flex-wrap items-center justify-end gap-[var(--space-300)]">
           {hasShare && (

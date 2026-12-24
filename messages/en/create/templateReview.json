@@ -1,6 +1,5 @@
 {
   "intro": {
-    "title": "CommunityRule Template",
     "description": "Each template is one way groups decide. Start from it and change what does not fit your community."
   },
   "footer": {
@@ -18,7 +17,7 @@
     "proceed": "Use this template",
     "cancel": "Keep my draft"
   },
-  "loading": "Loading template…",
+  "loading": "Loading template",
   "chipDetailModal": {
     "closeButton": "Close",
     "fallback": {

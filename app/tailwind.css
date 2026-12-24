@@ -1676,6 +1676,10 @@
     --rule-gap: var(--space-200);
     --rule-header: 80px;
     --rule-title-pad: var(--space-200) var(--space-400);
+    /* Without this "Governance" breaks in the middle of the word. */
+    @media (width < 360px) {
+      --rule-title-pad: var(--space-200) 0 var(--space-200) var(--space-400);
+    }
   }
 }
 

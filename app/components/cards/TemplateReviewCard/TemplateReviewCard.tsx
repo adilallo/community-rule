@@ -49,6 +49,7 @@ export function TemplateReviewCard({
     () =>
       rawCategories.map((category) => ({
         ...category,
+        chipAriaMode: "label",
         onChipClick: (_categoryName, chipId) => {
           setActiveChipId(chipId);
         },
