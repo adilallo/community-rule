@@ -385,7 +385,7 @@ describe("Profile: New email, waiting and closing", () => {
     {
       name: "that the link was not sent, without the server's own words",
       reply: failed,
-      words: messages.pages.login.errors.network,
+      words: messages.pages.login.errors.sendFailed,
     },
   ])("says under the field $name", async ({ reply, words }) => {
     replies["POST /api/user/email-change/request"] = () => reply;
@@ -405,7 +405,7 @@ describe("Profile: New email, waiting and closing", () => {
     replies["POST /api/user/email-change/request"] = () => failed;
     const { user, field } = await openAndType("ana.new@example.org");
     await user.type(field, "{Enter}");
-    await screen.findByText(messages.pages.login.errors.network);
+    await screen.findByText(messages.pages.login.errors.sendFailed);
     await user.clear(field);
     await user.keyboard("{Escape}");
     await waitFor(() =>
@@ -421,7 +421,7 @@ describe("Profile: New email, waiting and closing", () => {
       }),
     ).toHaveValue("");
     expect(
-      screen.queryByText(messages.pages.login.errors.network),
+      screen.queryByText(messages.pages.login.errors.sendFailed),
     ).not.toBeInTheDocument();
   });
 });

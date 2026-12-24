@@ -45,6 +45,7 @@
     "emailInvalid": "Enter an email address like name@example.org.",
     "emailMissingAt": "That address has no @ in it. Enter one like name@example.org.",
     "rateLimited": "Too many requests. Try again in {seconds} seconds.",
+    "sendFailed": "We could not send that. Try again in a moment.",
     "generic": "Something went wrong. Try again.",
     "invalidLink": "That login link is not valid. Request a new one from the login page.",
     "expiredLink": "That login link has expired. Request a new one from the login page.",

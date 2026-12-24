@@ -343,11 +343,12 @@ describe("LoginForm", () => {
     });
   });
 
-  it("shows API error when request fails", async () => {
+  it("ties a failed send to the field, without the server's own words", async () => {
     const user = userEvent.setup();
     vi.mocked(requestMagicLink).mockResolvedValue({
       ok: false,
       error: "Server says no",
+      status: 502,
     });
     renderLoginForm();
     await user.type(
@@ -357,13 +358,15 @@ describe("LoginForm", () => {
     await user.click(
       screen.getByRole("button", { name: /send login link/i }),
     );
-    expect(await screen.findByText("Server says no")).toBeInTheDocument();
+    const words = "We could not send that. Try again in a moment.";
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.queryByText("Server says no")).not.toBeInTheDocument();
     const field = screen.getByRole("textbox", { name: /email address/i });
-    expect(field).toHaveAccessibleDescription("Server says no");
+    expect(field).toHaveAccessibleDescription(words);
     expect(field).toBeInvalid();
 
     await user.type(field, "x");
-    expect(screen.queryByText("Server says no")).not.toBeInTheDocument();
+    expect(screen.queryByText(words)).not.toBeInTheDocument();
   });
 
   it("shows rate limit message when retryAfterMs is present", async () => {

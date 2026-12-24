@@ -100,13 +100,23 @@ export async function respondToPendingGuestClaims(
   }
 }
 
+type EmailedLinkResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: string;
+      /** Missing when the server gave no answer. */
+      status?: number;
+      retryAfterMs?: number;
+    };
+
 /** Without a limit, a server that never answers leaves the field locked for good. */
 const EMAILED_LINK_TIMEOUT_MS = 20_000;
 
 async function postEmailedLinkRequest(
   path: string,
   body: Record<string, unknown>,
-): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
+): Promise<EmailedLinkResult> {
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),
@@ -125,6 +135,7 @@ async function postEmailedLinkRequest(
     return {
       ok: false,
       error: shownErrorMessage(res, data),
+      status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
     };
   } catch {
@@ -138,7 +149,7 @@ export async function requestMagicLink(
   email: string,
   nextPath?: string,
   draft?: CreateFlowState,
-): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
+): Promise<EmailedLinkResult> {
   return postEmailedLinkRequest("/api/auth/magic-link/request", {
     email,
     ...(nextPath ? { next: nextPath } : {}),
@@ -161,7 +172,7 @@ export async function logout(): Promise<{ ok: true } | { ok: false }> {
 /** CR-103: send verify link to `newEmail` for the signed-in user. */
 export async function requestEmailChange(
   newEmail: string,
-): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
+): Promise<EmailedLinkResult> {
   return postEmailedLinkRequest("/api/user/email-change/request", { newEmail });
 }
 

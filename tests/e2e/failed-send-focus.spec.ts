@@ -45,6 +45,6 @@ test("a failed send on the login page does not drop focus", async ({
   await page.goto("/login");
   await page.locator('input[type="email"]').fill("ana@example.org");
   await page.getByRole("button", { name: login.sendMagicLink }).click();
-  await expect(page.getByText(login.errors.network)).toBeVisible();
+  await expect(page.getByText(login.errors.sendFailed)).toBeVisible();
   expect(await focusIsOnThePage(page)).toBe(false);
 });

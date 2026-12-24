@@ -248,7 +248,11 @@ export default function LoginForm({
             t("errors.rateLimited").replace("{seconds}", String(seconds)),
           );
         } else {
-          setFormError(result.error || t("errors.generic"));
+          setFormError(
+            result.status === undefined
+              ? t("errors.network")
+              : t("errors.sendFailed"),
+          );
         }
         return;
       }

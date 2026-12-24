@@ -69,7 +69,7 @@ describe("Log in dialog", () => {
     {
       name: "the server fails",
       answer: async () => new Response("{}", { status: 503 }),
-      words: copy.errors.network,
+      words: copy.errors.sendFailed,
     },
     {
       name: "the server cannot be reached",
@@ -109,11 +109,13 @@ describe("Log in dialog", () => {
     reply = async () => new Response("{}", { status: 503 });
     const { user, dialog, field } = await openDialog();
     await user.type(field, "ana@example.org{Enter}");
-    await waitFor(() => expect(dialog).toHaveTextContent(copy.errors.network));
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(copy.errors.sendFailed),
+    );
 
     reply = async () => new Response('{"ok":true}', { status: 200 });
     await user.type(field, ".uk");
-    expect(screen.queryByText(copy.errors.network)).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.errors.sendFailed)).not.toBeInTheDocument();
     await user.type(field, "{Enter}");
     expect(
       await screen.findByRole("dialog", { name: copy.successTitle }),

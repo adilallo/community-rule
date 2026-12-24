@@ -340,6 +340,7 @@ export default function ProfilePageClient() {
     const res = await requestEmailChange(trimmed).catch(() => ({
       ok: false as const,
       error: t("actionError"),
+      status: undefined,
       retryAfterMs: undefined,
     }));
     if (generation !== emailChangeGeneration.current) return;
@@ -351,7 +352,11 @@ export default function ProfilePageClient() {
           t("emailChangeRateLimited").replace(/\{\{seconds\}\}/g, String(sec)),
         );
       } else {
-        setEmailChangeModalError(res.error);
+        setEmailChangeModalError(
+          res.status !== undefined && res.status >= 500
+            ? tLogin("errors.sendFailed")
+            : res.error,
+        );
       }
     } else {
       setEmailChangeInput(trimmed);
