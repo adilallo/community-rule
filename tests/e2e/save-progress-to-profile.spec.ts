@@ -283,12 +283,13 @@ test.describe("Emailed links to Profile", () => {
   }, testInfo) => {
     const email = `leave-${testInfo.project.name}-${Date.now()}@example.org`;
     await openPhotoStepAsGuest(page);
-    await page.locator('input[type="email"]').fill(email);
-    await page.getByRole("button", { name: "Send the link" }).click();
+    await sendSaveLink(page, email);
     await confirmLink(page, await readLinkFor(email));
     await expect(
       page.getByRole("heading", { name: "Here is your community" }),
     ).toBeVisible();
+    // The saved draft rewrites this address; leaving sooner races that rewrite.
+    await expect(page).toHaveURL(/\/create\/review$/);
 
     await page.goto("/create/community-name");
     await expect(page.getByRole("textbox").first()).toHaveValue(DRAFT.title);
