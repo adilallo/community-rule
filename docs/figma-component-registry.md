@@ -95,6 +95,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Overlay / Modal / Share | **`Share/`** | Share modal; icons via `shareIconPath()` in `lib/assetUtils.ts`. |
 
 - **Pattern:** **`container` / `view` / `types`** for **`Alert`**, **`Create`**, **`Dialog`**, **`Login`**, **`Tooltip`**, **`ModalHeader`**, **`ModalFooter`**.
+- **Figma axes with no prop of the same name:** Modal Footer **Type** follows from which `show…Button` props and steps are passed. Share **View** and Delete Account **Confirmed** are state each dialog keeps for itself, so a caller cannot set them. Create Flow Top **Logged In** is `saveDraftOnExit`, which picks "Save & Exit" over "Exit".
 
 ## Navigation conventions (Figma [“Navigation”](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=5944-69518) canvas)
 

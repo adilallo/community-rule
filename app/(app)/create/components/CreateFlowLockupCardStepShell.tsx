@@ -32,7 +32,9 @@ export function CreateFlowLockupCardStepShell({
             justification="left"
           />
         </div>
-        <div className="flex min-w-0 flex-col items-stretch">{children}</div>
+        <div className="flex min-w-0 flex-col items-stretch gap-4 md:gap-6">
+          {children}
+        </div>
       </div>
     </CreateFlowStepShell>
   );
