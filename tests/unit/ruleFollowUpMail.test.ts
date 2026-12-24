@@ -1,17 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildRuleFollowUpMail } from "../../lib/server/ruleFollowUpMail";
+import {
+  buildRuleFollowUpMail,
+  type RuleFollowUpMailInput,
+} from "../../lib/server/ruleFollowUpMail";
 
 const PDF_URL = "https://communityrule.info/api/rules/r1/export/pdf?t=tok";
 const MARKDOWN_URL = "https://communityrule.info/api/rules/r1/export/md?t=tok";
 
-function build(invited: boolean, communityName = "Juniper Street Food Share") {
+function build(
+  invited: boolean,
+  overrides: Partial<RuleFollowUpMailInput> = {},
+) {
   return buildRuleFollowUpMail({
     to: "maya@example.org",
     origin: "https://communityrule.info",
-    communityName,
+    communityName: "Juniper Street Food Share",
     pdfUrl: PDF_URL,
     markdownUrl: MARKDOWN_URL,
     invited,
+    linkOn: false,
+    late: false,
+    ...overrides,
   });
 }
 
@@ -87,6 +96,38 @@ describe("buildRuleFollowUpMail", () => {
     expect(mail.html).toContain('href="https://communityrule.info/kit"');
   });
 
+  it("does not say only the owner can read it when a link is on", () => {
+    const mail = build(false, { linkOn: true });
+
+    expect(mail.previewText).toBe("Give them at least seven days to object.");
+    expect(mail.subject).toBe(
+      "Has anyone else read Juniper Street Food Share’s Rule?",
+    );
+    expect(mail.text).toContain(
+      "for Juniper Street Food Share two days ago.\n\nInvite your members\n",
+    );
+    for (const body of [mail.text, mail.html]) {
+      expect(body).not.toMatch(/only you can/);
+    }
+  });
+
+  it("names no number of days when the mail is late", () => {
+    const start =
+      "You finished a sketch of the Rule for Juniper Street Food Share.";
+    for (const [mail, intro] of [
+      [
+        build(true, { late: true }),
+        `${start} The people you invited can read it.`,
+      ],
+      [build(false, { late: true }), `${start} So far only you can read it.`],
+      [build(false, { late: true, linkOn: true }), start],
+    ] as const) {
+      expect(mail.text).toContain(`\n\n${intro}\n\n`);
+      expect(mail.html).toContain(`>${intro}</p>`);
+      expect(mail.html).not.toContain("two days ago");
+    }
+  });
+
   it.each([true, false])(
     "carries both downloads and the shared lines with invited %s",
     (invited) => {
@@ -126,7 +167,7 @@ describe("buildRuleFollowUpMail", () => {
   });
 
   it("escapes the community's name", () => {
-    const mail = build(true, "<b>Juniper</b>");
+    const mail = build(true, { communityName: "<b>Juniper</b>" });
     expect(mail.html).not.toContain("<b>Juniper</b>");
     expect(mail.html).toContain("&lt;b&gt;Juniper&lt;/b&gt;");
   });

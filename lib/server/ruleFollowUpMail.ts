@@ -16,6 +16,10 @@ export type RuleFollowUpMailInput = {
   markdownUrl: string;
   /** Whether anyone was invited to read the Rule. */
   invited: boolean;
+  /** Whether a link anyone can open is on. */
+  linkOn: boolean;
+  /** Sent so long after the Rule was finished that "two days ago" is untrue. */
+  late: boolean;
 };
 
 export type RuleFollowUpMailContent = {
@@ -58,16 +62,22 @@ type FollowUpVersion = {
 
 type FollowUpLinks = { origin: string; pdfUrl: string; markdownUrl: string };
 
+function finishedLine(communityName: string, late: boolean): string {
+  return `You finished a sketch of the Rule for ${communityName}${late ? "" : " two days ago"}.`;
+}
+
+const SEVEN_DAYS_PREVIEW = "Give them at least seven days to object.";
+
 function invitedVersion(
-  communityName: string,
+  { communityName, late }: RuleFollowUpMailInput,
   { origin, pdfUrl, markdownUrl }: FollowUpLinks,
 ): FollowUpVersion {
   const host = originHost(origin);
   return {
     subject: `Has every member read ${communityPossessive(communityName)} Rule?`,
-    previewText: "Give them at least seven days to object.",
+    previewText: SEVEN_DAYS_PREVIEW,
     heading: "Ask every member to read your Rule",
-    intro: `You finished a sketch of the Rule for ${communityName} two days ago. The people you invited can read it.`,
+    intro: `${finishedLine(communityName, late)} The people you invited can read it.`,
     button: { label: "Download the PDF", url: pdfUrl },
     linkNote: [
       "Or ",
@@ -94,14 +104,14 @@ function invitedVersion(
 }
 
 function notInvitedVersion(
-  communityName: string,
+  { communityName, late, linkOn }: RuleFollowUpMailInput,
   { origin, pdfUrl, markdownUrl }: FollowUpLinks,
 ): FollowUpVersion {
   return {
     subject: `Has anyone else read ${communityPossessive(communityName)} Rule?`,
-    previewText: "Right now only you can see it.",
+    previewText: linkOn ? SEVEN_DAYS_PREVIEW : "Right now only you can see it.",
     heading: "Invite your members",
-    intro: `You finished a sketch of the Rule for ${communityName} two days ago. So far only you can read it.`,
+    intro: `${finishedLine(communityName, late)}${linkOn ? "" : " So far only you can read it."}`,
     // The invite page needs a Rule loaded in the browser first, which only
     // Profile does, so the button cannot open that page directly.
     button: { label: "Invite your members", url: `${origin}/profile` },
@@ -135,9 +145,8 @@ export function buildRuleFollowUpMail(
     pdfUrl: input.pdfUrl,
     markdownUrl: input.markdownUrl,
   };
-  const version = input.invited
-    ? invitedVersion(communityName, links)
-    : notInvitedVersion(communityName, links);
+  const buildVersion = input.invited ? invitedVersion : notInvitedVersion;
+  const version = buildVersion({ ...input, communityName }, links);
   const why = `We will not send another reminder about this Rule. You got it because you finished a Rule at ${originHost(origin)}.`;
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
   const { subject, previewText } = version;

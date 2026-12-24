@@ -7,6 +7,7 @@ import { sendRuleFollowUpEmail } from "./mail";
 import { ruleExportToken } from "./ruleExportToken";
 
 export const RULE_FOLLOW_UP_AFTER_MS = 48 * 60 * 60 * 1000;
+const RULE_FOLLOW_UP_LATE_MS = 72 * 60 * 60 * 1000;
 
 export type RuleFollowUpResult = {
   sent: number;
@@ -47,6 +48,8 @@ export async function sendDueRuleFollowUpEmails(
       id: true,
       title: true,
       exportTokenVersion: true,
+      visibility: true,
+      createdAt: true,
       updatedAt: true,
       _count: { select: { stakeholders: true } },
       user: { select: { email: true } },
@@ -82,6 +85,8 @@ export async function sendDueRuleFollowUpEmails(
         pdfUrl: ruleExportPdfUrl(origin, row.id, token),
         markdownUrl: ruleExportMarkdownUrl(origin, row.id, token),
         invited: row._count.stakeholders > 0,
+        linkOn: row.visibility !== "private",
+        late: now.getTime() - row.createdAt.getTime() > RULE_FOLLOW_UP_LATE_MS,
       });
       result.sent += 1;
     } catch (err) {

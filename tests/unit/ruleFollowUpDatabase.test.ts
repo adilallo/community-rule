@@ -50,6 +50,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     userId?: string | null;
     createdAt?: Date;
     invited?: boolean;
+    visibility?: "private" | "shared_by_link";
   }) {
     const rule = await prisma.publishedRule.create({
       data: {
@@ -58,6 +59,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
         document: { sections: [] },
         createdAt: data.createdAt ?? finished,
         updatedAt: finished,
+        ...(data.visibility ? { visibility: data.visibility } : {}),
         ...(data.invited
           ? {
               stakeholders: {
@@ -124,6 +126,23 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
         [owner.email, false],
       ]),
     );
+  });
+
+  it("tells the mail when a link is on and when it is late", async () => {
+    const told = () =>
+      sendFollowUpMock.mock.calls.map(([mail]) => [mail.linkOn, mail.late]);
+    await storedRule({});
+    await sendDueRuleFollowUpEmails(prisma, due);
+    await storedRule({ visibility: "shared_by_link" });
+    await sendDueRuleFollowUpEmails(
+      prisma,
+      new Date(finished.getTime() + 73 * 60 * 60 * 1000),
+    );
+
+    expect(told()).toEqual([
+      [false, false],
+      [true, true],
+    ]);
   });
 
   it("sends one mail when two runs overlap and another follows", async () => {

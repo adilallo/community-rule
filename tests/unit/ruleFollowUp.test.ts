@@ -38,6 +38,8 @@ function dueRule(overrides: Record<string, unknown> = {}) {
     id: "rule-1",
     title: "Garden Norms",
     exportTokenVersion: 0,
+    visibility: "private",
+    createdAt: new Date("2026-11-08T09:00:00.000Z"),
     updatedAt: lastSaved,
     _count: { stakeholders: 0 },
     user: { email: "pen@example.com" },
@@ -148,6 +150,29 @@ describe("sendDueRuleFollowUpEmails", () => {
     await sendDueRuleFollowUpEmails(db as never);
     expect(sendFollowUpMock).toHaveBeenCalledWith(
       expect.objectContaining({ invited }),
+    );
+  });
+
+  it.each([
+    ["private", false],
+    ["shared_by_link", true],
+    ["public_and_featured", true],
+  ])("with visibility %s, linkOn is %s", async (visibility, linkOn) => {
+    findManyMock.mockResolvedValueOnce([dueRule({ visibility })]);
+    await sendDueRuleFollowUpEmails(db as never);
+    expect(sendFollowUpMock).toHaveBeenCalledWith(
+      expect.objectContaining({ linkOn }),
+    );
+  });
+
+  it.each([
+    ["2026-11-11T09:00:00.000Z", false],
+    ["2026-11-11T09:00:00.001Z", true],
+  ])("run at %s, three days after finishing, late is %s", async (at, late) => {
+    findManyMock.mockResolvedValueOnce([dueRule()]);
+    await sendDueRuleFollowUpEmails(db as never, new Date(at));
+    expect(sendFollowUpMock).toHaveBeenCalledWith(
+      expect.objectContaining({ late }),
     );
   });
 });
