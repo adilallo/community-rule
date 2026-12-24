@@ -1,0 +1,100 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  deleteAccount,
+  deletePublishedRule,
+  deleteServerDraft,
+  fetchAuthSession,
+  loadServerDraft,
+  logout,
+  requestEmailChange,
+  requestMagicLink,
+  respondToPendingGuestClaims,
+} from "../../lib/create/api";
+
+const PRODUCT_WORDS =
+  "Something went wrong. Check your connection and try again.";
+
+function answer(status: number, body: string) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(body, { status })),
+  );
+}
+
+const databaseMissing = JSON.stringify({
+  error: {
+    code: "db_unavailable",
+    message: "Database is not configured (CLOUDRON_POSTGRESQL_URL).",
+  },
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("calls whose error text reaches a person", () => {
+  const calls = {
+    requestMagicLink: () => requestMagicLink("maya@example.org"),
+    requestEmailChange: () => requestEmailChange("maya@example.org"),
+    deletePublishedRule: () => deletePublishedRule("rule-1"),
+    deleteAccount: () => deleteAccount(),
+  };
+
+  it.each(Object.entries(calls))(
+    "%s gives product words for a 503, a broken body and a lost connection",
+    async (_name, call) => {
+      answer(503, databaseMissing);
+      expect(await call()).toMatchObject({ ok: false, error: PRODUCT_WORDS });
+
+      answer(502, "<html>Bad gateway</html>");
+      expect(await call()).toMatchObject({ ok: false, error: PRODUCT_WORDS });
+
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+      expect(await call()).toMatchObject({ ok: false, error: PRODUCT_WORDS });
+    },
+  );
+
+  it("still passes on a message written for the person", async () => {
+    answer(
+      400,
+      JSON.stringify({
+        error: { code: "validation_error", message: "That is your address." },
+      }),
+    );
+    expect(await requestEmailChange("maya@example.org")).toMatchObject({
+      ok: false,
+      error: "That is your address.",
+    });
+  });
+});
+
+describe("calls that report only whether they worked", () => {
+  it("never throw", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    expect(await logout()).toEqual({ ok: false });
+    expect(await fetchAuthSession()).toEqual({ user: null });
+    expect(await respondToPendingGuestClaims("attach")).toEqual({ ok: false });
+    expect(await deleteServerDraft()).toBe(false);
+    expect(await loadServerDraft()).toEqual({ ok: false });
+  });
+
+  it("report a 503 as a failure", async () => {
+    answer(503, databaseMissing);
+    expect(await logout()).toEqual({ ok: false });
+    expect(await deleteServerDraft()).toBe(false);
+    expect(await loadServerDraft()).toEqual({ ok: false });
+  });
+});
+
+describe("loadServerDraft", () => {
+  it("tells an account without a draft from one that cannot be read", async () => {
+    answer(200, JSON.stringify({ draft: null }));
+    expect(await loadServerDraft()).toEqual({ ok: true, draft: null });
+
+    answer(200, JSON.stringify({ draft: { payload: { title: "Garden" } } }));
+    expect(await loadServerDraft()).toMatchObject({
+      ok: true,
+      draft: { title: "Garden" },
+    });
+  });
+});

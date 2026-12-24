@@ -4,13 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   clearAnonymousCreateFlowStorage,
+  clearTransferPendingFlag,
   hasTransferPendingFlag,
   readAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
 import { parseCreateFlowScreenFromPathname } from "./utils/flowSteps";
-import { fetchDraftFromServer, saveDraftToServer } from "../../../lib/create/api";
-import { createFlowStateHasKeys } from "../../../lib/create/draftHydrationUtils";
+import { loadServerDraft, saveDraftToServer } from "../../../lib/create/api";
+import {
+  createFlowStateHasProgress,
+  sameCreateFlowDraftSnapshot,
+} from "../../../lib/create/draftHydrationUtils";
 import type { CreateFlowState } from "./types";
 import messages from "../../../messages/en/index";
 import Alert from "../../components/modals/Alert";
@@ -31,146 +35,139 @@ function buildPayloadWithStep(
 }
 
 /**
- * Prefer the on-device anonymous mirror when present; otherwise use the draft
- * stored on the magic-link token at request time (written during verify).
- */
-async function resolvePostLoginDraftPayload(
-  local: CreateFlowState,
-  pathname: string | null,
-): Promise<CreateFlowState | null> {
-  const localPayload = createFlowStateHasKeys(local)
-    ? buildPayloadWithStep(local, pathname)
-    : null;
-
-  const serverDraft = await fetchDraftFromServer();
-  const serverPayload =
-    serverDraft != null && createFlowStateHasKeys(serverDraft)
-      ? buildPayloadWithStep(serverDraft, pathname)
-      : null;
-
-  if (localPayload && serverPayload) {
-    return { ...serverPayload, ...localPayload };
-  }
-  return localPayload ?? serverPayload;
-}
-
-/**
- * After magic-link verify, redirects to `/create/...?syncDraft=1` with session cookie.
- * With backend sync: PUT draft once when the device mirror is non-empty, then hydrates
- * context. Without sync: hydrates from localStorage and/or the server draft saved at
- * verify. Never writes an empty payload over an existing server draft.
+ * After a login link, `?syncDraft=1` or the pending flag asks for the browser
+ * draft to move into the account. The flag is only set in the browser that
+ * asked for the link, so flag plus `syncDraft` means this draft is the newer
+ * copy of what the link carried. Any other mix of two different drafts keeps
+ * both: an account holds one draft, and saving here would erase it.
  */
 export function PostLoginDraftTransfer({
   sessionUser,
 }: {
   sessionUser: { id: string; email: string } | null | undefined;
 }) {
-  const { replaceState } = useCreateFlow();
+  const { replaceState, interactionTouched } = useCreateFlow();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const syncDraft = searchParams.get("syncDraft");
-  const [transferError, setTransferError] = useState<string | null>(null);
+  const [hasSaveFailed, setHasSaveFailed] = useState(false);
   const attemptedRef = useRef(false);
+  const mountedRef = useRef(false);
+  // The transfer outlives a step change, so it reads where the person is now.
+  const latestRef = useRef({
+    pathname,
+    router,
+    searchParams,
+    interactionTouched,
+  });
+  latestRef.current = { pathname, router, searchParams, interactionTouched };
 
   useEffect(() => {
-    if (sessionUser == null || sessionUser === undefined) return;
-    const wantsTransfer = syncDraft === "1" || hasTransferPendingFlag();
-    if (!wantsTransfer) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (sessionUser == null) return;
+    const isFromLink = syncDraft === "1";
+    if (!isFromLink && !hasTransferPendingFlag()) return;
     if (attemptedRef.current) return;
 
     attemptedRef.current = true;
 
-    let cancelled = false;
+    const stripSyncDraft = () => {
+      const latest = latestRef.current;
+      const params = new URLSearchParams(latest.searchParams.toString());
+      if (!latest.pathname || !params.has("syncDraft")) return;
+      params.delete("syncDraft");
+      const q = params.toString();
+      latest.router.replace(q ? `${latest.pathname}?${q}` : latest.pathname);
+    };
 
     void (async () => {
-      const local = readAnonymousCreateFlowState();
-      const pending = hasTransferPendingFlag();
+      const stored = readAnonymousCreateFlowState();
+      const local = createFlowStateHasProgress(stored) ? stored : null;
+      let account: CreateFlowState | null = null;
 
-      if (!createFlowStateHasKeys(local) && !pending) {
-        const params = new URLSearchParams(searchParams.toString());
-        params.delete("syncDraft");
-        const q = params.toString();
-        if (pathname) {
-          router.replace(q ? `${pathname}?${q}` : pathname);
-        }
-        attemptedRef.current = false;
-        return;
-      }
-
-      const payload = await resolvePostLoginDraftPayload(local, pathname);
-      if (cancelled) return;
-
-      if (payload == null || !createFlowStateHasKeys(payload)) {
-        const params = new URLSearchParams(searchParams.toString());
-        params.delete("syncDraft");
-        const q = params.toString();
-        if (pathname) {
-          router.replace(q ? `${pathname}?${q}` : pathname);
-        }
-        attemptedRef.current = false;
-        return;
-      }
-
-      const flushed = await flushPendingCommunityAvatar();
-      if (cancelled) return;
-      const transferred =
-        flushed.status === "uploaded"
-          ? { ...payload, communityAvatarUrl: flushed.url }
-          : payload;
-
-      if (isBackendSyncEnabled() && createFlowStateHasKeys(local)) {
-        const saveResult = await saveDraftToServer(transferred);
-        if (cancelled) return;
-
-        if (saveResult.ok === false) {
-          setTransferError(
-            messages.create.topNav.postLoginSaveFailedWithReason.replace(
-              "{reason}",
-              saveResult.message,
-            ),
-          );
+      if (!local || !isFromLink || !hasTransferPendingFlag()) {
+        const loaded = await loadServerDraft();
+        if (!mountedRef.current) return;
+        if (loaded.ok === false) {
           attemptedRef.current = false;
+          // Profile says the load failed. An empty step here would invite
+          // answers that later replace the draft nobody could read.
+          if (isFromLink) latestRef.current.router.replace("/profile");
+          return;
+        }
+        account =
+          loaded.draft && createFlowStateHasProgress(loaded.draft)
+            ? loaded.draft
+            : null;
+
+        if (local && account && !sameCreateFlowDraftSnapshot(local, account)) {
+          clearTransferPendingFlag();
+          // Continue on Profile asks before it replaces the browser draft.
+          if (isFromLink) latestRef.current.router.replace("/profile");
           return;
         }
       }
 
-      clearAnonymousCreateFlowStorage({
-        preservePendingAvatar: flushed.status === "failed",
-      });
-      replaceState((prev) => {
-        const fromPayload =
-          typeof transferred.communityAvatarUrl === "string"
-            ? transferred.communityAvatarUrl.trim()
-            : "";
-        const fromPrev =
-          typeof prev.communityAvatarUrl === "string"
-            ? prev.communityAvatarUrl.trim()
-            : "";
-        const communityAvatarUrl = fromPayload || fromPrev;
-        return communityAvatarUrl
-          ? { ...transferred, communityAvatarUrl }
-          : transferred;
-      });
-
-      if (pathname) {
-        const params = new URLSearchParams(searchParams.toString());
-        params.delete("syncDraft");
-        const q = params.toString();
-        router.replace(q ? `${pathname}?${q}` : pathname);
+      const source = local ?? account;
+      if (!source) {
+        clearTransferPendingFlag();
+        stripSyncDraft();
+        attemptedRef.current = false;
+        return;
       }
+
+      let transferred = buildPayloadWithStep(
+        source,
+        latestRef.current.pathname,
+      );
+      let hasStagedAvatar = false;
+
+      if (local) {
+        const flushed = await flushPendingCommunityAvatar();
+        if (!mountedRef.current) return;
+        hasStagedAvatar = flushed.status === "failed";
+        if (flushed.status === "uploaded") {
+          transferred = { ...transferred, communityAvatarUrl: flushed.url };
+        }
+
+        if (isBackendSyncEnabled()) {
+          const saveResult = await saveDraftToServer(transferred);
+          if (!mountedRef.current) return;
+          if (saveResult.ok === false) {
+            setHasSaveFailed(true);
+            attemptedRef.current = false;
+            return;
+          }
+        }
+      }
+
+      setHasSaveFailed(false);
+      clearAnonymousCreateFlowStorage({
+        preservePendingAvatar: hasStagedAvatar,
+      });
+      const keepsScreenAnswers =
+        local != null || latestRef.current.interactionTouched;
+      replaceState((prev) => {
+        if (!keepsScreenAnswers) return transferred;
+        // Answers given while the draft was on its way are newer than it.
+        const next = { ...transferred, ...prev };
+        const communityAvatarUrl =
+          transferred.communityAvatarUrl?.trim() ||
+          prev.communityAvatarUrl?.trim();
+        return communityAvatarUrl ? { ...next, communityAvatarUrl } : next;
+      });
+      stripSyncDraft();
     })();
+  }, [sessionUser, pathname, syncDraft, replaceState]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionUser, pathname, syncDraft, replaceState, router, searchParams]);
-
-  if (!transferError) return null;
-
-  const [titleLine, ...rest] = transferError.split(/\n\n+/);
-  const title = (titleLine ?? transferError).trim();
-  const description = rest.join("\n\n").trim() || undefined;
+  if (!hasSaveFailed) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[150] flex justify-center px-5 md:bottom-6">
@@ -179,12 +176,11 @@ export function PostLoginDraftTransfer({
           type="banner"
           status="danger"
           size="s"
-          title={title}
-          description={description}
-          hasBodyText={Boolean(description)}
+          title={messages.create.topNav.draftSaveBannerTitle}
+          description={messages.create.topNav.draftSaveBannerDescription}
           hasLeadingIcon
           onClose={() => {
-            setTransferError(null);
+            setHasSaveFailed(false);
           }}
           className="w-full"
         />

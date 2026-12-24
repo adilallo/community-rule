@@ -29,6 +29,16 @@ function readApiErrorMessage(data: unknown): string {
   return "Request failed";
 }
 
+const DRAFT_SAVE_NETWORK_ERROR =
+  "Something went wrong. Check your connection and try again.";
+
+/** A 5xx message names our own setup, so nobody should be shown it. */
+function shownErrorMessage(res: Response, data: unknown): string {
+  if (res.status >= 500) return DRAFT_SAVE_NETWORK_ERROR;
+  const message = readApiErrorMessage(data);
+  return message === "Request failed" ? DRAFT_SAVE_NETWORK_ERROR : message;
+}
+
 function retryAfterFromResponse(
   res: Response,
   data: unknown,
@@ -58,29 +68,57 @@ export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
   pendingGuestRules?: PendingGuestRuleForClient[];
 }> {
-  const res = await fetch("/api/auth/session", {
-    credentials: "include",
-  });
-  if (!res.ok) {
+  try {
+    const res = await fetch("/api/auth/session", {
+      credentials: "include",
+    });
+    if (!res.ok) return { user: null };
+    return await parseJson(res);
+  } catch {
+    // The create flow keeps answers in the browser only once this settles.
     return { user: null };
   }
-  return parseJson(res);
 }
 
 export async function respondToPendingGuestClaims(
   action: "attach" | "decline",
 ): Promise<{ ok: true; claimed: number } | { ok: false }> {
-  const res = await fetch("/api/auth/guest-claims", {
-    method: "POST",
-    credentials: "include",
-    headers: jsonHeaders,
-    body: JSON.stringify({ action }),
-  });
-  if (!res.ok) {
+  try {
+    const res = await fetch("/api/auth/guest-claims", {
+      method: "POST",
+      credentials: "include",
+      headers: jsonHeaders,
+      body: JSON.stringify({ action }),
+    });
+    if (!res.ok) return { ok: false };
+    const data = await parseJson<{ ok?: boolean; claimed?: number }>(res);
+    return { ok: true, claimed: data.claimed ?? 0 };
+  } catch {
     return { ok: false };
   }
-  const data = await parseJson<{ ok?: boolean; claimed?: number }>(res);
-  return { ok: true, claimed: data.claimed ?? 0 };
+}
+
+async function postEmailedLinkRequest(
+  path: string,
+  body: Record<string, unknown>,
+): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
+  try {
+    const res = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: jsonHeaders,
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return { ok: true };
+    const data = await safeParseJsonResponse(res);
+    return {
+      ok: false,
+      error: shownErrorMessage(res, data),
+      retryAfterMs: retryAfterFromResponse(res, data),
+    };
+  } catch {
+    return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
+  }
 }
 
 export async function requestMagicLink(
@@ -88,72 +126,61 @@ export async function requestMagicLink(
   nextPath?: string,
   draft?: CreateFlowState,
 ): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
-  const res = await fetch("/api/auth/magic-link/request", {
-    method: "POST",
-    credentials: "include",
-    headers: jsonHeaders,
-    body: JSON.stringify({
-      email,
-      ...(nextPath ? { next: nextPath } : {}),
-      ...(draft && Object.keys(draft).length > 0 ? { draft } : {}),
-    }),
+  return postEmailedLinkRequest("/api/auth/magic-link/request", {
+    email,
+    ...(nextPath ? { next: nextPath } : {}),
+    ...(draft && Object.keys(draft).length > 0 ? { draft } : {}),
   });
-  const data: unknown = await parseJson(res);
-  if (!res.ok) {
-    return {
-      ok: false,
-      error: readApiErrorMessage(data),
-      retryAfterMs: retryAfterFromResponse(res, data),
-    };
-  }
-  return { ok: true };
 }
 
 export async function logout(): Promise<{ ok: true } | { ok: false }> {
-  const res = await fetch("/api/auth/logout", {
-    method: "POST",
-    credentials: "include",
-  });
-  if (!res.ok) return { ok: false };
-  return { ok: true };
+  try {
+    const res = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+    return res.ok ? { ok: true } : { ok: false };
+  } catch {
+    return { ok: false };
+  }
 }
 
 /** CR-103: send verify link to `newEmail` for the signed-in user. */
 export async function requestEmailChange(
   newEmail: string,
 ): Promise<{ ok: true } | { ok: false; error: string; retryAfterMs?: number }> {
-  const res = await fetch("/api/user/email-change/request", {
-    method: "POST",
-    credentials: "include",
-    headers: jsonHeaders,
-    body: JSON.stringify({ newEmail }),
-  });
-  const data: unknown = await res.json().catch(() => ({}));
-  if (!res.ok) {
+  return postEmailedLinkRequest("/api/user/email-change/request", { newEmail });
+}
+
+export type LoadServerDraftResult =
+  | { ok: true; draft: CreateFlowState | null }
+  | { ok: false };
+
+/** Tells "this account has no draft" apart from "the draft could not be read". */
+export async function loadServerDraft(): Promise<LoadServerDraftResult> {
+  try {
+    const res = await fetch("/api/drafts/me", { credentials: "include" });
+    if (res.status === 401) return { ok: true, draft: null };
+    if (!res.ok) return { ok: false };
+    const data = await parseJson<{ draft: { payload: unknown } | null }>(res);
+    if (!data.draft?.payload || typeof data.draft.payload !== "object") {
+      return { ok: true, draft: null };
+    }
     return {
-      ok: false,
-      error: readApiErrorMessage(data),
-      retryAfterMs: retryAfterFromResponse(res, data),
+      ok: true,
+      draft: migrateLegacyCreateFlowState(
+        data.draft.payload as Record<string, unknown>,
+      ),
     };
+  } catch {
+    return { ok: false };
   }
-  return { ok: true };
 }
 
 export async function fetchDraftFromServer(): Promise<CreateFlowState | null> {
-  const res = await fetch("/api/drafts/me", { credentials: "include" });
-  if (res.status === 401) return null;
-  if (!res.ok) return null;
-  const data = await parseJson<{ draft: { payload: unknown } | null }>(res);
-  if (!data.draft?.payload || typeof data.draft.payload !== "object") {
-    return null;
-  }
-  return migrateLegacyCreateFlowState(
-    data.draft.payload as Record<string, unknown>,
-  );
+  const result = await loadServerDraft();
+  return result.ok ? result.draft : null;
 }
-
-const DRAFT_SAVE_NETWORK_ERROR =
-  "Something went wrong. Check your connection and try again.";
 
 const PUBLISH_FAILED_FALLBACK =
   "Something went wrong. Check your connection or try again.";
@@ -675,7 +702,7 @@ export async function deletePublishedRule(
     const data = await safeParseJsonResponse(res);
     return {
       ok: false as const,
-      error: readApiErrorMessage(data),
+      error: shownErrorMessage(res, data),
       status: res.status,
     };
   } catch {
@@ -1072,7 +1099,7 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
     const data = await safeParseJsonResponse(res);
     return {
       ok: false as const,
-      error: readApiErrorMessage(data),
+      error: shownErrorMessage(res, data),
     };
   } catch {
     return {
