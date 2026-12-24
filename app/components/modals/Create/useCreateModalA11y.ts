@@ -154,7 +154,13 @@ function snapshotTrigger(dialog: HTMLElement | null): HTMLElement | null {
   const fromActive = isRestorable(active, dialog)
     ? (menuTriggerFor(active) ?? active)
     : null;
-  if (fromActive && isRestorable(fromActive, dialog)) return fromActive;
+  // A click in Safari focuses not the button but the focusable box around it.
+  const onlyAround =
+    fromActive !== lastInteractedFocusable &&
+    fromActive?.contains(lastInteractedFocusable);
+  if (fromActive && !onlyAround && isRestorable(fromActive, dialog)) {
+    return fromActive;
+  }
   if (isRestorable(lastInteractedFocusable, dialog)) {
     return lastInteractedFocusable;
   }

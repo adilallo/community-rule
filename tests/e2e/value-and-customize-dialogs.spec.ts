@@ -32,7 +32,7 @@ const rows = (page: Page) =>
   page.getByRole("dialog").locator("button[aria-describedby][data-figma-node]");
 
 for (const width of [1280, 390, 320]) {
-  test(`value rows fit at ${width}`, async ({ page }) => {
+  test(`value rows fit at ${width}`, async ({ page, browserName }) => {
     await page.setViewportSize({ width, height: 800 });
     await openValue(page);
     await expect(rows(page)).toHaveCount(2);
@@ -56,13 +56,17 @@ for (const width of [1280, 390, 320]) {
     expect(
       await second.evaluate((el) => getComputedStyle(el).outlineColor),
     ).toBe("rgb(48, 48, 48)");
-    await second.press("Shift+Tab");
+    // Safari's Tab passes over buttons unless Option is held.
+    await second.press(
+      browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab",
+    );
     await expect(first).toBeFocused();
   });
 }
 
 test("a value step returns to its row and asks about changed words", async ({
   page,
+  isMobile,
 }) => {
   await openValue(page);
   await rows(page).nth(1).click();
@@ -73,7 +77,8 @@ test("a value step returns to its row and asks about changed words", async ({
   await field.fill("Bare beds.");
   for (const leave of [
     () => page.getByRole("button", { name: "Back to Ecology" }).click(),
-    () => page.mouse.click(5, 5),
+    // On a phone the dialog fills the screen, so nothing is outside it.
+    ...(isMobile ? [] : [() => page.mouse.click(5, 5)]),
     () => page.goBack(),
   ]) {
     await leave();
