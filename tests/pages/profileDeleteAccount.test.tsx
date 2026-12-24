@@ -8,6 +8,8 @@ import {
   within,
 } from "../utils/test-utils";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import { readLastProfileVisit } from "../../app/(app)/profile/utils/profileGreeting";
+import { takeAccountDeletedMessage } from "../../lib/accountDeletedMessage";
 import { testRouter } from "../mocks/navigation";
 import messages from "../../messages/en/index";
 
@@ -99,6 +101,19 @@ describe("Profile delete account", () => {
     ).toBeInTheDocument();
   });
 
+  test("leaves the message for Home and forgets the last visit", async () => {
+    signedInProfile();
+    deleteAccount.mockResolvedValueOnce({ ok: true });
+    render(<ProfilePageClient />);
+
+    await confirmDeleteAccount();
+    await waitFor(() => {
+      expect(testRouter.push).toHaveBeenCalledWith("/");
+    });
+    expect(readLastProfileVisit("user-1")).toBeNull();
+    expect(takeAccountDeletedMessage()).toBe(true);
+  });
+
   test("does not show a failed-delete message after the dialog was dismissed", async () => {
     signedInProfile();
     let resolveDelete: (value: { ok: false; error: string }) => void = () => {};
@@ -120,6 +135,7 @@ describe("Profile delete account", () => {
       expect(deleteAccount).toHaveBeenCalledTimes(1);
     });
     expect(testRouter.push).not.toHaveBeenCalled();
+    expect(takeAccountDeletedMessage()).toBe(false);
     expect(
       screen.queryByText(messages.pages.profile.deleteAccountFailed),
     ).not.toBeInTheDocument();

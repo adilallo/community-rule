@@ -13,7 +13,6 @@ import DeleteAccount from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
 import HeaderLockup from "../../../components/type/HeaderLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import type { CreateFlowState } from "../../create/types";
 import { createCompletedPath } from "../../create/utils/createFlowPaths";
 import type {
@@ -41,6 +40,9 @@ function fillTitle(template: string, title: string): string {
 
 /** The heading of every Profile state; focus goes here when its control is gone. */
 export const PROFILE_TITLE_ID = "profile-title";
+
+/** Its button sits in the dialog's footer, outside the form. */
+export const EMAIL_CHANGE_FORM_ID = "profile-email-change-form";
 
 export function profileRuleCardId(ruleId: string): string {
   return `profile-rule-${ruleId}`;
@@ -70,6 +72,8 @@ export type ProfilePageViewProps = {
   /** Shows the message. `draft` stays null after a failed read, dismissed or not. */
   draftError: boolean;
   showDraftCard: boolean;
+  /** Given to the export callbacks for the draft's row in Delete account. */
+  draftRowId: string;
   ruleDeleteOpen: boolean;
   ruleDeleteBusy: boolean;
   ruleDeleteError: string | null;
@@ -241,6 +245,7 @@ export function ProfilePageView({
   draft,
   draftError,
   showDraftCard,
+  draftRowId,
   ruleDeleteOpen,
   ruleDeleteBusy,
   ruleDeleteError,
@@ -318,6 +323,27 @@ export function ProfilePageView({
     draft?.hasDraft && typeof draft.state.title === "string"
       ? draft.state.title.trim()
       : "";
+
+  const deleteAccountRows = [
+    ...(draft?.hasDraft
+      ? [
+          {
+            id: draftRowId,
+            title: draftTitle || t("draftHeading"),
+            status: t("draftInProgressBadge"),
+          },
+        ]
+      : []),
+    ...ownedRules.map((rule) => ({
+      id: rule.id,
+      title: rule.title,
+      status: t("finishedBadge"),
+    })),
+  ];
+  const emailChangeSentText = t("emailChangeSentDescription").replace(
+    /\{\{email\}\}/g,
+    () => emailChangeValue,
+  );
 
   const profileOptionsItems = useMemo((): ListItem[] => {
     return [
@@ -618,16 +644,13 @@ export function ProfilePageView({
 
       <Dialog
         isOpen={ruleDeleteOpen}
-        onClose={() => {
-          if (!ruleDeleteBusy) onCloseDeleteRule();
-        }}
+        onClose={onCloseDeleteRule}
         title={t("deleteRuleModalTitle")}
         description={t("deleteRuleModalBody")}
         showCancelButton
         showNextButton
         cancelButtonText={t("deleteRuleCancel")}
         nextButtonText={t("deleteRuleConfirmCta")}
-        cancelButtonDisabled={ruleDeleteBusy}
         nextButtonDisabled={ruleDeleteBusy}
         error={ruleDeleteError}
         onCancel={onCloseDeleteRule}
@@ -636,16 +659,13 @@ export function ProfilePageView({
 
       <Dialog
         isOpen={draftDeleteOpen}
-        onClose={() => {
-          if (!draftDeleteBusy) onCloseDeleteDraft();
-        }}
+        onClose={onCloseDeleteDraft}
         title={t("deleteDraftModalTitle")}
         description={t("deleteDraftModalBody")}
         showCancelButton
         showNextButton
         cancelButtonText={t("deleteDraftCancel")}
         nextButtonText={t("deleteDraftConfirmCta")}
-        cancelButtonDisabled={draftDeleteBusy}
         nextButtonDisabled={draftDeleteBusy}
         error={draftDeleteError}
         onCancel={onCloseDeleteDraft}
@@ -658,48 +678,56 @@ export function ProfilePageView({
         onConfirm={onConfirmDeleteAccount}
         busy={accountDeleteBusy}
         error={accountDeleteError}
-        rules={rules
-          .filter((rule) => rule.role === "owner")
-          .map((rule) => ({ id: rule.id, title: rule.title }))}
+        rules={deleteAccountRows}
         onExportPdf={onExportRulePdf}
         onExportMarkdown={onExportRuleMarkdown}
       />
 
       <Dialog
         isOpen={emailChangeOpen}
-        onClose={() => {
-          if (!emailChangeBusy) onCloseEmailChange();
-        }}
+        onClose={onCloseEmailChange}
         title={
           emailChangeRequestSent
-            ? tLogin("successTitle")
+            ? t("emailChangeSentTitle")
             : t("emailChangeModalTitle")
         }
         description={
           emailChangeRequestSent
-            ? tLogin("successBody").replace(
-                "{minutes}",
-                String(MAGIC_LINK_TTL_MINUTES),
-              )
+            ? emailChangeSentText
             : t("emailChangeModalDescription")
         }
         showNextButton
         nextButtonText={
           emailChangeRequestSent
             ? t("emailChangeConfirmationClose")
-            : t("emailChangeSubmit")
+            : emailChangeBusy
+              ? tLogin("sending")
+              : t("emailChangeSubmit")
         }
-        nextButtonDisabled={emailChangeBusy}
-        onNext={
-          emailChangeRequestSent ? onCloseEmailChange : onSubmitEmailChange
-        }
+        nextButtonForm={EMAIL_CHANGE_FORM_ID}
       >
-        {emailChangeRequestSent ? (
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-            <Icon name="mail" size={22} aria-hidden />
-          </div>
-        ) : (
-          <div aria-live="polite">
+        <p role="status" className="sr-only">
+          {emailChangeBusy
+            ? tLogin("sending")
+            : emailChangeRequestSent
+              ? `${t("emailChangeSentTitle")}. ${emailChangeSentText}`
+              : ""}
+        </p>
+        <form
+          id={EMAIL_CHANGE_FORM_ID}
+          aria-live="polite"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (emailChangeRequestSent) onCloseEmailChange();
+            else onSubmitEmailChange();
+          }}
+        >
+          {emailChangeRequestSent ? (
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
+              <Icon name="mail" size={22} aria-hidden />
+            </div>
+          ) : (
             <TextInput
               type="email"
               inputSize="medium"
@@ -707,13 +735,17 @@ export function ProfilePageView({
               placeholder={t("emailChangeNewEmailPlaceholder")}
               value={emailChangeValue}
               onChange={(e) => onEmailChangeValueChange(e.target.value)}
-              disabled={emailChangeBusy}
+              readOnly={emailChangeBusy}
               error={Boolean(emailChangeModalError)}
-              textHint={emailChangeModalError || false}
+              textHint={
+                emailChangeModalError || t("emailChangeSharedInboxHint")
+              }
+              hasHelpIcon={false}
               autoComplete="email"
+              inputMode="email"
             />
-          </div>
-        )}
+          )}
+        </form>
       </Dialog>
     </>
   );

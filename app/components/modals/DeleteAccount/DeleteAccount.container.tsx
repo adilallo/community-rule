@@ -25,6 +25,7 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const rulesHeadingId = useId();
   const copy = useMessages().modals.deleteAccount;
   const [understood, setUnderstood] = useState(false);
 
@@ -48,6 +49,7 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
       dialogRef={dialogRef}
       overlayRef={overlayRef}
       titleId={titleId}
+      rulesHeadingId={rulesHeadingId}
       copy={copy}
       understood={understood}
       onUnderstoodChange={setUnderstood}

@@ -29,6 +29,7 @@ function viewProps(
     rulesLoaded: true,
     rulesError: false,
     draft: { hasDraft: false },
+    draftRowId: "draft",
     draftError: false,
     showDraftCard: false,
     ruleDeleteOpen: false,

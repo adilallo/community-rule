@@ -1,0 +1,539 @@
+// The dialogs. tests/pages/profileActions.test.tsx holds the rest of Profile's actions.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
+import {
+  renderWithProviders,
+  screen,
+  waitFor,
+  within,
+} from "../utils/test-utils";
+import messages from "../../messages/en/index";
+import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+  back: vi.fn(),
+  prefetch: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/profile",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+const copy = messages.pages.profile;
+const NEW = {
+  ruleDeleted: copy.ruleDeletedTitle.replace("{{title}}", "Oak Street Garden"),
+  ruleDeletedBody: copy.ruleDeletedDescription,
+  sentTitle: copy.emailChangeSentTitle,
+  sentBody: copy.emailChangeSentDescription.replace(
+    "{{email}}",
+    "ana.new@example.org",
+  ),
+  exportPdfNamed: messages.modals.deleteAccount.exportPdfNamed.replace(
+    "{{title}}",
+    "Oak Street Garden",
+  ),
+};
+const OWNER = { id: "u1", email: "ana@example.org" };
+const RULE = {
+  id: "r1",
+  title: "Oak Street Garden",
+  summary: "We grow food on a shared lot.",
+  role: "owner",
+  createdAt: "2026-12-01T10:00:00.000Z",
+  updatedAt: "2026-12-01T10:00:00.000Z",
+};
+const DRAFT = {
+  payload: { title: "Mill Lane Tenants" },
+  updatedAt: RULE.updatedAt,
+};
+
+type Reply = { status?: number; body?: unknown } | Promise<Response>;
+let replies: Record<string, () => Reply>;
+let calls: Array<{ key: string; body: unknown }>;
+
+const failed = {
+  status: 500,
+  body: { error: { code: "internal_error", message: "ECONNREFUSED 10.0.0.4" } },
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/profile");
+  calls = [];
+  replies = {
+    "GET /api/auth/session": () => ({ body: { user: OWNER } }),
+    "GET /api/rules/me": () => ({ body: { rules: [RULE] } }),
+    "GET /api/drafts/me": () => ({ body: { draft: DRAFT } }),
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init?: RequestInit) => {
+      const key = `${init?.method ?? "GET"} ${input}`;
+      calls.push({
+        key,
+        body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
+      });
+      const reply = replies[key]?.() ?? { body: {} };
+      if (reply instanceof Promise) return reply;
+      return new Response(JSON.stringify(reply.body ?? {}), {
+        status: reply.status ?? 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }),
+  );
+});
+
+const sent = (key: string) => calls.filter((call) => call.key === key);
+
+function cardButton(cardTitle: string, name: string | RegExp): HTMLElement {
+  const heading = screen.getAllByText(cardTitle)[0];
+  let node: HTMLElement | null = heading;
+  while (node && within(node).queryAllByRole("button", { name }).length === 0) {
+    node = node.parentElement;
+  }
+  return within(node as HTMLElement).getAllByRole("button", { name })[0];
+}
+
+async function openProfile() {
+  const user = userEvent.setup();
+  renderWithProviders(<ProfilePageClient />);
+  await screen.findAllByText(RULE.title);
+  return user;
+}
+
+/** The control's own description or a live region has to carry the words. */
+function expectTiedTo(control: HTMLElement, text: string) {
+  const ids = (control.getAttribute("aria-describedby") ?? "").split(" ");
+  expect(
+    ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" "),
+  ).toContain(text);
+}
+
+function liveRegionsSaying(text: string | RegExp): Element[] {
+  return [
+    ...document.querySelectorAll(
+      '[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]',
+    ),
+  ].filter((el) =>
+    typeof text === "string"
+      ? el.textContent?.includes(text)
+      : text.test(el.textContent ?? ""),
+  );
+}
+
+describe("Profile: deleting a draft", () => {
+  it("keeps the dialog, the pressed button and the browser copy when the server fails", async () => {
+    replies["DELETE /api/drafts/me"] = () => failed;
+    localStorage.setItem(
+      "create-flow-anonymous",
+      '{"title":"Mill Lane Tenants"}',
+    );
+    const user = await openProfile();
+    await user.click(cardButton("Mill Lane Tenants", /^Delete\b/));
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: copy.deleteDraftConfirmCta,
+    });
+    await user.click(confirm);
+
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(copy.deleteDraftFailed),
+    );
+    expect(dialog).not.toHaveTextContent("ECONNREFUSED");
+    expectTiedTo(
+      within(dialog).getByRole("button", { name: copy.deleteDraftConfirmCta }),
+      copy.deleteDraftFailed,
+    );
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole("button", { name: copy.deleteDraftConfirmCta }),
+    );
+    expect(localStorage.getItem("create-flow-anonymous")).toContain(
+      "Mill Lane",
+    );
+  });
+
+  it("clears the browser copy only once the server has deleted it", async () => {
+    let storedWhenAsked: string | null = null;
+    replies["DELETE /api/drafts/me"] = () => {
+      storedWhenAsked = localStorage.getItem("create-flow-anonymous");
+      return { body: { ok: true } };
+    };
+    localStorage.setItem(
+      "create-flow-anonymous",
+      '{"title":"Mill Lane Tenants"}',
+    );
+    const user = await openProfile();
+    await user.click(cardButton("Mill Lane Tenants", /^Delete\b/));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: copy.deleteDraftConfirmCta,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(storedWhenAsked).toContain("Mill Lane");
+    expect(localStorage.getItem("create-flow-anonymous")).toBeNull();
+  });
+});
+
+describe("Profile: Cancel while a draft is being deleted", () => {
+  it("closes at once and keeps the browser copy when the delete then fails", async () => {
+    let answer: (_response: Response) => void = () => {};
+    replies["DELETE /api/drafts/me"] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    localStorage.setItem(
+      "create-flow-anonymous",
+      '{"title":"Mill Lane Tenants"}',
+    );
+    const user = await openProfile();
+    await user.click(cardButton("Mill Lane Tenants", /^Delete\b/));
+    const dialog = screen.getByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.deleteDraftConfirmCta }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.deleteDraftCancel }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    answer(new Response(JSON.stringify(failed.body), { status: 500 }));
+    await waitFor(() => expect(sent("DELETE /api/drafts/me")).toHaveLength(1));
+    expect(localStorage.getItem("create-flow-anonymous")).toContain(
+      "Mill Lane",
+    );
+  });
+});
+
+describe("Profile: deleting a Rule", () => {
+  it("says inside the dialog that it failed and leaves focus on the pressed button", async () => {
+    replies["DELETE /api/rules/r1"] = () => failed;
+    const user = await openProfile();
+    await user.click(cardButton(RULE.title, /^Delete\b/));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: copy.deleteRuleConfirmCta,
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(copy.deleteRuleFailed),
+    );
+    const confirm = within(dialog).getByRole("button", {
+      name: copy.deleteRuleConfirmCta,
+    });
+    expectTiedTo(confirm, copy.deleteRuleFailed);
+    expect(document.activeElement).toBe(confirm);
+  });
+
+  it("lets Cancel close the dialog while the delete is still running", async () => {
+    let answer: (_response: Response) => void = () => {};
+    replies["DELETE /api/rules/r1"] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    const user = await openProfile();
+    await user.click(cardButton(RULE.title, /^Delete\b/));
+    const dialog = screen.getByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.deleteRuleConfirmCta }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: copy.deleteRuleCancel }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    answer(new Response(JSON.stringify(failed.body), { status: 500 }));
+    await waitFor(() => expect(sent("DELETE /api/rules/r1")).toHaveLength(1));
+    expect(screen.queryByText(copy.deleteRuleFailed)).not.toBeInTheDocument();
+  });
+
+  it("says once which Rule is gone and does not drop focus to the page", async () => {
+    replies["DELETE /api/rules/r1"] = () => {
+      replies["GET /api/rules/me"] = () => ({ body: { rules: [] } });
+      return { body: { ok: true } };
+    };
+    const user = await openProfile();
+    await user.click(cardButton(RULE.title, /^Delete\b/));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: copy.deleteRuleConfirmCta,
+      }),
+    );
+
+    expect(await screen.findByText(NEW.ruleDeleted)).toBeInTheDocument();
+    expect(screen.getByText(NEW.ruleDeletedBody)).toBeInTheDocument();
+    expect(liveRegionsSaying(NEW.ruleDeleted)).toHaveLength(1);
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+});
+
+describe("Profile: New email", () => {
+  async function openChangeEmail() {
+    const user = await openProfile();
+    await user.click(
+      screen.getByRole("button", { name: copy.optionChangeEmail }),
+    );
+    const field = within(screen.getByRole("dialog")).getByRole("textbox", {
+      name: copy.emailChangeNewEmailLabel,
+    });
+    return { user, field };
+  }
+
+  it("starts empty", async () => {
+    const { field } = await openChangeEmail();
+    expect(field).toHaveValue("");
+  });
+
+  it("sends the link when Enter is pressed in the field", async () => {
+    replies["POST /api/user/email-change/request"] = () => ({
+      body: { ok: true },
+    });
+    const { user, field } = await openChangeEmail();
+    await user.clear(field);
+    await user.type(field, "ana.new@example.org{Enter}");
+
+    await waitFor(() =>
+      expect(sent("POST /api/user/email-change/request")).toEqual([
+        {
+          key: "POST /api/user/email-change/request",
+          body: { newEmail: "ana.new@example.org" },
+        },
+      ]),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: NEW.sentTitle,
+    });
+    expect(dialog).toHaveTextContent(NEW.sentBody);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("shows the field's error for an address that cannot work, and sends nothing", async () => {
+    const { user, field } = await openChangeEmail();
+    await user.clear(field);
+    await user.type(field, "ana.new{Enter}");
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expectTiedTo(field, "@");
+    expect(sent("POST /api/user/email-change/request")).toHaveLength(0);
+  });
+
+  it("puts a refused address under the field, once, and keeps what was typed", async () => {
+    const taken = "That email is already used by another account";
+    replies["POST /api/user/email-change/request"] = () => ({
+      status: 400,
+      body: { error: { code: "validation_error", message: taken } },
+    });
+    const { user, field } = await openChangeEmail();
+    await user.clear(field);
+    await user.type(field, "bo@example.org");
+    await user.click(
+      screen.getByRole("button", { name: copy.emailChangeSubmit }),
+    );
+
+    await waitFor(() => expect(screen.getAllByText(taken)).toHaveLength(1));
+    expect(screen.getByRole("dialog")).toHaveTextContent(taken);
+    expectTiedTo(field, taken);
+    expect(field).toHaveValue("bo@example.org");
+  });
+});
+
+describe("Profile: New email, waiting and closing", () => {
+  async function openAndType(address: string) {
+    const user = await openProfile();
+    await user.click(
+      screen.getByRole("button", { name: copy.optionChangeEmail }),
+    );
+    const field = within(screen.getByRole("dialog")).getByRole("textbox", {
+      name: copy.emailChangeNewEmailLabel,
+    });
+    await user.clear(field);
+    if (address) await user.type(field, address);
+    return { user, field };
+  }
+
+  it("shows the field's error when Enter is pressed with nothing typed", async () => {
+    const { user, field } = await openAndType("");
+    await user.type(field, "{Enter}");
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(sent("POST /api/user/email-change/request")).toHaveLength(0);
+  });
+
+  it.each([
+    {
+      name: "how long to wait when links are asked for too fast",
+      reply: {
+        status: 429,
+        body: {
+          error: { code: "rate_limited", message: "Too many requests" },
+          details: { retryAfterMs: 45_000 },
+        },
+      },
+      words: copy.emailChangeRateLimited.replace("{{seconds}}", "45"),
+    },
+    {
+      name: "that the link was not sent, without the server's own words",
+      reply: failed,
+      words: messages.pages.login.errors.network,
+    },
+  ])("says under the field $name", async ({ reply, words }) => {
+    replies["POST /api/user/email-change/request"] = () => reply;
+    const { user, field } = await openAndType("ana.new@example.org");
+    await user.type(field, "{Enter}");
+
+    await waitFor(() => expectTiedTo(field, words));
+    expect(screen.getAllByText(words)).toHaveLength(1);
+    expect(document.body).not.toHaveTextContent("ECONNREFUSED");
+    expect(field).toHaveValue("ana.new@example.org");
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
+  it("starts empty again after a failure and a close", async () => {
+    replies["POST /api/user/email-change/request"] = () => failed;
+    const { user, field } = await openAndType("ana.new@example.org");
+    await user.type(field, "{Enter}");
+    await screen.findByText(messages.pages.login.errors.network);
+    await user.clear(field);
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: copy.optionChangeEmail }),
+    );
+    expect(
+      within(screen.getByRole("dialog")).getByRole("textbox", {
+        name: copy.emailChangeNewEmailLabel,
+      }),
+    ).toHaveValue("");
+    expect(
+      screen.queryByText(messages.pages.login.errors.network),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("Profile: deleting the account", () => {
+  it("ties a failure to the pressed button and keeps the dialog open", async () => {
+    replies["DELETE /api/user/me"] = () => failed;
+    const user = await openProfile();
+    await user.click(screen.getByRole("button", { name: copy.deleteAccount }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("checkbox"));
+    const confirm = within(dialog).getByRole("button", {
+      name: messages.modals.deleteAccount.confirm,
+    });
+    await user.click(confirm);
+
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(copy.deleteAccountFailed),
+    );
+    expectTiedTo(confirm, copy.deleteAccountFailed);
+    expect(document.activeElement).toBe(confirm);
+  });
+});
+
+describe("Profile: names", () => {
+  it("lists drafts beside finished Rules before an account is deleted, each with its status", async () => {
+    const user = await openProfile();
+    await user.click(screen.getByRole("button", { name: copy.deleteAccount }));
+    const dialog = screen.getByRole("dialog");
+    const rows = within(dialog).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(dialog).toHaveTextContent(/Mill Lane Tenants.*Draft/);
+    expect(dialog).toHaveTextContent(/Oak Street Garden.*Finished/);
+    expect(
+      within(dialog).getByRole("button", { name: NEW.exportPdfNamed }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Profile: exports before the account is deleted", () => {
+  const exportButton = (title: string) =>
+    messages.modals.deleteAccount.exportMarkdownNamed.replace(
+      "{{title}}",
+      title,
+    );
+  let files: Array<{ name: string; blob: Blob }>;
+  let click: { mockRestore: () => void };
+
+  beforeEach(() => {
+    files = [];
+    let latest: Blob;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      latest = blob;
+      return "blob:test";
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        files.push({ name: this.download, blob: latest });
+      });
+  });
+
+  afterEach(() => {
+    click.mockRestore();
+    Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
+  });
+
+  function read(blob: Blob): Promise<string> {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+  }
+
+  async function openDialog() {
+    const user = await openProfile();
+    await user.click(screen.getByRole("button", { name: copy.deleteAccount }));
+    return { user, dialog: screen.getByRole("dialog") };
+  }
+
+  it.each([
+    ["a draft with a name", "Mill Lane Tenants", "Mill Lane Tenants"],
+    ["a draft with no name yet", undefined, copy.draftHeading],
+  ])(
+    "saves %s without asking the server for a Rule",
+    async (_, title, shown) => {
+      replies["GET /api/drafts/me"] = () => ({
+        body: { draft: { payload: { title }, updatedAt: RULE.updatedAt } },
+      });
+      const { user, dialog } = await openDialog();
+      await user.click(
+        within(dialog).getByRole("button", { name: exportButton(shown) }),
+      );
+      await waitFor(() => expect(files).toHaveLength(1));
+      expect(await read(files[0].blob)).toContain(shown);
+      expect(calls.map((call) => call.key)).not.toContain(
+        "GET /api/rules/draft",
+      );
+    },
+  );
+
+  it("says inside the dialog that an export failed", async () => {
+    replies["GET /api/rules/r1"] = () => failed;
+    const { user, dialog } = await openDialog();
+    await user.click(
+      within(dialog).getByRole("button", { name: exportButton(RULE.title) }),
+    );
+    await waitFor(() => expect(dialog).toHaveTextContent(copy.actionError));
+    expect(files).toHaveLength(0);
+    expect(screen.getAllByText(copy.actionError)).toHaveLength(1);
+  });
+});

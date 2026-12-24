@@ -23,6 +23,8 @@ import {
   downloadStoredRuleAsMarkdown,
   downloadStoredRuleAsPdf,
 } from "../../../lib/create/ruleExport";
+import { buildPublishPayload } from "../../../lib/create/buildPublishPayload";
+import { INVITE_EMAIL_PATTERN } from "../../../lib/create/parseInviteEmails";
 import {
   clearLastPublishedRule,
   finishedAtIso,
@@ -45,6 +47,7 @@ import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
 import {
+  EMAIL_CHANGE_FORM_ID,
   PROFILE_TITLE_ID,
   ProfilePageSignedOutView,
   ProfilePageStatusView,
@@ -52,12 +55,17 @@ import {
   profileRuleCardId,
   type ProfileMessage,
 } from "./_components/ProfilePage.view";
+import { leaveAccountDeletedMessage } from "../../../lib/accountDeletedMessage";
 import {
+  clearLastProfileVisit,
   profileGreeting,
   readLastProfileVisit,
   writeLastProfileVisit,
   type ProfileGreeting,
 } from "./utils/profileGreeting";
+
+/** Stands for the draft in the Delete account list, where Rules go by their id. */
+const DRAFT_ROW_ID = "draft";
 
 /** A card's own link, or the heading when the card is not on the page. */
 function focusOnProfile(id: string): void {
@@ -76,6 +84,7 @@ function focusOnProfile(id: string): void {
 
 export default function ProfilePageClient() {
   const t = useTranslation("pages.profile");
+  const tLogin = useTranslation("pages.login");
   const router = useRouter();
   const { openLogin } = useAuthModal();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
@@ -108,7 +117,11 @@ export default function ProfilePageClient() {
   const [accountDeleteError, setAccountDeleteError] = useState<string | null>(
     null,
   );
+  /** Each goes up when its dialog closes, so a late answer knows it was dismissed. */
+  const ruleDeleteGeneration = useRef(0);
+  const draftDeleteGeneration = useRef(0);
   const accountDeleteGeneration = useRef(0);
+  const emailChangeGeneration = useRef(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [emailChangeOpen, setEmailChangeOpen] = useState(false);
   const [emailChangeInput, setEmailChangeInput] = useState("");
@@ -121,10 +134,27 @@ export default function ProfilePageClient() {
     (ProfileMessage & { ruleId?: string }) | null
   >(null);
   /** State, so focus moves after the render that puts its target on the page. */
-  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{
+    id: string;
+    /** Leaves focus alone when the person has already moved it elsewhere. */
+    onlyIfLost?: boolean;
+  } | null>(null);
   useEffect(() => {
-    if (focusRequest) focusOnProfile(focusRequest.id);
+    if (!focusRequest) return;
+    if (focusRequest.onlyIfLost && document.activeElement !== document.body) {
+      return;
+    }
+    focusOnProfile(focusRequest.id);
   }, [focusRequest]);
+
+  // The field Enter was pressed in is gone once the link is sent.
+  useEffect(() => {
+    if (!emailChangeRequestSent) return;
+    if (document.activeElement !== document.body) return;
+    document
+      .querySelector<HTMLElement>(`button[form="${EMAIL_CHANGE_FORM_ID}"]`)
+      ?.focus();
+  }, [emailChangeRequestSent]);
 
   useEffect(() => {
     return () => {
@@ -244,15 +274,16 @@ export default function ProfilePageClient() {
     setProfileSuccessMessage(null);
     setEmailChangeModalError(null);
     setEmailChangeRequestSent(false);
-    setEmailChangeInput(user.email);
+    setEmailChangeInput("");
     setEmailChangeOpen(true);
   }, [user]);
 
   const handleCloseEmailChange = useCallback(() => {
-    if (emailChangeBusy) return;
+    emailChangeGeneration.current += 1;
+    setEmailChangeBusy(false);
     setEmailChangeOpen(false);
     setEmailChangeRequestSent(false);
-  }, [emailChangeBusy]);
+  }, []);
 
   const handleRetryLoad = useCallback(() => {
     setSessionLoaded(false);
@@ -291,7 +322,19 @@ export default function ProfilePageClient() {
 
   const handleSubmitEmailChange = useCallback(async () => {
     const trimmed = emailChangeInput.trim();
-    if (!trimmed || emailChangeBusy) return;
+    if (emailChangeBusy) return;
+    if (!INVITE_EMAIL_PATTERN.test(trimmed)) {
+      setEmailChangeModalError(
+        tLogin(
+          trimmed.includes("@")
+            ? "errors.emailInvalid"
+            : "errors.emailMissingAt",
+        ),
+      );
+      return;
+    }
+    const generation = emailChangeGeneration.current + 1;
+    emailChangeGeneration.current = generation;
     setEmailChangeModalError(null);
     setEmailChangeBusy(true);
     const res = await requestEmailChange(trimmed).catch(() => ({
@@ -299,6 +342,7 @@ export default function ProfilePageClient() {
       error: t("actionError"),
       retryAfterMs: undefined,
     }));
+    if (generation !== emailChangeGeneration.current) return;
     setEmailChangeBusy(false);
     if (res.ok === false) {
       if (res.retryAfterMs != null && res.retryAfterMs > 0) {
@@ -310,9 +354,10 @@ export default function ProfilePageClient() {
         setEmailChangeModalError(res.error);
       }
     } else {
+      setEmailChangeInput(trimmed);
       setEmailChangeRequestSent(true);
     }
-  }, [emailChangeBusy, emailChangeInput, t]);
+  }, [emailChangeBusy, emailChangeInput, t, tLogin]);
 
   const handleSignOut = useCallback(async () => {
     setActionError(null);
@@ -343,26 +388,38 @@ export default function ProfilePageClient() {
   }, []);
 
   const handleCloseDeleteRuleDialog = useCallback(() => {
-    if (ruleDeleteBusy) return;
+    ruleDeleteGeneration.current += 1;
+    setRuleDeleteBusy(false);
     setRuleDeleteTargetId(null);
-  }, [ruleDeleteBusy]);
+  }, []);
 
   const handleConfirmDeleteRule = useCallback(async () => {
     const id = ruleDeleteTargetId;
     if (!id || ruleDeleteBusy) return;
 
+    const title = rules.find((rule) => rule.id === id)?.title ?? "";
+    const generation = ruleDeleteGeneration.current + 1;
+    ruleDeleteGeneration.current = generation;
     setActionError(null);
     setRuleDeleteError(null);
     setRuleDeleteBusy(true);
     const res = await deletePublishedRule(id);
-    setRuleDeleteBusy(false);
+    const dismissed = generation !== ruleDeleteGeneration.current;
+    if (!dismissed) setRuleDeleteBusy(false);
     if (res.ok === true) {
       const stored = readLastPublishedRule();
       if (stored?.id === id) clearLastPublishedRule();
-      setRuleDeleteTargetId(null);
+      if (!dismissed) setRuleDeleteTargetId(null);
+      setRules((current) => current.filter((rule) => rule.id !== id));
+      setProfileSuccessMessage({
+        title: t("ruleDeletedTitle").replace(/\{\{title\}\}/g, () => title),
+        description: t("ruleDeletedDescription"),
+      });
+      setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
       void load();
       return;
     }
+    if (dismissed) return;
     if (res.status === 404) {
       setActionError(t("notFound"));
       setRuleDeleteTargetId(null);
@@ -372,7 +429,7 @@ export default function ProfilePageClient() {
     } else {
       setRuleDeleteError(t("deleteRuleFailed"));
     }
-  }, [load, ruleDeleteBusy, ruleDeleteTargetId, t]);
+  }, [load, ruleDeleteBusy, ruleDeleteTargetId, rules, t]);
 
   const handleInviteMembers = useCallback(
     async (id: string) => {
@@ -473,23 +530,29 @@ export default function ProfilePageClient() {
   }, []);
 
   const handleCloseDeleteDraftDialog = useCallback(() => {
-    if (draftDeleteBusy) return;
+    draftDeleteGeneration.current += 1;
+    setDraftDeleteBusy(false);
     setDraftDeleteOpen(false);
-  }, [draftDeleteBusy]);
+  }, []);
 
   const handleConfirmDeleteDraft = useCallback(async () => {
     if (draftDeleteBusy) return;
+    const generation = draftDeleteGeneration.current + 1;
+    draftDeleteGeneration.current = generation;
     setActionError(null);
     setDraftDeleteError(null);
     setDraftDeleteBusy(true);
     const deleted = await deleteServerDraft();
-    setDraftDeleteBusy(false);
+    const dismissed = generation !== draftDeleteGeneration.current;
+    if (!dismissed) setDraftDeleteBusy(false);
     if (!deleted) {
-      setDraftDeleteError(t("deleteDraftFailed"));
+      if (!dismissed) setDraftDeleteError(t("deleteDraftFailed"));
       return;
     }
     clearAnonymousCreateFlowStorage();
-    setDraftDeleteOpen(false);
+    if (!dismissed) setDraftDeleteOpen(false);
+    setDraft({ hasDraft: false });
+    setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
   }, [draftDeleteBusy, load, t]);
 
@@ -514,40 +577,51 @@ export default function ProfilePageClient() {
     [],
   );
 
-  const handleExportRulePdf = useCallback(
-    async (id: string) => {
-      setActionError(null);
-      const detail = await fetchPublishedRuleDetail(id);
-      const stored = detail ? toStoredRule(detail.rule) : null;
-      if (!stored) {
-        setActionError(t("actionError"));
-        return;
+  const storedRuleForExport = useCallback(
+    async (id: string): Promise<StoredLastPublishedRule | null> => {
+      if (id !== DRAFT_ROW_ID) {
+        const detail = await fetchPublishedRuleDetail(id);
+        return detail ? toStoredRule(detail.rule) : null;
       }
-      try {
-        downloadStoredRuleAsPdf(stored, window.location.origin);
-      } catch {
-        setActionError(t("actionError"));
-      }
+      if (!draft?.hasDraft) return null;
+      const payload = buildPublishPayload({
+        ...draft.state,
+        title: draft.state.title?.trim() || t("draftHeading"),
+      });
+      return payload.ok
+        ? {
+            id,
+            title: payload.title,
+            summary: payload.summary,
+            document: payload.document,
+          }
+        : null;
     },
-    [t, toStoredRule],
+    [draft, t, toStoredRule],
   );
 
-  const handleExportRuleMarkdown = useCallback(
-    async (id: string) => {
-      setActionError(null);
-      const detail = await fetchPublishedRuleDetail(id);
-      const stored = detail ? toStoredRule(detail.rule) : null;
-      if (!stored) {
-        setActionError(t("actionError"));
-        return;
-      }
+  /** Only Delete account exports from here, so a failure shows in that dialog. */
+  const handleExportRule = useCallback(
+    async (
+      id: string,
+      download: (
+        _rule: StoredLastPublishedRule,
+        _origin: string,
+      ) => void | Promise<void>,
+    ) => {
+      setAccountDeleteError(null);
       try {
-        downloadStoredRuleAsMarkdown(stored, window.location.origin);
+        const stored = await storedRuleForExport(id);
+        if (!stored) {
+          setAccountDeleteError(t("actionError"));
+          return;
+        }
+        await download(stored, window.location.origin);
       } catch {
-        setActionError(t("actionError"));
+        setAccountDeleteError(t("actionError"));
       }
     },
-    [t, toStoredRule],
+    [storedRuleForExport, t],
   );
 
   const handleConfirmDeleteAccount = useCallback(async () => {
@@ -557,9 +631,11 @@ export default function ProfilePageClient() {
     setAccountDeleteBusy(true);
     const res = await deleteAccount();
     const dismissed = generation !== accountDeleteGeneration.current;
-    setAccountDeleteBusy(false);
+    if (!dismissed) setAccountDeleteBusy(false);
     if (res.ok) {
       clearBrowserRuleData();
+      clearLastProfileVisit();
+      leaveAccountDeletedMessage();
       setAccountDeleteOpen(false);
       setAccountDeleteError(null);
       setUser(null);
@@ -639,6 +715,7 @@ export default function ProfilePageClient() {
         draft={draft}
         draftError={draftError}
         showDraftCard={showDraftCard}
+        draftRowId={DRAFT_ROW_ID}
         ruleDeleteOpen={ruleDeleteTargetId !== null}
         ruleDeleteBusy={ruleDeleteBusy}
         ruleDeleteError={ruleDeleteError}
@@ -649,8 +726,7 @@ export default function ProfilePageClient() {
         accountDeleteBusy={accountDeleteBusy}
         accountDeleteError={accountDeleteError}
         actionError={
-          actionError ??
-          (sessionFailed ? t("profileLoadFailedTitle") : null)
+          actionError ?? (sessionFailed ? t("profileLoadFailedTitle") : null)
         }
         profileSuccessMessage={profileSuccessMessage}
         emailChangeOpen={emailChangeOpen}
@@ -685,8 +761,12 @@ export default function ProfilePageClient() {
         }}
         onCloseDeleteAccount={handleCloseDeleteAccount}
         onConfirmDeleteAccount={handleConfirmDeleteAccount}
-        onExportRulePdf={(id) => void handleExportRulePdf(id)}
-        onExportRuleMarkdown={(id) => void handleExportRuleMarkdown(id)}
+        onExportRulePdf={(id) =>
+          void handleExportRule(id, downloadStoredRuleAsPdf)
+        }
+        onExportRuleMarkdown={(id) =>
+          void handleExportRule(id, downloadStoredRuleAsMarkdown)
+        }
         onStartNewCustomRule={handleStartNewCustomRule}
       />
       {confirmDialog}

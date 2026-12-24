@@ -10,7 +10,7 @@ export default {
     docs: {
       description: {
         component:
-          "Account deletion lists each owned Rule with PDF and RULE.md export, then requires a confirmation checkbox.",
+          "Account deletion lists the saved draft and each owned Rule with its status and PDF and RULE.md export, then requires a confirmation checkbox.",
       },
     },
   },
@@ -32,8 +32,13 @@ function DeleteAccountStoryHost() {
         onClose={() => setOpen(false)}
         onConfirm={() => setOpen(false)}
         rules={[
-          { id: "rule-1", title: "Juniper Street Food Share" },
-          { id: "rule-2", title: "Mutual Aid Colorado" },
+          { id: "draft", title: "Mill Lane Tenants Union", status: "Draft" },
+          {
+            id: "rule-1",
+            title: "Juniper Street Food Share",
+            status: "Finished",
+          },
+          { id: "rule-2", title: "Mutual Aid Colorado", status: "Finished" },
         ]}
         onExportPdf={() => undefined}
         onExportMarkdown={() => undefined}

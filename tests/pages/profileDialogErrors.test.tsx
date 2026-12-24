@@ -147,12 +147,13 @@ describe("Profile dialogs when the server refuses", () => {
     const dialog = screen.getByRole("dialog", {
       name: copy.emailChangeModalTitle,
     });
+    const field = within(dialog).getByLabelText(copy.emailChangeNewEmailLabel);
+    await user.type(field, "dani.new@example.org");
     await user.click(
       within(dialog).getByRole("button", { name: copy.emailChangeSubmit }),
     );
 
     await within(dialog).findByText(kase.words);
-    const field = within(dialog).getByLabelText(copy.emailChangeNewEmailLabel);
     expect(field).toHaveAccessibleDescription(kase.words);
     expect(field).toBeInvalid();
 

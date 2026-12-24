@@ -6,6 +6,7 @@ import { getTranslation } from "../../lib/i18n/getTranslation";
 import { routeMetadata } from "../../lib/siteMetadata";
 import HeroBanner from "../components/sections/HeroBanner";
 import AskOrganizer from "../components/sections/AskOrganizer";
+import { AccountDeletedMessage } from "./_components/AccountDeletedMessage";
 import { MarketingRuleStackSection } from "./_components/MarketingRuleStackSection";
 
 export const metadata: Metadata = routeMetadata("/", {
@@ -107,6 +108,7 @@ export default function Page() {
       <FeatureGrid {...featureGridData} />
       <QuoteBlock />
       <AskOrganizer {...askOrganizerData} />
+      <AccountDeletedMessage />
     </div>
   );
 }

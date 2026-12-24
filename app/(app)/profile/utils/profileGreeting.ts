@@ -32,6 +32,14 @@ export function writeLastProfileVisit(userId: string, at: number): void {
   }
 }
 
+export function clearLastProfileVisit(): void {
+  try {
+    window.localStorage.removeItem(PROFILE_LAST_VISIT_KEY);
+  } catch {
+    // Storage is off, so nothing was kept.
+  }
+}
+
 /**
  * The day limit is for a browser with no visit on record: a Rule or draft from
  * before then means the person has been here on another device.

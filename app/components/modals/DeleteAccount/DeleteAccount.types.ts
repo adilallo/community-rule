@@ -3,6 +3,8 @@ import type { RefObject } from "react";
 export type DeleteAccountRule = {
   id: string;
   title: string;
+  /** Shown under the name, such as Draft or Finished. */
+  status: string;
 };
 
 export type DeleteAccountProps = {
@@ -22,7 +24,9 @@ export type DeleteAccountCopy = {
   description: string;
   yourRules: string;
   exportPdf: string;
+  exportPdfNamed: string;
   exportMarkdown: string;
+  exportMarkdownNamed: string;
   confirmLabel: string;
   confirmHint: string;
   cancel: string;
@@ -43,6 +47,7 @@ export type DeleteAccountViewProps = {
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
   titleId: string;
+  rulesHeadingId: string;
   copy: DeleteAccountCopy;
   understood: boolean;
   onUnderstoodChange: (_checked: boolean) => void;

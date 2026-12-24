@@ -12,6 +12,11 @@ import ModalHeader from "../ModalHeader";
 import { communityInviteInitials } from "../../../../lib/create/ruleInviteCardMeta";
 import type { DeleteAccountViewProps } from "./DeleteAccount.types";
 
+/** A function, so a "$&" in a Rule's title is not read as a replacement pattern. */
+function fillTitle(template: string, title: string): string {
+  return template.replace(/\{\{title\}\}/g, () => title);
+}
+
 export const DeleteAccountView = memo(function DeleteAccountView({
   isOpen,
   onClose,
@@ -25,6 +30,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   dialogRef,
   overlayRef,
   titleId,
+  rulesHeadingId,
   copy,
   understood,
   onUnderstoodChange,
@@ -50,54 +56,74 @@ export const DeleteAccountView = memo(function DeleteAccountView({
         description={copy.description}
         titleId={titleId}
       >
-        <div className="flex flex-col gap-2">
-          <p className="w-full text-small-label text-[var(--color-content-default-secondary)]">
-            {copy.yourRules}
-          </p>
-          {rules.map((rule) => (
-            <div
-              key={rule.id}
-              className="flex w-full flex-wrap items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-3 md:flex-nowrap"
+        {rules.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <p
+              id={rulesHeadingId}
+              className="w-full text-small-label text-[var(--color-content-default-secondary)]"
             >
-              <div className="flex min-w-0 flex-auto items-center gap-3">
-                <Avatar
-                  alt=""
-                  initials={communityInviteInitials(rule.title)}
-                  size="large"
-                  shape="circle"
-                  variant="filled"
-                />
-                <p className="min-w-0 flex-1 text-medium-paragraph text-[var(--color-content-default-primary)] break-words">
-                  {rule.title}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-start gap-2">
-                <Button
-                  type="button"
-                  buttonType="outline"
-                  palette="default"
-                  size="small"
-                  disabled={busy}
-                  leadingIcon={<Icon name="picture_as_pdf" size={14} />}
-                  onClick={() => onExportPdf(rule.id)}
+              {copy.yourRules}
+            </p>
+            <ul
+              aria-labelledby={rulesHeadingId}
+              className="flex w-full flex-col gap-2"
+            >
+              {rules.map((rule) => (
+                <li
+                  key={rule.id}
+                  className="flex w-full flex-wrap items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-3 md:flex-nowrap"
                 >
-                  {copy.exportPdf}
-                </Button>
-                <Button
-                  type="button"
-                  buttonType="outline"
-                  palette="default"
-                  size="small"
-                  disabled={busy}
-                  leadingIcon={<Icon name="markdown_copy" size={14} />}
-                  onClick={() => onExportMarkdown(rule.id)}
-                >
-                  {copy.exportMarkdown}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
+                  <div className="flex min-w-0 flex-auto items-center gap-3">
+                    <Avatar
+                      alt=""
+                      initials={communityInviteInitials(rule.title)}
+                      size="large"
+                      shape="circle"
+                      variant="filled"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <p className="text-small-label text-[var(--color-content-default-primary)] wrap-anywhere">
+                        {rule.title}
+                      </p>
+                      <p className="text-x-small-paragraph text-[var(--color-content-default-secondary)]">
+                        {rule.status}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-start gap-2">
+                    <Button
+                      type="button"
+                      buttonType="outline"
+                      palette="default"
+                      size="small"
+                      disabled={busy}
+                      leadingIcon={<Icon name="picture_as_pdf" size={14} />}
+                      ariaLabel={fillTitle(copy.exportPdfNamed, rule.title)}
+                      onClick={() => onExportPdf(rule.id)}
+                    >
+                      {copy.exportPdf}
+                    </Button>
+                    <Button
+                      type="button"
+                      buttonType="outline"
+                      palette="default"
+                      size="small"
+                      disabled={busy}
+                      leadingIcon={<Icon name="markdown_copy" size={14} />}
+                      ariaLabel={fillTitle(
+                        copy.exportMarkdownNamed,
+                        rule.title,
+                      )}
+                      onClick={() => onExportMarkdown(rule.id)}
+                    >
+                      {copy.exportMarkdown}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <Checkbox
           checked={understood}
           disabled={busy}

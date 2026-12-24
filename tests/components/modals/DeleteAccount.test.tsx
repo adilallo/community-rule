@@ -44,7 +44,13 @@ describe("DeleteAccount modal", () => {
         isOpen
         onClose={vi.fn()}
         onConfirm={onConfirm}
-        rules={[{ id: "rule-1", title: "Juniper Street Food Share" }]}
+        rules={[
+          {
+            id: "rule-1",
+            title: "Juniper Street Food Share",
+            status: "Finished",
+          },
+        ]}
         onExportPdf={onExportPdf}
         onExportMarkdown={vi.fn()}
       />,
@@ -55,7 +61,9 @@ describe("DeleteAccount modal", () => {
     expect(screen.getByText("Juniper Street Food Share")).toBeInTheDocument();
     const confirm = screen.getByRole("button", { name: "Delete account" });
     expect(confirm).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "PDF" }));
+    await user.click(
+      screen.getByRole("button", { name: "PDF of Juniper Street Food Share" }),
+    );
     expect(onExportPdf).toHaveBeenCalledWith("rule-1");
     await user.click(
       screen.getByRole("checkbox", {
