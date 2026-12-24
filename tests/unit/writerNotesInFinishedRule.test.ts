@@ -165,6 +165,16 @@ describe("notes for the person writing a Rule", () => {
     expect(writerNotesFor("membership", "open-admission")).toBeUndefined();
   });
 
+  it("leave Ending a membership with its share and its turnout in numbers", () => {
+    const { joiningProcess } = membershipPresetFor("ending-a-membership");
+    expect(joiningProcess).toContain(
+      "removal passes with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
+    );
+    expect(
+      JSON.stringify(membershipPresetFor("ending-a-membership")),
+    ).not.toMatch(/our supermajority share|our quorum/);
+  });
+
   it("leave a sentence alone when the community wrote it", () => {
     const own =
       "If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. We wrote this one ourselves.";
