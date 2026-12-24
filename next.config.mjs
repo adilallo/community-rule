@@ -108,6 +108,13 @@ const nextConfig = {
     minimumCacheTTL: 31536000,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    // Only the site's own pictures. The optimizer keeps its copies for a year
+    // and does not check who is asking, so an uploaded logo would stay readable
+    // after its Rule went private.
+    localPatterns: [
+      { pathname: "/assets/**", search: "" },
+      { pathname: "/content/**", search: "" },
+    ],
     remotePatterns: [
       {
         protocol: "http",
