@@ -22,8 +22,10 @@ import {
   ORGANIZER_INQUIRY_MESSAGE_MAX,
   ORGANIZER_INQUIRY_MESSAGE_MIN,
 } from "../../../../lib/organizerInquiryConstants";
+import { sendForm } from "../../../../lib/sendForm";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
+import { useStayOnBackspace } from "../../../hooks/useStayOnBackspace";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -59,6 +61,8 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
     const [questionError, setQuestionError] = useState<string | null>(null);
     const [refusals, setRefusals] = useState(0);
     const formRef = useRef<HTMLFormElement>(null);
+    const attemptRef = useRef<symbol | null>(null);
+    useStayOnBackspace(submitting);
 
     const { requestClose, confirmDialog } = useAskBeforeClosing(
       !success && message.trim() !== "",
@@ -77,6 +81,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
 
     useEffect(() => {
       if (!isOpen) {
+        attemptRef.current = null;
         setEmail("");
         setMessage("");
         setHoneypot("");
@@ -138,20 +143,21 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
           return;
         }
 
+        // Closed and opened again, the dialog holds another question. An answer
+        // to the old one must not touch it.
+        const attempt = Symbol("send");
+        attemptRef.current = attempt;
+        const isCurrent = () => attemptRef.current === attempt;
         setSubmitting(true);
 
         try {
-          const res = await fetch("/api/organizer-inquiry", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              email: trimmedEmail,
-              message: trimmedMessage,
-              [ORGANIZER_INQUIRY_HONEYPOT_FIELD]: honeypot,
-            }),
+          const res = await sendForm("/api/organizer-inquiry", {
+            email: trimmedEmail,
+            message: trimmedMessage,
+            [ORGANIZER_INQUIRY_HONEYPOT_FIELD]: honeypot,
           });
-
-          const data: unknown = await res.json().catch(() => null);
+          if (!isCurrent()) return;
+          const data = res.body;
 
           if (res.ok) {
             setSuccess(true);
@@ -190,9 +196,9 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
 
           setSendFailed(true);
         } catch {
-          setSendFailed(true);
+          if (isCurrent()) setSendFailed(true);
         } finally {
-          setSubmitting(false);
+          if (isCurrent()) setSubmitting(false);
         }
       },
       [email, message, honeypot, refuse, submitting, t],

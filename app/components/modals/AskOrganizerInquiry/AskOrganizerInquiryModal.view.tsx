@@ -71,6 +71,7 @@ export function AskOrganizerInquiryModalView({
             placeholder={copy.emailPlaceholder}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
+            readOnly={submitting}
             error={emailError !== null}
             textHint={emailError ?? false}
             className="max-md:h-11"
@@ -85,6 +86,7 @@ export function AskOrganizerInquiryModalView({
               placeholder={copy.questionPlaceholder}
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
+              readOnly={submitting}
               error={questionError !== null}
               textHint={questionError ?? false}
               aria-describedby={EMERGENCY_HINT_ID}

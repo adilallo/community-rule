@@ -1,13 +1,23 @@
 "use client";
 
-import { memo, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
+import { sendForm } from "../../../../lib/sendForm";
 import {
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_STARTED_AT_FIELD,
   checkWorkshopFormValues,
   readWorkshopFormValues,
   type WorkshopFieldErrors,
+  type WorkshopFormValues,
 } from "../../../../lib/workshopSignup";
+import { useStayOnBackspace } from "../../../hooks/useStayOnBackspace";
 import WorkshopSignupView from "./WorkshopSignup.view";
 import type {
   WorkshopSignupProps,
@@ -39,9 +49,11 @@ function WorkshopSignupContainer({
   const [refusal, setRefusal] = useState<string | null>(null);
   const [largeOrganization, setLargeOrganization] = useState(initialLarge);
   const [fieldErrors, setFieldErrors] = useState<WorkshopFieldErrors>({});
+  const [sentValues, setSentValues] = useState<WorkshopFormValues | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const sentTitleRef = useRef<HTMLHeadingElement>(null);
   const sendingRef = useRef(false);
+  useStayOnBackspace(status === "sending");
 
   useEffect(() => {
     const first = FIELD_ORDER.find((name) => fieldErrors[name]);
@@ -80,7 +92,8 @@ function WorkshopSignupContainer({
         data.get(WORKSHOP_STARTED_AT_FIELD) ?? issuedAt,
       ),
     };
-    const missing = checkWorkshopFormValues(readWorkshopFormValues(answers));
+    const values = readWorkshopFormValues(answers);
+    const missing = checkWorkshopFormValues(values);
     if (Object.keys(missing).length > 0) {
       showErrors(missing);
       return;
@@ -88,17 +101,11 @@ function WorkshopSignupContainer({
     setFieldErrors({});
     setRefusal(null);
     sendingRef.current = true;
+    setSentValues(values);
     setStatus("sending");
     try {
-      const response = await fetch("/api/workshop-signup", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json",
-        },
-        body: JSON.stringify(answers),
-      });
-      const body = (await response.json()) as {
+      const response = await sendForm("/api/workshop-signup", answers);
+      const body = (response.body ?? {}) as {
         status?: string;
         message?: string;
         largeOrganization?: boolean;
@@ -123,6 +130,18 @@ function WorkshopSignupContainer({
       setStatus("failed");
     } finally {
       sendingRef.current = false;
+      setSentValues(null);
+    }
+  };
+
+  // A checkbox has no read-only state, and turning it off would drop its focus.
+  const onFormClick = (event: MouseEvent<HTMLFormElement>) => {
+    if (
+      sendingRef.current &&
+      event.target instanceof HTMLInputElement &&
+      event.target.type === "checkbox"
+    ) {
+      event.preventDefault();
     }
   };
 
@@ -136,7 +155,9 @@ function WorkshopSignupContainer({
       largeOrganization={largeOrganization}
       fieldErrors={fieldErrors}
       sentTitleRef={sentTitleRef}
+      sentValues={sentValues}
       onSubmit={onSubmit}
+      onFormClick={onFormClick}
     />
   );
 }

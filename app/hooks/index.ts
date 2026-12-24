@@ -22,6 +22,7 @@ export { useAskBeforeClosing } from "./useAskBeforeClosing";
 export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
 export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";
+export { useStayOnBackspace } from "./useStayOnBackspace";
 export { useVisualViewportHeight } from "./useVisualViewportHeight";
 export type {
   SchemaOrganization,

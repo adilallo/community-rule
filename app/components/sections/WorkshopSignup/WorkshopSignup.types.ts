@@ -1,5 +1,8 @@
-import type { FormEvent, RefObject } from "react";
-import type { WorkshopFieldErrors } from "../../../../lib/workshopSignup";
+import type { FormEvent, MouseEvent, RefObject } from "react";
+import type {
+  WorkshopFieldErrors,
+  WorkshopFormValues,
+} from "../../../../lib/workshopSignup";
 
 export type WorkshopSignupStatus =
   | "idle"
@@ -27,5 +30,8 @@ export interface WorkshopSignupViewProps {
   largeOrganization: boolean;
   fieldErrors: WorkshopFieldErrors;
   sentTitleRef: RefObject<HTMLHeadingElement | null>;
+  /** The answers on their way, `null` when nothing is being sent. */
+  sentValues: WorkshopFormValues | null;
   onSubmit: (_event: FormEvent<HTMLFormElement>) => void;
+  onFormClick: (_event: MouseEvent<HTMLFormElement>) => void;
 }

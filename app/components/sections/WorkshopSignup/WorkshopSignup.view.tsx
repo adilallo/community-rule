@@ -53,7 +53,9 @@ function WorkshopSignupView({
   largeOrganization,
   fieldErrors,
   sentTitleRef,
+  sentValues,
   onSubmit,
+  onFormClick,
 }: WorkshopSignupViewProps) {
   const copy = useMessages().pages.workshops.signup;
   const sending = status === "sending";
@@ -136,6 +138,7 @@ function WorkshopSignupView({
                 method="post"
                 className="flex flex-col gap-10 md:gap-8 lg:gap-10"
                 onSubmit={onSubmit}
+                onClick={onFormClick}
                 noValidate
               >
                 <input
@@ -214,6 +217,7 @@ function WorkshopSignupView({
                               <Field
                                 label={copy.challenges.otherLabel}
                                 name="challengeOther"
+                                readOnly={sending}
                                 maxLength={200}
                                 invalid={Boolean(fieldErrors.challengeOther)}
                                 message={errorText(
@@ -257,6 +261,7 @@ function WorkshopSignupView({
                     <textarea
                       id="workshop-unspokenQuestion"
                       name="unspokenQuestion"
+                      readOnly={sending}
                       aria-invalid={
                         Boolean(fieldErrors.unspokenQuestion) || undefined
                       }
@@ -285,6 +290,7 @@ function WorkshopSignupView({
                   <Field
                     label={copy.organizationName.label}
                     name="organizationName"
+                    readOnly={sending}
                     required
                     maxLength={150}
                     invalid={Boolean(fieldErrors.organizationName)}
@@ -297,6 +303,7 @@ function WorkshopSignupView({
                   <SelectField
                     label={copy.organizationKind.label}
                     name="organizationKind"
+                    held={sentValues?.organizationKind}
                     required
                     placeholder={copy.organizationKind.placeholder}
                     options={copy.organizationKind.options}
@@ -311,6 +318,7 @@ function WorkshopSignupView({
                     label={copy.members.label}
                     hint={copy.members.hint}
                     name="memberCount"
+                    held={sentValues?.memberCount}
                     required
                     placeholder={copy.members.placeholder}
                     options={copy.members.options}
@@ -326,6 +334,7 @@ function WorkshopSignupView({
                   <Field
                     label={copy.name.label}
                     name="contactName"
+                    readOnly={sending}
                     autoComplete="name"
                     required
                     maxLength={100}
@@ -335,6 +344,7 @@ function WorkshopSignupView({
                   <Field
                     label={copy.email.label}
                     name="email"
+                    readOnly={sending}
                     required
                     type="email"
                     autoComplete="email"
@@ -345,6 +355,7 @@ function WorkshopSignupView({
                     label={copy.role.label}
                     optional={copy.optional}
                     name="role"
+                    held={sentValues?.role}
                     placeholder={copy.role.placeholder}
                     options={copy.role.options}
                     invalid={Boolean(fieldErrors.role)}
@@ -467,6 +478,7 @@ function Field({
   name,
   maxLength,
   required,
+  readOnly,
   autoComplete,
   invalid,
   message,
@@ -476,6 +488,7 @@ function Field({
   name: string;
   maxLength?: number;
   required?: boolean;
+  readOnly?: boolean;
   autoComplete?: string;
   invalid: boolean;
   message?: string;
@@ -496,6 +509,7 @@ function Field({
         type={type}
         maxLength={maxLength}
         required={required}
+        readOnly={readOnly}
         autoComplete={autoComplete}
         aria-invalid={invalid || undefined}
         aria-describedby={message ? `${id}-error` : undefined}
@@ -514,6 +528,7 @@ function SelectField({
   placeholder,
   options,
   required,
+  held,
   invalid,
   message,
 }: {
@@ -524,10 +539,16 @@ function SelectField({
   placeholder: string;
   options: ReadonlyArray<{ id: string; label: string }>;
   required?: boolean;
+  /**
+   * The one value that can be chosen while the form is sent. A select has no
+   * read-only state, and turning it off would drop the focus on it.
+   */
+  held?: string;
   invalid: boolean;
   message?: string;
 }) {
   const id = `workshop-${name}`;
+  const isOff = (value: string) => held !== undefined && value !== held;
   return (
     <div className="flex flex-col gap-2">
       <label
@@ -561,9 +582,15 @@ function SelectField({
           )}
           className={`${FIELD_ROW_CLASS} cursor-pointer pr-[var(--space-1200)]`}
         >
-          <option value="">{placeholder}</option>
+          <option value="" disabled={isOff("")}>
+            {placeholder}
+          </option>
           {options.map((option) => (
-            <option key={option.id} value={option.id}>
+            <option
+              key={option.id}
+              value={option.id}
+              disabled={isOff(option.id)}
+            >
               {option.label}
             </option>
           ))}
