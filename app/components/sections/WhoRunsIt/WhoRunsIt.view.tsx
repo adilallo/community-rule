@@ -4,8 +4,13 @@ import { memo } from "react";
 import Button from "../../buttons/Button";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { WORKSHOP_SIGNUP_ANCHOR_ID } from "../../../../lib/workshopSignup";
+import type { WhoRunsItProps } from "./WhoRunsIt.types";
 
-function WhoRunsItView({ className = "" }: { className?: string }) {
+function WhoRunsItView({
+  className = "",
+  title,
+  buttonHref = `#${WORKSHOP_SIGNUP_ANCHOR_ID}`,
+}: WhoRunsItProps) {
   const copy = useMessages().pages.workshops.whoRunsIt;
 
   return (
@@ -35,7 +40,7 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-8 lg:col-span-7 lg2:col-span-8">
           <h2 className="font-bricolage-grotesque text-x-large-heading max-[389px]:text-[34px] text-[var(--color-content-default-primary)]">
-            {copy.title}
+            {title ?? copy.title}
           </h2>
           <ul className="grid gap-16 md:grid-cols-2 lg:grid-cols-1 lg:gap-6 lg2:grid-cols-2">
             {copy.people.map((person) => (
@@ -61,7 +66,7 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
           </ul>
           <div className="border-t border-[var(--color-border-default-secondary)] pt-6">
             <Button
-              href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+              href={buttonHref}
               size="large"
               className="md:button-m lg:button-l"
             >

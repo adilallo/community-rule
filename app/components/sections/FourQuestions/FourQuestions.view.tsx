@@ -67,31 +67,33 @@ function FourQuestionsView({
             ))}
           </div>
         </div>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 md:gap-3 lg:max-w-[612px]">
-            <h3 className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)]">
-              {statsHeading}
-            </h3>
-            <p className="font-inter text-paragraph-s text-[var(--color-content-default-tertiary)] lg:text-paragraph-m">
-              {statsSource}
-            </p>
+        {stats.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2 md:gap-3 lg:max-w-[612px]">
+              <h3 className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)]">
+                {statsHeading}
+              </h3>
+              <p className="font-inter text-paragraph-s text-[var(--color-content-default-tertiary)] lg:text-paragraph-m">
+                {statsSource}
+              </p>
+            </div>
+            <dl className="m-0 flex flex-col md:grid md:grid-cols-3 md:gap-16 md:pt-10 lg:gap-6">
+              {stats.map((stat) => (
+                <div
+                  key={stat.value}
+                  className="flex flex-col gap-2.5 border-t border-[var(--color-border-default-secondary)] py-6 md:gap-4 md:border-t-0 md:py-0"
+                >
+                  <dt className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)] md:text-display-m lg:text-display-xl">
+                    {stat.value}
+                  </dt>
+                  <dd className="m-0 font-inter text-paragraph-s text-[var(--color-content-default-secondary)] md:text-[#999999] lg:text-paragraph-m">
+                    {stat.line}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <dl className="m-0 flex flex-col md:grid md:grid-cols-3 md:gap-16 md:pt-10 lg:gap-6">
-            {stats.map((stat) => (
-              <div
-                key={stat.value}
-                className="flex flex-col gap-2.5 border-t border-[var(--color-border-default-secondary)] py-6 md:gap-4 md:border-t-0 md:py-0"
-              >
-                <dt className="font-bricolage-grotesque text-display-s text-[var(--color-content-default-primary)] md:text-display-m lg:text-display-xl">
-                  {stat.value}
-                </dt>
-                <dd className="m-0 font-inter text-paragraph-s text-[var(--color-content-default-secondary)] md:text-[#999999] lg:text-paragraph-m">
-                  {stat.line}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        ) : null}
       </div>
     </section>
   );

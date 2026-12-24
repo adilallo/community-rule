@@ -1,38 +1,18 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
-import LegalDocumentPage from "../../app/(marketing)/_components/LegalDocumentPage";
-import { generateMetadata } from "../../app/(marketing)/press/page";
-import { legalPathForSlug } from "../../lib/legalSyntheticPost";
+import PressPage, { generateMetadata } from "../../app/(marketing)/press/page";
 import messages from "../../messages/en/index";
 
 vi.mock("../../lib/requestSiteOrigin", () => ({
   getRequestSiteOrigin: async () => "https://communityrule.info",
 }));
 
-vi.mock("../../app/components/sections/ContentBanner", () => ({
-  default: ({ post, variant, updatedLabel }) => (
-    <section data-testid="content-banner" data-variant={variant}>
-      <h1>{post.frontmatter.title}</h1>
-      <p>{post.frontmatter.description}</p>
-      {updatedLabel ? (
-        <div>
-          <span>{post.frontmatter.author}</span>
-          <span>{updatedLabel}</span>
-        </div>
-      ) : null}
-    </section>
-  ),
-}));
+const EMAIL = "medlab@colorado.edu";
+const MAILTO = `mailto:${EMAIL}`;
 
 async function renderPressPage() {
-  const page = messages.pages.press;
-  const ui = await LegalDocumentPage({
-    slug: "press",
-    path: legalPathForSlug("press"),
-    page,
-  });
-  return render(ui);
+  return render(await PressPage());
 }
 
 describe("press page", () => {
@@ -40,37 +20,107 @@ describe("press page", () => {
     vi.useRealTimers();
   });
 
-  test("holds embargoed press materials, a contact, and the story", async () => {
+  test("shows its sections in the drawn order", async () => {
     await renderPressPage();
-    const page = messages.pages.press;
 
-    expect(screen.getByTestId("content-banner")).toHaveAttribute(
-      "data-variant",
-      "guide",
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Press" }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "The release",
+      "In this kit",
+      "At a glance",
+      "Three communities wrote theirs first",
+      messages.pages.about.fourQuestions.heading,
+      messages.pages.about.fourQuestions.wishHeading,
+      "Who we are",
+      "Images",
+      "Questions from the press",
+      "Writing about CommunityRule?",
+    ]);
+  });
+
+  test("every way to write reaches the one press contact", async () => {
+    await renderPressPage();
+
+    for (const name of [
+      EMAIL,
+      "Ask for the embargoed release",
+      "Email the press contact",
+      "Ask to interview them, Mutual Aid Colorado",
+      "Ask to interview them, Boulder Food Not Bombs",
+      "Ask to interview them, Boulder Street Medics",
+    ]) {
+      for (const link of screen.getAllByRole("link", { name })) {
+        expect(link).toHaveAttribute("href", MAILTO);
+      }
+    }
+  });
+
+  test("the interview answer links to the press contact", async () => {
+    await renderPressPage();
+    const before = screen.getAllByRole("link", { name: EMAIL }).length;
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Who can we interview?" }),
     );
-    expect(
-      screen.getByRole("heading", { level: 1, name: page.banner.title }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(page.banner.description)).toBeInTheDocument();
-    expect(
-      screen.getByText(/when the embargo lifts/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Contact" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "The story" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Does CommunityRule use AI?" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("link", { name: "medlab@colorado.edu" })[0],
-    ).toHaveAttribute("href", "mailto:medlab@colorado.edu");
-    expect(
-      screen.getByRole("link", { name: "Email the press contact" }),
-    ).toHaveAttribute("href", "mailto:medlab@colorado.edu");
-    expect(screen.getByText(/CC BY-SA 4.0/)).toBeInTheDocument();
+
+    const links = screen.getAllByRole("link", { name: EMAIL });
+    expect(links).toHaveLength(before + 1);
+    expect(links.at(-1)).toHaveAttribute("href", MAILTO);
+  });
+
+  test("each kit link lands on a section of the page", async () => {
+    const { container } = await renderPressPage();
+    const links = within(
+      screen.getByRole("navigation", { name: "In this kit" }),
+    ).getAllByRole("link");
+
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      expect(
+        container.querySelector(link.getAttribute("href") ?? ""),
+      ).not.toBeNull();
+    }
+  });
+
+  test("each story opens that community's page", async () => {
+    await renderPressPage();
+
+    for (const [name, slug] of [
+      ["Mutual Aid Colorado", "mutual-aid-colorado"],
+      ["Boulder Food Not Bombs", "food-not-bombs"],
+      ["Boulder Street Medics", "boulder-county-street-medics"],
+    ]) {
+      expect(
+        screen.getByRole("link", { name: `Read their story, ${name}` }),
+      ).toHaveAttribute("href", `/use-cases/${slug}`);
+    }
+  });
+
+  test("lists the seven facts and leaves out figures nobody has settled", async () => {
+    await renderPressPage();
+
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(
+      [
+        "Launch",
+        "Boulder launch party",
+        "Metagov",
+        "Made by",
+        "Cost",
+        "License",
+        "Privacy",
+      ],
+    );
+    for (const stat of messages.pages.about.fourQuestions.stats) {
+      expect(screen.queryByText(stat.line)).not.toBeInTheDocument();
+    }
+    // The frames mark every unsettled figure and name with square brackets.
+    expect(screen.queryByText(/\[/, { ignore: "script" })).toBeNull();
   });
 
   test("stays out of search until its words are approved", () => {
@@ -78,7 +128,10 @@ describe("press page", () => {
   });
 
   test("prints no embargo date anywhere, in the page or its description", () => {
-    const words = JSON.stringify([messages.pages.press, messages.metadata.press]);
+    const words = JSON.stringify([
+      messages.pages.press,
+      messages.metadata.press,
+    ]);
 
     expect(words).not.toMatch(/embargoed until/i);
     expect(words).not.toMatch(/6am/i);
