@@ -98,6 +98,13 @@ describe("Upload (behavioral tests)", () => {
     expect(screen.getByText("logo.png")).toBeInTheDocument();
   });
 
+  it("does not offer to add a picture beside one whose name is unknown", () => {
+    render(<Upload previewSrc="blob:logo" buttonLabel="Replace" />);
+    expect(
+      screen.queryByText("Add image from your device"),
+    ).not.toBeInTheDocument();
+  });
+
   it("prevents the browser from opening a dropped file and forwards it", () => {
     const onFiles = vi.fn();
     render(<Upload label="Upload" onFiles={onFiles} />);
