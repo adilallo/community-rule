@@ -972,18 +972,6 @@
 }
 
 @layer utilities {
-  .text-x-small-heading {
-    font-size: var(--text-x-small-heading);
-    line-height: var(--text-x-small-heading--line-height);
-    font-weight: var(--text-x-small-heading--font-weight);
-    letter-spacing: var(--text-x-small-heading--letter-spacing);
-  }
-  .text-x-small-paragraph {
-    font-size: var(--text-x-small-paragraph);
-    line-height: var(--text-x-small-paragraph--line-height);
-    font-weight: var(--text-x-small-paragraph--font-weight);
-    letter-spacing: var(--text-x-small-paragraph--letter-spacing);
-  }
   .text-paragraph-em-m,
   .text-paragraph-em-xxs,
   .paragraph-em-xxs {
