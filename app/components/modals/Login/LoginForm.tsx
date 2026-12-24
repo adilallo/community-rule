@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
@@ -165,7 +165,12 @@ export default function LoginForm({
   const generatedHeadingId = useId();
   const titleId = headingId ?? generatedHeadingId;
   const [email, setEmail] = useState(() => readLastLoginEmail());
-  const [submitting, setSubmitting] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const emailTouchedRef = useRef(false);
+  const [sending, setSending] = useState(false);
+  /** The button stays on while a link is sent, so focus stays on it. */
+  const sendingRef = useRef(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [sent, setSent] = useState(false);
@@ -186,16 +191,16 @@ export default function LoginForm({
         description: t("spentLoggedInDescription"),
       }
     : isWrongAccount
-    ? {
-        title: t("wrongAccountTitle"),
-        description:
-          invitedEmail && signedInEmail
-            ? t("wrongAccountBody")
-                .replace("{invited}", invitedEmail)
-                .replace("{signedIn}", signedInEmail)
-            : t("errors.stakeholderWrongAccount"),
-      }
-    : loginFormHeading(variant, sent, linkExpired, email, t);
+      ? {
+          title: t("wrongAccountTitle"),
+          description:
+            invitedEmail && signedInEmail
+              ? t("wrongAccountBody")
+                  .replace("{invited}", invitedEmail)
+                  .replace("{signedIn}", signedInEmail)
+              : t("errors.stakeholderWrongAccount"),
+        }
+      : loginFormHeading(variant, sent, linkExpired, email, t);
 
   /** Drop `error` from the URL so URL-driven messages don’t linger after a new attempt. */
   const stripErrorQuery = useCallback(() => {
@@ -207,6 +212,7 @@ export default function LoginForm({
   }, [pathname, router, searchParams]);
 
   const sendLink = useCallback(async () => {
+    if (sendingRef.current) return;
     stripErrorQuery();
     setEmailError("");
     setFormError("");
@@ -222,7 +228,8 @@ export default function LoginForm({
       );
       return;
     }
-    setSubmitting(true);
+    sendingRef.current = true;
+    setSending(true);
     try {
       const rawNext = magicLinkNextPath ?? nextParam;
       const nextPath = safeInternalPath(rawNext);
@@ -256,16 +263,23 @@ export default function LoginForm({
       setSent(false);
       setFormError(t("errors.network"));
     } finally {
-      setSubmitting(false);
+      sendingRef.current = false;
+      setSending(false);
     }
-  }, [
-    email,
-    magicLinkNextPath,
-    nextParam,
-    stripErrorQuery,
-    t,
-    variant,
-  ]);
+  }, [email, magicLinkNextPath, nextParam, stripErrorQuery, t, variant]);
+
+  // An open form outlives a change of address bar, and the address can be
+  // stored after the form was first drawn.
+  useEffect(() => {
+    if (!emailTouchedRef.current) setEmail(readLastLoginEmail());
+  }, [searchParams]);
+
+  // "Send a new link" is gone when a failure brings the field back.
+  useEffect(() => {
+    if ((emailError || formError) && document.activeElement === document.body) {
+      emailRef.current?.focus();
+    }
+  }, [emailError, formError]);
 
   useEffect(() => {
     if (isExpiredLinkError(errorParam)) {
@@ -288,7 +302,7 @@ export default function LoginForm({
 
   const handleLogoutAndContinue = useCallback(async () => {
     setFormError("");
-    setSubmitting(true);
+    setLoggingOut(true);
     try {
       const result = await logout();
       if (!result.ok) {
@@ -300,11 +314,15 @@ export default function LoginForm({
     } catch {
       setFormError(t("errors.network"));
     } finally {
-      setSubmitting(false);
+      setLoggingOut(false);
     }
   }, [nextParam, router, t]);
 
-  const submitLabel = linkExpired ? t("sendNewLink") : t("sendMagicLink");
+  const submitLabel = sending
+    ? t("sending")
+    : linkExpired
+      ? t("sendNewLink")
+      : t("sendMagicLink");
 
   const fieldError = emailError || formError || urlErrorMessage;
 
@@ -314,7 +332,8 @@ export default function LoginForm({
     <>
       <CreateModalBody
         header={
-          <div className="flex flex-col gap-3">
+          // Reads out "Check your email" when it takes the form's place.
+          <div aria-live="polite" className="flex flex-col gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
               <MailIconInline />
             </div>
@@ -329,6 +348,9 @@ export default function LoginForm({
           </div>
         }
       >
+        <p role="status" className="sr-only">
+          {sending ? t("sending") : ""}
+        </p>
         {asksForEmail ? (
           <>
             <form
@@ -341,6 +363,7 @@ export default function LoginForm({
               noValidate
             >
               <TextInput
+                ref={emailRef}
                 label={t("emailLabel")}
                 placeholder={t("emailPlaceholder")}
                 type="email"
@@ -349,12 +372,13 @@ export default function LoginForm({
                 inputMode="email"
                 value={email}
                 onChange={(e) => {
+                  emailTouchedRef.current = true;
                   setEmail(e.target.value);
                   setEmailError("");
                   setFormError("");
                   stripErrorQuery();
                 }}
-                disabled={submitting}
+                readOnly={sending}
                 error={Boolean(fieldError)}
                 textHint={
                   fieldError ||
@@ -395,6 +419,8 @@ export default function LoginForm({
 
       {sent ? (
         <ModalFooter
+          // New on the page, or Close would not take focus from the lost field.
+          key="sent"
           showNextButton
           nextButtonText={t("close")}
           nextButtonAutoFocus
@@ -403,11 +429,10 @@ export default function LoginForm({
             <Button
               buttonType="ghost"
               size="medium"
-              disabled={submitting}
               onClick={() => void sendLink()}
               className={LEFT_LINK_CLASS}
             >
-              {t("sendAgain")}
+              {sending ? t("sending") : t("sendAgain")}
             </Button>
           }
         />
@@ -415,7 +440,7 @@ export default function LoginForm({
         <ModalFooter
           showNextButton
           nextButtonText={t("logoutAndContinue")}
-          nextButtonDisabled={submitting}
+          nextButtonDisabled={loggingOut}
           onNext={() => void handleLogoutAndContinue()}
           error={formError || null}
           startContent={<LoginBackLink />}
@@ -442,13 +467,12 @@ export default function LoginForm({
           showNextButton
           nextButtonText={submitLabel}
           nextButtonForm={LOGIN_FORM_ID}
-          nextButtonDisabled={submitting}
           startContent={
             onDismiss ? (
               <Button
                 buttonType="ghost"
                 size="medium"
-                disabled={submitting}
+                disabled={sending}
                 onClick={onDismiss}
                 className={LEFT_LINK_CLASS}
               >

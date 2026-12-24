@@ -24,7 +24,7 @@ test.describe("A login link request that gets no answer", () => {
       const asked = page.waitForRequest("**/api/auth/magic-link/request");
       await page.getByRole("button", { name: "Send login link" }).click();
       await asked;
-      await expect(email).toBeDisabled();
+      await expect(email).not.toBeEditable();
 
       await page.clock.fastForward(20_000);
       await expect(
@@ -32,7 +32,7 @@ test.describe("A login link request that gets no answer", () => {
           "Something went wrong. Check your connection and try again.",
         ),
       ).toBeVisible();
-      await expect(email).toBeEnabled();
+      await expect(email).toBeEditable();
       await expect(email).toHaveValue("ana@example.org");
       await expect(
         page.getByRole("button", { name: "Send login link" }),
