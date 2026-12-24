@@ -47,7 +47,7 @@ opened again, and that two requests cannot both spend one link.
 
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway
-database and no `SMTP_URL`, so the links go to its log. Without
+database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
 `E2E_SERVER_LOG` they are skipped and the rest run against any server.
 
 ```bash
