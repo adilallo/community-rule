@@ -26,17 +26,29 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   variable: "--font-inter",
   display: "swap",
   preload: true,
   fallback: ["system-ui", "arial"],
 });
 
+// Joins the family above, so the browser fetches it only on a page with italic
+// text. In one call with the upright, every page would load it first.
+const interItalic = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: "italic",
+  variable: "--font-inter-italic",
+  display: "swap",
+  preload: false,
+  fallback: ["system-ui", "arial"],
+});
+
+// No size axis: every heading style fixes it at 14, which is how the plain file
+// is drawn. A style with another size would need `axes: ["opsz"]` back.
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: "variable",
-  axes: ["opsz"],
   variable: "--font-bricolage-grotesque",
   display: "swap",
   preload: true,
@@ -142,27 +154,9 @@ async function Umami() {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="font-sans">
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href={getAssetPath(ASSETS.AVATAR_1)}
-          type="image/png"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href={getAssetPath(ASSETS.AVATAR_2)}
-          type="image/png"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href={getAssetPath(ASSETS.AVATAR_3)}
-          type="image/png"
-        />
-      </head>
-      <body className={`${inter.variable} ${bricolageGrotesque.variable}`}>
+      <body
+        className={`${inter.variable} ${interItalic.variable} ${bricolageGrotesque.variable}`}
+      >
         <Suspense fallback={null}>
           <Umami />
         </Suspense>
