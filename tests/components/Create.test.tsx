@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
+import { installVisualViewport } from "../utils/visualViewport";
 import Create from "../../app/components/modals/Create";
 import TextInput from "../../app/components/controls/TextInput";
 
@@ -120,6 +121,74 @@ describe("Create", () => {
       configurable: true,
       value: original,
     });
+  });
+
+  it("follows the visible area while a phone keyboard opens, scrolls and closes", () => {
+    const viewport = installVisualViewport(844);
+    try {
+      renderWithProviders(
+        <Create {...defaultProps} showNextButton nextButtonText="Save">
+          <TextInput label="Community name" />
+        </Create>,
+      );
+      const overlay = screen.getByRole("dialog").parentElement;
+      expect(overlay).toHaveStyle({ top: "0px", height: "844px" });
+
+      viewport.change("resize", { height: 508 });
+      expect(overlay).toHaveStyle({ top: "0px", height: "508px" });
+
+      viewport.change("scroll", { offsetTop: 120 });
+      expect(overlay).toHaveStyle({ top: "120px", height: "508px" });
+
+      viewport.change("resize", { height: 844, offsetTop: 0 });
+      expect(overlay).toHaveStyle({ top: "0px", height: "844px" });
+      expect(overlay).not.toHaveAttribute("data-short");
+    } finally {
+      viewport.restore();
+    }
+  });
+
+  it("scrolls the focused field back into view only when the keyboard opens", async () => {
+    const viewport = installVisualViewport(844);
+    const original = Element.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      renderWithProviders(
+        <Create {...defaultProps}>
+          <TextInput label="Community name" />
+        </Create>,
+      );
+      const field = screen.getByLabelText("Community name");
+      act(() => field.focus());
+      scrollIntoView.mockClear();
+
+      viewport.change("resize", { height: 508 });
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView.mock.instances[0]).toBe(field);
+
+      viewport.change("scroll", { offsetTop: 120 });
+      viewport.change("resize", { height: 844, offsetTop: 0 });
+      viewport.change("resize", { height: 422, scale: 2 });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      viewport.restore();
+    }
+  });
+
+  it("keeps its size while the reader pinch zooms", () => {
+    const viewport = installVisualViewport(844);
+    try {
+      renderWithProviders(<Create {...defaultProps} />);
+      const overlay = screen.getByRole("dialog").parentElement;
+      viewport.change("resize", { height: 422, offsetTop: 200, scale: 2 });
+      expect(overlay).toHaveStyle({ top: "0px", height: "844px" });
+      expect(overlay).not.toHaveAttribute("data-short");
+    } finally {
+      viewport.restore();
+    }
   });
 
   it("renders footer buttons when provided", () => {
@@ -254,7 +323,9 @@ describe("Create", () => {
     );
     const removeButton = screen.getByRole("button", { name: "Remove" });
     expect(removeButton).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Back" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(removeButton);
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
@@ -272,7 +343,9 @@ describe("Create", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Back" }),
+    ).not.toBeInTheDocument();
   });
 
   it("is 560 wide from md, or 546 for the shorter dialogs", () => {

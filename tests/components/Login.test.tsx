@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
+import { installVisualViewport } from "../utils/visualViewport";
 import Login from "../../app/components/modals/Login";
 
 describe("Login", () => {
@@ -239,5 +240,29 @@ describe("Login", () => {
       return dialog.parentElement;
     });
     expect(backdrop).toHaveStyle({ bottom: "auto" });
+  });
+
+  it("follows the visible area while a phone keyboard opens, scrolls and closes", async () => {
+    const viewport = installVisualViewport(844);
+    renderWithProviders(
+      <Login isOpen onClose={vi.fn()} ariaLabelledBy="login-modal-heading">
+        <p id="login-modal-heading">Login content</p>
+        <input aria-label="Email address" />
+      </Login>,
+    );
+    const backdrop = (await screen.findByRole("dialog")).parentElement;
+    expect(backdrop).toHaveStyle({ top: "0px", height: "844px" });
+
+    viewport.change("resize", { height: 508 });
+    expect(backdrop).toHaveStyle({ top: "0px", height: "508px" });
+
+    viewport.change("scroll", { offsetTop: 120 });
+    expect(backdrop).toHaveStyle({ top: "120px", height: "508px" });
+
+    viewport.change("resize", { height: 422, offsetTop: 200, scale: 2 });
+    expect(backdrop).toHaveStyle({ top: "0px", height: "844px" });
+
+    viewport.change("resize", { height: 844, offsetTop: 0, scale: 1 });
+    expect(backdrop).toHaveStyle({ top: "0px", height: "844px" });
   });
 });
