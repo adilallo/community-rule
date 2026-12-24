@@ -99,6 +99,8 @@ export const RULE_SECTION_CATEGORY = {
   conflictManagement: "Conflict management",
 } as const;
 
+export const APPLICABLE_SCOPE_LABEL = "Applicable scope";
+
 const COMM_LABELS: Record<string, string> = {
   corePrinciple: "Core principle and scope",
   logisticsAdmin: "How it works",
@@ -113,7 +115,7 @@ const MEM_LABELS: Record<string, string> = {
 
 const DEC_LABELS: Record<string, string> = {
   corePrinciple: "Core principle",
-  applicableScope: "Applicable scope",
+  applicableScope: APPLICABLE_SCOPE_LABEL,
   stepByStepInstructions: "Step-by-step instructions",
   consensusLevel: "Consensus level",
   objectionsDeadlocks: "Objections and deadlocks",
@@ -121,7 +123,7 @@ const DEC_LABELS: Record<string, string> = {
 
 const CM_LABELS: Record<string, string> = {
   corePrinciple: "Core principle",
-  applicableScope: "Applicable scope",
+  applicableScope: APPLICABLE_SCOPE_LABEL,
   processProtocol: "How it works",
   restorationFallbacks: "Protections and fallbacks",
 };

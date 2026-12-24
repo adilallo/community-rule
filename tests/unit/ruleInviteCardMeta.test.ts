@@ -37,7 +37,7 @@ describe("clipCommunityInviteDescription", () => {
 });
 
 describe("inviteRuleCountsLabel", () => {
-  it("counts values and other cards, not shared terms", () => {
+  it("counts values and other cards", () => {
     expect(
       inviteRuleCountsLabel({
         sections: [

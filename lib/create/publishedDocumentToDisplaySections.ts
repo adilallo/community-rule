@@ -2,6 +2,7 @@ import type {
   CommunityRuleEntry,
   CommunityRuleSection,
 } from "../../app/components/type/CommunityRule/CommunityRule.types";
+import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import {
@@ -26,7 +27,6 @@ import {
   sectionFromDecision,
   sectionFromMembership,
 } from "./ruleSectionsFromMethodSelections";
-import { withSharedTerms } from "./sharedTermsSection";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -35,6 +35,9 @@ import {
 /** Legacy seed placeholder (removed from `prisma/seed.ts`); still hydrate older published rows. */
 const TEMPLATE_COMPOSITION_SUGGESTED_BODY =
   "Suggested focus for this governance area. Replace with your own language in the create flow.";
+
+/** No Rule prints this section; older stored documents may still hold it. */
+const RETIRED_SHARED_TERMS_CATEGORY = "Shared terms";
 
 const CAT_VALUES = RULE_SECTION_CATEGORY.values;
 const CAT_COMMUNICATION = RULE_SECTION_CATEGORY.communication;
@@ -138,6 +141,21 @@ function enrichMethodEntryIfPlaceholder(
   return enriched ?? entry;
 }
 
+function valueEntry(
+  title: string,
+  meaning: string,
+  signals: string,
+): CommunityRuleEntry {
+  if (signals.length === 0) return { title, body: meaning };
+  return {
+    title,
+    body: meaning,
+    blocks: [
+      { label: coreValuesMessages.detailModal.signalsLabel, body: signals },
+    ],
+  };
+}
+
 function enrichCoreValueEntryIfPlaceholder(
   entry: CommunityRuleEntry,
 ): CommunityRuleEntry {
@@ -148,12 +166,8 @@ function enrichCoreValueEntryIfPlaceholder(
   });
   const meaning = (merged.meaning ?? "").trim();
   const signals = (merged.signals ?? "").trim();
-  const bodyParts: string[] = [];
-  if (meaning.length > 0) bodyParts.push(meaning);
-  if (signals.length > 0) bodyParts.push(signals);
-  const body = bodyParts.join("\n\n");
-  if (body.length === 0) return entry;
-  return { ...entry, body };
+  if (meaning.length === 0 && signals.length === 0) return entry;
+  return valueEntry(entry.title, meaning, signals);
 }
 
 function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
@@ -201,11 +215,7 @@ function sectionFromStoredCoreValues(
       typeof o.meaning === "string" ? o.meaning.trim() : "";
     const signals =
       typeof o.signals === "string" ? o.signals.trim() : "";
-    const bodyParts: string[] = [];
-    if (meaning.length > 0) bodyParts.push(meaning);
-    if (signals.length > 0) bodyParts.push(signals);
-    const body = bodyParts.join("\n\n");
-    entries.push({ title: label, body });
+    entries.push(valueEntry(label, meaning, signals));
   }
   if (entries.length === 0) return null;
   return { categoryName: CAT_VALUES, entries };
@@ -232,8 +242,8 @@ function parseCustomFieldBlocksByIdLoose(
  * `document.sections` plus synthesized categories from `document.coreValues` and
  * `document.methodSelections` when those categories are not already present.
  * **Overview** sections (see `PUBLISH_FALLBACK_OVERVIEW_CATEGORY` in `buildPublishPayload`) from the publish fallback are dropped so the lockup
- * header is the only intro; core value copy is the combined meaning + signals **body**
- * under each value **title** (chip label).
+ * header is the only intro; a core value's meaning is its **body** and its signals are a
+ * labeled block under it.
  */
 export function parsePublishedDocumentForCommunityRuleDisplay(
   document: unknown,
@@ -247,6 +257,7 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
   const base = parseDocumentSectionsForDisplay(doc).filter(
     (s) =>
       s.categoryName !== PUBLISH_FALLBACK_OVERVIEW_CATEGORY &&
+      s.categoryName !== RETIRED_SHARED_TERMS_CATEGORY &&
       !(hasPublishedCoreValues && s.categoryName === CAT_VALUES),
   );
   const seen = new Set(base.map((s) => s.categoryName));
@@ -302,7 +313,5 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
     );
   }
 
-  const sorted = sortSectionsCanonical(displaySections.map(enrichDisplaySection));
-  if (sorted.length === 0) return sorted;
-  return withSharedTerms(sorted);
+  return sortSectionsCanonical(displaySections.map(enrichDisplaySection));
 }

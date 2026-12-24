@@ -317,7 +317,7 @@ describe("decision scopes of a template draft", () => {
 
   function publishedScopes(state: ReturnType<typeof templateDraft>) {
     const published = buildPublishPayload(state);
-    if (!published.ok) throw new Error(published.error);
+    if (published.ok === false) throw new Error(published.error);
     const section = parsePublishedDocumentForCommunityRuleDisplay(
       published.document,
     ).find((s) => s.categoryName === "Decision-making");

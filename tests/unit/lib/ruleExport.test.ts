@@ -1,3 +1,4 @@
+import matter from "gray-matter";
 import { describe, it, expect } from "vitest";
 import {
   buildPrintableRuleHtmlDocument,
@@ -68,17 +69,84 @@ describe("ruleExport", () => {
     expect(RULE_MD_FILENAME).toBe("RULE.md");
   });
 
-  it("RULE.md has front matter, shared terms, takeaway, and no member names", () => {
+  it("PDF filename leaves a space where a character cannot go", () => {
+    expect(exportPdfFilename("Eastside Tenants <b>Union</b> & Friends")).toBe(
+      "Eastside Tenants b Union b & Friends Rule.pdf",
+    );
+    expect(exportPdfFilename(" a/b:c\\d\u0007 ")).toBe("a b c d Rule.pdf");
+    expect(exportPdfFilename("???")).toBe("Rule Rule.pdf");
+  });
+
+  it.each([
+    'Food: "for all"',
+    "- dash first",
+    "yes",
+    "2026-12-23",
+    "* star & anchor",
+    "back\\slash # hash",
+    "اتحاد المستأجرين 🌱",
+  ])("RULE.md front matter gives back %s", (words) => {
+    const md = exportStoredRuleAsMarkdown(
+      { ...source, title: words, summary: words },
+      origin,
+    );
+    const { data } = matter(md);
+    expect(data.title).toBe(words);
+    expect(data.summary).toBe(words);
+  });
+
+  const typed = {
+    ...source,
+    document: {
+      coreValues: [
+        {
+          label: "Care",
+          meaning: "We look after each other.\n\nWe rest.",
+          signals: "Someone burns out.",
+        },
+      ],
+      methodSelections: {
+        decisionApproaches: [
+          {
+            id: "mine",
+            label: "Thumbs",
+            sections: {
+              corePrinciple: "Fast.",
+              applicableScope: ["Daily operations", "Project decisions"],
+              selectedApplicableScope: [
+                "Daily operations",
+                "Project decisions",
+              ],
+              stepByStepInstructions: "One.\nTwo.\n\nThree.",
+              objectionsDeadlocks: "",
+            },
+          },
+        ],
+      },
+    },
+  };
+
+  it("RULE.md labels signals, sets commas between scopes and keeps line breaks", () => {
+    const md = exportStoredRuleAsMarkdown(typed, origin);
+    expect(md).toContain("\nWe look after each other.\n\nWe rest.\n");
+    expect(md).toContain("**Signals of violation.** Someone burns out.");
+    expect(md).toContain(
+      "**Applicable scope.** Daily operations, Project decisions\n",
+    );
+    expect(md).toContain(
+      "**Step-by-step instructions.** One.  \nTwo.\n\nThree.\n",
+    );
+  });
+
+  it("RULE.md has front matter, takeaway, no Shared terms and no member names", () => {
     const md = exportStoredRuleAsMarkdown(source, origin);
-    expect(md).toContain("title: Garden Norms");
-    expect(md).toContain("summary: We share tools.");
+    expect(md).toContain('title: "Garden Norms"');
+    expect(md).toContain('summary: "We share tools."');
     expect(md).toContain("finished: 2026-11-08");
     expect(md).toContain("# Garden Norms");
     expect(md).toContain("## Values");
     expect(md).toContain("### Solidarity");
     expect(md).not.toContain("## Shared terms");
-    expect(md).not.toContain("our list for binding arbitration");
-    expect(md).not.toContain("the person who caused harm");
     expect(md).toContain(exportCopy.takeaway);
     expect(md).toContain("https://communityrule.info/#ask-organizer");
     expect(md).not.toContain("Maya Chen");

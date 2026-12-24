@@ -26,8 +26,9 @@ export {
 export type RuleExportFormat = "pdf" | "markdown" | "print";
 
 function lineMarkdown(line: RuleExportLine): string {
-  if (line.lead) return `**${line.lead}** ${line.body}`;
-  return line.body;
+  // Two spaces keep the writer's own line break; Markdown joins the lines without them.
+  const body = line.body.replace(/\s*\n/g, "  \n");
+  return line.lead ? `**${line.lead}** ${body}` : body;
 }
 
 export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
@@ -76,12 +77,6 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
       for (const line of card.lines) {
         front.push(lineMarkdown(line), "");
       }
-    }
-  }
-  if (doc.terms.length > 0) {
-    front.push(`## ${exportCopy.sharedTermsHeading}`, "");
-    for (const term of doc.terms) {
-      front.push(`**${term.term}**`, `: ${term.meaning}`, "");
     }
   }
   front.push(`${doc.takeaway} ${doc.takeawayUrl}`, "");
@@ -137,16 +132,6 @@ export function ruleExportDocumentToPrintHtml(doc: RuleExportDocument): string {
       return `<section><h2>${escapeHtml(section.title)}</h2>${cards}</section>`;
     })
     .join("");
-  const terms = doc.terms
-    .map(
-      (term) =>
-        `<p class="term"><i>${escapeHtml(term.term)}</i> ${escapeHtml(term.meaning)}</p>`,
-    )
-    .join("");
-  const termsBlock =
-    doc.terms.length > 0
-      ? `<section class="terms"><h2>${escapeHtml(exportCopy.sharedTermsHeading)}</h2><div class="term-columns">${terms}</div></section>`
-      : "";
   const styles = `
 @page { size: letter; margin: 12.7mm 16.9mm 12mm; }
 html, body { margin: 0; padding: 0; background: #fff; color: #141414; }
@@ -164,10 +149,6 @@ h2 { font-size: 24px; line-height: 32px; margin-bottom: 12px; }
 h3 { font-size: 16px; line-height: 22px; margin-bottom: 8px; }
 p { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
 .lead { font-weight: 500; }
-.terms h2 { margin-bottom: 16px; }
-.term-columns { column-count: 2; column-gap: 32px; }
-.term { font-size: 12px; line-height: 16px; break-inside: avoid; margin: 0 0 12px; }
-.term i { font-style: italic; }
 .takeaway { margin-top: 24px; font-size: 12px; }
 .takeaway a { color: #141414; }
 .footer { display: flex; justify-content: space-between; color: #464646; font-size: 12px; margin-top: 24px; }
@@ -177,7 +158,7 @@ p { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
 }
 `.replace(/\n/g, "");
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1>${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}${termsBlock}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayUrl)}</a></p><div class="footer"><span>${escapeHtml(doc.credit)}</span></div></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1>${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayUrl)}</a></p><div class="footer"><span>${escapeHtml(doc.credit)}</span></div></body></html>`;
 }
 
 export function exportStoredRuleAsMarkdown(

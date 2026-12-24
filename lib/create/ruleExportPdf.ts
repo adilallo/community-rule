@@ -5,7 +5,6 @@ import type {
   RuleExportCard,
   RuleExportDocument,
   RuleExportLine,
-  RuleExportTerm,
 } from "./ruleExportModel";
 
 const PAGE_W = 215.9;
@@ -14,8 +13,6 @@ const MARGIN_X = 16.9;
 const MARGIN_TOP = 12.7;
 const FOOTER_Y = PAGE_H - 9.5;
 const CONTENT_BOTTOM = PAGE_H - 16;
-const COL_GAP = 8.5;
-const COL_W = (PAGE_W - 2 * MARGIN_X - COL_GAP) / 2;
 
 function lineText(line: RuleExportLine): string {
   return line.lead ? `${line.lead} ${line.body}` : line.body;
@@ -62,89 +59,6 @@ export function ruleExportDocumentToPdfBytes(docModel: RuleExportDocument): Uint
       writeWrapped(lineText(line), { size: 9.5, style: "normal", gap: 2 });
     }
     y += 1;
-  }
-
-  function termHeight(term: RuleExportTerm, width: number): number {
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(9);
-    const termLines = doc.splitTextToSize(
-      `${term.term} ${term.meaning}`,
-      width,
-    ) as string[];
-    const dim = doc.getTextDimensions(termLines.join("\n"), { maxWidth: width });
-    return dim.h + 2.2;
-  }
-
-  function writeTermAt(
-    term: RuleExportTerm,
-    x: number,
-    top: number,
-    width: number,
-  ): number {
-    const text = `${term.term} ${term.meaning}`;
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(9);
-    const lines = doc.splitTextToSize(text, width) as string[];
-    const dim = doc.getTextDimensions(lines.join("\n"), { maxWidth: width });
-    doc.text(lines, x, top);
-    return dim.h + 2.2;
-  }
-
-  function writeTerms(terms: RuleExportTerm[]): void {
-    let index = 0;
-    while (index < terms.length) {
-      if (y > CONTENT_BOTTOM - 10) addPage();
-      const colTop = y;
-      const left: RuleExportTerm[] = [];
-      let leftH = 0;
-      while (index < terms.length) {
-        const next = terms[index];
-        if (!next) break;
-        const height = termHeight(next, COL_W);
-        if (leftH > 0 && colTop + leftH + height > CONTENT_BOTTOM) break;
-        if (leftH === 0 && colTop + height > CONTENT_BOTTOM) {
-          addPage();
-          break;
-        }
-        left.push(next);
-        leftH += height;
-        index += 1;
-      }
-      if (left.length === 0) {
-        const overflow = terms[index];
-        if (!overflow) break;
-        left.push(overflow);
-        index += 1;
-      }
-      const right: RuleExportTerm[] = [];
-      let rightH = 0;
-      while (index < terms.length) {
-        const next = terms[index];
-        if (!next) break;
-        const height = termHeight(next, COL_W);
-        if (right.length > 0 && colTop + rightH + height > CONTENT_BOTTOM) {
-          break;
-        }
-        if (right.length === 0 && colTop + height > CONTENT_BOTTOM) break;
-        right.push(next);
-        rightH += height;
-        index += 1;
-      }
-      let leftY = colTop;
-      for (const term of left) {
-        leftY += writeTermAt(term, MARGIN_X, leftY, COL_W);
-      }
-      let rightY = colTop;
-      for (const term of right) {
-        rightY += writeTermAt(
-          term,
-          MARGIN_X + COL_W + COL_GAP,
-          rightY,
-          COL_W,
-        );
-      }
-      y = Math.max(leftY, rightY);
-    }
   }
 
   doc.setTextColor(0, 0, 0);
@@ -212,20 +126,6 @@ export function ruleExportDocumentToPdfBytes(docModel: RuleExportDocument): Uint
     for (const card of section.cards) {
       writeCard(card);
     }
-  }
-
-  if (docModel.terms.length > 0) {
-    doc.setDrawColor(20, 20, 20);
-    doc.setLineWidth(0.25);
-    ensureSpace(16);
-    doc.line(MARGIN_X, y, PAGE_W - MARGIN_X, y);
-    y += 5;
-    writeWrapped(exportCopy.sharedTermsHeading, {
-      size: 14,
-      style: "bold",
-      gap: 4,
-    });
-    writeTerms(docModel.terms);
   }
 
   ensureSpace(8);

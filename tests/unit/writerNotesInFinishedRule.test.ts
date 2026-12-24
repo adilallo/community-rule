@@ -15,7 +15,6 @@ import {
   exportStoredRuleAsMarkdown,
 } from "../../lib/create/ruleExport";
 import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
-import { withSharedTerms } from "../../lib/create/sharedTermsSection";
 import messages from "../../messages/en/index";
 
 const origin = "https://communityrule.info";
@@ -81,9 +80,7 @@ function finishedOutputs(state: CreateFlowState): Record<string, string> {
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   return {
     page: JSON.stringify(
-      withSharedTerms(
-        parsePublishedDocumentForCommunityRuleDisplay(rule.document),
-      ),
+      parsePublishedDocumentForCommunityRuleDisplay(rule.document),
     ),
     markdown: exportStoredRuleAsMarkdown(rule, origin),
     print: buildPrintableRuleHtmlDocument(rule, origin),

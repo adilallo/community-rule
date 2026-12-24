@@ -1,7 +1,6 @@
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 import { formatInviteCountWord } from "./parseInviteEmails";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
-import sharedTerms from "../../messages/en/create/sharedTerms.json";
 
 const DESCRIPTION_MAX = 140;
 
@@ -38,7 +37,7 @@ export function clipCommunityInviteDescription(
   return trimmed.slice(0, DESCRIPTION_MAX).trimEnd();
 }
 
-/** Values vs method cards on a published Rule. Shared terms do not count. */
+/** Values vs method cards on a published Rule. */
 export function inviteRuleValueAndCardCounts(document: unknown): {
   values: number;
   cards: number;
@@ -50,14 +49,14 @@ export function inviteRuleValueAndCardCounts(document: unknown): {
     const n = section.entries.length;
     if (section.categoryName === RULE_SECTION_CATEGORY.values) {
       values += n;
-    } else if (section.categoryName !== sharedTerms.sectionTitle) {
+    } else {
       cards += n;
     }
   }
   return { values, cards };
 }
 
-/** Tag on the invite Rule card (`3 VALUES AND 6 CARDS`). Shared terms do not count. */
+/** Tag on the invite Rule card (`3 VALUES AND 6 CARDS`). */
 export function inviteRuleCountsLabel(document: unknown): string {
   const { values, cards } = inviteRuleValueAndCardCounts(document);
   const valuePart = values === 1 ? "1 VALUE" : `${values} VALUES`;
