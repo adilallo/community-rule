@@ -11,7 +11,8 @@ interface CommunityLogoProps {
 /**
  * A community's uploaded logo, beside its name. It loads as a plain image
  * because the image optimizer sends no cookies, and a private upload refuses
- * a request without them.
+ * a request without them. It blends into the Rule's color, so no parent may
+ * have its own opacity, transform or z-index between the two.
  */
 const CommunityLogo = memo<CommunityLogoProps>(({ src, className = "" }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -27,7 +28,7 @@ const CommunityLogo = memo<CommunityLogoProps>(({ src, className = "" }) => {
       ref={(image) => {
         if (image?.complete && image.naturalWidth === 0) setFailedSrc(src);
       }}
-      className={`size-[72px] shrink-0 rounded-full bg-[var(--color-surface-invert-primary)] object-cover ${className}`}
+      className={`size-[72px] shrink-0 rounded-full object-cover mix-blend-luminosity ${className}`}
     />
   );
 });

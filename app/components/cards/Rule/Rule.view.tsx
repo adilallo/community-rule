@@ -105,7 +105,7 @@ export function RuleView({
         alt: logoAlt || title,
         width: 106,
         height: 106,
-        className: `${MARK_CIRCLE} bg-[var(--color-gray-000)] object-cover`,
+        className: `${MARK_CIRCLE} object-cover mix-blend-luminosity`,
       };
       return NATIVE_IMAGE_URL.test(logoUrl) ? (
         // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
