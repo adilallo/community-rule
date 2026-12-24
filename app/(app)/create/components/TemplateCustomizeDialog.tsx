@@ -101,7 +101,7 @@ export function TemplateCustomizeDialog({
   const tName = useTranslation("create.community.communityName");
   const tDialogs = useTranslation("common.dialogs");
   const tContext = useTranslation("create.community.communityContext");
-  const avatar = useCommunityAvatarUpload();
+  const { fileInputRef, ...avatar } = useCommunityAvatarUpload();
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
@@ -226,7 +226,7 @@ export function TemplateCustomizeDialog({
           />
           <div className="flex items-center gap-[12px]">
             <input
-              ref={avatar.fileInputRef}
+              ref={fileInputRef}
               type="file"
               className="sr-only"
               tabIndex={-1}

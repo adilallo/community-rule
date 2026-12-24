@@ -208,7 +208,9 @@ describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
     let arrive: (_stored: string) => void = () => {};
     function LateValue() {
       const { updateState, state } = useCreateFlow();
-      arrive = (stored) => updateState({ [field]: stored });
+      useLayoutEffect(() => {
+        arrive = (stored) => updateState({ [field]: stored });
+      });
       return <output>{JSON.stringify(state[field] ?? null)}</output>;
     }
     render(
