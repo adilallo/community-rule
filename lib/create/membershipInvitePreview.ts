@@ -1,4 +1,5 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
 import {
   membershipPresetFor,
@@ -12,11 +13,11 @@ export type MembershipInvitePreview = {
   joiningProcess: string;
 };
 
-/** First selected membership method, for the Invite your members card. */
+/** First picked membership card in deck order, for the Invite your members card. */
 export function membershipInvitePreview(
   state: CreateFlowState,
 ): MembershipInvitePreview | null {
-  const ids = state.selectedMembershipMethodIds ?? [];
+  const ids = pickedCardIdsInDeckOrder(state, "membership");
   const firstId = ids.find((id) => typeof id === "string" && id.trim() !== "");
   if (!firstId) return null;
 

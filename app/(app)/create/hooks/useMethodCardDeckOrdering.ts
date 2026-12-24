@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { mergeCompactCardIdsWithPinnedSelected } from "../../../../lib/create/methodCardDisplayOrder";
+import { compactCardIdsWithPicked } from "../../../../lib/create/methodCardDisplayOrder";
 import { formatRecommendationWhyLine } from "../../../../lib/create/formatRecommendationWhyLine";
 import {
   deriveCompactCards,
@@ -33,7 +33,7 @@ function orderByIds<T extends { id: string }>(
 
 /**
  * Deck order and the compact stack come from the job rule. Compact shows
- * at most seven recommended cards. Selected cards still pin into the stack.
+ * at most seven recommended cards, and a pick moves none of them.
  * On the template path the engine is not called: template cards first, then
  * the rest of the deck, with no tag and no seven-card cut.
  */
@@ -52,10 +52,10 @@ export function useMethodCardDeckOrdering(
   );
   const deck = useMemo(() => {
     if (templateSlug) {
-      const templateIds = templateCardIdsForDeck(templateSlug, section);
-      const firstIds =
-        templateIds.length > 0 ? templateIds : [...selectedIds];
-      const ordered = templateDeck(deckData(section), firstIds);
+      const ordered = templateDeck(
+        deckData(section),
+        templateCardIdsForDeck(templateSlug, section),
+      );
       const orderedIds = [...ordered.first, ...ordered.rest];
       return {
         compactCardIds: orderedIds,
@@ -66,36 +66,25 @@ export function useMethodCardDeckOrdering(
       };
     }
     return deriveCompactCards(section, answers, engineCompactLimit);
-  }, [answers, engineCompactLimit, section, selectedIds, templateSlug]);
-  const compactLimit = templateSlug
-    ? deck.orderedIds.length
-    : engineCompactLimit;
+  }, [answers, engineCompactLimit, section, templateSlug]);
 
   const rankedMethods = useMemo(
     () => orderByIds(methods, deck.orderedIds),
     [methods, deck.orderedIds],
   );
 
-  const selectionShowcaseActive = selectedIds.length > 0;
   const { recommendedIds } = deck;
 
   const compactCardIds = useMemo(
     () =>
-      mergeCompactCardIdsWithPinnedSelected(
-        rankedMethods.map((method) => method.id),
+      compactCardIdsWithPicked(
         deck.compactCardIds,
+        rankedMethods.map((method) => method.id),
         selectedIds,
-        selectionShowcaseActive,
-        compactLimit,
       ),
-    [
-      rankedMethods,
-      deck.compactCardIds,
-      selectedIds,
-      selectionShowcaseActive,
-      compactLimit,
-    ],
+    [rankedMethods, deck.compactCardIds, selectedIds],
   );
+  const compactLimit = compactCardIds.length;
 
   const compactIdSet = useMemo(
     () => new Set(compactCardIds),

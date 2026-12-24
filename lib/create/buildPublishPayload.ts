@@ -20,6 +20,7 @@ import {
   libraryWordingRecord,
   withFinishedDecisionWording,
 } from "./finishedCardWording";
+import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
@@ -275,10 +276,10 @@ function deriveMethodPresetIdsFromSections(
 }
 
 function pickMethodIds(
-  fromState: string[] | undefined,
+  fromState: string[],
   derived: string[],
 ): string[] {
-  if (fromState && fromState.length > 0) return fromState;
+  if (fromState.length > 0) return fromState;
   return derived;
 }
 
@@ -304,7 +305,7 @@ export function buildMethodSelectionsForDocument(
   const out: PublishedMethodSelections = {};
 
   const commIds = pickMethodIds(
-    state.selectedCommunicationMethodIds,
+    pickedCardIdsInDeckOrder(state, "communication"),
     derived.communication,
   );
   if (commIds.length > 0) {
@@ -328,7 +329,7 @@ export function buildMethodSelectionsForDocument(
   }
 
   const memIds = pickMethodIds(
-    state.selectedMembershipMethodIds,
+    pickedCardIdsInDeckOrder(state, "membership"),
     derived.membership,
   );
   if (memIds.length > 0) {
@@ -352,7 +353,7 @@ export function buildMethodSelectionsForDocument(
   }
 
   const daIds = pickMethodIds(
-    state.selectedDecisionApproachIds,
+    pickedCardIdsInDeckOrder(state, "decisionApproaches"),
     derived.decisionApproaches,
   );
   if (daIds.length > 0) {
@@ -385,7 +386,7 @@ export function buildMethodSelectionsForDocument(
   }
 
   const cmIds = pickMethodIds(
-    state.selectedConflictManagementIds,
+    pickedCardIdsInDeckOrder(state, "conflictManagement"),
     derived.conflictManagement,
   );
   if (cmIds.length > 0) {
