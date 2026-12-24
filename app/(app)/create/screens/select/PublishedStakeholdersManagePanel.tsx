@@ -31,6 +31,7 @@ export function PublishedStakeholdersManagePanel({
     id: string;
     action: "remove" | "resend";
   } | null>(null);
+  const [sentId, setSentId] = useState<string | null>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const removedIndexRef = useRef<number | null>(null);
@@ -75,6 +76,7 @@ export function PublishedStakeholdersManagePanel({
 
   const handleAdd = async () => {
     setBannerError("");
+    setSentId(null);
     setFieldError("");
     const trimmed = email.trim().toLowerCase();
     if (!isInviteEmail(trimmed)) {
@@ -86,6 +88,8 @@ export function PublishedStakeholdersManagePanel({
     setAddBusy(false);
     if (res.ok === true) {
       setEmail("");
+      // An empty field turns Add off, which drops its focus.
+      fieldRef.current?.focus();
       void load();
       return;
     }
@@ -103,6 +107,7 @@ export function PublishedStakeholdersManagePanel({
 
   const handleRemove = async (id: string) => {
     setBannerError("");
+    setSentId(null);
     setBusy({ id, action: "remove" });
     const res = await deleteRuleStakeholder(ruleId, id);
     setBusy(null);
@@ -117,10 +122,14 @@ export function PublishedStakeholdersManagePanel({
 
   const handleResend = async (id: string) => {
     setBannerError("");
+    setSentId(null);
     setBusy({ id, action: "resend" });
     const res = await resendRuleStakeholderInvite(ruleId, id);
     setBusy(null);
-    if (res.ok === true) return;
+    if (res.ok === true) {
+      setSentId(id);
+      return;
+    }
     setBannerError(failureText(res));
   };
 
@@ -135,6 +144,10 @@ export function PublishedStakeholdersManagePanel({
           onClose={() => setBannerError("")}
         />
       ) : null}
+
+      <p role="status" className="sr-only">
+        {sentId ? t("managePublished.sent") : null}
+      </p>
 
       {loadError ? (
         <p className="text-small-paragraph text-[var(--color-border-default-utility-negative)]">
@@ -163,9 +176,11 @@ export function PublishedStakeholdersManagePanel({
                   {row.email}
                 </span>
                 <span className="text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
-                  {row.status === "pending"
-                    ? t("managePublished.pending")
-                    : t("managePublished.accepted")}
+                  {row.id === sentId
+                    ? t("managePublished.sent")
+                    : row.status === "pending"
+                      ? t("managePublished.pending")
+                      : t("managePublished.accepted")}
                 </span>
               </div>
               <div className="flex shrink-0 flex-wrap justify-end gap-2">
@@ -214,7 +229,8 @@ export function PublishedStakeholdersManagePanel({
             ref={fieldRef}
             id="published-stakeholder-email"
             type="email"
-            inputSize="small"
+            inputSize="medium"
+            className="min-h-11"
             hasHelpIcon={false}
             label={t("managePublished.emailLabel")}
             placeholder={t("managePublished.emailPlaceholder")}
@@ -228,13 +244,13 @@ export function PublishedStakeholdersManagePanel({
             autoComplete="email"
           />
         </div>
-        <div className="shrink-0 pt-[33px] md:pt-[35px]">
+        <div className="shrink-0 pt-[28px]">
           <Button
             type="button"
-            size="small"
+            size="large"
             buttonType="outline"
             palette="default"
-            disabled={items === null}
+            disabled={items === null || email.trim() === ""}
             loading={addBusy}
             onClick={() => void handleAdd()}
           >

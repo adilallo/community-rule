@@ -58,9 +58,7 @@ describe("ConfirmStakeholdersScreen", () => {
         "Everyone you add gets a private link by email. They can read the Rule but not edit it.",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
     expect(
       screen.getByText(
         "Every Rule starts private. Only the people you invite can read it until you turn on a link that anyone can open.",
@@ -74,13 +72,15 @@ describe("ConfirmStakeholdersScreen", () => {
       name: /Add people by email/i,
     });
     expect(field).toHaveAttribute("autocomplete", "off");
-    expect(field).toHaveClass("field", "h-10");
+    expect(field).toHaveClass("field", "min-h-11");
   });
 
   it("does not show the old draft toast", () => {
     render(<ConfirmStakeholdersScreen />);
     expect(
-      screen.queryByText(/Congratulations! You've drafted your CommunityRule!/i),
+      screen.queryByText(
+        /Congratulations! You've drafted your CommunityRule!/i,
+      ),
     ).not.toBeInTheDocument();
   });
 
@@ -125,7 +125,9 @@ describe("ConfirmStakeholdersScreen", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Not an email address. Fix it and select Add, or clear it."),
+      screen.getByText(
+        "Not an email address. Fix it and select Add, or clear it.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -146,9 +148,7 @@ describe("ConfirmStakeholdersScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Added one person from your list. Two are not email addresses.",
     );
-    expect(
-      screen.queryByText("smith@example.org"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("smith@example.org")).not.toBeInTheDocument();
   });
 
   it("says how many repeats were left out", async () => {
@@ -211,6 +211,32 @@ describe("ConfirmStakeholdersScreen", () => {
         "You can invite up to 300 people to a Rule. Ask an organizer if your community needs more.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("turns Add on with any text and returns to the field once it is empty", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmStakeholdersScreen />);
+    await screen.findByText("maya@example.org");
+    expect(addButton()).toBeDisabled();
+
+    await user.type(field(), "  ");
+    expect(addButton()).toBeDisabled();
+
+    await user.type(field(), "rosa");
+    await user.click(addButton());
+    expect(
+      screen.getByText(
+        "Not an email address. Fix it and select Add, or clear it.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.type(field(), "@example.org");
+    await user.tab();
+    expect(addButton()).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+    expect(addButton()).toBeDisabled();
+    expect(field()).toHaveFocus();
   });
 
   it("moves focus to the next Remove, then to the field", async () => {

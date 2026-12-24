@@ -116,6 +116,56 @@ describe("People list of a finished Rule", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a resent invitation was sent, once, until the next action", async () => {
+    vi.mocked(resendRuleStakeholderInvite).mockResolvedValue({ ok: true });
+    await openPanel();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Resend invitation to rosa@example.org",
+      }),
+    );
+    await waitFor(() => expect(status).toHaveTextContent("Invitation sent"));
+    expect(screen.getAllByRole("status")).toEqual([status]);
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Invitation sent");
+    expect(rows[1]).toHaveTextContent("Pending");
+
+    vi.mocked(resendRuleStakeholderInvite).mockResolvedValue({
+      ok: false,
+      status: 429,
+      error: DAILY_LIMIT,
+    });
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Resend invitation to dev@example.org",
+      }),
+    );
+    expect(await screen.findByText(DAILY_LIMIT)).toBeInTheDocument();
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it("turns Add on with any text and returns to the field once it is empty", async () => {
+    vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+    await openPanel();
+    const addButton = screen.getByRole("button", { name: "Add" });
+    expect(addButton).toBeDisabled();
+
+    await add("ana");
+    expect(
+      screen.getByText(
+        "Not an email address. Fix it and select Add, or clear it.",
+      ),
+    ).toBeInTheDocument();
+    expect(addRuleStakeholder).not.toHaveBeenCalled();
+
+    await add("@example.org");
+    await waitFor(() => expect(addButton).toBeDisabled());
+    expect(screen.getByLabelText("Add people by email")).toHaveFocus();
+  });
+
   it("shows no server words when a request fails", async () => {
     vi.mocked(addRuleStakeholder).mockResolvedValue({
       ok: false,

@@ -37,6 +37,7 @@
     "loadFailed": "Could not load the list. Refresh and try again.",
     "pending": "Pending",
     "accepted": "Accepted",
+    "sent": "Invitation sent",
     "remove": "Remove",
     "resend": "Resend invitation",
     "empty": "No one invited yet.",

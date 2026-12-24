@@ -136,9 +136,7 @@ export function ConfirmStakeholdersScreen() {
     return list;
   }, [ownerEmail, invitees]);
 
-  const visibleRows = expanded
-    ? rows
-    : rows.slice(0, VISIBLE_WHEN_COLLAPSED);
+  const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_WHEN_COLLAPSED);
   const hiddenCount = Math.max(0, rows.length - visibleRows.length);
 
   // Without this, focus falls to the page when the pressed button goes away.
@@ -155,15 +153,14 @@ export function ConfirmStakeholdersScreen() {
   const countLine =
     invitees.length === 1
       ? t("countOne")
-      : t("countMany").replace(
-          "{count}",
-          capitalizeCountWord(invitees.length),
-        );
+      : t("countMany").replace("{count}", capitalizeCountWord(invitees.length));
 
   const failedInviteEmails = useMemo(() => {
     const raw = state.failedInviteEmails ?? [];
     return new Set(
-      raw.map((email) => email.trim().toLowerCase()).filter((email) => email.length > 0),
+      raw
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email.length > 0),
     );
   }, [state.failedInviteEmails]);
 
@@ -259,7 +256,7 @@ export function ConfirmStakeholdersScreen() {
   };
 
   const header = (
-    <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)]">
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)] lg:pr-[var(--space-800)] xl:pr-[var(--space-1000)] [&_h1]:text-balance">
       <CreateFlowHeaderLockup
         title={t("title")}
         description={t("description")}
@@ -285,7 +282,10 @@ export function ConfirmStakeholdersScreen() {
       {/* Holds the field at the middle of the column however long the list gets.
           78px is what the shell's paddings, its gap and the field's own height
           leave to take off half the column. */}
-      <div aria-hidden className="hidden shrink-0 lg:block lg:h-[calc(50%-78px)]" />
+      <div
+        aria-hidden
+        className="hidden shrink-0 lg:block lg:h-[calc(50%-78px)]"
+      />
       <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)]">
         <div
           className="flex w-full items-start gap-[var(--space-200)]"
@@ -297,6 +297,7 @@ export function ConfirmStakeholdersScreen() {
               id="invite-member-email"
               type="email"
               inputSize="medium"
+              className="min-h-11"
               hasHelpIcon={false}
               label={t("emailLabel")}
               placeholder={t("emailPlaceholder")}
@@ -318,14 +319,18 @@ export function ConfirmStakeholdersScreen() {
               }}
             />
           </div>
-          <div className="shrink-0 pt-[29px] md:pt-[31px]">
+          <div className="shrink-0 pt-[28px]">
             <Button
               type="button"
-              size="medium"
+              size="large"
               buttonType="outline"
               palette="default"
-              disabled={finishing}
-              onClick={() => addFrom(draftEmail)}
+              disabled={finishing || draftEmail.trim() === ""}
+              onClick={() => {
+                addFrom(draftEmail);
+                // An empty field turns this button off, which drops its focus.
+                fieldRef.current?.focus();
+              }}
             >
               {t("add")}
             </Button>
@@ -333,7 +338,10 @@ export function ConfirmStakeholdersScreen() {
         </div>
 
         {/* Stays on the page while empty, or the first result is not read out. */}
-        <div role="status" className={pasteResult ? "" : "-mt-[var(--space-600)]"}>
+        <div
+          role="status"
+          className={pasteResult ? "" : "-mt-[var(--space-600)]"}
+        >
           {pasteResult ? (
             <div className="flex items-center gap-[var(--space-200)]">
               <span className="shrink-0">
@@ -363,9 +371,7 @@ export function ConfirmStakeholdersScreen() {
                 }
                 removeAria={t("removeAria").replace("{email}", row.email)}
                 disabled={finishing}
-                onRemove={
-                  row.isYou ? undefined : () => handleRemove(row.email)
-                }
+                onRemove={row.isYou ? undefined : () => handleRemove(row.email)}
               />
             ))}
             {hiddenCount > 0 ? (
