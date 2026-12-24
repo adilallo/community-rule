@@ -6,10 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
 import TextInput from "../../controls/TextInput";
-import HeaderLockup from "../../type/HeaderLockup";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import ModalFooter from "../ModalFooter";
+import { useResendWait } from "../../../hooks/useResendWait";
 import { LoginBackLink } from "./LoginBackLink";
+import { MailHeading } from "./MailHeading";
+import { SendAgainButton } from "./SendAgainButton";
 import {
   fetchAuthSession,
   logout,
@@ -25,31 +27,6 @@ import {
   setTransferPendingFlag,
 } from "../../../(app)/create/utils/anonymousDraftStorage";
 import { withDraftSaveId } from "../../../(app)/create/utils/createFlowPaths";
-
-/** Mail icon for login modal (inline SVG; same pattern as InfoMessageBox ExclamationIconInline). */
-function MailIconInline() {
-  return (
-    <svg
-      width={22}
-      height={22}
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0"
-      aria-hidden
-      data-name="Asset / Icon / mail"
-    >
-      <path
-        fill="#000000"
-        d="M1.5 8.67v8.58a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3V8.67l-8.928 5.493a3 3 0 0 1-3.144 0L1.5 8.67Z"
-      />
-      <path
-        fill="#000000"
-        d="M22.5 6.908V6.75A2.25 2.25 0 0 0 20.25 4.5h-16.5A2.25 2.25 0 0 0 1.5 6.75v.158l9.714 5.978a1.5 1.5 0 0 0 1.572 0L22.5 6.908Z"
-      />
-    </svg>
-  );
-}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
@@ -175,6 +152,8 @@ export default function LoginForm({
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [sent, setSent] = useState(false);
+  const { waiting: resendWaiting, startWait: startResendWait } =
+    useResendWait();
   const [linkExpired, setLinkExpired] = useState(() =>
     isExpiredLinkError(searchParams.get("error")),
   );
@@ -265,6 +244,7 @@ export default function LoginForm({
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
+      startResendWait();
     } catch {
       setSent(false);
       setFormError(t("errors.network"));
@@ -272,7 +252,15 @@ export default function LoginForm({
       sendingRef.current = false;
       setSending(false);
     }
-  }, [email, magicLinkNextPath, nextParam, stripErrorQuery, t, variant]);
+  }, [
+    email,
+    magicLinkNextPath,
+    nextParam,
+    startResendWait,
+    stripErrorQuery,
+    t,
+    variant,
+  ]);
 
   // An open form outlives a change of address bar, and the address can be
   // stored after the form was first drawn.
@@ -339,17 +327,11 @@ export default function LoginForm({
       <CreateModalBody
         header={
           // Reads out "Check your email" when it takes the form's place.
-          <div aria-live="polite" className="flex flex-col gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-              <MailIconInline />
-            </div>
-            <HeaderLockup
+          <div aria-live="polite">
+            <MailHeading
               titleId={titleId}
               title={heading.title}
               description={heading.description}
-              justification="left"
-              size="M"
-              className="pt-0 pb-0"
             />
           </div>
         }
@@ -396,6 +378,7 @@ export default function LoginForm({
                 }
                 hasHelpIcon={false}
                 maxLength={EMAIL_MAX_LEN}
+                className="max-md:h-11"
               />
             </form>
             <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
@@ -421,6 +404,14 @@ export default function LoginForm({
             </p>
           </>
         ) : null}
+        {sent ? (
+          <SendAgainButton
+            label={sending ? t("sending") : t("sendAgain")}
+            waiting={resendWaiting}
+            onClick={() => void sendLink()}
+          />
+        ) : null}
+        {loggedInOnSpentLink ? null : <LoginBackLink />}
       </CreateModalBody>
 
       {sent ? (
@@ -431,16 +422,6 @@ export default function LoginForm({
           nextButtonText={t("close")}
           nextButtonAutoFocus
           onNext={onClose}
-          startContent={
-            <Button
-              buttonType="ghost"
-              size="medium"
-              onClick={() => void sendLink()}
-              className={LEFT_LINK_CLASS}
-            >
-              {sending ? t("sending") : t("sendAgain")}
-            </Button>
-          }
         />
       ) : isWrongAccount ? (
         <ModalFooter
@@ -449,7 +430,6 @@ export default function LoginForm({
           nextButtonDisabled={loggingOut}
           onNext={() => void handleLogoutAndContinue()}
           error={formError || null}
-          startContent={<LoginBackLink />}
         />
       ) : loggedInOnSpentLink ? (
         <ModalFooter
@@ -484,9 +464,7 @@ export default function LoginForm({
               >
                 {t("continueWithoutSaving")}
               </Button>
-            ) : (
-              <LoginBackLink />
-            )
+            ) : undefined
           }
         />
       )}

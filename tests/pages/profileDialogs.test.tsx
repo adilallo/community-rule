@@ -1,5 +1,6 @@
 // The dialogs. tests/pages/profileActions.test.tsx holds the rest of Profile's actions.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import {
@@ -432,6 +433,73 @@ describe("Profile: New email, waiting and closing", () => {
     expect(
       screen.queryByText(messages.pages.login.errors.sendFailed),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Profile: New email, once the link is sent", () => {
+  const REQUEST = "POST /api/user/email-change/request";
+  const again = () =>
+    screen.getByRole("button", { name: messages.pages.login.sendAgain });
+
+  async function sendLink() {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    replies[REQUEST] = () => ({ body: { ok: true } });
+    await openProfile();
+    await user.click(
+      screen.getByRole("button", { name: copy.optionChangeEmail }),
+    );
+    await user.type(
+      within(screen.getByRole("dialog")).getByRole("textbox"),
+      "ana.new@example.org{Enter}",
+    );
+    await screen.findByRole("dialog", { name: NEW.sentTitle });
+    return user;
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("sends another link after a minute, and not before", async () => {
+    const user = await sendLink();
+    expect(again()).toHaveAttribute("aria-disabled", "true");
+    await user.click(again());
+    expect(sent(REQUEST)).toHaveLength(1);
+
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(again()).toHaveAttribute("aria-disabled", "false");
+    await user.click(again());
+    await waitFor(() => expect(sent(REQUEST)).toHaveLength(2));
+    expect(sent(REQUEST)[1].body).toEqual({ newEmail: "ana.new@example.org" });
+    await waitFor(() =>
+      expect(again()).toHaveAttribute("aria-disabled", "true"),
+    );
+  });
+
+  it("brings the field back, filled in and focused, when that fails", async () => {
+    const user = await sendLink();
+    act(() => vi.advanceTimersByTime(60_000));
+    replies[REQUEST] = () => failed;
+    await user.click(again());
+
+    const field = await within(screen.getByRole("dialog")).findByRole(
+      "textbox",
+    );
+    expectTiedTo(field, messages.pages.login.errors.sendFailed);
+    expect(field).toHaveValue("ana.new@example.org");
+    expect(field).toHaveFocus();
+  });
+
+  it.each([
+    { button: "Back to Profile", name: copy.emailChangeSentBack },
+    { button: "Close", name: copy.emailChangeConfirmationClose },
+  ])("$button closes it and sends nothing more", async ({ name }) => {
+    const user = await sendLink();
+    // The Close in the corner has the same name; the last is in the footer.
+    await user.click(screen.getAllByRole("button", { name }).at(-1)!);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(sent(REQUEST)).toHaveLength(1);
   });
 });
 

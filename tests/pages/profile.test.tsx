@@ -51,6 +51,7 @@ function viewProps(
     onEmailChangeValueChange: vi.fn(),
     emailChangeBusy: false,
     emailChangeRequestSent: false,
+    emailChangeResendWaiting: false,
     emailChangeModalError: null,
     onOpenEmailChange: vi.fn(),
     onCloseEmailChange: vi.fn(),
@@ -87,9 +88,8 @@ describe("ProfilePageView", () => {
       name: copy.yourOptionsHeading,
     });
     expect(
-      within(options).getByRole("button", { name: copy.optionCreateCustom }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(copy.deleteAccountIntro)).not.toBeInTheDocument();
+      screen.queryByText(messages.modals.deleteAccount.description),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: copy.deleteAccount }),
     ).not.toBeInTheDocument();
@@ -107,6 +107,45 @@ describe("ProfilePageView", () => {
     expect(deleteAccount.lastElementChild?.className).not.toContain(
       "negative-primary",
     );
+  });
+
+  test("offers starting a Rule in the list only without the No Rules card", () => {
+    const { rerender } = render(<ProfilePageView {...viewProps()} />);
+    const options = screen.getByRole("navigation", {
+      name: copy.yourOptionsHeading,
+    });
+    expect(within(options).getAllByRole("listitem")).toHaveLength(3);
+    expect(
+      within(options).queryByText(copy.optionCreateCustom),
+    ).not.toBeInTheDocument();
+    expect(
+      within(options).queryByText(copy.optionCreateTemplate),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <ProfilePageView
+        {...viewProps({
+          rules: [
+            {
+              id: "rule-1",
+              title: "Garden coop",
+              summary: null,
+              createdAt: "2026-11-01T00:00:00.000Z",
+              updatedAt: "2026-11-01T00:00:00.000Z",
+              role: "owner",
+              logoUrl: null,
+            },
+          ],
+        })}
+      />,
+    );
+    expect(within(options).getAllByRole("listitem")).toHaveLength(5);
+    expect(
+      within(options).getByRole("button", { name: copy.optionCreateCustom }),
+    ).toBeInTheDocument();
+    expect(
+      within(options).getByRole("link", { name: copy.optionCreateTemplate }),
+    ).toHaveAttribute("href", "/templates");
   });
 
   test("shows the No Rules card when the person has no owned Rule", async () => {

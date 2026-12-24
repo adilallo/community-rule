@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
@@ -91,6 +91,7 @@ describe("LoginForm", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     window.sessionStorage.clear();
   });
 
@@ -589,8 +590,9 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("Resend requests another link from the sent state", async () => {
-    const user = userEvent.setup();
+  it("offers another link a minute after the last one, and not before", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
     renderLoginForm();
     await user.type(
@@ -600,17 +602,30 @@ describe("LoginForm", () => {
     await user.click(
       screen.getByRole("button", { name: /send login link/i }),
     );
-    expect(
-      await screen.findByRole("button", { name: /^send a new link$/i }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^send a new link$/i }));
+    const again = await screen.findByRole("button", {
+      name: /^send a new link$/i,
+    });
+    expect(again).toHaveAttribute("aria-disabled", "true");
+    await user.click(again);
+    act(() => vi.advanceTimersByTime(50_000));
+    await user.click(again);
+    expect(requestMagicLink).toHaveBeenCalledTimes(1);
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(again).toHaveAttribute("aria-disabled", "false");
+    await user.click(again);
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledTimes(2);
     });
+    await waitFor(() =>
+      expect(again).toHaveAttribute("aria-disabled", "true"),
+    );
+    expect(again).toHaveFocus();
   });
 
   it("shows the email field again when Resend fails", async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(requestMagicLink)
       .mockResolvedValueOnce({ ok: true })
       .mockRejectedValueOnce(new Error("network"));
@@ -622,9 +637,11 @@ describe("LoginForm", () => {
     await user.click(
       screen.getByRole("button", { name: /send login link/i }),
     );
-    await user.click(
-      await screen.findByRole("button", { name: /^send a new link$/i }),
-    );
+    const again = await screen.findByRole("button", {
+      name: /^send a new link$/i,
+    });
+    act(() => vi.advanceTimersByTime(60_000));
+    await user.click(again);
 
     expect(
       await screen.findByRole("textbox", { name: /email address/i }),

@@ -4,10 +4,8 @@ import { useMemo, type ReactNode } from "react";
 import Button from "../../../components/buttons/Button";
 import NoRules from "../../../components/cards/NoRules";
 import Rule from "../../../components/cards/Rule";
-import TextInput from "../../../components/controls/TextInput";
 import List from "../../../components/layout/List";
 import type { ListItem, ListSize } from "../../../components/layout/List";
-import Icon from "../../../components/asset/icon";
 import Dialog from "../../../components/modals/Dialog";
 import DeleteAccount, {
   type DeleteAccountListStatus,
@@ -24,6 +22,7 @@ import type {
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
 import type { ProfileGreeting } from "../utils/profileGreeting";
+import { EmailChangeDialog } from "./EmailChangeDialog";
 
 function draftBodyTextFromState(
   state: CreateFlowState,
@@ -42,9 +41,6 @@ function fillTitle(template: string, title: string): string {
 
 /** The heading of every Profile state; focus goes here when its control is gone. */
 export const PROFILE_TITLE_ID = "profile-title";
-
-/** Its button sits in the dialog's footer, outside the form. */
-export const EMAIL_CHANGE_FORM_ID = "profile-email-change-form";
 
 export function profileRuleCardId(ruleId: string): string {
   return `profile-rule-${ruleId}`;
@@ -98,6 +94,8 @@ export type ProfilePageViewProps = {
   onEmailChangeValueChange: (value: string) => void;
   emailChangeBusy: boolean;
   emailChangeRequestSent: boolean;
+  /** A link was sent less than a minute ago, so another would be refused. */
+  emailChangeResendWaiting: boolean;
   emailChangeModalError: string | null;
   onOpenEmailChange: () => void;
   onCloseEmailChange: () => void;
@@ -152,7 +150,7 @@ export function ProfilePageStatusView({
       <div className="page-container flex flex-col gap-1 pt-5 pb-8">
         <h1
           id={PROFILE_TITLE_ID}
-          className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading lg:text-x-large-heading"
+          className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading lg:text-x-large-heading"
         >
           {t("pageTitle")}
         </h1>
@@ -191,7 +189,7 @@ export function ProfilePageSignedOutView({
 
   return (
     <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-      <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
+      <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10">
         <header
           className={
             profileLgUp
@@ -211,7 +209,7 @@ export function ProfilePageSignedOutView({
             <>
               <h1
                 id={PROFILE_TITLE_ID}
-                className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading"
+                className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
               >
                 {t("pageTitle")}
               </h1>
@@ -272,6 +270,7 @@ export function ProfilePageView({
   onEmailChangeValueChange,
   emailChangeBusy,
   emailChangeRequestSent,
+  emailChangeResendWaiting,
   emailChangeModalError,
   onOpenEmailChange,
   onCloseEmailChange,
@@ -299,7 +298,6 @@ export function ProfilePageView({
   onStartNewCustomRule,
 }: ProfilePageViewProps) {
   const t = useTranslation("pages.profile");
-  const tLogin = useTranslation("pages.login");
   const ownedRules = useMemo(
     () => rules.filter((rule) => rule.role === "owner"),
     [rules],
@@ -349,29 +347,31 @@ export function ProfilePageView({
       status: t("finishedBadge"),
     })),
   ];
-  const emailChangeSentText = t("emailChangeSentDescription").replace(
-    /\{\{email\}\}/g,
-    () => emailChangeValue,
-  );
 
   const profileOptionsItems = useMemo((): ListItem[] => {
+    // The No Rules card already offers both.
+    const startItems: ListItem[] = showEmptyYourRules
+      ? []
+      : [
+          {
+            id: "create-custom",
+            title: t("optionCreateCustom"),
+            description: "",
+            onClick: onStartNewCustomRule,
+            leadingIcon: "edit",
+            showDescription: false,
+          },
+          {
+            id: "create-template",
+            title: t("optionCreateTemplate"),
+            description: "",
+            href: "/templates",
+            leadingIcon: "content_copy",
+            showDescription: false,
+          },
+        ];
     return [
-      {
-        id: "create-custom",
-        title: t("optionCreateCustom"),
-        description: "",
-        onClick: onStartNewCustomRule,
-        leadingIcon: "edit",
-        showDescription: false,
-      },
-      {
-        id: "create-template",
-        title: t("optionCreateTemplate"),
-        description: "",
-        href: "/templates",
-        leadingIcon: "content_copy",
-        showDescription: false,
-      },
+      ...startItems,
       {
         id: "logout",
         title: t("optionLogout"),
@@ -404,12 +404,13 @@ export function ProfilePageView({
     onOpenEmailChange,
     onOpenDeleteAccount,
     onStartNewCustomRule,
+    showEmptyYourRules,
   ]);
 
   return (
     <>
       <div className={profileShellClass}>
-        <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
+        <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10">
           <header
             className={
               profileLgUp
@@ -429,7 +430,7 @@ export function ProfilePageView({
               <>
                 <h1
                   id={PROFILE_TITLE_ID}
-                  className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading"
+                  className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
                 >
                   {welcomeTitle}
                 </h1>
@@ -544,7 +545,7 @@ export function ProfilePageView({
                           communityInitials={communityInitialsFromTitle(
                             rule.title,
                           )}
-                          surfaceColor="var(--color-surface-invert-brand-kiwi)"
+                          surfaceColor="var(--color-surface-invert-brand-teal)"
                           className="w-full md:rule-l"
                         />
                       </div>
@@ -660,6 +661,7 @@ export function ProfilePageView({
         showNextButton
         cancelButtonText={t("deleteRuleCancel")}
         nextButtonText={t("deleteRuleConfirmCta")}
+        danger
         nextButtonDisabled={ruleDeleteBusy}
         error={ruleDeleteError}
         onCancel={onCloseDeleteRule}
@@ -675,6 +677,7 @@ export function ProfilePageView({
         showNextButton
         cancelButtonText={t("deleteDraftCancel")}
         nextButtonText={t("deleteDraftConfirmCta")}
+        danger
         nextButtonDisabled={draftDeleteBusy}
         error={draftDeleteError}
         onCancel={onCloseDeleteDraft}
@@ -694,70 +697,17 @@ export function ProfilePageView({
         onExportMarkdown={onExportRuleMarkdown}
       />
 
-      <Dialog
+      <EmailChangeDialog
         isOpen={emailChangeOpen}
+        value={emailChangeValue}
+        onValueChange={onEmailChangeValueChange}
+        busy={emailChangeBusy}
+        sent={emailChangeRequestSent}
+        resendWaiting={emailChangeResendWaiting}
+        error={emailChangeModalError}
         onClose={onCloseEmailChange}
-        title={
-          emailChangeRequestSent
-            ? t("emailChangeSentTitle")
-            : t("emailChangeModalTitle")
-        }
-        description={
-          emailChangeRequestSent
-            ? emailChangeSentText
-            : t("emailChangeModalDescription")
-        }
-        showNextButton
-        nextButtonText={
-          emailChangeRequestSent
-            ? t("emailChangeConfirmationClose")
-            : emailChangeBusy
-              ? tLogin("sending")
-              : t("emailChangeSubmit")
-        }
-        nextButtonForm={EMAIL_CHANGE_FORM_ID}
-      >
-        <p role="status" className="sr-only">
-          {emailChangeBusy
-            ? tLogin("sending")
-            : emailChangeRequestSent
-              ? `${t("emailChangeSentTitle")}. ${emailChangeSentText}`
-              : ""}
-        </p>
-        <form
-          id={EMAIL_CHANGE_FORM_ID}
-          aria-live="polite"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (emailChangeRequestSent) onCloseEmailChange();
-            else onSubmitEmailChange();
-          }}
-        >
-          {emailChangeRequestSent ? (
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-              <Icon name="mail" size={22} aria-hidden />
-            </div>
-          ) : (
-            <TextInput
-              type="email"
-              inputSize="medium"
-              label={t("emailChangeNewEmailLabel")}
-              placeholder={t("emailChangeNewEmailPlaceholder")}
-              value={emailChangeValue}
-              onChange={(e) => onEmailChangeValueChange(e.target.value)}
-              readOnly={emailChangeBusy}
-              error={Boolean(emailChangeModalError)}
-              textHint={
-                emailChangeModalError || t("emailChangeSharedInboxHint")
-              }
-              hasHelpIcon={false}
-              autoComplete="email"
-              inputMode="email"
-            />
-          )}
-        </form>
-      </Dialog>
+        onSubmit={onSubmitEmailChange}
+      />
     </>
   );
 }

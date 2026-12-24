@@ -45,10 +45,11 @@ import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useResendWait } from "../../hooks/useResendWait";
 import type { DeleteAccountListStatus } from "../../components/modals/DeleteAccount";
 import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
+import { EMAIL_CHANGE_FORM_ID } from "./_components/EmailChangeDialog";
 import {
-  EMAIL_CHANGE_FORM_ID,
   PROFILE_TITLE_ID,
   ProfilePageSignedOutView,
   ProfilePageStatusView,
@@ -140,6 +141,10 @@ export default function ProfilePageClient() {
     string | null
   >(null);
   const [emailChangeRequestSent, setEmailChangeRequestSent] = useState(false);
+  const {
+    waiting: emailChangeResendWaiting,
+    startWait: startEmailChangeResendWait,
+  } = useResendWait();
   const [profileSuccessMessage, setProfileSuccessMessage] = useState<
     (ProfileMessage & { ruleId?: string }) | null
   >(null);
@@ -165,6 +170,15 @@ export default function ProfilePageClient() {
       .querySelector<HTMLElement>(`button[form="${EMAIL_CHANGE_FORM_ID}"]`)
       ?.focus();
   }, [emailChangeRequestSent]);
+
+  // "Send a new link" is gone when a failure brings the field back.
+  useEffect(() => {
+    if (!emailChangeModalError) return;
+    if (document.activeElement !== document.body) return;
+    document
+      .querySelector<HTMLElement>(`#${EMAIL_CHANGE_FORM_ID} input`)
+      ?.focus();
+  }, [emailChangeModalError]);
 
   useEffect(() => {
     return () => {
@@ -363,6 +377,7 @@ export default function ProfilePageClient() {
     if (generation !== emailChangeGeneration.current) return;
     setEmailChangeBusy(false);
     if (res.ok === false) {
+      setEmailChangeRequestSent(false);
       if (res.retryAfterMs != null && res.retryAfterMs > 0) {
         const sec = Math.max(1, Math.ceil(res.retryAfterMs / 1000));
         setEmailChangeModalError(
@@ -378,8 +393,15 @@ export default function ProfilePageClient() {
     } else {
       setEmailChangeInput(trimmed);
       setEmailChangeRequestSent(true);
+      startEmailChangeResendWait();
     }
-  }, [emailChangeBusy, emailChangeInput, t, tLogin]);
+  }, [
+    emailChangeBusy,
+    emailChangeInput,
+    startEmailChangeResendWait,
+    t,
+    tLogin,
+  ]);
 
   const handleSignOut = useCallback(async () => {
     setActionError(null);
@@ -763,6 +785,7 @@ export default function ProfilePageClient() {
         onEmailChangeValueChange={handleEmailChangeValueChange}
         emailChangeBusy={emailChangeBusy}
         emailChangeRequestSent={emailChangeRequestSent}
+        emailChangeResendWaiting={emailChangeResendWaiting}
         emailChangeModalError={emailChangeModalError}
         onDismissProfileSuccess={handleDismissProfileSuccess}
         onDismissActionError={handleDismissActionError}

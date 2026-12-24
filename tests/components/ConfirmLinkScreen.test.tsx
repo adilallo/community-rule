@@ -116,14 +116,14 @@ describe("ConfirmLinkScreen", () => {
     expect(button).toBeEnabled();
   });
 
-  it("draws the way home in light text inside the black card on phones", () => {
+  it("draws the way home in gray text inside the black card on phones", () => {
     render(<ConfirmLinkScreen {...baseProps} />);
 
     const inCard = screen
       .getAllByRole("link", { name: "← Back to home" })
       .find((link) => link.closest('[role="dialog"]'));
     expect(inCard?.parentElement).toHaveClass(
-      "text-[var(--color-content-default-primary)]",
+      "text-[var(--color-content-default-tertiary)]",
     );
     expect(inCard?.className).not.toMatch(/text-\[/);
   });

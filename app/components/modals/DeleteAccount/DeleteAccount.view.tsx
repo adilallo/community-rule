@@ -93,7 +93,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
           ) : null}
         </div>
         {rules.length > 0 ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <p
               id={rulesHeadingId}
               className="w-full text-small-label text-[var(--color-content-default-secondary)]"
@@ -107,17 +107,18 @@ export const DeleteAccountView = memo(function DeleteAccountView({
               {rules.map((rule) => (
                 <li
                   key={rule.id}
-                  className="flex w-full flex-wrap items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] p-3 md:flex-nowrap"
+                  className="flex w-full items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-3 py-[7px]"
                 >
-                  <div className="flex min-w-0 flex-auto items-center gap-3">
-                    <Avatar
-                      alt=""
-                      initials={communityInviteInitials(rule.title)}
-                      size="large"
-                      shape="circle"
-                      variant="filled"
-                    />
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Avatar
+                    alt=""
+                    initials={communityInviteInitials(rule.title)}
+                    size="small"
+                    shape="circle"
+                    variant="filled"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2 pb-[5px]">
+                    {/* Under this width words break apart, so the buttons go below. */}
+                    <div className="flex min-w-[104px] flex-1 flex-col gap-0.5 pt-[5px]">
                       <p className="text-small-label text-[var(--color-content-default-primary)] wrap-anywhere">
                         {rule.title}
                       </p>
@@ -125,35 +126,35 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                         {rule.status}
                       </p>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 items-start gap-2">
-                    <Button
-                      type="button"
-                      buttonType="outline"
-                      palette="default"
-                      size="small"
-                      disabled={busy}
-                      leadingIcon={<Icon name="picture_as_pdf" size={14} />}
-                      ariaLabel={fillTitle(copy.exportPdfNamed, rule.title)}
-                      onClick={() => onExportPdf(rule.id)}
-                    >
-                      {copy.exportPdf}
-                    </Button>
-                    <Button
-                      type="button"
-                      buttonType="outline"
-                      palette="default"
-                      size="small"
-                      disabled={busy}
-                      leadingIcon={<Icon name="markdown_copy" size={14} />}
-                      ariaLabel={fillTitle(
-                        copy.exportMarkdownNamed,
-                        rule.title,
-                      )}
-                      onClick={() => onExportMarkdown(rule.id)}
-                    >
-                      {copy.exportMarkdown}
-                    </Button>
+                    <div className="flex shrink-0 items-start gap-2">
+                      <Button
+                        type="button"
+                        buttonType="outline"
+                        palette="default"
+                        size="small"
+                        disabled={busy}
+                        leadingIcon={<Icon name="picture_as_pdf" size={14} />}
+                        ariaLabel={fillTitle(copy.exportPdfNamed, rule.title)}
+                        onClick={() => onExportPdf(rule.id)}
+                      >
+                        {copy.exportPdf}
+                      </Button>
+                      <Button
+                        type="button"
+                        buttonType="outline"
+                        palette="default"
+                        size="small"
+                        disabled={busy}
+                        leadingIcon={<Icon name="markdown_copy" size={14} />}
+                        ariaLabel={fillTitle(
+                          copy.exportMarkdownNamed,
+                          rule.title,
+                        )}
+                        onClick={() => onExportMarkdown(rule.id)}
+                      >
+                        {copy.exportMarkdown}
+                      </Button>
+                    </div>
                   </div>
                 </li>
               ))}

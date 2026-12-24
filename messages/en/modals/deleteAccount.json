@@ -1,7 +1,7 @@
 {
   "_comment": "Overlay / Modal / Delete Account 24985:1959",
   "title": "Delete your account",
-  "description": "This deletes your account and every Rule you made. The people you invited lose access to them. Export any Rule you want to keep first.",
+  "description": "This deletes your account and every Rule you made. The people you invited can no longer read them and shared links stop working. Export any Rule you want to keep first.",
   "yourRules": "Your Rules",
   "listLoading": "Loading your Rules…",
   "listFailed": "We could not load all your Rules. You can delete your account once they are listed here.",

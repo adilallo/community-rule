@@ -1,7 +1,7 @@
 {
   "title": "Log in to CommunityRule",
   "subtitle": "Enter your email and we will send you a login link. No password needed.",
-  "saveProgressTitle": "Save your progress",
+  "saveProgressTitle": "Save your progress?",
   "saveProgressSubtitle": "Your answers are saved in this browser only. Add your email and we will send you a login link so you can open them on any device.",
   "saveProgressEmailHint": "You can use a shared inbox. Everyone who can open it can edit the Rule.",
   "keepRuleTitle": "Log in to keep this Rule on your profile",
@@ -13,6 +13,7 @@
   "wrongAccountBody": "This invitation was sent to {invited}. You are logged in as {signedIn}. Log out to open it, or log in with the invited email.",
   "logoutAndContinue": "Log out and continue",
   "backToYourRule": "← Back to your Rule",
+  "keepWriting": "Keep writing",
   "continueWithoutSaving": "Continue without saving",
   "emailLabel": "Email address",
   "emailPlaceholder": "name@example.org",
