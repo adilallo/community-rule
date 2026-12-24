@@ -253,6 +253,7 @@ describe("ProfilePageView", () => {
               createdAt: "2026-11-01T00:00:00.000Z",
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
+              logoUrl: null,
             },
           ],
         })}
@@ -299,6 +300,7 @@ describe("ProfilePageView", () => {
               createdAt: "2026-11-01T00:00:00.000Z",
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
+              logoUrl: null,
             },
             {
               id: "rule-invited",
@@ -307,6 +309,7 @@ describe("ProfilePageView", () => {
               createdAt: "2026-10-01T00:00:00.000Z",
               updatedAt: "2026-10-01T00:00:00.000Z",
               role: "stakeholder",
+              logoUrl: null,
             },
           ],
         })}
@@ -347,6 +350,7 @@ describe("ProfilePageView", () => {
               createdAt: "2026-11-01T00:00:00.000Z",
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
+              logoUrl: null,
             },
           ],
         })}
@@ -357,6 +361,54 @@ describe("ProfilePageView", () => {
       screen.queryByRole("heading", { name: copy.rulesYouBelongToHeading }),
     ).not.toBeInTheDocument();
   });
+
+  test.each(["draft", "owned", "invited"] as const)(
+    "the %s card shows the community's logo, and initials without one",
+    (card) => {
+      const props = (logo: string | null) =>
+        viewProps(
+          card === "draft"
+            ? {
+                showDraftCard: true,
+                draft: {
+                  hasDraft: true,
+                  updatedAt: "2026-11-01T00:00:00.000Z",
+                  state: {
+                    title: "Garden Coop",
+                    communityAvatarUrl: logo ?? undefined,
+                  },
+                } as ProfilePageViewProps["draft"],
+              }
+            : {
+                rules: [
+                  {
+                    id: "rule-1",
+                    title: "Garden Coop",
+                    summary: "How we share the plots.",
+                    createdAt: "2026-11-01T00:00:00.000Z",
+                    updatedAt: "2026-11-01T00:00:00.000Z",
+                    role: card === "owned" ? "owner" : "stakeholder",
+                    logoUrl: logo,
+                  },
+                ],
+              },
+        );
+      const { rerender } = render(
+        <ProfilePageView {...props("/api/uploads/garden-logo")} />,
+      );
+      // Not through the image optimizer, which has no session to show it with.
+      expect(
+        screen.getByRole("img", { name: "Garden Coop" }),
+      ).toHaveAttribute("src", "/api/uploads/garden-logo");
+      expect(screen.queryByText("GC")).not.toBeInTheDocument();
+
+      rerender(<ProfilePageView {...props(null)} />);
+      expect(
+        screen.queryByRole("img", { name: "Garden Coop" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("GC")).toBeInTheDocument();
+    },
+  );
 
   test("uses the return-visit greeting when a draft is in progress", () => {
     render(

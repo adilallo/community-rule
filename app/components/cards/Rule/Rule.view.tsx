@@ -13,8 +13,12 @@ import InputLabel from "../../type/InputLabel";
 import Tag from "../../utility/Tag";
 import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
 
-/** `next/image` cannot load blob previews or localhost optimizer targets. */
-const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost)/;
+/**
+ * `next/image` cannot load blob previews or localhost optimizer targets. It also
+ * asks for uploads without the reader's session, so a private logo comes back 404.
+ */
+const NATIVE_IMAGE_URL =
+  /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
 
 const MARK_CIRCLE = "size-[var(--rule-mark)] shrink-0 rounded-full";
 const INK = "text-[color:var(--color-content-invert-primary)]";

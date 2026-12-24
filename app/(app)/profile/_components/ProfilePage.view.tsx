@@ -20,6 +20,7 @@ import type {
   MyPublishedRule,
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
+import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
 
 function draftBodyTextFromState(
@@ -384,6 +385,10 @@ export function ProfilePageView({
                             onClick: onDeleteDraft,
                           },
                         ]}
+                        logoUrl={
+                          communityLogoUrl(draft.state.communityAvatarUrl) ??
+                          undefined
+                        }
                         communityInitials={communityInitialsFromTitle(
                           typeof draft.state.title === "string"
                             ? draft.state.title
@@ -420,6 +425,7 @@ export function ProfilePageView({
                             onClick: () => onDeleteRule(rule.id),
                           },
                         ]}
+                        logoUrl={rule.logoUrl ?? undefined}
                         communityInitials={communityInitialsFromTitle(
                           rule.title,
                         )}
@@ -451,6 +457,7 @@ export function ProfilePageView({
                         size="M"
                         href={`/rules/${encodeURIComponent(rule.id)}`}
                         ariaLabel={rule.title}
+                        logoUrl={rule.logoUrl ?? undefined}
                         communityInitials={communityInitialsFromTitle(
                           rule.title,
                         )}
