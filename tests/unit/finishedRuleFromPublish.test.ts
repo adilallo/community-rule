@@ -129,7 +129,7 @@ describe("finished Rule from publish", () => {
       "3 VALUES AND 4 CARDS",
     );
     expect(inviteRuleCountsSpoken(published.document)).toBe(
-      "three values and four cards",
+      "three values and four agreements",
     );
   });
 

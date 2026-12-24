@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useRouter } from "next/navigation";
 import CommunityLogo from "../../../components/asset/CommunityLogo";
 import Logo from "../../../components/asset/Logo";
@@ -77,7 +83,7 @@ export function InvitedRuleView({
   const tCompleted = useTranslation("create.reviewAndComplete.completed");
   const router = useRouter();
   const [copyOpen, setCopyOpen] = useState(openCopyDialog);
-  const [copyBusy, setCopyBusy] = useState(false);
+  const copyingRef = useRef(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const [bannerOpen, setBannerOpen] = useState(true);
   const [outputError, setOutputError] = useState<{
@@ -152,11 +158,12 @@ export function InvitedRuleView({
 
   const handleCopy = useCallback(
     async (communityName: string) => {
-      setCopyBusy(true);
+      if (copyingRef.current) return;
+      copyingRef.current = true;
       setCopyError(null);
       const result = await makeCopyPublishedRule(ruleId, communityName);
-      setCopyBusy(false);
       if (result.ok === false) {
+        copyingRef.current = false;
         setCopyError(t("copyFailed"));
         return;
       }
@@ -361,12 +368,11 @@ export function InvitedRuleView({
       <MakeACopyDialog
         isOpen={copyOpen}
         onClose={() => {
-          if (!copyBusy) setCopyOpen(false);
+          if (!copyingRef.current) setCopyOpen(false);
         }}
-        possessive={possessive}
-        countsSpoken={countsSpoken}
+        originalName={title}
+        document={document}
         viewerEmail={viewerEmail}
-        busy={copyBusy}
         error={copyError}
         onConfirm={(communityName) => {
           void handleCopy(communityName);

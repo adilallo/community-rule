@@ -64,10 +64,22 @@ export function inviteRuleCountsLabel(document: unknown): string {
   return `${valuePart} AND ${cardPart}`;
 }
 
-/** Spoken counts for Make a copy (`three values and six cards`). */
-export function inviteRuleCountsSpoken(document: unknown): string {
+function countsSentence(
+  document: unknown,
+  formatCount: (_n: number) => string,
+): string {
   const { values, cards } = inviteRuleValueAndCardCounts(document);
   const valueNoun = values === 1 ? "value" : "values";
-  const cardNoun = cards === 1 ? "card" : "cards";
-  return `${formatInviteCountWord(values)} ${valueNoun} and ${formatInviteCountWord(cards)} ${cardNoun}`;
+  const agreementNoun = cards === 1 ? "agreement" : "agreements";
+  return `${formatCount(values)} ${valueNoun} and ${formatCount(cards)} ${agreementNoun}`;
+}
+
+/** Spoken counts for Make a copy (`three values and six agreements`). */
+export function inviteRuleCountsSpoken(document: unknown): string {
+  return countsSentence(document, formatInviteCountWord);
+}
+
+/** The same counts in digits (`3 values and 6 agreements`). */
+export function inviteRuleCountsInDigits(document: unknown): string {
+  return countsSentence(document, String);
 }

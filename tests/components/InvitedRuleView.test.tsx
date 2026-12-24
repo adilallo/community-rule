@@ -1,15 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import {
+  renderWithProviders as render,
+  screen,
+  within,
+} from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { InvitedRuleView } from "../../app/(app)/invite/_components/InvitedRuleView";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import { emptyRuleAgreement } from "../../lib/ruleAgreement";
 
+const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     replace: vi.fn(),
-    push: vi.fn(),
+    push: nav.push,
     prefetch: vi.fn(),
     refresh: vi.fn(),
     back: vi.fn(),
@@ -23,7 +28,15 @@ vi.mock("../../lib/create/ruleExport", () => ({
   printStoredRule: output.print,
 }));
 
+const api = vi.hoisted(() => ({ makeCopy: vi.fn() }));
+vi.mock("../../lib/create/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/api")>()),
+  makeCopyPublishedRule: api.makeCopy,
+}));
+
 beforeEach(() => {
+  nav.push.mockReset();
+  api.makeCopy.mockReset();
   output.pdf.mockReset().mockResolvedValue(undefined);
   output.print.mockReset().mockReturnValue(true);
 });
@@ -53,7 +66,7 @@ const baseProps = {
   visibility: RULE_VISIBILITY.private,
   agreement: emptyRuleAgreement(),
   viewerEmail: "reader@example.com",
-  countsSpoken: "one value and zero cards",
+  countsSpoken: "one value and zero agreements",
 };
 
 describe("InvitedRuleView", () => {
@@ -199,5 +212,83 @@ describe("InvitedRuleView", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Allow pop-ups for this site, then choose Print again.",
     );
+  });
+
+  describe("Make a copy", () => {
+    const openDialog = async () => {
+      const user = userEvent.setup();
+      render(<InvitedRuleView {...baseProps} />);
+      await user.click(
+        screen.getAllByRole("button", { name: "Make a copy of this Rule" })[0],
+      );
+      return {
+        user,
+        dialog: within(screen.getByRole("dialog")),
+      };
+    };
+
+    it("says what comes with the copy, what stays and who sees it", async () => {
+      const { dialog } = await openDialog();
+      expect(
+        dialog.getByText(
+          "Your copy starts with Juniper Street Food Share’s one value and zero agreements word for word.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText("1 value and 0 agreements with all their text"),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText("Stays with Juniper Street Food Share"),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText(
+          "Only you can see your copy until you invite your members. It saves to reader@example.com.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("asks for a name under the field, and Enter works", async () => {
+      const { user, dialog } = await openDialog();
+      const name = dialog.getByLabelText("What is your community called?");
+      expect(name).toHaveFocus();
+      await user.click(dialog.getByRole("button", { name: "Make a copy" }));
+      expect(
+        dialog.getByText("Add your community’s name to continue."),
+      ).toBeInTheDocument();
+      expect(name).toHaveFocus();
+      expect(api.makeCopy).not.toHaveBeenCalled();
+
+      api.makeCopy.mockResolvedValue({ ok: false, error: "no" });
+      await user.type(name, " Cedar Tenants {Enter}");
+      expect(api.makeCopy).toHaveBeenCalledWith("rule-1", "Cedar Tenants");
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "Could not make a copy. Try again.",
+      );
+    });
+
+    it("makes one copy on a double press, and can try again after a failure", async () => {
+      const { user, dialog } = await openDialog();
+      api.makeCopy.mockResolvedValueOnce({ ok: false, error: "no" });
+      await user.type(
+        dialog.getByLabelText("What is your community called?"),
+        "Cedar Tenants",
+      );
+      const confirm = dialog.getByRole("button", { name: "Make a copy" });
+      await user.click(confirm);
+      await dialog.findByText("Could not make a copy. Try again.");
+
+      api.makeCopy.mockResolvedValue({
+        ok: true,
+        id: "rule-2",
+        title: "Cedar Tenants",
+        summary: null,
+        document,
+        copiedFromTitle: "Juniper Street Food Share",
+        copiedNameHit: null,
+      });
+      await user.dblClick(confirm);
+      expect(api.makeCopy).toHaveBeenCalledTimes(2);
+      expect(nav.push).toHaveBeenCalledTimes(1);
+    });
   });
 });

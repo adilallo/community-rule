@@ -113,6 +113,6 @@ describe("inviteRuleCountsSpoken", () => {
           },
         ],
       }),
-    ).toBe("three values and one card");
+    ).toBe("three values and one agreement");
   });
 });
