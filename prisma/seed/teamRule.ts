@@ -17,8 +17,12 @@ export type SeedTeamRuleResult = {
 /**
  * Replaces the old "The CommunityRule Project" draft with the adopted Rule,
  * or inserts it when the environment has neither row.
- * Any other featured row with either title is taken out of the catalog so
- * a second copy cannot stay public with a stale document.
+ * Every container start runs this, so only catalog rows (userId null) are
+ * matched: a member's Rule with either title is never overwritten or hidden, nor
+ * is one a guest's browser can still claim. A claim left on the seeded row is
+ * cleared, or the browser that made it could edit, delete or keep the team's Rule.
+ * Any other featured catalog row with either title is taken out of the catalog
+ * so a second copy cannot stay public with a stale document.
  */
 export async function seedTeamRule(
   prisma: PrismaClient,
@@ -34,13 +38,16 @@ export async function seedTeamRule(
     communityLocation: analytics.communityLocation,
     orgType: analytics.orgType,
     seeded: true,
+    claimTokenHash: null,
   };
 
   const rows = await prisma.publishedRule.findMany({
     where: {
       title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
+      userId: null,
+      OR: [{ seeded: true }, { claimTokenHash: null }],
     },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ seeded: "desc" }, { createdAt: "asc" }],
     select: {
       id: true,
       title: true,
@@ -50,11 +57,14 @@ export async function seedTeamRule(
       communityLocation: true,
       orgType: true,
       seeded: true,
+      claimTokenHash: true,
     },
   });
 
   const canonical =
-    rows.find((row) => row.title === TEAM_RULE_DRAFT_TITLE) ?? rows[0];
+    rows.find((row) => row.seeded) ??
+    rows.find((row) => row.title === TEAM_RULE_DRAFT_TITLE) ??
+    rows[0];
 
   if (!canonical) {
     const row = await prisma.publishedRule.create({
@@ -74,6 +84,7 @@ export async function seedTeamRule(
     canonical.communityLocation === data.communityLocation &&
     canonical.orgType === data.orgType &&
     canonical.seeded === true &&
+    canonical.claimTokenHash === null &&
     isDeepStrictEqual(canonical.document, data.document);
 
   let action: SeedTeamRuleResult["action"] = "unchanged";
