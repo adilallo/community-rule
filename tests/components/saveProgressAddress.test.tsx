@@ -107,7 +107,7 @@ describe("the address from Save your progress", () => {
   it("starts the Log in dialog after the send fails", async () => {
     sendStatus = 500;
     const user = await submitAddress("ana@example.org");
-    await screen.findByText(login.errors.network);
+    await screen.findByText(save.sendError);
     expect(screen.queryByText(/ECONNREFUSED/)).not.toBeInTheDocument();
     await expectLoginStartsWith(user, "ana@example.org");
   });

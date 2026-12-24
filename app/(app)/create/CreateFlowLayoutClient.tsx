@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -129,18 +130,9 @@ import {
   CreateFlowContinueAttemptProvider,
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
+import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
 
-function productCopyForCreateFlowSaveError(
-  raw: string | undefined,
-  fallback: string,
-  lengthCopy: string,
-): string {
-  if (!raw) return fallback;
-  if (/must contain at most|too_big|String must contain/i.test(raw)) {
-    return lengthCopy;
-  }
-  return raw;
-}
+const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
 const subscribeToNothing = () => () => {};
 
@@ -255,6 +247,14 @@ function CreateFlowLayoutContent({
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
     string | null
   >(null);
+  const communitySaveSendingRef = useRef(false);
+  const communitySaveErrorValue = useMemo(
+    () => ({
+      error: communitySaveMagicLinkError,
+      sending: communitySaveMagicLinkSubmitting,
+    }),
+    [communitySaveMagicLinkError, communitySaveMagicLinkSubmitting],
+  );
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
   /** Outlives the toast and a refresh, unlike `saveSentEmail`. */
   const saveLinkRequested = useSyncExternalStore(
@@ -657,17 +657,26 @@ function CreateFlowLayoutContent({
             "{seconds}",
             String(Math.ceil(failure.retryAfterMs / 1000)),
           )
-        : productCopyForCreateFlowSaveError(
-            failure.error,
-            tLogin("errors.generic"),
-            communitySaveMessages.lengthError,
-          ),
-    [tLogin, communitySaveMessages.lengthError],
+        : DRAFT_TOO_LONG.test(failure.error)
+          ? communitySaveMessages.lengthError
+          : communitySaveMessages.sendError,
+    [
+      tLogin,
+      communitySaveMessages.lengthError,
+      communitySaveMessages.sendError,
+    ],
   );
+
+  // The step shows its own failure, which must not follow the person as a toast.
+  useEffect(() => {
+    if (currentStep !== "community-save") return;
+    return () => setCommunitySaveMagicLinkError(null);
+  }, [currentStep]);
 
   const handleCommunitySaveMagicLinkSubmit = useCallback(async (
     formEl?: HTMLFormElement | null,
   ) => {
+    if (communitySaveSendingRef.current) return;
     setCommunitySaveMagicLinkError(null);
     const namedEmail = formEl?.elements.namedItem("email");
     const emailField =
@@ -684,6 +693,7 @@ function CreateFlowLayoutContent({
     const trimmed = raw.trim().toLowerCase();
 
     rememberLoginEmail(trimmed);
+    communitySaveSendingRef.current = true;
     setCommunitySaveMagicLinkSubmitting(true);
     try {
       const stepAfterSave = getNextStep("community-save");
@@ -708,14 +718,15 @@ function CreateFlowLayoutContent({
       setSaveSentEmail(trimmed);
       goToNextStep();
     } catch {
-      setCommunitySaveMagicLinkError(tLogin("errors.network"));
+      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     } finally {
+      communitySaveSendingRef.current = false;
       setCommunitySaveMagicLinkSubmitting(false);
     }
   }, [
     state,
     currentStep,
-    tLogin,
+    communitySaveMessages.sendError,
     updateState,
     goToNextStep,
     saveLinkErrorCopy,
@@ -736,9 +747,15 @@ function CreateFlowLayoutContent({
         setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
       }
     } catch {
-      setCommunitySaveMagicLinkError(tLogin("errors.network"));
+      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     }
-  }, [saveSentEmail, state, currentStep, tLogin, saveLinkErrorCopy]);
+  }, [
+    saveSentEmail,
+    state,
+    currentStep,
+    communitySaveMessages.sendError,
+    saveLinkErrorCopy,
+  ]);
 
   const isCompletedStep = currentStep === "completed";
   const isFinalReviewLike =
@@ -837,7 +854,7 @@ function CreateFlowLayoutContent({
           onClose: () => setTemplateReviewApplyError(null),
         }
       : null,
-    communitySaveMagicLinkError
+    communitySaveMagicLinkError && currentStep !== "community-save"
       ? {
           key: "magicLinkError",
           status: "danger" as const,
@@ -1041,7 +1058,9 @@ function CreateFlowLayoutContent({
         data-create-flow-main
         className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
-        {templatePathRedirect ? null : children}
+        <CommunitySaveErrorProvider value={communitySaveErrorValue}>
+          {templatePathRedirect ? null : children}
+        </CommunitySaveErrorProvider>
       </div>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div className="page-container flex flex-col gap-2">
@@ -1142,9 +1161,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="small"
-                  disabled={
-                    isPublishing || communitySaveMagicLinkSubmitting
-                  }
+                  disabled={isPublishing}
                   className="md:button-m"
                 >
                   {communitySaveMagicLinkSubmitting

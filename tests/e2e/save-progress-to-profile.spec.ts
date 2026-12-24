@@ -123,7 +123,7 @@ test.describe("Save your progress to Profile", () => {
     await page.locator('input[type="email"]').fill("ana@example.org");
     await page.getByRole("button", { name: "Send the link" }).click();
 
-    await expect(page.getByText(communitySave.magicLinkErrorTitle)).toBeVisible();
+    await expect(page.getByText(communitySave.sendError)).toBeVisible();
     await expect(page.getByText("ECONNREFUSED")).toHaveCount(0);
     await expect(page).toHaveURL(/\/create\/community-save/);
     expect(await browserDraftTitle(page)).toBe(DRAFT.title);
