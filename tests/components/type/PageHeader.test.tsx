@@ -62,7 +62,7 @@ describe("PageHeader", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("renders use-cases lg single-line title segments when singleLineTitleFromLg", () => {
+  it("breaks the title between its lines on tablets only", () => {
     render(
       <PageHeader
         title={["See how groups use", "CommunityRule"]}
@@ -74,9 +74,10 @@ describe("PageHeader", () => {
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading).toHaveTextContent(/See how groups use CommunityRule/);
-    expect(
-      heading.querySelectorAll("span.block.lg\\:inline"),
-    ).toHaveLength(2);
+    const [first, space, second] = heading.children;
+    expect(first).toHaveClass("md:max-lg:block", { exact: true });
+    expect(space).toHaveClass("md:max-lg:hidden", { exact: true });
+    expect(second).toHaveClass("md:max-lg:block", { exact: true });
     expect(heading.closest("section")).toHaveAttribute(
       "data-figma-node",
       "21004-24825",

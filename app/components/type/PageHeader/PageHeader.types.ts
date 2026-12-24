@@ -16,7 +16,8 @@ export interface PageHeaderProps {
    */
   sectionMinimal?: boolean;
   /**
-   * When `title` is multiple lines, use one centered line from **`lg`** ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)).
+   * When `title` is multiple lines, break between them from `md` to `lg` only. Phones wrap
+   * it freely (25359:66947) and **`lg`** has one centered line ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)).
    */
   singleLineTitleFromLg?: boolean;
   titleId?: string;

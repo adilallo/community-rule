@@ -60,9 +60,9 @@ function PageHeaderView({
               titleLines.map((line, index) => (
                 <Fragment key={`${index}-${line}`}>
                   {index > 0 ? (
-                    <span className="hidden lg:inline">{" "}</span>
+                    <span className="md:max-lg:hidden">{" "}</span>
                   ) : null}
-                  <span className="block lg:inline">{line}</span>
+                  <span className="md:max-lg:block">{line}</span>
                 </Fragment>
               ))
             ) : (
