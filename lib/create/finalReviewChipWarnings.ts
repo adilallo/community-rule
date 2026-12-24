@@ -6,6 +6,8 @@ import {
 import { facetBlockHasContent } from "./customMethodCardFieldBlocks";
 import {
   methodCardHasNoWords,
+  methodCardPartHasWords,
+  methodCardPartIds,
   openMethodCardWorkingCopy,
 } from "./methodCardWorkingCopy";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
@@ -114,4 +116,30 @@ export function finalReviewMissingWordsLabels(
     }
   }
   return labels;
+}
+
+/**
+ * How many sections of the picked cards say nothing, and the cards they are in.
+ * A card with no words at all is left out: that one does stop Finish.
+ */
+export function finalReviewEmptySections(state: CreateFlowState): {
+  count: number;
+  labels: string[];
+} {
+  let count = 0;
+  const labels: string[] = [];
+  for (const row of buildFinalReviewCategoryRowsDetailed(state, LABEL_NAMES)) {
+    for (const { groupKey, overrideKey, label } of row.entries) {
+      if (!groupKey || groupKey === "coreValues" || !overrideKey) continue;
+      const card = openMethodCardWorkingCopy(state, groupKey, overrideKey);
+      if (methodCardHasNoWords(card)) continue;
+      const empty = methodCardPartIds(card).filter(
+        (partId) => !methodCardPartHasWords(card, partId),
+      );
+      if (empty.length === 0) continue;
+      count += empty.length;
+      labels.push(label);
+    }
+  }
+  return { count, labels };
 }

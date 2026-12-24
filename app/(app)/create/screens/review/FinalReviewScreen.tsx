@@ -33,6 +33,7 @@ import {
   type FinalReviewChipEditTarget,
 } from "../../components/FinalReviewChipEditModal";
 import { FinalReviewCommunityContextEditModal } from "../../components/FinalReviewCommunityContextEditModal";
+import { FinalReviewEmptySectionsNotice } from "../../components/FinalReviewEmptySectionsNotice";
 import { FinalReviewTitleEditModal } from "../../components/FinalReviewTitleEditModal";
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
@@ -336,6 +337,7 @@ export function FinalReviewScreen({
           hasTrailingIcon={false}
         />
       ) : null}
+      {variant === "editPublished" ? null : <FinalReviewEmptySectionsNotice />}
       <Rule
         title={ruleCardTitle}
         description={ruleCardDescription}

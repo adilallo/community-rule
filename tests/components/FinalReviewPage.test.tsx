@@ -1499,3 +1499,111 @@ describe("FinalReviewScreen — edit published title and description", () => {
     });
   });
 });
+
+describe("FinalReviewScreen — empty sections", () => {
+  const OWN_DECISION = "00000000-0000-4000-8000-000000000201";
+  const OWN_CONFLICT = "00000000-0000-4000-8000-000000000202";
+  const signal = {
+    corePrinciple: "We talk in the open.",
+    logisticsAdmin: "Post in Signal.",
+    codeOfConduct: "",
+  };
+  const oneEmpty: CreateFlowState = {
+    title: "Oak Park Commons",
+    selectedCommunicationMethodIds: ["signal"],
+    selectedMembershipMethodIds: ["open-admission"],
+    selectedDecisionApproachIds: [OWN_DECISION],
+    selectedConflictManagementIds: [OWN_CONFLICT],
+    communicationMethodDetailsById: { signal },
+    membershipMethodDetailsById: {
+      "open-admission": {
+        eligibility: "Anyone who shares the work.",
+        joiningProcess: "Show up.",
+        expectations: "Keep the keys.",
+      },
+    },
+    customMethodCardMetaById: {
+      [OWN_DECISION]: { label: "Show of hands", supportText: "We vote." },
+      [OWN_CONFLICT]: { label: "Tea first", supportText: "We sit down." },
+    },
+  };
+
+  function Review({
+    draft,
+    variant,
+  }: {
+    draft: CreateFlowState;
+    variant?: "editPublished";
+  }) {
+    const { replaceState } = useCreateFlow();
+    useLayoutEffect(() => {
+      replaceState(draft);
+    }, [replaceState, draft]);
+    return <FinalReviewScreen variant={variant} />;
+  }
+
+  it("says once, above the Rule, that one section is empty", () => {
+    render(<Review draft={oneEmpty} />);
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent(
+      "1 section has nothing written yetYou can finish now and write them later: Signal.",
+    );
+    expect(
+      notice.compareDocumentPosition(screen.getByRole("article")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("counts them all and names each agreement", () => {
+    render(
+      <Review
+        draft={{
+          ...oneEmpty,
+          communicationMethodDetailsById: {
+            signal: { ...signal, logisticsAdmin: "" },
+          },
+          membershipMethodDetailsById: {
+            "open-admission": {
+              eligibility: "Anyone who shares the work.",
+              joiningProcess: "",
+              expectations: "Keep the keys.",
+            },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "3 sections have nothing written yetYou can finish now and write them later: Signal, Open admission.",
+    );
+  });
+
+  it("goes away when the section is written", async () => {
+    render(<Review draft={oneEmpty} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Signal/ }));
+    openSection("Norms");
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "What do we always do or never do?",
+      }),
+      { target: { value: "No pile-ons." } },
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("waits while something else stops Finish", () => {
+    render(
+      <Review draft={{ ...oneEmpty, selectedMembershipMethodIds: [] }} />,
+    );
+    expect(screen.getByRole("article")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("is not there while someone edits a finished Rule", () => {
+    render(<Review draft={oneEmpty} variant="editPublished" />);
+    expect(screen.getByRole("article")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

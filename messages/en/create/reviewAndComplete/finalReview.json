@@ -38,6 +38,11 @@
     "title": "Add words before you finish",
     "description": "These still need words: {labels}."
   },
+  "emptySections": {
+    "one": "1 section has nothing written yet",
+    "many": "{n} sections have nothing written yet",
+    "description": "You can finish now and write them later: {labels}."
+  },
   "categories": [
     {
       "name": "Values",
