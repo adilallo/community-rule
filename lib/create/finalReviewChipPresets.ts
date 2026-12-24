@@ -103,6 +103,13 @@ export function writerNotesFor(
   return findMethod(METHOD_CATALOG_BY_GROUP[groupKey], id)?.writerNotes;
 }
 
+export function methodSupportTextFor(
+  groupKey: keyof typeof METHOD_CATALOG_BY_GROUP,
+  id: string,
+): string {
+  return findMethod(METHOD_CATALOG_BY_GROUP[groupKey], id)?.supportText ?? "";
+}
+
 /** Preset-default communication sections for a given method id. */
 export function communicationPresetFor(
   id: string,
