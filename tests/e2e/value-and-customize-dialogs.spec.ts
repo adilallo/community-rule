@@ -45,6 +45,10 @@ for (const width of [1280, 390, 320]) {
       const box = (await row.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(dialog.x);
       expect(box.x + box.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+      const mark = (await row.locator("svg").first().boundingBox())!;
+      const words = (await row.locator("[id]").first().boundingBox())!;
+      expect(Math.round(mark.x - box.x)).toBe(12);
+      expect(Math.round(words.x - box.x)).toBe(40);
       expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
         true,
       );
@@ -52,7 +56,7 @@ for (const width of [1280, 390, 320]) {
     const [first, second] = await rows(page).all();
     // However long the meaning, its row shows two lines of it.
     if (width === 1280)
-      expect(Math.round((await first.boundingBox())!.height)).toBe(90);
+      expect(Math.round((await first.boundingBox())!.height)).toBe(100);
     // A phone has no pointer to hover with and no Tab key.
     if (isMobile) return;
     await first.hover();
@@ -103,7 +107,7 @@ test("a value step returns to its row and asks about changed words", async ({
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(rows(page).nth(1)).toBeFocused();
   await expect(rows(page).nth(1)).toContainText("Empty sheds.");
-  expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(70);
+  expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(76);
 });
 
 for (const label of [/what is your community called/i, /where/i]) {

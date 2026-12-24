@@ -41,31 +41,8 @@ function ValueDialogStepCardComponent({
       aria-label={title}
       aria-describedby={`${stateId} ${descriptionId}`}
       data-figma-node={done ? "23740:49582" : "23740:49581"}
-      className="flex w-full shrink-0 items-center gap-[8px] rounded-[12px] bg-[var(--color-surface-default-secondary,#141414)] p-[12px] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary,#303030)] outline-solid hover:outline-[1.5px] hover:-outline-offset-[1.5px] hover:outline-[var(--color-border-default-brand-primary,#fdfaa8)] focus-visible:shadow-[var(--shadow-focus-default)]"
+      className="flex w-full shrink-0 items-center gap-[12px] rounded-[12px] bg-[var(--color-surface-default-secondary,#141414)] p-[12px] text-left outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary,#303030)] outline-solid hover:outline-[1.5px] hover:-outline-offset-[1.5px] hover:outline-[var(--color-border-default-brand-primary,#fdfaa8)] focus-visible:shadow-[var(--shadow-focus-default)]"
     >
-      {!done && stepBadgeLabel ? (
-        <span
-          aria-hidden
-          className="flex w-[48px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface-default-primary)] py-[4px] text-[length:var(--sizing-250)] font-medium leading-[12px] text-[color:var(--color-content-default-secondary,#c2c2c2)]"
-        >
-          {stepBadgeLabel.replace("{n}", String(stepNumber))}
-        </span>
-      ) : null}
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-[2px]">
-        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
-          {title}
-        </span>
-        <span
-          id={descriptionId}
-          className={`line-clamp-2 w-full text-small-paragraph ${
-            done
-              ? "text-[color:var(--color-content-default-secondary,#c2c2c2)]"
-              : "text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
-          }`}
-        >
-          {description}
-        </span>
-      </span>
       <svg
         aria-hidden
         width="16"
@@ -90,6 +67,29 @@ function ValueDialogStepCardComponent({
           <circle cx="8" cy="8" r="6.25" strokeWidth="1.5" />
         )}
       </svg>
+      {!done && stepBadgeLabel ? (
+        <span
+          aria-hidden
+          className="flex w-[48px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface-default-primary)] py-[4px] text-[length:var(--sizing-250)] font-medium leading-[12px] text-[color:var(--color-content-default-secondary,#c2c2c2)]"
+        >
+          {stepBadgeLabel.replace("{n}", String(stepNumber))}
+        </span>
+      ) : null}
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px]">
+        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
+          {title}
+        </span>
+        <span
+          id={descriptionId}
+          className={`line-clamp-2 w-full ${
+            done
+              ? "text-medium-paragraph text-[color:var(--color-content-default-secondary,#c2c2c2)]"
+              : "text-small-paragraph text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
+          }`}
+        >
+          {description}
+        </span>
+      </span>
       <svg
         aria-hidden
         width="16"
