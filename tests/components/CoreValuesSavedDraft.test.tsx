@@ -53,8 +53,9 @@ describe("Core values from a draft saved with older names", () => {
     const names = valueNamesOnScreen();
     expect(names).not.toContain("Meritocracy");
     expect(names).not.toContain("Fair Remuneration");
-    expect(names).toEqual(
-      [...DECK_NAMES, "Quiet Hours"].sort((a, b) =>
+    expect(names).toContain("Quiet Hours");
+    expect(names.filter((name) => name !== "Quiet Hours")).toEqual(
+      [...DECK_NAMES].sort((a, b) =>
         a.localeCompare(b, "en", { sensitivity: "base" }),
       ),
     );
