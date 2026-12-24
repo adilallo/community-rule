@@ -1,6 +1,6 @@
 import ProportionBar from "../../progress/ProportionBar";
 import Button from "../../buttons/Button";
-import type { CreateFlowFooterProps } from "./CreateFlowFooter.types";
+import type { CreateFlowFooterViewProps } from "./CreateFlowFooter.types";
 import { CREATE_FLOW_FOOTER_SCRIM_CLASS } from "../../../(app)/create/components/createFlowLayoutTokens";
 
 export function CreateFlowFooterView({
@@ -10,7 +10,8 @@ export function CreateFlowFooterView({
   onBackClick,
   className = "",
   footerAriaLabel,
-}: CreateFlowFooterProps) {
+  backLabel,
+}: CreateFlowFooterViewProps) {
   return (
     <footer
       className={`relative bg-black w-full pb-[env(safe-area-inset-bottom,0px)] ${className}`}
@@ -34,7 +35,7 @@ export function CreateFlowFooterView({
             onClick={onBackClick}
             disabled={!onBackClick}
           >
-            Back
+            {backLabel}
           </Button>
 
           {secondButton && <div className="min-w-0">{secondButton}</div>}

@@ -38,8 +38,6 @@ const config: ComponentTestSuiteConfig<CreateFlowTopNavProps> = {
     onShare: vi.fn(),
     onSelectExportFormat: vi.fn(),
     onEdit: vi.fn(),
-    hasManageStakeholders: true,
-    onManageStakeholders: vi.fn(),
     onExit: vi.fn(),
     className: "test-class",
   },
@@ -123,31 +121,10 @@ describe("CreateFlowTopNav (behavioral tests)", () => {
     expect(editButton).toBeInTheDocument();
   });
 
-  it("renders Manage Stakeholders when hasManageStakeholders is true", () => {
-    render(
-      <CreateFlowTopNav
-        hasManageStakeholders={true}
-        onManageStakeholders={vi.fn()}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Invite your members" }),
-    ).toBeInTheDocument();
-  });
-
-  it("calls onManageStakeholders when Manage Stakeholders is clicked", async () => {
-    const user = userEvent.setup();
-    const handler = vi.fn();
-    render(
-      <CreateFlowTopNav
-        hasManageStakeholders={true}
-        onManageStakeholders={handler}
-      />,
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Invite your members" }),
-    );
-    expect(handler).toHaveBeenCalledTimes(1);
+  it("shows only the logo when hasExit is false", () => {
+    render(<CreateFlowTopNav hasExit={false} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("link")).toBeInTheDocument();
   });
 
   it("renders Duplicate button when hasDuplicate is true", () => {

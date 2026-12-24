@@ -25,13 +25,12 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
     hasExport = false,
     hasEdit = false,
     hasDuplicate = false,
-    hasManageStakeholders = false,
+    hasExit = true,
     saveDraftOnExit = false,
     onShare,
     onSelectExportFormat,
     onEdit,
     onDuplicate,
-    onManageStakeholders,
     onExit,
     exitLabel,
     duplicateLabel,
@@ -119,7 +118,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         hasExport={hasExport}
         hasEdit={hasEdit}
         hasDuplicate={hasDuplicate}
-        hasManageStakeholders={hasManageStakeholders}
+        hasExit={hasExit}
         saveDraftOnExit={saveDraftOnExit}
         onShare={onShare}
         onSelectExportFormat={
@@ -133,7 +132,6 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         }
         onEdit={onEdit}
         onDuplicate={onDuplicate}
-        onManageStakeholders={onManageStakeholders}
         onExit={handleExit}
         exitLabel={exitLabel}
         duplicateLabel={duplicateLabel}
@@ -153,11 +151,9 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         shareLabel={t("share")}
         exportLabel={t("export")}
         editLabel={t("edit")}
-        manageStakeholdersLabel={t("manageStakeholders")}
         shareAriaLabel={t("shareAriaLabel")}
         exportAriaLabel={t("exportAriaLabel")}
         editAriaLabel={t("editAriaLabel")}
-        manageStakeholdersAriaLabel={t("manageStakeholdersAriaLabel")}
         bannerAriaLabel={bannerAriaLabel ?? t("bannerAriaLabel")}
         navAriaLabel={navAriaLabel ?? t("navAriaLabel")}
       />

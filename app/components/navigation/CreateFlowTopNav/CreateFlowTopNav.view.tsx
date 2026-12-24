@@ -27,13 +27,12 @@ export function CreateFlowTopNavView({
   hasExport = false,
   hasEdit = false,
   hasDuplicate = false,
-  hasManageStakeholders = false,
+  hasExit = true,
   saveDraftOnExit = false,
   onShare,
   onSelectExportFormat,
   onEdit,
   onDuplicate,
-  onManageStakeholders,
   onExit,
   duplicateLabel,
   duplicateAriaLabel,
@@ -52,11 +51,9 @@ export function CreateFlowTopNavView({
   shareLabel,
   exportLabel,
   editLabel,
-  manageStakeholdersLabel,
   shareAriaLabel,
   exportAriaLabel,
   editAriaLabel,
-  manageStakeholdersAriaLabel,
   bannerAriaLabel,
   navAriaLabel,
 }: CreateFlowTopNavViewProps) {
@@ -164,31 +161,19 @@ export function CreateFlowTopNavView({
             </Button>
           )}
 
-          {hasManageStakeholders && onManageStakeholders ? (
+          {hasExit && (
             <Button
               buttonType="outline"
               palette={palette}
               size="xsmall"
               type="button"
-              onClick={onManageStakeholders}
-              ariaLabel={manageStakeholdersAriaLabel}
+              onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
+              ariaLabel={exitButtonText}
               className="md:button-s"
             >
-              {manageStakeholdersLabel}
+              {exitButtonText}
             </Button>
-          ) : null}
-
-          <Button
-            buttonType="outline"
-            palette={palette}
-            size="xsmall"
-            type="button"
-            onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
-            ariaLabel={exitButtonText}
-            className="md:button-s"
-          >
-            {exitButtonText}
-          </Button>
+          )}
         </div>
       </nav>
     </header>

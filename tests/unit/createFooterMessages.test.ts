@@ -20,8 +20,9 @@ describe("create footer messages", () => {
     expect(messages.create.footer.continue).toBe("Continue");
   });
 
-  it("exposes Finish for the edit-rule footer CTA", () => {
-    expect(messages.create.footer.publishCommunityRule).toBe("Finish");
+  it("exposes Cancel and Save changes for the edit-rule footer", () => {
+    expect(messages.create.footer.cancelEdit).toBe("Cancel");
+    expect(messages.create.footer.saveEdit).toBe("Save changes");
   });
 
   it("exposes Continue and Skip for the setup questions step", () => {

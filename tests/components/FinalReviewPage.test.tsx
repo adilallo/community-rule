@@ -1391,11 +1391,11 @@ describe("FinalReviewScreen — edit published title and description", () => {
   it("renders edit-published lockup copy", () => {
     render(<FinalReviewScreen variant="editPublished" />);
     expect(
-      screen.getByRole("heading", { name: "Edit your CommunityRule" }),
+      screen.getByRole("heading", { name: "Edit your Rule" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Update what others see on your Rule. Save and exit or Finish applies the changes./i,
+        "Open a value or agreement to read it in full or change its words.",
       ),
     ).toBeInTheDocument();
   });

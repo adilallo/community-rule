@@ -25,6 +25,11 @@ export interface CreateFlowFooterProps {
    */
   onBackClick?: () => void;
   /**
+   * Label of the left button.
+   * @default "Back"
+   */
+  backLabel?: string;
+  /**
    * Additional CSS classes
    */
   className?: string;
@@ -32,4 +37,8 @@ export interface CreateFlowFooterProps {
    * Accessible name for the footer landmark.
    */
   footerAriaLabel?: string;
+}
+
+export interface CreateFlowFooterViewProps extends CreateFlowFooterProps {
+  backLabel: string;
 }

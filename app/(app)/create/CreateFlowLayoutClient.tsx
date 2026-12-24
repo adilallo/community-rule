@@ -26,7 +26,6 @@ import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
-  CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   getNextStep,
   parseReviewReturnSearchParam,
   templatePathSkippedCommunityRedirect,
@@ -314,6 +313,8 @@ function CreateFlowLayoutContent({
       ? createFlowStepPathWithSyncDraft("edit-rule")
       : createFlowStepPathWithSyncDraft("final-review");
 
+  /** Finish empties the draft before the next page opens; do not fill it again. */
+  const finishedRef = useRef(false);
   const {
     publishBannerTitle,
     publishBannerMessage,
@@ -327,8 +328,17 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
-    onPublished: clearState,
+    onPublished: () => {
+      finishedRef.current = true;
+      clearState();
+    },
   });
+
+  const cancelEdit = () => {
+    finishedRef.current = true;
+    clearState();
+    router.push(createFlowStepPath("completed"));
+  };
 
   const fromCreateWizard =
     searchParams.get(TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY) ===
@@ -513,7 +523,11 @@ function CreateFlowLayoutContent({
     const editingFromCompleted =
       currentStep === "final-review" &&
       (state.editingPublishedRuleId?.trim() ?? "").length > 0;
-    if (currentStep !== "edit-rule" && !editingFromCompleted) return;
+    if (currentStep !== "edit-rule" && !editingFromCompleted) {
+      finishedRef.current = false;
+      return;
+    }
+    if (finishedRef.current) return;
     const last = readLastPublishedRule();
     if (!last) {
       router.replace(CREATE_ROUTES.completed);
@@ -959,7 +973,7 @@ function CreateFlowLayoutContent({
         hasShare={canShareFinishedRule}
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
-        hasManageStakeholders={isEditRuleStep}
+        hasExit={!isEditRuleStep}
         saveDraftOnExit={saveDraftOnExit}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined
@@ -972,22 +986,8 @@ function CreateFlowLayoutContent({
             ? () => {
                 void (async () => {
                   if (!(await editFinishedRule())) return;
-                  router.push(createFlowStepPath("final-review"));
+                  router.push(createFlowStepPath("edit-rule"));
                 })();
-              }
-            : undefined
-        }
-        onManageStakeholders={
-          isEditRuleStep
-            ? () => {
-                markCreateFlowInteraction();
-                router.push(
-                  createFlowStepPath("confirm-stakeholders", {
-                    [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "edit-rule",
-                    [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
-                      CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
-                  }),
-                );
               }
             : undefined
         }
@@ -1374,13 +1374,18 @@ function CreateFlowLayoutContent({
                     ? isPublishing
                       ? messages.create.reviewAndComplete.publish
                           .publishButtonPublishing
-                      : footer.publishCommunityRule
+                      : footer.saveEdit
                     : getDefaultFooterLabel(currentStep, footer)}
               </Button>
             ) : null
           }
+          backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           onBackClick={
-            isCreateTemplatesPickerRoute
+            isEditRuleStep
+              ? isPublishing
+                ? undefined
+                : cancelEdit
+              : isCreateTemplatesPickerRoute
               ? () => {
                   router.push(CREATE_ROUTES.review);
                 }

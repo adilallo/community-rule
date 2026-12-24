@@ -96,6 +96,17 @@ describe("header of the finished Rule page", () => {
     expect(screen.queryByRole("button", { name: /^Export/ })).toBeNull();
   });
 
+  it("Edit opens Edit your Rule", async () => {
+    const user = userEvent.setup();
+    writeLastPublishedRule(rule);
+    renderFlow();
+    await user.click(await screen.findByRole("button", { name: /^Edit/ }));
+    await waitFor(() =>
+      expect(nav.push).toHaveBeenCalledWith("/create/edit-rule"),
+    );
+    expect(nav.push).toHaveBeenCalledTimes(1);
+  });
+
   it("asks before Edit replaces another draft, and stays when told no", async () => {
     const user = userEvent.setup();
     const draft = JSON.stringify({ title: "Oak Park Commons" });

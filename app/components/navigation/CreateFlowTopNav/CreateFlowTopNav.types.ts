@@ -34,11 +34,11 @@ export interface CreateFlowTopNavProps {
    */
   hasDuplicate?: boolean;
   /**
-   * Whether to show **Manage Stakeholders** (published-rule invite management).
-   * Used on `/create/edit-rule` only.
-   * @default false
+   * Whether to show the Exit button. Off on Edit your Rule, whose footer has
+   * Cancel and Save changes.
+   * @default true
    */
-  hasManageStakeholders?: boolean;
+  hasExit?: boolean;
   /**
    * When true, exit control is "Save & Exit" and `onExit` receives `{ saveDraft: true }`.
    * When false, shows "Exit" and `{ saveDraft: false }` (caller may confirm data loss).
@@ -73,10 +73,6 @@ export interface CreateFlowTopNavProps {
   /** Name of the buttons' navigation, for pages outside the create flow. */
   navAriaLabel?: string;
   /**
-   * Callback when Manage Stakeholders is clicked
-   */
-  onManageStakeholders?: () => void;
-  /**
    * Callback when Exit/Save & Exit button is clicked.
    * When `saveDraftOnExit` is true, called with `{ saveDraft: true }`.
    */
@@ -107,11 +103,9 @@ export type CreateFlowTopNavViewProps = CreateFlowTopNavProps & {
   shareLabel: string;
   exportLabel: string;
   editLabel: string;
-  manageStakeholdersLabel: string;
   shareAriaLabel: string;
   exportAriaLabel: string;
   editAriaLabel: string;
-  manageStakeholdersAriaLabel: string;
   bannerAriaLabel: string;
   navAriaLabel: string;
 };
