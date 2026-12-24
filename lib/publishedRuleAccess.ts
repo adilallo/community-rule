@@ -9,7 +9,7 @@ export {
 } from "./ruleVisibility";
 export type { RuleVisibility, PublishedRuleReadAccess } from "./ruleVisibility";
 
-/** Prisma `where` for the public catalog and sitemap. */
+/** Prisma `where` for the public catalog. */
 export const LISTED_PUBLISHED_RULE_WHERE: Prisma.PublishedRuleWhereInput = {
   visibility: RULE_VISIBILITY.public_and_featured,
 };
