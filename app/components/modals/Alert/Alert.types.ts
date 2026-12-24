@@ -38,7 +38,7 @@ export interface AlertProps {
    */
   hasTrailingIcon?: boolean;
   onClose?: () => void;
-  /** Optional trailing action (Figma “Send it again”). */
+  /** Optional trailing action (Figma “Resend”). */
   actionLabel?: string;
   onAction?: () => void;
   className?: string;

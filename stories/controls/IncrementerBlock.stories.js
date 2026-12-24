@@ -69,7 +69,7 @@ export const Required = {
     const [value, setValue] = React.useState(50);
     return (
       <IncrementerBlock
-        label="Quorum percentage"
+        label="Share of active members who have to agree"
         hasAsterisk
         helperText="Required"
         value={value}

@@ -64,11 +64,11 @@ describe("Alert dismiss control", () => {
     render(
       <Alert
         title="Check your email"
-        actionLabel="Send it again"
+        actionLabel="Resend"
         onAction={onAction}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Send it again" }));
+    await user.click(screen.getByRole("button", { name: "Resend" }));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 });

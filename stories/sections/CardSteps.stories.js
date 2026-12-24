@@ -1,4 +1,5 @@
 import CardSteps from "../../app/components/sections/CardSteps";
+import home from "../../messages/en/pages/home.json";
 
 export default {
   title: "Components/Sections/CardSteps",
@@ -31,19 +32,9 @@ export default {
 
 export const Default = {
   args: {
-    title: "How CommunityRule helps",
-    subtitle: "Here's a quick overview of the process, from start to finish.",
-    steps: [
-      {
-        text: "See what has worked for other communities",
-      },
-      {
-        text: "Decide how you will decide, while things are calm",
-      },
-      {
-        text: "Invite your members and change it together as you grow",
-      },
-    ],
+    title: home.cardSteps.title,
+    subtitle: home.cardSteps.subtitle,
+    steps: Object.values(home.cardSteps.cards),
   },
 };
 

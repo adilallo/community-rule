@@ -1,5 +1,6 @@
 import React from "react";
 import MultiSelect from "../../app/components/controls/MultiSelect";
+import communityStructure from "../../messages/en/create/community/communityStructure.json";
 
 export default {
   title: "Components/Controls/MultiSelect",
@@ -43,22 +44,22 @@ export default {
   },
 };
 
-const defaultOptions = [
-  { id: "1", label: "Worker cooperative", state: "unselected" },
-  { id: "2", label: "Consumer cooperative", state: "selected" },
-  { id: "3", label: "Housing cooperative", state: "unselected" },
-  { id: "4", label: "Producer cooperative", state: "unselected" },
-];
+const defaultOptions = communityStructure.organizationTypes
+  .slice(0, 4)
+  .map((option, index) => ({
+    ...option,
+    state: index === 1 ? "selected" : "unselected",
+  }));
 
 export const Default = {
   args: {
-    label: "Organization type",
+    label: communityStructure.mainKindMultiSelect.label,
     hasHelpIcon: false,
     size: "m",
     palette: "default",
     options: defaultOptions,
     hasAddButton: true,
-    addButtonText: "Add organization type",
+    addButtonText: communityStructure.mainKindMultiSelect.addButtonText,
     hasFormHeader: true,
   },
 };

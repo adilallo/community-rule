@@ -1,4 +1,6 @@
 import PageHeader from "../../app/components/type/PageHeader";
+import learn from "../../messages/en/pages/learn.json";
+import home from "../../messages/en/pages/home.json";
 
 export default {
   title: "Components/Type/PageHeader",
@@ -17,11 +19,10 @@ export default {
 
 export const Default = {
   args: {
-    title: "Mutual aid groups should define structure before they need it",
-    description:
-      "Many mutual aid groups deprioritize guidelines in favor of immediate action, but setting up a few key agreements early protects the group's mission.",
-    ctaText: "Create CommunityRule",
-    ctaHref: "/create",
+    title: home.featureGrid.title,
+    description: home.featureGrid.subtitle,
+    ctaText: learn.tripleStep.ctaText,
+    ctaHref: learn.tripleStep.ctaHref,
   },
 };
 
@@ -35,7 +36,7 @@ export const WithoutCta = {
 /** Use cases header: stacked below `lg`; single line at **`lg`** ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)). */
 export const UseCasesMinimal = {
   args: {
-    title: ["See how groups use", "CommunityRule"],
+    title: learn.pageHeader.title,
     headingAlign: "center",
     sectionMinimal: true,
     singleLineTitleFromLg: true,

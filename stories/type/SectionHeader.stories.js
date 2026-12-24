@@ -1,4 +1,5 @@
 import SectionHeader from "../../app/components/type/SectionHeader";
+import home from "../../messages/en/pages/home.json";
 
 export default {
   title: "Components/Type/SectionHeader",
@@ -32,16 +33,15 @@ export default {
 
 export const Default = {
   args: {
-    title: "How CommunityRule works",
-    subtitle: "Here's a quick overview of the process, from start to finish.",
+    title: home.cardSteps.title,
+    subtitle: home.cardSteps.subtitle,
   },
 };
 
 export const HasSmallPhoneText = {
   args: {
-    title: "Popular templates",
-    subtitle:
-      "These are popular patterns for making decisions in mutual aid and open source communities.",
+    title: home.ruleStack.title,
+    subtitle: home.ruleStack.subtitle,
     hasSmallPhoneText: true,
   },
 };
@@ -49,7 +49,6 @@ export const HasSmallPhoneText = {
 export const LongText = {
   args: {
     title: "A long section title that takes more than one line on every screen",
-    subtitle:
-      "These are popular patterns for making decisions in mutual aid and open source communities. You can use them as they are or as a starting place for customizing your own CommunityRule.",
+    subtitle: home.featureGrid.subtitle,
   },
 };
