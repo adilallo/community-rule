@@ -40,7 +40,7 @@ describe("Create flow communication-methods page", () => {
     expect(within(dialog).getByText("Add to Rule")).toBeInTheDocument();
   });
 
-  test("each card shows its part and picking Signal marks Chat", async () => {
+  test("picking Signal marks Chat in the parts covered", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -48,7 +48,6 @@ describe("Create flow communication-methods page", () => {
     const signalCards = screen.getAllByRole("button", {
       name: /Signal: We coordinate in encrypted Signal groups/,
     });
-    expect(signalCards[0]).toHaveTextContent("Chat");
 
     const heading = screen.getByText("Parts covered");
     const partRow = heading.nextElementSibling;

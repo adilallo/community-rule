@@ -1,17 +1,11 @@
-import type { InputStateValue } from "../../../../lib/propNormalization";
-
-export type TextInputSizeValue = "small" | "medium";
+import type { TextInputSizeValue } from "../../../../lib/propNormalization";
 
 export interface TextInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "size" | "onChange" | "onFocus" | "onBlur"
+  "size" | "value" | "onChange" | "onFocus" | "onBlur"
 > {
   /**
-   * Visual state.
-   */
-  state?: InputStateValue;
-  /**
-   * Size variant.
+   * "medium" is 40px on phones and 44px from 640. "small" stays 40px.
    * @default "medium"
    */
   inputSize?: TextInputSizeValue;
@@ -25,7 +19,11 @@ export interface TextInputProps extends Omit<
   onFocus?: (_e: React.FocusEvent<HTMLInputElement>) => void;
   onBlur?: (_e: React.FocusEvent<HTMLInputElement>) => void;
   className?: string;
-  showHelpIcon?: boolean;
+  /**
+   * Whether to show help icon in label.
+   * @default true
+   */
+  hasHelpIcon?: boolean;
   /**
    * Whether to show hint text below input (Figma prop).
    * Can be a boolean or a string to display custom text (e.g., character count).
@@ -36,45 +34,21 @@ export interface TextInputProps extends Omit<
    * Whether to show form header (label and help icon) above input (Figma prop).
    * @default true
    */
-  formHeader?: boolean;
+  hasFormHeader?: boolean;
 }
 
-export interface TextInputViewProps {
+export interface TextInputViewProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "size"
+> {
   inputId: string;
   labelId: string;
-  state: "default" | "active" | "hover" | "focus";
-  disabled: boolean;
-  readOnly: boolean;
+  inputSize: TextInputSizeValue;
   error: boolean;
   label?: string;
-  placeholder?: string;
-  value?: string;
-  name?: string;
-  type: string;
-  className: string;
-  containerClasses: string;
-  labelClasses: string;
-  inputClasses: string;
-  borderRadius: string;
-  handleChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleFocus: (_e: React.FocusEvent<HTMLInputElement>) => void;
-  handleBlur: (_e: React.FocusEvent<HTMLInputElement>) => void;
-  handleMouseDown?: () => void;
-  showHelpIcon?: boolean;
-  isFilled?: boolean;
-  inputWrapperClasses?: string;
-  focusRingClasses?: string;
-  textHint?: boolean | string;
-  formHeader?: boolean;
-  maxLength?: number;
-  helpIconAlt: string;
-  hintDefault: string;
-  autoComplete?: string;
-  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-  required?: boolean;
-  form?: string;
-  autoFocus?: boolean;
-  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  hasHelpIcon: boolean;
+  hasFormHeader: boolean;
+  hint?: string;
   hintId?: string;
-  describedBy?: string;
+  isActive: boolean;
 }

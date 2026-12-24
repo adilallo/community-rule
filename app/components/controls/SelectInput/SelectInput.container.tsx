@@ -3,7 +3,6 @@
 import React, {
   Children,
   type CSSProperties,
-  type ReactElement,
   type ReactNode,
   forwardRef,
   useId,
@@ -21,16 +20,8 @@ import { useTranslation } from "../../../contexts/MessagesContext";
 import { SelectInputView } from "./SelectInput.view";
 import type { SelectInputProps, SelectOptionData } from "./SelectInput.types";
 
-function isFocusVisible(el: Element): boolean {
-  try {
-    return el.matches(":focus-visible");
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Figma: "Control / SelectInput". Custom-styled select dropdown
+ * Figma: "Control / Select Input" (6287:7135). Custom-styled select dropdown
  * with a labelled trigger button and floating option menu.
  */
 const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
@@ -38,15 +29,9 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
     {
       id,
       labelText,
-      showLabel,
-      labelVariant: labelVariantProp,
-      size: sizeProp,
-      state: externalStateProp = "default",
-      asterisk = false,
-      iconHelp = true,
-      textOptional = false,
-      textData = true,
-      iconRight = true,
+      hasAsterisk = false,
+      hasHelpIcon = true,
+      hasOptionalText = false,
       textHint = false,
       disabled = false,
       error = false,
@@ -58,32 +43,16 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
       options,
       labelledBy,
       listboxAriaLabel,
-      ...props
     },
     ref,
   ) => {
     const t = useTranslation("controlsChrome");
-    const resolvedPlaceholder = placeholder ?? t("selectPlaceholder");
-
-    // Determine if label should be shown
-    const shouldShowLabel =
-      showLabel !== undefined ? showLabel : labelText !== undefined;
-
-    let normalizedState = externalStateProp;
-    if (normalizedState === "state5" || normalizedState === "State5") {
-      normalizedState = "default";
-    }
-    const externalState = normalizedState;
-
-    const _labelVariant = labelVariantProp;
-    const _size = sizeProp;
-    void _labelVariant;
-    void _size;
 
     const generatedId = useId();
     const selectId = id || `select-input-${generatedId}`;
     const labelId = `${selectId}-label`;
     const listboxId = `${selectId}-listbox`;
+    const hintId = textHint ? `${selectId}-hint` : undefined;
     const [isOpen, setIsOpen] = useState(false);
     const [selectedValue, setSelectedValue] = useState(value || "");
     const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -107,17 +76,6 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
         ];
       });
     }, [options, children]);
-
-    // Internal state management: track if focused and how (mouse vs keyboard)
-    const [isFocused, setIsFocused] = useState(false);
-    const [focusMethod, setFocusMethod] = useState<"mouse" | "keyboard" | null>(
-      null,
-    );
-    const wasMouseDownRef = useRef(false);
-
-    // Determine if we should auto-manage focus (only when state is "default" or undefined)
-    const shouldAutoManageFocus =
-      externalState === "default" || externalState === undefined;
 
     // Sync internal state with external value prop
     useEffect(() => {
@@ -205,13 +163,6 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
       [closeMenu, onChange],
     );
 
-    // Handle mouse down to detect mouse clicks
-    const handleMouseDown = useCallback(() => {
-      if (!disabled && shouldAutoManageFocus) {
-        wasMouseDownRef.current = true;
-      }
-    }, [disabled, shouldAutoManageFocus]);
-
     // Handle select button click
     const handleSelectClick = useCallback(() => {
       if (disabled) return;
@@ -287,132 +238,62 @@ const SelectInputContainer = forwardRef<HTMLButtonElement, SelectInputProps>(
       ],
     );
 
-    const handleFocus = useCallback(() => {
-      if (disabled) return;
-
-      const el = selectRef.current;
-      const method = wasMouseDownRef.current
-        ? "mouse"
-        : el && isFocusVisible(el)
-          ? "keyboard"
-          : null;
-
-      if (shouldAutoManageFocus) {
-        setIsFocused(true);
-        setFocusMethod(method);
-        wasMouseDownRef.current = false;
-      }
-    }, [disabled, shouldAutoManageFocus]);
-
     const handleMenuMouseDown = useCallback((event: React.MouseEvent) => {
       event.preventDefault();
     }, []);
 
     const handleBlur = useCallback(
       (event: React.FocusEvent<HTMLButtonElement>) => {
-        if (shouldAutoManageFocus) {
-          setIsFocused(false);
-          setFocusMethod(null);
-          wasMouseDownRef.current = false;
-        }
         const next = event.relatedTarget;
         if (next instanceof Node && menuRef.current?.contains(next)) return;
         closeMenu();
       },
-      [closeMenu, shouldAutoManageFocus],
+      [closeMenu],
     );
 
-    const actualState = shouldAutoManageFocus
-      ? isOpen || isFocused
-        ? focusMethod === "mouse" || isOpen
-          ? "active"
-          : focusMethod === "keyboard"
-            ? "focus"
-            : "default"
-        : "default"
-      : externalState;
-
-    // Determine if select is filled (has selected value)
-    const isFilled = Boolean(selectedValue && selectedValue.trim().length > 0);
-
-    // Get display text for selected value
-    const getDisplayText = (): string => {
-      if (!selectedValue) return resolvedPlaceholder;
-
-      if (options && Array.isArray(options)) {
-        const selectedOption = options.find(
-          (option) => option.value === selectedValue,
-        );
-        return selectedOption ? selectedOption.label : resolvedPlaceholder;
-      }
-
-      const selectedOption = Children.toArray(children).find(
-        (
-          child,
-        ): child is ReactElement<{
-          value: string;
-          children: ReactNode;
-        }> => {
-          if (!React.isValidElement(child)) return false;
-          const props = child.props as {
-            value?: string;
-            children?: ReactNode;
-          };
-          return props.value === selectedValue;
-        },
-      );
-      return selectedOption
-        ? String(selectedOption.props.children)
-        : resolvedPlaceholder;
-    };
+    const selectedOption = optionItems.find(
+      (option) => option.value === selectedValue,
+    );
 
     return (
       <SelectInputView
-        label={shouldShowLabel ? labelText : undefined}
-        placeholder={resolvedPlaceholder}
-        state={actualState}
+        label={labelText}
+        hasAsterisk={hasAsterisk}
+        hasHelpIcon={hasHelpIcon}
+        hasOptionalText={hasOptionalText}
+        hint={textHint ? t("hintDefault") : undefined}
+        hintId={hintId}
         disabled={disabled}
         error={error}
         className={className}
-        options={options}
+        options={optionItems}
         selectId={selectId}
         labelId={labelId}
+        listboxId={listboxId}
         isOpen={isOpen}
         selectedValue={selectedValue}
-        displayText={getDisplayText()}
-        isFilled={isFilled}
+        displayText={
+          selectedOption?.label ?? placeholder ?? t("selectPlaceholder")
+        }
+        isFilled={Boolean(selectedValue && selectedOption)}
+        highlightedIndex={highlightedIndex}
+        menuStyle={menuStyle}
+        ariaLabelledby={
+          labelledBy || labelText
+            ? [labelledBy, labelText && labelId, selectId]
+                .filter(Boolean)
+                .join(" ")
+            : undefined
+        }
+        listboxAriaLabel={listboxAriaLabel ?? t("selectAriaLabel")}
+        listboxLabelledBy={labelledBy}
         onButtonClick={handleSelectClick}
         onButtonKeyDown={handleKeyDown}
-        onButtonMouseDown={handleMouseDown}
-        onButtonFocus={handleFocus}
         onButtonBlur={handleBlur}
         onMenuMouseDown={handleMenuMouseDown}
         onOptionClick={handleOptionSelect}
         selectRef={selectRef}
         menuRef={menuRef}
-        listboxId={listboxId}
-        highlightedIndex={highlightedIndex}
-        menuStyle={menuStyle}
-        ariaLabelledby={
-          [
-            labelledBy,
-            shouldShowLabel ? labelId : null,
-            labelledBy || shouldShowLabel ? selectId : null,
-          ]
-            .filter((id): id is string => Boolean(id))
-            .join(" ") || undefined
-        }
-        ariaInvalid={error}
-        asterisk={asterisk}
-        iconHelp={iconHelp}
-        textOptional={textOptional}
-        textData={textData}
-        iconRight={iconRight}
-        textHint={textHint}
-        selectAriaLabel={listboxAriaLabel ?? t("selectAriaLabel")}
-        listboxLabelledBy={labelledBy}
-        hintDefault={t("hintDefault")}
-        {...props}
       />
     );
   },

@@ -6,7 +6,7 @@ import { renderWithProviders as render, screen } from "../utils/test-utils";
 import { TemplateCustomizeDialog } from "../../app/(app)/create/components/TemplateCustomizeDialog";
 
 describe("TemplateCustomizeDialog", () => {
-  it("uses the same blurred yellow backdrop as other create-flow Create modals", () => {
+  it("dims the page behind it like the other create-flow dialogs", () => {
     render(
       <TemplateCustomizeDialog
         isOpen
@@ -21,7 +21,9 @@ describe("TemplateCustomizeDialog", () => {
       />,
     );
 
-    expect(document.querySelector(".backdrop-blur-md")).toBeInTheDocument();
+    expect(screen.getByRole("dialog").parentElement).toHaveClass(
+      "before:bg-black/60",
+    );
   });
 
   it("does not repeat name, logo, description, or place already answered", () => {
@@ -74,7 +76,7 @@ describe("TemplateCustomizeDialog", () => {
       screen.getByRole("textbox", { name: /what is your community called/i }),
       "Juniper Street",
     );
-    const overlay = document.querySelector(".fixed.inset-0");
+    const overlay = screen.getByRole("dialog").parentElement;
     expect(overlay).not.toBeNull();
     fireEvent.pointerDown(overlay!);
     fireEvent.pointerUp(overlay!);

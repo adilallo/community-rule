@@ -38,7 +38,6 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
             <ModalTextAreaField
               key={block.id}
               label={block.blockTitle}
-              rows={6}
               value={block.placeholderText}
               onChange={(v) =>
                 onPatch(
@@ -49,7 +48,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                   ),
                 )
               }
-              disabled={readOnly}
+              readOnly={readOnly}
             />
           );
         }
@@ -64,12 +63,12 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                   palette="default"
                 />
                 {block.options.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
                     {block.options.map((opt, idx) => (
                       <Chip
                         key={`${block.id}-${idx}`}
                         label={opt}
-                        state="selected"
+                        selected
                         palette="default"
                         size="s"
                         disabled
@@ -78,7 +77,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                     ))}
                   </div>
                 ) : (
-                  <p className="font-[family-name:var(--font-body)] text-[length:var(--font-size-body-m)] text-[var(--color-content-default-secondary)]">
+                  <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
                     {emptyValue}
                   </p>
                 )}
@@ -137,7 +136,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                       className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
                     />
                   ) : (
-                    <p className="font-[family-name:var(--font-body)] text-[length:var(--font-size-body-m)] text-[var(--color-content-default-secondary)]">
+                    <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
                       {noFileChosen}
                     </p>
                   )}
@@ -167,7 +166,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
           <IncrementerBlock
             key={block.id}
             label={block.blockTitle}
-            helpIcon={false}
+            hasHelpIcon={false}
             value={block.defaultPercent}
             min={1}
             max={100}

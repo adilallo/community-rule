@@ -1,167 +1,34 @@
 "use client";
 
-import { memo, useCallback, useId, forwardRef } from "react";
+import { memo, useId, forwardRef } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { SwitchView } from "./Switch.view";
 import type { SwitchProps } from "./Switch.types";
 
 /**
- * Figma: "Control / Switch". Animated on/off toggle switch,
- * optionally paired with a trailing text label.
+ * Figma: "Control / Switch Block" (5944:60858). On/off switch with an optional
+ * label after it.
  */
 const SwitchContainer = memo(
-  forwardRef<HTMLButtonElement, SwitchProps>((props, ref) => {
-    const t = useTranslation("controlsChrome");
-    const {
-      propSwitch = false,
-      onChange,
-      onFocus,
-      onBlur,
-      state: stateProp = "default",
-      text,
-      className = "",
-      ...rest
-    } = props;
+  forwardRef<HTMLButtonElement, SwitchProps>(
+    ({ on = false, onChange, text, className = "", ...rest }, ref) => {
+      const t = useTranslation("controlsChrome");
+      const switchId = useId();
 
-    const state = stateProp;
-
-    const switchId = useId();
-
-    const handleClick = useCallback(
-      (e: React.MouseEvent<HTMLButtonElement>) => {
-        if (onChange) {
-          onChange(e);
-        }
-      },
-      [onChange],
-    );
-
-    const handleKeyDown = useCallback(
-      (e: React.KeyboardEvent<HTMLButtonElement>) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (onChange) {
-            onChange(e);
-          }
-        }
-      },
-      [onChange],
-    );
-
-    const handleFocus = useCallback(
-      (e: React.FocusEvent<HTMLButtonElement>) => {
-        if (onFocus) {
-          onFocus(e);
-        }
-      },
-      [onFocus],
-    );
-
-    const handleBlur = useCallback(
-      (e: React.FocusEvent<HTMLButtonElement>) => {
-        if (onBlur) {
-          onBlur(e);
-        }
-      },
-      [onBlur],
-    );
-
-    // Switch track styles based on propSwitch state
-    const getTrackStyles = useCallback(() => {
-      return propSwitch
-        ? "bg-[var(--color-surface-invert-tertiary)]"
-        : "bg-[var(--color-surface-default-tertiary)]";
-    }, [propSwitch]);
-
-    // Switch thumb styles based on propSwitch state
-    const getThumbStyles = useCallback(() => {
-      return "bg-[var(--color-gray-000)]";
-    }, []);
-
-    // Focus styles
-    const getFocusStyles = useCallback(() => {
-      if (state === "focus") {
-        return "shadow-[var(--shadow-focus-default)] rounded-full";
-      }
-      return "";
-    }, [state]);
-
-    const trackStyles = getTrackStyles();
-    const thumbStyles = getThumbStyles();
-    const focusStyles = getFocusStyles();
-
-    const switchClasses = `
-      relative
-      inline-flex
-      items-center
-      cursor-pointer
-      transition-all
-      duration-200
-      focus:outline-none
-      focus-visible:shadow-[var(--shadow-focus-default)]
-      focus-visible:rounded-full
-      ${focusStyles}
-      ${className}
-    `
-      .trim()
-      .replace(/\s+/g, " ");
-
-    const trackClasses = `
-      ${trackStyles}
-      w-[40px]
-      h-[24px]
-      rounded-full
-      transition-all
-      duration-200
-      flex
-      items-center
-      ${propSwitch ? "justify-end" : "justify-start"}
-      p-[2px]
-    `
-      .trim()
-      .replace(/\s+/g, " ");
-
-    const thumbClasses = `
-      ${thumbStyles}
-      w-[var(--space-500)]
-      h-[var(--space-500)]
-      rounded-[var(--radius-500)]
-      transition-all
-      duration-200
-      shadow-sm
-    `
-      .trim()
-      .replace(/\s+/g, " ");
-
-    const labelClasses = `
-      ml-[var(--space-200)]
-      text-small-paragraph
-      text-[var(--color-content-default-primary)]
-    `
-      .trim()
-      .replace(/\s+/g, " ");
-
-    return (
-      <SwitchView
-        ref={ref}
-        switchId={switchId}
-        propSwitch={propSwitch}
-        state={state}
-        text={text}
-        className={className}
-        switchClasses={switchClasses}
-        trackClasses={trackClasses}
-        thumbClasses={thumbClasses}
-        labelClasses={labelClasses}
-        switchAriaLabel={text ?? t("toggleSwitch")}
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        {...rest}
-      />
-    );
-  }),
+      return (
+        <SwitchView
+          ref={ref}
+          switchId={switchId}
+          on={on}
+          text={text}
+          className={className}
+          switchAriaLabel={text ?? t("toggleSwitch")}
+          onClick={onChange}
+          {...rest}
+        />
+      );
+    },
+  ),
 );
 
 SwitchContainer.displayName = "Switch";

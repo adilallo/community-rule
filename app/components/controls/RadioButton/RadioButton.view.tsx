@@ -2,71 +2,86 @@ import type { RadioButtonViewProps } from "./RadioButton.types";
 
 export function RadioButtonView({
   radioId,
+  labelId,
+  subtextId,
   checked,
-  mode,
+  defaultChecked,
+  palette,
   disabled,
   label,
+  subtext,
   name,
   value,
-  ariaLabel,
   className,
-  combinedBoxStyles,
-  labelColor,
-  onToggle,
-  onKeyDown,
+  ariaLabel,
+  onChange,
 }: RadioButtonViewProps) {
+  const inverse = palette === "inverse";
+
   return (
     <label
-      className={`inline-flex items-center gap-[8px] cursor-pointer select-none ${
-        disabled ? "opacity-60 cursor-not-allowed" : ""
+      className={`inline-flex max-w-full min-w-0 items-start gap-[var(--space-200)] select-none ${
+        disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
       } ${className}`}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onToggle}
+      data-figma-node="5944-59666"
     >
-      <span
-        onKeyDown={onKeyDown}
-        className={`group ${combinedBoxStyles} ${disabled ? "" : "cursor-pointer"}`}
-        tabIndex={disabled ? -1 : 0}
-        role="radio"
-        aria-checked={checked}
-        {...(disabled && { "aria-disabled": true })}
-        {...(ariaLabel && { "aria-label": ariaLabel })}
-        {...(label && !ariaLabel && { "aria-labelledby": `${radioId}-label` })}
-        id={radioId}
-      >
-        {/* Radio dot - 16px size per Figma */}
-        {/* Selected hover: --color-surface-default-brand-primary (#333000 / yellow-1000) per Figma */}
-        <div
-          className={`w-[16px] h-[16px] rounded-full transition-all duration-200 ${
-            checked && mode === "standard"
-              ? "bg-[var(--color-content-default-brand-primary)] group-hover:!bg-[var(--color-surface-default-brand-primary)]"
-              : checked && mode === "inverse"
-                ? "bg-[var(--color-content-default-primary)]"
-                : "bg-transparent"
-          }`}
+      <span className="relative inline-flex shrink-0">
+        <input
+          id={radioId}
+          type="radio"
+          name={name}
+          value={value}
+          checked={checked}
+          defaultChecked={defaultChecked}
+          disabled={disabled}
+          onChange={onChange}
+          aria-label={ariaLabel}
+          aria-labelledby={label && !ariaLabel ? labelId : undefined}
+          aria-describedby={label && subtext ? subtextId : undefined}
+          className="absolute inset-0 z-[1] m-0 size-full cursor-inherit opacity-0"
         />
-      </span>
-      {label && (
         <span
-          id={`${radioId}-label`}
-          className="text-[14px] leading-[18px]"
-          style={{ color: labelColor }}
+          aria-hidden="true"
+          className={`choice-box rounded-full ${inverse ? "choice-box-inverse" : ""}`}
         >
-          {label}
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            focusable="false"
+          >
+            <circle cx="8" cy="8" r="8" fill="currentColor" />
+          </svg>
         </span>
-      )}
-      {/* Hidden input for form submission */}
-      <input
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        onChange={() => {}}
-        disabled={disabled}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-      />
+      </span>
+      {label ? (
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)] pt-[var(--space-050)] text-small-paragraph break-words">
+          <span
+            id={labelId}
+            className={
+              inverse
+                ? "text-[color:var(--color-content-invert-primary)]"
+                : "text-[color:var(--color-content-default-primary)]"
+            }
+          >
+            {label}
+          </span>
+          {subtext ? (
+            <span
+              id={subtextId}
+              className={
+                inverse
+                  ? "text-[color:var(--color-content-invert-secondary)]"
+                  : "text-[color:var(--color-content-default-tertiary)]"
+              }
+            >
+              {subtext}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </label>
   );
 }

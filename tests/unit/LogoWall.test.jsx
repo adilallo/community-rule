@@ -46,34 +46,29 @@ describe("LogoWall Component", () => {
     const section = document.querySelector("section");
     expect(section).toHaveClass(
       "bg-[var(--color-surface-default-primary)]",
-      "p-[var(--space-800)]",
+      "page-container",
     );
   });
 
-  test("renders with design tokens", () => {
+  test("grows its own vertical padding with the page", () => {
     render(<LogoWall />);
 
     const section = document.querySelector("section");
     expect(section).toHaveClass(
-      "p-[var(--space-800)]",
-      "md:px-[var(--space-600)]",
+      "py-[var(--space-800)]",
+      "lg:py-[var(--space-1200)]",
+      "xl:py-[var(--space-1800)]",
     );
   });
 
-  test("lays out the three marks as a centered cluster", () => {
+  test("pairs the marks on phones and lines them up in one row from 640", () => {
     render(<LogoWall />);
 
-    const row = document.querySelector('[class*="flex w-full flex-col"]');
-    expect(row).toBeInTheDocument();
-    expect(row).toHaveClass(
-      "justify-center",
-      "sm:flex-row",
-      "sm:justify-center",
-      "md:flex-nowrap",
-      "gap-[38.4px]",
-    );
-    expect(row).not.toHaveClass("md:justify-between");
-    expect(row).not.toHaveClass("sm:justify-around");
+    const row = document.querySelector("section .grid");
+    expect(row).toHaveClass("grid-cols-2", "md:flex", "md:justify-around");
+    for (const cell of row.children) {
+      expect(cell).toHaveClass("last:odd:col-span-2");
+    }
   });
 
   test("renders logos with correct attributes", () => {

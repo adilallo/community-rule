@@ -24,7 +24,7 @@ export default {
       control: { type: "number", min: 1, max: 500, step: 1 },
       description: "Maximum number of characters allowed",
     },
-    showHelpIcon: {
+    hasHelpIcon: {
       control: "boolean",
       description: "Whether to show the help icon next to the label",
     },
@@ -55,7 +55,7 @@ export const Default = {
     placeholder: "Enter a name",
     value: "",
     maxLength: 50,
-    showHelpIcon: false,
+    hasHelpIcon: false,
   },
 };
 
@@ -66,7 +66,7 @@ export const WithHelpIcon = {
     placeholder: "Enter a name",
     value: "",
     maxLength: 50,
-    showHelpIcon: true,
+    hasHelpIcon: true,
   },
 };
 
@@ -77,6 +77,6 @@ export const WithInitialValue = {
     placeholder: "Enter a name",
     value: "My community",
     maxLength: 30,
-    showHelpIcon: false,
+    hasHelpIcon: false,
   },
 };

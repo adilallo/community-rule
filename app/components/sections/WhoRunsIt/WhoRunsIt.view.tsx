@@ -11,11 +11,11 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
   return (
     <section
       data-figma-node="24265-50769"
-      className={`bg-[var(--color-surface-default-primary)] py-[var(--space-1800)] pl-0 pr-[var(--space-400)] md:pr-[var(--space-1200)] lg:py-[120px] lg:pr-[var(--space-2400)] ${className}`}
+      className={`bg-[var(--color-surface-default-primary)] ${className}`}
     >
-      <div className="flex w-full flex-col items-start gap-12 lg:flex-row lg:items-center lg:gap-20">
+      <div className="page-container section-space flex flex-col gap-12 md:gap-20 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
         <div
-          className="relative aspect-square w-full max-w-[419px] shrink-0 overflow-hidden bg-[var(--color-content-invert-brand-royal)]"
+          className="relative -me-[var(--page-margin)] aspect-square w-[233px] self-end overflow-hidden md:w-[419px] lg:-ms-[var(--page-margin)] lg:me-0 lg:w-auto lg:max-w-[419px] lg:self-auto lg:col-span-5 lg2:col-span-4 bg-[var(--color-content-invert-brand-royal)]"
           aria-hidden
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- decorative Figma mark */}
@@ -33,18 +33,18 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
             />
           </div>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-8 pr-[var(--space-400)] lg:pr-0">
-          <h2 className="x-large-heading text-[var(--color-content-default-primary)]">
+        <div className="flex min-w-0 flex-col gap-8 lg:col-span-7 lg2:col-span-8">
+          <h2 className="font-bricolage-grotesque text-x-large-heading text-[var(--color-content-default-primary)]">
             {copy.title}
           </h2>
-          <ul className="flex flex-col gap-8 md:flex-row md:flex-wrap md:gap-16">
+          <ul className="grid gap-16 md:grid-cols-2 lg:grid-cols-1 lg:gap-6 lg2:grid-cols-2">
             {copy.people.map((person) => (
-              <li key={person.id} className="flex min-w-[240px] flex-1 gap-4">
+              <li key={person.id} className="flex min-w-0 gap-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[16px] font-bold leading-6 text-[var(--color-content-default-primary)]">
+                  <p className="text-medium-paragraph font-bold text-[var(--color-content-default-primary)]">
                     {person.name}
                   </p>
-                  <p className="small-paragraph text-[var(--color-content-default-secondary)]">
+                  <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
                     {person.bio}
                   </p>
                 </div>
@@ -60,7 +60,11 @@ function WhoRunsItView({ className = "" }: { className?: string }) {
             ))}
           </ul>
           <div className="border-t border-[var(--color-border-default-secondary)] pt-6">
-            <Button href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`} size="small">
+            <Button
+              href={`#${WORKSHOP_SIGNUP_ANCHOR_ID}`}
+              size="large"
+              className="md:button-m lg:button-l"
+            >
               {copy.button}
             </Button>
           </div>

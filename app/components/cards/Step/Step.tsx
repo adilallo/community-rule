@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * Figma: "Card / Step" (18483:18969).
+ */
+
 import { memo } from "react";
 import type { StepSizeValue } from "../../../../lib/propNormalization";
 import SectionNumber from "../../sections/SectionNumber";
@@ -7,95 +11,47 @@ import SectionNumber from "../../sections/SectionNumber";
 interface StepProps {
   number: number;
   text: string;
+  /** Fixed size. Left out, the card follows the section's breakpoints. */
   size?: StepSizeValue;
-  iconShape?: string;
-  iconColor?: string;
 }
 
-const Step = memo<StepProps>(({ number, text, size: sizeProp }) => {
-  const baseClasses =
-    "bg-[var(--color-surface-invert-primary)] rounded-[12px] shadow-lg";
+const LARGE_CARD =
+  "min-h-[238px] flex-col items-end justify-between gap-[22px] p-[var(--space-800)]";
 
-  if (sizeProp) {
-    const size = sizeProp;
-    const sizeClasses = {
-      small: "flex flex-col items-end justify-center gap-4 p-5 relative",
-      medium: "flex flex-row items-center gap-8 p-8 relative",
-      large:
-        "flex flex-col items-start justify-end gap-[22px] h-[238px] p-8 relative",
-      xlarge:
-        "flex flex-col items-start justify-end gap-[22px] h-[238px] p-8 relative",
-    };
+const CARD_CLASSES: Record<StepSizeValue | "responsive", string> = {
+  small: "flex-col items-end gap-[var(--space-400)] p-[var(--space-500)]",
+  medium: "flex-row items-center gap-[var(--space-800)] p-[var(--space-800)]",
+  large: LARGE_CARD,
+  xlarge: LARGE_CARD,
+  responsive:
+    "flex-col items-end gap-[var(--space-400)] p-[var(--space-500)] sm:flex-row sm:items-center sm:gap-[var(--space-800)] sm:p-[var(--space-800)] lg:min-h-[238px] lg:flex-col lg:items-end lg:justify-between lg:gap-[22px]",
+};
 
-    const textClasses = {
-      small:
-        "font-bricolage-grotesque font-medium text-[24px] leading-[32px] text-[var(--color-gray-900)]",
-      medium:
-        "font-bricolage-grotesque font-medium text-[24px] leading-[32px] text-[var(--color-gray-900)]",
-      large:
-        "font-bricolage-grotesque font-medium text-[24px] leading-[32px] text-[var(--color-gray-900)]",
-      xlarge:
-        "font-bricolage-grotesque font-medium text-[32px] leading-[1.1] text-[var(--color-gray-900)] [font-variation-settings:'opsz'_14,'wdth'_100]",
-    };
+const TEXT_CLASSES: Record<StepSizeValue | "responsive", string> = {
+  small: "text-[24px] leading-[32px]",
+  medium: "text-[24px] leading-[32px]",
+  large: "text-[24px] leading-[32px]",
+  xlarge: "text-[32px] leading-[36px]",
+  responsive:
+    "text-[24px] leading-[32px] sm:max-lg:flex-1 xl:text-[32px] xl:leading-[36px]",
+};
 
-    const sectionNumberWrapperClasses = {
-      small: "relative shrink-0",
-      medium: "flex justify-start flex-shrink-0",
-      large: "absolute top-8 right-8",
-      xlarge: "absolute top-8 right-8",
-    };
+const Step = memo<StepProps>(({ number, text, size }) => {
+  const layout = size ?? "responsive";
 
-    const contentClasses = {
-      small: "min-w-full relative shrink-0",
-      medium: "flex-1",
-      large: "absolute bottom-8 left-8 right-16",
-      xlarge: "absolute bottom-8 left-8 right-16",
-    };
-
-    if (size === "small") {
-      return (
-        <div className={`${baseClasses} ${sizeClasses[size]}`}>
-          {/* Section Number - Direct child for Small */}
-          <SectionNumber number={number} />
-
-          {/* Card Content */}
-          <p className={textClasses[size]}>{text}</p>
-        </div>
-      );
-    }
-
-    return (
-      <div className={`${baseClasses} ${sizeClasses[size]}`}>
-        {/* Section Number */}
-        <div className={sectionNumberWrapperClasses[size]}>
-          <SectionNumber number={number} />
-        </div>
-
-        {/* Card Content */}
-        <div className={contentClasses[size]}>
-          <p className={textClasses[size]}>{text}</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Responsive breakpoints for backward compatibility (matches original behavior)
-  // Maps to: Small (mobile) -> Medium (sm) -> Large (lg) -> XLarge (xl)
   return (
     <div
-      className={`${baseClasses} flex flex-col gap-4 p-5 sm:flex-row sm:gap-8 sm:p-8 sm:items-center lg:flex-col lg:gap-[22px] lg:items-start lg:justify-end lg:p-8 lg:relative lg:h-[238px]`}
+      className={`flex h-full rounded-[var(--radius-300)] bg-[var(--color-surface-invert-primary)] outline outline-1 -outline-offset-1 outline-transparent ${CARD_CLASSES[layout]}`}
+      data-figma-node="18483:18969"
     >
-      {/* Section Number - Responsive positioning */}
-      <div className="flex justify-end items-end sm:justify-start sm:flex-shrink-0 lg:absolute lg:top-8 lg:right-8">
+      <div className="shrink-0">
         <SectionNumber number={number} />
       </div>
-
-      {/* Card Content - Responsive positioning */}
-      <div className="sm:flex-1 lg:absolute lg:bottom-8 lg:left-8 lg:right-16">
-        <p className="font-bricolage-grotesque font-medium text-[24px] leading-[32px] xl:text-[32px] xl:leading-[1.1] xl:[font-variation-settings:'opsz'_14,'wdth'_100] text-[var(--color-gray-900)]">
-          {text}
-        </p>
-      </div>
+      <p
+        className={`w-full min-w-0 font-bricolage-grotesque font-medium text-[color:var(--color-content-invert-secondary)] ${TEXT_CLASSES[layout]}`}
+      >
+        {text}
+      </p>
     </div>
   );
 });

@@ -1,5 +1,7 @@
 import React from "react";
 import ContentBanner from "../../app/components/sections/ContentBanner";
+import howItWorks from "../../messages/en/pages/howItWorks.json";
+import useCasesDetail from "../../messages/en/pages/useCasesDetail.json";
 
 const mockBlogPost = {
   slug: "sample-article",
@@ -23,13 +25,7 @@ const mockBlogPost = {
 
 const guidePost = {
   slug: "__how-it-works__",
-  frontmatter: {
-    title: "When your community sits down to write its Rule",
-    description:
-      "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",
-    author: "CommunityRule Creative Team",
-    date: "2027-02-18",
-  },
+  frontmatter: howItWorks.banner,
   content: "",
   htmlContent: "",
   filePath: "messages/en/pages/howItWorks.json",
@@ -71,20 +67,14 @@ export const Article = {
   },
 };
 
-const useCaseRulePreview = {
-  title: "Mutual Aid Colorado Operating Manual",
-  description:
-    "Shared values, resource distribution, volunteer shifts, and consensus-minus-one decisions.",
-  backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
-  iconPath: "assets/case-study/case-study-mutual-aid.svg",
-};
+const useCase = useCasesDetail.mutualAidColorado;
 
 export const UseCase = {
   args: {
-    post: guidePost,
+    post: { ...guidePost, frontmatter: useCase.banner },
     variant: "useCase",
-    rulePreview: useCaseRulePreview,
-    leadingImageAlt: "Mutual Aid Colorado logo",
+    rulePreview: useCase.ruleCard,
+    leadingImageAlt: useCase.leadingImage.alt,
     contentTone: "onLight",
   },
   decorators: [
@@ -160,7 +150,7 @@ export const DifferentAuthor = {
       frontmatter: {
         ...mockBlogPost.frontmatter,
         title: "Article by Different Author",
-        author: "Community Organizer",
+        author: "Another Author",
         date: "2025-02-20",
       },
     },

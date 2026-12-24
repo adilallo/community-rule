@@ -1,4 +1,8 @@
-import Link from "../../app/components/navigation/Link";
+import Link, {
+  LINK_PALETTE_OPTIONS,
+  LINK_TYPE_OPTIONS,
+  LINK_VARIANT_OPTIONS,
+} from "../../app/components/navigation/Link";
 
 export default {
   title: "Components/Navigation/Link",
@@ -15,15 +19,15 @@ export default {
   argTypes: {
     type: {
       control: { type: "select" },
-      options: ["primary", "secondary"],
+      options: LINK_TYPE_OPTIONS,
     },
     variant: {
       control: { type: "select" },
-      options: ["default", "paragraph"],
+      options: LINK_VARIANT_OPTIONS,
     },
-    theme: {
+    palette: {
       control: { type: "select" },
-      options: ["light", "dark"],
+      options: LINK_PALETTE_OPTIONS,
     },
     leadingIcon: { control: { type: "boolean" } },
     trailingIcon: { control: { type: "boolean" } },
@@ -38,13 +42,13 @@ export const Default = {
     children: "Link Text",
     type: "primary",
     variant: "paragraph",
-    theme: "light",
+    palette: "default",
     href: "#",
   },
 };
 
 /**
- * Static grid: type × variant × theme (use browser :hover / Tab for states).
+ * Static grid: type × variant × palette (use browser :hover / Tab for states).
  */
 export const Matrix = {
   render: () => (
@@ -55,16 +59,21 @@ export const Matrix = {
         </p>
         <div className="flex flex-col gap-4 rounded-lg bg-white p-4">
           <div className="flex flex-wrap gap-6">
-            <Link type="primary" variant="default" theme="light" href="#">
+            <Link type="primary" variant="default" palette="default" href="#">
               Primary / default
             </Link>
-            <Link type="primary" variant="paragraph" theme="light" href="#">
+            <Link type="primary" variant="paragraph" palette="default" href="#">
               Primary / paragraph
             </Link>
-            <Link type="secondary" variant="default" theme="light" href="#">
+            <Link type="secondary" variant="default" palette="default" href="#">
               Secondary / default
             </Link>
-            <Link type="secondary" variant="paragraph" theme="light" href="#">
+            <Link
+              type="secondary"
+              variant="paragraph"
+              palette="default"
+              href="#"
+            >
               Secondary / paragraph
             </Link>
           </div>
@@ -76,16 +85,21 @@ export const Matrix = {
         </p>
         <div className="flex flex-col gap-4 rounded-lg bg-[var(--color-gray-800)] p-4">
           <div className="flex flex-wrap gap-6">
-            <Link type="primary" variant="default" theme="dark" href="#">
+            <Link type="primary" variant="default" palette="inverse" href="#">
               Primary / default
             </Link>
-            <Link type="primary" variant="paragraph" theme="dark" href="#">
+            <Link type="primary" variant="paragraph" palette="inverse" href="#">
               Primary / paragraph
             </Link>
-            <Link type="secondary" variant="default" theme="dark" href="#">
+            <Link type="secondary" variant="default" palette="inverse" href="#">
               Secondary / default
             </Link>
-            <Link type="secondary" variant="paragraph" theme="dark" href="#">
+            <Link
+              type="secondary"
+              variant="paragraph"
+              palette="inverse"
+              href="#"
+            >
               Secondary / paragraph
             </Link>
           </div>
@@ -100,7 +114,7 @@ export const AsButton = {
     children: "Action",
     type: "primary",
     variant: "paragraph",
-    theme: "light",
+    palette: "default",
     onClick: () => {},
   },
 };

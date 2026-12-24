@@ -12,7 +12,6 @@ import Icon from "../../../components/asset/icon";
 import TextInput from "../../../components/controls/TextInput";
 import TextArea from "../../../components/controls/TextArea";
 import Create from "../../../components/modals/Create";
-import HeaderLockup from "../../../components/type/HeaderLockup";
 import InputLabel from "../../../components/type/InputLabel";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
@@ -198,18 +197,9 @@ export function TemplateCustomizeDialog({
       onClose={() => {
         void requestClose();
       }}
-      backdropVariant="blurredYellow"
       ariaLabel={heading}
-      headerContent={
-        <div className="px-[24px] pt-[8px]">
-          <HeaderLockup
-            title={heading}
-            description={lockupDescription}
-            justification="left"
-            size="M"
-          />
-        </div>
-      }
+      title={heading}
+      description={lockupDescription}
       showBackButton={false}
       showCancelButton
       showNextButton
@@ -224,15 +214,13 @@ export function TemplateCustomizeDialog({
       <div className="flex flex-col gap-[16px]">
         {hideName ? null : (
         <TextInput
-          className="!transition-none"
           type="text"
           label={tName("title")}
           placeholder={tName("placeholder")}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           inputSize="medium"
-          formHeader
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={nameHint}
           error={nameError}
           maxLength={COMMUNITY_TITLE_FIELD_MAX_LENGTH}
@@ -244,11 +232,10 @@ export function TemplateCustomizeDialog({
         <div className="flex flex-col gap-[8px]">
           <InputLabel
             label={copy.logoLabel}
-            helpIcon={false}
             size="s"
             palette="default"
           />
-          <div className="flex items-center gap-[12px]">
+          <div className="flex items-center gap-[12px] px-[var(--field-text-inset,0px)]">
             <input
               ref={avatar.fileInputRef}
               type="file"
@@ -263,11 +250,10 @@ export function TemplateCustomizeDialog({
               buttonType="outline"
               palette="default"
               size="xsmall"
-              hasIconLeading
+              leadingIcon={<Icon name="image" size={12} />}
               disabled={avatar.busy}
               onClick={avatar.handlePickFile}
             >
-              <Icon name="image" size={14} />
               {copy.upload}
             </Button>
             <p className="min-w-0 flex-1 text-x-small-label text-[color:var(--color-content-default-secondary)]">
@@ -281,37 +267,31 @@ export function TemplateCustomizeDialog({
         )}
         {hideDescription ? null : (
         <TextArea
-          className="!transition-none"
           label={tContext("title")}
           placeholder={copy.descriptionPlaceholder}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          size="medium"
-          formHeader
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={tContext("characterCountTemplate")
             .replace("{current}", String(description.length))
             .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))}
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
-          rows={2}
         />
         )}
         {hideLocation ? null : (
         <TextInput
-          className="!transition-none"
           type="text"
           label={tContext("locationLabel")}
           placeholder={tContext("locationPlaceholder")}
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           inputSize="medium"
-          formHeader
-          showHelpIcon={false}
+          hasHelpIcon={false}
           textHint={tContext("locationHint")}
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />
         )}
-        <p className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
       </div>

@@ -119,7 +119,6 @@ export function ExpiredInviteScreen() {
                 }}
                 disabled={submitting}
                 error={Boolean(emailError)}
-                showHelpIcon
                 maxLength={EMAIL_MAX_LEN}
               />
               {emailError ? (
@@ -139,7 +138,7 @@ export function ExpiredInviteScreen() {
                 buttonType="filled"
                 palette="default"
                 disabled={submitting}
-                className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+                className="w-full"
               >
                 {t("sendNewLink")}
               </Button>

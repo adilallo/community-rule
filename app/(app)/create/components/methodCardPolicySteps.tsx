@@ -242,13 +242,12 @@ export function useDecisionApproachPolicySteps(
           label={t.sectionHeadings.consensusLevel}
           value={t.consensusLevelDisplay.supermajorityShare}
           onChange={() => {}}
-          disabled
-          rows={1}
+          readOnly
         />
       ) : (
         <IncrementerBlock
           label={t.sectionHeadings.consensusLevel}
-          helpIcon={false}
+          hasHelpIcon={false}
           value={value.consensusLevel}
           min={CONSENSUS_LEVEL_MIN}
           max={CONSENSUS_LEVEL_MAX}

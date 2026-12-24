@@ -1,3 +1,5 @@
+import type { PaletteValue } from "../../../../lib/propNormalization";
+
 export interface RadioOption {
   value: string;
   label: string;
@@ -5,21 +7,15 @@ export interface RadioOption {
   ariaLabel?: string;
 }
 
-import type { ModeValue, StateValue } from "../../../../lib/propNormalization";
-
 export interface RadioGroupProps {
   name?: string;
   value?: string;
   onChange?: (_data: { value: string }) => void;
   /**
-   * Mode variant.
+   * Palette for every radio (Figma prop).
+   * @default "default"
    */
-  mode?: ModeValue;
-  /**
-   * Visual state.
-   * Figma also supports "With Subtext" state, which is handled via RadioOption.subtext.
-   */
-  state?: StateValue | "With Subtext" | "with subtext";
+  palette?: PaletteValue;
   disabled?: boolean;
   options?: RadioOption[];
   className?: string;
@@ -29,8 +25,7 @@ export interface RadioGroupProps {
 export interface RadioGroupViewProps {
   groupId: string;
   value?: string;
-  mode: "standard" | "inverse";
-  state: "default" | "hover" | "focus" | "selected";
+  palette: PaletteValue;
   disabled: boolean;
   options: RadioOption[];
   className: string;

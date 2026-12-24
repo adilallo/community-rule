@@ -4,7 +4,7 @@ import type { CheckboxGroupViewProps } from "./CheckboxGroup.types";
 export function CheckboxGroupView({
   groupId,
   value,
-  mode,
+  palette,
   disabled,
   options,
   className,
@@ -13,9 +13,10 @@ export function CheckboxGroupView({
 }: CheckboxGroupViewProps) {
   return (
     <div
-      className={`space-y-[8px] ${className}`}
+      className={`flex flex-col items-start gap-[var(--space-200)] ${className}`}
       role="group"
       aria-label={ariaLabel}
+      data-figma-node="5944-59609"
     >
       {options.map((option) => {
         const isChecked = value.includes(option.value);
@@ -24,7 +25,7 @@ export function CheckboxGroupView({
           <Checkbox
             key={option.value}
             checked={isChecked}
-            mode={mode}
+            palette={palette}
             disabled={disabled}
             label={option.label}
             subtext={option.subtext}

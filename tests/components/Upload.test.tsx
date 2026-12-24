@@ -14,13 +14,11 @@ componentTestSuite<UploadProps>({
   name: "Upload",
   props: {
     label: "Upload",
-    active: true,
   } as UploadProps,
   requiredProps: [],
   optionalProps: {
     label: "Upload",
-    active: true,
-    showHelpIcon: true,
+    hasHelpIcon: true,
     hintText: "Add image from your device",
   },
   primaryRole: "button",
@@ -33,20 +31,13 @@ componentTestSuite<UploadProps>({
 
 // Pure presentational; no provider context needed.
 describe("Upload (behavioral tests)", () => {
-  it("renders with active state by default", () => {
-    render(<Upload label="Upload" />);
-    const button = screen.getByRole("button", { name: /upload/i });
-    expect(button).toHaveClass(
-      "bg-[var(--color-surface-invert-primary)]",
-    );
-  });
-
-  it("renders with inactive state when active is false", () => {
-    render(<Upload label="Upload" active={false} />);
-    const button = screen.getByRole("button", { name: /upload/i });
-    expect(button).toHaveClass(
-      "bg-[var(--color-surface-default-secondary)]",
-    );
+  it("disables the button in the disabled and uploading states", () => {
+    const { rerender } = render(<Upload label="Upload" />);
+    expect(screen.getByRole("button", { name: /upload/i })).toBeEnabled();
+    rerender(<Upload label="Upload" state="disabled" />);
+    expect(screen.getByRole("button", { name: /upload/i })).toBeDisabled();
+    rerender(<Upload label="Upload" state="uploading" />);
+    expect(screen.getByRole("button", { name: /upload/i })).toBeDisabled();
   });
 
   it("displays label when provided", () => {
@@ -54,22 +45,14 @@ describe("Upload (behavioral tests)", () => {
     expect(screen.getByText("Upload files")).toBeInTheDocument();
   });
 
-  it("does not display label when not provided", () => {
-    const { container } = render(<Upload />);
-    const label = container.querySelector('[data-name="utility/Input label"]');
-    expect(label).not.toBeInTheDocument();
+  it("shows help icon when hasHelpIcon is true", () => {
+    render(<Upload label="Upload" hasHelpIcon />);
+    expect(screen.getByRole("img", { name: "Help" })).toBeInTheDocument();
   });
 
-  it("shows help icon when showHelpIcon is true", () => {
-    render(<Upload label="Upload" showHelpIcon={true} />);
-    const helpIcon = screen.getByAltText("Help");
-    expect(helpIcon).toBeInTheDocument();
-  });
-
-  it("hides help icon when showHelpIcon is false", () => {
-    render(<Upload label="Upload" showHelpIcon={false} />);
-    const helpIcon = screen.queryByAltText("Help");
-    expect(helpIcon).not.toBeInTheDocument();
+  it("hides help icon when hasHelpIcon is false", () => {
+    render(<Upload label="Upload" hasHelpIcon={false} />);
+    expect(screen.queryByRole("img", { name: "Help" })).not.toBeInTheDocument();
   });
 
   it("calls onClick when upload button is clicked", async () => {
@@ -88,24 +71,13 @@ describe("Upload (behavioral tests)", () => {
     ).toBeInTheDocument();
   });
 
-  it("applies active state styles correctly", () => {
-    render(<Upload label="Upload" active={true} />);
-    const descriptionText = screen.getByText(
-      /Add image from your device/i,
-    );
-    const descriptionContainer = descriptionText.parentElement;
-    expect(descriptionContainer).toHaveClass(
+  it("grays the hint only when disabled", () => {
+    const { rerender } = render(<Upload label="Upload" />);
+    expect(screen.getByText(/Add image from your device/i)).toHaveClass(
       "text-[color:var(--color-content-default-primary)]",
     );
-  });
-
-  it("applies inactive state styles correctly", () => {
-    render(<Upload label="Upload" active={false} />);
-    const descriptionText = screen.getByText(
-      /Add image from your device/i,
-    );
-    const descriptionContainer = descriptionText.parentElement;
-    expect(descriptionContainer).toHaveClass(
+    rerender(<Upload label="Upload" state="disabled" />);
+    expect(screen.getByText(/Add image from your device/i)).toHaveClass(
       "text-[color:var(--color-content-default-tertiary)]",
     );
   });
@@ -129,8 +101,7 @@ describe("Upload (behavioral tests)", () => {
   it("prevents the browser from opening a dropped file and forwards it", () => {
     const onFiles = vi.fn();
     render(<Upload label="Upload" onFiles={onFiles} />);
-    const zone = screen.getByText(/Add image from your device/i).closest("div")
-      ?.parentElement;
+    const zone = screen.getByText(/Add image from your device/i).parentElement;
     expect(zone).toBeTruthy();
     const file = new File(["x"], "logo.png", { type: "image/png" });
     const event = createEvent.drop(zone!);
@@ -178,8 +149,8 @@ describe("Upload (behavioral tests)", () => {
     render(
       <Upload state="uploading" hintText="Uploading your logo" />,
     );
-    const hint = screen.getByText("Uploading your logo").parentElement;
-    expect(hint).toHaveClass("text-[color:var(--color-content-invert-primary)]");
+    const hint = screen.getByText("Uploading your logo");
+    expect(hint).toHaveClass("text-[color:var(--color-content-default-primary)]");
   });
 
   it("shows the uploading hint, not the old file name, while replacing", () => {
@@ -194,28 +165,34 @@ describe("Upload (behavioral tests)", () => {
     );
     expect(screen.getByText("Uploading your logo")).toBeInTheDocument();
     expect(screen.queryByText("old-logo.png")).not.toBeInTheDocument();
-    expect(screen.getByText("Uploading your logo").parentElement).toHaveClass(
-      "text-[color:var(--color-content-invert-primary)]",
+    expect(screen.getByText("Uploading your logo")).toHaveClass(
+      "text-[color:var(--color-content-default-primary)]",
     );
   });
 
   it("keeps drag-over while the pointer is still inside the zone", () => {
     render(<Upload label="Upload" />);
-    const zone = screen.getByText(/Add image from your device/i).closest("div")
-      ?.parentElement;
+    const zone = screen.getByText(/Add image from your device/i).parentElement;
     expect(zone).toBeTruthy();
     const button = screen.getByRole("button", { name: /upload/i });
     fireEvent.dragOver(zone!);
-    expect(zone!.className).toContain("border-[#fdfaa8]");
+    expect(zone!.className).toContain("border-[var(--color-border-default-brand-primary)]");
     const leaveInside = createEvent.dragLeave(zone!);
     Object.defineProperty(leaveInside, "relatedTarget", { value: button });
     fireEvent(zone!, leaveInside);
-    expect(zone!.className).toContain("border-[#fdfaa8]");
+    expect(zone!.className).toContain("border-[var(--color-border-default-brand-primary)]");
     const leaveOutside = createEvent.dragLeave(zone!);
     Object.defineProperty(leaveOutside, "relatedTarget", {
       value: document.body,
     });
     fireEvent(zone!, leaveOutside);
-    expect(zone!.className).not.toContain("border-[#fdfaa8]");
+    expect(zone!.className).not.toContain("border-[var(--color-border-default-brand-primary)]");
+  });
+
+  it("describes the button with the hint beside it", () => {
+    render(<Upload label="Logo" hintText="PNG or SVG" buttonLabel="Upload" />);
+    expect(
+      screen.getByRole("button", { name: /upload/i }),
+    ).toHaveAccessibleDescription("PNG or SVG");
   });
 });

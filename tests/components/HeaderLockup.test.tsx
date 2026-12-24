@@ -73,16 +73,21 @@ describe("HeaderLockup (behavioral tests)", () => {
   });
 
   it("accepts justification prop", () => {
-    const { container } = render(
-      <HeaderLockup title="Test Title" justification="center" />,
+    render(<HeaderLockup title="Test Title" justification="centered" />);
+    expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass(
+      "text-center",
     );
-    const heading = container.querySelector("h1");
-    expect(heading).toHaveClass("text-center");
   });
 
   it("accepts size prop", () => {
-    render(<HeaderLockup title="Test Title" size="M" />);
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    const { rerender } = render(<HeaderLockup title="Test Title" size="M" />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      "text-medium-heading",
+    );
+    rerender(<HeaderLockup title="Test Title" size="S" />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      "text-x-small-heading",
+    );
   });
 
   it("accepts justification and size props", () => {

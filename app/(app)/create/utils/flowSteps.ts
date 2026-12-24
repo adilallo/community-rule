@@ -243,10 +243,7 @@ export const CREATE_FLOW_SELECT_SPLIT_SCROLL_STEPS: readonly CreateFlowStep[] = 
   "setup-questions",
   "community-structure",
   "core-values",
-  "communication-methods",
-  "membership-methods",
   "decision-approaches",
-  "conflict-management",
   "confirm-stakeholders",
 ] as const;
 
@@ -257,6 +254,20 @@ export function createFlowStepUsesSelectSplitScroll(
   return (CREATE_FLOW_SELECT_SPLIT_SCROLL_STEPS as readonly string[]).includes(
     step,
   );
+}
+
+/** Card decks: heading above a full-width deck, and the main column scrolls. */
+export const CREATE_FLOW_DECK_STEPS: readonly CreateFlowStep[] = [
+  "communication-methods",
+  "membership-methods",
+  "conflict-management",
+] as const;
+
+export function createFlowStepUsesDeckLayout(
+  step: CreateFlowStep | null | undefined,
+): boolean {
+  if (!step) return false;
+  return (CREATE_FLOW_DECK_STEPS as readonly string[]).includes(step);
 }
 
 /**

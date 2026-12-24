@@ -54,14 +54,13 @@ export function PendingGuestClaimsPrompt({
         onClose={() => {
           if (!busy) setDismissed(true);
         }}
-        backdropVariant="blurredYellow"
         title={t("guestClaimsTitle")}
         description={t("guestClaimsDescription")}
         footer={
           <>
             <Button
               type="button"
-              size="medium"
+              size="small"
               buttonType="outline"
               palette="default"
               onClick={() => void run("decline")}
@@ -71,7 +70,7 @@ export function PendingGuestClaimsPrompt({
             </Button>
             <Button
               type="button"
-              size="medium"
+              size="small"
               buttonType="filled"
               palette="default"
               onClick={() => void run("attach")}
@@ -82,7 +81,7 @@ export function PendingGuestClaimsPrompt({
           </>
         }
       >
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2 px-[var(--field-text-inset,0px)]">
           {rules.map((rule) => (
             <li
               key={rule.id}
@@ -94,20 +93,14 @@ export function PendingGuestClaimsPrompt({
         </ul>
       </Dialog>
       {error ? (
-        <div className="pointer-events-none fixed left-0 right-0 top-[41px] z-[60] flex justify-center px-4 pt-3 md:px-8 lg:top-[85px] lg:px-16 xl:top-[89px]">
-          <div className="pointer-events-auto w-full max-w-[640px]">
-            <Alert
-              type="banner"
-              status="danger"
-              size="s"
-              title={error}
-              hasBodyText={false}
-              hasLeadingIcon
-              onClose={() => setError(null)}
-              className="w-full"
-            />
-          </div>
-        </div>
+        <Alert
+          type="toast"
+          status="danger"
+          title={error}
+          hasBodyText={false}
+          onClose={() => setError(null)}
+          className="w-full"
+        />
       ) : null}
     </>
   );

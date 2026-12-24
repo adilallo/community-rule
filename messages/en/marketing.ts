@@ -21,7 +21,6 @@ import footer from "./components/footer.json";
 import header from "./components/header.json";
 import homeHeader from "./components/homeHeader.json";
 import languageSwitcher from "./components/languageSwitcher.json";
-import menu from "./components/menu.json";
 import quoteBlock from "./components/quoteBlock.json";
 import ruleCard from "./components/ruleCard.json";
 import ruleStack from "./components/ruleStack.json";
@@ -67,7 +66,6 @@ const marketingMessages = {
   header,
   homeHeader,
   languageSwitcher,
-  menu,
   quoteBlock,
   ruleCard,
   ruleStack,

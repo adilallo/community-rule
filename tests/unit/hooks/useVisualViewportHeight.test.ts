@@ -47,4 +47,19 @@ describe("useVisualViewportHeight", () => {
 
     expect(result.current).toEqual({ height: 420, offsetTop: 120 });
   });
+
+  it("keeps the full height while the reader pinch zooms", () => {
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: {
+        height: 400,
+        offsetTop: 150,
+        scale: 2,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    });
+    const { result } = renderHook(() => useVisualViewportHeight(true));
+    expect(result.current).toEqual({ height: 800, offsetTop: 0 });
+  });
 });

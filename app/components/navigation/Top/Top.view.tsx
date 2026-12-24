@@ -1,163 +1,244 @@
-"use client";
-
 import { memo } from "react";
-import { useTranslation } from "../../../contexts/MessagesContext";
 import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
-import Menu from "../Menu";
-import type { TopViewProps } from "./Top.types";
-
+import Avatar from "../../asset/Avatar";
+import AvatarContainer from "../../asset/AvatarContainer";
 import Logo from "../../asset/Logo";
+import Button from "../../buttons/Button";
+import Menu from "../Menu";
+import MenuItem from "../MenuItem";
+import type { TopLink, TopViewProps } from "./Top.types";
+
+/** Each control is drawn once; the size and palette change with the viewport. */
+const STANDARD = {
+  // Workshops gives up 2px a side below 640 so the row fits beside the
+  // wordmark at 430.
+  item: "max-md:first:px-0.5 lg:menu-item-l xl:menu-item-xl",
+  auth: "lg:menu-item-l xl:menu-item-xl",
+  create: "lg:button-l xl:button-xl",
+  avatars:
+    "max-sm:hidden md:h-4 md:-space-x-[9px] lg:h-auto lg:-space-x-[13px] xl:-space-x-4",
+  avatar: "sm:size-4 md:size-[18px] lg:size-8 lg:border-2",
+} as const;
+
+const FOLDER_ITEM =
+  "md:menu-item-m md:text-[length:var(--text-label-xs)] md:leading-[var(--text-label-xs--line-height)] lg:menu-item-l lg:text-[length:var(--text-label-m)] lg:leading-[var(--text-label-m--line-height)] xl:menu-item-xl xl:text-[length:var(--text-label-xl)] xl:leading-[var(--text-label-xl--line-height)]";
+
+const FOLDER = {
+  item: `md:max-lg:first:px-0.5 ${FOLDER_ITEM}`,
+  // The auth link sits on the yellow tab on phones and on black beside it
+  // from 640.
+  auth: `${FOLDER_ITEM} md:menu-item-default`,
+  create: "md:button-s lg:button-l xl:button-xl",
+  avatars:
+    "max-sm:hidden md:h-4 md:-space-x-[9px] lg:h-auto lg:-space-x-[10px] xl:-space-x-[13px]",
+  avatar: "sm:size-4 md:size-[18px] lg:size-6 xl:size-8 xl:border-2",
+} as const;
+
+function TopMenuItem({
+  link,
+  folderTop,
+  className,
+}: {
+  link: TopLink;
+  folderTop: boolean;
+  className: string;
+}) {
+  return (
+    <MenuItem
+      href={link.href}
+      size="X Small"
+      palette={folderTop ? "inverse" : "default"}
+      selected={link.selected}
+      ariaLabel={link.ariaLabel}
+      onClick={link.onClick}
+      className={className}
+    >
+      {link.label}
+    </MenuItem>
+  );
+}
+
+function CreateRuleLink({
+  folderTop,
+  createRule,
+  avatarSources,
+  className = "",
+}: Pick<TopViewProps, "folderTop" | "createRule" | "avatarSources"> & {
+  className?: string;
+}) {
+  const styles = folderTop ? FOLDER : STANDARD;
+  return (
+    <Button
+      href={createRule.href}
+      size="xsmall"
+      buttonType={folderTop ? "ghost" : "filled"}
+      onClick={createRule.onClick}
+      ariaLabel={createRule.ariaLabel}
+      className={`${styles.create} ${className}`}
+    >
+      <AvatarContainer size="small" className={styles.avatars}>
+        {avatarSources.map((src) => (
+          <Avatar
+            key={src}
+            src={src}
+            alt=""
+            size="small"
+            className={styles.avatar}
+          />
+        ))}
+      </AvatarContainer>
+      <span>{createRule.label}</span>
+    </Button>
+  );
+}
+
+function FolderTab() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none relative col-start-1 col-end-4 row-start-1 h-full rounded-t-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] sm:rounded-t-[var(--radius-500)] md:col-end-3"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG, not content */}
+      <img
+        src={getAssetPath(ASSETS.UNION_XSM)}
+        alt=""
+        className="forced-colors:hidden absolute -bottom-[3px] -right-[52px] h-[24px] w-[61px] sm:hidden"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
+      <img
+        src={getAssetPath(ASSETS.UNION_SM_MD_LG)}
+        alt=""
+        className="forced-colors:hidden absolute -bottom-[3.7px] -right-[53px] hidden h-[31.5px] w-[61px] sm:block xl:hidden"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
+      <img
+        src={getAssetPath(ASSETS.UNION_XLG)}
+        alt=""
+        className="forced-colors:hidden absolute -bottom-[6px] -right-[94px] hidden h-[53px] w-[105px] xl:block"
+      />
+    </div>
+  );
+}
 
 function TopView({
   folderTop,
-  loggedIn: _loggedIn,
-  profile: _profile,
-  logIn,
+  headerLabel,
+  navLabel,
+  links,
+  authLink,
+  createRule,
+  avatarSources,
   schemaData,
-  logoSize,
-  renderNavigationItems,
-  renderLoginButton,
-  renderCreateRuleButton,
 }: TopViewProps) {
-  const t = useTranslation(folderTop ? "homeHeader" : "header");
-
-  const phoneAuthItem = logIn ? renderLoginButton("md:hidden") : null;
-  const desktopAuthItem = logIn ? (
-    <Menu size="X Small" className="hidden md:flex lg:gap-[var(--space-300)]">
-      {renderLoginButton()}
-    </Menu>
-  ) : null;
+  const jsonLd = (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
+    />
+  );
 
   if (folderTop) {
     return (
       <>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
-        />
+        {jsonLd}
         <header
-          className="w-full overflow-visible bg-transparent"
+          className="w-full bg-transparent"
           role="banner"
-          aria-label={t("ariaLabels.homePageNavigationHeader")}
+          aria-label={headerLabel}
           data-figma-node="5944-17779"
         >
           <nav
-            className="relative mx-auto flex h-[50px] items-end justify-between pl-[var(--space-200)] pr-[var(--space-400)] pt-[var(--space-250)] sm:h-[62px] sm:px-[var(--space-250)] sm:pr-[var(--space-500)] sm:pt-[var(--space-250)] md:h-[68px] md:px-[var(--space-400)] md:pr-[var(--space-800)] md:pt-[var(--space-400)] lg:h-[68px] lg:pl-[var(--space-600)] lg:pr-[var(--space-1400)] lg:pt-[var(--space-400)] xl:h-[88px] xl:pl-[var(--space-1200)] xl:pr-[var(--space-1400)] xl:pt-[var(--space-600)]"
-            role="navigation"
-            aria-label={t("ariaLabels.mainNavigation")}
+            className="relative mx-auto grid max-w-[1440px] grid-cols-[auto_1fr_auto_auto] grid-rows-[40px] items-center pt-[var(--space-250)] pl-[var(--space-200)] pr-[var(--space-500)] sm:grid-rows-[52px] sm:pl-[var(--space-250)] md:pt-[var(--space-400)] md:pl-[var(--space-400)] md:pr-[var(--space-800)] lg:pl-[var(--space-600)] lg:pr-[var(--space-1800)] xl:grid-rows-[64px] xl:pt-[var(--space-600)]"
+            aria-label={navLabel}
           >
-            <div className="HeaderTab header-breakpoint-transition relative flex h-[var(--space-1000)] min-w-0 flex-1 items-center justify-between self-end overflow-visible rounded-tl-[var(--radius-400)] rounded-tr-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] pl-[var(--space-300)] pr-[var(--space-300)] sm:mr-[var(--space-200)] sm:h-[52px] sm:rounded-t-[var(--radius-500)] sm:pr-[var(--space-150)] md:h-[52px] md:rounded-t-[var(--radius-500)] md:pl-[var(--space-600)] md:pr-[var(--space-300)] lg:mr-[var(--space-600)] lg:h-[52px] lg:rounded-t-[var(--radius-500)] lg:pl-[var(--space-600)] lg:pr-[var(--space-1200)] xl:mr-[var(--space-800)] xl:h-[64px] xl:rounded-t-[var(--radius-500)] xl:pl-[var(--space-800)] xl:pr-[var(--space-3000)]">
-              <div className="relative z-[1] shrink-0">
-                <Logo
-                  size={logoSize}
-                  wordmark
-                  palette={folderTop ? "inverse" : "default"}
-                />
-              </div>
-
-              <div
-                className="relative z-[1] min-w-0 md:absolute md:top-1/2 md:left-[calc(50vw-var(--space-400))] md:-translate-x-1/2 md:-translate-y-1/2 lg:left-[calc(50vw-var(--space-600))] xl:left-[calc(50vw-var(--space-1200))]"
-                data-top="nav"
-              >
-                <Menu
-                  size="X Small"
-                  className="md:gap-[var(--space-100)] lg:gap-[var(--space-300)]"
-                >
-                  {renderNavigationItems()}
-                  {phoneAuthItem}
-                </Menu>
-              </div>
-
-              {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG, not content */}
-              <img
-                src={getAssetPath(ASSETS.UNION_XSM)}
-                alt=""
-                role="presentation"
-                className="pointer-events-none absolute -bottom-[3px] -right-[52px] z-0 h-[24px] w-[61px] sm:hidden sm:h-[31.5px] sm:w-[61px]"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
-              <img
-                src={getAssetPath(ASSETS.UNION_SM_MD_LG)}
-                alt=""
-                role="presentation"
-                className="pointer-events-none absolute -bottom-[3.7px] -right-[53px] z-0 hidden h-[24px] w-[61px] sm:block sm:h-[31.5px] sm:w-[61px] xl:hidden"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
-              <img
-                src={getAssetPath(ASSETS.UNION_XLG)}
-                alt=""
-                role="presentation"
-                className="pointer-events-none absolute -bottom-[6px] -right-[94px] z-0 hidden h-[53px] w-[105px] xl:block"
-              />
+            <FolderTab />
+            <div className="relative col-start-1 row-start-1 pl-[var(--space-300)] sm:pl-[var(--space-250)] md:pl-[var(--space-400)] lg:pl-[var(--space-1000)]">
+              <Logo size="topNavFolderTop" wordmark palette="inverse" />
             </div>
-
+            <Menu
+              size="X Small"
+              className="max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:gap-0 max-md:relative max-md:pr-0 md:absolute md:bottom-0 md:left-1/2 md:h-[52px] md:-translate-x-1/2 xl:h-[64px] md:gap-[var(--space-100)] xl:gap-[var(--space-300)]"
+              data-top="nav"
+            >
+              {links.map((link) => (
+                <TopMenuItem
+                  key={link.href}
+                  link={link}
+                  folderTop
+                  className={FOLDER.item}
+                />
+              ))}
+            </Menu>
             <div
-              className="flex shrink-0 items-center gap-[var(--space-100)] self-center md:gap-[var(--space-250)]"
+              className="relative col-start-3 row-start-1 flex pr-[var(--space-400)] sm:mr-[var(--space-200)] sm:pr-[var(--space-500)] md:mr-0 md:ml-[var(--space-300)] md:pr-[var(--space-100)] lg:ml-[var(--space-600)] xl:ml-[var(--space-800)] xl:pr-[var(--space-300)]"
               data-top="auth"
             >
-              {desktopAuthItem}
-              {renderCreateRuleButton()}
+              {authLink ? (
+                <TopMenuItem
+                  link={authLink}
+                  folderTop
+                  className={FOLDER.auth}
+                />
+              ) : null}
             </div>
+            <CreateRuleLink
+              folderTop
+              createRule={createRule}
+              avatarSources={avatarSources}
+              className="relative col-start-4 row-start-1"
+            />
           </nav>
         </header>
       </>
     );
   }
 
-  /**
-   * Standard marketing / app top nav.
-   * Figma: "Navigation / Top" (Community-Rule-System, node 5944:17779).
-   * Below md: logo | links (with Log in / Profile) | Create rule, so the mark
-   * cannot paint over the cluster. From md: 1fr | auto | 1fr so the cluster
-   * sits on the page midline.
-   */
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
-      />
+      {jsonLd}
       <header
-        className="relative z-50 w-full border-b border-[var(--border-color-default-tertiary)] bg-[var(--color-surface-default-primary)]"
+        className="relative z-50 w-full bg-[var(--color-surface-default-primary)]"
         role="banner"
-        aria-label={t("ariaLabels.mainNavigationHeader")}
+        aria-label={headerLabel}
         data-figma-node="5944-17779"
       >
         <nav
-          className="flex w-full items-center gap-[var(--space-200)] px-[var(--space-400)] py-[var(--space-200)] sm:px-[var(--space-400)] md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
-          role="navigation"
-          aria-label={t("ariaLabels.mainNavigation")}
+          className="mx-auto flex max-w-[1440px] items-center gap-[var(--space-200)] px-[var(--space-500)] py-[var(--space-200)] max-sm:min-h-[44px] sm:gap-[var(--space-100)] smd:gap-[var(--space-400)] md:px-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
+          aria-label={navLabel}
         >
-          <div
-            className="min-w-0 shrink-0 justify-self-start lg:w-[200px] lg:max-w-[200px]"
-            data-top="logo"
-          >
-            <Logo
-              size={logoSize}
-              wordmark
-              palette={folderTop ? "inverse" : "default"}
-            />
+          <div className="mr-auto shrink-0" data-top="logo">
+            <Logo size="topNavHeader" wordmark />
           </div>
-
-          <div
-            className="flex min-w-0 flex-1 items-center justify-end md:flex-none md:justify-center"
+          <Menu
+            size="X Small"
+            className="shrink-0 max-md:p-0 max-sm:gap-0 sm:max-md:gap-0.5 lg:gap-[var(--space-300)]"
             data-top="nav"
           >
-            <Menu
-              size="X Small"
-              className="min-w-0 lg:gap-[var(--space-300)]"
-            >
-              {renderNavigationItems()}
-              {phoneAuthItem}
-            </Menu>
-          </div>
-
+            {links.map((link) => (
+              <TopMenuItem
+                key={link.href}
+                link={link}
+                folderTop={false}
+                className={STANDARD.item}
+              />
+            ))}
+          </Menu>
           <div
-            className="flex shrink-0 items-center justify-self-end gap-[var(--space-100)] md:gap-[var(--space-250)] lg:gap-[var(--space-100)]"
+            className="-ml-[var(--space-200)] flex shrink-0 items-center gap-[var(--space-200)] sm:-ml-0.5 sm:gap-[var(--space-100)] smd:-ml-3.5 smd:gap-[var(--space-400)] md:ml-0 md:gap-[var(--space-150)] lg:gap-[var(--space-300)] lg:justify-self-end xl:gap-[var(--space-400)]"
             data-top="auth"
           >
-            {desktopAuthItem}
-            {renderCreateRuleButton()}
+            {authLink ? (
+              <TopMenuItem
+                link={authLink}
+                folderTop={false}
+                className={STANDARD.auth}
+              />
+            ) : null}
+            <CreateRuleLink
+              folderTop={false}
+              createRule={createRule}
+              avatarSources={avatarSources}
+            />
           </div>
         </nav>
       </header>

@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import TextArea from "../../app/components/controls/TextArea";
 import { componentTestSuite } from "../utils/componentTestSuite";
@@ -33,20 +33,10 @@ componentTestSuite<TextAreaProps>({
   },
 });
 
-describe("TextArea appearance", () => {
-  it("renders with appearance embedded and applies borderless styling", () => {
-    renderWithProviders(
-      <TextArea label="Notes" value="Some text" appearance="embedded" />,
-    );
-    const textarea = screen.getByRole("textbox", { name: /notes/i });
-    expect(textarea).toBeInTheDocument();
-    expect(textarea).toHaveClass("border-0");
-    expect(textarea).toHaveClass("appearance-none");
-  });
-
+describe("TextArea", () => {
   it("keeps a programmatic label when the visible header is off", () => {
     const { container } = renderWithProviders(
-      <TextArea label="Community description" formHeader={false} value="" />,
+      <TextArea label="Community description" hasFormHeader={false} value="" />,
     );
     expect(
       screen.getByRole("textbox", { name: "Community description" }),
@@ -54,16 +44,28 @@ describe("TextArea appearance", () => {
     expect(container.querySelector("label")).toHaveClass("sr-only");
   });
 
-  it("uses tertiary text in the embedded default state and primary on focus", () => {
-    renderWithProviders(
-      <TextArea label="Notes" value="Some text" appearance="embedded" />,
-    );
-    const textarea = screen.getByRole("textbox", { name: /notes/i });
-    expect(textarea).toHaveClass(
-      "text-[var(--color-content-default-tertiary,#b4b4b4)]",
-    );
-    expect(textarea).toHaveClass(
-      "focus:text-[var(--color-content-default-primary)]",
-    );
+  it("opens as one row that can grow", () => {
+    renderWithProviders(<TextArea label="Notes" value="Some text" />);
+    const textarea = screen.getByRole("textbox", { name: "Notes" });
+    expect(textarea).toHaveClass("field-area");
+    expect(textarea).toHaveAttribute("rows", "1");
+  });
+
+  it("describes the field with its hint", () => {
+    renderWithProviders(<TextArea label="Notes" value="" textHint="0/48" />);
+    expect(
+      screen.getByRole("textbox", { name: "Notes" }),
+    ).toHaveAccessibleDescription("0/48");
+  });
+
+  it("marks the active edge on pointer focus, not on keyboard focus", () => {
+    renderWithProviders(<TextArea label="Notes" value="" />);
+    const textarea = screen.getByRole("textbox", { name: "Notes" });
+    fireEvent.focus(textarea);
+    expect(textarea).not.toHaveAttribute("data-active");
+    fireEvent.mouseDown(textarea);
+    expect(textarea).toHaveAttribute("data-active", "true");
+    fireEvent.blur(textarea);
+    expect(textarea).not.toHaveAttribute("data-active");
   });
 });

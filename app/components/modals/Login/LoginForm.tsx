@@ -304,7 +304,7 @@ export default function LoginForm({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 pt-2">
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto -m-1 p-1">
         <div className="flex flex-col gap-3">
           <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
             <MailIconInline />
@@ -386,7 +386,7 @@ export default function LoginForm({
                     ? t("inviteEmailHint")
                     : false)
               }
-              showHelpIcon={false}
+              hasHelpIcon={false}
               maxLength={EMAIL_MAX_LEN}
             />
           </form>
@@ -403,7 +403,7 @@ export default function LoginForm({
               palette="default"
               autoFocus
               onClick={() => onClose?.()}
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {t("close")}
             </Button>
@@ -428,7 +428,7 @@ export default function LoginForm({
             onClick={() => {
               void handleLogoutAndContinue();
             }}
-            className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+            className="w-full"
           >
             {t("logoutAndContinue")}
           </Button>
@@ -439,7 +439,7 @@ export default function LoginForm({
               size="large"
               buttonType="filled"
               palette="default"
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {t("spentLoggedInProfile")}
             </Button>
@@ -448,7 +448,7 @@ export default function LoginForm({
               size="large"
               buttonType="outline"
               palette="default"
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {t("spentLoggedInCreate")}
             </Button>
@@ -462,7 +462,7 @@ export default function LoginForm({
               buttonType="filled"
               palette="default"
               disabled={submitting}
-              className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+              className="w-full"
             >
               {submitLabel}
             </Button>
@@ -474,7 +474,7 @@ export default function LoginForm({
                 palette="default"
                 disabled={submitting}
                 onClick={onDismiss}
-                className="w-full !justify-center text-center px-[var(--space-400)] py-[var(--space-300)]"
+                className="w-full"
               >
                 {t("continueWithoutSaving")}
               </Button>

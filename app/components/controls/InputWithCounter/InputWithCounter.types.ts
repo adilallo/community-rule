@@ -4,7 +4,7 @@ export interface InputWithCounterProps {
   value: string;
   onChange: (value: string) => void;
   maxLength: number;
-  showHelpIcon?: boolean;
+  hasHelpIcon?: boolean;
   className?: string;
   inputClassName?: string;
 }

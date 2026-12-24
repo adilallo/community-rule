@@ -6,8 +6,8 @@ export type LinkTypeValue = (typeof LINK_TYPE_OPTIONS)[number];
 export const LINK_VARIANT_OPTIONS = ["default", "paragraph"] as const;
 export type LinkVariantValue = (typeof LINK_VARIANT_OPTIONS)[number];
 
-export const LINK_THEME_OPTIONS = ["light", "dark"] as const;
-export type LinkThemeValue = (typeof LINK_THEME_OPTIONS)[number];
+export const LINK_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type LinkPaletteValue = (typeof LINK_PALETTE_OPTIONS)[number];
 
 /**
  * Figma: "Link" in Navigation — `21861:21428`. Interaction states are
@@ -20,8 +20,8 @@ export type LinkProps = {
   type?: LinkTypeValue;
   /** Figma: default (with icons) or paragraph (underlined). */
   variant?: LinkVariantValue;
-  /** Figma: light or dark surface. */
-  theme?: LinkThemeValue;
+  /** Figma: Palette. `default` is black for light surfaces, `inverse` white for dark ones. */
+  palette?: LinkPaletteValue;
   /** Figma "default" variant: 16px plus before text. Ignored for `paragraph`. */
   leadingIcon?: boolean;
   /** Figma "default" variant: 16px plus after text. Ignored for `paragraph`. */
@@ -44,7 +44,7 @@ export type LinkViewProps = {
   className?: string;
   type: LinkTypeValue;
   variant: LinkVariantValue;
-  theme: LinkThemeValue;
+  palette: LinkPaletteValue;
   leadingIcon: boolean;
   trailingIcon: boolean;
   href?: string;

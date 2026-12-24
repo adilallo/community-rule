@@ -71,49 +71,49 @@ const ContentContainerContainer = memo<ContentContainerProps>(
       size === "xs"
         ? "relative z-20 flex h-full flex-col gap-[var(--space-300)]"
         : isUseCase
-          ? "relative z-20 flex h-full w-full min-w-0 flex-col gap-[var(--space-600)]"
-          : "relative z-20 h-full flex flex-col gap-[var(--space-300)] sm:gap-[var(--space-400)] md:gap-[18px] lg:gap-[var(--space-600)]";
+          ? "relative z-20 flex h-full w-full min-w-0 flex-col gap-[var(--space-300)] md:gap-[18px] lg:gap-[var(--space-600)]"
+          : "relative z-20 h-full flex flex-col gap-[var(--space-300)] sm2:gap-[var(--space-400)] md:gap-[18px] lg:gap-[var(--space-600)]";
 
     const contentGapClasses =
       size === "xs"
         ? "flex flex-col gap-[var(--space-200)]"
         : isUseCase
-          ? "flex w-full min-w-0 flex-col gap-[var(--space-400)]"
-          : "flex flex-col gap-[var(--space-200)] sm:gap-[var(--space-300)] md:gap-[var(--space-200)] lg:gap-[var(--space-400)] xl:gap-[var(--space-100)]";
+          ? "flex w-full min-w-0 flex-col gap-[var(--space-200)] lg:gap-[var(--space-400)]"
+          : "flex flex-col gap-[var(--space-200)] sm2:gap-[var(--space-300)] md:gap-[var(--space-200)] lg:gap-[var(--space-400)] xl:gap-[var(--space-100)]";
 
     const textGapClasses =
       size === "xs"
         ? "flex flex-col gap-[var(--space-100)]"
         : isUseCase
-          ? "flex w-full min-w-0 flex-col gap-[var(--space-100)]"
+          ? "flex w-full min-w-0 flex-col gap-[var(--space-100)] md:gap-[var(--space-050)] lg:gap-[var(--space-100)]"
           : "flex flex-col gap-[var(--space-100)] md:gap-[var(--space-050)] lg:gap-[var(--space-100)]";
 
     const titleClasses =
       size === "xs"
-        ? `font-bricolage-grotesque font-medium text-[18px] leading-[22px] transition-colors ${titleColor}`
+        ? `text-balance font-bricolage-grotesque text-xx-small-display transition-colors ${titleColor}`
         : isUseCase
-          ? `w-full font-bricolage-grotesque font-medium text-xx-small-display lg:text-medium-display transition-colors ${titleColor}`
-          : `font-bricolage-grotesque font-medium text-xx-small-display sm:text-x-small-display md:text-[32px] md:leading-[110%] lg:text-medium-display xl:text-x-large-display transition-colors ${titleColor}`;
+          ? `w-full text-balance font-bricolage-grotesque text-xx-small-display md:text-small-display lg:text-medium-display transition-colors ${titleColor}`
+          : `text-balance font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display transition-colors ${titleColor}`;
 
     const descriptionClasses =
       size === "xs"
         ? `text-x-small-paragraph max-w-md ${bodyColor}`
         : isUseCase
-          ? `w-full text-x-small-paragraph lg:text-large-paragraph ${bodyColor}`
-          : `text-x-small-paragraph sm:text-small-paragraph md:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph ${bodyColor}`;
+          ? `w-full text-x-small-paragraph md:text-small-paragraph lg:text-large-paragraph ${bodyColor}`
+          : `text-x-small-paragraph sm2:text-small-paragraph lg:text-large-paragraph xl:text-x-large-paragraph ${bodyColor}`;
 
     const authorClasses =
       size === "xs"
         ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `whitespace-normal break-words text-xx-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     const dateClasses =
       size === "xs"
         ? `whitespace-normal break-words text-xx-small-paragraph ${bodyColor}`
         : isUseCase
-          ? `whitespace-normal break-words text-xx-small-paragraph lg:text-small-paragraph ${bodyColor}`
+          ? `whitespace-normal break-words text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph ${bodyColor}`
           : `text-xx-small-paragraph md:text-x-small-paragraph lg:text-small-paragraph xl:text-large-paragraph ${bodyColor}`;
 
     return (

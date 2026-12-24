@@ -8,12 +8,9 @@ import type { CardStackProps } from "./CardStack.types";
 const DEFAULT_TOGGLE_LABEL = "See all communication approaches";
 
 /**
- * Figma: "Utility / CardStack"; canonical code under `cards/`.
- * Selectable stack of {@link Selection} options (`size` `m` tiles or `l` rows) with
- * an optional "see all"/"show less" expand toggle.
- * Create-flow method steps use `layout="singleStack"` (size `l`) in the shared
- * question-and-options shell. Expanded default layout still matches Flow —
- * Expanded Card Stack (`20768:14820`): 281×142 size-`m` tiles in two columns.
+ * Figma: "Utility / Card Stack" (19750:19149); canonical code under `cards/`.
+ * A deck of {@link Selection} cards with an optional See all / Show less
+ * control. Decisions uses `layout="singleStack"` beside its heading.
  */
 const CardStackContainer = memo<CardStackProps>(
   ({
@@ -31,9 +28,7 @@ const CardStackContainer = memo<CardStackProps>(
     layout = "default",
     compactRecommendedLimit = 7,
     compactCardIds,
-    compactDesktopLayout: compactDesktopLayoutProp = "grid",
     headerLockupSize,
-    toggleAlignment = "center",
     className = "",
     showAddCard = false,
     addCardLabel = "",
@@ -103,9 +98,7 @@ const CardStackContainer = memo<CardStackProps>(
         layout={layout}
         compactRecommendedLimit={compactRecommendedLimit}
         compactCardIds={compactCardIds}
-        compactDesktopLayout={compactDesktopLayoutProp}
         headerLockupSize={headerLockupSize}
-        toggleAlignment={toggleAlignment}
         className={className}
         showAddCard={showAddCard}
         addCardLabel={addCardLabel}

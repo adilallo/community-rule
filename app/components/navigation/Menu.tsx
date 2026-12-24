@@ -1,16 +1,9 @@
-"use client";
-
 import { memo } from "react";
-import { useTranslation } from "../../contexts/MessagesContext";
+import type { MenuSizeValue } from "../../../lib/propNormalization";
 
-export type MenuSizeValue =
-  | "X Small"
-  | "Small"
-  | "Medium"
-  | "Large"
-  | "X Large";
+export type { MenuSizeValue };
 
-interface MenuProps extends React.HTMLAttributes<HTMLElement> {
+interface MenuProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;
   className?: string;
   /**
@@ -20,41 +13,28 @@ interface MenuProps extends React.HTMLAttributes<HTMLElement> {
   size?: MenuSizeValue;
 }
 
+const GAP_CLASS: Record<MenuSizeValue, string> = {
+  "X Small": "gap-px",
+  Small: "gap-[var(--space-100)]",
+  Medium: "gap-[var(--space-100)]",
+  Large: "gap-[var(--space-300)]",
+  "X Large": "gap-[var(--space-300)]",
+};
+
+/**
+ * Figma: "Navigation / Menu" (5944:15716). A row of links with no role of its
+ * own: a `menubar` promises arrow keys that plain links do not have.
+ */
 const Menu = memo<MenuProps>(
-  ({ children, className = "", size: sizeProp = "X Small", ...props }) => {
-    const size = sizeProp ?? "X Small";
-    const t = useTranslation("menu");
-
-    // Size styles based on Figma specifications
-    const sizeStyles: Record<
-      "X Small" | "Small" | "Medium" | "Large" | "X Large",
-      string
-    > = {
-      "X Small":
-        "px-[var(--space-100)] py-[var(--space-100)] gap-[var(--space-025)] rounded-[var(--space-100)]",
-      Small:
-        "px-[var(--space-100)] py-[var(--space-100)] gap-[var(--space-100)] rounded-[var(--space-100)]",
-      Medium:
-        "px-[var(--space-100)] py-[var(--space-100)] gap-[var(--space-100)] rounded-[var(--space-100)]",
-      Large:
-        "px-[var(--space-100)] py-[var(--space-100)] gap-[var(--space-300)] rounded-[var(--space-100)]",
-      "X Large":
-        "px-[var(--space-100)] py-[var(--space-100)] gap-[var(--space-300)] rounded-[var(--space-100)]",
-    };
-
-    const baseStyles = `flex items-center ${sizeStyles[size]} ${className}`;
-
-    return (
-      <nav
-        className={baseStyles}
-        role="menubar"
-        aria-label={t("ariaLabel")}
-        {...props}
-      >
-        {children}
-      </nav>
-    );
-  },
+  ({ children, className = "", size = "X Small", ...props }) => (
+    <div
+      className={`flex items-center p-[var(--space-100)] ${GAP_CLASS[size]} ${className}`}
+      data-figma-node="5944-15716"
+      {...props}
+    >
+      {children}
+    </div>
+  ),
 );
 
 Menu.displayName = "Menu";

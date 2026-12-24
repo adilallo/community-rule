@@ -113,7 +113,6 @@ function ValueDialogComponent({
       removeButtonText={t.deselect}
       nextButtonDisabled={nextButtonDisabled}
       stepper={false}
-      backdropVariant="blurredYellow"
       kebabTriggerAriaLabel={kebabTriggerAriaLabel}
       kebabMenuAriaLabel={kebabMenuAriaLabel}
       kebabMenuItems={
