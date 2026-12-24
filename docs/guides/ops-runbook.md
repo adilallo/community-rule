@@ -344,7 +344,9 @@ finished more than seven days before this mail existed are closed in the
 migration and are not sent. A Rule that is already due stays eligible
 until the job claims it, including after a scheduler outage longer than
 seven days. The claim is written before the message is sent, and cleared
-again if sending fails, so overlapping runs cannot deliver it twice.
+again if sending fails, so overlapping runs cannot deliver it twice. A Rule
+saved during the run waits for the next one. The mail leads with inviting
+members when nobody was invited, and with the PDF otherwise.
 
 Manual run:
 
