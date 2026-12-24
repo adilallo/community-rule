@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -158,6 +160,40 @@ describe("legal document pages", () => {
     expect(screen.getByText(/cr_session/)).toBeInTheDocument();
     expect(screen.getByText(/cr_rule_claim/)).toBeInTheDocument();
     expect(JSON.stringify(page)).not.toMatch(/magic link/i);
-    expect(screen.getByText(/Privacy Policy/)).toBeInTheDocument();
+  });
+
+  test("cookies page and the privacy facts name every cookie the code sets", () => {
+    const names = readdirSync("lib/server", { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".ts"))
+      .flatMap((file) => [
+        ...readFileSync(join("lib/server", file), "utf8").matchAll(
+          /\w*COOKIE(?:_NAME)?\s*=\s*"([^"]+)"/g,
+        ),
+      ])
+      .map((match) => match[1]);
+    expect(names).toContain("cr_session");
+    expect(names.length).toBeGreaterThanOrEqual(5);
+    const page = JSON.stringify(messages.pages.cookies);
+    const facts = readFileSync("docs/privacy-policy-facts.md", "utf8");
+    for (const name of names) {
+      expect(page).toContain(name);
+      expect(facts).toContain(`\`${name}\``);
+    }
+    expect(page).not.toContain("workshop_signup_draft");
+  });
+
+  test("cookies page points at the privacy policy only while it is published", async () => {
+    vi.stubEnv("ENABLE_PRIVACY_POLICY", "");
+    const off = await renderLegalPage("cookies", messages.pages.cookies);
+    expect(screen.queryByText(/Privacy Policy/)).not.toBeInTheDocument();
+    off.unmount();
+
+    vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
+    await renderLegalPage("cookies", messages.pages.cookies);
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+    vi.unstubAllEnvs();
   });
 });

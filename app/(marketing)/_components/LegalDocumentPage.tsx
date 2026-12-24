@@ -50,8 +50,6 @@ function LegalInlineText({ text }: { text: string }) {
     if (href === "dialog:ask-organizer") {
       nodes.push(<LegalAskOrganizerLink key={key} label={label} />);
       key += 1;
-    } else if (href === "/privacy" && !isPrivacyPolicyEnabled()) {
-      nodes.push(label);
     } else if (isSafeHref(href)) {
       const isInternal = href.startsWith("/") && !href.startsWith("//");
       nodes.push(
@@ -78,6 +76,13 @@ function LegalInlineText({ text }: { text: string }) {
   }
 
   return nodes;
+}
+
+/** A sentence that sends people to `/privacy` goes while that page is a 404. */
+function shownParagraphs(paragraphs: string[]): string[] {
+  return isPrivacyPolicyEnabled()
+    ? paragraphs
+    : paragraphs.filter((paragraph) => !paragraph.includes("](/privacy)"));
 }
 
 export function legalPageMetadata(
@@ -176,7 +181,7 @@ export default async function LegalDocumentPage({
           <div className={ARTICLE_COLUMN_CLASS}>
             {page.intro.length > 0 ? (
               <div className="flex flex-col gap-[1em]">
-                {page.intro.map((paragraph) => (
+                {shownParagraphs(page.intro).map((paragraph) => (
                   <p key={paragraph}>
                     <LegalInlineText text={paragraph} />
                   </p>
@@ -192,7 +197,7 @@ export default async function LegalDocumentPage({
               >
                 <h2 className="w-full font-bold">{section.heading}</h2>
                 <div className="flex flex-col gap-[1em]">
-                  {section.paragraphs.map((paragraph) => (
+                  {shownParagraphs(section.paragraphs).map((paragraph) => (
                     <p key={paragraph}>
                       <LegalInlineText text={paragraph} />
                     </p>
