@@ -25,16 +25,18 @@ const steps: MethodCardPolicyStep[] = [
 describe("MethodCardPolicyDialog", () => {
   it("routes through a step then Add to Rule", () => {
     const onConfirm = vi.fn();
-    render(
+    const card = (changed: boolean) => (
       <MethodCardPolicyDialog
         isOpen
         cardLabel="Signal"
         editing={false}
+        changed={changed}
         steps={steps}
         onClose={() => undefined}
         onConfirm={onConfirm}
-      />,
+      />
     );
+    const { rerender } = render(card(false));
 
     const dialog = screen.getByRole("dialog");
     expect(
@@ -46,6 +48,10 @@ describe("MethodCardPolicyDialog", () => {
     expect(
       within(dialog).getByRole("textbox", { name: "Core principle and scope" }),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
+    rerender(card(true));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(
       within(dialog).getByRole("button", { name: "Add to Rule" }),

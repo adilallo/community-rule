@@ -31,7 +31,6 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
   ({
     isOpen,
     onClose,
-    width,
     onFinalize,
     onPersistCustomUploadFile,
     initialValues,
@@ -386,20 +385,11 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
         fieldModalSnapshotRef.current = null;
         return;
       }
-      if (wizardStep === 1) {
-        if (!(await confirmAbandonWizardEdits())) {
-          return;
-        }
-        dismiss();
-        return;
-      }
       setWizardStep((s) => (s === 2 ? 1 : 2));
     }, [
       confirmAbandonWizardEdits,
-      dismiss,
       fieldModalDraftSignature,
       fieldTypeModal,
-      wizardStep,
     ]);
 
     const handleSelectFieldType = useCallback((ft: AddCustomFieldType) => {
@@ -619,7 +609,6 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       <>
       <CustomMethodCardWizardView
         isOpen={isOpen}
-        width={width}
         onDismiss={handleShellClose}
         wizardStep={wizardStep}
         title={shellTitle}
@@ -664,7 +653,9 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
         }}
         nextDisabled={shellNextDisabled}
         nextLabel={nextLabel}
-        showBackButton
+        showBackButton={fieldTypeModal != null || wizardStep > 1}
+        canGoOn={fieldTypeModal != null || wizardStep > 1 || stepValid}
+        canGoOnMessage={t("dialogs.canContinue")}
         onBack={handleBack}
         onNext={handleNext}
         stepper={!fieldTypeModal}

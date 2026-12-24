@@ -63,7 +63,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                   palette="default"
                 />
                 {block.options.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
+                  <div className="flex flex-wrap items-center gap-2">
                     {block.options.map((opt, idx) => (
                       <Chip
                         key={`${block.id}-${idx}`}
@@ -77,7 +77,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                     ))}
                   </div>
                 ) : (
-                  <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                  <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
                     {emptyValue}
                   </p>
                 )}
@@ -136,7 +136,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                       className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
                     />
                   ) : (
-                    <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                    <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
                       {noFileChosen}
                     </p>
                   )}

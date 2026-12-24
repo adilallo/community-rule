@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Final-review chip modal: **Core values** use {@link ValueDialog} (Deselect +
- * Cancel + Save; kebab Customize / Duplicate under the cap). **Method** chips
+ * Final-review chip modal: **Core values** use {@link ValueDialog} (Deselect,
+ * then Cancel or Save; kebab Customize / Duplicate under the cap). **Method** chips
  * use {@link MethodCardPolicyDialog}, the same routing card as the decks: a
  * row per part, then that part's editor. Footer **Deselect** when the chip is
- * already selected; Save stays off until the draft changes. Values and method
+ * already selected; Cancel turns into Save once the draft changes. Values and method
  * chips also offer **Customize**, which opens {@link CustomMethodCardWizard}
  * prefilled from the chip.
  *
@@ -1121,7 +1121,7 @@ export function FinalReviewChipEditModal({
         }}
         onConfirm={handleCoreSave}
         onDeselect={handleRemoveCoreValueFromModal}
-        nextButtonDisabled={coreCustomizeSaveDisabled}
+        changed={!coreCustomizeSaveDisabled}
         kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
         kebabMenuAriaLabel={modalKebabMenu.menuAriaLabel}
         kebabMenuItems={
@@ -1164,7 +1164,7 @@ export function FinalReviewChipEditModal({
               }
             : undefined
         }
-        confirmDisabled={isChipInSelection && methodCustomizeSaveDisabled}
+        changed={!methodCustomizeSaveDisabled}
         kebabTriggerAriaLabel={modalKebabMenu.triggerAriaLabel}
         kebabMenuAriaLabel={modalKebabMenu.menuAriaLabel}
         kebabMenuItems={

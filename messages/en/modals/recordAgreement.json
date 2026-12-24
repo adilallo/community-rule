@@ -8,7 +8,6 @@
   "howPlaceholder": "Lazy consensus. Nobody raised a concern in seven days.",
   "cancel": "Cancel",
   "save": "Save",
-  "saveFailedTitle": "That didn’t save",
-  "saveFailedDescription": "Check your connection and try again.",
+  "saveFailed": "That did not save. Check your connection and try again.",
   "closeDialogAriaLabel": "Close"
 }

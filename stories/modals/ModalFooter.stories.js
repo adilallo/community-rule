@@ -1,4 +1,7 @@
 import ModalFooter from "../../app/components/modals/ModalFooter";
+import askOrganizer from "../../messages/en/modals/askOrganizerInquiry.json";
+import deleteAccount from "../../messages/en/modals/deleteAccount.json";
+import profile from "../../messages/en/pages/profile.json";
 
 export default {
   title: "Components/Modals/ModalFooter",
@@ -7,11 +10,6 @@ export default {
     layout: "fullscreen",
   },
   argTypes: {
-    size: {
-      control: { type: "select" },
-      options: ["medium", "small"],
-      description: "Small adds the top edge and small buttons",
-    },
     showBackButton: {
       control: "boolean",
       description: "Whether to render the back button on the left",
@@ -37,6 +35,11 @@ export default {
       control: "boolean",
       description: "Whether the next button is disabled",
     },
+    changed: {
+      control: "boolean",
+      description:
+        "One button for edit dialogs: Cancel while false, the main button while true",
+    },
     currentStep: {
       control: { type: "number", min: 1, max: 10, step: 1 },
       description: "Current step (used by the centered Stepper)",
@@ -49,9 +52,24 @@ export default {
       control: "boolean",
       description: "Whether to render the centered stepper",
     },
+    error: {
+      control: "text",
+      description:
+        "Plain red words when the main button failed. null keeps an empty line for them",
+    },
+    errorPlace: {
+      control: "select",
+      options: ["above", "beside"],
+      description: "Where the words sit from 640. Always above on phones",
+    },
+    danger: {
+      control: "boolean",
+      description: "Draw the main button as an outlined danger action",
+    },
     onBack: { action: "back-clicked" },
     onNext: { action: "next-clicked" },
     onRemove: { action: "remove-clicked" },
+    onCancel: { action: "cancel-clicked" },
   },
 };
 
@@ -81,6 +99,20 @@ export const NextOnly = {
   },
 };
 
+export const NothingChanged = {
+  args: {
+    changed: false,
+    nextButtonText: "Save",
+  },
+};
+
+export const Changed = {
+  args: {
+    changed: true,
+    nextButtonText: "Save",
+  },
+};
+
 export const RemoveAndSave = {
   args: {
     showBackButton: false,
@@ -90,11 +122,21 @@ export const RemoveAndSave = {
   },
 };
 
-export const Small = {
+export const ErrorAbove = {
   args: {
-    size: "small",
-    showBackButton: false,
     showNextButton: true,
-    nextButtonText: "Done",
+    nextButtonText: askOrganizer.submitButton,
+    error: askOrganizer.sendFailed,
+  },
+};
+
+export const ErrorBeside = {
+  args: {
+    showCancelButton: true,
+    showNextButton: true,
+    danger: true,
+    nextButtonText: deleteAccount.confirm,
+    error: profile.deleteAccountFailed,
+    errorPlace: "beside",
   },
 };

@@ -63,7 +63,7 @@ describe("AskOrganizerInquiryModal", () => {
     ).toBeGreaterThan(1);
   });
 
-  it("keeps the question and shows the danger toast when send fails", async () => {
+  it("keeps the question and says so in red when send fails", async () => {
     const user = userEvent.setup();
     fetchMock.mockRejectedValue(new Error("network"));
     renderWithProviders(
@@ -80,14 +80,11 @@ describe("AskOrganizerInquiryModal", () => {
     );
     await user.click(screen.getByRole("button", { name: /send question/i }));
 
-    await waitFor(() => {
-      expect(
-        screen.getAllByText("We could not send that.").length,
-      ).toBeGreaterThan(0);
-    });
     expect(
-      screen.getAllByText(/your question is still here/i).length,
-    ).toBeGreaterThan(0);
+      await screen.findByText(
+        "We could not send that. Try again in a moment.",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /email address/i }),
     ).toHaveValue("rosa@example.org");

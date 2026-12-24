@@ -53,27 +53,109 @@ describe("ModalFooter", () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it("uses small buttons in the small size and medium ones otherwise", () => {
-    const { rerender } = renderWithProviders(
+  it("draws every button at the medium size", () => {
+    renderWithProviders(
       <ModalFooter
-        showBackButton={false}
+        showRemoveButton
+        showCancelButton
         showNextButton
         nextButtonText="Done"
       />,
     );
-    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
-      "button-m",
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveClass("button-m");
+    }
+  });
+
+  it("submits the named form from outside it", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    renderWithProviders(
+      <>
+        <form id="send-form" onSubmit={onSubmit} />
+        <ModalFooter
+          showNextButton
+          nextButtonText="Send"
+          nextButtonForm="send-form"
+        />
+      </>,
     );
-    rerender(
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("turns one button from Cancel into the main one and keeps it in place", () => {
+    const onCancel = vi.fn();
+    const onNext = vi.fn();
+    const footer = (changed: boolean) => (
       <ModalFooter
-        size="small"
-        showBackButton={false}
+        changed={changed}
+        nextButtonText="Save"
+        onCancel={onCancel}
+        onNext={onNext}
+      />
+    );
+    const { rerender } = renderWithProviders(footer(false));
+    const button = screen.getByRole("button", { name: "Cancel" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    button.focus();
+    fireEvent.click(button);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    rerender(footer(true));
+    expect(screen.getByRole("button", { name: "Save" })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You can save your changes.",
+    );
+    fireEvent.click(button);
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an empty place for the error, then ties the words to the main button", () => {
+    const footer = (error: string | null) => (
+      <ModalFooter
+        showCancelButton
         showNextButton
-        nextButtonText="Done"
-      />,
+        nextButtonText="Delete draft"
+        error={error}
+      />
     );
-    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
-      "button-s",
+    const { rerender } = renderWithProviders(footer(null));
+    const button = screen.getByRole("button", { name: "Delete draft" });
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(button).not.toHaveAttribute("aria-describedby");
+
+    rerender(footer("The draft was not deleted."));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The draft was not deleted.",
     );
+    expect(button).toHaveAccessibleDescription("The draft was not deleted.");
+    expect(
+      screen.getByRole("button", { name: "Cancel" }),
+    ).not.toHaveAccessibleDescription();
+  });
+
+  it("gives focus back to the main button only when it was dropped", () => {
+    const footer = (error: string | null) => (
+      <>
+        <input aria-label="Name" />
+        <ModalFooter showNextButton error={error} />
+      </>
+    );
+    const { rerender } = renderWithProviders(footer(null));
+    const field = screen.getByRole("textbox", { name: "Name" });
+    field.focus();
+    rerender(footer("First."));
+    expect(field).toHaveFocus();
+    field.blur();
+    rerender(footer("Second."));
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+  });
+
+  it("has no place for an error in a dialog where nothing can fail", () => {
+    renderWithProviders(<ModalFooter showNextButton />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

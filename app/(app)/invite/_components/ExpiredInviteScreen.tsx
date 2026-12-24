@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Login from "../../../components/modals/Login";
-import Button from "../../../components/buttons/Button";
+import { LoginBackLink } from "../../../components/modals/Login/LoginBackLink";
+import CreateModalBody from "../../../components/modals/Create/CreateModalBody.container";
+import ModalFooter from "../../../components/modals/ModalFooter";
 import TextInput from "../../../components/controls/TextInput";
-import ContentLockup from "../../../components/type/ContentLockup";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { INVITE_EMAIL_PATTERN } from "../../../../lib/create/parseInviteEmails";
 import { resendExpiredStakeholderInvite } from "../../../../lib/create/api";
@@ -21,6 +22,7 @@ export function ExpiredInviteScreen() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const titleId = useId();
+  const formId = useId();
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
@@ -72,79 +74,60 @@ export function ExpiredInviteScreen() {
         }}
         ariaLabelledBy={titleId}
         belowCard={
-          <Link
-            href="/"
-            className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
-          >
+          <Link href="/" className="hover:opacity-90">
             {t("backToHome")}
           </Link>
         }
       >
-        <div className="flex flex-col gap-6">
-          <ContentLockup
-            titleId={titleId}
-            title={heading.title}
-            description={heading.description}
-            variant="login"
-            alignment="left"
-          />
-          {formError ? (
-            <p
-              role="alert"
-              className="text-[14px] text-[var(--color-border-default-utility-negative)]"
-            >
-              {formError}
-            </p>
-          ) : null}
-          {!sent ? (
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void sendLink();
-              }}
-              noValidate
-            >
-              <TextInput
-                label={t("emailLabel")}
-                placeholder={t("emailPlaceholder")}
-                type="email"
-                name="email"
-                autoComplete="email"
-                inputMode="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setEmailError("");
+        <CreateModalBody
+          titleId={titleId}
+          title={heading.title}
+          description={heading.description}
+        >
+          {sent ? null : (
+            <>
+              <form
+                id={formId}
+                aria-live="polite"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void sendLink();
                 }}
-                disabled={submitting}
-                error={Boolean(emailError)}
-                maxLength={EMAIL_MAX_LEN}
-              />
-              {emailError ? (
-                <p
-                  role="alert"
-                  className="text-[14px] text-[var(--color-border-default-utility-negative)]"
-                >
-                  {emailError}
-                </p>
-              ) : null}
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                noValidate
+              >
+                <TextInput
+                  label={t("emailLabel")}
+                  placeholder={t("emailPlaceholder")}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setEmailError("");
+                    setFormError("");
+                  }}
+                  disabled={submitting}
+                  error={Boolean(emailError)}
+                  textHint={emailError || false}
+                  maxLength={EMAIL_MAX_LEN}
+                />
+              </form>
+              <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
                 {t("notInvitedAddress")}
               </p>
-              <Button
-                type="submit"
-                size="large"
-                buttonType="filled"
-                palette="default"
-                disabled={submitting}
-                className="w-full"
-              >
-                {t("sendNewLink")}
-              </Button>
-            </form>
-          ) : null}
-        </div>
+            </>
+          )}
+        </CreateModalBody>
+        <ModalFooter
+          showNextButton={!sent}
+          nextButtonText={t("sendNewLink")}
+          nextButtonForm={formId}
+          nextButtonDisabled={submitting}
+          error={sent ? undefined : formError || null}
+          startContent={<LoginBackLink />}
+        />
       </Login>
     </div>
   );
