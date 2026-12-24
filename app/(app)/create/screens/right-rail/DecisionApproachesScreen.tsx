@@ -60,44 +60,52 @@ export function DecisionApproachesScreen() {
 
   return (
     <>
-      <CreateFlowTwoColumnSelectShell
-        contentTopBelowMd="space-800"
-        lgVerticalAlign="start"
-        header={
-          <div className="w-full min-w-0 max-lg:pb-[var(--space-200)]">
-            <HeaderLockup
-              title={da.sidebar.title}
-              size={mdUp ? "L" : "M"}
-              justification="left"
-              className="pb-0 lg:pt-0 [&_h1]:text-balance"
+      {/* Below lg the title and the agreements center as one group when they
+          fit. The space evens out the shell's 52 above and 48 below. */}
+      <div
+        className={`w-full min-w-0 shrink-0 lg:contents ${
+          expanded ? "" : "max-lg:my-auto md:max-lg:pb-[var(--space-100)]"
+        }`}
+      >
+        <CreateFlowTwoColumnSelectShell
+          contentTopBelowMd="space-800"
+          lgVerticalAlign="start"
+          header={
+            <div className="w-full min-w-0 max-lg:pb-[var(--space-200)]">
+              <HeaderLockup
+                title={da.sidebar.title}
+                size={mdUp ? "L" : "M"}
+                justification="left"
+                className="pb-0 lg:pt-0 [&_h1]:text-balance"
+              />
+            </div>
+          }
+        >
+          <div className="w-full min-w-0" aria-busy={!recommendationsReady}>
+            <CardStack
+              cards={sampleCards}
+              selectedIds={selectedIds}
+              onCardSelect={(id) => openCard("decisionApproaches", id)}
+              expanded={expanded}
+              onToggleExpand={() => {
+                markCreateFlowInteraction();
+                setExpanded((prev) => !prev);
+              }}
+              hasMore={sampleCards.length > compactLimit}
+              toggleLabel={da.cardStack.toggleSeeAll}
+              showLessLabel={da.cardStack.toggleShowLess}
+              layout="singleStack"
+              compactRecommendedLimit={compactLimit}
+              compactCardIds={compactCardIds}
+              loadingLabel={recommendationsReady ? undefined : rec.loading}
+              ownCard={rec.ownCard}
+              onWriteOwnCard={writeOwnCard}
+              deckName={da.cardStack.deckName}
+              searchCopy={rec.search}
             />
           </div>
-        }
-      >
-        <div className="w-full min-w-0" aria-busy={!recommendationsReady}>
-          <CardStack
-            cards={sampleCards}
-            selectedIds={selectedIds}
-            onCardSelect={(id) => openCard("decisionApproaches", id)}
-            expanded={expanded}
-            onToggleExpand={() => {
-              markCreateFlowInteraction();
-              setExpanded((prev) => !prev);
-            }}
-            hasMore={sampleCards.length > compactLimit}
-            toggleLabel={da.cardStack.toggleSeeAll}
-            showLessLabel={da.cardStack.toggleShowLess}
-            layout="singleStack"
-            compactRecommendedLimit={compactLimit}
-            compactCardIds={compactCardIds}
-            loadingLabel={recommendationsReady ? undefined : rec.loading}
-            ownCard={rec.ownCard}
-            onWriteOwnCard={writeOwnCard}
-            deckName={da.cardStack.deckName}
-            searchCopy={rec.search}
-          />
-        </div>
-      </CreateFlowTwoColumnSelectShell>
+        </CreateFlowTwoColumnSelectShell>
+      </div>
       {dialogs}
     </>
   );

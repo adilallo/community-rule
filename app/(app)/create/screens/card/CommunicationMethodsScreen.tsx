@@ -59,11 +59,12 @@ export function CommunicationMethodsScreen() {
     <>
       <CreateFlowDeckShell
         busy={!recommendationsReady}
+        startsAtTop={expanded || showsEveryCard}
         header={
           <CreateFlowHeaderLockup
             title={comm.page.compactTitle}
             justification={mdUp ? "centered" : "left"}
-            className="pb-0 [&_h1]:text-balance"
+            className="pt-0 pb-0 [&_h1]:text-balance"
           />
         }
       >

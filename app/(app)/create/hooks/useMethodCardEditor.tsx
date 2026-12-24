@@ -239,7 +239,6 @@ export function useMethodCardEditor(
         hasBodyText={false}
         actionLabel={words.removed.undo}
         onAction={undoDeselect}
-        onClose={() => setRemoved(null)}
         className="w-full"
       />
     </div>

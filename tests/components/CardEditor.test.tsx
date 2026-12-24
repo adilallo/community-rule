@@ -296,6 +296,9 @@ describe("a card in the Rule", () => {
     expect(
       screen.getByText("Signal is not in your Rule now."),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Close" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(state).toMatchObject(SAVED_SIGNAL);
     expect(cardOnDeck("signal")).toHaveTextContent("SELECTED");

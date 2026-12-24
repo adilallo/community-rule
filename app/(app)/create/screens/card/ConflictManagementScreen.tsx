@@ -58,11 +58,12 @@ export function ConflictManagementScreen() {
     <>
       <CreateFlowDeckShell
         busy={!recommendationsReady}
+        startsAtTop={expanded}
         header={
           <CreateFlowHeaderLockup
             title={cm.page.compactTitle}
             justification={mdUp ? "centered" : "left"}
-            className="pb-0 [&_h1]:text-balance"
+            className="pt-0 pb-0 [&_h1]:text-balance"
           />
         }
       >
