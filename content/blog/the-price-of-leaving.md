@@ -1,6 +1,6 @@
 ---
 title: "The Price of Leaving"
-description: "Capitalism holds people by making it expensive to leave"
+description: "Capitalism holds people by making it cost too much to leave."
 author: "prefigure.coop"
 date: "2027-02-18"
 related:
