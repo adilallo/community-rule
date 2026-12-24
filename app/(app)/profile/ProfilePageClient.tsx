@@ -95,6 +95,7 @@ export default function ProfilePageClient() {
 
   const emailChangeQueryHandledRef = useRef(false);
   const continueDraftBusyRef = useRef(false);
+  const duplicateBusyRef = useRef(false);
   const [continueDraftBusy, setContinueDraftBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -293,8 +294,11 @@ export default function ProfilePageClient() {
 
   const handleDuplicateRule = useCallback(
     async (id: string) => {
+      if (duplicateBusyRef.current) return;
+      duplicateBusyRef.current = true;
       setActionError(null);
       const res = await duplicatePublishedRule(id);
+      duplicateBusyRef.current = false;
       if (res.ok === true) {
         void load();
       } else {
@@ -393,7 +397,7 @@ export default function ProfilePageClient() {
         return;
       }
       try {
-        downloadStoredRuleAsPdf(stored, window.location.origin);
+        await downloadStoredRuleAsPdf(stored, window.location.origin);
       } catch {
         setActionError(t("actionError"));
       }

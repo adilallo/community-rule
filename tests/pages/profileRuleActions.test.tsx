@@ -1,0 +1,104 @@
+import { fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  cleanup,
+  renderWithProviders as render,
+  screen,
+  waitFor,
+  within,
+} from "../utils/test-utils";
+import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import messages from "../../messages/en/index";
+
+const duplicatePublishedRule = vi.hoisted(() => vi.fn());
+const downloadStoredRuleAsPdf = vi.hoisted(() => vi.fn());
+
+const rule = {
+  id: "rule-1",
+  title: "Garden Norms",
+  summary: null,
+  createdAt: "2026-11-01T00:00:00.000Z",
+  updatedAt: "2026-11-01T00:00:00.000Z",
+  role: "owner",
+  logoUrl: null,
+};
+
+vi.mock("../../lib/create/api", () => ({
+  deleteAccount: vi.fn(),
+  deletePublishedRule: vi.fn(),
+  deleteServerDraft: vi.fn(),
+  duplicatePublishedRule,
+  fetchAuthSession: async () => ({
+    user: { id: "user-1", email: "dani@example.com" },
+  }),
+  fetchMyPublishedRules: async () => [rule],
+  fetchPublishedRuleDetail: async () => ({
+    rule: { ...rule, document: { sections: [] } },
+  }),
+  fetchServerDraftForProfile: async () => ({ hasDraft: false }),
+  logout: vi.fn(),
+  requestEmailChange: vi.fn(),
+  respondToPendingGuestClaims: vi.fn(),
+}));
+
+vi.mock("../../lib/create/ruleExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/ruleExport")>()),
+  downloadStoredRuleAsPdf,
+}));
+
+beforeEach(() => {
+  duplicatePublishedRule.mockReset();
+  downloadStoredRuleAsPdf.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("Profile Rule actions", () => {
+  test("a double tap on Duplicate makes one copy, and a later press makes another", async () => {
+    let finish: (value: unknown) => void = () => {};
+    duplicatePublishedRule.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    render(<ProfilePageClient />);
+    const duplicate = await screen.findByRole("button", {
+      name: messages.pages.profile.duplicate,
+    });
+
+    fireEvent.click(duplicate);
+    fireEvent.click(duplicate);
+    expect(duplicatePublishedRule).toHaveBeenCalledTimes(1);
+
+    finish({ ok: false, status: 500, error: "" });
+    await screen.findByText(messages.pages.profile.actionError);
+
+    duplicatePublishedRule.mockResolvedValue({ ok: true, id: "2", title: "" });
+    fireEvent.click(duplicate);
+    expect(duplicatePublishedRule).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(
+        screen.queryByText(messages.pages.profile.actionError),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  test("says so when the PDF cannot be made", async () => {
+    downloadStoredRuleAsPdf.mockRejectedValue(new Error("no font"));
+    render(<ProfilePageClient />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: messages.pages.profile.deleteAccount,
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: messages.modals.deleteAccount.title,
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: messages.modals.deleteAccount.exportPdf,
+      }),
+    );
+    expect(
+      await screen.findByText(messages.pages.profile.actionError),
+    ).toBeInTheDocument();
+  });
+});
