@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { renderWithProviders as render } from "../utils/test-utils";
 import ContentBanner from "../../app/components/sections/ContentBanner";
-import type { BlogPost } from "../../lib/content";
+import { getAllBlogPosts, type BlogPost } from "../../lib/content";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -59,12 +59,22 @@ describe("ContentBanner", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(getAllBlogPosts().map((post) => [post.slug, post] as const))(
+    "%s has its title as the h1",
+    (_slug, post) => {
+      render(<ContentBanner post={post} />);
+      expect(
+        screen.getByRole("heading", { level: 1, name: post.frontmatter.title }),
+      ).toBeVisible();
+    },
+  );
+
   it("renders article description", () => {
     render(<ContentBanner post={mockPost} />);
     expect(screen.getByText("Test description")).toBeInTheDocument();
   });
 
-  it("renders article banner with horizontal thumbnail below md and section SVG at md+", () => {
+  it("renders article banner with the phone art under the text and the section art behind it from sm2", () => {
     const { container } = render(
       <ContentBanner
         post={{
@@ -83,16 +93,14 @@ describe("ContentBanner", () => {
 
     const banner = container.querySelector('[data-node-id="19189:9053"]');
     expect(banner).toBeInTheDocument();
-    expect(banner).toHaveClass("min-h-[275px]", "md:min-h-[252px]", "xl:min-h-[504px]");
 
     const horizontalBackground = container.querySelector(
       '[data-name="ContentBannerBackgroundHorizontal"]',
     );
     expect(horizontalBackground).toHaveClass(
-      "absolute",
-      "inset-x-0",
-      "top-0",
-      "md:hidden",
+      "relative",
+      "order-last",
+      "sm2:hidden",
     );
     expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
       "src",
@@ -104,10 +112,9 @@ describe("ContentBanner", () => {
     );
     expect(sectionBackground).toHaveClass(
       "absolute",
-      "inset-x-0",
-      "top-0",
+      "inset-0",
       "hidden",
-      "md:block",
+      "sm2:block",
     );
     expect(sectionBackground?.querySelector("img")).toHaveAttribute(
       "src",
@@ -115,7 +122,7 @@ describe("ContentBanner", () => {
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');
-    expect(copyColumn).toHaveClass("md:max-w-[280px]", "lg:max-w-[365px]", "xl:max-w-[623px]");
+    expect(copyColumn).toHaveClass("md:max-w-[280px]", "lg:max-w-[365px]", "xl:max-w-[520px]");
     expect(copyColumn).not.toHaveClass("h-[160px]");
   });
 

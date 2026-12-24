@@ -75,8 +75,9 @@ function ContentBannerGuideView({
 }
 
 /**
- * Figma: Content page Template (19003:23305) — ContentBanner article instances.
- * Horizontal thumbnail below md; Section SVG (1920×672) at md+.
+ * Figma: "Section / Content Banner" (19189:9052). On phones the art is a block
+ * under the text. From 440 the wide art is the background. The column is narrower
+ * than drawn at 440 and from 1440, or the longest titles run over the art.
  */
 function ContentBannerArticleView({
   post,
@@ -92,20 +93,11 @@ function ContentBannerArticleView({
   return (
     <div
       data-node-id="19189:9053"
-      className="
-        relative z-[1] w-full overflow-visible
-        min-h-[275px]
-        pt-[var(--space-400)]
-        pb-[var(--space-1800)]
-        sm2:min-h-[326px] sm2:pt-[var(--space-300)] sm2:pb-[var(--space-1200)]
-        md:min-h-[252px] md:py-[var(--space-600)]
-        lg:min-h-[358.4px] lg:py-[var(--space-1000)]
-        xl:min-h-[504px] xl:py-[var(--space-2100)]
-      "
+      className="relative z-[1] flex w-full flex-col overflow-clip sm2:block"
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -bottom-[var(--space-600)] sm2:-bottom-[var(--space-800)] md:hidden"
+        className="pointer-events-none relative order-last aspect-[320/226] w-full sm2:hidden"
         data-name="ContentBannerBackgroundHorizontal"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -118,32 +110,33 @@ function ContentBannerArticleView({
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -bottom-[var(--space-800)] hidden md:block"
+        className="pointer-events-none absolute inset-0 hidden sm2:block"
         data-name="ContentBannerBackgroundSection"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={backgroundImageSection}
           alt=""
-          className="absolute inset-0 size-full max-w-none object-cover object-center"
+          className="absolute inset-0 size-full max-w-none object-cover object-left md:object-center"
         />
       </div>
 
-      <div className="page-container relative z-10">
+      <div className="page-container relative z-10 pt-[var(--space-400)] sm2:pt-[var(--space-300)] sm2:pb-[var(--space-1200)] md:py-[var(--space-600)] lg:py-[var(--space-1000)] xl:py-[var(--space-2100)]">
         <div
           data-node-id="19189:9010"
           className="
             max-w-[calc(100%-91px)]
-            sm2:max-w-[calc(100%-131px)]
+            sm2:max-w-[249px]
             md:max-w-[280px]
             lg:max-w-[365px]
-            xl:max-w-[623px]
+            xl:max-w-[520px]
           "
         >
           <ContentContainer
             post={post}
             size="responsive"
             width="100%"
+            titleTag="h1"
             leadingImageSrc={leadingImageSrc}
             leadingImageAlt={leadingImageAlt}
           />

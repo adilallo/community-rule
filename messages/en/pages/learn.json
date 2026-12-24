@@ -1,5 +1,5 @@
 {
-  "_comment": "Learn page. The use-cases index redirects here. Pilot pages stay at /use-cases/[slug]. Guide and article bylines stay off until their dates are approved.",
+  "_comment": "Learn page. The use-cases index redirects here. Pilot pages stay at /use-cases/[slug]. Article bylines stay off until their dates are approved.",
   "pageHeader": {
     "title": ["See how communities use", "CommunityRule"]
   },
@@ -71,6 +71,9 @@
   "guideCard": {
     "title": "How your community writes its Rule",
     "summary": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
+    "badge": "Start here",
+    "author": "CommunityRule Creative Team",
+    "date": "18 February 2027",
     "href": "/how-it-works"
   },
   "articleOrder": [

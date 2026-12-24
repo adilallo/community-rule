@@ -92,17 +92,17 @@ export default function LearnPage() {
     frontmatter: {
       title: page.guideCard.title,
       description: page.guideCard.summary,
-      author: "",
-      date: "2026-11-01",
+      author: page.guideCard.author,
+      date: "2027-02-18",
       thumbnail: {
-        vertical: "how-communityrule-works-vertical.svg",
-        horizontal: "how-communityrule-works-horizontal.svg",
+        vertical: "how-communityrule-works-vertical.webp",
+        horizontal: "how-communityrule-works-horizontal.webp",
       },
     },
     content: "",
     htmlContent: "",
     filePath: "messages/en/pages/learn.json#guideCard",
-    lastModified: new Date("2026-11-01"),
+    lastModified: new Date("2027-02-18"),
   };
   const articlePosts = page.articleOrder.flatMap((slug) => {
     const post = postsBySlug.get(slug);
@@ -204,7 +204,8 @@ export default function LearnPage() {
           post={guidePost}
           variant="responsive"
           href={page.guideCard.href}
-          showByline={false}
+          dateLabel={page.guideCard.date}
+          badge={page.guideCard.badge}
           leadingImageSrc={GUIDE_TAG_SRC}
           leadingImageAlt=""
         />

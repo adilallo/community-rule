@@ -117,6 +117,23 @@ describe("LearnPage", () => {
     expect(screen.getByText("Still have questions?")).toBeInTheDocument();
   });
 
+  it("marks the guide as the place to start, with its date in full", () => {
+    render(<LearnPage />);
+
+    const cards = within(screen.getByTestId("learn-article-grid"));
+    const [guide, ...articles] = cards.getAllByRole("link");
+    for (const words of [
+      "Start here",
+      "CommunityRule Creative Team",
+      "18 February 2027",
+    ]) {
+      expect(within(guide).getByText(words)).toBeInTheDocument();
+      for (const article of articles) {
+        expect(within(article).queryByText(words)).not.toBeInTheDocument();
+      }
+    }
+  });
+
   it("renders the guide and one card per post, without a duplicate grid", () => {
     render(<LearnPage />);
 
