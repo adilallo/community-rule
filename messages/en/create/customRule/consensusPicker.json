@@ -1,44 +1,51 @@
 {
-  "_comment": "create/customRule — consensus level picker. The words under `share` are the ones the picker writes into a card's own sentence.",
+  "_comment": "create/customRule — consensus level picker (Control / Consensus Level Picker 26791:392326). `silent` is for Lazy consensus. The words under `share` are the ones the picker writes into a Rule.",
   "name": "Consensus level",
-  "wordsLabel": "The words your Rule prints",
-  "levelNames": {
-    "none": "No set share",
-    "moreThanHalf": "More than half",
-    "twoThirds": "Two thirds",
-    "threeQuarters": "Three quarters",
-    "everyone": "Everyone",
-    "percent": "{n} percent"
+  "titles": {
+    "none": "No number set",
+    "moreThanHalf": "More than half agree",
+    "twoThirds": "Two thirds agree",
+    "threeQuarters": "Three quarters agree",
+    "percent": "{n} percent agree",
+    "everyone": "Everyone who votes agrees",
+    "everyoneSilent": "No one objects"
+  },
+  "lines": {
+    "none": "How many must agree depends on how each decision is made.",
+    "votes": "If {people} vote yes or no, {needed} must say yes. {against} no votes stop it.",
+    "everyone": "If {people} vote yes or no, all {people} must say yes. 1 no vote stops it.",
+    "silent": "If {people} are asked, {against} objections stop it. Saying nothing counts as a yes.",
+    "silentOne": "If {people} are asked, 1 objection stops it. Saying nothing counts as a yes."
+  },
+  "count": {
+    "some": "{needed} of {people}",
+    "voting": "people voting",
+    "yes": "say yes",
+    "yesOrSilent": "yes or silent"
   },
   "arcLabels": {
+    "moreThanHalf": "Over half",
     "twoThirds": "2/3",
-    "threeQuarters": "3/4"
+    "threeQuarters": "3/4",
+    "everyone": "Everyone"
+  },
+  "spoken": "{title}, {count} {yes}",
+  "field": {
+    "label": "How many of us have to agree?",
+    "ofVoters": "percent of the members who vote",
+    "ofAsked": "percent of the members we ask",
+    "range": "Enter a number from 51 to 100. 100 means everyone has to agree.",
+    "rangeOrEmpty": "You can leave this empty or enter a number from 51 to 100."
   },
   "share": {
+    "noNumber": "No number set. It depends on how each decision is made.",
     "moreThanHalf": "more than half",
     "twoThirds": "two thirds",
     "threeQuarters": "three quarters",
     "all": "all",
     "percent": "{n} percent",
     "atLeast": "at least {share}",
-    "sentence": "{share} of the active members who vote"
-  },
-  "yesVotes": "{needed} of {people} vote yes",
-  "objectionsOne": "1 objection stops it",
-  "objectionsMany": "{count} objections stop it",
-  "spoken": "{level}, {example}",
-  "noShareFound": "We did not find a share in these words, so the level stays as it is.",
-  "shareTooLow": "The share these words name is half or less, so the level stays as it is.",
-  "upload": {
-    "button": "Upload text",
-    "undo": "Undo upload",
-    "hint": "Plain text or Markdown, up to 200 KB",
-    "done": "The words from {file} are in the box.",
-    "shortened": "The words from {file} are in the box. We kept the first {max} characters.",
-    "undone": "Your earlier words are back.",
-    "wrongType": "Choose a plain text or Markdown file.",
-    "tooLarge": "This file is over 200 KB. Choose a smaller one.",
-    "empty": "This file has no words in it.",
-    "unreadable": "We could not read this file. Save it as plain text and try again."
+    "sentence": "{share} of the active members who vote",
+    "silentSentence": "{share} of the members we ask. Saying nothing counts as a yes."
   }
 }

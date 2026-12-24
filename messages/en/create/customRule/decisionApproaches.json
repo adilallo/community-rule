@@ -63,7 +63,7 @@
   },
   "consensusLevelDisplay": {
     "supermajorityShare": "At least three quarters of those who vote",
-    "noSetShare": "No set share",
+    "noSetShare": "No number set",
     "lazyConsensus": "Every active member. Silence counts as consent."
   },
   "scopeAddButtonLabel": "Add a scope",

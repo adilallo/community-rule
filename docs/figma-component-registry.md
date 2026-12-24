@@ -56,7 +56,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | Add Custom Field | **`AddCustomField/`** | |
 | Field + counter | **`InputWithCounter/`** | Composite. |
 | Help Tip (27214:564184) | **`HelpTip/`** | Icon after the last word of a field's name, and the short tip it opens. |
-| Consensus level picker (26791:392326) | **`app/(app)/create/components/ConsensusLevelPicker/`** | Arc, sentence and upload. Reading and writing the share is in **`lib/create/consensusShare.ts`**. |
+| Consensus level picker (26791:392326) | **`app/(app)/create/components/ConsensusLevelPicker/`** | An arc and one number field that move each other. The sentence a Rule prints is written in **`lib/create/consensusShare.ts`**. |
 | Info / guidance strip | **`InfoMessageBox/`** | May be nested under Utility in the file; **code home** is **`controls/`**. |
 
 **Gaps / TBD:** date picker and other checklist-style items on the Control canvas—**not** assumed shipped; confirm with design.

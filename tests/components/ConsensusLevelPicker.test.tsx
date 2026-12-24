@@ -1,35 +1,33 @@
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { axe } from "jest-axe";
 import { renderWithProviders as render } from "../utils/test-utils";
 import ConsensusLevelPicker, {
   type ConsensusLevelPickerProps,
-  type ConsensusValue,
 } from "../../app/(app)/create/components/ConsensusLevelPicker";
-import { pointOnArc } from "../../app/(app)/create/components/ConsensusLevelPicker/consensusArc";
+import {
+  ARC_RADIUS,
+  pointOnArc,
+} from "../../app/(app)/create/components/ConsensusLevelPicker/consensusArc";
 import { arcPosition } from "../../lib/create/consensusShare";
 import messages from "../../messages/en/index";
 
 const copy = messages.create.customRule.consensusPicker;
 
 function setup(props: Partial<ConsensusLevelPickerProps> = {}) {
-  const onChange = vi.fn<(_value: ConsensusValue) => void>();
+  const onChange = vi.fn<(_level: number) => void>();
   function Held() {
-    const [value, setValue] = useState({
-      level: props.level,
-      words: props.words,
-    });
+    const [level, setLevel] = useState(props.level);
     return (
       <ConsensusLevelPicker
         {...props}
-        level={value.level}
-        words={value.words}
+        level={level}
         onChange={(next) => {
           onChange(next);
-          setValue(next);
+          setLevel(next);
         }}
       />
     );
@@ -39,69 +37,77 @@ function setup(props: Partial<ConsensusLevelPickerProps> = {}) {
 }
 
 const slider = () => screen.getByRole("slider", { name: "Consensus level" });
-const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
+const field = () => screen.getByRole<HTMLInputElement>("textbox");
 const arc = () => screen.getByTestId("consensus-arc");
 const press = (key: string) => fireEvent.keyDown(slider(), { key });
+const typeLevel = async (text: string) => {
+  await userEvent.clear(field());
+  await userEvent.type(field(), text);
+};
 /** jsdom drops the place and button of a pointer event, so a mouse one stands in. */
 const pointer = (target: Element, type: string, level: number) => {
-  const { x, y } = pointOnArc(arcPosition(level), 96);
+  const { x, y } = pointOnArc(arcPosition(level), ARC_RADIUS);
   fireEvent(
     target,
     new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }),
   );
 };
-/** jsdom's files cannot be read, so each one brings its own bytes. */
-const file = (content: string | Uint8Array, name = "words.txt") => {
-  const bytes =
-    typeof content === "string" ? new TextEncoder().encode(content) : content;
-  return Object.assign(new File([bytes as BlobPart], name), {
-    arrayBuffer: async () => bytes,
-  });
-};
-const choose = (chosen: File) =>
-  fireEvent.change(screen.getByTestId("consensus-file"), {
-    target: { files: [chosen] },
-  });
 
 describe("ConsensusLevelPicker", () => {
   describe("where it starts", () => {
     it.each([
-      [undefined, 75, "Three quarters, 9 of 12 vote yes"],
-      [51, 51, "More than half, 7 of 12 vote yes"],
-      [67, 67, "Two thirds, 8 of 12 vote yes"],
-      [72, 72, "72 percent, 9 of 12 vote yes"],
-      [100, 100, "Everyone, 12 of 12 vote yes"],
-      [0, 0, "No set share"],
-    ])("a card at %s reads %i, “%s”", (level, now, text) => {
+      [undefined, 75, "Three quarters agree, 9 of 12 say yes", "75"],
+      [51, 51, "More than half agree, 7 of 12 say yes", "51"],
+      [67, 67, "Two thirds agree, 8 of 12 say yes", "67"],
+      [72, 72, "72 percent agree, 9 of 12 say yes", "72"],
+      [100, 100, "Everyone who votes agrees, 12 of 12 say yes", "100"],
+      [0, 0, "No number set", ""],
+    ])("a card at %s reads %i, “%s”", (level, now, text, number) => {
       const { onChange } = setup({ level });
       expect(slider()).toHaveAttribute("aria-valuenow", String(now));
       expect(slider()).toHaveAttribute("aria-valuetext", text);
+      expect(field()).toHaveValue(number);
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("writes the sentence of the level when the card has none", () => {
-      setup();
-      expect(box()).toHaveValue(
-        "At least three quarters of the active members who vote",
-      );
+    it("shows half or less, which an older card can hold, as no number", () => {
+      setup({ level: 40 });
+      expect(slider()).toHaveAttribute("aria-valuetext", "No number set");
+      expect(field()).toHaveValue("");
+    });
+
+    it("says how many yes votes pass a proposal and how many no votes stop it", () => {
+      setup({ level: 67 });
+      expect(
+        screen.getByText(
+          "If 12 vote yes or no, 8 must say yes. 5 no votes stop it.",
+          { selector: "p" },
+        ),
+      ).toBeInTheDocument();
     });
 
     it("counts objections where silence is a yes", () => {
-      setup({ level: 0, silenceCountsAsYes: true });
+      setup({ level: 67, silenceCountsAsYes: true });
       expect(slider()).toHaveAttribute(
         "aria-valuetext",
-        "Everyone, 1 objection stops it",
+        "Two thirds agree, 8 of 12 yes or silent",
       );
-      expect(box()).toHaveValue(
-        "Every active member. Silence counts as consent.",
+      expect(
+        screen.getByText(
+          "If 12 are asked, 5 objections stop it. Saying nothing counts as a yes.",
+          { selector: "p" },
+        ),
+      ).toBeInTheDocument();
+      expect(field()).toHaveAccessibleName(
+        "How many of us have to agree? percent of the members we ask",
       );
-      press("PageDown");
+    });
+
+    it("counts with the size of the group", () => {
+      setup({ level: 67, people: 30 });
       expect(slider()).toHaveAttribute(
         "aria-valuetext",
-        "Three quarters, 4 objections stop it",
-      );
-      expect(box()).toHaveValue(
-        "At least three quarters of active members. Silence counts as consent.",
+        "Two thirds agree, 20 of 30 say yes",
       );
     });
   });
@@ -121,15 +127,14 @@ describe("ConsensusLevelPicker", () => {
     ])("from %i, %s goes to %i", (level, key, next) => {
       const { onChange } = setup({ level });
       press(key);
-      expect(onChange).toHaveBeenLastCalledWith(
-        expect.objectContaining({ level: next }),
-      );
+      expect(onChange).toHaveBeenLastCalledWith(next);
+      expect(field()).toHaveValue(String(next));
     });
 
     it("has eleven stops from more than half to everyone", () => {
       const { onChange } = setup({ level: 51 });
       for (let step = 0; step < 12; step += 1) press("ArrowRight");
-      expect(onChange.mock.calls.map(([value]) => value.level)).toEqual([
+      expect(onChange.mock.calls.map(([level]) => level)).toEqual([
         55, 60, 67, 70, 75, 80, 85, 90, 95, 100,
       ]);
     });
@@ -145,35 +150,22 @@ describe("ConsensusLevelPicker", () => {
     it("goes to the stop nearest to a press on the arc", () => {
       const { onChange } = setup();
       pointer(arc(), "pointerdown", 84);
-      expect(onChange).toHaveBeenLastCalledWith({
-        level: 85,
-        words: "At least 85 percent of the active members who vote",
-      });
+      expect(onChange).toHaveBeenLastCalledWith(85);
       expect(slider()).toHaveFocus();
     });
 
-    it("follows a drag until it is let go", () => {
+    it("follows a drag until it is let go, and keeps 72 when only held", () => {
       const { onChange } = setup({ level: 72 });
       pointer(slider(), "pointerdown", 72);
       expect(onChange).not.toHaveBeenCalled();
       pointer(slider(), "pointermove", 90);
       expect(slider()).toHaveAttribute("aria-valuenow", "90");
+      expect(field()).toHaveValue("90");
       pointer(slider(), "pointermove", 51);
       expect(slider()).toHaveAttribute("aria-valuenow", "51");
       pointer(slider(), "pointerup", 51);
       pointer(slider(), "pointermove", 100);
       expect(slider()).toHaveAttribute("aria-valuenow", "51");
-    });
-
-    it("holds the box and the line still during a drag", () => {
-      setup({ level: 75, words: "We talk until it feels right." });
-      Object.defineProperty(box(), "offsetHeight", { value: 90 });
-      pointer(arc(), "pointerdown", 85);
-      expect(box()).toHaveStyle({ minHeight: "90px", maxHeight: "90px" });
-      expect(screen.getByText(copy.noShareFound)).toBeInTheDocument();
-      pointer(arc(), "pointerup", 85);
-      expect(box().style.maxHeight).toBe("");
-      expect(screen.queryByText(copy.noShareFound)).not.toBeInTheDocument();
     });
 
     it("does not let a touch on the arc scroll the page", () => {
@@ -189,7 +181,7 @@ describe("ConsensusLevelPicker", () => {
     });
 
     it.each([
-      ["More than half", 51],
+      ["Over half", 51],
       ["2/3", 67],
       ["3/4", 75],
       ["Everyone", 100],
@@ -201,124 +193,70 @@ describe("ConsensusLevelPicker", () => {
     });
   });
 
-  describe("the words", () => {
-    it("changes only the share, and gives the first words back", () => {
-      const words = "At least 72 percent of us, counted by hand.";
-      setup({ level: 72, words });
-      press("End");
-      expect(box()).toHaveValue("All of us, counted by hand.");
-      press("Home");
-      expect(box()).toHaveValue("More than half of us, counted by hand.");
-      press("PageUp");
-      expect(box()).toHaveValue("At least two thirds of us, counted by hand.");
-    });
-
-    it("moves to the first share a person types, and keeps their words", async () => {
+  describe("the number", () => {
+    it("moves the handle to its true place, also between two stops", async () => {
       const { onChange } = setup();
-      await userEvent.clear(box());
-      await userEvent.type(box(), "72 percent of us, or half by post");
-      expect(onChange).toHaveBeenLastCalledWith({
-        level: 72,
-        words: "72 percent of us, or half by post",
-      });
+      await typeLevel("72");
+      expect(onChange).toHaveBeenLastCalledWith(72);
       expect(slider()).toHaveAttribute("aria-valuenow", "72");
+      const { x } = pointOnArc(0.72, ARC_RADIUS);
+      expect(parseFloat(slider().style.left)).toBeCloseTo((x / 344) * 100, 1);
     });
 
-    it.each([
-      ["We talk it over", copy.noShareFound],
-      ["Half of us", copy.shareTooLow],
-    ])("stays where it is for “%s” and says why", (words, line) => {
-      const { onChange } = setup({ level: 67 });
-      fireEvent.change(box(), { target: { value: words } });
-      expect(onChange).toHaveBeenLastCalledWith({ level: 67, words });
-      expect(screen.getByText(line)).toHaveAttribute("role", "status");
-      expect(box()).toHaveAccessibleDescription(line);
-    });
-
-    it("does not give a card a level for words without one", () => {
-      const { onChange } = setup();
-      fireEvent.change(box(), { target: { value: "We talk it over" } });
-      expect(onChange).toHaveBeenLastCalledWith({
-        level: undefined,
-        words: "We talk it over",
-      });
-    });
-
-    it("goes back to no set share when a person writes it", () => {
-      const { onChange } = setup({ level: 75 });
-      fireEvent.change(box(), { target: { value: "No set share" } });
-      expect(onChange).toHaveBeenLastCalledWith({
-        level: 0,
-        words: "No set share",
-      });
-    });
-  });
-
-  describe("upload", () => {
-    it.each(["words.txt", "words.md", "Words.MARKDOWN"])(
-      "puts the words of %s in the box, and takes them out again",
-      async (name) => {
-        const { onChange } = setup({ level: 67, words: "Two thirds of us" });
-        choose(file("At least 80 percent of us\r\nby show of hands\n", name));
-        await waitFor(() =>
-          expect(box()).toHaveValue(
-            "At least 80 percent of us\nby show of hands",
-          ),
-        );
-        expect(slider()).toHaveAttribute("aria-valuenow", "80");
-        expect(
-          screen.getByText(`The words from ${name} are in the box.`),
-        ).toBeInTheDocument();
-
-        press("End");
-        await userEvent.click(
-          screen.getByRole("button", { name: "Undo upload" }),
-        );
-        expect(onChange).toHaveBeenLastCalledWith({
-          level: 67,
-          words: "Two thirds of us",
-        });
-        expect(box()).toHaveFocus();
-        expect(
-          screen.queryByRole("button", { name: "Undo upload" }),
-        ).not.toBeInTheDocument();
+    it.each(["50", "7", "0", "101", "7.5", "ab"])(
+      "leaves the handle for “%s” and brings the last good number back",
+      async (text) => {
+        const { onChange } = setup({ level: 67 });
+        await typeLevel(text);
+        expect(field()).toHaveValue(text);
+        expect(slider()).toHaveAttribute("aria-valuenow", "67");
+        await userEvent.tab();
+        expect(field()).toHaveValue("67");
+        expect(onChange).not.toHaveBeenCalled();
       },
     );
 
-    it.each([
-      ["another kind of file", file("a", "a.pdf"), copy.upload.wrongType],
-      [
-        "a file over 200 KB",
-        file("a".repeat(200 * 1024 + 1)),
-        copy.upload.tooLarge,
-      ],
-      ["an empty file", file(" \n"), copy.upload.empty],
-      [
-        "a file that is not text",
-        file(new Uint8Array([0xff, 0xfe, 0x41, 0x00])),
-        copy.upload.unreadable,
-      ],
-      ["a file with a zero byte", file("a\0b"), copy.upload.unreadable],
-    ])("refuses %s and keeps the words", async (_name, chosen, line) => {
-      const { onChange } = setup();
-      choose(chosen);
-      expect(await screen.findByText(line)).toBeInTheDocument();
+    it("goes back to the last number when a card that needs one is emptied", async () => {
+      const { onChange } = setup({ level: 67 });
+      await userEvent.clear(field());
+      await userEvent.tab();
+      expect(field()).toHaveValue("67");
       expect(onChange).not.toHaveBeenCalled();
+      expect(field()).toHaveAccessibleDescription(copy.field.range);
     });
 
-    it("says so when it keeps only the first 8,000 characters", async () => {
+    it("can be emptied again on a card that started with none", async () => {
+      const { onChange } = setup({ level: 0 });
+      expect(field()).toHaveAccessibleDescription(copy.field.rangeOrEmpty);
+      await typeLevel("80");
+      expect(onChange).toHaveBeenLastCalledWith(80);
+      await userEvent.clear(field());
+      await userEvent.tab();
+      expect(onChange).toHaveBeenLastCalledWith(0);
+      expect(field()).toHaveValue("");
+      expect(slider()).toHaveAttribute("aria-valuetext", "No number set");
+    });
+
+    it("can be emptied when the library card has no number, though this one has", async () => {
+      const { onChange } = setup({ level: 80, canBeEmpty: true });
+      await userEvent.clear(field());
+      expect(onChange).toHaveBeenLastCalledWith(0);
+    });
+
+    it("asks for a number keyboard and reads the words beside the field", () => {
       setup();
-      choose(file("a".repeat(8001)));
-      expect(
-        await screen.findByText(/We kept the first 8,000 characters\./),
-      ).toBeInTheDocument();
-      expect(box().value).toHaveLength(8000);
+      expect(field()).toHaveAttribute("inputmode", "numeric");
+      expect(field()).toHaveAccessibleName(
+        "How many of us have to agree? percent of the members who vote",
+      );
     });
   });
 
-  it("is one slider and one box to a screen reader", async () => {
+  it("is one slider and one field to a screen reader", async () => {
     const { container } = setup();
     expect(screen.getAllByRole("slider")).toHaveLength(1);
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    // The tip beside the question.
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect((await axe(container)).violations).toEqual([]);
   });

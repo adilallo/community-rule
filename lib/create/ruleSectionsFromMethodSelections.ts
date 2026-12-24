@@ -7,6 +7,7 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
+import { consensusSentence } from "./consensusShare";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   COPIED_CONSENSUS_LEVEL_ID,
@@ -145,10 +146,12 @@ function consensusLevelBody(
   methodId?: string,
 ): string | null {
   const copy = decisionApproachesMessages.consensusLevelDisplay;
-  if (methodId === "lazy-consensus") return copy.lazyConsensus;
+  const isLazy = methodId === "lazy-consensus";
+  if (isLazy && !value) return copy.lazyConsensus;
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
-  if (value === 0) return copy.noSetShare;
-  return `${value}%`;
+  // A Rule from the old slider can hold half or less, which has no words here.
+  if (value > 0 && value <= 50) return `${value}%`;
+  return consensusSentence(value, isLazy);
 }
 
 export function nonEmptyTrimmed(s: unknown): string | null {

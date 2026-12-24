@@ -24,7 +24,7 @@ const PRINTED = [
   ["Core principle", DETAILS.corePrinciple],
   ["Applicable scope", "Our shed"],
   ["Step-by-step instructions", DETAILS.stepByStepInstructions],
-  ["Consensus level", "80%"],
+  ["Consensus level", "At least 80 percent of the active members who vote"],
   ["Objections and deadlocks", DETAILS.objectionsDeadlocks],
 ];
 
@@ -99,10 +99,13 @@ describe("a card changed through the old Customize steps", () => {
     ]);
   });
 
-  it("does not turn a card with no set share into 1%", () => {
+  it("does not turn a card with no number into 1%", () => {
     expect(
       printed(customizeCopies({ ...DETAILS, consensusLevel: 0 }))?.[3],
-    ).toEqual(["Consensus level", "No set share"]);
+    ).toEqual([
+      "Consensus level",
+      "No number set. It depends on how each decision is made.",
+    ]);
   });
 
   it("keeps the level of a copied card the community renamed", () => {

@@ -2,175 +2,30 @@ import { describe, it, expect } from "vitest";
 import {
   CONSENSUS_STOPS,
   arcPosition,
-  defaultConsensusWords,
+  consensusSentence,
   nearestStop,
   nextStop,
   objectionsThatStop,
-  readShare,
   stepsWithShare,
-  wordsWithShare,
   yesVotesNeeded,
 } from "../../lib/create/consensusShare";
 import decisions from "../../messages/en/create/customRule/decisionApproaches.json";
 
-describe("readShare", () => {
+describe("consensusSentence", () => {
   it.each([
-    ["At least three quarters of the active members who vote", 75],
-    ["At least three quarters of those who vote", 75],
-    ["at least 72 percent of members", 72],
-    ["72% of us", 72],
-    ["72 per cent of us", 72],
-    ["66.6% of us", 67],
-    ["Seventy-two percent of us", 72],
-    ["Two thirds of members", 67],
-    ["two-thirds", 67],
-    ["2/3 of members", 67],
-    ["⅔ of members", 67],
-    ["two out of three members", 67],
-    ["9 out of 12 members", 75],
-    ["three fourths of members", 75],
-    ["four fifths of members", 80],
-    ["A two-thirds majority", 67],
-    ["a 60 percent vote of members", 60],
-    ["at least two thirds vote yes", 67],
-    ["More than half of us", 51],
-    ["over half the members", 51],
-    ["more than 50% of us", 51],
-    ["50.1 percent of us", 51],
-    ["half plus one", 51],
-    ["50% + 1", 51],
-    ["a simple majority", 51],
-    ["A majority of all active members", 51],
-    ["by majority vote", 51],
-    ["a majority of two thirds", 67],
-    ["All of the active members who vote", 100],
-    ["All active members", 100],
-    ["All who vote", 100],
-    ["It passes when everyone agrees", 100],
-    ["Everyone has to agree", 100],
-    ["Every active member. Silence counts as consent.", 100],
-    ["A unanimous vote", 100],
-    ["We decide unanimously.", 100],
-    ["100 percent", 100],
-    ["Everyone can vote. At least 80 percent must agree.", 80],
-    ["We tell everyone, and two thirds must agree.", 67],
-    ["It fails with less than half. It passes with two thirds.", 67],
-    ["no less than two thirds of us", 67],
-    ["Talk for three quarters of an hour, then two thirds decide.", 67],
-    ["Costs rose 250 percent. Two thirds decide.", 67],
-  ])("reads the first share in “%s”", (words, level) => {
-    expect(readShare(words)).toEqual({ kind: "share", level });
-  });
-
-  it.each([
-    "Half of the members",
-    "50 percent of us",
-    "at least a quarter of members",
-    "one third of us",
-    "1/3 of us",
-    "Half of us take part and two thirds agree",
-  ])("does not take “%s” as a level", (words) => {
-    expect(readShare(words)).toEqual({ kind: "tooLow" });
-  });
-
-  it.each([
-    "",
-    "We talk until it feels right.",
-    "A supermajority",
-    "a super majority",
-    "A third person joins the meeting",
-    "Everyone can come",
-    "Meet on 3/4/2027",
-    "It takes half an hour",
-    "It takes 12 people",
-  ])("finds no share in “%s”", (words) => {
-    expect(readShare(words)).toEqual({ kind: "none" });
-  });
-
-  it("knows the words for no set share", () => {
-    expect(readShare(" no set share ")).toEqual({ kind: "noSetShare" });
-  });
-});
-
-describe("wordsWithShare", () => {
-  it.each([
-    [0, "No set share"],
+    [0, "No number set. It depends on how each decision is made."],
     [51, "More than half of the active members who vote"],
     [67, "At least two thirds of the active members who vote"],
     [72, "At least 72 percent of the active members who vote"],
     [75, "At least three quarters of the active members who vote"],
     [100, "All of the active members who vote"],
-  ])("writes and reads back %i", (level, words) => {
-    expect(defaultConsensusWords(level)).toBe(words);
-    const reading = readShare(words);
-    expect(reading).toEqual(
-      level === 0 ? { kind: "noSetShare" } : { kind: "share", level },
-    );
-    for (const stop of CONSENSUS_STOPS) {
-      const moved = wordsWithShare(words, stop);
-      expect(readShare(moved)).toEqual({ kind: "share", level: stop });
-      expect(moved).toBe(stop === level ? words : defaultConsensusWords(stop));
-    }
+  ])("writes %i in words", (level, sentence) => {
+    expect(consensusSentence(level)).toBe(sentence);
   });
 
-  it.each<[string, number, string]>([
-    [
-      "Two thirds of members, counted by hand.",
-      80,
-      "80 percent of members, counted by hand.",
-    ],
-    ["More than two thirds of us", 80, "More than 80 percent of us"],
-    ["72% of us agree", 80, "80% of us agree"],
-    ["72% of us agree", 75, "Three quarters of us agree"],
-    ["We need 72% of us", 67, "We need two thirds of us"],
-    ["at least 72% of us", 51, "more than half of us"],
-    ["At least 72% must agree", 100, "100% must agree"],
-    ["More than half the members", 67, "At least two thirds of the members"],
-    ["more than half the members", 100, "all of the members"],
-    ["Needs a two-thirds majority.", 80, "Needs an 80 percent majority."],
-    ["Needs a two-thirds majority.", 51, "Needs a majority."],
-    ["Needs a two-thirds majority.", 100, "Needs a unanimous vote."],
-    ["Needs at least a two-thirds vote.", 51, "Needs a majority vote."],
-    ["Decided by majority vote.", 75, "Decided by three-quarters vote."],
-    ["A majority of us", 75, "At least three quarters of us"],
-    ["A unanimous vote", 85, "An 85 percent vote"],
-    ["We decide unanimously.", 67, "We decide by a two-thirds majority."],
-    ["Everyone who votes", 75, "At least three quarters of everyone who votes"],
-    [
-      "Every active member. Silence counts as consent.",
-      75,
-      "At least three quarters of active members. Silence counts as consent.",
-    ],
-    [
-      "It passes when every member agrees.",
-      67,
-      "It passes when at least two thirds of members agree.",
-    ],
-    ["All who vote", 60, "At least 60 percent of those who vote"],
-    ["Half of the members", 67, "At least two thirds of the members"],
-    [
-      "Two thirds agree, or three quarters by post.",
-      80,
-      "80 percent agree, or three quarters by post.",
-    ],
-    [
-      "We talk it over.",
-      67,
-      "We talk it over. At least two thirds of the active members who vote.",
-    ],
-    ["", 67, "At least two thirds of the active members who vote"],
-  ])("moves “%s” to %i", (words, level, moved) => {
-    expect(wordsWithShare(words, level)).toBe(moved);
-  });
-
-  it("keeps the words exactly when the share is already there", () => {
-    const words = "  Two-thirds\nof  members ";
-    expect(wordsWithShare(words, 67)).toBe(words);
-  });
-
-  it("keeps line breaks and spaces around the share", () => {
-    expect(wordsWithShare("We vote.\n\n72 percent\tof us\n", 75)).toBe(
-      "We vote.\n\nThree quarters\tof us\n",
+  it("counts silence as a yes where the card does", () => {
+    expect(consensusSentence(67, true)).toBe(
+      "At least two thirds of the members we ask. Saying nothing counts as a yes.",
     );
   });
 });
@@ -293,7 +148,7 @@ describe("the stops", () => {
   });
 
   it("puts every stop at its own place on the arc", () => {
-    expect(arcPosition(51)).toBe(0);
+    expect(arcPosition(51)).toBe(0.51);
     expect(arcPosition(100)).toBe(1);
     for (const stop of CONSENSUS_STOPS)
       expect(nearestStop(arcPosition(stop))).toBe(stop);

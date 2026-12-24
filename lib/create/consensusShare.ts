@@ -1,9 +1,9 @@
 import messages from "../../messages/en/create/customRule/consensusPicker.json";
 
 /**
- * Reads and writes the share of people a decision needs, inside a card's own
- * English sentence. Levels are the stored `consensusLevel`: 51 is more than
- * half, 67 two thirds, 100 everyone, and 0 no set share.
+ * The share of people a decision needs. Levels are the stored
+ * `consensusLevel`: 51 is more than half, 67 two thirds, 100 everyone, and 0
+ * no number set.
  */
 
 export const CONSENSUS_STOPS = [
@@ -13,32 +13,19 @@ export const CONSENSUS_LABELED_STOPS = [51, 67, 75, 100] as const;
 export const CONSENSUS_DEFAULT_LEVEL = 75;
 
 const copy = messages.share;
-const NO_SET_SHARE = messages.levelNames.none;
-
-export type ShareReading =
-  | { kind: "share"; level: number }
-  /** The first share named is half or less. */
-  | { kind: "tooLow" }
-  | { kind: "noSetShare" }
-  | { kind: "none" };
 
 type Form =
   /** "at least two thirds", "72%", "all" (of the members). */
   | { type: "amount"; prefix: string; sign: boolean }
   /** "a two-thirds majority", "a unanimous vote", "a majority". */
   | { type: "adjective"; article: string; prefix: string; noun: string }
-  /** "everyone", with the clause that follows left alone. */
-  | { type: "everyone" }
-  /** "every active member who votes". */
-  | { type: "everyMember"; rest: string }
   /** "unanimously". */
   | { type: "adverb" };
 
 type NamedShare = {
   start: number;
   end: number;
-  /** `null` when half or less. */
-  level: number | null;
+  level: number;
   form: Form;
 };
 
@@ -48,7 +35,6 @@ const UNITS =
   );
 const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 const PARTS: Record<string, number> = {
-  half: 2,
   third: 3,
   quarter: 4,
   fourth: 4,
@@ -74,7 +60,7 @@ const SYMBOLS: Record<string, number> = {
 const unitWords = UNITS.slice().reverse().join("|");
 const NUMBER = `(?:\\d+(?:\\.\\d+)?|(?:a|one)[ -]hundred|(?:${TENS.join("|")})(?:[ -](?:${UNITS.slice(0, 9).join("|")}))?|${unitWords})`;
 const PERCENT = "(?:\\s?%|[ -](?:percent|per cent)\\b)";
-const PART = `(?:${Object.keys(PARTS).slice(1).join("|")})s?\\b`;
+const PART = `(?:${Object.keys(PARTS).join("|")})s?\\b`;
 const FRACTION = `(?:${unitWords}|an?)[ -]${PART}|\\d{1,2}\\s?/\\s?\\d{1,2}(?![\\d/])|${NUMBER} out of (?:every )?${NUMBER}\\b|[${Object.keys(SYMBOLS).join("")}]`;
 const AMOUNT = `(?:${NUMBER}${PERCENT}|${FRACTION})`;
 const PREFIX =
@@ -83,9 +69,8 @@ const OVER_HALF = `(?:(?:more than|over|greater than) (?:(?:one|a)[ -])?(?:half|
 const NOUN = "(?:majority|vote|approval|agreement|support|consent)";
 const PEOPLE =
   "(?:members?|people|persons?|participants?|voters?|delegates?|votes?|ballots?|weight|those|us|them|who)";
-const MODIFIERS = "(?:active|current|full|voting|single|eligible|other)";
 
-const PATTERNS: Array<[Form["type"] | "half" | "overHalf", string]> = [
+const PATTERNS: Array<[Form["type"] | "overHalf", string]> = [
   [
     "adjective",
     `(?:${PREFIX})?(?:(?:an?|the) )?${AMOUNT}[ -](?:super-?)?${NOUN}\\b`,
@@ -101,36 +86,10 @@ const PATTERNS: Array<[Form["type"] | "half" | "overHalf", string]> = [
   ["adverb", "unanimously\\b"],
   ["overHalf", `(?:at least )?${OVER_HALF}`],
   ["amount", `(?:${PREFIX})?${AMOUNT}`],
-  ["half", `(?:${PREFIX})?(?:(?:one|a)[ -])?half\\b`],
   ["amount", `all(?= of (?:[\\w-]+ ){0,4}?${PEOPLE}\\b)`],
   ["amount", "all(?= who (?:vote|take part|are)\\b)"],
   ["amount", `all(?= (?:the|our|those|its) (?:[\\w-]+ ){0,3}?${PEOPLE}\\b)`],
-  [
-    "everyMember",
-    `all (?:${MODIFIERS} )*(?:members|people|participants|voters|delegates)\\b`,
-  ],
-  [
-    "everyMember",
-    `every (?:${MODIFIERS} )*(?:member|person|participant|voter|delegate)\\b(?: who (?:votes|takes part|is active)\\b)?(?: (?:agrees|says|supports|votes|approves|accepts)\\b)?`,
-  ],
-  ["everyone", "(?:everyone|everybody)\\b"],
 ];
-
-const PLURAL: Record<string, string> = {
-  member: "members",
-  person: "people",
-  participant: "participants",
-  voter: "voters",
-  delegate: "delegates",
-  votes: "vote",
-  takes: "take",
-  is: "are",
-  agrees: "agree",
-  says: "say",
-  supports: "support",
-  approves: "approve",
-  accepts: "accept",
-};
 
 function numberFrom(words: string): number {
   if (/^\d/.test(words)) return Number(words);
@@ -167,7 +126,7 @@ function levelFromAmount(amount: number): number | null {
   return Math.min(99, Math.max(51, Math.round(amount * 100)));
 }
 
-/** "a quarter of an hour" and "everyone can join" are not shares of a vote. */
+/** "A quarter of an hour" is not a share of a vote. */
 function isAboutSomethingElse(
   type: string,
   matched: string,
@@ -182,12 +141,6 @@ function isAboutSomethingElse(
     )
   )
     return true;
-  if (type === "everyone" || type === "everyMember") {
-    if (/\b(?:not|tells?|asks?|to|for|with) $/i.test(before)) return true;
-    return /^(?: who [\w-]+(?: part)?)?,? (?:can|may|could|gets?|(?:has|have)(?! to)|hears?|knows?|will be|is (?:told|asked|invited|welcome)|are (?:told|asked|invited|welcome))\b/i.test(
-      after,
-    );
-  }
   if (type === "adjective") {
     if (/\bsuper $/i.test(before)) return true;
     // "Two thirds vote yes" is an amount of people, not "a two-thirds vote".
@@ -202,10 +155,7 @@ function isAboutSomethingElse(
   return false;
 }
 
-function readForm(
-  type: Form["type"] | "half" | "overHalf",
-  text: string,
-): Form {
+function readForm(type: Form["type"] | "overHalf", text: string): Form {
   const prefix = new RegExp(`^${PREFIX}`, "i").exec(text)?.[0].trim() ?? "";
   switch (type) {
     case "adjective": {
@@ -220,9 +170,6 @@ function readForm(
           )?.[0] ?? "majority",
       };
     }
-    case "everyMember":
-      return { type, rest: text.replace(/^(?:all|every) (?:single )?/i, "") };
-    case "everyone":
     case "adverb":
       return { type };
     default:
@@ -234,7 +181,10 @@ function readForm(
   }
 }
 
-/** Every share the words name, in order. */
+/**
+ * Every share the words name, in order. Not "everyone" or "every member":
+ * steps say those about who is told as much as about who votes.
+ */
 function namedShares(words: string): NamedShare[] {
   // One space for each kind of space, so places in the text still line up.
   const text = words.replace(/\s/g, " ");
@@ -251,8 +201,7 @@ function namedShares(words: string): NamedShare[] {
       if (isAboutSomethingElse(type, matched, before, after)) continue;
 
       let level: number | null = 100;
-      if (type === "half") level = null;
-      else if (type === "overHalf") level = 51;
+      if (type === "overHalf") level = 51;
       else if (type === "adjective" || type === "amount") {
         const amount = amountFrom(matched);
         if (amount !== null && (amount > 1 || !Number.isFinite(amount)))
@@ -260,6 +209,7 @@ function namedShares(words: string): NamedShare[] {
         if (amount !== null) level = levelFromAmount(amount);
         else if (/majority/i.test(matched)) level = 51;
       }
+      if (level === null) continue;
       found.push({ start, end, level, form: readForm(type, matched) });
     }
   }
@@ -280,16 +230,6 @@ function namedShares(words: string): NamedShare[] {
       /^ of $/.test(text.slice(share.end, next.start))
     );
   });
-}
-
-export function readShare(words: string): ShareReading {
-  if (words.trim().toLowerCase() === NO_SET_SHARE.toLowerCase())
-    return { kind: "noSetShare" };
-  const [first] = namedShares(words);
-  if (!first) return { kind: "none" };
-  return first.level === null
-    ? { kind: "tooLow" }
-    : { kind: "share", level: first.level };
 }
 
 function capitalized(words: string): string {
@@ -315,9 +255,14 @@ function atLeast(level: number, sign = false): string {
     : copy.atLeast.replace("{share}", amount);
 }
 
-export function defaultConsensusWords(level: number): string {
-  if (level === 0) return NO_SET_SHARE;
-  return capitalized(copy.sentence.replace("{share}", atLeast(level)));
+/** The sentence the finished Rule prints. */
+export function consensusSentence(
+  level: number,
+  silenceCountsAsYes = false,
+): string {
+  if (level === 0) return copy.noNumber;
+  const sentence = silenceCountsAsYes ? copy.silentSentence : copy.sentence;
+  return capitalized(sentence.replace("{share}", atLeast(level)));
 }
 
 function adjectiveWords(
@@ -357,8 +302,7 @@ function amountInPlace(
     return percentWords(100, sign);
   if (level === 51 || level === 100) return `${amountWords(level)}${link}`;
   const amount = `${amountWords(level, sign)}${link}`;
-  const hadNumber =
-    share.level !== null && share.level !== 51 && share.level !== 100;
+  const hadNumber = share.level !== 51 && share.level !== 100;
   if (!hadNumber) return copy.atLeast.replace("{share}", amount);
   return prefix ? `${prefix} ${amount}` : amount;
 }
@@ -374,10 +318,6 @@ function shareWords(share: NamedShare, level: number, after: string): string {
         : adjectiveWords(form, level);
     case "adverb":
       return `by ${adjectiveWords({ type: "adjective", prefix: "", article: "a", noun: "majority" }, level)}`;
-    case "everyone":
-      return `${atLeast(level)} of everyone`;
-    case "everyMember":
-      return `${atLeast(level)} of ${form.rest.replace(/[a-z]+/gi, (word) => PLURAL[word.toLowerCase()] ?? word)}`;
     default:
       return amountInPlace(share, form.sign, form.prefix, level, after);
   }
@@ -395,23 +335,6 @@ function replaceShare(words: string, share: NamedShare, level: number): string {
 }
 
 /**
- * The same words with their share moved to `level`. Words that name no share
- * keep all they say and get a sentence that does.
- */
-export function wordsWithShare(words: string, level: number): string {
-  const reading = readShare(words);
-  if (reading.kind === "share" && reading.level === level) return words;
-  const trimmed = words.trim();
-  if (level === 0 || trimmed === "" || reading.kind === "noSetShare")
-    return defaultConsensusWords(level);
-  if (reading.kind === "none") {
-    const stop = /[.!?:]$/.test(trimmed) ? "" : ".";
-    return `${trimmed}${stop} ${defaultConsensusWords(level)}.`;
-  }
-  return replaceShare(words, namedShares(words)[0], level);
-}
-
-/**
  * A card's steps with its own share moved. A share at another level is about
  * another question, such as a vote to change the Rule, and stays.
  */
@@ -422,13 +345,7 @@ export function stepsWithShare(
 ): string {
   if (fromLevel === toLevel || fromLevel === 0 || toLevel === 0) return steps;
   return namedShares(steps)
-    .filter(
-      ({ level, form }) =>
-        level === fromLevel &&
-        // Steps say "every member" about who is told as much as who votes.
-        form.type !== "everyone" &&
-        form.type !== "everyMember",
-    )
+    .filter(({ level }) => level === fromLevel)
     .reverse()
     .reduce((text, share) => replaceShare(text, share, toLevel), steps);
 }
@@ -457,9 +374,12 @@ export function nextStop(
     : ([...stops].reverse().find((stop) => stop < level) ?? stops[0]);
 }
 
-/** How far along the arc a level sits, from 0 (more than half) to 1 (everyone). */
+/**
+ * How far along the half circle a level sits, from 0 at its left end to 1 at
+ * its right. Half is the top, so nothing sits on the left.
+ */
 export function arcPosition(level: number): number {
-  return level <= 51 ? 0 : (level - 50) / 50;
+  return Math.max(level, CONSENSUS_STOPS[0]) / 100;
 }
 
 export function nearestStop(position: number): number {

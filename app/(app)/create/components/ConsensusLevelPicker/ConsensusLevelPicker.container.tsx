@@ -5,125 +5,103 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import {
   CONSENSUS_DEFAULT_LEVEL,
   CONSENSUS_LABELED_STOPS,
-  defaultConsensusWords,
+  CONSENSUS_STOPS,
+  arcPosition,
   nearestStop,
   nextStop,
   objectionsThatStop,
-  readShare,
-  wordsWithShare,
   yesVotesNeeded,
 } from "../../../../../lib/create/consensusShare";
 import {
-  CREATE_FLOW_CARD_PART_MAX_CHARS,
-  clampCreateFlowField,
-} from "../../../../../lib/create/createFlowFieldLimits";
-import { positionFromPoint } from "./consensusArc";
+  ARC_RADIUS,
+  ARC_WIDTH,
+  pointOnArc,
+  positionFromPoint,
+} from "./consensusArc";
 import { ConsensusLevelPickerView } from "./ConsensusLevelPicker.view";
-import type {
-  ConsensusLevelPickerProps,
-  ConsensusValue,
-} from "./ConsensusLevelPicker.types";
+import type { ConsensusLevelPickerProps } from "./ConsensusLevelPicker.types";
 
-const MAX_FILE_BYTES = 200 * 1024;
 /** More dots than this would touch each other. */
 const MAX_DOTS = 24;
 const DRAG_STARTS_AFTER = 3;
+/** Half of the 44 a finger needs. */
+const HANDLE_REACH = 22;
 
 type Drag = { x: number; y: number; moved: boolean };
-type Upload = { line: string; failed: boolean; before: ConsensusValue | null };
-
-const clamp = (words: string) =>
-  clampCreateFlowField(words, CREATE_FLOW_CARD_PART_MAX_CHARS);
 
 /**
- * Figma: "Consensus Level" (26791:392326). An arc from more than half to
- * everyone, and a box with the sentence the finished Rule prints. Moving one
- * changes the share in the other.
+ * Figma: "Control / Consensus Level Picker" (26791:392326). An arc from more
+ * than half to everyone, and one number field. Each moves the other.
  */
 const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
   ({
-    level: storedLevel,
-    words: storedWords,
+    level: storedLevel = CONSENSUS_DEFAULT_LEVEL,
     onChange,
+    canBeEmpty,
     silenceCountsAsYes = false,
     people = 12,
     className = "",
   }) => {
-    const { consensusPicker: copy, decisionApproaches } =
-      useMessages().create.customRule;
-    const lineId = useId();
+    const { consensusPicker: copy, partHelp } = useMessages().create.customRule;
+    const fieldId = useId();
     const arcRef = useRef<SVGSVGElement>(null);
     const arcPressRef = useRef<SVGPathElement>(null);
     const handleRef = useRef<HTMLDivElement>(null);
-    const wordsRef = useRef<HTMLTextAreaElement>(null);
-    const fileRef = useRef<HTMLInputElement>(null);
     const drag = useRef<Drag | null>(null);
-    /** The words a person last wrote, behind the ones the picker made of them. */
-    const written = useRef<{ words: string; shown: string } | null>(null);
-    const [held, setHeld] = useState<{ height: number; line: string } | null>(
-      null,
-    );
-    const [upload, setUpload] = useState<Upload | null>(null);
+    /** What the person is typing. Out of the field it is the level again. */
+    const [typed, setTyped] = useState<string | null>(null);
 
-    // Lazy consensus is stored as 0, but one objection stops a proposal.
-    const isSilentYes = silenceCountsAsYes && !storedLevel;
-    const level = isSilentYes ? 100 : (storedLevel ?? CONSENSUS_DEFAULT_LEVEL);
-    const words =
-      storedWords ??
-      (isSilentYes
-        ? decisionApproaches.consensusLevelDisplay.lazyConsensus
-        : defaultConsensusWords(level));
+    // An older card can hold half or less, which is no longer a level.
+    const level = storedLevel > 50 ? Math.min(storedLevel, 100) : 0;
+    const [startedEmpty] = useState(level === 0);
+    const mayBeEmpty = canBeEmpty ?? startedEmpty;
 
-    const reading = readShare(words);
-    const line =
-      reading.kind === "none"
-        ? copy.noShareFound
-        : reading.kind === "tooLow"
-          ? copy.shareTooLow
-          : "";
+    const titleOf = (value: number) => {
+      const { titles } = copy;
+      if (value === 0) return titles.none;
+      if (value === 51) return titles.moreThanHalf;
+      if (value === 67) return titles.twoThirds;
+      if (value === 75) return titles.threeQuarters;
+      if (value === 100)
+        return silenceCountsAsYes ? titles.everyoneSilent : titles.everyone;
+      return titles.percent.replace("{n}", String(value));
+    };
 
-    const nameOf = (value: number) => {
-      const { levelNames } = copy;
-      if (value === 0) return levelNames.none;
-      if (value === 51) return levelNames.moreThanHalf;
-      if (value === 67) return levelNames.twoThirds;
-      if (value === 75) return levelNames.threeQuarters;
-      if (value === 100) return levelNames.everyone;
-      return levelNames.percent.replace("{n}", String(value));
+    const lineOf = (value: number) => {
+      const { lines } = copy;
+      if (value === 0) return lines.none;
+      const against = objectionsThatStop(value, people);
+      const line = silenceCountsAsYes
+        ? against === 1
+          ? lines.silentOne
+          : lines.silent
+        : against === 1
+          ? lines.everyone
+          : lines.votes;
+      return line
+        .replaceAll("{people}", String(people))
+        .replace("{needed}", String(yesVotesNeeded(value, people)))
+        .replace("{against}", String(against));
     };
 
     const needed = level === 0 ? 0 : yesVotesNeeded(level, people);
-    const objections = objectionsThatStop(level, people);
-    const example =
+    const title = titleOf(level);
+    const count =
       level === 0
-        ? ""
+        ? String(people)
+        : copy.count.some
+            .replace("{needed}", String(needed))
+            .replace("{people}", String(people));
+    const countLabel =
+      level === 0
+        ? copy.count.voting
         : silenceCountsAsYes
-          ? objections === 1
-            ? copy.objectionsOne
-            : copy.objectionsMany.replace("{count}", String(objections))
-          : copy.yesVotes
-              .replace("{needed}", String(needed))
-              .replace("{people}", String(people));
-    const levelName = nameOf(level);
+          ? copy.count.yesOrSilent
+          : copy.count.yes;
 
     const moveTo = (next: number) => {
-      if (next === level) return;
-      const base =
-        written.current?.shown === words ? written.current.words : words;
-      const shown = clamp(wordsWithShare(base, next));
-      written.current = { words: base, shown };
-      onChange({ level: next, words: shown });
-    };
-
-    const write = (next: string) => {
-      const read = readShare(next);
-      const nextLevel =
-        read.kind === "share"
-          ? read.level
-          : read.kind === "noSetShare"
-            ? 0
-            : storedLevel;
-      onChange({ level: nextLevel, words: next });
+      setTyped(null);
+      if (next !== level) onChange(next);
     };
 
     // A drag that starts on the arc must not scroll the page. Safari does not
@@ -141,24 +119,39 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
         );
     }, []);
 
-    const moveToPoint = (event: React.PointerEvent) => {
+    /** The pointer's place in the drawing, and how many screen pixels one of its units is. */
+    const placeOf = (event: React.PointerEvent) => {
       const box = arcRef.current?.getBoundingClientRect();
-      if (!box) return;
-      moveTo(
-        nearestStop(
-          positionFromPoint(event.clientX - box.left, event.clientY - box.top),
-        ),
-      );
+      const scale = box?.width ? box.width / ARC_WIDTH : 1;
+      return {
+        x: (event.clientX - (box?.left ?? 0)) / scale,
+        y: (event.clientY - (box?.top ?? 0)) / scale,
+        scale,
+      };
     };
 
-    const startDrag = (event: React.PointerEvent, moved: boolean) => {
+    const moveToPoint = (event: React.PointerEvent) => {
+      const { x, y } = placeOf(event);
+      moveTo(nearestStop(positionFromPoint(x, y)));
+    };
+
+    const handlePointerDown = (event: React.PointerEvent) => {
       if (event.button !== 0) return;
       event.preventDefault();
       event.currentTarget.setPointerCapture?.(event.pointerId);
       handleRef.current?.focus({ preventScroll: true });
-      drag.current = { x: event.clientX, y: event.clientY, moved };
-      setHeld({ height: wordsRef.current?.offsetHeight ?? 0, line });
-      if (moved) moveToPoint(event);
+      const { x, y, scale } = placeOf(event);
+      const handle = pointOnArc(arcPosition(level), ARC_RADIUS);
+      const isOnHandle =
+        level > 0 &&
+        Math.hypot(x - handle.x, y - handle.y) * scale <= HANDLE_REACH;
+      drag.current = {
+        x: event.clientX,
+        y: event.clientY,
+        moved: !isOnHandle,
+      };
+      // Taking hold of the handle must not round 72 to the nearest stop.
+      if (!isOnHandle) moveToPoint(event);
     };
 
     const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -178,39 +171,15 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       moveTo(targets[event.key]);
     };
 
-    const handleFile = async (file: File | undefined) => {
-      if (!file) return;
-      const fail = (text: string) =>
-        setUpload((current) => ({
-          line: text,
-          failed: true,
-          before: current?.before ?? null,
-        }));
-      if (!/\.(?:txt|md|markdown)$/i.test(file.name))
-        return fail(copy.upload.wrongType);
-      if (file.size > MAX_FILE_BYTES) return fail(copy.upload.tooLarge);
-
-      let text: string;
-      try {
-        text = new TextDecoder("utf-8", { fatal: true })
-          .decode(await file.arrayBuffer())
-          .replace(/\r\n?/g, "\n")
-          .trim();
-      } catch {
-        return fail(copy.upload.unreadable);
-      }
-      if (text.includes("\0")) return fail(copy.upload.unreadable);
-      if (!text) return fail(copy.upload.empty);
-
-      const kept = clamp(text);
-      write(kept);
-      setUpload({
-        line: (kept === text ? copy.upload.done : copy.upload.shortened)
-          .replace("{max}", CREATE_FLOW_CARD_PART_MAX_CHARS.toLocaleString())
-          .replace("{file}", () => file.name),
-        failed: false,
-        before: { level: storedLevel, words },
-      });
+    const handleNumber = (value: string) => {
+      setTyped(value);
+      const text = value.trim();
+      const next = Number(text);
+      const isLevel =
+        text === ""
+          ? mayBeEmpty
+          : /^\d+$/.test(text) && next > 50 && next <= 100;
+      if (isLevel && next !== level) onChange(next);
     };
 
     const dotCount = people <= MAX_DOTS ? people : 0;
@@ -219,40 +188,39 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
       <ConsensusLevelPickerView
         name={copy.name}
         level={level}
-        levelName={levelName}
-        example={example}
+        title={title}
+        line={lineOf(level)}
+        allLines={[0, ...CONSENSUS_STOPS].map(lineOf)}
+        count={count}
+        countLabel={countLabel}
         spoken={
-          example
-            ? copy.spoken
-                .replace("{level}", levelName)
-                .replace("{example}", example)
-            : levelName
+          level === 0
+            ? title
+            : copy.spoken
+                .replace("{title}", title)
+                .replace("{count}", count)
+                .replace("{yes}", countLabel)
         }
         dots={Array.from({ length: dotCount }, (_, index) => index < needed)}
         labels={[
-          { level: 51, text: copy.levelNames.moreThanHalf, place: "end" },
-          { level: 67, text: copy.arcLabels.twoThirds, place: "arc" },
-          { level: 75, text: copy.arcLabels.threeQuarters, place: "arc" },
-          { level: 100, text: copy.levelNames.everyone, place: "end" },
+          { level: 51, text: copy.arcLabels.moreThanHalf },
+          { level: 67, text: copy.arcLabels.twoThirds },
+          { level: 75, text: copy.arcLabels.threeQuarters },
+          { level: 100, text: copy.arcLabels.everyone },
         ]}
-        words={words}
-        wordsLabel={copy.wordsLabel}
-        line={held ? held.line : line}
-        lineId={lineId}
-        heldHeight={held?.height ?? null}
-        uploadLabel={copy.upload.button}
-        uploadLine={upload?.line || copy.upload.hint}
-        uploadFailed={upload?.failed ?? false}
-        undoLabel={copy.upload.undo}
-        canUndo={Boolean(upload?.before)}
+        number={typed ?? (level === 0 ? "" : String(level))}
+        fieldLabel={copy.field.label}
+        fieldTip={partHelp.decisionApproaches.consensusLevel}
+        fieldUnit={
+          silenceCountsAsYes ? copy.field.ofAsked : copy.field.ofVoters
+        }
+        fieldLine={mayBeEmpty ? copy.field.rangeOrEmpty : copy.field.range}
+        fieldId={fieldId}
         className={className}
         arcRef={arcRef}
         arcPressRef={arcPressRef}
         handleRef={handleRef}
-        wordsRef={wordsRef}
-        fileRef={fileRef}
-        onArcPointerDown={(event) => startDrag(event, true)}
-        onHandlePointerDown={(event) => startDrag(event, false)}
+        onPointerDown={handlePointerDown}
         onPointerMove={(event) => {
           const { current } = drag;
           if (!current) return;
@@ -263,28 +231,14 @@ const ConsensusLevelPickerContainer = memo<ConsensusLevelPickerProps>(
         }}
         onPointerEnd={() => {
           drag.current = null;
-          setHeld(null);
         }}
         onKeyDown={handleKeyDown}
         onPickLabel={(next) => {
           moveTo(next);
           handleRef.current?.focus({ preventScroll: true });
         }}
-        onWordsChange={(next) => {
-          write(clamp(next));
-          // The message about a file is out of date. Undo is not.
-          setUpload((current) =>
-            current?.before ? { ...current, line: "", failed: false } : null,
-          );
-        }}
-        onChooseFile={() => fileRef.current?.click()}
-        onFile={(file) => void handleFile(file)}
-        onUndo={() => {
-          if (!upload?.before) return;
-          onChange(upload.before);
-          setUpload({ line: copy.upload.undone, failed: false, before: null });
-          wordsRef.current?.focus();
-        }}
+        onNumberChange={handleNumber}
+        onNumberBlur={() => setTyped(null)}
       />
     );
   },

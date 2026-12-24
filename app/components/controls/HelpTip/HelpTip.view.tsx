@@ -46,7 +46,7 @@ export function HelpTipView({
               : "text-[color:var(--color-content-default-tertiary)]"
           }`}
         >
-          <Icon name="help" size={16} className="block" />
+          <Icon name="info" size={16} className="block" />
         </button>
         {/* The strips above and below bridge the gap to the icon, so the
             pointer can cross it without closing the tip. */}

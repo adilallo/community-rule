@@ -1,5 +1,2 @@
 export { default } from "./ConsensusLevelPicker.container";
-export type {
-  ConsensusLevelPickerProps,
-  ConsensusValue,
-} from "./ConsensusLevelPicker.types";
+export type { ConsensusLevelPickerProps } from "./ConsensusLevelPicker.types";
