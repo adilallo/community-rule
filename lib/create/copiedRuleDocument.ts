@@ -16,6 +16,27 @@ export type CopiedNameHit = {
   entryTitle: string;
 };
 
+/** The most characters a Rule's name may have. A longer one cannot be saved. */
+const RULE_NAME_MAX = 48;
+const COPY_ENDING = " (Copy)";
+
+/** The name of a duplicate, cut on a whole character when it would be too long. */
+export function duplicateRuleTitle(title: string): string {
+  const name = title.trim();
+  if (name.length + COPY_ENDING.length <= RULE_NAME_MAX) {
+    return `${name}${COPY_ENDING}`;
+  }
+  const original = name.endsWith(COPY_ENDING)
+    ? name.slice(0, -COPY_ENDING.length)
+    : name;
+  let kept = "";
+  for (const { segment } of new Intl.Segmenter().segment(original)) {
+    if (kept.length + segment.length + COPY_ENDING.length > RULE_NAME_MAX) break;
+    kept += segment;
+  }
+  return `${kept.trimEnd()}${COPY_ENDING}`;
+}
+
 /** Copy cards and text; drop name, description, photo, and save-email. */
 export function stripCopiedRuleDocument(
   document: unknown,

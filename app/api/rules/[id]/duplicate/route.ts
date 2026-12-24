@@ -18,6 +18,7 @@ import {
 import { getSessionUser } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
+import { duplicateRuleTitle } from "../../../../../lib/create/copiedRuleDocument";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -63,7 +64,7 @@ export const POST = apiRoute<RouteContext>(
     const newRule = await prisma.publishedRule.create({
       data: {
         userId: user.id,
-        title: `${source.title} (Copy)`,
+        title: duplicateRuleTitle(source.title),
         summary: source.summary,
         document: source.document,
       },

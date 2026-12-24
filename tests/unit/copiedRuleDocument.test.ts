@@ -1,8 +1,36 @@
 import { describe, expect, it } from "vitest";
 import {
+  duplicateRuleTitle,
   findCopiedNameHit,
   stripCopiedRuleDocument,
 } from "../../lib/create/copiedRuleDocument";
+
+describe("duplicateRuleTitle", () => {
+  it("leaves a name that fits as it is", () => {
+    expect(duplicateRuleTitle("Juniper Street Food Share")).toBe(
+      "Juniper Street Food Share (Copy)",
+    );
+    expect(duplicateRuleTitle("a".repeat(41))).toBe(`${"a".repeat(41)} (Copy)`);
+  });
+
+  it("cuts a longer name so the copy can still be saved", () => {
+    const title = duplicateRuleTitle("b".repeat(48));
+    expect(title).toBe(`${"b".repeat(41)} (Copy)`);
+    expect(title).toHaveLength(48);
+  });
+
+  it("does not stack endings that no longer fit", () => {
+    const first = duplicateRuleTitle("c".repeat(48));
+    expect(duplicateRuleTitle(first)).toBe(first);
+  });
+
+  it("never cuts through an emoji or leaves a space before the ending", () => {
+    const family = "👩‍👩‍👧‍👦";
+    expect(duplicateRuleTitle(`${"d".repeat(35)} ${family}${family}`)).toBe(
+      `${"d".repeat(35)} (Copy)`,
+    );
+  });
+});
 
 describe("stripCopiedRuleDocument", () => {
   it("drops name, description, photo, and save-email", () => {
