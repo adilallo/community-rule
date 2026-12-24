@@ -12,6 +12,8 @@ export const NoRulesView = memo(function NoRulesView({
   browseLabel,
   onCreate,
   browseHref,
+  kitLabel,
+  kitHref,
   className = "",
 }: NoRulesViewProps) {
   return (
@@ -44,6 +46,17 @@ export const NoRulesView = memo(function NoRulesView({
         >
           {browseLabel}
         </NavigationLink>
+        {kitLabel && kitHref ? (
+          <NavigationLink
+            href={kitHref}
+            type="primary"
+            palette="inverse"
+            leadingIcon={false}
+            trailingIcon={false}
+          >
+            {kitLabel}
+          </NavigationLink>
+        ) : null}
       </div>
     </div>
   );

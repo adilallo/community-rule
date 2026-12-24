@@ -58,7 +58,7 @@ describe("InputLabel – behaviour specifics", () => {
 
   it("shows the optional text when hasOptionalText is true", () => {
     render(<InputLabel label="Test Label" hasOptionalText />);
-    expect(screen.getByText("Optional text")).toBeInTheDocument();
+    expect(screen.getByText("Optional")).toBeInTheDocument();
   });
 
   it("shows custom helper text", () => {

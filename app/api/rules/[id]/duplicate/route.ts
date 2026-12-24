@@ -8,10 +8,13 @@ import {
 } from "../../../../../lib/server/accountCaps";
 import {
   dbUnavailable,
-  forbidden,
   notFound,
   unauthorized,
 } from "../../../../../lib/server/responses";
+import {
+  RULE_READER_SELECT,
+  refuseRuleRequest,
+} from "../../../../../lib/server/ruleAccess";
 import { getSessionUser } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
@@ -35,12 +38,22 @@ export const POST = apiRoute<RouteContext>(
 
     const source = await prisma.publishedRule.findUnique({
       where: { id },
+      select: {
+        ...RULE_READER_SELECT,
+        title: true,
+        summary: true,
+        document: true,
+      },
     });
     if (!source) {
       return notFound();
     }
     if (source.userId !== user.id) {
-      return forbidden("You do not have permission to duplicate this rule");
+      return refuseRuleRequest(
+        source,
+        user,
+        "You do not have permission to duplicate this rule",
+      );
     }
 
     if (!(await consumeAccountNewRule(user.id))) {

@@ -103,7 +103,11 @@ export function useCreateFlowExit({
           if (result.ok === true) {
             setDraftSaveBannerMessage?.(null);
           } else {
-            setDraftSaveBannerMessage?.(result.message);
+            setDraftSaveBannerMessage?.(
+              result.status === undefined
+                ? messages.create.topNav.draftSaveBannerDescription
+                : result.message,
+            );
             return;
           }
         }

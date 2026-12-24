@@ -2,10 +2,10 @@
   "mutualAidColorado": {
     "pageBackground": "var(--color-content-default-brand-lavender)",
     "banner": {
-      "title": "Mutual Aid Colorado",
-      "description": "Mutual Aid Colorado wrote down how a statewide network decides while each local group keeps its own say.",
+      "title": "How a statewide network decides",
+      "description": "Mutual Aid Colorado wrote down how it makes big decisions while each local group keeps its own say.",
       "author": "CommunityRule Creative Team",
-      "date": "2027-02-01"
+      "date": "2027-02-18"
     },
     "ruleCard": {
       "title": "Mutual Aid Colorado",
@@ -32,14 +32,14 @@
   "foodNotBombs": {
     "pageBackground": "var(--color-surface-invert-secondary)",
     "banner": {
-      "title": "Food Not Bombs Boulder",
-      "description": "Food Not Bombs used CommunityRule to translate implicit organizing norms into explicit democratic processes.",
-      "author": "CommunityRule",
-      "date": "2025-04-15"
+      "title": "Who holds the keys and who decides",
+      "description": "Boulder Food Not Bombs wrote down how a volunteer becomes one of the people who decide.",
+      "author": "CommunityRule Creative Team",
+      "date": "2027-02-18"
     },
     "ruleCard": {
-      "title": "Food Not Bombs Boulder",
-      "description": "Food Not Bombs Boulder is a mutual aid collective that recovers surplus food to share free, public meals with the community, protesting war and poverty while advocating for food as a fundamental human right.",
+      "title": "Boulder Food Not Bombs",
+      "description": "Boulder Food Not Bombs shares vegetarian meals in public, free to anyone.",
       "backgroundColor": "bg-[var(--color-surface-invert-secondary)]",
       "iconPath": "assets/case-study/case-study-food-not-bombs.svg"
     },
@@ -62,14 +62,14 @@
   "boulderCountyStreetMedics": {
     "pageBackground": "var(--color-content-default-brand-red)",
     "banner": {
-      "title": "Boulder Street Medics",
-      "description": "CommunityRule helped the Street Medics define their operational process both on the streets and off.",
-      "author": "CommunityRule",
-      "date": "2025-04-15"
+      "title": "One person decides for now",
+      "description": "Boulder Street Medics teach first aid free to anyone. Their Rule says where a class ends, who decides for now and when that changes.",
+      "author": "CommunityRule Creative Team",
+      "date": "2027-02-18"
     },
     "ruleCard": {
       "title": "Boulder Street Medics",
-      "description": "Boulder Street Medics is a grassroots, volunteer-run organization focused on providing first aid and medical support to marginalized communities and activists in the Boulder area.",
+      "description": "We teach first aid skills in Boulder, free, to anyone. We are a teaching group, not a care service. In an emergency, call 911. We are a small crew building the team.",
       "backgroundColor": "bg-[var(--color-surface-invert-brand-red)]",
       "iconPath": "assets/case-study/case-study-boulder-county-street-medics.svg"
     },
@@ -77,7 +77,7 @@
       "src": "assets/case-study/case-study-boulder-county-street-medics.svg",
       "alt": "Boulder Street Medics logo"
     },
-    "bodyMarkdown": "A street medic crew has to decide two ways. Policy can wait for everyone. A team in the street cannot. The Rule Boulder Street Medics wrote with CommunityRule says which decisions go which way and who answers for them.\n\nPolicy moves by lazy consensus. A proposal to change the Rule or set broad policy goes to the core members for fifteen days and passes if nobody objects. Packing lists and other working procedures sit in a separate archive and change as soon as someone updates them.\n\nIn the street the crew hands one role the authority to act. The bottom-liner is an experienced core member who checks buddy pairs and gear and acts as incident commander during a deployment. The bottom-liner can pull a team out of danger and remove anyone who is drunk or high. A team that loses confidence in its bottom-liner names a new one on the spot to get everyone out. The Rule puts it this way. “Comply on the street, debrief in the living room.”\n\nSome crises cannot wait fifteen days. Any core member can call an emergency vote of the core, which runs for twenty-four hours and passes with three quarters of the vote. The decision lapses unless the core confirms it by lazy consensus within fifteen days.\n\nWorking groups run the rest. A finance working group handles routine purchases with money from grassroots crowdfunding. The Rule turns down any funding that would cost the crew its political independence.\n\nNew volunteers join as provisional members. They never deploy alone. They work beside a core member and do not vote or hold keys until they move up. Field work is for people eighteen and older. Younger volunteers work off site. Instructors with a current credential teach and advise and do not vote.\n\nThe crew writes rest into its Rule. Its conflict working group can require a medic to take a leave for burnout or secondary trauma. A disagreement starts with the two people in it, then moves to a conversation with neutral witnesses and then to facilitation by that working group. Breaking a patient’s privacy or practicing beyond one’s training or license skips those steps and leads straight to a suspension while the group looks into it.\n\nEvery deployment ends the same way, with the crew in a room going over what happened.",
+    "bodyMarkdown": "Boulder Street Medics is a small crew and one person makes most of its decisions. Its Rule says so in print. It also says how that ends.\n\nThe crew teaches first aid skills in Boulder, free to anyone. It is a teaching group, not a care service. In an emergency, call 911. Every lesson comes from a card that two people have checked and the card says where the lesson ends. A session with too few instructors does not run unless someone steps in. It goes in the log as not run.\n\nFor now the founder makes the decisions that affect everyone after asking members for advice. Each one goes in a log with a line on why and any member can read it. Once a second person holds a role the founder talks big decisions through with them first. Once three or more hold roles those decisions go to a meeting or a written round.\n\nOnce seven people hold roles the founder offers a charter. Members decide by consent once seven of them sign it. From then on the founder has the same say as any other member.\n\nThe Rule also covers a complaint about the founder. A member can put it in writing or say it out loud to any other member. The founder does not decide it. A written answer is due within fourteen days. If that does not settle it, someone from outside the group recommends what to do and the founder follows the advice or logs why not.\n\nA member can spend up to $500 on one item without asking. Anything over that needs the founder’s yes in writing first. The crew holds no funds yet, so the Rule tells members to spend only what they are willing to give.\n\nAny adult who has come to a session can ask to join. There are no dues and no set hours. Once a quarter the crew asks what is working, whether the Rule still fits and how many people hold roles.",
     "bodyFooter": {
       "title": "Ready to document how your group operates?",
       "description": "Build safety-first governance that volunteers can read before they deploy."

@@ -1,10 +1,10 @@
 {
   "_comment": "Create flow — decision approaches (Figma Flow — Right Rail `20523:23509`)",
   "sidebar": {
-    "title": "How does your group decide, for small things and for big ones?",
-    "descriptionBefore": "Pick a card for each kind of decision. Decision speeds sorts every decision and sends it to the right card, and each card’s scope says which decisions it governs. Combine cards, change their words or ",
-    "descriptionLinkLabel": "add",
-    "descriptionAfter": " your own. The list below names the decisions every Rule should cover, so each one has a card."
+    "title": "How does your community decide, for small things and for big ones?",
+    "descriptionBefore": "Pick a card for each kind of decision. Each card’s scope says which decisions it governs. Combine cards, change their words or ",
+    "descriptionLinkLabel": "add your own",
+    "descriptionAfter": "."
   },
   "messageBox": {
     "title": "Make sure your Rule covers each of these",
@@ -43,7 +43,7 @@
     "toggleSeeAll": "See all decision cards",
     "toggleShowLess": "Show less",
     "expandedStackDescriptionBefore": "You can also ",
-    "expandedStackDescriptionAfter": " your own decision card."
+    "expandedStackDescriptionAfter": " decision card."
   },
   "confirmModal": {
     "title": "Confirm selection",
@@ -89,7 +89,7 @@
         ],
         "consensusLevel": 0,
         "stepByStepInstructions": "Just do it covers what is easy to undo and touches only your own work. Act without asking. Do it and tell covers what is easy to undo but touches others. Act, then tell the people it touches. Ask first covers what is hard to undo but stays inside your own area. Post your plan where every member will see it and wait three days for concerns. Decide together covers what is hard to undo and touches everyone, such as a lease, a hire, pay, a grant, the rules for joining or this Rule. That is a decision of the whole group. Each other method in our Rule governs the decisions its scope names.",
-        "objectionsDeadlocks": "When unsure, or when two methods could apply, we use the one that needs more of us. A member who thinks a decision went too fast says so where every member will see it, and it moves up. An ask first concern still open after a week becomes a decision of the whole group. Spending over $50 needs one other member’s written agreement, and over $500 is decide together. With no time to sort, anyone acts to keep people safe and tells every member within a day."
+        "objectionsDeadlocks": "When unsure, or when two methods could apply, we use the one that needs more of us. A member who thinks a decision went too fast says so where every member will see it, and it moves up. An ask first concern still open after a week becomes a decision of the whole group. Spending over $50 needs one other member’s written agreement, and over $500 is decide together. With no time to sort, any member acts to keep people safe and tells every member within 24 hours."
       }
     },
     {
@@ -153,8 +153,8 @@
           "Changing this Rule"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "We hold a general meeting at least once a year. Every member gets the date, the agenda and every written proposal at least fifteen days ahead, where every member will see it. Any member can add an item until a week before. The meeting needs our quorum taking part, in person, by video or in writing. A facilitator who holds no other role runs it. It decides by our other method for big decisions, or if there is none, by more than half of the active members who vote. Role holders report on their work and on shared money. Minutes go into our records within a week.",
-        "objectionsDeadlocks": "A tenth of active members can call a special general meeting by signing a request, and it is held within a month. If too few members take part, the meeting is held again within a month and then needs only half as many members as before. Decisions about one person are not debated at the meeting, which only hears that the right circle made them. The meeting can overturn any decision of a role holder or working group, except a safety decision made under our conflict process."
+        "stepByStepInstructions": "We hold a general meeting at least once a year. Every member gets the date, the agenda and every written proposal at least fifteen days ahead, where every member will see it. Any member can add an item until a week before. The meeting needs our quorum taking part, in person, by video or in writing. A facilitator who holds no other role runs it, or someone from outside the group if every member holds a role. It decides by our other method for big decisions, or if there is none, by more than half of the active members who vote. Role holders report on their work and on shared money. Minutes go into our records within a week.",
+        "objectionsDeadlocks": "A tenth of active members can call a special general meeting by signing a request, and it is held within a month. When we have fewer than four members, any one member can call a meeting. If too few members take part, the meeting is held again within a month and then needs only half as many members as before. Decisions about one person are not debated at the meeting, which only hears that the right circle made them. The meeting can overturn any decision of a role holder or working group, except a safety decision made under our conflict process."
       }
     },
     {
@@ -208,7 +208,7 @@
     {
       "id": "shared-money",
       "label": "Shared money",
-      "supportText": "Shared money sits where at least two members can act on it, and every member can read the books.",
+      "supportText": "We name where the group’s money is held and who can reach it. Every payment is recorded where members can see it.",
       "sections": {
         "corePrinciple": "Money is where trust breaks first, so we write down where it is kept, who can act on it and who checks. Money held in one member’s name puts that member at risk and leaves the group exposed, so every account has more than one pair of hands on it. Members who cannot read the money do not govern it, so the books are open to every member. This breaks when one person holds every key.",
         "applicableScope": [
@@ -217,16 +217,16 @@
           "Paying members back"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Shared money is kept in an account in the group’s name or with a fiscal sponsor, a nonprofit that holds money for groups. Until then, the member holding it keeps it apart from their own money and a second member can see every payment. At least two members can act on every account, and payments over $500 need two of them. Every payment goes into our records with its amount, date, purpose and who made it, with a receipt where there is one. Aid requests reach the group without a name.",
-        "objectionsDeadlocks": "Each month a member who did not spend checks the books against the account and posts a summary for every member, naming nobody who received aid. Any member can question a payment, and payments of that kind wait until two members have looked. Worries about misuse go to our conflict process, and nobody loses their place for raising one. Members are paid back within two weeks of showing a receipt. A group of one logs every payment in our records instead of asking a second member."
+        "stepByStepInstructions": "Shared money is kept in an account in the group’s name or with a fiscal sponsor, a nonprofit that holds money for groups. Until then, the member holding it keeps it apart from their own money and a second member can see every payment. At least two members can act on every account. Every payment goes into our records with its amount, date, purpose and who made it, with a receipt where there is one. Aid requests reach the group without a name.",
+        "objectionsDeadlocks": "Each month a member who did not spend, or someone from outside the group if every member spent, checks the books against the account and posts a summary for every member, naming nobody who received aid. Any member can question a payment, and payments of that kind wait until two members have looked. Worries about misuse go to our conflict process, and nobody loses their place for raising one. Members are paid back within two weeks of showing a receipt. A group of one logs every payment in our records instead of asking a second member."
       }
     },
     {
       "id": "spending-limits",
       "label": "Spending limits",
-      "supportText": "Any member can spend up to $50 for the group’s work and up to $500 with one other member’s written agreement, and more than $500 is a decision of the whole group.",
+      "supportText": "Any member can spend up to $50 alone or up to $500 with another member’s written agreement. The whole group decides anything more.",
       "sections": {
-        "corePrinciple": "Small costs should not wait for a meeting and big ones should not happen without the group. Three limits let any member act on small things, two members act on larger ones and the whole group decide the rest. These limits suit a volunteer crew, and a group with paid staff or a yearly budget sets its own. The limits pull against speed, since anything over $500 waits for the group. They break when nobody writes spending down or one cost is split to stay under a limit.",
+        "corePrinciple": "Small costs should not wait for a meeting and big ones should not happen without the group. Three limits let any member act on small things, two members act on larger ones and the whole group decide the rest. The limits pull against speed, since anything over $500 waits for the group. They break when nobody writes spending down or one cost is split to stay under a limit.",
         "applicableScope": [
           "Spending the group’s money",
           "Paying members back",
@@ -235,14 +235,17 @@
         "consensusLevel": 0,
         "stepByStepInstructions": "Any member can spend up to $50 of the group’s money for the group’s work without asking first. Up to $500 needs one other member’s written agreement before the money is spent, and a text or an email counts as written. More than $500 is a decision of the whole group. A cost the group has already approved, such as rent or another regular bill, needs no new decision each time it comes due. Costs for one purchase count together, so nobody splits a purchase to stay under a limit. Whoever spends writes the amount, the date, what it paid for and who agreed in our records, with a receipt where there is one. When the money helps a person, the request reaches the group without their name.",
         "objectionsDeadlocks": "Any member can question a payment at the next meeting. When a limit was broken, the group decides whether the money is paid back. A cost up to $500 that no second member has agreed to waits until one does or until the next meeting."
+      },
+      "writerNotes": {
+        "corePrinciple": "These limits suit a volunteer crew. A group with paid staff or a yearly budget sets its own."
       }
     },
     {
       "id": "emergency-decisions",
       "label": "Emergency decisions",
-      "supportText": "When waiting would cause harm, we act fast, tell every member within a day and confirm or undo it within two weeks.",
+      "supportText": "When waiting would cause harm, one member can act to prevent it, tells every member within 24 hours and the action lapses after 14 days unless the group confirms it.",
       "sections": {
-        "corePrinciple": "Some decisions cannot wait for our usual process, and safety comes before procedure. In an emergency we let a few people act fast, and then the whole group takes the decision back. Emergency powers pull against our usual care and openness, so we keep them narrow, report them at once and let them lapse unless the group confirms them. An emergency that keeps coming back needs a regular process instead. A risk from one member’s conduct goes to our conflict process, never to a vote of every member.",
+        "corePrinciple": "Some decisions cannot wait for our usual process, and safety comes before procedure. In an emergency one member can act alone to prevent immediate harm. Then the whole group takes the decision back. Emergency powers pull against our usual care and openness, so we keep them narrow, report them at once and let them lapse unless the group confirms them. An emergency that keeps coming back needs a regular process instead. A risk from one member’s conduct goes to our conflict process, never to a vote of every member.",
         "applicableScope": [
           "Emergencies",
           "Threats to safety",
@@ -265,8 +268,8 @@
           "Hiring and managers"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Members elect directors at the general meeting for two-year terms, with half the seats up each year. Any active member can stand. Each member has one vote for each open seat, and the candidates with the most votes win, unless our Rule names another way to elect. The board decides what our bylaws and this Rule give it, and everything else goes to the members. It meets at least every three months, shares its agenda where every member will see it a week ahead and puts its minutes in our records within two weeks. Any member can attend, except for parts about one person’s private matters.",
-        "objectionsDeadlocks": "A director with a personal stake in a matter says so and does not vote on it. A tenth of active members can call a special general meeting to overturn a board decision or recall one director or the whole board, which takes more than half of the active members who vote. The board fills an empty seat until the next general meeting. Directors serve at most three terms in a row. In a small co-op every member can sit on the board."
+        "stepByStepInstructions": "Members elect directors at the general meeting for two-year terms, with half the seats up each year. Until we have more than seven members, every member sits on it. Any active member can stand. Each member has one vote for each open seat, and the candidates with the most votes win, unless our Rule names another way to elect. The board decides what our governing documents and this Rule give it, and everything else goes to the members. It meets at least every three months, shares its agenda where every member will see it a week ahead and puts its minutes in our records within two weeks. Any member can attend, except for parts about one person’s private matters.",
+        "objectionsDeadlocks": "A director with a personal stake in a matter says so and does not vote on it. A tenth of active members can call a special general meeting to overturn a board decision or recall one director or the whole board, which takes more than half of the active members who vote. The board fills an empty seat until the next general meeting. Directors serve at most three terms in a row. When we have more roles than people to fill them, one person can hold more than one, or we ask someone outside the group. Nobody checks their own work."
       }
     },
     {
@@ -296,8 +299,16 @@
           "Our values",
           "Our methods"
         ],
-        "stepByStepInstructions": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least fifteen days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote. If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
+        "stepByStepInstructions": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote. If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
         "objectionsDeadlocks": "A member who objects says which part harms the group and can offer other wording, and the fifteen days restart once for the new version. No change is made by an emergency decision, and no change applies to a conflict that has already started. No change can take away a member’s right to propose a change, to read this Rule or to leave. Where our governing documents or the law differ from this Rule, they govern. A change that fails twice waits six months before it comes back."
+      },
+      "finishedSections": {
+        "stepByStepInstructions": {
+          "noMethod": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. The change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
+          "vote": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. The vote needs at least our supermajority share of the active members who vote. Each change goes into our records with its date, the old wording and the reason.",
+          "noVote": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Each change goes into our records with its date, the old wording and the reason.",
+          "either": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote. Each change goes into our records with its date, the old wording and the reason."
+        }
       }
     },
     {
@@ -456,7 +467,7 @@
           "Shared priorities"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "The committee has three to seven members with one-year terms, either elected by the members or sent by each working group. Its mandate, kept in our records, lists what it decides, such as priorities that cross working groups, shared schedules and questions no working group owns. It decides when no committee member has a reasoned objection, and meets at least monthly. Within a week of each meeting it posts a short summary where every member will see it. Anything that affects every member, changes this Rule or spends over $500 goes to the group as a decision of the whole group.",
+        "stepByStepInstructions": "The committee has three to seven members with one-year terms, either elected by the members or sent by each working group. When we have more roles than people to fill them, one person can hold more than one, or we ask someone outside the group. Nobody checks their own work. Its mandate, kept in our records, lists what it decides, such as priorities that cross working groups, shared schedules and questions no working group owns. It decides when no committee member has a reasoned objection, and meets at least monthly. Within a week of each meeting it posts a short summary where every member will see it. Anything that affects every member, changes this Rule or spends over $500 goes to the group as a decision of the whole group.",
         "objectionsDeadlocks": "A working group that disagrees with a committee decision about its own area can send the matter to the group, and the decision waits until the group decides. Any member can question a committee decision at the next meeting. The group can recall the committee or any member of it as a decision of the whole group. No member serves more than three terms in a row, so new members learn the job."
       }
     },
@@ -472,8 +483,8 @@
           "Hiring a director"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "The board names its members for terms of two years and writes down how each seat is filled, including any seats named by investors, funders or founders. It decides only what our bylaws and this Rule give it, such as the budget, hiring the director and legal duties, and other decisions stay with the people doing the work. It meets at least every three months and shares a summary of every decision with members and staff within two weeks. At least one seat goes to someone chosen by staff, volunteers or the people the group serves. No director serves more than three terms in a row.",
-        "objectionsDeadlocks": "Anyone the board’s decisions affect can raise a concern in writing, and the board answers in writing within a month. A concern about a director goes to the chair, and one about the chair goes to the whole board. Investors’ rights, such as vetoes, are summed up in plain words where every member will see them. A deadlock follows our bylaws or the investment agreement. Nobody loses their place, pay or shifts for raising a concern."
+        "stepByStepInstructions": "The board names its members for terms of two years and writes down how each seat is filled, including any seats named by investors, funders or founders. Until we have more than seven members, every member sits on it. It decides only what our governing documents and this Rule give it, such as the budget, hiring the director and legal duties, and other decisions stay with the people doing the work. It meets at least every three months and shares a summary of every decision with members and staff within two weeks. At least one seat goes to someone chosen by staff, volunteers or the people the group serves. No director serves more than three terms in a row. When we have more roles than people to fill them, one person can hold more than one, or we ask someone outside the group. Nobody checks their own work.",
+        "objectionsDeadlocks": "Anyone the board’s decisions affect can raise a concern in writing, and the board answers in writing within a month. A concern about a director goes to the chair, and one about the chair goes to the whole board. Investors’ rights, such as vetoes, are summed up in plain words where every member will see them. A deadlock follows our governing documents or the investment agreement. Nobody loses their place, pay or shifts for raising a concern."
       }
     },
     {
@@ -537,7 +548,7 @@
         ],
         "consensusLevel": 0,
         "stepByStepInstructions": "Our pay scale is written in our records, and every member can read it and what each role is paid. The highest pay is no more than three times the lowest unless the group decides otherwise. Once a year the members review pay as a decision of the whole group, and raises follow the scale rather than private deals. We hire by a decision of the whole group, or through a hiring working group with written criteria, and every finalist meets more than one member.",
-        "objectionsDeadlocks": "A member who thinks their pay breaks the scale can ask for a review by two members who do not set pay. Nobody votes on their own pay or on hiring a relative or partner. Ending someone’s job follows our written discipline steps, our conflict process and employment law, and in a worker co-op the bylaws on member shares. Worries about pay go to our conflict process, and nobody loses their place for raising one."
+        "objectionsDeadlocks": "A member who thinks their pay breaks the scale can ask for a review by two members who do not set pay. Nobody votes on their own pay or on hiring a relative or partner. Ending someone’s job follows our written discipline steps, our conflict process and employment law, and in a worker co-op our governing documents on member shares. Worries about pay go to our conflict process, and nobody loses their place for raising one."
       }
     },
     {
@@ -552,8 +563,11 @@
           "Safety calls on site"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Before each shift or action, the members going name one lead and a backup, choosing from members with the experience our Rule lists, or at least three shifts if it lists none. The lead checks that everyone knows the plan, who they are paired with and how to reach help. During the shift the lead can pull anyone out of danger, change the plan, end the shift early and get help from outside the group. Everyone follows the lead’s safety calls at once and discusses them afterward. Within a week, the members who were there review what happened and note what to change.",
+        "stepByStepInstructions": "Before each shift or action, the members going name one lead and a backup, choosing from members with at least three shifts. The lead checks that everyone knows the plan, who they are paired with and how to reach help. During the shift the lead can pull anyone out of danger, change the plan, end the shift early and get help from outside the group. Everyone follows the lead’s safety calls at once and discusses them afterward. Within a week, the members who were there review what happened and note what to change.",
         "objectionsDeadlocks": "If the team loses confidence in the lead during a shift, the lead hands over to the backup on the spot, and nobody argues about it until everyone is safe. The lead’s power covers only that shift and only safety, so new rules, spending and membership go to the group as usual. Asking a person to leave follows our conflict process, and one member can be both lead and safety lead. A lead is not blamed for a good faith call, and repeated problems go to our conflict process."
+      },
+      "writerNotes": {
+        "stepByStepInstructions": "If a lead needs more than three shifts of experience, write what they need here."
       }
     },
     {
@@ -584,7 +598,7 @@
           "Merging with another group",
           "Where shared money goes"
         ],
-        "stepByStepInstructions": "Any member can propose closing the group or merging it with another. The proposal goes where every member will see it and is raised at the next meeting at least thirty days before the decision. It is a decision of the whole group, and where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote, if our quorum takes part. Two members chosen by the group then wind things down within three months. They pay debts, return member shares as our bylaws say, close accounts and give what remains to a group with similar aims that the members choose. They tell our partners early.",
+        "stepByStepInstructions": "Any member can propose closing the group or merging it with another. The proposal goes where every member will see it and is raised at the next meeting at least thirty days before the decision. It is a decision of the whole group, and where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote, if our quorum takes part. Two members chosen by the group then wind things down within three months. They pay debts, return member shares as our governing documents say, close accounts and give what remains to a group with similar aims that the members choose. They tell our partners early.",
         "objectionsDeadlocks": "If the proposal fails, it waits six months before it returns, unless something major has changed. Nobody takes shared money or equipment home when the group closes, apart from member shares and money they are owed. Records about people we served are deleted rather than handed on, unless those people agree. A nonprofit also follows the law on where its assets go. While a legal matter is open, nothing is given away or deleted without a lawyer’s advice. If too few members remain to decide, the last active members follow these steps and tell every member what they did."
       }
     },
@@ -759,7 +773,7 @@
           "Sharing out a few slots"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Before voting, we say how many will be chosen and how many votes each member gets, usually the number of seats or a third of the options. Options or candidates are shared where every member will see them, at least a week ahead for elections or at the meeting for priorities. Each active member spreads their votes however they like, including all of them on one choice. Two members count the totals, and the highest totals fill the seats or top the list. The counts go into our records.",
+        "stepByStepInstructions": "Before voting, we say how many will be chosen and how many votes each member gets, usually the number of seats or a third of the options. Options or candidates are shared where every member will see them, at least a week ahead for elections or at the meeting for priorities. Each active member spreads their votes however they like, including all of them on one choice. Two members count the totals, and the highest totals fill the seats or top the list. When we have more roles than people to fill them, one person can hold more than one, or we ask someone outside the group. Nobody checks their own work. The counts go into our records.",
         "objectionsDeadlocks": "If two tie for the last seat, they go to a quick second vote between the two, and if they are still tied, we draw lots. For elections, a vote counts only if our quorum takes part. Priorities guide our work, and spending over $500 is still a decision of the whole group. Members who cannot attend can send their votes to the counters beforehand, and any member can ask for a recount within three days."
       }
     },
@@ -825,7 +839,7 @@
           "Who signs or speaks for us"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Taking on, changing or ending any of these is a decision of the whole group. Two members keep a cover sheet in our records. It names our sponsor or entity and our contact there, each policy with what it covers and when it ends, each permit or license with its renewal date, and who may sign. Our sponsor’s agreement binds us the way our bylaws would. Before we sign anything, take on a new kind of spending or hold an event that needs cover, the two members check that the agreement allows it. No member signs a contract, lease, waiver or permit for us without a decision of the whole group, except a renewal the cover sheet already lists, and two members sign whatever we sign. Every three months the two members check the sheet and post anything that ends within 60 days where every member will see it. After a serious injury, damage or a claim, once anyone hurt is cared for, the members who handle legal matters tell the insurer and our sponsor, and a legal hold starts.",
+        "stepByStepInstructions": "Taking on, changing or ending any of these is a decision of the whole group. Two members keep a cover sheet in our records. It names our sponsor or entity and our contact there, each policy with what it covers and when it ends, each permit or license with its renewal date, and who may sign. Our sponsor’s agreement binds us the way our governing documents would. Before we sign anything, take on a new kind of spending or hold an event that needs cover, the two members check that the agreement allows it. No member signs a contract, lease, waiver or permit for us without a decision of the whole group, except a renewal the cover sheet already lists, and two members sign whatever we sign. Every three months the two members check the sheet and post anything that ends within 60 days where every member will see it. After a serious injury, damage or a claim, once anyone hurt is cared for, the members who handle legal matters tell the insurer and our sponsor, and a legal hold starts.",
         "objectionsDeadlocks": "Any member can see the cover sheet, which holds work contacts only and never a home address or other personal details. If our sponsor refuses something we decided, we follow the sponsor while the group decides whether to change course or change sponsors. If either keeper steps down, the next meeting names another, and until then nobody signs anything new for us."
       }
     }

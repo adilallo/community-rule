@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server";
+import { refuseCrossSiteWrite } from "./crossSiteRequest";
 import { internalError } from "./responses";
 import {
   getOrCreateRequestId,
@@ -20,13 +21,14 @@ export type ApiHandler<Ctx> = (
  * Minimal wrapper around a Route Handler that:
  *
  *  - generates or forwards an `x-request-id`,
+ *  - refuses a state-changing request that another site started,
  *  - attaches that id to every response (success and error),
  *  - catches uncaught throws, logs them with the id via `lib/logger`, and
  *    returns the canonical 500 `internal_error` body.
  *
  * Pass a `scope` like `"auth.magicLink.request"` so logs are filterable per
- * route. Handlers that don't need request-id correlation can skip the
- * wrapper.
+ * route. A state-changing handler that skips the wrapper must call
+ * `refuseCrossSiteWrite` itself.
  */
 export function apiRoute<Ctx = undefined>(
   scope: string,
@@ -35,7 +37,9 @@ export function apiRoute<Ctx = undefined>(
   return async (request, ctx) => {
     const requestId = getOrCreateRequestId(request);
     try {
-      const res = await handler(request, ctx, { requestId });
+      const res =
+        refuseCrossSiteWrite(request) ??
+        (await handler(request, ctx, { requestId }));
       return withRequestId(res, requestId);
     } catch (err) {
       logRouteError(scope, requestId, err);

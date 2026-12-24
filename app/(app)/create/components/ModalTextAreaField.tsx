@@ -49,6 +49,8 @@ export interface ModalTextAreaFieldProps {
    * field view).
    */
   filledHint?: string;
+  /** Catalog guidance for the person filling the card. Never saved or published. */
+  writerNote?: string;
   autoFocus?: boolean;
   className?: string;
   maxLength?: number;
@@ -67,6 +69,7 @@ function ModalTextAreaFieldComponent({
   generateDraftLabel,
   generateDraftHint,
   filledHint,
+  writerNote,
   autoFocus = false,
   className = "",
   maxLength = CREATE_FLOW_CARD_PART_MAX_CHARS,
@@ -76,6 +79,7 @@ function ModalTextAreaFieldComponent({
   const locked = disabled || readOnly;
   const tDraft = useTranslation("create.draftField");
   const draftSource = generateDraftText?.trim() ?? "";
+  const writerNoteId = useId();
   const filled = value.trim().length > 0;
   const showFilledHint = filled && Boolean(filledHint) && !locked;
   const offersDraft =
@@ -123,7 +127,11 @@ function ModalTextAreaFieldComponent({
           .replace("{current}", String(value.length))
           .replace("{max}", String(maxLength))}
         aria-label={hideLabel ? label : undefined}
-        aria-describedby={shownHintId}
+        aria-describedby={
+          [writerNote ? writerNoteId : undefined, shownHintId]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
       />
       {offersDraft && !locked ? (
         <div className="flex items-center">
@@ -150,6 +158,14 @@ function ModalTextAreaFieldComponent({
       {showFilledHint ? (
         <p id={`${fieldId}-filled-hint`} className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
           {filledHint}
+        </p>
+      ) : null}
+      {writerNote ? (
+        <p
+          id={writerNoteId}
+          className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+        >
+          {writerNote}
         </p>
       ) : null}
     </div>

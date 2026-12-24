@@ -5,6 +5,7 @@ import {
   contentBlogOgPath,
   getAssetPath,
 } from "./assetUtils";
+import { cloudronAppOrigin } from "./cloudronAppOrigin";
 import metadataMessages from "../messages/en/metadata.json";
 
 /**
@@ -67,16 +68,8 @@ export function resolveRequestHost(
     if (!isLoopbackHost(hostname)) return host;
   }
 
-  const origin = process.env.CLOUDRON_APP_ORIGIN?.trim();
-  if (origin) {
-    try {
-      return new URL(origin).host;
-    } catch {
-      return host;
-    }
-  }
-
-  return host;
+  const origin = cloudronAppOrigin();
+  return origin ? new URL(origin).host : host;
 }
 
 /**
@@ -86,18 +79,8 @@ export function resolveRequestHost(
  * so staging shares do not advertise production.
  */
 export function originFromHost(host: string | null | undefined): string {
-  const fromEnv = (): string | undefined => {
-    const origin = process.env.CLOUDRON_APP_ORIGIN?.trim();
-    if (!origin) return undefined;
-    try {
-      return new URL(origin).origin;
-    } catch {
-      return undefined;
-    }
-  };
-
   if (!host) {
-    return fromEnv() ?? PRODUCTION_SITE_ORIGIN;
+    return cloudronAppOrigin() ?? PRODUCTION_SITE_ORIGIN;
   }
 
   const hostname = hostnameFromHostHeader(host);
@@ -108,7 +91,7 @@ export function originFromHost(host: string | null | undefined): string {
         : "";
       return port ? `http://localhost:${port}` : "http://localhost:3000";
     }
-    return fromEnv() ?? PRODUCTION_SITE_ORIGIN;
+    return cloudronAppOrigin() ?? PRODUCTION_SITE_ORIGIN;
   }
 
   return `https://${hostname}`;
@@ -295,7 +278,9 @@ export function buildRobots(
   if (!isIndexableHost(host)) {
     return {
       rules: [
-        { userAgent: "*", disallow: "/" },
+        // A crawler that may not fetch a share link never sees its noindex, and
+        // can still list the bare address.
+        { userAgent: "*", allow: "/r/", disallow: "/" },
         { userAgent: [...UNFURL_USER_AGENTS], allow: "/" },
       ],
     };

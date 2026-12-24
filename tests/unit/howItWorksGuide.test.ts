@@ -25,7 +25,7 @@ describe("howItWorksGuide", () => {
     expect(guideText).toContain(
       "A Rule is a short document your community can read aloud in a few minutes.",
     );
-    expect(guideText).toContain("Resolving Active Conflicts");
+    expect(guideText).toContain("The Smallest Room");
     expect(guideText).not.toContain("](/kit)");
     expect(guideText).not.toMatch(/\[[^\]]*\]/);
   });

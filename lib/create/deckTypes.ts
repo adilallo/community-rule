@@ -17,6 +17,14 @@ export const SIZE_BANDS = [
 ] as const;
 export type SizeBand = (typeof SIZE_BANDS)[number];
 
+export const SMALLEST_IN_BAND: Record<SizeBand, number> = {
+  oneMember: 1,
+  twoToFive: 2,
+  sixToTwelve: 6,
+  thirteenToOneHundred: 13,
+  oneHundredToOneHundredK: 101,
+};
+
 /** Facet orgType columns. Tenant union, collective and other live on kindColumns / kindDefaults. */
 export const CATALOG_KINDS = [
   "workersCoop",
@@ -96,10 +104,19 @@ export interface CardTraits {
   opens?: TraitKey[];
 }
 
+/**
+ * How a card for big decisions ends. `fallback` votes only when agreement
+ * fails. `alone` votes only when no other picked card decides big matters.
+ */
+export type EndsInVote = "always" | "fallback" | "never" | "alone";
+
 export interface CardEngineEntry {
   job: string;
   priority: number;
   everyRuleHas?: boolean;
+  /** Fewest members that can run the card, counted as the layer that decides. */
+  smallestSize?: number;
+  endsInVote?: EndsInVote;
   traits?: CardTraits;
 }
 

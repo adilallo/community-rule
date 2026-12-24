@@ -14,6 +14,8 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: async (work: (_tx: unknown) => unknown) =>
+      work((await import("../../lib/server/db")).prisma),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       update: (...args: unknown[]) => updateMock(...args),
@@ -59,6 +61,8 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       id: "r1",
       userId: "user-1",
       claimTokenHash: null,
+      visibility: "private",
+      stakeholders: [],
     });
     updateMock.mockResolvedValueOnce({
       agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
@@ -68,6 +72,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: "", how: "" }),
       }),
       makeContext("r1"),
@@ -97,6 +102,8 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       id: "r1",
       userId: "user-1",
       claimTokenHash: null,
+      visibility: "private",
+      stakeholders: [],
     });
     updateMock.mockResolvedValueOnce({
       agreementRecordedAt: new Date("2026-12-21T00:00:00.000Z"),
@@ -106,6 +113,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: "25 April 2027", how: "" }),
       }),
       makeContext("r1"),
@@ -124,10 +132,13 @@ describe("PATCH /api/rules/[id]/agreement", () => {
       id: "r1",
       userId: "user-1",
       claimTokenHash: null,
+      visibility: "private",
+      stakeholders: [],
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1/agreement", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ date: "25 April 2027" }),
       }),
       makeContext("r1"),

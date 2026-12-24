@@ -3,10 +3,10 @@
 import Image from "next/image";
 import Rule from "../../cards/Rule";
 import { getAssetPath } from "../../../../lib/assetUtils";
-import type { GovernanceTemplateCatalogEntry } from "../../../../lib/templates/governanceTemplateCatalog";
+import type { TemplateGridCardEntry } from "../../../../lib/templates/templateGridPresentation";
 
 export interface GovernanceTemplateGridProps {
-  entries: GovernanceTemplateCatalogEntry[];
+  entries: TemplateGridCardEntry[];
   /**
    * Real navigation target per card. Cards render as anchors so they are
    * keyboard-focusable and work in a new tab.
@@ -30,6 +30,7 @@ export function GovernanceTemplateGrid({
           title={card.title}
           description={card.description}
           hasRecommendedTag={card.recommended === true}
+          sizeLabel={card.size}
           size="M"
           className="h-full select-none lg:rule-l"
           icon={

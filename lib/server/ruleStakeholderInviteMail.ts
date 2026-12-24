@@ -106,7 +106,7 @@ export function buildRuleStakeholderInviteMail(
     why,
     "",
     madeBy,
-    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
+    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
   ].join("\n");
 
   const html = inviteHtml({

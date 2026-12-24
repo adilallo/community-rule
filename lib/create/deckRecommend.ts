@@ -31,7 +31,7 @@ import type {
   SizeBand,
   TraitKey,
 } from "./deckTypes";
-import { CATALOG_KINDS, SIZE_BANDS } from "./deckTypes";
+import { CATALOG_KINDS, SIZE_BANDS, SMALLEST_IN_BAND } from "./deckTypes";
 
 export type EngineConfig = Pick<
   JobsFile,
@@ -163,6 +163,12 @@ function kindDefaultList(
   return config.kindDefaults?.[kind]?.[jobId];
 }
 
+/** A band counts by its smallest group, since the setup answer is only a range. */
+function canRunAtSize(entry: CardEngineEntry, band: SizeBand | null): boolean {
+  if (!band || !entry.smallestSize) return true;
+  return SMALLEST_IN_BAND[band] >= entry.smallestSize;
+}
+
 function evaluate(
   id: string,
   data: DeckData,
@@ -176,7 +182,8 @@ function evaluate(
   if (!f || !entry)
     throw new Error(`Card ${id} is missing from the facet or jobs file`);
   const traits = entry.traits ?? {};
-  const fitsSize = band ? f.size[band] : true;
+  const canRun = canRunAtSize(entry, band);
+  const fitsSize = canRun && (band ? f.size[band] : true);
   const marked = kindMarksCard(
     f.orgType,
     a.mainKind,
@@ -444,6 +451,7 @@ export function recommendDeck(
 
   const added = data.engine.addedOrder.filter((id) => {
     const e = evaluated.get(id)!;
+    if (!canRunAtSize(e.entry, band)) return false;
     return (e.entry.traits?.beside ?? []).some((k) => ticked.has(k));
   });
   added.forEach((id, i) => {

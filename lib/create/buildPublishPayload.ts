@@ -16,6 +16,11 @@ import {
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
 import {
+  hasLibraryDecisionSteps,
+  libraryWordingRecord,
+  withFinishedDecisionWording,
+} from "./finishedCardWording";
+import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
 } from "./ruleSectionsFromMethodSelections";
@@ -175,6 +180,16 @@ export function buildPublishPayload(
   };
   if (hasAnyMethodSelection(methodSelections)) {
     document.methodSelections = methodSelections;
+    Object.assign(
+      document,
+      libraryWordingRecord(
+        (methodSelections.decisionApproaches ?? [])
+          .map(({ id }) => id)
+          .filter((id) =>
+            hasLibraryDecisionSteps(id, state.decisionApproachDetailsById?.[id]),
+          ),
+      ),
+    );
   }
 
   const avatar =
@@ -355,7 +370,13 @@ export function buildMethodSelectionsForDocument(
           state.customMethodCardMetaById,
         ),
         sections: withoutUnpublishedDecisionConsensus(
-          { ...(override ?? emptyDecisionApproachDetails()) },
+          {
+            ...withFinishedDecisionWording(
+              id,
+              override ?? emptyDecisionApproachDetails(),
+              daIds,
+            ),
+          },
           state.customMethodCardFieldBlocksById?.[id],
         ) as DecisionApproachDetailEntry,
         ...(supportText ? { supportText } : {}),

@@ -27,9 +27,9 @@ describe("Workshops page sections", () => {
     expect(screen.getByText("How many members?")).toBeInTheDocument();
     expect(screen.getByText("Members, member-owners or policyholders")).toBeInTheDocument();
     expect(screen.getByText("Your role")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Select role..." })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Choose a role" })).toBeInTheDocument();
     expect(
-      screen.getByText("A big change ahead, like a merger, a bylaw change or a new leader"),
+      screen.getByText("A big change ahead, such as a merger, a bylaw change or a new CEO or board chair"),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Optional")).toHaveLength(2);
     expect(screen.queryByText("What you want to take on.")).not.toBeInTheDocument();

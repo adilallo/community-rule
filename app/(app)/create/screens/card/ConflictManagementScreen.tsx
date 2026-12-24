@@ -26,7 +26,7 @@ import { MethodCardPolicyDialog } from "../../components/MethodCardPolicyDialog"
 import { useConflictPolicySteps } from "../../components/methodCardPolicySteps";
 import CustomMethodCardWizard from "../../components/CustomMethodCardWizard";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
-import { conflictManagementPresetFor, emptyConflictManagementDetails } from "../../../../../lib/create/finalReviewChipPresets";
+import { conflictManagementPresetFor, emptyConflictManagementDetails, writerNotesFor } from "../../../../../lib/create/finalReviewChipPresets";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { mergePresetMethodsWithCustom } from "../../../../../lib/create/mergePresetMethodsWithCustom";
 import { moveFacetSelectionIdToFront } from "../../../../../lib/create/methodCardSelectionOrder";
@@ -194,6 +194,7 @@ export function ConflictManagementScreen() {
     pendingDraft ?? emptyConflictManagementDetails(),
     handleDraftChange,
     pendingCardId ? conflictManagementPresetFor(pendingCardId) : undefined,
+    pendingCardId ? writerNotesFor("conflictManagement", pendingCardId) : undefined,
   );
 
   const isSelectedCardModal =

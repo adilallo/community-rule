@@ -8,6 +8,7 @@ const getSessionUserMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
+  getRuleAdminEmails: () => [],
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -81,6 +82,9 @@ describe("DELETE /api/rules/[id]", () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "r1",
       userId: "other",
+      claimTokenHash: null,
+      visibility: "public_and_featured",
+      stakeholders: [],
     });
     const res = await DELETE(
       new NextRequest("https://x.test/api/rules/r1"),

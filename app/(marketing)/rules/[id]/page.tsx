@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import messages from "../../../../messages/en/index";
 import { invitedRulePath } from "../../../../lib/create/invitePaths";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
@@ -17,7 +18,8 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-async function loadReadableRule(id: string) {
+/** The metadata and the page both load the Rule. Without `cache`, one admin visit is logged twice. */
+const loadReadableRule = cache(async (id: string) => {
   const user = await getSessionUser();
   return getReadablePublishedRule({
     idOrSlug: id,
@@ -25,7 +27,7 @@ async function loadReadableRule(id: string) {
     viaShareSlug: false,
     requestPath: `/rules/${id}`,
   });
-}
+});
 
 export async function generateMetadata({
   params,

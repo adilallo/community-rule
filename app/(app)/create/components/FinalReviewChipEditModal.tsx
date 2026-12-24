@@ -40,6 +40,7 @@ import {
   emptyDecisionApproachTextFields,
   emptyMembershipDetails,
   membershipPresetFor,
+  writerNotesFor,
 } from "../../../../lib/create/finalReviewChipPresets";
 import { isCustomMethodCardId } from "../../../../lib/create/isCustomMethodCardId";
 import { usesWizardFieldBlocksModalBody } from "../../../../lib/create/usesWizardFieldBlocksModalBody";
@@ -1051,12 +1052,18 @@ export function FinalReviewChipEditModal({
     target?.groupKey === "communication"
       ? communicationPresetFor(target.overrideKey)
       : undefined,
+    target?.groupKey === "communication"
+      ? writerNotesFor("communication", target.overrideKey)
+      : undefined,
   );
   const membershipSteps = useMembershipPolicySteps(
     draft?.groupKey === "membership" ? draft.value : emptyMembershipDetails(),
     (value) => setDraft({ groupKey: "membership", value }),
     target?.groupKey === "membership"
       ? membershipPresetFor(target.overrideKey)
+      : undefined,
+    target?.groupKey === "membership"
+      ? writerNotesFor("membership", target.overrideKey)
       : undefined,
   );
   const decisionSteps = useDecisionApproachPolicySteps(
@@ -1067,6 +1074,9 @@ export function FinalReviewChipEditModal({
     target?.groupKey === "decisionApproaches"
       ? decisionApproachPresetFor(target.overrideKey)
       : undefined,
+    target?.groupKey === "decisionApproaches"
+      ? writerNotesFor("decisionApproaches", target.overrideKey)
+      : undefined,
   );
   const conflictSteps = useConflictPolicySteps(
     draft?.groupKey === "conflictManagement"
@@ -1075,6 +1085,9 @@ export function FinalReviewChipEditModal({
     (value) => setDraft({ groupKey: "conflictManagement", value }),
     target?.groupKey === "conflictManagement"
       ? conflictManagementPresetFor(target.overrideKey)
+      : undefined,
+    target?.groupKey === "conflictManagement"
+      ? writerNotesFor("conflictManagement", target.overrideKey)
       : undefined,
   );
   const methodSteps =

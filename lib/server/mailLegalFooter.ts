@@ -24,7 +24,7 @@ export function mailLegalFooterHtml(origin: string): string {
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
   const about = `<a href="${escapeHtml(aboutUrl)}" style="color:#464646;text-decoration:underline;">About CommunityRule</a>`;
   if (!privacyUrl) return about;
-  return `<a href="${escapeHtml(privacyUrl)}" style="color:#464646;text-decoration:underline;">Privacy</a>
+  return `<a href="${escapeHtml(privacyUrl)}" style="color:#464646;text-decoration:underline;">Privacy policy</a>
                 &nbsp;&nbsp;
                 ${about}`;
 }

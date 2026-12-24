@@ -153,4 +153,13 @@ describe("ApplicableScopeField behavior", () => {
       screen.queryByRole("button", { name: /Add Applicable Scope/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("says Optional beside the label only when asked", () => {
+    const { rerender } = renderWithProviders(
+      <ApplicableScopeField {...baseProps} />,
+    );
+    expect(screen.queryByText(/optional/i)).not.toBeInTheDocument();
+    rerender(<ApplicableScopeField {...baseProps} optional />);
+    expect(screen.getByText(/optional/i)).toBeInTheDocument();
+  });
 });

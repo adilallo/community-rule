@@ -9,6 +9,7 @@ const getSessionUserMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
+  getRuleAdminEmails: () => [],
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -76,6 +77,9 @@ describe("POST /api/rules/[id]/duplicate", () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "r1",
       userId: "other",
+      claimTokenHash: null,
+      visibility: "public_and_featured",
+      stakeholders: [],
       title: "T",
       summary: null,
       document: {},

@@ -4,19 +4,19 @@
   "terms": [
     {
       "term": "active members",
-      "meaning": "Members in good standing who are not on leave. Every share, quorum and threshold in this Rule counts active members, never everyone who ever joined. A levels card can narrow this to core members or maintainers.",
+      "meaning": "Members in good standing who are not on leave. Every share, quorum and threshold in this Rule counts active members, never everyone who ever joined.",
       "setBy": "Roster upkeep, Leave and return, Volunteers and core members, Contributors and maintainers",
       "whenNoCardCoversIt": null
     },
     {
       "term": "our supermajority share",
-      "meaning": "Three quarters of active members who vote, for decisions that need more than a majority.",
+      "meaning": "At least three quarters of the active members who vote, for decisions that need more than a majority. When three or fewer vote, that is every one of them. A vote needs our quorum, so a member who stays away gives up their say.",
       "setBy": "The launch setting, fixed at three quarters for every group (29 October)",
       "whenNoCardCoversIt": "Three quarters of active members who vote."
     },
     {
       "term": "our quorum",
-      "meaning": "At least half of active members, or a tenth when we have more than a hundred, unless a card sets its own.",
+      "meaning": "At least half of active members and at least two when we have two or more, or a tenth when we have more than a hundred, unless a card sets its own.",
       "setBy": null,
       "whenNoCardCoversIt": null
     },
@@ -34,7 +34,7 @@
     },
     {
       "term": "where every member will see it",
-      "meaning": "Posted where our members read announcements, plus email, text or a call for any member who is not on it.",
+      "meaning": "Posted where our members read announcements, with an email, a text or a call to any member who does not read there.",
       "setBy": "Announcements channel, Email distribution list, Phone and text tree",
       "whenNoCardCoversIt": "Our main group chat, plus a direct message or call to any member who is not on it."
     },
@@ -64,9 +64,15 @@
     },
     {
       "term": "our governing documents",
-      "meaning": "The legal documents of our organization, if it has any. Where the law or our governing documents require something different from this Rule, they govern and we change this Rule to match.",
+      "meaning": "The documents that set up our organization, if it has any, such as bylaws, articles, an operating agreement, a membership agreement, the contracts that run a DAO or a project’s governance file. Where the law or our governing documents require something different from this Rule, they govern and we change this Rule to match.",
       "setBy": "Changing this Rule",
       "whenNoCardCoversIt": "A group with no bylaws has this Rule as its only governing document."
+    },
+    {
+      "term": "the people who work with us",
+      "meaning": "People who do the group’s work and do not vote here, such as staff who are not members, candidates, volunteers and outside contributors. A card says when it covers them as well as members.",
+      "setBy": null,
+      "whenNoCardCoversIt": null
     },
     {
       "term": "the person harmed",
@@ -88,7 +94,7 @@
     },
     {
       "term": "matters outside arbitration",
-      "meaning": "Threats, violence, stalking, abuse, sexual assault, harassment, discrimination, a privacy breach and a child’s safety, and anything that grows out of a case of harm. Retaliation for raising a concern, a report of fraud, misuse of shared money or law-breaking, and what someone said when reporting harm. A pause, removal, anyone’s aid, and what this Rule, our bylaws or a membership agreement means. Pay, hours, safety at work, organizing, a union or a job ending for anyone who works for us. Anyone’s home, rent, deposit, repairs or right to stay in our housing. Any claim the law will not let anyone give up in advance. These follow our conflict process and any route the law allows. An arbitrator hears a claim about harm, pay or a home only if the person who raised it, or the person it harmed, asks for that in writing. They ask after the dispute begins, with time to get advice. A pause, removal, anyone’s aid and what this Rule means never go to an arbitrator.",
+      "meaning": "Threats, violence, stalking, abuse, sexual assault, harassment, discrimination, a privacy breach and a child’s safety, and anything that grows out of a case of harm. Retaliation for raising a concern, a report of fraud, misuse of shared money or law-breaking, and what someone said when reporting harm. A pause, removal, anyone’s aid, and what this Rule, our governing documents or a membership agreement means. Pay, hours, safety at work, organizing, a union or a job ending for anyone who works for us. Anyone’s home, rent, deposit, repairs or right to stay in our housing. Any claim the law will not let anyone give up in advance. These follow our conflict process and any route the law allows. An arbitrator hears a claim about harm, pay or a home only if the person who raised it, or the person it harmed, asks for that in writing. They ask after the dispute begins, with time to get advice. A pause, removal, anyone’s aid and what this Rule means never go to an arbitrator.",
       "setBy": "Binding arbitration, Non-binding arbitration",
       "whenNoCardCoversIt": null
     },

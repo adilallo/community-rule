@@ -31,7 +31,7 @@ describe("Create flow decision-approaches page", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "How does your group decide, for small things and for big ones?",
+        name: "How does your community decide, for small things and for big ones?",
       }),
     ).toBeInTheDocument();
   });
@@ -40,7 +40,7 @@ describe("Create flow decision-approaches page", () => {
     render(<DecisionApproachesScreen />);
 
     const addControl = screen.getByRole("button", {
-      name: /^Add$/i,
+      name: /^add your own$/i,
     });
     expect(addControl).toBeInTheDocument();
 
@@ -68,7 +68,7 @@ describe("Create flow decision-approaches page", () => {
     expect(
       screen.queryByRole("button", { name: "Remove policy" }),
     ).not.toBeInTheDocument();
-    const addControl = screen.getByRole("button", { name: /^Add$/i });
+    const addControl = screen.getByRole("button", { name: /^add your own$/i });
     expect(addControl).toBeInTheDocument();
     const description = addControl.parentElement;
     expect(description?.textContent).toMatch(/Pick a card for each kind of decision/);
@@ -141,7 +141,7 @@ describe("Create flow decision-approaches page", () => {
     expect(
       screen.getByRole("button", { name: "Show less" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^add$/i })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^add your own$/i })).toHaveLength(2);
   });
 
   test("expanded view reveals additional non-recommended approaches", async () => {

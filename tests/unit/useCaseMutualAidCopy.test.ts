@@ -7,10 +7,10 @@ describe("Mutual Aid Colorado story copy", () => {
 
   it("matches the content-page lead, byline, and five body paragraphs", () => {
     expect(mac.banner.description).toBe(
-      "Mutual Aid Colorado wrote down how a statewide network decides while each local group keeps its own say.",
+      "Mutual Aid Colorado wrote down how it makes big decisions while each local group keeps its own say.",
     );
     expect(mac.banner.author).toBe("CommunityRule Creative Team");
-    expect(mac.banner.date).toBe("2027-02-01");
+    expect(mac.banner.date).toBe("2027-02-18");
     expect(mac.bodyMarkdown).toBe(
       [
         "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them. The network grew on relationships, and the core team wanted to keep it that way as more groups joined.",
@@ -26,7 +26,7 @@ describe("Mutual Aid Colorado story copy", () => {
     const blob = JSON.stringify(useCasesDetail);
     expect(blob).not.toMatch(/BoCo Street Medics/);
     expect(
-      useCasesDetail.boulderCountyStreetMedics.banner.title,
+      useCasesDetail.boulderCountyStreetMedics.ruleCard.title,
     ).toBe("Boulder Street Medics");
   });
 

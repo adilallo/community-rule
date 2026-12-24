@@ -6,7 +6,7 @@
   "exportPdf": "PDF",
   "exportMarkdown": "RULE.md",
   "confirmLabel": "I understand this cannot be undone",
-  "confirmHint": "Tick this to continue.",
+  "confirmHint": "Choose this to continue.",
   "cancel": "Cancel",
   "confirm": "Delete account",
   "closeDialogAriaLabel": "Close"

@@ -1,24 +1,19 @@
 {
-  "_comment": "Home page specific content. Card Steps 1 and 2 follow the Prototype frame and are pending design approval of one set.",
+  "_comment": "Home page specific content.",
   "heroBanner": {
-    "title": "Build structure",
+    "title": "Build the structure",
     "subtitle": "before you need it",
-    "description": "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together."
+    "description": "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together."
   },
   "cardSteps": {
-    "title": "How CommunityRule helps",
-    "headingDesktopLine1": "How",
-    "headingDesktopLine2": "CommunityRule",
-    "headingDesktopLine3": "helps",
+    "title": "Your Rule in three steps",
     "subtitle": "Your community can take these three steps together or one person at a time.",
     "cards": {
       "card1": {
-        "text": "See what has worked for other communities",
-        "_comment": "Pending design approval versus Section / Card Steps"
+        "text": "See what has worked for other communities"
       },
       "card2": {
-        "text": "Decide how you will decide, while things are calm",
-        "_comment": "Pending design approval versus Section / Card Steps"
+        "text": "Decide how you will decide while things are calm"
       },
       "card3": {
         "text": "Invite your members and change it together as you grow"
@@ -53,30 +48,8 @@
     "buttonText": "Ask an organizer"
   },
   "ruleStack": {
-    "title": "Get templates that help your community run smoothly",
+    "title": "Thirteen patterns groups have tested",
     "subtitle": "Ways other groups make decisions. Use one as it is or change it to fit yours.",
-    "cards": {
-      "consensusClusters": {
-        "title": "Consensus clusters",
-        "description": "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
-        "iconAlt": "Sociocracy"
-      },
-      "consensus": {
-        "title": "Consensus",
-        "description": "Decisions that affect the group collectively should involve participation of all participants.",
-        "iconAlt": "Consensus"
-      },
-      "electedBoard": {
-        "title": "Elected Board",
-        "description": "An elected board determines policies and organizes their implementation.",
-        "iconAlt": "Elected Board"
-      },
-      "petition": {
-        "title": "Petition",
-        "description": "All participants can propose and vote on proposals for the group.",
-        "iconAlt": "Petition"
-      }
-    },
     "button": {
       "seeAllTemplates": "See all templates"
     }

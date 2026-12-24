@@ -20,7 +20,7 @@ test.describe("Edge Cases and Error Scenarios", () => {
     await page.goto("/", { waitUntil: "domcontentloaded", timeout: 10000 });
 
     // Page should still load eventually
-    await expect(page.locator("text=Build structure")).toBeVisible({
+    await expect(page.locator("text=Build the structure")).toBeVisible({
       timeout: 10000,
     });
   });
@@ -40,7 +40,7 @@ test.describe("Edge Cases and Error Scenarios", () => {
     await expect(body).toBeVisible();
 
     // Verify key content is still accessible
-    await expect(page.locator("text=Build structure")).toBeVisible();
+    await expect(page.locator("text=Build the structure")).toBeVisible();
   });
 
   test("handles JavaScript errors gracefully", async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe("Edge Cases and Error Scenarios", () => {
     });
 
     // Page should continue to function
-    await expect(page.locator("text=Build structure")).toBeVisible();
+    await expect(page.locator("text=Build the structure")).toBeVisible();
 
     const createCta = page.getByRole("link", { name: "Create rule" });
     const facilitatorCta = page.getByRole("link", {
@@ -87,7 +87,7 @@ test.describe("Edge Cases and Error Scenarios", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     // Page should still function without images
-    await expect(page.locator("text=Build structure")).toBeVisible();
+    await expect(page.locator("text=Build the structure")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "CommunityRule Creative Team" }),
     ).toBeVisible();

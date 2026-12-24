@@ -40,7 +40,8 @@ Keep new routes within this shape so auth, config, and validation stay uniform.
    Helpers live in `lib/server/validation/{requestBody,zodHttp}.ts`. All
    payload schemas belong in `lib/server/validation/*.ts` (today:
    `createFlowSchemas.ts`) — colocate new schemas there rather than inline in
-   the route.
+   the route. `readLimitedJson` answers 415 unless the request says
+   `Content-Type: application/json`, so clients must set it.
 
 4. **Prisma access** via `import { prisma } from "lib/server/db"`. Do not
    instantiate `PrismaClient` directly.
@@ -58,6 +59,15 @@ Keep new routes within this shape so auth, config, and validation stay uniform.
    from `lib/server/apiRoute.ts` so an `x-request-id` is generated /
    forwarded onto every response and uncaught throws return a canonical
    500 with the id logged via `lib/logger`.
+
+7. **Cross-site writes.** `apiRoute` answers 403 to any request other than
+   GET, HEAD or OPTIONS that another site started, sibling
+   communityrule.info hosts included. A handler that skips the wrapper must
+   call `refuseCrossSiteWrite(request)` itself;
+   `tests/unit/crossSiteRequests.test.ts` checks every route file.
+
+8. **Absolute links** (emails, redirects) use `getPublicOrigin(request)`.
+   `request.url` is the internal bind address behind Cloudron's proxy.
 
 # Server-only isolation
 

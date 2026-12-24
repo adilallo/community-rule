@@ -8,10 +8,13 @@ const allocateShareSlugMock = vi.fn();
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: async (work: (_tx: unknown) => unknown) =>
+      work((await import("../../lib/server/db")).prisma),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       update: (...args: unknown[]) => updateMock(...args),
     },
+    adminRuleReadLog: { create: vi.fn() },
   },
 }));
 
@@ -64,6 +67,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: "shared_by_link",
       communityAgreed: true,
     });
@@ -86,6 +90,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: "shared_by_link",
     });
     expect(result).toEqual({ ok: false, reason: "community_agreed" });
@@ -98,6 +103,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: RULE_VISIBILITY.public_and_featured,
     });
     expect(result).toEqual({ ok: false, reason: "forbidden" });
@@ -120,6 +126,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: admin,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: RULE_VISIBILITY.public_and_featured,
     });
 
@@ -149,6 +156,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: "shared_by_link",
       communityAgreed: true,
     });
@@ -166,6 +174,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: "private",
     });
     expect(off.ok).toBe(true);
@@ -183,6 +192,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: "shared_by_link",
       communityAgreed: true,
     });
@@ -212,6 +222,7 @@ describe("patchOwnedRuleShare", () => {
       ruleId: "rule-1",
       user: owner,
       origin: "https://communityrule.info",
+      requestPath: "/api/rules/rule-1/share",
       visibility: "private",
     });
 

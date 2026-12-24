@@ -5,30 +5,30 @@
   },
   "steps": {
     "1": {
-      "title": "What do you call your group's new policy?",
-      "description": "This will be the title of the policy",
-      "fieldPlaceholder": "Policy name"
+      "title": "What do you call your new card?",
+      "description": "This is the card’s title.",
+      "fieldPlaceholder": "Card name"
     },
     "2": {
-      "title": "How do you want to describe your new policy?",
-      "description": "This description will show up with the title to offer additional context about what the policy is and how it should be applied.",
-      "fieldPlaceholder": "Policy description"
+      "title": "How do you want to describe your new card?",
+      "description": "One sentence that says what this card covers. It shows under the title.",
+      "fieldPlaceholder": "Card description"
     },
     "3": {
-      "title": "Custom policy details",
+      "title": "Your card’s parts",
       "description": "Add the parts your card needs. A part can hold text, a share, a list of choices or a file."
     }
   },
   "step3BlocksList": {
-    "listLabel": "Fields added to this policy",
-    "dragHandleAriaLabel": "Drag to reorder this field"
+    "listLabel": "Parts of this card",
+    "dragHandleAriaLabel": "Drag to reorder this part"
   },
   "footer": {
-    "finalize": "Finalize policy"
+    "finalize": "Add card"
   },
   "editModal": {
-    "noCustomFieldsYet": "No custom fields yet.",
-    "placeholderBody": "This policy uses the title and description you set when you created it. Extra section fields from preset templates are hidden here so you are not shown empty boxes that do not match what you configured.",
+    "noCustomFieldsYet": "No parts yet.",
+    "placeholderBody": "This card has a title and a description. Choose Customize to add parts to it.",
     "readout": {
       "emptyValue": "—",
       "noFileChosen": "No file chosen yet"
@@ -36,53 +36,52 @@
     "clearFileLabel": "Clear file"
   },
   "addCustomField": {
-    "cta": "Add Custom Field",
+    "cta": "Add a part",
     "fieldTypes": {
       "text": "Text",
-      "badges": "Badges",
+      "badges": "Choices",
       "upload": "Upload",
-      "proportion": "Proportion"
+      "proportion": "Share"
     }
   },
   "fieldModals": {
-    "addField": "Add field",
-    "saveField": "Save field",
-    "requiredHint": "Required",
+    "addField": "Add part",
+    "saveField": "Save part",
     "text": {
-      "title": "Add text block",
-      "description": "Text blocks let people write out policies and guidelines in detail. You can choose a title for the block and prefill it with placeholder text that members of your group can change or adjust as needed.",
-      "blockTitleLabel": "Text Block Title",
-      "blockTitlePlaceholder": "Add your text block title",
-      "placeholderLabel": "Text Block Placeholder",
-      "placeholderFieldPlaceholder": "Add optional prefilled text"
+      "title": "Add a text part",
+      "description": "A text part holds a rule in your own words. Give it a title and any starting text your community can change.",
+      "blockTitleLabel": "Title",
+      "blockTitlePlaceholder": "Name this part",
+      "placeholderLabel": "Starting text",
+      "placeholderFieldPlaceholder": "Optional. Text your community can change."
     },
     "badges": {
-      "title": "Add badge block",
-      "description": "Badge blocks let people choose between a list of prefilled items and add their own",
-      "blockTitleLabel": "Badge Block Title",
-      "blockTitlePlaceholder": "Describe the badge block",
-      "optionsLabel": "Prefilled Badge Options",
-      "addOptionLabel": "Add badge option"
+      "title": "Add a choices part",
+      "description": "A choices part offers a short list members pick from. They can add their own.",
+      "blockTitleLabel": "Title",
+      "blockTitlePlaceholder": "Name this part",
+      "optionsLabel": "Choices",
+      "addOptionLabel": "Add a choice"
     },
     "upload": {
-      "title": "Add upload block",
+      "title": "Add an upload part",
       "description": "Add images, PDFs and other files to this card.",
-      "blockTitleLabel": "Upload Block Title",
-      "blockTitlePlaceholder": "Add your upload block title",
-      "uploadFileInputAriaLabel": "Choose file for this upload block",
+      "blockTitleLabel": "Title",
+      "blockTitlePlaceholder": "Name this part",
+      "uploadFileInputAriaLabel": "Choose a file for this part",
       "uploadHint": "Add images, PDFs and other files to this card.",
       "uploadPreviewImageAlt": "Preview of uploaded file",
       "clearPendingUploadAriaLabel": "Remove uploaded file",
       "clearPendingUploadTooltip": "Remove file"
     },
     "proportion": {
-      "title": "Add proportion block",
-      "description": "Proportion blocks help users choose a percentage value between one and one hundred",
-      "blockTitleLabel": "Proportion Block Title",
-      "blockTitlePlaceholder": "Add your proportion block title",
-      "defaultLabel": "Default proportion",
-      "decrementAriaLabel": "Decrease default proportion",
-      "incrementAriaLabel": "Increase default proportion"
+      "title": "Add a share part",
+      "description": "A share part sets how many members have to agree.",
+      "blockTitleLabel": "Title",
+      "blockTitlePlaceholder": "Name this part",
+      "defaultLabel": "Share of active members who have to agree",
+      "decrementAriaLabel": "Lower the share",
+      "incrementAriaLabel": "Raise the share"
     }
   }
 }

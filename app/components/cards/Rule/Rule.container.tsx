@@ -48,6 +48,7 @@ const RuleContainer = memo<RuleProps>(
     bottomStatusLabel,
     bottomLinks,
     hasRecommendedTag = false,
+    sizeLabel,
     surfaceColor,
     hasNameField = false,
     nameValue,
@@ -128,6 +129,7 @@ const RuleContainer = memo<RuleProps>(
         bottomStatusLabel={bottomStatusLabel}
         bottomLinks={bottomLinks}
         hasRecommendedTag={hasRecommendedTag}
+        sizeLabel={sizeLabel}
         surfaceColor={surfaceColor}
         cardAriaLabel={cardAriaLabel}
         recommendedLabel={recommendedLabel}

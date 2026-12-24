@@ -157,9 +157,7 @@ describe("GET /api/rules/[id]", () => {
     expect(body.rule.id).toBe("rule-1");
     expect(body.rule.isListed).toBe(true);
     expect(body.viewerIsOwner).toBe(false);
-    expect(
-      (body.rule as { ownerEmail?: string | null }).ownerEmail,
-    ).toBe("owner@example.com");
+    expect(body.rule).not.toHaveProperty("ownerEmail");
     expect(
       (body.rule as { agreement?: { recorded: boolean } }).agreement,
     ).toEqual({ recorded: false, date: null, how: null });
@@ -174,8 +172,12 @@ describe("GET /api/rules/[id]", () => {
       makeContext("rule-1"),
     );
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { viewerIsOwner: boolean };
+    const body = (await res.json()) as {
+      rule: { ownerEmail?: string };
+      viewerIsOwner: boolean;
+    };
     expect(body.viewerIsOwner).toBe(true);
+    expect(body.rule.ownerEmail).toBe("owner@example.com");
     expect(findUniqueMock).toHaveBeenCalledTimes(1);
   });
 

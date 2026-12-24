@@ -19,7 +19,7 @@ export function TagView({ variant, children, className }: TagViewProps) {
           ? ""
           : "px-[var(--space-100)] py-[var(--space-050)]"
       } ${VARIANT[variant]} ${className}`}
-      role="status"
+      role={variant === "outline" ? undefined : "status"}
     >
       {children}
     </span>

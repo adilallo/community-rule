@@ -51,6 +51,7 @@ export function RuleView({
   bottomStatusLabel,
   bottomLinks,
   hasRecommendedTag = false,
+  sizeLabel,
   surfaceColor,
   cardAriaLabel,
   recommendedLabel,
@@ -174,6 +175,7 @@ export function RuleView({
         {hasRecommendedTag && !expanded ? (
           <Tag variant="selected">{recommendedLabel}</Tag>
         ) : null}
+        {sizeLabel ? <Tag variant="outline">{sizeLabel}</Tag> : null}
         {hasNameField && onNameChange ? (
           <div
             className="flex w-full min-w-0 flex-col gap-[var(--space-150)]"

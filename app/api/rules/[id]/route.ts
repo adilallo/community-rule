@@ -4,11 +4,14 @@ import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import {
   dbUnavailable,
-  forbidden,
   notFound,
   unauthorized,
 } from "../../../../lib/server/responses";
 import { browserHoldsClaimForHash } from "../../../../lib/server/guestRuleClaim";
+import {
+  RULE_READER_SELECT,
+  refuseRuleRequest,
+} from "../../../../lib/server/ruleAccess";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
@@ -43,7 +46,7 @@ export const GET = apiRoute<RouteContext>(
     return NextResponse.json({
       rule: {
         ...resolved.rule,
-        ownerEmail: resolved.ownerEmail,
+        ...(resolved.viewerIsOwner ? { ownerEmail: resolved.ownerEmail } : {}),
         agreement: resolved.agreement,
       },
       viewerIsOwner: resolved.viewerIsOwner,
@@ -63,7 +66,7 @@ export const PATCH = apiRoute<RouteContext>(
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: { id: true, userId: true, claimTokenHash: true },
+      select: RULE_READER_SELECT,
     });
     // This browser published the Rule and nobody has claimed it yet.
     const claimUpdate =
@@ -78,7 +81,11 @@ export const PATCH = apiRoute<RouteContext>(
       return unauthorized();
     }
     if (user && row.userId !== user.id && !claimUpdate) {
-      return forbidden("You do not have permission to update this rule");
+      return refuseRuleRequest(
+        row,
+        user,
+        "You do not have permission to update this rule",
+      );
     }
 
     const parsedBody = await readLimitedJson(request);
@@ -124,10 +131,10 @@ export const DELETE = apiRoute<RouteContext>(
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: { id: true, userId: true, claimTokenHash: true },
+      select: RULE_READER_SELECT,
     });
     if (!row) {
-      return notFound();
+      return user ? notFound() : unauthorized();
     }
 
     const guestDelete =
@@ -138,7 +145,11 @@ export const DELETE = apiRoute<RouteContext>(
       return unauthorized();
     }
     if (user && row.userId !== user.id && !guestDelete) {
-      return forbidden("You do not have permission to delete this rule");
+      return refuseRuleRequest(
+        row,
+        user,
+        "You do not have permission to delete this rule",
+      );
     }
 
     await deleteUploadsForRule(row.id);

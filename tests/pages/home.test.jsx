@@ -11,11 +11,11 @@ describe("Page", () => {
     render(<Page />);
 
     // Check that all main sections are rendered (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -23,7 +23,7 @@ describe("Page", () => {
     // Check CardSteps section (using getAllByText since there are multiple instances)
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule helps").length,
+        screen.getAllByText("Your Rule in three steps").length,
       ).toBeGreaterThan(0);
     });
     expect(
@@ -58,11 +58,11 @@ describe("Page", () => {
     render(<Page />);
 
     // Check hero banner content (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
     expect(screen.getAllByText("before you need it").length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -77,7 +77,7 @@ describe("Page", () => {
     ).toBeGreaterThan(0);
     const heroHeading = screen.getByRole("heading", {
       level: 1,
-      name: /Build structure\s+before you need it/,
+      name: /Build the structure\s+before you need it/,
     });
     expect(heroHeading).toBeInTheDocument();
     expect(
@@ -91,7 +91,7 @@ describe("Page", () => {
     // Wait for dynamically imported CardSteps component to load
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule helps").length,
+        screen.getAllByText("Your Rule in three steps").length,
       ).toBeGreaterThan(0);
     });
     expect(
@@ -106,7 +106,7 @@ describe("Page", () => {
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Decide how you will decide, while things are calm",
+        "Decide how you will decide while things are calm",
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -158,7 +158,7 @@ describe("Page", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Build structure\s+before you need it/,
+        name: /Build the structure\s+before you need it/,
       }),
     ).toBeInTheDocument();
 
@@ -205,14 +205,14 @@ describe("Page", () => {
 
     // Check that all major components are present by looking for their content
     // HeroBanner
-    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
 
     // Wait for dynamically imported components to load
     // LogoWall - should be present (even if just the component structure)
     // CardSteps
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule helps").length,
+        screen.getAllByText("Your Rule in three steps").length,
       ).toBeGreaterThan(0);
     });
 
@@ -235,7 +235,7 @@ describe("Page", () => {
   test("has correct page structure", () => {
     render(<Page />);
 
-    const mainContainer = screen.getAllByText("Build structure")[0].closest("div");
+    const mainContainer = screen.getAllByText("Build the structure")[0].closest("div");
     expect(mainContainer).toBeInTheDocument();
   });
 
@@ -257,7 +257,7 @@ describe("Page", () => {
     // Check main description (using getAllByText since there are multiple instances)
     expect(
       screen.getAllByText(
-        "Strong groups agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
+        "Settle four things early. Agree how you talk, who belongs, how you decide and what happens when you disagree. Write yours down together.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -289,12 +289,12 @@ describe("Page", () => {
     render(<Page />);
 
     // Check all section titles (using getAllByText since there are multiple instances)
-    expect(screen.getAllByText("Build structure").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Build the structure").length).toBeGreaterThan(0);
 
     // Wait for dynamically imported components
     await waitFor(() => {
       expect(
-        screen.getAllByText("How CommunityRule helps").length,
+        screen.getAllByText("Your Rule in three steps").length,
       ).toBeGreaterThan(0);
     });
     await waitFor(() => {
@@ -321,7 +321,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Decide how you will decide, while things are calm",
+        "Decide how you will decide while things are calm",
       ).length,
     ).toBeGreaterThan(0);
     expect(

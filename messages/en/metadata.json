@@ -3,7 +3,7 @@
   "siteName": "CommunityRule",
   "titleTemplate": "%s — CommunityRule",
   "shareImage": {
-    "defaultAlt": "CommunityRule — build structure before you need it",
+    "defaultAlt": "CommunityRule — build the structure before you need it",
     "templatesAlt": "CommunityRule governance templates"
   },
   "home": {
@@ -32,15 +32,15 @@
   },
   "learn": {
     "title": "Learn",
-    "description": "See how groups use CommunityRule, who it is for, and practical guides for organizing together."
+    "description": "See how communities use CommunityRule, who it is for, and practical guides for organizing together."
   },
   "templates": {
     "title": "Templates",
-    "description": "These are popular patterns for making decisions in mutual aid and open source communities. You can use them as they are or as a starting place for customizing your own CommunityRule."
+    "description": "Thirteen patterns groups use to decide. Use one as it is or change it until it fits your community."
   },
   "create": {
     "title": "Create rule",
-    "description": "Start a Rule for your community. CommunityRule recommends templates from the details you enter, then you put a proposal together for your group."
+    "description": "Start a Rule for your community. CommunityRule recommends templates from the details you enter, then you put a proposal together for your community."
   },
   "blog": {
     "title": "Blog",
@@ -51,7 +51,7 @@
   },
   "login": {
     "title": "Log in",
-    "description": "Enter your email and we'll send you a login link. No password needed."
+    "description": "Enter your email and we will send you a login link. No password needed."
   },
   "loginConfirm": {
     "title": "Open this login link",
@@ -83,7 +83,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "description": "Looks like this page didn't make it to a consensus. It may have moved, been removed, or never existed."
+    "description": "This page never reached consensus. We may have moved it or taken it down. It may never have existed."
   },
   "useCases": {
     "title": "Use cases",
@@ -107,8 +107,8 @@
       ]
     },
     "foodNotBombs": {
-      "title": "How Food Not Bombs Boulder wrote its Rule",
-      "description": "How Food Not Bombs Boulder used CommunityRule to translate implicit organizing norms into explicit democratic processes.",
+      "title": "How Boulder Food Not Bombs wrote its Rule",
+      "description": "How Boulder Food Not Bombs used CommunityRule to translate implicit organizing norms into explicit democratic processes.",
       "keywords": [
         "food not bombs",
         "use case",
@@ -129,7 +129,7 @@
   },
   "useCasesCompletedRule": {
     "mutualAidColorado": {
-      "title": "Mutual Aid Colorado's Rule",
+      "title": "Mutual Aid Colorado’s Rule",
       "description": "Read the completed Rule Mutual Aid Colorado built with CommunityRule.",
       "keywords": [
         "mutual aid",
@@ -139,8 +139,8 @@
       ]
     },
     "foodNotBombs": {
-      "title": "Food Not Bombs Boulder's Rule",
-      "description": "Read the completed Rule Food Not Bombs Boulder built with CommunityRule.",
+      "title": "Boulder Food Not Bombs’s Rule",
+      "description": "Read the completed Rule Boulder Food Not Bombs built with CommunityRule.",
       "keywords": [
         "food not bombs",
         "community rule",
@@ -171,7 +171,7 @@
   },
   "howItWorks": {
     "title": "When your community sits down to write its Rule",
-    "description": "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",
+    "description": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
     "keywords": [
       "how it works",
       "community governance",
@@ -186,7 +186,7 @@
   },
   "terms": {
     "title": "Terms of service",
-    "description": "University counsel is reviewing CommunityRule's terms of service.",
+    "description": "University counsel is reviewing CommunityRule’s terms of service.",
     "keywords": ["terms of service", "communityrule"]
   },
   "cookies": {

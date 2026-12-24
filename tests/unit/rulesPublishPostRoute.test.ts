@@ -120,6 +120,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -158,6 +159,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -185,6 +187,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -209,6 +212,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -257,6 +261,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "Published title",
           summary: null,
@@ -309,6 +314,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "Published title",
           summary: null,
@@ -353,6 +359,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "Published title",
           summary: null,
@@ -386,7 +393,10 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
-        headers: { "x-forwarded-for": "203.0.113.10" },
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.10",
+        },
         body: JSON.stringify({
           title: "Guest rule",
           summary: null,
@@ -435,6 +445,7 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "Guest rule",
           summary: null,
@@ -460,7 +471,10 @@ describe("POST /api/rules", () => {
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
         method: "POST",
-        headers: { "x-forwarded-for": "203.0.113.10" },
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.10",
+        },
         body: JSON.stringify({
           title: "Guest rule",
           summary: null,
@@ -489,7 +503,10 @@ describe("POST /api/rules", () => {
       const res = await POST(
         new NextRequest("https://x.test/api/rules", {
           method: "POST",
-          headers: { "x-forwarded-for": "203.0.113.10" },
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": "203.0.113.10",
+          },
           body: JSON.stringify({
             title: "Guest rule",
             summary: null,

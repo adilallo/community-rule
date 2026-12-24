@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiRoute } from "../../../lib/server/apiRoute";
+import { getPublicOrigin } from "../../../lib/server/publicOrigin";
 import { submitWorkshopSignup } from "../../../lib/server/workshopSignup";
 import { attachWorkshopSignupDraft } from "../../../lib/server/workshopSignupDraft";
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
@@ -20,7 +21,7 @@ function redirectBack(
   status: string,
   largeOrganization: boolean,
 ): NextResponse {
-  const url = new URL("/workshops", request.url);
+  const url = new URL("/workshops", getPublicOrigin(request));
   url.searchParams.set("signup", status);
   if (status === "sent") {
     url.searchParams.set("band", largeOrganization ? "large" : "standard");

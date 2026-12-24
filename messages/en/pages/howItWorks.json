@@ -2,7 +2,7 @@
   "_comment": "Guide to CommunityRule on /how-it-works. Banner, byline, sections, figures and closing buttons follow the Figma Content page Template frame.",
   "banner": {
     "title": "When your community sits down to write its Rule",
-    "description": "Sketch your Rule in CommunityRule, then make it your community's own over five short meetings.",
+    "description": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
     "author": "CommunityRule Creative Team",
     "date": "2027-02-18"
   },
@@ -10,7 +10,8 @@
     "template": "By {author}. {date}. {minutes} {unit} read. ",
     "minute": "minute",
     "minutes": "minutes",
-    "beforeYouStart": "Before you start"
+    "beforeYouStart": "Before you start",
+    "end": "."
   },
   "relatedArticles": {
     "title": "Related articles"
@@ -23,7 +24,7 @@
   "teamRule": {
     "title": "CommunityRule Creative Team",
     "description": "We build and maintain CommunityRule for the communities that use it. It is free for every community that wants to write down how it decides.",
-    "caption": "The CommunityRule Creative Team's Rule on one page with its five parts labeled.",
+    "caption": "The CommunityRule Creative Team’s Rule on one page with its five parts labeled.",
     "categories": {
       "values": {
         "name": "Values",
@@ -76,6 +77,12 @@
     "downloadKit": "Get the kit",
     "downloadKitHref": "/kit"
   },
+  "intro": [
+    "Your community has agreed to write down how it works. That takes two passes. First someone sketches a Rule in CommunityRule in one sitting. Then the whole community talks it through over five short meetings it already holds and the sketch becomes your Rule.",
+    "A Rule is not the only way a community lasts. It works best when it writes down what your community already does and when newer members can change it as easily as the people who started it.",
+    "Everyone in your community should read the first three sections. Whoever sketches the Rule and whoever runs the meetings should read to the end.",
+    "Sketch it fast. Talk it through together. Nothing counts until every member has had a say."
+  ],
   "sections": [
     {
       "id": "what-you-will-have-by-the-end",
@@ -83,7 +90,7 @@
       "blocks": [
         {
           "type": "p",
-          "text": "A Rule is a short document your community can read aloud in a few minutes. It has five parts. The first part names what your community values and the plain signs that a value is slipping. CommunityRule calls those signs signals of violation. The other four parts say how you talk, who belongs, how you decide and what happens when you disagree. Every community has answers to those four already, written or not."
+          "text": "A Rule is a short document your community can read aloud in a few minutes. It has five parts. The first part names what your community values and the plain signs that a value is slipping. CommunityRule calls those signs signals of violation. The other four parts say how you talk, who belongs, how you decide and what happens when you disagree. Every group has answers to those four already, written or not."
         },
         {
           "type": "p",
@@ -102,7 +109,7 @@
         },
         {
           "type": "p",
-          "text": "A Rule is an agreement between people and it sits beside your bylaws if you have them."
+          "text": "A Rule is an agreement between people. It sits beside your governing documents if you have any."
         }
       ]
     },
@@ -126,32 +133,37 @@
       "blocks": [
         {
           "type": "p",
-          "text": "Your community settles five things before anyone sketches. Any member can raise them."
+          "text": "Your community settles six things before anyone sketches. Any member can raise them."
         },
         {
           "type": "p",
           "lead": "Check that your community is not in the middle of a dispute.",
-          "text": "A community in a dispute cannot write fair rules. Everyone is arguing about an outcome and a Rule is about method. Write it after the dispute and start with [Resolving Active Conflicts](/blog/resolving-active-conflicts) for now."
+          "text": "A group in the middle of a dispute cannot write fair rules. Everyone is arguing about an outcome and a Rule is about method. Write it after the dispute and start with [The Smallest Room](/blog/resolving-active-conflicts) for now."
         },
         {
           "type": "p",
           "lead": "Choose whose email goes in.",
-          "text": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. Use your community's shared inbox if it has one. The Rule stays with whichever email logs in, and deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
+          "text": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. Use your community’s shared inbox if it has one. Write down who can open that inbox and check the list whenever someone leaves. An inbox a former member can still open is a key your community no longer holds. The Rule stays with whichever email logs in. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
+        },
+        {
+          "type": "p",
+          "lead": "List the keys people forget.",
+          "text": "Most groups know who signs for the bank. Fewer know who renews the domain and when, whose phone gets the login codes, who can post to the social pages and whose name is on the payment app. Write each one down with who holds it and how it gets handed on."
         },
         {
           "type": "p",
           "lead": "Decide where to start.",
-          "text": "Your community can pick card by card, start from one of the thirteen templates or start from a copy of a Rule another community shared with you. On a template's page choose Customize, which shows the template's cards question by question so your community can change what does not fit. The other button, Use without changes, skips the cards. Changing a template is how a community finds out where it differs."
+          "text": "Your community can pick card by card, start from one of the thirteen templates or start from a copy of a Rule another community shared with you. On a template’s page choose Customize, which shows the template’s cards question by question so your community can change what does not fit. The other button, Use without changes, skips the cards. Changing a template is how a community finds out where it differs."
         },
         {
           "type": "p",
           "lead": "Find what is already written.",
-          "text": "Bring your bylaws or the pinned message in your chat to the first meeting. The screens take a logo or a photo and no documents, so keep them on the table beside the sketch."
+          "text": "Bring whatever is already written to the first meeting, such as the pinned message in your chat or your governing documents. The screens take a logo or a photo and no documents, so keep them on the table beside the sketch."
         },
         {
           "type": "p",
           "lead": "Decide what stays out.",
-          "text": "Leave out rosters, meeting places and legal names if your community's work puts people at risk. Every Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a group asks us in writing."
+          "text": "Leave out rosters, meeting places and legal names if your community’s work puts people at risk. Every Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing."
         }
       ]
     },
@@ -166,12 +178,12 @@
         {
           "type": "p",
           "lead": "1. Say who you are.",
-          "text": "The first screens ask your community's name, what it does, its kind, how far it reaches, how established it is and how many people have a say in its big decisions. A short screen of yes or no questions follows, such as whether you pay anyone for the work. The answers sort the cards and are never published."
+          "text": "The first screens ask your community’s name, what it does, its kind, how far it reaches, how established it is and how many people have a say in its big decisions. A short screen of yes or no questions follows, such as whether you pay anyone for the work. The answers sort the cards and are never published."
         },
         {
           "type": "p",
           "lead": "2. Add a logo and save your progress.",
-          "text": "Add your community's logo or a photo, or skip it. Then add the email your community chose. A login link goes to that address so you can come back to the sketch."
+          "text": "Add your community’s logo or a photo, or skip it. Then add the email your community chose, or skip it and finish in this browser. If you add one, a login link goes to that address so you can come back to the sketch."
         },
         {
           "type": "p",
@@ -205,7 +217,7 @@
         {
           "type": "p",
           "lead": "6. Say how you decide.",
-          "text": "This question has the most cards. A vote on every small thing stalls a community. One person changing a big thing breaks trust. So pick one card for everyday calls and one for decisions that touch everyone. One card is Do-ocracy. Whoever does the work decides how it gets done. Another is Supermajority rule. A proposal passes only when your community's supermajority share of the active members who vote says yes, such as three quarters. Stop reading cards when one sounds like your last meeting."
+          "text": "This question has the most cards. A vote on every small thing stalls a community. One person changing a big thing breaks trust. So pick one card for everyday calls and one for decisions that touch everyone. One card is Do-ocracy. Whoever does the work decides how it gets done. Another is Supermajority rule. A proposal passes only when three quarters of the active members who vote say yes. Stop reading cards when one sounds like your last meeting."
         },
         {
           "type": "p",
@@ -220,7 +232,7 @@
         {
           "type": "p",
           "lead": "8. Read it through.",
-          "text": "This screen shows your Rule as one card with a chip for each card and value. Open a chip to change its words or use a section's add chip to pick another card. A question with no card and a card with no words are flagged. Fix each flag before you go on."
+          "text": "This screen shows your Rule as one card with a chip for each card and value. Open a chip to change its words or use a section’s add chip to pick another card. A question with no card and a card with no words are flagged. Fix each flag before you go on."
         },
         {
           "type": "p",
@@ -230,7 +242,7 @@
         {
           "type": "p",
           "lead": "10. Finish.",
-          "text": "Your community has a sketch of its Rule. Rules stay private until you share them. Print it or save it as a PDF for the first meeting. A RULE.md file is there for a repo. To change it later, whoever holds the login opens Edit and goes back to the final review."
+          "text": "Your community has a sketch of its Rule. Rules stay private until you share them. Print it or save it as a PDF for the first meeting. A Markdown file is there for a repo. To change it later, whoever holds the login opens Edit and goes back to the final review."
         }
       ]
     },
@@ -240,15 +252,15 @@
       "blocks": [
         {
           "type": "p",
-          "text": "A sketch is not a Rule until your community has argued with it. The kit spreads that argument over five short meetings, each inside a meeting you already hold, and any member can run it. The kit is free for volunteer-run groups and it lives at [communityrule.info/kit](/kit)."
+          "text": "A sketch is not a Rule until your community has talked it through. The kit spreads that over five short meetings, each inside a meeting you already hold. Any member can run it. The kit is free for volunteer-run groups and it lives at [communityrule.info/kit](/kit)."
         },
         {
           "type": "p",
-          "text": "Before the first meeting book all five and choose who takes the three roles. The facilitator keeps the room on the question and speaks last. The scribe types only what the room agreed and reads it back. The timekeeper calls time. The roles rotate each meeting. Ask everyone to bring one question your community has never asked out loud. Print the worksheets, or use the kit's online board if you meet on a call. Paper is safer for a community whose work puts people at risk."
+          "text": "Before the first meeting book all five and choose who takes the three roles. The facilitator keeps the room on the question and speaks last. The scribe types only what the room agreed and reads it back. The timekeeper calls time. The roles rotate each meeting. Ask everyone to bring one question your community has never asked out loud. Print the worksheets, or use the kit’s online board if you meet on a call. Paper is safer for a community whose work puts people at risk."
         },
         {
           "type": "p",
-          "text": "Every meeting opens the same way. Someone reads aloud the kit's short rule for how the room decides, before the first proposal. Every meeting closes the same way too. In the last 10 minutes the scribe enters what the room agreed, logged in with the address your community chose, while everyone checks the wording. Nothing else goes into CommunityRule."
+          "text": "Every meeting opens the same way. Someone reads aloud the kit’s short rule for how the room decides, before the first proposal. Every meeting closes the same way too. In the last 10 minutes the scribe enters what the room agreed, logged in with the address your community chose, while everyone checks the wording. Nothing else goes into CommunityRule."
         },
         {
           "type": "p",
@@ -258,7 +270,7 @@
         {
           "type": "p",
           "lead": "Meetings 2 to 4, 45 minutes each.",
-          "text": "Take one question each, in whatever order your community chooses. Read back what you agreed last time. Then say how it works now, read what the sketch says and what else you could try and agree what you can. Have more time? Take two questions in one 90-minute meeting."
+          "text": "Take one question each, in whatever order your community chooses. Read back what you agreed last time. Then say how it works now, read what the sketch says and what else you could try and agree what you can. A community with more time can take two questions in one 90-minute meeting."
         },
         {
           "type": "p",
@@ -268,7 +280,7 @@
         {
           "type": "p",
           "lead": "Send it out.",
-          "text": "Nothing counts until every member has seen the draft and had time to object. Invite every member from your profile so each gets a private link, and send the draft wherever members actually read, not only the main chat. Objections close the day before your next regular meeting, with at least seven days to respond. That meeting decides any objections the way the draft says. If nobody objects in time the Rule counts. Write down the date it took effect."
+          "text": "Nothing counts until every member has been sent the draft and has had time to object. Invite every member from your profile so each gets a private link, and send the draft wherever members actually read, not only the main chat. Objections close the day before your next regular meeting, with at least seven days to respond. That meeting decides any objections the way the draft says. If nobody objects in time the Rule counts. Write down the date it took effect."
         }
       ]
     },
@@ -278,7 +290,7 @@
       "blocks": [
         {
           "type": "p",
-          "text": "Most meetings stall in one of a few ways and each has a short fix."
+          "text": "These are the ways meetings stall that we see most, with a short fix for each."
         },
         {
           "type": "p",
@@ -353,7 +365,7 @@
         },
         {
           "type": "p",
-          "text": "Andy DiLallo rebuilt the tool around what we learned. We think the meetings are the rest of the fix, because a community that argued over its Rule is more likely to keep it. We cannot show that yet."
+          "text": "Andy DiLallo rebuilt the tool around what we learned. We think the meetings are the rest of the fix, because a community that talked its Rule through is more likely to keep it. We cannot show that yet."
         },
         {
           "type": "p",
@@ -365,6 +377,10 @@
       "id": "updates-from-groups",
       "heading": "Updates from groups",
       "blocks": [
+        {
+          "type": "p",
+          "text": "No community has sent an update yet. Yours can be the first."
+        },
         {
           "type": "shareRow"
         }

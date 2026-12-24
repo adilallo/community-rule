@@ -21,7 +21,7 @@ describe("accessible names and route titles", () => {
       "How Mutual Aid Colorado wrote its Rule",
     );
     expect(metadata.useCasesCompletedRule.mutualAidColorado.title).toBe(
-      "Mutual Aid Colorado's Rule",
+      "Mutual Aid Colorado’s Rule",
     );
     expect(metadata.titleTemplate).toBe("%s — CommunityRule");
   });

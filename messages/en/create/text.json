@@ -1,6 +1,6 @@
 {
   "title": "What is your community called?",
-  "description": "This will be the name of your community",
+  "description": "This name goes at the top of your Rule.",
   "placeholder": "Enter your community name",
   "characterCountTemplate": "{current}/{max}"
 }

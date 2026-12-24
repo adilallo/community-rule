@@ -7,6 +7,7 @@ import {
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 } from "./customRuleFacets";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
+import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor } from "./finalReviewChipPresets";
@@ -215,7 +216,10 @@ export function createFlowStateFromPublishedRule(
   ) {
     out.selectedDecisionApproachIds = ms.decisionApproaches.map((x) => x.id);
     out.decisionApproachDetailsById = Object.fromEntries(
-      ms.decisionApproaches.map((x) => [x.id, x.sections]),
+      ms.decisionApproaches.map((x) => [
+        x.id,
+        withLibraryDecisionSteps(x.id, x.sections, doc),
+      ]),
     );
   }
   if (

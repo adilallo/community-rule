@@ -201,12 +201,18 @@ export default function HowItWorksGuideBody({
 
   return (
     <div className={ARTICLE_COLUMN_CLASS}>
-      <p>
-        {byline}
-        <a href="#before-you-start" className={LINK_CLASS}>
-          {page.byline.beforeYouStart}
-        </a>
-      </p>
+      <div className="flex w-full flex-col gap-[var(--space-600)]">
+        <p>
+          {byline}
+          <a href="#before-you-start" className={LINK_CLASS}>
+            {page.byline.beforeYouStart}
+          </a>
+          {page.byline.end}
+        </p>
+        {page.intro.map((text) => (
+          <GuideParagraph key={text} text={text} />
+        ))}
+      </div>
 
       {page.sections.map((section) => {
         const blocks = section.blocks.flatMap((block) => {

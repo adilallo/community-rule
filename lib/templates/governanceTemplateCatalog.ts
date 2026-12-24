@@ -5,9 +5,19 @@
  * Each slug is seeded in Prisma and links to `/create/review-template/[slug]`.
  */
 
+import templatesMessages from "../../messages/en/pages/templates.json";
+
+const cardCopy = templatesMessages.cards;
+
 export type GovernanceTemplateCatalogEntry = {
   slug: string;
   title: string;
+  /**
+   * How many members the template suits, printed as a tag on its card. Not
+   * derived from `templateFacet.json`: those bands rank templates and cannot
+   * say "2 or more" or "member groups".
+   */
+  size: string;
   description: string;
   /** Tailwind background class — colors from Figma invert/brand surfaces */
   backgroundColor: string;
@@ -32,104 +42,91 @@ export const GOVERNANCE_TEMPLATE_CATALOG: GovernanceTemplateCatalogEntry[] = [
   {
     slug: "consensus",
     title: "Consensus",
-    description:
-      "Important decisions require unanimous agreement. Proposals pass only if no serious objections remain.",
+    ...cardCopy.consensus,
     backgroundColor: "bg-[var(--color-surface-invert-positive-secondary)]",
     iconPath: governanceTemplateIconPath("consensus"),
   },
   {
     slug: "consensus-clusters",
     title: "Circles",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
+    ...cardCopy["consensus-clusters"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
     iconPath: governanceTemplateIconPath("consensus-clusters"),
   },
   {
     slug: "solidarity-network",
     title: "Solidarity Network",
-    description:
-      "Power is held by autonomous \"cells.\" A central hub acts as a switchboard for resources but cannot dictate cell activities.",
+    ...cardCopy["solidarity-network"],
     backgroundColor: "bg-[var(--color-surface-invert-positive-primary)]",
     iconPath: governanceTemplateIconPath("solidarity-network"),
   },
   {
     slug: "sortition-jury",
     title: "Sortition (Jury)",
-    description:
-      "A representative sample of the community is chosen by lottery to form a temporary council.",
+    ...cardCopy["sortition-jury"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-lavender)]",
     iconPath: governanceTemplateIconPath("sortition-jury"),
   },
   {
     slug: "liquid-democracy",
     title: "Liquid Democracy",
-    description:
-      "Members can vote directly or delegate their vote to a trusted peer on a per-topic basis.",
+    ...cardCopy["liquid-democracy"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-kiwi)]",
     iconPath: governanceTemplateIconPath("liquid-democracy"),
   },
   {
     slug: "do-ocracy",
     title: "Do-ocracy",
-    description:
-      "Authority is granted to those doing the work. If you do the task, you decide how it gets done.",
+    ...cardCopy["do-ocracy"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
     iconPath: governanceTemplateIconPath("do-ocracy"),
   },
   {
     slug: "quadratic-governance",
     title: "Quadratic Governance",
-    description:
-      "Voting cost is squared (V²), preventing a majority from steamrolling a passionate minority.",
+    ...cardCopy["quadratic-governance"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-secondary)]",
     iconPath: governanceTemplateIconPath("quadratic-governance"),
   },
   {
     slug: "federated-clusters",
     title: "Federated Clusters",
-    description:
-      "Independent groups share a central brand/charter but have total autonomy over internal rules.",
+    ...cardCopy["federated-clusters"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-primary)]",
     iconPath: governanceTemplateIconPath("federated-clusters"),
   },
   {
     slug: "devolution",
     title: "Devolution",
-    description:
-      "Starts as a Dictatorship for speed, moving to a Board and finally to full community ownership.",
+    ...cardCopy.devolution,
     backgroundColor: "bg-[var(--color-surface-invert-negative-secondary)]",
     iconPath: governanceTemplateIconPath("devolution"),
   },
   {
     slug: "benevolent-dictator",
     title: "Benevolent Dictator",
-    description:
-      "A single individual holds ultimate power, usually intended as a temporary state until the project is stable.",
+    ...cardCopy["benevolent-dictator"],
     backgroundColor: "bg-[var(--color-surface-invert-negative-primary)]",
     iconPath: governanceTemplateIconPath("benevolent-dictator"),
   },
   {
     slug: "petition",
     title: "Petition",
-    description:
-      "Any participant can propose a rule change. If enough sign it, it goes to a general vote.",
+    ...cardCopy.petition,
     backgroundColor: "bg-[var(--color-surface-invert-brand-teal)]",
     iconPath: governanceTemplateIconPath("petition"),
   },
   {
     slug: "self-appointed-board",
     title: "Self-Appointed Board",
-    description:
-      "An existing board selects its own successors to preserve a specific mission over time.",
+    ...cardCopy["self-appointed-board"],
     backgroundColor: "bg-[var(--color-surface-invert-brand-rust)]",
     iconPath: governanceTemplateIconPath("self-appointed-board"),
   },
   {
     slug: "elected-board",
     title: "Elected Board",
-    description:
-      "An elected board determines policies and organizes their implementation.",
+    ...cardCopy["elected-board"],
     backgroundColor: "bg-[var(--color-surface-invert-warning-secondary)]",
     iconPath: governanceTemplateIconPath("elected-board"),
   },

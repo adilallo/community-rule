@@ -10,7 +10,7 @@
   "you": "You",
   "removeAria": "Remove {email}",
   "showMore": "Show {count} more",
-  "countOne": "1 person gets a private link to read the Rule.",
+  "countOne": "One person gets a private link to read the Rule.",
   "countMany": "{count} people get a private link to read the Rule.",
   "privacy": "Every Rule starts private. Only the people you invite can read it until the person who holds the pen turns on a link.",
   "finishWithoutInviting": "Finish without inviting",
@@ -38,13 +38,13 @@
     "pending": "Pending",
     "accepted": "Accepted",
     "remove": "Remove",
-    "resend": "Resend invite",
+    "resend": "Resend invitation",
     "empty": "No one invited yet.",
     "invalidEmail": "Not an email address. Fix it and select Add, or clear it.",
     "actionFailed": "Something went wrong. Try again.",
     "rateLimited": "Too many requests. Try again in {seconds} seconds.",
     "removeAria": "Remove {email}",
-    "resendAria": "Resend invite to {email}",
+    "resendAria": "Resend invitation to {email}",
     "footerDone": "Done"
   }
 }

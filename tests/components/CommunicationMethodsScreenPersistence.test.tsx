@@ -308,12 +308,12 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText("Policy name")).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Card name")).not.toBeInTheDocument();
     });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(latest.customMethodCardMetaById).toBeUndefined();
@@ -336,7 +336,7 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "More options" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
-    const nameInput = await screen.findByPlaceholderText("Policy name");
+    const nameInput = await screen.findByPlaceholderText("Card name");
     fireEvent.change(nameInput, { target: { value: "Renamed in wizard" } });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
@@ -346,7 +346,7 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText("Policy name")).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Card name")).not.toBeInTheDocument();
     });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(latest.customMethodCardMetaById).toBeUndefined();
@@ -455,20 +455,20 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toBeInTheDocument();
-    const nameInput = screen.getByPlaceholderText("Policy name");
+    const nameInput = screen.getByPlaceholderText("Card name");
     expect(nameInput).toHaveValue("Original title");
     fireEvent.change(nameInput, { target: { value: "Renamed policy" } });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Custom policy details"),
+      await screen.findByText("Your card’s parts"),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Core principle and scope" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(latest.customMethodCardMetaById?.[customId]?.label).toBe(
@@ -496,31 +496,31 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
     expect(
-      await screen.findByPlaceholderText("Policy name"),
+      await screen.findByPlaceholderText("Card name"),
     ).toHaveValue("Signal");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Custom policy details"),
+      await screen.findByText("Your card’s parts"),
     ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Core principle and scope" }),
     );
-    expect(await screen.findByText("Add text block")).toBeInTheDocument();
+    expect(await screen.findByText("Add a text part")).toBeInTheDocument();
     expect(
       screen.getByDisplayValue(/Signal encrypts every message/i),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    const nameInput = await screen.findByPlaceholderText("Policy name");
+    const nameInput = await screen.findByPlaceholderText("Card name");
     expect(nameInput).toHaveValue("Signal");
     fireEvent.change(nameInput, {
       target: { value: "Custom Signal header" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(latest.customMethodCardMetaById?.signal?.label).toBe(
@@ -551,11 +551,11 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Custom policy details"),
+      await screen.findByText("Your card’s parts"),
     ).toBeInTheDocument();
 
     const handles = screen.getAllByRole("button", {
-      name: "Drag to reorder this field",
+      name: "Drag to reorder this part",
     });
     const rows = screen.getAllByRole("listitem");
     const store: Record<string, string> = {};
@@ -573,11 +573,11 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.dragStart(rows[0], { dataTransfer });
     fireEvent.drop(rows[2], { dataTransfer });
 
-    fireEvent.click(screen.getByRole("button", { name: "Finalize policy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Policy name"),
+        screen.queryByPlaceholderText("Card name"),
       ).not.toBeInTheDocument();
     });
     await waitFor(() => {
@@ -653,7 +653,7 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "More options" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
-    const nameInput = await screen.findByPlaceholderText("Policy name");
+    const nameInput = await screen.findByPlaceholderText("Card name");
     expect(dispatchBeforeUnload()).toBe(false);
     fireEvent.change(nameInput, { target: { value: "Renamed in wizard" } });
     expect(dispatchBeforeUnload()).toBe(true);

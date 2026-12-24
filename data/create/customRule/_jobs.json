@@ -1,5 +1,5 @@
 {
-  "about": "The engine’s structure for each deck, for the rule agreed on 24 and 27 October and version 4 on 9 and 10 December 2026. Jobs run in deck order. displayTier and rank set which recommended cards show first, and addedOrder ranks the cards setup answers add. Each card names its job, its priority inside that job, its Every Rule has label and its marks for the six setup answers. kindColumns, kindDefaults, sizeDefaults, covers, deliberateSkips and alternativeFor are the version 4 fields. The rule that reads this file is in deckRecommend.ts.",
+  "about": "The engine’s structure for each deck, for the rule agreed on 24 and 27 October and version 4 on 9 and 10 December 2026. Jobs run in deck order. displayTier and rank set which recommended cards show first, and addedOrder ranks the cards setup answers add. Each card names its job, its priority inside that job, its Every Rule has label, its marks for the six setup answers, the smallest group that can run it (smallestSize, counted as the layer that decides) and, for a card that decides big matters, whether it ends in a vote (endsInVote). For endsInVote, fallback means a vote only when agreement fails, and alone means a vote only when no other card decides big matters. kindColumns, kindDefaults, sizeDefaults, covers, deliberateSkips and alternativeFor are the version 4 fields. The rule that reads this file is in deckRecommend.ts.",
   "version": "2026-12-10",
   "displayLimit": 7,
   "maxAddedInSeven": 2,
@@ -522,27 +522,33 @@
         },
         "lazy-consensus": {
           "job": "big",
-          "priority": 1
+          "priority": 1,
+          "endsInVote": "fallback"
         },
         "modified-consensus": {
           "job": "big",
-          "priority": 2
+          "priority": 2,
+          "endsInVote": "fallback"
         },
         "weighted-voting": {
           "job": "big",
-          "priority": 3
+          "priority": 3,
+          "endsInVote": "always"
         },
         "general-meeting": {
           "job": "big",
-          "priority": 4
+          "priority": 4,
+          "endsInVote": "alone"
         },
         "hierarchical-decision-making": {
           "job": "big",
-          "priority": 5
+          "priority": 5,
+          "endsInVote": "never"
         },
         "one-person-decides": {
           "job": "big",
-          "priority": 6
+          "priority": 6,
+          "endsInVote": "never"
         },
         "two-person-sign-off": {
           "job": "everyday",
@@ -585,11 +591,13 @@
         },
         "consensus-decision-making": {
           "job": "big",
-          "priority": 7
+          "priority": 7,
+          "endsInVote": "never"
         },
         "consent-sociocracy": {
           "job": "big",
-          "priority": 8
+          "priority": 8,
+          "endsInVote": "never"
         },
         "rotating-roles": {
           "job": "roles",
@@ -597,7 +605,8 @@
         },
         "decisions-about-one-person": {
           "job": "roles",
-          "priority": 4
+          "priority": 4,
+          "smallestSize": 6
         },
         "follow-through": {
           "job": "roles",
@@ -605,15 +614,20 @@
         },
         "majority-rule": {
           "job": "big",
-          "priority": 9
+          "priority": 9,
+          "endsInVote": "always",
+          "smallestSize": 3
         },
         "supermajority-rule": {
           "job": "big",
-          "priority": 10
+          "priority": 10,
+          "endsInVote": "always",
+          "smallestSize": 4
         },
         "coordinating-committee": {
           "job": "roles",
-          "priority": 6
+          "priority": 6,
+          "smallestSize": 13
         },
         "appointed-board": {
           "job": "roles",
@@ -621,11 +635,13 @@
         },
         "consensus-seeking-with-delegates": {
           "job": "big",
-          "priority": 11
+          "priority": 11,
+          "endsInVote": "fallback"
         },
         "petition-and-referendum": {
           "job": "rule-change",
-          "priority": 2
+          "priority": 2,
+          "smallestSize": 6
         },
         "annual-budget": {
           "job": "money",
@@ -665,11 +681,13 @@
         },
         "liquid-democracy": {
           "job": "other",
-          "priority": 1
+          "priority": 1,
+          "smallestSize": 6
         },
         "participatory-budgeting": {
           "job": "money",
-          "priority": 5
+          "priority": 5,
+          "smallestSize": 6
         },
         "ranked-choice-voting": {
           "job": "roles",
@@ -689,11 +707,13 @@
         },
         "advisory-committees": {
           "job": "other",
-          "priority": 5
+          "priority": 5,
+          "smallestSize": 6
         },
         "panel-drawn-by-lot": {
           "job": "roles",
-          "priority": 10
+          "priority": 10,
+          "smallestSize": 13
         },
         "score-voting": {
           "job": "other",
@@ -701,11 +721,13 @@
         },
         "cumulative-voting": {
           "job": "other",
-          "priority": 7
+          "priority": 7,
+          "smallestSize": 6
         },
         "quadratic-voting": {
           "job": "other",
-          "priority": 8
+          "priority": 8,
+          "smallestSize": 6
         },
         "continuous-voting": {
           "job": "other",
@@ -713,7 +735,8 @@
         },
         "formal-motions": {
           "job": "other",
-          "priority": 10
+          "priority": 10,
+          "smallestSize": 3
         },
         "how-we-are-covered": {
           "job": "money",
@@ -810,7 +833,8 @@
         },
         "joining-in-crews": {
           "job": "onboarding",
-          "priority": 2
+          "priority": 2,
+          "smallestSize": 6
         },
         "orientation": {
           "job": "onboarding",
@@ -921,7 +945,8 @@
         },
         "member-classes": {
           "job": "levels",
-          "priority": 9
+          "priority": 9,
+          "smallestSize": 6
         },
         "a-voice-for-people-without-a-vote": {
           "job": "levels",
@@ -1013,7 +1038,8 @@
         },
         "conflict-working-group": {
           "job": "formal",
-          "priority": 1
+          "priority": 1,
+          "smallestSize": 6
         },
         "mediation": {
           "job": "formal",
@@ -1034,7 +1060,8 @@
         },
         "hearing-panel": {
           "job": "formal",
-          "priority": 4
+          "priority": 4,
+          "smallestSize": 13
         },
         "managerial-decision": {
           "job": "formal",
@@ -1238,7 +1265,8 @@
         },
         "phone-and-text-tree": {
           "job": "reach-everyone",
-          "priority": 3
+          "priority": 3,
+          "smallestSize": 6
         },
         "deciding-in-threads": {
           "job": "meetings",

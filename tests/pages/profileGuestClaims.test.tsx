@@ -145,7 +145,7 @@ describe("Profile pending guest claims", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: copy.welcomeTitleReturn.replace("{{name}}", "dani@example.com"),
+        name: copy.welcomeTitleNoRules,
       }),
     ).toBeInTheDocument();
     expect(

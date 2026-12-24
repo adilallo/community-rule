@@ -11,6 +11,7 @@ import {
 } from "../../../../../lib/server/responses";
 import {
   getOwnedRuleShareSettings,
+  getRuleShareRefusal,
   patchOwnedRuleShare,
 } from "../../../../../lib/server/ruleShare";
 import { getSessionUser } from "../../../../../lib/server/session";
@@ -22,7 +23,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export const GET = apiRoute<RouteContext>(
   "rules.share.get",
-  async (request, context) => {
+  async (request: NextRequest, context) => {
     if (!isDatabaseConfigured()) {
       return dbUnavailable();
     }
@@ -35,6 +36,7 @@ export const GET = apiRoute<RouteContext>(
       ruleId: id,
       user,
       origin: getPublicOrigin(request),
+      requestPath: request.nextUrl.pathname,
     });
     if (settings === "not_found") return notFound();
     if (settings === "forbidden") {
@@ -55,6 +57,11 @@ export const PATCH = apiRoute<RouteContext>(
       return unauthorized();
     }
     const { id } = await context.params;
+    const refusal = await getRuleShareRefusal({ ruleId: id, user });
+    if (refusal === "not_found") return notFound();
+    if (refusal === "forbidden") {
+      return forbidden("You do not have permission to change this rule");
+    }
     const parsedBody = await readLimitedJson(request);
     if (parsedBody.ok === false) {
       return parsedBody.response;
@@ -67,6 +74,7 @@ export const PATCH = apiRoute<RouteContext>(
       ruleId: id,
       user,
       origin: getPublicOrigin(request),
+      requestPath: request.nextUrl.pathname,
       visibility: validated.data.visibility,
       communityAgreed: validated.data.communityAgreed,
     });

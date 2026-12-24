@@ -4,10 +4,13 @@ import { isDatabaseConfigured } from "../../../../../../lib/server/env";
 import { apiRoute } from "../../../../../../lib/server/apiRoute";
 import {
   dbUnavailable,
-  forbidden,
   notFound,
   unauthorized,
 } from "../../../../../../lib/server/responses";
+import {
+  RULE_READER_SELECT,
+  refuseRuleRequest,
+} from "../../../../../../lib/server/ruleAccess";
 import { getSessionUser } from "../../../../../../lib/server/session";
 
 type RouteContext = { params: Promise<{ id: string; stakeholderId: string }> };
@@ -30,7 +33,7 @@ export const DELETE = apiRoute<RouteContext>(
       where: { id: stakeholderId, ruleId },
       select: {
         id: true,
-        rule: { select: { userId: true } },
+        rule: { select: RULE_READER_SELECT },
       },
     });
 
@@ -38,14 +41,18 @@ export const DELETE = apiRoute<RouteContext>(
       return notFound();
     }
     if (row.rule.userId !== user.id) {
-      return forbidden();
+      return refuseRuleRequest(row.rule, user);
     }
 
-    await prisma.ruleStakeholder.delete({ where: { id: row.id } });
-    await prisma.publishedRule.update({
-      where: { id: ruleId },
-      data: { exportTokenVersion: { increment: 1 } },
-    });
+    // Apart, a failure in between would leave mailed export links working with
+    // no reader row left to retry the removal on.
+    await prisma.$transaction([
+      prisma.ruleStakeholder.delete({ where: { id: row.id } }),
+      prisma.publishedRule.update({
+        where: { id: ruleId },
+        data: { exportTokenVersion: { increment: 1 } },
+      }),
+    ]);
 
     return NextResponse.json({ ok: true });
   },

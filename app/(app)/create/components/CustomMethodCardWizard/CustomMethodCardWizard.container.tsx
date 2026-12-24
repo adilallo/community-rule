@@ -69,7 +69,6 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
 
     const fieldBodiesCopy = useMemo(
       () => ({
-        requiredHint: copy.fieldModals.requiredHint,
         text: copy.fieldModals.text,
         badges: copy.fieldModals.badges,
         upload: copy.fieldModals.upload,

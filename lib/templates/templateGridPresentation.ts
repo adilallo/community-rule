@@ -14,18 +14,23 @@ export const TEMPLATE_GRID_FALLBACK_PRESENTATION = {
   recommended: false,
 } as const;
 
-export type TemplateGridCardEntry = GovernanceTemplateCatalogEntry;
+/** `size` is missing only for a saved template the catalog does not list. */
+export type TemplateGridCardEntry = Omit<
+  GovernanceTemplateCatalogEntry,
+  "size"
+> & { size?: string };
 
 function presentationForSlug(slug: string): Pick<
   GovernanceTemplateCatalogEntry,
   "iconPath" | "backgroundColor" | "recommended"
-> {
+> & { size?: string } {
   const catalog = getGovernanceTemplateCatalogEntry(slug);
   if (catalog) {
     return {
       iconPath: catalog.iconPath,
       backgroundColor: catalog.backgroundColor,
       recommended: false,
+      size: catalog.size,
     };
   }
   return TEMPLATE_GRID_FALLBACK_PRESENTATION;
@@ -44,6 +49,7 @@ export function ruleTemplateToGridEntry(template: RuleTemplateDto): TemplateGrid
     iconPath: pres.iconPath,
     backgroundColor: pres.backgroundColor,
     recommended: false,
+    size: pres.size,
   };
 }
 

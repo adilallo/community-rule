@@ -28,6 +28,11 @@ async function clientIp(): Promise<string> {
   );
 }
 
+/** Slugs are stored in lower case, but people retype links in any case. */
+async function readShareSlug(params: PageProps["params"]): Promise<string> {
+  return (await params).shareSlug.toLowerCase();
+}
+
 async function loadSharedRule(shareSlug: string) {
   const ip = await clientIp();
   if (!isShareSlug(shareSlug)) {
@@ -51,7 +56,7 @@ async function loadSharedRule(shareSlug: string) {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { shareSlug } = await params;
+  const shareSlug = await readShareSlug(params);
   const resolved = await loadSharedRule(shareSlug);
   if (!resolved) {
     notFound();
@@ -82,7 +87,7 @@ export async function generateMetadata({
 }
 
 export default async function SharedRuleDetailPage({ params }: PageProps) {
-  const { shareSlug } = await params;
+  const shareSlug = await readShareSlug(params);
   const resolved = await loadSharedRule(shareSlug);
   if (!resolved) {
     notFound();

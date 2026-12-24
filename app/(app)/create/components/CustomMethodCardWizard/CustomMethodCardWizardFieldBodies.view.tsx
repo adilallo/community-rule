@@ -72,7 +72,6 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
         <div className="flex flex-col gap-2">
           <InputLabel
             label={copy.badges.blockTitleLabel}
-            helperText={copy.requiredHint}
             size="s"
             palette="default"
           />
@@ -95,6 +94,7 @@ function CustomMethodCardWizardFieldBodiesViewComponent({
             /* product: all badge options stay selected */
           }}
           onAddScope={onBadgeAddOption}
+          optional
         />
       </div>
     );

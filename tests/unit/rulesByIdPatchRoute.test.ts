@@ -9,6 +9,7 @@ const browserHoldsClaimForHashMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
+  getRuleAdminEmails: () => [],
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -64,6 +65,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -81,10 +83,14 @@ describe("PATCH /api/rules/[id]", () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "r1",
       userId: "other",
+      claimTokenHash: null,
+      visibility: "public_and_featured",
+      stakeholders: [],
     });
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "T",
           summary: null,
@@ -107,6 +113,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: "Updated",
           summary: "Context",
@@ -144,6 +151,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(patchBody),
       }),
       makeContext("r1"),
@@ -168,6 +176,7 @@ describe("PATCH /api/rules/[id]", () => {
     const res = await PATCH(
       new NextRequest("https://x.test/api/rules/r1", {
         method: "PATCH",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify(patchBody),
       }),
       makeContext("r1"),

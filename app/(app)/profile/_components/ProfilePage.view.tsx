@@ -13,6 +13,7 @@ import DeleteAccount from "../../../components/modals/DeleteAccount";
 import Alert from "../../../components/modals/Alert";
 import HeaderLockup from "../../../components/type/HeaderLockup";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import type { CreateFlowState } from "../../create/types";
 import { createCompletedPath } from "../../create/utils/createFlowPaths";
 import type {
@@ -223,12 +224,6 @@ export function ProfilePageView({
     () => rules.filter((rule) => rule.role === "stakeholder"),
     [rules],
   );
-  const welcomeTitle = fillName(
-    showDraftCard || ownedRules.length === 0
-      ? t("welcomeTitleReturn")
-      : t("welcomeTitle"),
-    userEmail,
-  );
   const welcomeBody = showDraftCard
     ? t("welcomeBodyReturn")
     : ownedRules.length > 0
@@ -239,6 +234,14 @@ export function ProfilePageView({
     ownedRules.length === 0 &&
     !showDraftCard &&
     !rulesError;
+  const welcomeTitle = showEmptyYourRules
+    ? t("welcomeTitleNoRules")
+    : fillName(
+        showDraftCard || ownedRules.length === 0
+          ? t("welcomeTitleReturn")
+          : t("welcomeTitle"),
+        userEmail,
+      );
 
   const profileOptionsItems = useMemo((): ListItem[] => {
     return [
@@ -348,6 +351,8 @@ export function ProfilePageView({
                     browseLabel={t("emptyCardBrowse")}
                     onCreate={onStartNewCustomRule}
                     browseHref="/templates"
+                    kitLabel={t("emptyCardKit")}
+                    kitHref="/kit"
                   />
                 ) : (
                   <div className="flex flex-col gap-4 md:gap-6">
@@ -572,7 +577,10 @@ export function ProfilePageView({
         }
         description={
           emailChangeRequestSent
-            ? tLogin("successBody")
+            ? tLogin("successBody").replace(
+                "{minutes}",
+                String(MAGIC_LINK_TTL_MINUTES),
+              )
             : t("emailChangeModalDescription")
         }
         footer={

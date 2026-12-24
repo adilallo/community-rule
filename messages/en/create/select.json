@@ -1,20 +1,18 @@
 {
   "header": {
     "title": "What is your community called?",
-    "description": "This will be the name of your community"
+    "description": "This name goes at the top of your Rule."
   },
   "multiSelect": {
     "label": "Label",
-    "addButtonText": "Add organization type"
+    "addButtonText": "Add value"
   },
   "communitySizes": [
     { "label": "1 member" },
-    { "label": "2-10 members" },
-    { "label": "10-24 members" },
-    { "label": "24-64 members" },
-    { "label": "64-128 members" },
-    { "label": "125-1000 members" },
-    { "label": "1000+ members" }
+    { "label": "2 to 5" },
+    { "label": "6 to 12" },
+    { "label": "13 to 100" },
+    { "label": "More than 100" }
   ],
   "organizationTypes": [
     { "label": "Non-profit" },

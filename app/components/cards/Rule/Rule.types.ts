@@ -108,6 +108,8 @@ export interface RuleProps {
    * Ignored when `expanded`.
    */
   hasRecommendedTag?: boolean;
+  /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
+  sizeLabel?: string;
   /**
    * Runtime CSS color for the card fill. When set, it overrides
    * {@link backgroundColor}, and the status tag's words take the same color.
@@ -156,6 +158,7 @@ export interface RuleViewProps {
   bottomStatusLabel?: string;
   bottomLinks?: RuleBottomLink[];
   hasRecommendedTag?: boolean;
+  sizeLabel?: string;
   surfaceColor?: string;
   /** Interactive card aria-label; supplied by the container from `ruleCard` messages. */
   cardAriaLabel: string;

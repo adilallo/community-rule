@@ -130,7 +130,7 @@ describe("ruleExport", () => {
     expect(String.fromCharCode(...buf.subarray(0, 5))).toBe("%PDF-");
     const raw = new TextDecoder("latin1").decode(buf);
     expect(raw).toContain("Garden Norms");
-    expect(raw).toContain("Tell us what this Rule changed");
+    expect(raw).toContain("Has your Rule changed how your community works?");
     expect(raw).not.toContain("Maya Chen");
     expect(raw).not.toContain("maya@example.com");
   });

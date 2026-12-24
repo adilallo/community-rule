@@ -65,7 +65,7 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Every Rule starts private. Only the people the community invites can read it until the person who holds the pen turns on a link.",
+        "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Care")).toBeInTheDocument();

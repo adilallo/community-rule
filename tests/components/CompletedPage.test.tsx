@@ -111,7 +111,7 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     expect(
-      screen.getByRole("link", { name: "Tell us what this Rule changed" }),
+      screen.getByRole("link", { name: "Tell an organizer what changed" }),
     ).toHaveAttribute("href", "/#ask-organizer");
   });
 
@@ -226,7 +226,7 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     const banner = screen.getByText(
-      "Log in to keep this rule on your profile",
+      "Log in to keep this Rule on your profile",
     );
     expect(banner.closest("[class*='fixed']")).toBeNull();
     const values = screen.getByText("Values");

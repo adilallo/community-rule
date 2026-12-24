@@ -11,6 +11,7 @@ import type {
   MembershipMethodDetailEntry,
 } from "../types";
 import ApplicableScopeField from "./ApplicableScopeField";
+import type { WriterNotes } from "../../../../lib/create/finalReviewChipPresets";
 import type { MethodCardPolicyStep } from "./MethodCardPolicyDialog";
 import ModalTextAreaField from "./ModalTextAreaField";
 
@@ -29,6 +30,7 @@ function textStep(args: {
   generateDraftHint: string;
   filledHint: string;
   placeholder: string;
+  writerNote?: string;
 }): MethodCardPolicyStep {
   const done = args.value.trim().length > 0;
   return {
@@ -48,6 +50,7 @@ function textStep(args: {
         generateDraftLabel={args.generateDraftLabel}
         generateDraftHint={args.generateDraftHint}
         filledHint={args.filledHint}
+        writerNote={args.writerNote}
         autoFocus
       />
     ),
@@ -66,6 +69,7 @@ export function useCommunicationPolicySteps(
   value: CommunicationMethodDetailEntry,
   onChange: (next: CommunicationMethodDetailEntry) => void,
   generateDraft?: CommunicationMethodDetailEntry,
+  writerNotes?: WriterNotes,
 ): MethodCardPolicyStep[] {
   const { dialog, draftField } = usePolicyFieldCopy();
   const headings = useMessages().create.customRule.communication.sectionHeadings;
@@ -86,6 +90,7 @@ export function useCommunicationPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.[field],
     }),
   );
 }
@@ -94,6 +99,7 @@ export function useMembershipPolicySteps(
   value: MembershipMethodDetailEntry,
   onChange: (next: MembershipMethodDetailEntry) => void,
   generateDraft?: MembershipMethodDetailEntry,
+  writerNotes?: WriterNotes,
 ): MethodCardPolicyStep[] {
   const { dialog, draftField } = usePolicyFieldCopy();
   const headings = useMessages().create.customRule.membership.sectionHeadings;
@@ -114,6 +120,7 @@ export function useMembershipPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.[field],
     }),
   );
 }
@@ -122,6 +129,7 @@ export function useConflictPolicySteps(
   value: ConflictManagementDetailEntry,
   onChange: (next: ConflictManagementDetailEntry) => void,
   generateDraft?: ConflictManagementDetailEntry,
+  writerNotes?: WriterNotes,
 ): MethodCardPolicyStep[] {
   const { dialog, draftField } = usePolicyFieldCopy();
   const t = useMessages().create.customRule.conflictManagement;
@@ -151,6 +159,7 @@ export function useConflictPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.corePrinciple,
     }),
     textStep({
       id: "applicableScope",
@@ -173,6 +182,7 @@ export function useConflictPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: t.applicableScopePlaceholder,
+      writerNote: writerNotes?.applicableScope,
     }),
     textStep({
       id: "processProtocol",
@@ -185,6 +195,7 @@ export function useConflictPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.processProtocol,
     }),
     textStep({
       id: "restorationFallbacks",
@@ -197,6 +208,7 @@ export function useConflictPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.restorationFallbacks,
     }),
   ];
 }
@@ -205,6 +217,7 @@ export function useDecisionApproachPolicySteps(
   value: DecisionApproachDetailEntry,
   onChange: (next: DecisionApproachDetailEntry) => void,
   generateDraft?: DecisionApproachDetailEntry,
+  writerNotes?: WriterNotes,
 ): MethodCardPolicyStep[] {
   const { dialog, draftField } = usePolicyFieldCopy();
   const t = useMessages().create.customRule.decisionApproaches;
@@ -293,6 +306,7 @@ export function useDecisionApproachPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.corePrinciple,
     }),
     scopeStep,
     textStep({
@@ -306,6 +320,7 @@ export function useDecisionApproachPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.stepByStepInstructions,
     }),
     consensusStep,
     textStep({
@@ -319,6 +334,7 @@ export function useDecisionApproachPolicySteps(
       generateDraftHint: draftField.generateDraftHint,
       filledHint: dialog.filledHint,
       placeholder: draftField.placeholder,
+      writerNote: writerNotes?.objectionsDeadlocks,
     }),
   ];
 }

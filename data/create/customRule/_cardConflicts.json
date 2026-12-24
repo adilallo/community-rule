@@ -1,5 +1,5 @@
 {
-  "about": "Pairs whose text contradicts when both are picked. The product can warn and ask the group to edit one. Since 2 November 2026 cards state their own policy instead of naming a shared term, so a card that spells out a default can clash with the card a group picked for that job. Launch accepts these and lists each pair here for the warnings after launch (answer 69).",
+  "about": "Pairs whose text contradicts when both are picked. The product can warn and ask the group to edit one. Since 2 November 2026 cards state their own policy instead of naming a shared term, so a card that spells out a default can clash with the card a group picked for that job. Launch accepts these and lists each pair here for the warnings after launch (answer 69). Each card keeps its own spending figures. They all say $50 and $500 as shipped, so a group that changes one checks the others.",
   "pairs": [
     {
       "deck": "membership",
@@ -138,6 +138,42 @@
       "a": "precautionary-suspension",
       "b": "code-of-conduct-team",
       "why": "Precautionary suspension names two members each year who can pause someone. Code of conduct team names two to seven people to hear the same cases."
+    },
+    {
+      "deck": "decisionApproaches",
+      "a": "decision-speeds",
+      "b": "pay-and-hiring",
+      "why": "Decision speeds makes a hire a decision of the whole group. Pay and hiring also lets a hiring working group decide it."
+    },
+    {
+      "deck": "decisionApproaches",
+      "a": "spending-limits",
+      "b": "annual-budget",
+      "why": "Spending limits sends anything over $500 to the whole group. Annual budget lets a line holder spend inside their line without asking again."
+    },
+    {
+      "deck": "decisionApproaches",
+      "a": "spending-limits",
+      "b": "delegated-decision-making",
+      "why": "Spending limits needs a second member over $50 and the whole group over $500. Delegated decision-making lets a role or working group spend its own budget without asking."
+    },
+    {
+      "deck": "decisionApproaches",
+      "a": "spending-limits",
+      "b": "emergency-decisions",
+      "why": "Spending limits sends anything over $500 to the whole group. Emergency decisions lets two members approve it when safety cannot wait."
+    },
+    {
+      "deck": "decisionApproaches",
+      "a": "decision-speeds",
+      "b": "annual-budget",
+      "why": "Decision speeds sends spending over $500 to the whole group. Annual budget lets a line holder spend inside their line without asking again."
+    },
+    {
+      "deck": "decisionApproaches",
+      "a": "two-person-sign-off",
+      "b": "annual-budget",
+      "why": "Two-person sign-off needs a second member for every payment over $50. Annual budget lets a line holder pay alone inside their line."
     }
   ]
 }

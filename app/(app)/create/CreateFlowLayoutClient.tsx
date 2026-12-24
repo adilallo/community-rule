@@ -1104,7 +1104,7 @@ function CreateFlowLayoutContent({
                     goToNextStep();
                   }}
                 >
-                  {footer.skipForNow}
+                  {footer.skip}
                 </Button>
                 <Button
                   type="submit"
