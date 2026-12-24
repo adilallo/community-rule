@@ -301,7 +301,7 @@ describe("POST /api/user/email-change/verify", () => {
     getValidatedSessionTokenHashForUserMock.mockResolvedValueOnce("keep-hash");
     const userUpdate = vi.fn();
     transactionMock.mockImplementationOnce(
-      async (fn: (tx: Record<string, unknown>) => Promise<unknown>) =>
+      async (fn: (_tx: Record<string, unknown>) => Promise<unknown>) =>
         fn({
           emailChangeToken: {
             deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
