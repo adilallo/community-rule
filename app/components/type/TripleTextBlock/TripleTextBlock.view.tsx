@@ -40,7 +40,7 @@ function TripleTextBlockView({
                 description={[description, descriptionSecondary]
                   .filter(Boolean)
                   .join("\n\n")}
-                className="md:max-lg:[--lockup-text-gap:var(--space-200)] lg:content-lockup-s xl:content-lockup-l"
+                className="md:content-lockup-l lg:content-lockup-s xl:content-lockup-l"
               />
             </article>
           ))}
