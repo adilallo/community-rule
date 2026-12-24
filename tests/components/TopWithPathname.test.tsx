@@ -25,10 +25,17 @@ describe("TopWithPathname", () => {
   it("renders Profile from the server session before /api/auth/session resolves", () => {
     renderWithProviders(<TopWithPathname initialSignedIn />);
     expect(
-      screen.getAllByRole("menuitem", { name: /go to your profile/i }).length,
+      screen.getAllByRole("link", { name: /go to your profile/i }).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.queryByRole("button", { name: /log in to your account/i }),
+      screen.queryByRole("link", { name: /log in to your account/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("marks the page you are on", () => {
+    renderWithProviders(<TopWithPathname initialSignedIn />);
+    expect(
+      screen.getByRole("link", { name: /navigate to learn page/i }),
+    ).toHaveAttribute("aria-current", "page");
   });
 });

@@ -83,7 +83,7 @@ describe("ContentBanner", () => {
 
     const banner = container.querySelector('[data-node-id="19189:9053"]');
     expect(banner).toBeInTheDocument();
-    expect(banner).toHaveClass("min-h-[275px]", "md:min-h-[224px]", "xl:min-h-[504px]");
+    expect(banner).toHaveClass("min-h-[275px]", "md:min-h-[252px]", "xl:min-h-[504px]");
 
     const horizontalBackground = container.querySelector(
       '[data-name="ContentBannerBackgroundHorizontal"]',
@@ -164,7 +164,7 @@ describe("ContentBanner", () => {
     expect(title).not.toHaveClass("xl:text-x-large-display");
     expect(screen.getByText("Sample Operating Manual")).toBeInTheDocument();
     const copyColumn = container.querySelector('[data-node-id="19189:9171"]');
-    expect(copyColumn).toHaveClass("max-w-[189px]", "lg:max-w-[365px]");
+    expect(copyColumn).toHaveClass("max-w-[189px]", "lg:max-w-[368px]");
     expect(copyColumn).not.toHaveClass("max-w-[365px]");
     const copyLockup = title.closest("div.relative.z-20");
     expect(copyLockup).toHaveStyle({ width: "100%" });
@@ -172,7 +172,7 @@ describe("ContentBanner", () => {
       '[data-figma-node="22015:42621"]',
     );
     expect(bannerRow).toBeInTheDocument();
-    expect(bannerRow).toHaveClass("lg:grid-cols-2");
+    expect(bannerRow).toHaveClass("page-container", "md:flex-row");
   });
 
   it("renders guide variant with left-aligned copy and logo mark", () => {
@@ -195,13 +195,10 @@ describe("ContentBanner", () => {
 
     const bannerRow = container.querySelector('[data-node-id="19189:9358"]');
     expect(bannerRow).toHaveClass("md:flex-row");
-    expect(bannerRow?.className).toMatch(/xl:max-w-\[1312px\]/);
+    expect(bannerRow?.closest("section")).toHaveClass("page-container");
 
     const logoMarkWrap = container.querySelector(
       '[data-node-id="22078:806960"]',
-    );
-    expect(logoMarkWrap?.className).toMatch(
-      /max-sm:pb-\[var\(--space-600\)\]/,
     );
     expect(logoMarkWrap).toHaveClass("md:justify-end");
     const logoMark = logoMarkWrap?.querySelector("img");

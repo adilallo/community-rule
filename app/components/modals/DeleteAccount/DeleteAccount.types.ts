@@ -1,5 +1,4 @@
 import type { RefObject } from "react";
-import type { CreateModalBackdropVariant } from "../Create/CreateModalFrame.view";
 
 export type DeleteAccountRule = {
   id: string;
@@ -16,7 +15,6 @@ export type DeleteAccountProps = {
   onExportPdf: (_id: string) => void;
   onExportMarkdown: (_id: string) => void;
   className?: string;
-  backdropVariant?: CreateModalBackdropVariant;
 };
 
 export type DeleteAccountCopy = {
@@ -42,7 +40,6 @@ export type DeleteAccountViewProps = {
   onExportPdf: (_id: string) => void;
   onExportMarkdown: (_id: string) => void;
   className: string;
-  backdropVariant: CreateModalBackdropVariant;
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
   titleId: string;

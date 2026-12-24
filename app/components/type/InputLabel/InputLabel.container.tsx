@@ -6,35 +6,40 @@ import InputLabelView from "./InputLabel.view";
 import type { InputLabelProps } from "./InputLabel.types";
 
 /**
- * Figma: "Utility / InputLabel"; canonical code under `type/`.
- * Reusable form-input label with
- * optional asterisk, help icon, and helper text.
+ * Figma: "Utility / Input Label" (19832:12274); canonical code under `type/`.
+ * Form label with an optional asterisk, help icon and text on the right.
  */
 const InputLabelContainer = memo<InputLabelProps>(
   ({
     label,
-    helpIcon = false,
-    asterisk = false,
-    helperText = false,
-    size: sizeProp = "s",
-    palette: paletteProp = "default",
+    hasHelpIcon = false,
+    hasAsterisk = false,
+    hasOptionalText = false,
+    helperText,
+    size = "s",
+    palette = "default",
+    tone = "secondary",
+    htmlFor,
+    id,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
-    const size = sizeProp;
-    const palette = paletteProp;
 
     return (
       <InputLabelView
         label={label}
-        helpIcon={helpIcon}
-        asterisk={asterisk}
-        helperText={helperText}
+        hasHelpIcon={hasHelpIcon}
+        hasAsterisk={hasAsterisk}
+        helperText={
+          helperText || (hasOptionalText ? t("inputLabelOptional") : undefined)
+        }
         size={size}
         palette={palette}
+        tone={tone}
+        htmlFor={htmlFor}
+        id={id}
         className={className}
         helpIconAlt={t("helpIconAlt")}
-        helperTextDefault={t("inputLabelOptional")}
       />
     );
   },

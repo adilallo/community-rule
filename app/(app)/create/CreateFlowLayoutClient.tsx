@@ -31,6 +31,7 @@ import {
   templatePathSkippedCommunityRedirect,
   shouldOfferCreateFlowSaveAndExit,
   isDirectTemplateReviewEntry,
+  createFlowStepUsesDeckLayout,
   createFlowStepUsesSelectSplitScroll,
   isCreateFlowTemplatesPickerPath,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
@@ -46,7 +47,6 @@ import {
   createFlowStepPathWithSyncDraft,
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
-import { createFlowStepUsesCenteredTextLayout } from "./utils/createFlowScreenRegistry";
 import Button from "../../components/buttons/Button";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
@@ -81,16 +81,8 @@ import {
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import {
-  CREATE_FLOW_FOOTER_BUTTON_CLASS,
-  CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS,
-} from "./utils/createFlowFooterClassNames";
-import {
-  CREATE_FLOW_MD_CENTERED_MAIN_CLASS,
-  CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
-  CREATE_FLOW_PAGE_GUTTER_CLASS,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
-  getCreateFlowContentMaxClass,
 } from "./components/createFlowLayoutTokens";
 import {
   CUSTOM_RULE_CONFIRM_FOOTER_STEP_BY_STEP,
@@ -122,7 +114,6 @@ import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import Alert from "../../components/modals/Alert";
 import Create from "../../components/modals/Create";
-import { MODAL_FOOTER_START_SLOT_CLASS } from "../../components/modals/ModalFooter";
 import Share from "../../components/modals/Share";
 import {
   CreateFlowDraftSaveBannerProvider,
@@ -181,15 +172,17 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
           <CreateFlowLayoutContent
             sessionUser={sessionUser}
             sessionResolved={sessionResolved}
+            guestClaims={
+              <PendingGuestClaimsPrompt
+                rules={pendingGuestRules}
+                onResolved={() => {
+                  setPendingGuestRules([]);
+                }}
+              />
+            }
           >
             {children}
           </CreateFlowLayoutContent>
-          <PendingGuestClaimsPrompt
-            rules={pendingGuestRules}
-            onResolved={() => {
-              setPendingGuestRules([]);
-            }}
-          />
         </Suspense>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
@@ -202,10 +195,12 @@ function CreateFlowLayoutContent({
   children,
   sessionUser,
   sessionResolved,
+  guestClaims,
 }: {
   children: ReactNode;
   sessionUser: { id: string; email: string } | null | undefined;
   sessionResolved: boolean;
+  guestClaims: ReactNode;
 }) {
   const { create } = useMessages();
   const footer = create.footer;
@@ -379,11 +374,14 @@ function CreateFlowLayoutContent({
   useKeepPlaceOnLayoutSwitch({
     enabled:
       createFlowStepUsesSelectSplitScroll(currentStep) ||
+      createFlowStepUsesDeckLayout(currentStep) ||
       currentStep === "completed",
     scrollSelector:
       currentStep === "completed"
         ? "[data-create-flow-rule-column]"
-        : "[data-create-flow-keep-place-scroll]",
+        : createFlowStepUsesDeckLayout(currentStep)
+          ? "[data-create-flow-main]"
+          : "[data-create-flow-keep-place-scroll]",
     itemSelector:
       currentStep === "completed"
         ? "h1, [data-keep-place-id]"
@@ -449,7 +447,6 @@ function CreateFlowLayoutContent({
         nextPath:
           returnToTemplateReview ??
           `${pathname != null && pathname.length > 0 ? pathname : CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`,
-        backdropVariant: "blurredYellow",
       });
       return;
     }
@@ -719,7 +716,6 @@ function CreateFlowLayoutContent({
   ]);
 
   const isCompletedStep = currentStep === "completed";
-  const isRightRailStep = currentStep === "decision-approaches";
   const isFinalReviewLike =
     currentStep === "final-review" || currentStep === "edit-rule";
   const isEditRuleStep = currentStep === "edit-rule";
@@ -728,26 +724,22 @@ function CreateFlowLayoutContent({
     currentStep,
   );
 
-  /** Lockup+card review: `items-start` + shell `my-auto` so overflow scrolls from the top. */
+  /** Shells center themselves with `my-auto`, so a tall step scrolls from its top. */
   const mainContentClass = isCompletedStep
-    ? "items-stretch overflow-y-auto md:overflow-hidden"
+    ? "items-stretch tall:overflow-y-auto tall:lg:overflow-hidden"
     : isSelectSplitScrollStep
-      ? "items-start justify-start overflow-y-auto max-lg:overflow-y-auto lg:min-h-0 lg:items-stretch lg:overflow-hidden"
-      : isCreateTemplatesPickerRoute
-        ? "items-start justify-start overflow-y-auto"
-        : isTemplateReviewRoute || isFinalReviewLike
-          ? CREATE_FLOW_MD_CENTERED_MAIN_CLASS
-          : "items-start justify-center overflow-y-auto md:items-center";
-
-  const isTextStep = createFlowStepUsesCenteredTextLayout(currentStep);
-  const mainMaxMdJustify =
-    isTextStep && !isCompletedStep && !isRightRailStep
-      ? "max-md:justify-center"
-      : "max-md:justify-start";
+      ? "items-start justify-start tall:overflow-y-auto tall:lg:min-h-0 tall:lg:items-stretch tall:lg:overflow-hidden"
+      : "items-start justify-center tall:overflow-y-auto";
   const mainMaxMdCross = isCompletedStep
     ? "max-md:flex-col max-md:items-stretch"
     : "max-md:flex-col max-md:items-center";
-  const mainResponsiveLayout = `${mainMaxMdCross} ${mainMaxMdJustify} md:flex-row md:justify-center`;
+  const mainResponsiveLayout = `${mainMaxMdCross} max-md:justify-start md:flex-row md:justify-center`;
+  const completedSurfaceClass = !isCompletedStep
+    ? ""
+    : completedCopiedReady ||
+        searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE
+      ? "bg-[var(--color-surface-invert-brand-lavender)]"
+      : "bg-[var(--color-surface-invert-brand-teal)]";
   const saveDraftOnExit =
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
     (isCreateTemplatesPickerRoute && Boolean(sessionUser));
@@ -779,10 +771,8 @@ function CreateFlowLayoutContent({
         methodCardFacetSectionForConfirmStep(customRuleConfirmFooter.step) !=
           undefined));
 
-  /**
-   * Top banner stack above the main column; order is top → bottom.
-   */
-  const topBanners: Array<{
+  /** Toast stack above the footer; order is top → bottom. */
+  const toasts: Array<{
     key: string;
     status: "danger" | "positive" | "warning";
     title: string;
@@ -876,39 +866,6 @@ function CreateFlowLayoutContent({
 
   return (
     <div className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}>
-      {topBanners.length > 0 ? (
-        <div
-          className={`pointer-events-none fixed left-0 right-0 z-[200] flex flex-col gap-2 ${CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS} ${CREATE_FLOW_PAGE_GUTTER_CLASS} pt-2`}
-          aria-live="polite"
-        >
-          {topBanners.map((b) => (
-            <div
-              key={b.key}
-              className="pointer-events-auto mx-auto w-full max-w-[960px]"
-            >
-              <Alert
-                type={b.type ?? "banner"}
-                status={b.status}
-                title={b.title}
-                description={b.description}
-                onClose={b.onClose}
-                actionLabel={b.actionLabel}
-                onAction={b.onAction}
-                className="w-full"
-              />
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <Suspense fallback={null}>
-        <SignedInDraftHydration
-          sessionUser={sessionUser}
-          sessionResolved={sessionResolved}
-        />
-      </Suspense>
-      <Suspense fallback={null}>
-        <PostLoginDraftTransfer sessionUser={sessionUser} />
-      </Suspense>
       <Suspense fallback={null}>
         <CreateFlowPendingAvatarFlush
           sessionUser={sessionUser}
@@ -922,7 +879,6 @@ function CreateFlowLayoutContent({
         onRequestLogin={() =>
           openLogin({
             nextPath: pathname,
-            backdropVariant: "blurredYellow",
           })
         }
       />
@@ -931,24 +887,15 @@ function CreateFlowLayoutContent({
         onClose={() => closeLeaveConfirm("cancel")}
         title={messages.create.topNav.leaveConfirmTitle}
         description={messages.create.topNav.leaveConfirmDescription}
+        size="small"
+        width={546}
+        presentation="bottomSheet"
         showBackButton={false}
-        showNextButton
+        showCancelButton
+        cancelButtonText={messages.create.topNav.leaveConfirmProceed}
+        onCancel={() => closeLeaveConfirm("leave")}
         nextButtonText={messages.create.topNav.leaveConfirmSaveProgress}
         onNext={() => closeLeaveConfirm("save")}
-        footerContent={
-          <div className={MODAL_FOOTER_START_SLOT_CLASS}>
-            <Button
-              buttonType="outline"
-              danger
-              palette="default"
-              size="xsmall"
-              onClick={() => closeLeaveConfirm("leave")}
-            >
-              {messages.create.topNav.leaveConfirmProceed}
-            </Button>
-          </div>
-        }
-        backdropVariant="blurredYellow"
         ariaLabel={messages.create.topNav.leaveConfirmTitle}
       />
       {confirmDialog}
@@ -1051,16 +998,8 @@ function CreateFlowLayoutContent({
             : undefined
         }
         onExit={(opts) => void handleExit(opts)}
-        buttonPalette={isCompletedStep ? "inverse" : undefined}
-        className={`relative z-[210] shrink-0 ${
-          isCompletedStep
-            ? completedCopiedReady ||
-              searchParams.get(CREATE_FLOW_COPIED_QUERY) ===
-                CREATE_FLOW_COPIED_VALUE
-              ? "!bg-[var(--color-lavender-lavender150,#d1bdf3)]"
-              : "!bg-[var(--color-teal-teal50,#c9fef9)]"
-            : ""
-        }`.trim()}
+        palette={isCompletedStep ? "inverse" : undefined}
+        className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />
       {currentStep === "community-save" ? (
         <form
@@ -1076,35 +1015,56 @@ function CreateFlowLayoutContent({
       ) : null}
       <div
         data-create-flow-main
-        className={`flex min-h-0 min-w-0 flex-1 w-full max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
+        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         {templatePathRedirect ? null : children}
+      </div>
+      <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
+        <div className="page-container flex flex-col gap-2" aria-live="polite">
+          {guestClaims}
+          <Suspense fallback={null}>
+            <PostLoginDraftTransfer sessionUser={sessionUser} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SignedInDraftHydration
+              sessionUser={sessionUser}
+              sessionResolved={sessionResolved}
+            />
+          </Suspense>
+          {toasts.map((toast) => (
+            <Alert
+              key={toast.key}
+              type={toast.type ?? "banner"}
+              status={toast.status}
+              title={toast.title}
+              description={toast.description}
+              onClose={toast.onClose}
+              actionLabel={toast.actionLabel}
+              onAction={toast.onAction}
+              className="w-full"
+            />
+          ))}
+        </div>
       </div>
       {!isCompletedStep && !templatePathRedirect && (
         <CreateFlowFooter
           className="shrink-0"
-          contentMaxClass={getCreateFlowContentMaxClass({
-            step: currentStep,
-            isTemplateReview: isTemplateReviewRoute,
-            isTemplatesPicker: isCreateTemplatesPickerRoute,
-          })}
-          progressBar={
+          hasProgressBar={
             !isTemplateReviewRoute &&
             !isCreateTemplatesPickerRoute &&
             currentStep !== "edit-rule" &&
             reviewReturnTarget !== "edit-rule"
           }
           proportionBarProgress={proportionBarProgress}
-          proportionBarVariant="segmented"
           secondButton={
             isTemplateReviewRoute ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isApplyingTemplate}
-                  className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                  className="md:button-m"
                   onClick={() => void handleUseTemplateWithoutChanges()}
                 >
                   {messages.create.templateReview.footer.useWithoutChanges}
@@ -1112,9 +1072,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isApplyingTemplate}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => void handleCustomizeTemplate()}
                 >
                   {messages.create.templateReview.footer.customize}
@@ -1124,9 +1084,9 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={isPublishing}
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   markAttempted();
                   if (isCommunityNameStepBlocked(currentStep, state.title)) {
@@ -1138,13 +1098,13 @@ function CreateFlowLayoutContent({
                 {footer.confirmName}
               </Button>
             ) : currentStep === "community-save" && nextStep ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     goToNextStep();
                   }}
@@ -1157,11 +1117,11 @@ function CreateFlowLayoutContent({
                   formNoValidate
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={
                     isPublishing || communitySaveMagicLinkSubmitting
                   }
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                 >
                   {communitySaveMagicLinkSubmitting
                     ? footer.submitEmailSending
@@ -1173,9 +1133,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     goToNextStep();
@@ -1187,9 +1147,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
@@ -1203,9 +1163,9 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType={hasCommunityLogo || uploadBusy ? "filled" : "outline"}
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={isPublishing || uploadBusy}
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   if (uploadBusy) return;
                   goToNextStep();
@@ -1217,9 +1177,9 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={isPublishing}
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   goToNextStep();
                 }}
@@ -1228,14 +1188,14 @@ function CreateFlowLayoutContent({
               </Button>
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
-              <div className="flex flex-shrink-0 items-center gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
                 {customRuleConfirmFooter.step === "core-values" ? (
                   <Button
                     buttonType="ghost"
                     palette="default"
-                    size="xsmall"
+                    size="small"
                     disabled={isPublishing}
-                    className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                    className="md:button-m"
                     onClick={() => {
                       if (reviewReturnTarget) {
                         router.push(
@@ -1255,12 +1215,12 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
                   }
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     const cf = customRuleConfirmFooter;
                     const facet = methodCardFacetSectionForConfirmStep(cf.step);
@@ -1286,11 +1246,11 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={
                   isPublishing || editingPublishedRuleIdTrimmed.length === 0
                 }
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   router.push(
                     createFlowStepPathAfterStrippingReviewReturn(
@@ -1306,13 +1266,13 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex max-w-full flex-shrink-0 flex-wrap items-center justify-end gap-2 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing || !sessionResolved}
-                  className={CREATE_FLOW_FOOTER_BUTTON_ON_DARK_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     void handleFinalize({ skipInvites: true });
                   }}
@@ -1325,9 +1285,9 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="xsmall"
+                  size="small"
                   disabled={isPublishing || !sessionResolved}
-                  className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                  className="md:button-m"
                   onClick={() => {
                     if (!sessionResolved) return;
                     if (sessionUser === null) {
@@ -1337,7 +1297,6 @@ function CreateFlowLayoutContent({
                           createFlowStepPathWithSyncDraft(
                             "confirm-stakeholders",
                           ),
-                        backdropVariant: "blurredYellow",
                       });
                       return;
                     }
@@ -1354,7 +1313,7 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="xsmall"
+                size="small"
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||
@@ -1366,7 +1325,7 @@ function CreateFlowLayoutContent({
                     state.communityLocation,
                   )
                 }
-                className={CREATE_FLOW_FOOTER_BUTTON_CLASS}
+                className="md:button-m"
                 onClick={() => {
                   if (isEditRuleStep) {
                     void handleFinalize();

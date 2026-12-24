@@ -1,5 +1,7 @@
 import React from "react";
 import ModalTextAreaField from "../../app/(app)/create/components/ModalTextAreaField";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import draftField from "../../messages/en/create/draftField.json";
 
 export default {
   title: "Create Flow/ModalTextAreaField",
@@ -16,9 +18,9 @@ export default {
   argTypes: {
     label: { control: { type: "text" } },
     placeholder: { control: { type: "text" } },
-    rows: { control: { type: "number" } },
-    helpIcon: { control: { type: "boolean" } },
+    hasHelpIcon: { control: { type: "boolean" } },
     disabled: { control: { type: "boolean" } },
+    readOnly: { control: { type: "boolean" } },
     onChange: { action: "change" },
   },
   tags: ["autodocs"],
@@ -35,9 +37,8 @@ export const Default = {
   },
   args: {
     label: "Description",
-    helpIcon: false,
-    placeholder: "What does this rule cover?",
-    rows: 4,
+    hasHelpIcon: false,
+    placeholder: draftField.placeholder,
   },
 };
 
@@ -64,27 +65,49 @@ export const GenerateDraft = {
     return (
       <div className="w-[520px]">
         <ModalTextAreaField
-          label="What does this value mean to your group?"
+          label={coreValues.detailModal.meaningLabel}
           value={value}
           onChange={setValue}
-          placeholder="Describe how this method should work"
-          generateDraftText="We design spaces and tools that everyone can use regardless of ability or background."
-          generateDraftLabel="Generate draft"
-          generateDraftHint="Get a first draft for this section"
+          placeholder={coreValues.detailModal.placeholder}
+          generateDraftText={coreValues.values[0].meaning}
+          generateDraftLabel={draftField.generateDraft}
+          generateDraftHint={coreValues.detailModal.generateDraftHint}
+          filledHint={coreValues.detailModal.filledHint}
         />
       </div>
     );
   },
 };
 
-export const Disabled = {
+/** The note a catalog card leaves for whoever fills it. */
+export const WithWriterNote = {
+  render: () => {
+    const [value, setValue] = React.useState("");
+    return (
+      <div className="w-[520px]">
+        <ModalTextAreaField
+          label="Core principle"
+          value={value}
+          onChange={setValue}
+          placeholder={draftField.placeholder}
+          generateDraftText="We keep few records."
+          generateDraftLabel={draftField.generateDraft}
+          generateDraftHint={draftField.generateDraftHint}
+          writerNote="Change this if you keep no records."
+        />
+      </div>
+    );
+  },
+};
+
+export const ReadOnly = {
   render: () => (
     <div className="w-[520px]">
       <ModalTextAreaField
         label="Description"
         value="Read-only content"
         onChange={() => {}}
-        disabled
+        readOnly
       />
     </div>
   ),

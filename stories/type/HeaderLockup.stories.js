@@ -3,6 +3,9 @@ import {
   HEADER_LOCKUP_JUSTIFICATION_OPTIONS,
   HEADER_LOCKUP_SIZE_OPTIONS,
 } from "../../lib/propNormalization";
+import communityName from "../../messages/en/create/community/communityName.json";
+import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
+import informational from "../../messages/en/create/community/informational.json";
 
 export default {
   title: "Components/Type/HeaderLockup",
@@ -24,9 +27,8 @@ export default {
 
 export const Default = {
   args: {
-    title: "How CommunityRule helps groups like yours",
-    description:
-      "This flow will give you recommendations to improve your community and help you put together a proposal for your group to consider.",
+    title: informational.title,
+    description: informational.description,
     justification: "left",
     size: "L",
   },
@@ -34,18 +36,27 @@ export const Default = {
 
 export const SizeM = {
   args: {
-    title: "What is your community called?",
-    description: "This will be the name of your community",
+    title: communityName.title,
+    description: communityName.description,
     justification: "left",
     size: "M",
   },
 };
 
-export const CenterJustified = {
+export const SizeS = {
   args: {
-    title: "How should conflicts be resolved?",
-    description: "You can also combine or add new approaches to the list",
-    justification: "center",
+    title: communityName.title,
+    description: communityName.description,
+    justification: "left",
+    size: "S",
+  },
+};
+
+export const Centered = {
+  args: {
+    title: conflictManagement.page.compactTitle,
+    description: `${conflictManagement.page.compactDescriptionBefore}${conflictManagement.page.compactDescriptionLinkLabel}${conflictManagement.page.compactDescriptionAfter}`,
+    justification: "centered",
     size: "L",
   },
 };

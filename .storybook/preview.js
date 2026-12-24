@@ -39,6 +39,8 @@ const dsViewports = {
 const preview = {
   tags: ["autodocs"],
   parameters: {
+    // Without this, components that call next/navigation hooks fail to render.
+    nextjs: { appDirectory: true },
     controls: {
       matchers: {
         color: /(background|color)$/i,

@@ -74,7 +74,7 @@ function CustomMethodCardWizardBlocksListViewComponent({
               tabIndex={0}
               aria-label={dragHandleAriaLabel}
               onPointerDown={onHandlePointerDown}
-              className="flex shrink-0 cursor-grab touch-manipulation items-center self-stretch rounded-[var(--radius-200)] px-1 text-[var(--color-content-default-secondary)] transition-colors active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-border-invert-primary)] group-hover:text-[var(--color-content-default-primary)]"
+              className="flex shrink-0 cursor-grab touch-manipulation items-center self-stretch rounded-[var(--radius-200)] px-1 text-[var(--color-content-default-secondary)] transition-colors active:cursor-grabbing outline-none focus-visible:shadow-[var(--shadow-focus-default)] group-hover:text-[var(--color-content-default-primary)]"
             >
               <DragHandleGlyph />
             </span>
@@ -82,7 +82,7 @@ function CustomMethodCardWizardBlocksListViewComponent({
               type="button"
               aria-label={title}
               onClick={() => onEditBlock(block)}
-              className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[var(--radius-200)] border-0 bg-transparent px-0 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-border-invert-primary)]"
+              className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[var(--radius-200)] border-0 bg-transparent px-0 text-left cursor-pointer outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
             >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center self-center">
               <Icon

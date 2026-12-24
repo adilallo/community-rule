@@ -9,6 +9,7 @@ import UseCasesOrgs from "../../components/sections/UseCasesOrgs";
 import Groups from "../../components/sections/Groups";
 import type { GroupsItem } from "../../components/sections/Groups";
 import TripleStep from "../../components/type/TripleStep";
+import Button from "../../components/buttons/Button";
 import ContentLockup from "../../components/type/ContentLockup";
 import ContentThumbnailTemplate from "../../components/content/ContentThumbnailTemplate";
 import TripleTextBlock from "../../components/type/TripleTextBlock";
@@ -34,23 +35,21 @@ const CASE_STUDY_TILE_RADIUS_CLASS = "rounded-[23.093px]";
 
 /** Figma card grid: 1 column below 640, 2 from 640, 3 from 1024, 4 from 1440. */
 const ARTICLE_GRID_CLASS = [
-  "flex flex-col gap-[var(--space-050)]",
-  "md:flex-row md:flex-wrap md:justify-center md:gap-[var(--space-400)]",
-  "md:px-[var(--space-1200)] md:py-[var(--space-600)]",
-  "lg:px-[var(--space-1800)] lg:pt-[var(--space-800)] lg:pb-[var(--space-1800)]",
+  "mx-auto flex max-w-[1440px] flex-col gap-[var(--space-050)] md:page-margins",
+  "md:flex-row md:flex-wrap md:justify-center md:gap-x-[var(--space-600)] md:gap-y-[var(--space-400)]",
+  "md:py-[var(--space-600)] lg:gap-y-[var(--space-600)] lg:pt-[var(--space-1200)] lg:pb-[80px]",
   "[&>*]:min-w-0 [&>*]:w-full",
-  "md:[&>*]:w-[calc((100%-var(--space-400))/2)]",
-  "lg:[&>*]:w-[calc((100%-2*var(--space-400))/3)]",
-  "xl:[&>*]:w-[calc((100%-3*var(--space-400))/4)]",
+  "md:[&>*]:w-[calc((100%-var(--space-600))/2)]",
+  "lg:[&>*]:w-[calc((100%-2*var(--space-600))/3)]",
 ].join(" ");
 
 const GUIDE_TAG_SRC = "/content/blog/how-communityrule-works-tag.svg";
 
 const CASE_STUDY_LINK_CLASS = [
   CASE_STUDY_TILE_RADIUS_CLASS,
-  "block shrink-0 cursor-pointer outline-none transition-[opacity,transform] duration-200",
+  "block max-w-full cursor-pointer outline-none transition-[opacity,transform] duration-200",
   "hover:opacity-95",
-  "focus-visible:ring-2 focus-visible:ring-[var(--color-border-default-brand-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-default-primary)]",
+  "focus-visible:shadow-[var(--shadow-focus-default)]",
   "active:scale-[0.98]",
 ].join(" ");
 
@@ -182,15 +181,20 @@ export default function LearnPage() {
         ctaHref={page.tripleStep.ctaHref}
       />
 
-      <ContentLockup
-        title={page.contentLockup.title}
-        subtitle={page.contentLockup.subtitle}
-        ctaText={page.contentLockup.ctaText}
-        ctaHref={page.contentLockup.ctaHref}
-        variant="learn"
-        alignment="left"
-        headingLevel="h2"
-      />
+      <div className="page-container pt-[56px] pb-[var(--space-600)] md:pb-0 lg:pt-[80px]">
+        <ContentLockup
+          title={page.contentLockup.title}
+          subtitle={page.contentLockup.subtitle}
+          variant="learn"
+          alignment="left"
+          headingLevel="h2"
+          buttons={
+            <Button href={page.contentLockup.ctaHref} size="large">
+              {page.contentLockup.ctaText}
+            </Button>
+          }
+        />
+      </div>
 
       <div
         data-testid="learn-article-grid"
@@ -216,7 +220,6 @@ export default function LearnPage() {
       </div>
 
       <TripleTextBlock
-        layoutPreset="useCases"
         title={page.tripleTextBlock.title}
         ctaText={page.tripleTextBlock.ctaText}
         ctaHref={page.tripleTextBlock.ctaHref}
@@ -230,7 +233,6 @@ export default function LearnPage() {
           title={page.askOrganizer.title}
           subtitle={page.askOrganizer.subtitle}
           buttonText={page.askOrganizer.buttonText}
-          variant="centered"
         />
       </section>
     </div>

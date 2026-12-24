@@ -18,7 +18,7 @@ import { TemplateChipDetailModal } from "./TemplateChipDetailModal";
 
 export interface TemplateReviewCardProps {
   template: RuleTemplateDto;
-  /** Merged onto Rule `className` (e.g. final-review desktop vs mobile radius/padding). */
+  /** Merged onto Rule `className`. */
   ruleCardClassName?: string;
   /** Rule size; create-flow passes `L` at/above `md`, `M` below (640px). */
   size?: RuleProps["size"];
@@ -70,20 +70,14 @@ export function TemplateReviewCard({
         categories={categories}
         backgroundColor={pres.backgroundColor}
         className={ruleCardClassName}
-        onClick={() => {}}
         hideCategoryAddButton
         icon={
           <Image
             src={getAssetPath(pres.iconPath)}
             alt={template.title}
-            width={90}
-            height={90}
-            className="
-                    max-[639px]:w-[40px] max-[639px]:h-[40px]
-                    min-[640px]:max-[1023px]:w-[56px] min-[640px]:max-[1023px]:h-[56px]
-                    min-[1024px]:max-[1439px]:w-[56px] min-[1024px]:max-[1439px]:h-[56px]
-                    min-[1440px]:w-[90px] min-[1440px]:h-[90px]
-                  "
+            width={106}
+            height={106}
+            className="size-full"
           />
         }
       />

@@ -50,7 +50,7 @@ export function AskOrganizerInquiryModalView({
   ) : null;
 
   const footer = (
-    <div className="flex w-full flex-col gap-4 px-1">
+    <div className="flex w-full flex-col gap-4">
       <div className="md:hidden">{failedToast}</div>
       {success ? (
         <Button
@@ -58,7 +58,7 @@ export function AskOrganizerInquiryModalView({
           buttonType="filled"
           palette="default"
           size="large"
-          className="w-full !justify-center"
+          className="w-full"
           autoFocus
           onClick={onClose}
         >
@@ -71,7 +71,7 @@ export function AskOrganizerInquiryModalView({
           buttonType="filled"
           palette="default"
           size="large"
-          className="w-full !justify-center"
+          className="w-full"
           disabled={submitting}
         >
           {copy.submitButton}
@@ -84,8 +84,7 @@ export function AskOrganizerInquiryModalView({
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      presentation="sheet"
-      backdropVariant="blurredYellow"
+      width={546}
       title={success ? copy.successTitle : copy.title}
       description={success ? copy.successDescription : copy.description}
       showBackButton={false}
@@ -93,14 +92,14 @@ export function AskOrganizerInquiryModalView({
       stepper={false}
       ariaLabel={copy.ariaDialog}
       footerContent={footer}
-      footerClassName="!h-auto min-h-[112px] shrink-0 flex flex-col justify-end pb-8 pt-3 px-4"
+      footerClassName="pb-8 pt-1"
       belowCard={
         success ? undefined : (
           <div className="flex w-full max-w-[546px] flex-col items-center gap-6">
             <div className="hidden w-full md:block">{failedToast}</div>
             <Link
               href="/"
-              className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
+              className="text-small-paragraph text-[var(--color-content-default-primary)] text-center hover:opacity-90"
               onClick={() => onClose()}
             >
               {copy.backToHome}
@@ -112,7 +111,7 @@ export function AskOrganizerInquiryModalView({
       {success ? null : (
         <form
           id={ASK_ORGANIZER_INQUIRY_FORM_ID}
-          className="relative flex flex-col gap-6 pb-2"
+          className="relative flex flex-col gap-6"
           onSubmit={onSubmit}
           noValidate
         >
@@ -133,7 +132,7 @@ export function AskOrganizerInquiryModalView({
                 : false
             }
             inputSize="medium"
-            showHelpIcon={false}
+            hasHelpIcon={false}
           />
 
           <TextArea
@@ -144,9 +143,6 @@ export function AskOrganizerInquiryModalView({
             onChange={(e) => onMessageChange(e.target.value)}
             error={questionError}
             textHint={questionError ? copy.questionTooShort : false}
-            size="medium"
-            appearance="embedded"
-            rows={4}
           />
 
           <div

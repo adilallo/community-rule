@@ -8,24 +8,12 @@ export default {
     docs: {
       description: {
         component:
-          "About-page FAQ wrapper over layout/Accordion. Rows: s below lg, m at lg, l at xl. Section inset: 4/32, 96/64 from md, 160/96 from lg.",
+          "The questions on Learn. Rows are small, medium from 1024 and large from 1440, on the reading width of the page grid.",
       },
     },
   },
   argTypes: {
     title: { control: { type: "text" } },
-    size: {
-      control: { type: "select" },
-      options: ["s", "m", "l"],
-    },
-    lgSize: {
-      control: { type: "select" },
-      options: ["s", "m", "l"],
-    },
-    xlSize: {
-      control: { type: "select" },
-      options: ["s", "m", "l"],
-    },
   },
 };
 

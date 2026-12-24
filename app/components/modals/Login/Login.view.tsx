@@ -7,9 +7,8 @@ import ModalHeader from "../ModalHeader";
 import type { LoginBackdropVariant, LoginViewProps } from "./Login.types";
 
 const backdropClasses: Record<LoginBackdropVariant, string> = {
+  default: "bg-black/60",
   solid: "bg-[var(--color-surface-invert-brand-primary)]",
-  blurredYellow:
-    "bg-[var(--color-surface-invert-brand-primary)]/85 backdrop-blur-md supports-[backdrop-filter]:bg-[var(--color-surface-invert-brand-primary)]/75",
 };
 
 export function LoginView({
@@ -70,14 +69,14 @@ export function LoginView({
         aria-modal="true"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        className={`mx-auto my-auto flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] max-md:my-0 max-md:h-full max-md:max-h-full max-md:max-w-none max-md:rounded-none ${className}`}
+        className={`section-clear mx-auto my-auto flex min-h-0 max-h-[90vh] w-full max-w-[546px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] outline outline-1 outline-[var(--color-border-default-secondary)] z-[9999] max-md:my-0 max-md:h-full max-md:max-h-full max-md:max-w-none max-md:rounded-none ${className}`}
       >
         <ModalHeader
           onClose={onClose}
           showCloseButton={showCloseButton}
           showMoreOptionsButton={false}
         />
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-8 pt-0">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-8 pt-0 md:px-6">
           {children}
           {belowCardLink ? (
             <div className="shrink-0 pt-4 md:hidden">{belowCardLink}</div>

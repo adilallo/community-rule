@@ -12,7 +12,7 @@ export default {
 A responsive quote section component that displays inspirational governance quotes with author attribution and decorative geometric elements.
 
 ## Features
-- **Four variants**: compact, standard, extended, and **statement** (Section/Quote yellow band; two paragraphs below \`lg\`, one paragraph from \`lg\` on /about and /use-cases — [21967-24638](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21967-24638&m=dev))
+- **Three variants**: **standard** (yellow card with a portrait), **citation** (the same card in lavender with no portrait) and **statement** (Section/Quote yellow band; two paragraphs below \`lg\`, one paragraph from \`lg\` on /about and /use-cases — [21967-24638](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21967-24638&m=dev))
 - **Responsive design**: Adapts across all breakpoints
 - **Error handling**: Graceful fallbacks for image loading failures
 - **Accessibility**: WCAG 2.1 AA compliant with proper ARIA labels
@@ -81,21 +81,19 @@ export const Default = {
   },
 };
 
-// All variants comparison
+export const Citation = {
+  args: {
+    variant: "citation",
+    quote: "One line from someone who took part.",
+    author: "Workshop attendee",
+    source: "Community organizer",
+  },
+};
+
+// Card variants together
 export const AllVariants = {
   render: () => (
     <div className="space-y-8 p-4">
-      <div>
-        <h3 className="text-lg font-bold mb-4">Compact Variant</h3>
-        <QuoteBlock
-          variant="compact"
-          quote="The rules of decision-making must be open and available to everyone."
-          author="Jo Freeman"
-          source="The Tyranny of Structurelessness"
-          avatarSrc="assets/marketing/quote-avatar.svg"
-        />
-      </div>
-
       <div>
         <h3 className="text-lg font-bold mb-4">Standard Variant</h3>
         <QuoteBlock
@@ -108,13 +106,12 @@ export const AllVariants = {
       </div>
 
       <div>
-        <h3 className="text-lg font-bold mb-4">Extended Variant</h3>
+        <h3 className="text-lg font-bold mb-4">Citation Variant</h3>
         <QuoteBlock
-          variant="extended"
-          quote="The rules of decision-making must be open and available to everyone, and this can happen only if they are formalized."
-          author="Jo Freeman"
-          source="The Tyranny of Structurelessness"
-          avatarSrc="assets/marketing/quote-avatar.svg"
+          variant="citation"
+          quote="One line from someone who took part."
+          author="Workshop attendee"
+          source="Community organizer"
         />
       </div>
     </div>
@@ -122,8 +119,7 @@ export const AllVariants = {
   parameters: {
     docs: {
       description: {
-        story:
-          "Side-by-side comparison of all three variants to show the differences in layout, typography, and spacing.",
+        story: "The two card variants, with and without the portrait.",
       },
     },
   },

@@ -31,8 +31,8 @@ describe("DeleteAccount modal", () => {
       />,
     );
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toMatch(/\bsm:mx-auto\b/);
-    expect(dialog.parentElement?.className).toMatch(/\bsm:items-center\b/);
+    expect(dialog.className).toMatch(/\bmd:my-auto\b/);
+    expect(dialog.parentElement?.className).toMatch(/\bmd:items-center\b/);
   });
 
   it("keeps Delete account disabled until the box is ticked", async () => {

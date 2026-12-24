@@ -14,10 +14,6 @@ import {
 import { useCreateFlow } from "./context/CreateFlowContext";
 import { fetchDraftFromServer } from "../../../lib/create/api";
 import messages from "../../../messages/en/index";
-import {
-  CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS,
-  CREATE_FLOW_PAGE_GUTTER_CLASS,
-} from "./components/createFlowLayoutTokens";
 import Alert from "../../components/modals/Alert";
 import {
   isValidStep,
@@ -182,21 +178,14 @@ export function SignedInDraftHydration({
   if (!loadingHydration) return null;
 
   return (
-    <div
-      className={`pointer-events-none fixed left-0 right-0 z-[170] flex justify-center ${CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS} ${CREATE_FLOW_PAGE_GUTTER_CLASS} pt-2`}
-    >
-      <div className="pointer-events-auto w-full max-w-[960px]">
-        <Alert
-          type="banner"
-          status="default"
-          size="s"
-          title={messages.create.draftHydration.loadingSavedProgress}
-          hasBodyText={false}
-          hasLeadingIcon={false}
-          hasTrailingIcon={false}
-          className="w-full"
-        />
-      </div>
-    </div>
+    <Alert
+      type="banner"
+      status="default"
+      title={messages.create.draftHydration.loadingSavedProgress}
+      hasBodyText={false}
+      hasLeadingIcon={false}
+      hasTrailingIcon={false}
+      className="w-full"
+    />
   );
 }

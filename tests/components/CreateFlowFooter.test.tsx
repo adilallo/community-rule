@@ -21,7 +21,7 @@ const config: ComponentTestSuiteConfig<CreateFlowFooterProps> = {
   requiredProps: [],
   optionalProps: {
     secondButton: <Button>Next</Button>,
-    progressBar: true,
+    hasProgressBar: true,
     className: "test-class",
   },
   primaryRole: "contentinfo",
@@ -43,32 +43,28 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     expect(backButton).toBeInTheDocument();
   });
 
-  it("renders progress bar when progressBar is true", () => {
-    render(<CreateFlowFooter progressBar={true} />);
+  it("renders progress bar when hasProgressBar is true", () => {
+    render(<CreateFlowFooter hasProgressBar={true} />);
     const footer = screen.getByRole("contentinfo", {
       name: "Create Flow Footer",
     });
     expect(footer).toBeInTheDocument();
     const bar = screen.getByRole("progressbar");
-    expect(bar).toHaveAttribute("aria-valuenow", String(1 / 9));
+    expect(bar).toHaveAttribute("aria-valuenow", "0");
   });
 
   it("passes proportionBarProgress to the progress bar", () => {
     render(
-      <CreateFlowFooter
-        progressBar={true}
-        proportionBarProgress="1-1"
-        proportionBarVariant="segmented"
-      />,
+      <CreateFlowFooter hasProgressBar={true} proportionBarProgress="1-1" />,
     );
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
-      String(2 / 9),
+      "0.125",
     );
   });
 
-  it("does not render progress bar when progressBar is false", () => {
-    const { container } = render(<CreateFlowFooter progressBar={false} />);
+  it("does not render progress bar when hasProgressBar is false", () => {
+    const { container } = render(<CreateFlowFooter hasProgressBar={false} />);
     const progressBar = container.querySelector('[role="progressbar"]');
     expect(progressBar).not.toBeInTheDocument();
   });
@@ -87,16 +83,16 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     expect(buttons[0]).toHaveTextContent("Back");
   });
 
-  it("constrains the action row to the step content max-width", () => {
-    const { container } = render(
-      <CreateFlowFooter contentMaxClass="w-full min-w-0 lg:max-w-[640px]" />,
-    );
+  it("lines its buttons and progress bar up with the page margins", () => {
+    const { container } = render(<CreateFlowFooter />);
     const footer = screen.getByRole("contentinfo", {
       name: "Create Flow Footer",
     });
     expect(footer.className).toContain("pb-[env(safe-area-inset-bottom,0px)]");
-    expect(
-      container.querySelector('[class*="lg:max-w-[640px]"]'),
-    ).not.toBeNull();
+    const columns = container.querySelector(".page-container");
+    expect(columns).toContainElement(screen.getByRole("progressbar"));
+    expect(columns).toContainElement(
+      screen.getByRole("button", { name: "Back" }),
+    );
   });
 });

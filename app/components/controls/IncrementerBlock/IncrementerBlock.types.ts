@@ -14,14 +14,13 @@ export interface IncrementerBlockProps extends IncrementerProps {
   /** Label text displayed above the incrementer. */
   label: string;
   /** Show the help "?" icon next to the label. Defaults to `true`. */
-  helpIcon?: boolean;
+  hasHelpIcon?: boolean;
   /**
-   * Helper text shown to the right of the label. Pass a string or `true` to
-   * render the default "Optional text".
+   * Helper text shown to the right of the label.
    */
-  helperText?: boolean | string;
+  helperText?: string;
   /** Show an asterisk indicating a required field. */
-  asterisk?: boolean;
+  hasAsterisk?: boolean;
   /**
    * Size of the label (`"s"` or `"m"`). Defaults to `"s"` to match the Figma
    * "Incrementer Block" spec.
@@ -39,9 +38,9 @@ export interface IncrementerBlockProps extends IncrementerProps {
 export interface IncrementerBlockViewProps extends IncrementerProps {
   state: IncrementerBlockStateValue;
   label: string;
-  helpIcon: boolean;
-  helperText: boolean | string | undefined;
-  asterisk: boolean | undefined;
+  hasHelpIcon: boolean;
+  helperText: string | undefined;
+  hasAsterisk: boolean | undefined;
   labelSize: InputLabelSizeValue;
   palette: InputLabelPaletteValue;
   blockClassName: string;

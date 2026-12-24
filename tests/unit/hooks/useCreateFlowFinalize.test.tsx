@@ -911,7 +911,6 @@ describe("useCreateFlowFinalize", () => {
     expect(openLogin).toHaveBeenCalledWith({
       variant: "keepRule",
       nextPath: "/create/completed",
-      backdropVariant: "blurredYellow",
     });
     expect(router.push).not.toHaveBeenCalled();
   });

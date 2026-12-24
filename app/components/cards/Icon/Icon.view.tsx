@@ -13,13 +13,13 @@ export function IconView({
   onKeyDown,
 }: IconViewProps) {
   const interactionClass = interactive
-    ? "cursor-pointer transition-shadow duration-200 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-content-default-brand-primary)] focus:ring-offset-2"
+    ? "cursor-pointer transition-shadow duration-200 hover:shadow-lg focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
     : "cursor-default";
 
   return (
     <div
       data-figma-node="22084-859659"
-      className={`relative flex h-[350px] w-full min-w-[240px] max-w-[480px] flex-col items-start justify-between border border-solid border-[var(--color-border-default-secondary)] bg-transparent p-[var(--space-500)] ${interactionClass} ${className}`}
+      className={`relative flex w-full min-w-0 flex-col md:max-lg:min-h-[350px] items-start justify-between gap-[var(--space-500)] border border-solid border-[var(--color-border-default-secondary)] bg-transparent p-[var(--space-500)] ${interactionClass} ${className}`}
       tabIndex={interactive ? 0 : undefined}
       role={interactive ? "button" : "article"}
       aria-label={interactive ? `${title}: ${description}` : undefined}
@@ -40,8 +40,7 @@ export function IconView({
         {title}
       </h3>
 
-      {/* Body: X Small / Paragraph (12/16) per Figma; 14/20 on md–<lg only (Section 22084-859062) */}
-      <p className="w-full text-left text-x-small-paragraph text-[var(--color-content-default-primary)] md:text-small-paragraph lg:text-x-small-paragraph">
+      <p className="w-full text-left text-x-small-paragraph text-[var(--color-content-default-primary)]">
         {description}
       </p>
     </div>

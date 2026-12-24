@@ -6,7 +6,7 @@ import type { InputWithCounterProps } from "./InputWithCounter.types";
 
 /**
  * Figma: "Control / InputWithCounter".
- * Single-line text input with a label, optional help glyph, and a live
+ * Single-line text input with a label, optional help icon, and a live
  * `value.length / maxLength` counter underneath.
  */
 const InputWithCounterContainer = memo<InputWithCounterProps>((props) => {

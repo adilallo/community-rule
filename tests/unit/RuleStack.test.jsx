@@ -159,35 +159,30 @@ describe("RuleStack Component", () => {
     expect(link).toHaveAttribute("href", "/templates");
   });
 
-  test("applies correct CSS classes", async () => {
+  test("sits on the page grid with the shared section spacing", async () => {
     render(<RuleStack />);
     await waitForRuleStackCards();
 
-    const section = document.querySelector("section");
-    expect(section).toHaveClass("w-full", "bg-transparent");
+    expect(document.querySelector("section")).toHaveClass(
+      "page-container",
+      "section-space",
+      "heading-gap",
+    );
   });
 
-  test("renders with design tokens", async () => {
+  test("shows the cards two across from 640", async () => {
     render(<RuleStack />);
     await waitForRuleStackCards();
 
-    const section = document.querySelector("section");
-    expect(section).toHaveAttribute("data-figma-node", "22085-860413");
-    expect(section).toHaveClass("px-[20px]", "py-[32px]");
-    expect(section?.className).toMatch(/min-\[640px\]:px-\[32px\]/);
-    expect(section?.className).toMatch(/min-\[640px\]:py-\[48px\]/);
-    expect(section?.className).toMatch(/gap-\[24px\]/);
-    expect(section?.className).toMatch(/min-\[1024px\]:gap-\[40px\]/);
-    expect(section?.className).not.toMatch(/min-\[768px\]:gap-\[32px\]/);
-    expect(section?.className).not.toMatch(/min-\[640px\]:gap-\[32px\]/);
-  });
-
-  test("applies responsive grid layout", async () => {
-    render(<RuleStack />);
-    await waitForRuleStackCards();
-
-    const grid = document.querySelector('[class*="flex flex-col gap-[18px]"]');
-    expect(grid).toHaveClass("min-[768px]:grid", "min-[768px]:grid-cols-2");
+    const grid = screen
+      .getByRole("link", { name: /Consensus/i })
+      .closest(".grid");
+    expect(grid).toHaveClass(
+      "grid-cols-1",
+      "gap-[var(--space-400)]",
+      "md:grid-cols-2",
+      "md:gap-[var(--space-600)]",
+    );
   });
 
   test("renders Rule components with catalog surface colors", async () => {
@@ -275,16 +270,6 @@ describe("RuleStack Component", () => {
     expect(headings).toHaveLength(1 + homeFeatured.length);
   });
 
-  test("applies responsive spacing", async () => {
-    render(<RuleStack />);
-    await waitForRuleStackCards();
-
-    const section = document.querySelector("section");
-    expect(section?.className).toMatch(/min-\[640px\]:py-\[48px\]/);
-    expect(section?.className).not.toMatch(/min-\[768px\]:py-\[56px\]/);
-    expect(section?.className).toMatch(/min-\[1024px\]:py-\[64px\]/);
-  });
-
   test("renders icons with correct attributes", async () => {
     const { container } = render(<RuleStack />);
     await waitForRuleStackCards();
@@ -301,20 +286,7 @@ describe("RuleStack Component", () => {
     expect(doOcracyIcon?.getAttribute("src")).toMatch(
       /template-mark(?:%2F|\/)do-ocracy/,
     );
-    expect(doOcracyIcon?.className).toMatch(
-      /min-\[640px\]:max-\[1023px\]:w-\[56px\]/,
-    );
-    expect(doOcracyIcon?.className).toMatch(
-      /min-\[640px\]:max-\[1023px\]:h-\[56px\]/,
-    );
-    expect(doOcracyIcon?.className).toMatch(
-      /min-\[1024px\]:max-\[1439px\]:w-\[90px\]/,
-    );
-    expect(doOcracyIcon?.className).toMatch(
-      /min-\[1024px\]:max-\[1439px\]:h-\[90px\]/,
-    );
-    expect(doOcracyIcon?.className).toMatch(/min-\[1440px\]:w-\[90px\]/);
-    expect(doOcracyIcon?.className).toMatch(/min-\[1440px\]:h-\[90px\]/);
+    expect(doOcracyIcon).toHaveClass("size-full");
   });
 
   test("applies different background colors to featured cards", async () => {

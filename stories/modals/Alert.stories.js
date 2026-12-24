@@ -122,6 +122,19 @@ export const BannerDanger = {
   },
   render: Template,
 };
+export const BannerNeutral = {
+  args: {
+    title: "Short alert banner message goes here",
+    description:
+      "Nascetur ipsum a nisi tempor cras nam neque volutpat. Aliquam id est faucibus nunc quis. Eleifend suspendisse.",
+    status: "neutral",
+  },
+  render: (args) => (
+    <div className="bg-[var(--color-surface-invert-primary)]">
+      <Template {...args} />
+    </div>
+  ),
+};
 export const TitleOnly = {
   args: {
     title: "Short alert banner message goes here",

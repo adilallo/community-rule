@@ -9,32 +9,25 @@ function GroupsView({ title, items, headingId, className = "" }: GroupsViewProps
     <section
       data-figma-node="22085-860411"
       aria-labelledby={headingId}
-      className={`bg-transparent px-0 py-[var(--space-1800)] lg:px-[var(--space-1800)] xl:px-[var(--space-4000)] ${className}`.trim()}
+      className={`page-container section-space heading-gap flex flex-col items-center max-lg:px-0 ${className}`.trim()}
     >
-      <div className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-[var(--space-800)] md:max-w-[1280px] md:gap-[var(--space-1200)]">
         <h2
           id={headingId}
-          className="w-full shrink-0 text-center font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading lg:text-xx-large-heading"
+          className="w-full px-[var(--space-500)] text-center font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] md:text-large-heading lg:text-xx-large-heading"
         >
           {title}
         </h2>
-        <div className="flex w-full shrink-0 flex-col bg-[var(--color-surface-default-primary)] max-md:[&>*+*]:-mt-px md:grid md:grid-cols-2 md:gap-px md:bg-[var(--color-border-default-primary)] md:[&>*+*]:mt-0 lg:grid-cols-4">
+        <div className="grid w-full md:max-w-[640px] md:grid-cols-2 lg:max-w-none lg:grid-cols-4">
           {items.map((item, index) => (
-            <div
+            <Icon
               key={`${item.title}-${index}`}
-              className="flex min-h-[350px] min-w-0 shrink-0 justify-center bg-[var(--color-surface-default-primary)] md:justify-stretch"
-            >
-              <Icon
-                icon={item.icon}
-                title={item.title}
-                description={item.description}
-                interactive={false}
-                className="w-full min-w-0 max-w-none shrink-0"
-              />
-            </div>
+              icon={item.icon}
+              title={item.title}
+              description={item.description}
+              interactive={false}
+            />
           ))}
         </div>
-      </div>
     </section>
   );
 }

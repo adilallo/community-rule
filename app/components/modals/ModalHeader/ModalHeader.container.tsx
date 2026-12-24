@@ -50,7 +50,7 @@ const ModalHeaderContainer = memo<ModalHeaderProps>((props) => {
   }, [hasMenu, menuOpen]);
 
   return (
-    <div ref={menuWrapRef}>
+    <div ref={menuWrapRef} className="shrink-0 rounded-t-[inherit]">
       <ModalHeaderView
         {...rest}
         menuItems={menuItems}

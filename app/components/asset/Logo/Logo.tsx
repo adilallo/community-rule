@@ -106,7 +106,15 @@ const Logo = memo<LogoProps>(
             : "hidden";
 
     return (
-      <Link href="/" className="group block" aria-label={t("logoAlt")}>
+      <Link
+        href="/"
+        className={`group relative block w-fit rounded-[var(--radius-200)] outline-none after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-6 after:min-w-6 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] ${
+          isInverse
+            ? "focus-visible:shadow-[var(--shadow-focus-invert)]"
+            : "focus-visible:shadow-[var(--shadow-focus-default)]"
+        }`}
+        aria-label={t("logoAlt")}
+      >
         <div
           className={`flex items-center ${config.containerHeight} ${
             wordmark ? config.gap : ""
@@ -127,7 +135,7 @@ const Logo = memo<LogoProps>(
             alt={t("logoAlt")}
             width={27}
             height={27}
-            className={`flex-shrink-0 ${config.iconSize} origin-center transition-transform duration-200 ease-out group-hover:scale-110 ${
+            className={`forced-mark flex-shrink-0 ${config.iconSize} origin-center transition-transform duration-200 ease-out group-hover:scale-110 ${
               isInverse ? "brightness-0" : ""
             }`}
             aria-hidden="true"

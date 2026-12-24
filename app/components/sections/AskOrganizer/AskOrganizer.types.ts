@@ -1,11 +1,5 @@
 import type React from "react";
-
-export type AskOrganizerVariant =
-  | "centered"
-  | "left-aligned"
-  | "compact"
-  | "inverse"
-  | "use-case-detail";
+import type { AskOrganizerPaletteValue } from "../../../../lib/propNormalization";
 
 export interface AskOrganizerProps {
   title?: string;
@@ -14,9 +8,10 @@ export interface AskOrganizerProps {
   buttonText?: string;
   className?: string;
   /**
-   * Ask organizer variant.
+   * Figma `Palette`: `default` on black, `inverse` on a light page.
+   * @default "default"
    */
-  variant?: AskOrganizerVariant;
+  palette?: AskOrganizerPaletteValue;
   onContactClick?: (_data: {
     event: string;
     component: string;
@@ -33,10 +28,7 @@ export interface AskOrganizerViewProps {
   buttonText: string;
   ctaAriaLabel: string;
   className: string;
-  sectionPadding: string;
-  contentGap: string;
-  buttonContainerClass: string;
-  variant: AskOrganizerVariant;
+  palette: AskOrganizerPaletteValue;
   labelledBy?: string;
   onContactClick: (
     _event: React.MouseEvent<HTMLButtonElement>,

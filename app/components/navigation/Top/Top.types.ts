@@ -1,29 +1,52 @@
 import type React from "react";
 
 export interface TopProps {
-  className?: string;
-  size?: "320-429" | "430-639" | "640-1023" | "1024-1440" | "1440+";
+  /** Whether a reader is signed in (Figma prop). */
   loggedIn?: boolean;
+  /** Home's folder tab (Figma prop). */
   folderTop?: boolean;
-  profile?: boolean;
-  logIn?: boolean;
+  /**
+   * Whether to show Profile when `loggedIn` (Figma prop).
+   * @default true
+   */
+  hasProfile?: boolean;
+  /**
+   * Whether to show Log in when signed out (Figma prop).
+   * @default true
+   */
+  hasLogIn?: boolean;
   /** Absolute origin for the WebSite JSON-LD block. */
   siteOrigin?: string;
 }
 
+export interface TopLink {
+  href: string;
+  label: string;
+  ariaLabel: string;
+  selected: boolean;
+  onClick?: (_event: React.MouseEvent<HTMLAnchorElement>) => void;
+}
+
 export interface TopViewProps {
   folderTop: boolean;
-  loggedIn: boolean;
-  profile: boolean;
-  logIn: boolean;
+  headerLabel: string;
+  navLabel: string;
+  links: TopLink[];
+  /** Log in or Profile, or null when neither shows. */
+  authLink: TopLink | null;
+  createRule: {
+    href: string;
+    label: string;
+    ariaLabel: string;
+    onClick: (
+      _event: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,
+    ) => void;
+  };
+  avatarSources: readonly string[];
   schemaData: {
     "@context": "https://schema.org";
     "@type": "WebSite";
     name: string;
     url: string;
   };
-  logoSize: "topNavFolderTop" | "topNavHeader";
-  renderNavigationItems: () => React.ReactNode;
-  renderLoginButton: (_className?: string) => React.ReactNode;
-  renderCreateRuleButton: () => React.ReactNode;
 }

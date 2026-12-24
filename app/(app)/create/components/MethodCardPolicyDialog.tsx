@@ -116,7 +116,6 @@ function MethodCardPolicyDialogComponent({
       nextButtonDisabled={activeStepId == null && confirmDisabled}
       removeButtonText={t.deselect}
       stepper={false}
-      backdropVariant="blurredYellow"
       kebabTriggerAriaLabel={kebabTriggerAriaLabel}
       kebabMenuAriaLabel={kebabMenuAriaLabel}
       kebabMenuItems={

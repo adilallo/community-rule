@@ -3,17 +3,12 @@
 import { useState, useEffect, useRef, type HTMLInputTypeAttribute } from "react";
 import TextInput from "../../../../components/controls/TextInput";
 import TextArea from "../../../../components/controls/TextArea";
-import type { HeaderLockupJustificationValue } from "../../../../components/type/HeaderLockup/HeaderLockup.types";
+import type { HeaderLockupJustificationValue } from "../../../../../lib/propNormalization";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
-import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import {
-  CreateFlowStepShell,
-  type CreateFlowContentTopBelowMd,
-} from "../../components/CreateFlowStepShell";
-import { CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS } from "../../components/createFlowLayoutTokens";
+import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../utils/createFlowPaths";
 import { isValidCreateFlowSaveEmail } from "../../../../../lib/create/isValidCreateFlowSaveEmail";
 import type { CreateFlowTextStateField } from "../../types";
@@ -35,8 +30,6 @@ type Props = {
   required?: boolean;
   showCharacterCount?: boolean;
   headerJustification?: HeaderLockupJustificationValue;
-  /** Top spacing under top chrome (`CreateFlowStepShell` / `CreateFlowContentTopBelowMd`). */
-  contentTopBelowMd?: CreateFlowContentTopBelowMd;
   autoFocus?: boolean;
   /** Optional city/region field under the description. */
   locationField?: boolean;
@@ -55,13 +48,11 @@ export function CreateFlowTextFieldScreen({
   required = false,
   showCharacterCount = true,
   headerJustification = "left",
-  contentTopBelowMd = "space-1400",
   autoFocus = false,
   locationField = false,
 }: Props) {
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
   const { attempted } = useCreateFlowContinueAttempt();
-  const mdUp = useCreateFlowMdUp();
   const t = useTranslation(messageNamespace);
 
   const persistedValue =
@@ -134,12 +125,9 @@ export function CreateFlowTextFieldScreen({
   const fieldLabel = t("inputLabel");
 
   return (
-    <CreateFlowStepShell
-      variant="centeredNarrow"
-      contentTopBelowMd={contentTopBelowMd}
-    >
+    <CreateFlowStepShell className="my-auto py-[var(--space-600)]">
       <div
-        className={`flex flex-col gap-[18px] ${mainItems} ${CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS}`}
+        className={`page-measure flex flex-col gap-[var(--space-200)] md:gap-[18px] ${mainItems}`}
       >
         <div className="w-full">
           <CreateFlowHeaderLockup
@@ -151,7 +139,6 @@ export function CreateFlowTextFieldScreen({
         <div className="flex w-full flex-col gap-[var(--space-800)]">
           {multiline ? (
             <TextArea
-              className="!transition-none"
               label={fieldLabel}
               placeholder={t("placeholder")}
               value={value}
@@ -164,18 +151,15 @@ export function CreateFlowTextFieldScreen({
                 const trimmed = value.trim();
                 if (trimmed !== value) persistValue(trimmed);
               }}
-              size={mdUp ? "medium" : "small"}
-              formHeader={false}
-              showHelpIcon={false}
+              hasFormHeader={false}
+              hasHelpIcon={false}
               textHint={hint}
               maxLength={maxLength}
               required={required}
               autoFocus={autoFocus}
-              rows={4}
             />
           ) : (
             <TextInput
-              className="!transition-none"
               type={inputType}
               name={isEmail ? "email" : undefined}
               label={fieldLabel}
@@ -201,9 +185,8 @@ export function CreateFlowTextFieldScreen({
                     }
                   : undefined
               }
-              inputSize={mdUp ? "medium" : "small"}
-              formHeader={false}
-              showHelpIcon={false}
+              hasFormHeader={false}
+              hasHelpIcon={false}
               textHint={hint}
               error={showFieldError}
               maxLength={maxLength}
@@ -216,7 +199,6 @@ export function CreateFlowTextFieldScreen({
           )}
           {locationField ? (
             <TextInput
-              className="!transition-none"
               type="text"
               label={t("locationLabel")}
               placeholder={t("locationPlaceholder")}
@@ -230,9 +212,7 @@ export function CreateFlowTextFieldScreen({
                 const trimmed = locationValue.trim();
                 if (trimmed !== locationValue) persistLocation(trimmed);
               }}
-              inputSize={mdUp ? "medium" : "small"}
-              formHeader
-              showHelpIcon={false}
+              hasHelpIcon={false}
               textHint={t("locationHint")}
               maxLength={CREATE_FLOW_CITY_MAX_CHARS}
             />

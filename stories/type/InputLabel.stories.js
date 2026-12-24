@@ -18,9 +18,10 @@ export default {
   },
   argTypes: {
     label: { control: { type: "text" } },
-    helpIcon: { control: { type: "boolean" } },
-    asterisk: { control: { type: "boolean" } },
-    helperText: { control: { type: "boolean" } },
+    hasHelpIcon: { control: { type: "boolean" } },
+    hasAsterisk: { control: { type: "boolean" } },
+    hasOptionalText: { control: { type: "boolean" } },
+    helperText: { control: { type: "text" } },
     size: {
       control: { type: "select" },
       options: [...INPUT_LABEL_SIZE_OPTIONS],
@@ -43,7 +44,7 @@ export const Default = {
 export const Required = {
   args: {
     label: "Community name",
-    asterisk: true,
+    hasAsterisk: true,
     size: "s",
     palette: "default",
   },
@@ -52,16 +53,16 @@ export const Required = {
 export const WithHelp = {
   args: {
     label: "Applicable scope",
-    helpIcon: true,
+    hasHelpIcon: true,
     size: "m",
     palette: "default",
   },
 };
 
-export const OptionalHelper = {
+export const OptionalText = {
   args: {
     label: "Website",
-    helperText: true,
+    hasOptionalText: true,
     size: "s",
     palette: "default",
   },
@@ -70,7 +71,7 @@ export const OptionalHelper = {
 export const Inverse = {
   args: {
     label: "Community name",
-    asterisk: true,
+    hasAsterisk: true,
     size: "m",
     palette: "inverse",
   },

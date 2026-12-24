@@ -1,5 +1,6 @@
 import React from "react";
 import RadioGroup from "../../app/components/controls/RadioGroup";
+import { PALETTE_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Controls/RadioGroup",
@@ -15,10 +16,10 @@ export default {
     },
   },
   argTypes: {
-    mode: {
+    palette: {
       control: "select",
-      options: ["standard", "inverse"],
-      description: "Visual mode of the radio group",
+      options: [...PALETTE_OPTIONS],
+      description: "Palette of the radio group",
     },
     disabled: {
       control: "boolean",
@@ -36,7 +37,6 @@ export const Default = {
         name="default-radio-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="standard"
         options={[
           { value: "option1", label: "Option 1" },
           { value: "option2", label: "Option 2" },
@@ -56,7 +56,6 @@ export const WithSubtext = {
         name="subtext-radio-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="standard"
         options={[
           { value: "option1", label: "Option 1" },
           {
@@ -79,7 +78,7 @@ export const Inverse = {
         name="inverse-radio-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="inverse"
+        palette="inverse"
         options={[
           { value: "option1", label: "Option 1" },
           { value: "option2", label: "Option 2" },
@@ -99,7 +98,7 @@ export const InverseWithSubtext = {
         name="inverse-subtext-radio-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="inverse"
+        palette="inverse"
         options={[
           { value: "option1", label: "Option 1" },
           {
@@ -118,7 +117,6 @@ export const Disabled = {
     <RadioGroup
       name="disabled-radio-group"
       value=""
-      mode="standard"
       disabled
       options={[
         { value: "option1", label: "Option 1" },
@@ -129,19 +127,20 @@ export const Disabled = {
   ),
 };
 
-export const AllModes = () => {
+export const AllPalettes = () => {
   const [standardValue, setStandardValue] = React.useState("");
   const [inverseValue, setInverseValue] = React.useState("");
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">Standard Mode</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          Default palette
+        </h3>
         <RadioGroup
           name="standard-all-radio-group"
           value={standardValue}
           onChange={({ value }) => setStandardValue(value)}
-          mode="standard"
           options={[
             { value: "option1", label: "Option 1" },
             {
@@ -154,12 +153,14 @@ export const AllModes = () => {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">Inverse Mode</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          Inverse palette
+        </h3>
         <RadioGroup
           name="inverse-all-radio-group"
           value={inverseValue}
           onChange={({ value }) => setInverseValue(value)}
-          mode="inverse"
+          palette="inverse"
           options={[
             { value: "option3", label: "Option 1" },
             {

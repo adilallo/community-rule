@@ -25,12 +25,11 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an organizer",
-      "variant": "use-case-detail"
+      "buttonText": "Ask an organizer"
     }
   },
   "foodNotBombs": {
-    "pageBackground": "var(--color-surface-invert-secondary)",
+    "pageBackground": "var(--color-surface-invert-tertiary)",
     "banner": {
       "title": "Who holds the keys and who decides",
       "description": "Boulder Food Not Bombs wrote down how a volunteer becomes one of the people who decide.",
@@ -55,8 +54,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an organizer",
-      "variant": "use-case-detail"
+      "buttonText": "Ask an organizer"
     }
   },
   "boulderCountyStreetMedics": {
@@ -85,8 +83,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an organizer",
-      "variant": "use-case-detail"
+      "buttonText": "Ask an organizer"
     }
   }
 }
