@@ -1,5 +1,10 @@
 import { INVITE_COPY_QUERY, INVITE_COPY_VALUE } from "./invitePaths";
 
+/** A shorter token was cut off on its way here and cannot open anything. */
+export function isWholeLinkToken(token: string): boolean {
+  return token.length >= 10;
+}
+
 export function magicLinkConfirmPath(token: string): string {
   return `/login/confirm?token=${encodeURIComponent(token)}`;
 }

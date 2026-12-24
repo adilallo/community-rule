@@ -4,7 +4,11 @@ import messages from "../../../messages/en/index";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../lib/siteMetadata";
 
 export const metadata: Metadata = routeMetadata("/invite", {
-  title: messages.metadata.invite.title,
+  title: {
+    default: messages.metadata.invite.title,
+    // A plain title here would stop the site name reaching the pages below.
+    template: messages.metadata.titleTemplate,
+  },
   description: messages.metadata.invite.description,
   robots: NO_INDEX_ROBOTS,
 });

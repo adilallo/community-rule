@@ -62,7 +62,6 @@
     "description": "Read a CommunityRule you were invited to see."
   },
   "inviteConfirm": {
-    "title": "Open this invitation",
     "description": "Press continue to read the Rule you were invited to."
   },
   "inviteExpired": {
