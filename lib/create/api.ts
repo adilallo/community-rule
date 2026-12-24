@@ -67,16 +67,18 @@ export type PendingGuestRuleForClient = {
 export async function fetchAuthSession(): Promise<{
   user: { id: string; email: string } | null;
   pendingGuestRules?: PendingGuestRuleForClient[];
+  /** The session could not be read, so `user: null` does not mean logged out. */
+  failed?: true;
 }> {
   try {
     const res = await fetch("/api/auth/session", {
       credentials: "include",
     });
-    if (!res.ok) return { user: null };
+    if (!res.ok) return { user: null, failed: true };
     return await parseJson(res);
   } catch {
     // The create flow keeps answers in the browser only once this settles.
-    return { user: null };
+    return { user: null, failed: true };
   }
 }
 

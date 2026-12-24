@@ -113,6 +113,27 @@ describe("Rule Component", () => {
     expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
+  it("names a bottom link with its own ariaLabel and keeps the visible words", () => {
+    render(
+      <Rule
+        {...defaultProps}
+        hasBottomLinks
+        bottomLinks={[
+          {
+            id: "del",
+            label: "Delete",
+            ariaLabel: "Delete Garden coop",
+            onClick: vi.fn(),
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Delete Garden coop" }),
+    ).toHaveTextContent(/^Delete$/);
+  });
+
   it("shows the hover edge only on a card that can be pressed", () => {
     const hoverEdge =
       "hover:outline-[var(--color-border-invert-brand-primary)]";

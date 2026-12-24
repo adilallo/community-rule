@@ -45,9 +45,32 @@ import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPrompt";
 import {
+  PROFILE_TITLE_ID,
   ProfilePageSignedOutView,
+  ProfilePageStatusView,
   ProfilePageView,
+  profileRuleCardId,
+  type ProfileMessage,
 } from "./_components/ProfilePage.view";
+import {
+  profileGreeting,
+  readLastProfileVisit,
+  writeLastProfileVisit,
+  type ProfileGreeting,
+} from "./utils/profileGreeting";
+
+/** A card's own link, or the heading when the card is not on the page. */
+function focusOnProfile(id: string): void {
+  const link = document.getElementById(id)?.querySelector("a");
+  if (link) {
+    link.focus();
+    return;
+  }
+  const heading = document.getElementById(PROFILE_TITLE_ID);
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus();
+}
 
 export default function ProfilePageClient() {
   const t = useTranslation("pages.profile");
@@ -55,12 +78,18 @@ export default function ProfilePageClient() {
   const { openLogin } = useAuthModal();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [sessionFailed, setSessionFailed] = useState(false);
+  const [loggedOut, setLoggedOut] = useState(false);
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [rules, setRules] = useState<MyPublishedRule[]>([]);
   const [rulesLoaded, setRulesLoaded] = useState(false);
   const [rulesError, setRulesError] = useState(false);
   const [draft, setDraft] =
     useState<Awaited<ReturnType<typeof fetchServerDraftForProfile>>>(null);
+  const [draftError, setDraftError] = useState(false);
+  const [greeting, setGreeting] = useState<ProfileGreeting>("return");
+  /** One greeting per visit: reloading the lists does not change the heading. */
+  const greetedUserIdRef = useRef<string | null>(null);
   const [pendingGuestRules, setPendingGuestRules] = useState<
     PendingGuestRuleForClient[]
   >([]);
@@ -85,8 +114,14 @@ export default function ProfilePageClient() {
   >(null);
   const [emailChangeRequestSent, setEmailChangeRequestSent] = useState(false);
   const [profileSuccessMessage, setProfileSuccessMessage] = useState<
-    string | null
+    (ProfileMessage & { ruleId?: string }) | null
   >(null);
+  /** State, so focus moves after the render that puts its target on the page. */
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (focusRequest) focusOnProfile(focusRequest.id);
+  }, [focusRequest]);
+
   useEffect(() => {
     return () => {
       accountDeleteGeneration.current += 1;
@@ -99,7 +134,17 @@ export default function ProfilePageClient() {
 
   const load = useCallback(async () => {
     setActionError(null);
-    const { user: u, pendingGuestRules: pending } = await fetchAuthSession();
+    const {
+      user: u,
+      pendingGuestRules: pending,
+      failed,
+    } = await fetchAuthSession();
+    if (failed) {
+      setSessionFailed(true);
+      setSessionLoaded(true);
+      return null;
+    }
+    setSessionFailed(false);
     setUser(u);
     setSessionLoaded(true);
     setPendingGuestRules(u ? (pending ?? []) : []);
@@ -108,7 +153,8 @@ export default function ProfilePageClient() {
       setRulesLoaded(false);
       setRulesError(false);
       setDraft(null);
-      return;
+      setDraftError(false);
+      return null;
     }
     const [r, d] = await Promise.all([
       fetchMyPublishedRules(),
@@ -123,6 +169,27 @@ export default function ProfilePageClient() {
       setRulesError(false);
     }
     setDraft(d);
+    setDraftError(r !== null && d === null);
+    if (r !== null && d !== null) {
+      const now = Date.now();
+      if (greetedUserIdRef.current !== u.id) {
+        greetedUserIdRef.current = u.id;
+        setGreeting(
+          profileGreeting({
+            rules: r,
+            draft: d,
+            lastVisit: readLastProfileVisit(u.id),
+            now,
+          }),
+        );
+      }
+      writeLastProfileVisit(
+        u.id,
+        // The server's clock can be ahead of this one.
+        Math.max(now, ...r.map((rule) => Date.parse(rule.createdAt) || 0)),
+      );
+    }
+    return u;
   }, []);
 
   useEffect(() => {
@@ -142,8 +209,16 @@ export default function ProfilePageClient() {
     emailChangeQueryHandledRef.current = true;
 
     if (ok === "ok") {
-      setProfileSuccessMessage(t("emailChangeSuccess"));
-      void load().then(() => {
+      void load().then((changed) => {
+        setProfileSuccessMessage({
+          title: t("emailChangeSuccess"),
+          description: changed
+            ? t("emailChangeSuccessDescription").replace(
+                /\{\{email\}\}/g,
+                () => changed.email,
+              )
+            : undefined,
+        });
         router.refresh();
       });
     } else if (err === "email_change_expired") {
@@ -175,16 +250,34 @@ export default function ProfilePageClient() {
     setEmailChangeRequestSent(false);
   }, [emailChangeBusy]);
 
+  const handleRetryLoad = useCallback(() => {
+    setSessionLoaded(false);
+    setFocusRequest({ id: PROFILE_TITLE_ID });
+    void load().then(() => setFocusRequest({ id: PROFILE_TITLE_ID }));
+  }, [load]);
+
   const handleDismissProfileSuccess = useCallback(() => {
+    const ruleId = profileSuccessMessage?.ruleId;
     setProfileSuccessMessage(null);
-  }, []);
+    setFocusRequest({
+      id: ruleId ? profileRuleCardId(ruleId) : PROFILE_TITLE_ID,
+    });
+  }, [profileSuccessMessage]);
 
   const handleDismissActionError = useCallback(() => {
     setActionError(null);
+    setSessionFailed(false);
+    setFocusRequest({ id: PROFILE_TITLE_ID });
   }, []);
 
   const handleDismissRulesError = useCallback(() => {
     setRulesError(false);
+    setFocusRequest({ id: PROFILE_TITLE_ID });
+  }, []);
+
+  const handleDismissDraftError = useCallback(() => {
+    setDraftError(false);
+    setFocusRequest({ id: PROFILE_TITLE_ID });
   }, []);
 
   const handleDismissEmailChangeModalError = useCallback(() => {
@@ -214,13 +307,25 @@ export default function ProfilePageClient() {
 
   const handleSignOut = useCallback(async () => {
     setActionError(null);
-    await logout();
+    const res = await logout();
+    if (!res.ok) {
+      // The answer can be lost after the session has ended.
+      const { user: stillLoggedIn, failed } = await fetchAuthSession();
+      if (stillLoggedIn || failed) {
+        setActionError(t("actionError"));
+        return;
+      }
+    }
     clearBrowserRuleData();
     setUser(null);
     setRules([]);
     setDraft(null);
+    setProfileSuccessMessage(null);
+    setSessionFailed(false);
+    setLoggedOut(true);
+    setFocusRequest({ id: PROFILE_TITLE_ID });
     router.refresh();
-  }, [router]);
+  }, [router, t]);
 
   const handleRequestDeleteRule = useCallback((id: string) => {
     setActionError(null);
@@ -296,7 +401,16 @@ export default function ProfilePageClient() {
       setActionError(null);
       const res = await duplicatePublishedRule(id);
       if (res.ok === true) {
-        void load();
+        await load();
+        setProfileSuccessMessage({
+          title: t("duplicateSuccessTitle"),
+          description: t("duplicateSuccessDescription").replace(
+            /\{\{title\}\}/g,
+            () => res.title,
+          ),
+          ruleId: res.id,
+        });
+        setFocusRequest({ id: profileRuleCardId(res.id) });
       } else {
         if (res.status === 404) {
           setActionError(t("notFound"));
@@ -454,22 +568,34 @@ export default function ProfilePageClient() {
   /** `List` L + Bricolage section titles — Figma `22143:900247`; matches `--breakpoint-xl` (1440px). */
   const isProfileXlUp = useMediaQuery("(min-width: 1440px)");
 
-  if (!sessionLoaded) {
+  if (!sessionLoaded || (sessionFailed && !user)) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
-        <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
-          {t("loading")}
-        </p>
-      </div>
+      <ProfilePageStatusView
+        loadFailed={sessionLoaded}
+        onRetry={handleRetryLoad}
+      />
     );
   }
 
+  /**
+   * First in both returns below, so it is already on the page when its words
+   * arrive: a status that mounts with them is not announced.
+   */
+  const logoutStatus = (
+    <p role="status" className="sr-only">
+      {loggedOut ? t("loggedOut") : ""}
+    </p>
+  );
+
   if (!user) {
     return (
-      <ProfilePageSignedOutView
-        profileLgUp={isProfileLgUp}
-        onSignIn={() => openLogin({ nextPath: "/profile" })}
-      />
+      <>
+        {logoutStatus}
+        <ProfilePageSignedOutView
+          profileLgUp={isProfileLgUp}
+          onSignIn={() => openLogin({ nextPath: "/profile" })}
+        />
+      </>
     );
   }
 
@@ -477,6 +603,7 @@ export default function ProfilePageClient() {
 
   return (
     <>
+      {logoutStatus}
       <ProfilePageView
         guestClaims={
           <PendingGuestClaimsPrompt
@@ -486,13 +613,14 @@ export default function ProfilePageClient() {
             }}
           />
         }
-        userEmail={user.email}
+        greeting={greeting}
         profileLgUp={isProfileLgUp}
         profileListSize={isProfileXlUp ? "l" : "m"}
         rules={rules}
         rulesLoaded={rulesLoaded}
         rulesError={rulesError}
         draft={draft}
+        draftError={draftError}
         showDraftCard={showDraftCard}
         ruleDeleteOpen={ruleDeleteTargetId !== null}
         ruleDeleteBusy={ruleDeleteBusy}
@@ -501,7 +629,10 @@ export default function ProfilePageClient() {
         accountDeleteOpen={accountDeleteOpen}
         accountDeleteBusy={accountDeleteBusy}
         accountDeleteError={accountDeleteError}
-        actionError={actionError}
+        actionError={
+          actionError ??
+          (sessionFailed ? t("profileLoadFailedTitle") : null)
+        }
         profileSuccessMessage={profileSuccessMessage}
         emailChangeOpen={emailChangeOpen}
         emailChangeValue={emailChangeInput}
@@ -512,6 +643,7 @@ export default function ProfilePageClient() {
         onDismissProfileSuccess={handleDismissProfileSuccess}
         onDismissActionError={handleDismissActionError}
         onDismissRulesError={handleDismissRulesError}
+        onDismissDraftError={handleDismissDraftError}
         onDismissEmailChangeModalError={handleDismissEmailChangeModalError}
         onOpenEmailChange={handleOpenEmailChange}
         onCloseEmailChange={handleCloseEmailChange}

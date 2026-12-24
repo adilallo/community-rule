@@ -32,6 +32,8 @@ export interface Category {
 export interface RuleBottomLink {
   id: string;
   label: string;
+  /** Names the card too, where several cards show the same label. */
+  ariaLabel?: string;
   href?: string;
   onClick?: () => void;
   /** Ignore clicks while the action is already in flight. */

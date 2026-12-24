@@ -72,7 +72,7 @@ describe("calls that report only whether they worked", () => {
   it("never throw", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     expect(await logout()).toEqual({ ok: false });
-    expect(await fetchAuthSession()).toEqual({ user: null });
+    expect(await fetchAuthSession()).toEqual({ user: null, failed: true });
     expect(await respondToPendingGuestClaims("attach")).toEqual({ ok: false });
     expect(await deleteServerDraft()).toBe(false);
     expect(await loadServerDraft()).toEqual({ ok: false });

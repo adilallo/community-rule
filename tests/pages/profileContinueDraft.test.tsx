@@ -75,7 +75,7 @@ describe("Profile continue draft", () => {
     render(<ProfilePageClient />);
 
     const continueButton = await screen.findByRole("button", {
-      name: messages.pages.profile.continueDraft,
+      name: "Continue Stale draft",
     });
     fireEvent.click(continueButton);
 
@@ -100,7 +100,7 @@ describe("Profile continue draft", () => {
     render(<ProfilePageClient />);
 
     const continueButton = await screen.findByRole("button", {
-      name: messages.pages.profile.continueDraft,
+      name: "Continue Stale draft",
     });
     fireEvent.click(continueButton);
 
@@ -129,7 +129,7 @@ describe("Profile continue draft", () => {
     render(<ProfilePageClient />);
 
     const continueButton = await screen.findByRole("button", {
-      name: messages.pages.profile.continueDraft,
+      name: "Continue Stale draft",
     });
     fireEvent.click(continueButton);
     fireEvent.click(continueButton);

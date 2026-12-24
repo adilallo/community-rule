@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import Button from "../../../components/buttons/Button";
 import NoRules from "../../../components/cards/NoRules";
 import Rule from "../../../components/cards/Rule";
@@ -22,6 +22,7 @@ import type {
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
+import type { ProfileGreeting } from "../utils/profileGreeting";
 
 function draftBodyTextFromState(
   state: CreateFlowState,
@@ -33,12 +34,30 @@ function draftBodyTextFromState(
   return undefined;
 }
 
-function fillName(template: string, name: string): string {
-  return template.replace(/\{\{name\}\}/g, name);
+/** A function, so a "$&" in a Rule's title is not read as a replacement pattern. */
+function fillTitle(template: string, title: string): string {
+  return template.replace(/\{\{title\}\}/g, () => title);
 }
 
+/** The heading of every Profile state; focus goes here when its control is gone. */
+export const PROFILE_TITLE_ID = "profile-title";
+
+export function profileRuleCardId(ruleId: string): string {
+  return `profile-rule-${ruleId}`;
+}
+
+/** A message on a short page still sits at the bottom of the window: its section fills the window below the header. */
+const profileShellClass =
+  "flex w-full flex-col bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] tall:has-[[role=alert]]:min-h-[calc(100svh-44px)] tall:has-[[role=alert]]:md:min-h-[calc(100svh-48px)] tall:has-[[role=alert]]:lg:min-h-[calc(100svh-88px)] tall:has-[[role=alert]]:xl:min-h-[calc(100svh-96px)]";
+
+/** Not a live region: each Alert inside announces itself. */
+const profileMessageRowClass =
+  "page-container z-10 mt-auto flex flex-col gap-2 tall:sticky tall:bottom-0";
+
+export type ProfileMessage = { title: string; description?: string };
+
 export type ProfilePageViewProps = {
-  userEmail: string;
+  greeting: ProfileGreeting;
   /** `true` at `lg` (1024px)+ — welcome uses {@link HeaderLockup} size `L` per `21962:17220`. */
   profileLgUp: boolean;
   /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
@@ -48,6 +67,8 @@ export type ProfilePageViewProps = {
   rulesLoaded: boolean;
   rulesError: boolean;
   draft: ServerDraftForProfile | null;
+  /** Shows the message. `draft` stays null after a failed read, dismissed or not. */
+  draftError: boolean;
   showDraftCard: boolean;
   ruleDeleteOpen: boolean;
   ruleDeleteBusy: boolean;
@@ -57,7 +78,7 @@ export type ProfilePageViewProps = {
   accountDeleteBusy: boolean;
   accountDeleteError: string | null;
   actionError: string | null;
-  profileSuccessMessage: string | null;
+  profileSuccessMessage: ProfileMessage | null;
   /** Offers to keep Rules made before signing in; its error shows with the page messages. */
   guestClaims?: ReactNode;
   emailChangeOpen: boolean;
@@ -90,6 +111,7 @@ export type ProfilePageViewProps = {
   onDismissProfileSuccess: () => void;
   onDismissActionError: () => void;
   onDismissRulesError: () => void;
+  onDismissDraftError: () => void;
   /** Clears local + server draft (when sync) then routes to `/create` — same fresh start as marketing “Create rule”. */
   onStartNewCustomRule: () => void;
 };
@@ -104,6 +126,48 @@ export type ProfilePageSignedOutViewProps = {
   profileLgUp: boolean;
 };
 
+/** Profile before the session is known, and when it could not be read. */
+export function ProfilePageStatusView({
+  loadFailed,
+  onRetry,
+}: {
+  loadFailed: boolean;
+  onRetry: () => void;
+}) {
+  const t = useTranslation("pages.profile");
+
+  return (
+    <div className={profileShellClass}>
+      <div className="page-container flex flex-col gap-1 pt-5 pb-8">
+        <h1
+          id={PROFILE_TITLE_ID}
+          className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading lg:text-x-large-heading"
+        >
+          {t("pageTitle")}
+        </h1>
+        {loadFailed ? null : (
+          <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
+            {t("loading")}
+          </p>
+        )}
+      </div>
+      {loadFailed ? (
+        <div className={profileMessageRowClass}>
+          <Alert
+            type="toast"
+            status="danger"
+            title={t("profileLoadFailedTitle")}
+            description={t("profileLoadFailedDescription")}
+            actionLabel={t("profileLoadFailedRetry")}
+            onAction={onRetry}
+            className="w-full"
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Signed-out profile: same shell as {@link ProfilePageView}
  * (Figma mobile `22143:900762`, md `22143:900534`, lg `21962:17220` via {@link HeaderLockup}).
@@ -113,7 +177,6 @@ export function ProfilePageSignedOutView({
   profileLgUp,
 }: ProfilePageSignedOutViewProps) {
   const t = useTranslation("pages.profile");
-  const titleId = useId();
 
   return (
     <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
@@ -127,7 +190,7 @@ export function ProfilePageSignedOutView({
         >
           {profileLgUp ? (
             <HeaderLockup
-              titleId={titleId}
+              titleId={PROFILE_TITLE_ID}
               title={t("pageTitle")}
               description={t("signInPrompt")}
               size="L"
@@ -136,7 +199,7 @@ export function ProfilePageSignedOutView({
           ) : (
             <>
               <h1
-                id={titleId}
+                id={PROFILE_TITLE_ID}
                 className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading"
               >
                 {t("pageTitle")}
@@ -168,13 +231,14 @@ export function ProfilePageSignedOutView({
  * desktop empty `25032:88574`; `xl` list + section type `22143:900247` (`List` L `21844:4405`).
  */
 export function ProfilePageView({
-  userEmail,
+  greeting,
   profileLgUp,
   profileListSize,
   rules,
   rulesLoaded,
   rulesError,
   draft,
+  draftError,
   showDraftCard,
   ruleDeleteOpen,
   ruleDeleteBusy,
@@ -215,11 +279,11 @@ export function ProfilePageView({
   onDismissProfileSuccess,
   onDismissActionError,
   onDismissRulesError,
+  onDismissDraftError,
   onStartNewCustomRule,
 }: ProfilePageViewProps) {
   const t = useTranslation("pages.profile");
   const tLogin = useTranslation("pages.login");
-  const titleId = useId();
   const ownedRules = useMemo(
     () => rules.filter((rule) => rule.role === "owner"),
     [rules],
@@ -228,24 +292,30 @@ export function ProfilePageView({
     () => rules.filter((rule) => rule.role === "stakeholder"),
     [rules],
   );
-  const welcomeBody = showDraftCard
-    ? t("welcomeBodyReturn")
-    : ownedRules.length > 0
-      ? t("welcomeBodyFirstRule")
-      : undefined;
   const showEmptyYourRules =
     rulesLoaded &&
     ownedRules.length === 0 &&
+    draft !== null &&
     !showDraftCard &&
     !rulesError;
-  const welcomeTitle = showEmptyYourRules
-    ? t("welcomeTitleNoRules")
-    : fillName(
-        showDraftCard || ownedRules.length === 0
-          ? t("welcomeTitleReturn")
-          : t("welcomeTitle"),
-        userEmail,
-      );
+  const justFinished = greeting === "finished" && ownedRules.length > 0;
+  const welcomeBody = justFinished
+    ? t("welcomeBodyFirstRule")
+    : showDraftCard || ownedRules.length > 0
+      ? t("welcomeBodyReturn")
+      : undefined;
+  const welcomeTitle =
+    showEmptyYourRules && belongToRules.length === 0
+      ? t("welcomeTitleNoRules")
+      : justFinished
+        ? t("welcomeTitle")
+        : greeting === "first"
+          ? t("welcomeTitleFirst")
+          : t("welcomeTitleReturn");
+  const draftTitle =
+    draft?.hasDraft && typeof draft.state.title === "string"
+      ? draft.state.title.trim()
+      : "";
 
   const profileOptionsItems = useMemo((): ListItem[] => {
     return [
@@ -301,8 +371,7 @@ export function ProfilePageView({
 
   return (
     <>
-      {/* A message on a short page still sits at the bottom of the window: its section fills the window below the header. */}
-      <div className="flex w-full flex-col bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)] tall:has-[[role=alert]]:min-h-[calc(100svh-44px)] tall:has-[[role=alert]]:md:min-h-[calc(100svh-48px)] tall:has-[[role=alert]]:lg:min-h-[calc(100svh-88px)] tall:has-[[role=alert]]:xl:min-h-[calc(100svh-96px)]">
+      <div className={profileShellClass}>
         <div className="page-container flex flex-col gap-8 pt-2 pb-8 lg:gap-10">
           <header
             className={
@@ -313,7 +382,7 @@ export function ProfilePageView({
           >
             {profileLgUp ? (
               <HeaderLockup
-                titleId={titleId}
+                titleId={PROFILE_TITLE_ID}
                 title={welcomeTitle}
                 description={welcomeBody}
                 size="L"
@@ -322,7 +391,7 @@ export function ProfilePageView({
             ) : (
               <>
                 <h1
-                  id={titleId}
+                  id={PROFILE_TITLE_ID}
                   className="text-x-small-heading text-[var(--color-content-default-primary)] md:font-bricolage-grotesque md:text-medium-heading"
                 >
                   {welcomeTitle}
@@ -363,11 +432,7 @@ export function ProfilePageView({
                   <div className="flex flex-col gap-4 md:gap-6">
                     {showDraftCard && draft?.hasDraft ? (
                       <Rule
-                        title={(() => {
-                          const raw = draft.state.title;
-                          const s = typeof raw === "string" ? raw.trim() : "";
-                          return s || t("draftHeading");
-                        })()}
+                        title={draftTitle || t("draftHeading")}
                         description={draftBodyTextFromState(draft.state)}
                         size="M"
                         hasBottomLinks
@@ -376,12 +441,18 @@ export function ProfilePageView({
                           {
                             id: "continue",
                             label: t("continueDraft"),
+                            ariaLabel: draftTitle
+                              ? fillTitle(t("continueDraftNamed"), draftTitle)
+                              : undefined,
                             onClick: onContinueDraft,
                             disabled: continueDraftBusy,
                           },
                           {
                             id: "delete-draft",
                             label: t("deleteRule"),
+                            ariaLabel: draftTitle
+                              ? fillTitle(t("deleteNamed"), draftTitle)
+                              : undefined,
                             onClick: onDeleteDraft,
                           },
                         ]}
@@ -390,48 +461,56 @@ export function ProfilePageView({
                           undefined
                         }
                         communityInitials={communityInitialsFromTitle(
-                          typeof draft.state.title === "string"
-                            ? draft.state.title
-                            : "",
+                          draftTitle,
                         )}
                         surfaceColor="var(--color-lavender-lavender150)"
                         className="w-full md:rule-l"
                       />
                     ) : null}
                     {ownedRules.map((rule) => (
-                      <Rule
-                        key={rule.id}
-                        title={rule.title}
-                        description={rule.summary ?? undefined}
-                        size="M"
-                        href={createCompletedPath({ ruleId: rule.id })}
-                        ariaLabel={rule.title}
-                        hasBottomLinks
-                        bottomStatusLabel={t("finishedBadge")}
-                        bottomLinks={[
-                          {
-                            id: "invite",
-                            label: t("inviteMembers"),
-                            onClick: () => onInviteMembers(rule.id),
-                          },
-                          {
-                            id: "dup",
-                            label: t("duplicate"),
-                            onClick: () => onDuplicateRule(rule.id),
-                          },
-                          {
-                            id: "del",
-                            label: t("deleteRule"),
-                            onClick: () => onDeleteRule(rule.id),
-                          },
-                        ]}
-                        logoUrl={rule.logoUrl ?? undefined}
-                        communityInitials={communityInitialsFromTitle(
-                          rule.title,
-                        )}
-                        surfaceColor="var(--color-surface-invert-brand-kiwi)"
-                        className="w-full md:rule-l"
-                      />
+                      <div key={rule.id} id={profileRuleCardId(rule.id)}>
+                        <Rule
+                          title={rule.title}
+                          description={rule.summary ?? undefined}
+                          size="M"
+                          href={createCompletedPath({ ruleId: rule.id })}
+                          ariaLabel={rule.title}
+                          hasBottomLinks
+                          bottomStatusLabel={t("finishedBadge")}
+                          bottomLinks={[
+                            {
+                              id: "invite",
+                              label: t("inviteMembers"),
+                              ariaLabel: fillTitle(
+                                t("inviteMembersNamed"),
+                                rule.title,
+                              ),
+                              onClick: () => onInviteMembers(rule.id),
+                            },
+                            {
+                              id: "dup",
+                              label: t("duplicate"),
+                              ariaLabel: fillTitle(
+                                t("duplicateNamed"),
+                                rule.title,
+                              ),
+                              onClick: () => onDuplicateRule(rule.id),
+                            },
+                            {
+                              id: "del",
+                              label: t("deleteRule"),
+                              ariaLabel: fillTitle(t("deleteNamed"), rule.title),
+                              onClick: () => onDeleteRule(rule.id),
+                            },
+                          ]}
+                          logoUrl={rule.logoUrl ?? undefined}
+                          communityInitials={communityInitialsFromTitle(
+                            rule.title,
+                          )}
+                          surfaceColor="var(--color-surface-invert-brand-kiwi)"
+                          className="w-full md:rule-l"
+                        />
+                      </div>
                     ))}
                   </div>
                 )}
@@ -491,17 +570,15 @@ export function ProfilePageView({
             </section>
           </div>
         </div>
-        <div
-          className="page-container z-10 mt-auto flex flex-col gap-2 tall:sticky tall:bottom-0"
-          aria-live="polite"
-        >
+        <div className={profileMessageRowClass}>
           {guestClaims}
           {profileSuccessMessage ? (
             <Alert
               type="toast"
               status="positive"
-              title={profileSuccessMessage}
-              hasBodyText={false}
+              title={profileSuccessMessage.title}
+              description={profileSuccessMessage.description}
+              hasBodyText={Boolean(profileSuccessMessage.description)}
               onClose={onDismissProfileSuccess}
               className="w-full"
             />
@@ -523,6 +600,15 @@ export function ProfilePageView({
               title={t("rulesLoadBannerTitle")}
               description={t("rulesLoadBannerDescription")}
               onClose={onDismissRulesError}
+              className="w-full"
+            />
+          ) : draftError ? (
+            <Alert
+              type="toast"
+              status="warning"
+              title={t("draftLoadBannerTitle")}
+              description={t("rulesLoadBannerDescription")}
+              onClose={onDismissDraftError}
               className="w-full"
             />
           ) : null}

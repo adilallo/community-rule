@@ -233,6 +233,7 @@ export function RuleView({
       key={link.id}
       variant="paragraph"
       type="primary"
+      aria-label={link.ariaLabel}
       href={link.href}
       className={`relative z-10 shrink-0 ${
         link.disabled ? "pointer-events-none opacity-50" : "pointer-events-auto"
