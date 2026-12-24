@@ -1,30 +1,30 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
 
-const params = { current: new URLSearchParams() };
-
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => params.current,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/email-change/confirm",
 }));
 
-import EmailChangeConfirmPage from "../../app/(app)/email-change/confirm/page";
+import EmailChangeConfirmPage, {
+  generateMetadata,
+} from "../../app/(app)/email-change/confirm/page";
 
-function open(query: string) {
-  params.current = new URLSearchParams(query);
-  renderWithProviders(<EmailChangeConfirmPage />);
+const query = (search: string) => ({
+  searchParams: Promise.resolve(
+    Object.fromEntries(new URLSearchParams(search)),
+  ),
+});
+
+async function open(search: string) {
+  renderWithProviders(await EmailChangeConfirmPage(query(search)));
 }
 
 describe("/email-change/confirm", () => {
-  beforeEach(() => {
-    params.current = new URLSearchParams();
-  });
-
-  it("offers the button for a link that can still be used", () => {
-    open("token=a-token-value-long-enough");
+  it("offers the button for a link that can still be used", async () => {
+    await open("token=a-token-value-long-enough");
     expect(
       screen.getByRole("button", { name: "Confirm email" }),
     ).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe("/email-change/confirm", () => {
   it.each(["email_change_invalid", "email_change_expired"])(
     "says a dead link cannot be used and sends the person to Profile (%s)",
     async (error) => {
-      open(`error=${error}`);
+      await open(`error=${error}`);
       expect(
         screen.getByRole("heading", {
           name: "This email-change link cannot be used",
@@ -45,7 +45,9 @@ describe("/email-change/confirm", () => {
       expect(
         screen.getByRole("link", { name: "Go to profile" }),
       ).toHaveAttribute("href", "/profile");
-      expect(screen.queryByRole("button", { name: "Confirm email" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Confirm email" }),
+      ).toBeNull();
       await waitFor(() =>
         expect(document.title).toContain(
           "This email-change link cannot be used",
@@ -54,20 +56,30 @@ describe("/email-change/confirm", () => {
     },
   );
 
-  it("says when another account has the address", () => {
-    open("error=email_change_taken");
+  it("says when another account has the address", async () => {
+    await open("error=email_change_taken");
     expect(
       screen.getByText(/claimed by another account while you were confirming/),
     ).toBeInTheDocument();
   });
 
-  it("does not blame the link for a fault on our side", () => {
-    open("error=email_change_server");
+  it("does not blame the link for a fault on our side", async () => {
+    await open("error=email_change_server");
     expect(
       screen.getByText("Something went wrong on our end. Try again later."),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("This email-change link cannot be used"),
     ).toBeNull();
+  });
+
+  it.each([
+    ["token=a-token-value-long-enough", "Confirm your new email"],
+    ["token=cut", "This confirmation link is missing"],
+    ["error=email_change_expired", "This email-change link cannot be used"],
+  ])("gives the tab the same title as the page (%s)", async (search, title) => {
+    expect((await generateMetadata(query(search))).title).toBe(title);
+    await open(search);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
   });
 });
