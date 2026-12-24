@@ -266,7 +266,7 @@ export function TemplateCustomizeDialog({
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />
         )}
-        <p className="text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
       </div>

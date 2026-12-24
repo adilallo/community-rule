@@ -7,16 +7,22 @@
  * dialog's side space, so nothing inside it adds its own.
  */
 
-import { memo, useRef } from "react";
+import { memo } from "react";
 import { CreateModalBodyView } from "./CreateModalBody.view";
 import { useMoreBelow } from "./useMoreBelow";
 import type { CreateModalBodyProps } from "./CreateModalBody.types";
 
 const CreateModalBodyContainer = memo<CreateModalBodyProps>((props) => {
-  const endRef = useRef<HTMLDivElement>(null);
-  const hasMore = useMoreBelow(endRef);
+  const { endRef, hasMore, scrolls } = useMoreBelow();
 
-  return <CreateModalBodyView {...props} hasMore={hasMore} endRef={endRef} />;
+  return (
+    <CreateModalBodyView
+      {...props}
+      hasMore={hasMore}
+      scrolls={scrolls}
+      endRef={endRef}
+    />
+  );
 });
 
 CreateModalBodyContainer.displayName = "CreateModalBody";

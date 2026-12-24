@@ -3,6 +3,10 @@
 import HeaderLockup from "../../type/HeaderLockup";
 import type { CreateModalBodyViewProps } from "./CreateModalBody.types";
 
+/** No paragraph in a dialog sets its own width. */
+const TEXT_WIDTHS =
+  "[&_p.text-x-small-paragraph]:measure-x-small [&_p.text-small-paragraph]:measure-small [&_p.text-medium-paragraph]:measure-medium";
+
 export function CreateModalBodyView({
   title,
   description,
@@ -10,6 +14,7 @@ export function CreateModalBodyView({
   header,
   children,
   hasMore,
+  scrolls,
   endRef,
 }: CreateModalBodyViewProps) {
   const heading =
@@ -27,7 +32,7 @@ export function CreateModalBodyView({
 
   return (
     <div
-      className="peer/body relative flex min-h-0 flex-1 flex-col last:pb-4 md:last:pb-5 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto"
+      className={`peer/body relative flex min-h-0 flex-1 flex-col last:pb-4 md:last:pb-5 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto ${TEXT_WIDTHS}`}
       data-more={hasMore ? "" : undefined}
     >
       {heading ? (
@@ -39,8 +44,14 @@ export function CreateModalBodyView({
       ) : null}
       {children ? (
         // The 4px above and below is room for a focus ring, which this box
-        // would otherwise cut off.
-        <div className="scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 py-1 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible md:px-6">
+        // would otherwise cut off. It takes focus while it scrolls, so the arrow
+        // keys reach text that no field or button brings into view.
+        <div
+          className="scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 py-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible md:px-6"
+          {...(scrolls
+            ? { tabIndex: 0, role: "group", "aria-labelledby": titleId }
+            : {})}
+        >
           <div className="relative flex shrink-0 grow flex-col gap-6">
             {children}
             <div

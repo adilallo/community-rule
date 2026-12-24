@@ -61,7 +61,7 @@ export function TeamRulePartOverlay({
               {part.title}
             </h2>
             {showPulls ? (
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+              <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
                 {part.pullsAgainst}
               </p>
             ) : null}
@@ -76,7 +76,7 @@ export function TeamRulePartOverlay({
             <p className="text-small-label font-medium text-[var(--color-content-default-primary)]">
               {t("whenItSlips")}
             </p>
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+            <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
               {part.signals}
             </p>
           </div>

@@ -69,7 +69,7 @@ export function PendingGuestClaimsPrompt({
         {rules.map((rule) => (
           <li
             key={rule.id}
-            className="text-small-paragraph text-[var(--color-content-default-primary)]"
+            className="text-medium-paragraph text-[var(--color-content-default-primary)]"
           >
             {rule.title}
           </li>

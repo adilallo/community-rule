@@ -45,7 +45,7 @@ export function TemplateChipDetailModal({
       ariaLabel={resolved?.title || "Template entry details"}
     >
       {resolved?.body ?? (
-        <p className="text-small-paragraph text-[color:var(--color-content-default-secondary)]">
+        <p className="text-medium-paragraph text-[color:var(--color-content-default-secondary)]">
           {t("fallback.bodyLabel")}
         </p>
       )}

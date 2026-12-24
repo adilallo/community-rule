@@ -114,7 +114,7 @@ export function ExpiredInviteScreen() {
                   maxLength={EMAIL_MAX_LEN}
                 />
               </form>
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+              <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
                 {t("notInvitedAddress")}
               </p>
             </>

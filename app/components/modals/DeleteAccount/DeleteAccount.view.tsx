@@ -67,7 +67,7 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                   shape="circle"
                   variant="filled"
                 />
-                <p className="min-w-0 flex-1 text-small-label text-[var(--color-content-default-primary)] break-words md:truncate">
+                <p className="min-w-0 flex-1 text-medium-paragraph text-[var(--color-content-default-primary)] break-words">
                   {rule.title}
                 </p>
               </div>

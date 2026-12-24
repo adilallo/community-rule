@@ -62,7 +62,7 @@ export function ModalFooterView({
           {error ? (
             <p
               id={errorId}
-              className="text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
+              className="measure-x-small text-x-small-paragraph text-[var(--color-content-default-negative-primary)]"
             >
               {error}
             </p>

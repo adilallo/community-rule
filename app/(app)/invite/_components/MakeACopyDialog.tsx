@@ -80,18 +80,18 @@ export function MakeACopyDialog({
       <div className="grid w-full grid-cols-1 gap-[var(--space-300)] md:grid-cols-2">
         <div className="rounded-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] p-[var(--space-500)] text-[var(--color-content-invert-primary)]">
           <p className="text-small-label">{t("comesWithTitle")}</p>
-          <p className="mt-[var(--space-200)] text-small-paragraph">
+          <p className="mt-[var(--space-200)] text-medium-paragraph">
             {t("comesWithBody")}
           </p>
         </div>
         <div className="rounded-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] p-[var(--space-500)] text-[var(--color-content-invert-primary)]">
           <p className="text-small-label">{t("staysWithTitle")}</p>
-          <p className="mt-[var(--space-200)] text-small-paragraph">
+          <p className="mt-[var(--space-200)] text-medium-paragraph">
             {t("staysWithBody")}
           </p>
         </div>
       </div>
-      <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+      <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)]">
         {t("saveTo").replace("{email}", viewerEmail)}
       </p>
     </Dialog>
