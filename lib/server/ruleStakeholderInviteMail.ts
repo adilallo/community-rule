@@ -9,8 +9,11 @@ import {
 
 export const RULE_STAKEHOLDER_INVITE_LOGO_PATH = getAssetPath(ASSETS.LOGO_MARK);
 
-/** Letter name when neither the inviter nor the rule owner has an email. */
-export const RULE_STAKEHOLDER_INVITER_FALLBACK = "Someone from this community";
+/** 2x PNG: Gmail and Outlook drop SVG. */
+export const MAIL_MEDLAB_LOGO_PATH = getAssetPath("assets/logos/medlab.png");
+
+export const MAIL_MADE_BY =
+  "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309";
 
 const MAILBOX_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,16 +26,8 @@ export function stakeholderInviteReplyTo(
   return mailbox;
 }
 
-/** Email addresses stay lowercase; any other label is kept for the letter. */
-export function stakeholderInviteInviterLabel(inviterEmail: string): string {
-  const replyTo = stakeholderInviteReplyTo(inviterEmail);
-  if (replyTo) return replyTo;
-  const trimmed = inviterEmail.trim();
-  return trimmed.length > 0 ? trimmed : RULE_STAKEHOLDER_INVITER_FALLBACK;
-}
-
 const PREVIEW_TEXT =
-  "It covers how they talk, who belongs, how they decide and what happens when they disagree.";
+  "It covers how the community talks, who belongs, how it decides and what happens when people disagree.";
 
 function escapeHtml(value: string): string {
   return value
@@ -67,7 +62,7 @@ export function buildRuleStakeholderInviteMail(
   input: RuleStakeholderInviteMailInput,
 ): RuleStakeholderInviteMailContent {
   const communityName = input.communityName.trim() || "A community";
-  const inviterEmail = stakeholderInviteInviterLabel(input.inviterEmail);
+  const inviterEmail = input.inviterEmail.trim().toLowerCase();
   const origin = input.origin.replace(/\/$/, "");
   const verifyUrl = input.verifyUrl;
   const copyUrl = ruleStakeholderInviteCopyUrl(verifyUrl);
@@ -75,17 +70,15 @@ export function buildRuleStakeholderInviteMail(
   const description = clipCommunityInviteDescription(input.summary);
   const initials = communityInviteInitials(communityName);
   const countsLabel = inviteRuleCountsLabel(input.document);
-  const subject = `${communityName} invited you to read their Rule`;
-  const intro = `${inviterEmail} sent the invitation. Their Rule sets out how they talk, who belongs, how they decide and what happens when they disagree.`;
+  const subject = `Read the Rule of ${communityName}`;
+  const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree.`;
   const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
-    "Your own link. It works once and logs in whoever opens it. Keep this email to yourself. Ask the community to invite anyone else who should read the Rule.";
+    "Your own link. It works once and logs in whoever opens it, so keep this email to yourself. To read the Rule again, log in at communityrule.info with this address.";
   const copyLead =
     "Writing a Rule for another community? Make a copy of this one and change what does not fit.";
   const why = `You got this email because ${inviterEmail} invited this address to read ${possessive} Rule. If you do not know the community, you can ignore this email.`;
-  const madeBy =
-    "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder.";
-  const { privacyUrl } = mailLegalFooterUrls(origin);
+  const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
   const logoUrl = `${origin}${RULE_STAKEHOLDER_INVITE_LOGO_PATH}`;
 
   const text = [
@@ -105,8 +98,9 @@ export function buildRuleStakeholderInviteMail(
     "",
     why,
     "",
-    madeBy,
+    MAIL_MADE_BY,
     ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
+    `About CommunityRule ${aboutUrl}`,
   ].join("\n");
 
   const html = inviteHtml({
@@ -122,9 +116,9 @@ export function buildRuleStakeholderInviteMail(
     ownLink,
     copyLead,
     why,
-    madeBy,
     origin,
     logoUrl,
+    medlabLogoUrl: `${origin}${MAIL_MEDLAB_LOGO_PATH}`,
   });
 
   return { subject, previewText: PREVIEW_TEXT, text, html };
@@ -143,9 +137,9 @@ function inviteHtml(opts: {
   ownLink: string;
   copyLead: string;
   why: string;
-  madeBy: string;
   origin: string;
   logoUrl: string;
+  medlabLogoUrl: string;
 }): string {
   const heading = escapeHtml(opts.subject);
   const intro = escapeHtml(opts.intro);
@@ -162,7 +156,6 @@ function inviteHtml(opts: {
     ` <a href="${copyHref}" style="color:#000000;text-decoration:underline;">Make a copy</a>` +
     ` of this one and change what does not fit.`;
   const why = escapeHtml(opts.why);
-  const madeBy = escapeHtml(opts.madeBy);
   const logoUrl = escapeHtml(opts.logoUrl);
   const cardBody = description
     ? `<p style="margin:16px 0 0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:18px;font-weight:500;color:#000000;">${description}</p>`
@@ -230,7 +223,8 @@ function inviteHtml(opts: {
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${copyHtml}</p>
             <div style="border-top:1px solid #e4e4e4;padding-top:24px;">
               <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${why}</p>
-              <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${madeBy}</p>
+              <img src="${escapeHtml(opts.medlabLogoUrl)}" width="98" height="24" alt="MEDLab" style="display:block;border:0;width:98px;height:24px;margin:0 0 12px;" />
+              <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(MAIL_MADE_BY)}</p>
               <p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">
                 ${mailLegalFooterHtml(opts.origin)}
               </p>

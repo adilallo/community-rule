@@ -9,7 +9,6 @@ import { sendRuleStakeholderInviteEmail } from "../../../../../lib/server/mail";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { stakeholderInviteVerifyUrl } from "../../../../../lib/server/ruleStakeholderInviteOps";
-import { RULE_STAKEHOLDER_INVITER_FALLBACK } from "../../../../../lib/server/ruleStakeholderInviteMail";
 import { STAKEHOLDER_INVITE_TTL_MS } from "../../../../../lib/server/ruleStakeholders";
 import {
   dbUnavailable,
@@ -83,7 +82,9 @@ export const POST = apiRoute(
       },
     });
 
-    if (!row || row.email !== email) {
+    const inviterEmail = row?.invitedBy?.email ?? row?.rule.user?.email;
+    // The invitation names who sent it, so without an address it cannot go out.
+    if (!row || row.email !== email || !inviterEmail) {
       return NextResponse.json({ ok: true });
     }
 
@@ -105,10 +106,6 @@ export const POST = apiRoute(
 
     const origin = getPublicOrigin(request);
     const verifyUrl = stakeholderInviteVerifyUrl(origin, nextToken);
-    const inviterEmail =
-      row.invitedBy?.email ??
-      row.rule.user?.email ??
-      RULE_STAKEHOLDER_INVITER_FALLBACK;
     try {
       await sendRuleStakeholderInviteEmail({
         to: row.email,
