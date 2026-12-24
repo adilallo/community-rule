@@ -4,7 +4,10 @@ import {
   sendWorkshopInquiryConfirmation,
   sendWorkshopInquiryNotification,
 } from "./mail";
-import { WORKSHOP_SIGNUP_IP_PER_HOUR } from "./accountCaps";
+import {
+  WORKSHOP_SIGNUP_CAP_MESSAGE,
+  WORKSHOP_SIGNUP_IP_PER_HOUR,
+} from "./accountCaps";
 import { rateLimitHits, rateLimitKey, rateLimitRelease } from "./rateLimit";
 import { logger } from "../logger";
 import { configuredSiteOrigin } from "../siteMetadata";
@@ -36,6 +39,8 @@ export interface WorkshopSignupResult {
   largeOrganization: boolean;
   values: WorkshopFormValues;
   fieldErrors: ParsedWorkshopSignup["fieldErrors"];
+  /** Replaces the usual words for `status` when they would mislead. */
+  message?: string;
 }
 
 function inboxAddress(): string | null {
@@ -103,7 +108,13 @@ export async function submitWorkshopSignup(
     60 * 60 * 1000,
   );
   if (ipHits.ok === false) {
-    return resultFromParse(parsed, "rate_limited");
+    // Otherwise a second try in the same minute says to wait a moment, though
+    // the wait is up to an hour.
+    rateLimitRelease(emailLimitKey);
+    return {
+      ...resultFromParse(parsed, "rate_limited"),
+      message: WORKSHOP_SIGNUP_CAP_MESSAGE,
+    };
   }
 
   const route = suggestWorkshopRoute(parsed.values);

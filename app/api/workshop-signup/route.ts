@@ -127,6 +127,7 @@ export const POST = apiRoute(
       return new NextResponse(
         renderWorkshopSignupFormPage({
           problem,
+          message: result.message,
           values: result.values,
           fieldErrors: result.fieldErrors,
           startedAt,
@@ -155,7 +156,7 @@ export const POST = apiRoute(
 
     if (problem) {
       return NextResponse.json(
-        { ok: false, status: problem },
+        { ok: false, status: problem, message: result.message },
         { status: PROBLEM_STATUS[problem] },
       );
     }

@@ -22,6 +22,8 @@ export interface WorkshopSignupViewProps {
   issuedAt: number;
   schedulingUrl: string;
   status: WorkshopSignupStatus;
+  /** The server's own words for why the form was not sent. */
+  refusal: string | null;
   largeOrganization: boolean;
   fieldErrors: WorkshopFieldErrors;
   sentTitleRef: RefObject<HTMLHeadingElement | null>;

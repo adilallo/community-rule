@@ -131,17 +131,21 @@ export type WorkshopSignupFormProblem = "invalid" | "rate_limited" | "failed";
  */
 export function renderWorkshopSignupFormPage(input: {
   problem: WorkshopSignupFormProblem;
+  /** Shown in place of the usual words for `problem`. */
+  message?: string;
   values: WorkshopFormValues;
   fieldErrors: WorkshopFieldErrors;
   startedAt: number | null;
 }): string {
   const { values, fieldErrors } = input;
   const failing = FIELD_ORDER.filter((key) => fieldErrors[key]);
-  const banner = {
-    invalid: copy.errors.summary,
-    rate_limited: copy.errors.rateLimited,
-    failed: copy.errors.failed,
-  }[input.problem];
+  const banner =
+    input.message ??
+    {
+      invalid: copy.errors.summary,
+      rate_limited: copy.errors.rateLimited,
+      failed: copy.errors.failed,
+    }[input.problem];
 
   const list =
     failing.length > 0
@@ -181,7 +185,7 @@ export function renderWorkshopSignupFormPage(input: {
 <body>
 <main>
 <h1>${escapeHtml(copy.title)}</h1>
-<div class="alert" role="alert" tabindex="-1" autofocus><p>${escapeHtml(banner)}</p>${list}</div>
+<div class="alert" id="workshop-problem" role="alert" tabindex="-1" autofocus><p>${escapeHtml(banner)}</p>${list}</div>
 <form action="/api/workshop-signup" method="post" novalidate>
 <input type="hidden" name="${WORKSHOP_STARTED_AT_FIELD}" value="${input.startedAt ?? ""}" />
 <div class="trap" aria-hidden="true"><label>${escapeHtml(copy.honeypotLabel)}<input name="${WORKSHOP_HONEYPOT_FIELD}" tabindex="-1" autocomplete="off" /></label></div>
@@ -266,7 +270,7 @@ ${field(
   selectControl(copy.role.placeholder, copy.role.options, values.role),
 )}
 </fieldset>
-<button type="submit">${escapeHtml(copy.send)}</button>
+<button type="submit" aria-describedby="workshop-problem">${escapeHtml(copy.send)}</button>
 <p class="assurance">${escapeHtml(copy.assurance)}</p>
 </form>
 </main>

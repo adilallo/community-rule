@@ -113,6 +113,39 @@ describe("Workshop form keeps focus", () => {
     expect(button).toHaveFocus();
   });
 
+  it("shows the server's reason for a refusal beside Send", async () => {
+    const message = "Too many signups. Ask an organizer.";
+    send.mockResolvedValue(
+      new Response(
+        JSON.stringify({ ok: false, status: "rate_limited", message }),
+        { status: 429 },
+      ),
+    );
+    show();
+    fillAll();
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(
+      document.querySelector('button[type="submit"]'),
+    ).toHaveAccessibleDescription(message);
+    expect(screen.queryByText(errors.rateLimited)).toBeNull();
+    expect(field("organizationName")).toHaveValue("Test Housing Co-op");
+  });
+
+  it("asks for a short wait when a refusal gives no reason", async () => {
+    send.mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, status: "rate_limited" }), {
+        status: 429,
+      }),
+    );
+    show();
+    fillAll();
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      errors.rateLimited,
+    );
+  });
+
   it("keeps Send in reach while sending", () => {
     send.mockReturnValue(new Promise(() => {}));
     show();

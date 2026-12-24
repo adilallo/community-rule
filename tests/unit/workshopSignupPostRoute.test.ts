@@ -21,6 +21,12 @@ const rateLimitKeyMock = vi.hoisted(() =>
   ),
 );
 
+const rateLimitHitsMock = vi.hoisted(() =>
+  vi.fn((): { ok: true } | { ok: false; retryAfterMs: number } => ({
+    ok: true,
+  })),
+);
+
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     workshopInquiry: {
@@ -46,12 +52,13 @@ vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
   rateLimitRelease: (key: string) => rateLimitReleaseMock(key),
-  rateLimitHits: () => ({ ok: true as const }),
+  rateLimitHits: () => rateLimitHitsMock(),
   rateLimitHitsConsume: () => ({ ok: true as const }),
   rateLimitHitsCheck: () => ({ ok: true as const }),
 }));
 
 import { GET, POST } from "../../app/api/workshop-signup/route";
+import { WORKSHOP_SIGNUP_CAP_MESSAGE } from "../../lib/server/accountCaps";
 import { retryPendingWorkshopInquiryMail } from "../../lib/server/workshopSignup";
 
 const startedAt = Date.now() - 30_000;
@@ -115,6 +122,8 @@ describe("POST /api/workshop-signup", () => {
     sendConfirmationMock.mockReset();
     rateLimitKeyMock.mockReset();
     rateLimitReleaseMock.mockReset();
+    rateLimitHitsMock.mockReset();
+    rateLimitHitsMock.mockReturnValue({ ok: true });
     findManyMock.mockReset();
     findManyMock.mockResolvedValue([]);
     isDatabaseConfiguredMock.mockReset();
@@ -360,6 +369,40 @@ describe("POST /api/workshop-signup", () => {
       undefined,
     );
     expect(json.status).toBe(413);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("gives the hourly limit its own words, with and without scripts", async () => {
+    rateLimitHitsMock.mockReturnValue({ ok: false, retryAfterMs: 1000 });
+    const json = await POST(
+      new NextRequest("https://x.test/api/workshop-signup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload()),
+      }),
+      undefined,
+    );
+    expect(json.status).toBe(429);
+    expect(await json.json()).toEqual({
+      ok: false,
+      status: "rate_limited",
+      message: WORKSHOP_SIGNUP_CAP_MESSAGE,
+    });
+    expect(rateLimitReleaseMock).toHaveBeenCalledWith(
+      "workshop-signup-email:ada@example.com",
+    );
+
+    const plain = await postForm();
+    expect(plain.status).toBe(429);
+    const { doc, sent } = await readForm(plain);
+    const alert = doc.querySelector('[role="alert"]');
+    expect(alert?.textContent).toBe(WORKSHOP_SIGNUP_CAP_MESSAGE);
+    expect(
+      doc
+        .querySelector('button[type="submit"]')
+        ?.getAttribute("aria-describedby"),
+    ).toBe(alert?.id);
+    expect(sent.get("contactName")).toBe("Ada Lovelace");
     expect(createMock).not.toHaveBeenCalled();
   });
 

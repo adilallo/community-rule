@@ -36,6 +36,7 @@ function WorkshopSignupContainer({
   initialLarge = false,
 }: WorkshopSignupProps) {
   const [status, setStatus] = useState<WorkshopSignupStatus>(initialStatus);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [largeOrganization, setLargeOrganization] = useState(initialLarge);
   const [fieldErrors, setFieldErrors] = useState<WorkshopFieldErrors>({});
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -85,6 +86,7 @@ function WorkshopSignupContainer({
       return;
     }
     setFieldErrors({});
+    setRefusal(null);
     sendingRef.current = true;
     setStatus("sending");
     try {
@@ -98,6 +100,7 @@ function WorkshopSignupContainer({
       });
       const body = (await response.json()) as {
         status?: string;
+        message?: string;
         largeOrganization?: boolean;
         fieldErrors?: WorkshopFieldErrors;
       };
@@ -111,6 +114,7 @@ function WorkshopSignupContainer({
         return;
       }
       if (body.status === "rate_limited" || response.status === 429) {
+        setRefusal(body.message ?? null);
         setStatus("rate_limited");
         return;
       }
@@ -128,6 +132,7 @@ function WorkshopSignupContainer({
       issuedAt={issuedAt}
       schedulingUrl={schedulingUrl}
       status={status}
+      refusal={refusal}
       largeOrganization={largeOrganization}
       fieldErrors={fieldErrors}
       sentTitleRef={sentTitleRef}

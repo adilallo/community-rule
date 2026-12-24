@@ -42,11 +42,14 @@ function errorText(
   return messages[key];
 }
 
+const NOT_SENT_ID = "workshop-not-sent";
+
 function WorkshopSignupView({
   className,
   issuedAt,
   schedulingUrl,
   status,
+  refusal,
   largeOrganization,
   fieldErrors,
   sentTitleRef,
@@ -59,7 +62,7 @@ function WorkshopSignupView({
     status === "failed"
       ? copy.errors.failed
       : status === "rate_limited"
-        ? copy.errors.rateLimited
+        ? (refusal ?? copy.errors.rateLimited)
         : null;
 
   return (
@@ -351,15 +354,22 @@ function WorkshopSignupView({
 
                 <div className="flex flex-col items-start gap-4">
                   {notSent ? (
-                    <Alert
-                      type="banner"
-                      status="danger"
-                      size="s"
-                      title={notSent}
-                      hasBodyText={false}
-                    />
+                    <div id={NOT_SENT_ID} className="w-full">
+                      <Alert
+                        type="banner"
+                        status="danger"
+                        size="s"
+                        title={notSent}
+                        hasBodyText={false}
+                      />
+                    </div>
                   ) : null}
-                  <Button type="submit" size="large" loading={sending}>
+                  <Button
+                    type="submit"
+                    size="large"
+                    loading={sending}
+                    aria-describedby={notSent ? NOT_SENT_ID : undefined}
+                  >
                     {sending ? copy.sending : copy.send}
                   </Button>
                   <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] lg:text-x-small-paragraph">
