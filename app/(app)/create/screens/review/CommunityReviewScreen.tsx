@@ -80,39 +80,36 @@ export function CommunityReviewScreen() {
   }, [router, pending, draftRead, name]);
 
   const [open, setOpen] = useState<CommunityCardPart | null>(null);
-  const focusAfterRef = useRef<CommunityCardPart | null>(null);
-  const openRef = useRef(open);
-  openRef.current = open;
+  // An object, so that saving the same part twice moves focus both times.
+  const [focusAfter, setFocusAfter] = useState<{
+    part: CommunityCardPart;
+  } | null>(null);
   const close = useCallback(() => {
-    focusAfterRef.current = openRef.current;
+    if (open) setFocusAfter({ part: open });
     setOpen(null);
-  }, []);
+  }, [open]);
   const onOpen = (part: CommunityCardPart) => {
     if (part === open) close();
     else if (part === "logo" && !logoUrl) avatar.handlePickFile();
     else setOpen(part);
   };
 
-  // No dependencies: an answer's button is often a new one once it has saved.
   useEffect(() => {
-    if (!focusAfterRef.current || open) return;
-    document
-      .getElementById(communityCardOpenerId(focusAfterRef.current))
-      ?.focus();
-    focusAfterRef.current = null;
-  });
+    if (!focusAfter) return;
+    document.getElementById(communityCardOpenerId(focusAfter.part))?.focus();
+  }, [focusAfter]);
 
   const save = (
     patch: Partial<CreateFlowState>,
-    focusAfter: CommunityCardPart | null = open,
+    part: CommunityCardPart | null = open,
   ) => {
     markCreateFlowInteraction();
     updateState(patch);
-    focusAfterRef.current = focusAfter;
+    if (part) setFocusAfter({ part });
     setOpen(null);
   };
 
-  const avatar = useCommunityAvatarUpload();
+  const { fileInputRef, ...avatar } = useCommunityAvatarUpload();
   const { setBusy: setUploadBusy } = useCreateFlowUploadBusy();
   useEffect(() => {
     setUploadBusy(avatar.busy);
@@ -335,7 +332,7 @@ export function CommunityReviewScreen() {
         </div>
         <div className="relative min-w-0 lg:col-span-8">
           <input
-            ref={avatar.fileInputRef}
+            ref={fileInputRef}
             type="file"
             className="sr-only"
             tabIndex={-1}
