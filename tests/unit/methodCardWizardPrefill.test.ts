@@ -3,6 +3,7 @@ import {
   buildMethodCardWizardInitialValues,
   coreValueDetailsFromWizardFieldBlocks,
   facetDetailsToWizardFieldBlocks,
+  namedCardWizardInitialValues,
   overlayFacetPrefillValues,
 } from "../../lib/create/methodCardWizardPrefill";
 import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
@@ -337,5 +338,19 @@ describe("coreValueDetailsFromWizardFieldBlocks", () => {
       signals: "Updated signals",
       supportText: "keep",
     });
+  });
+});
+
+describe("namedCardWizardInitialValues", () => {
+  it("starts a card with the searched name, cut to what the field holds", () => {
+    expect(namedCardWizardInitialValues("  Potluck ")).toEqual({
+      title: "Potluck",
+      description: "",
+      fieldBlocks: [],
+    });
+    expect(namedCardWizardInitialValues("a".repeat(60))?.title).toHaveLength(
+      48,
+    );
+    expect(namedCardWizardInitialValues("  ")).toBeNull();
   });
 });

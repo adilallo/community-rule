@@ -8,6 +8,7 @@ import {
 import { useMethodCardDeckOrdering } from "../../../app/(app)/create/hooks/useMethodCardDeckOrdering";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { MessagesProvider } from "../../../app/contexts/MessagesContext";
+import { mergePresetMethodsWithCustom } from "../../../lib/create/mergePresetMethodsWithCustom";
 import messages from "../../../messages/en/index";
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -26,7 +27,11 @@ function renderDeck(initial: CreateFlowState) {
         updateState,
         deck: useMethodCardDeckOrdering(
           "communication",
-          messages.create.customRule.communication.methods,
+          mergePresetMethodsWithCustom(
+            messages.create.customRule.communication.methods,
+            state.selectedCommunicationMethodIds ?? [],
+            state.customMethodCardMetaById,
+          ),
           state.selectedCommunicationMethodIds ?? [],
         ),
       };
@@ -72,5 +77,30 @@ describe("useMethodCardDeckOrdering", () => {
 
     expect(deck().compactCardIds).toEqual([...compact, "newsletter"]);
     expect(deck().compactLimit).toBe(8);
+  });
+
+  it("says nothing is written yet on an own card with no words", () => {
+    const { deck } = renderDeck({
+      selectedCommunicationMethodIds: ["own-empty", "own-words"],
+      customMethodCardMetaById: {
+        "own-empty": { label: "Potluck", supportText: "" },
+        "own-words": { label: "Notice board", supportText: "" },
+      },
+      customMethodCardFieldBlocksById: {
+        "own-words": [
+          {
+            kind: "text",
+            id: "words",
+            blockTitle: "Where it hangs",
+            placeholderText: "By the kitchen door.",
+          },
+        ],
+      },
+    });
+    const line = (id: string) =>
+      deck().sampleCards.find((card) => card.id === id)?.supportText;
+
+    expect(line("own-empty")).toBe("Nothing written yet");
+    expect(line("own-words")).toBe("");
   });
 });

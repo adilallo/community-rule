@@ -1,15 +1,24 @@
-import type { ReactNode } from "react";
-import type { HeaderLockupSizeValue } from "../../../../lib/propNormalization";
+import type { RefObject } from "react";
 
 export interface CardStackItem {
   id: string;
   label: string;
   supportText?: string;
   recommended?: boolean;
-  /** Compact-seven why line; See all keeps `supportText`. */
-  compactSupportText?: string;
-  /** One alternative per job, shown under the compact card. */
-  alternative?: { id: string; label: string };
+  /**
+   * One alternative per job, shown inside the compact card. `reason` is the
+   * line under it when one of the community's answers chose it.
+   */
+  alternative?: { id: string; label: string; reason?: string };
+}
+
+/** Words of the tile that ends every deck. `{name}` is what was searched for. */
+export interface CardStackOwnCardCopy {
+  label: string;
+  hint: string;
+  noMatch: string;
+  noMatchLabel: string;
+  noMatchHint: string;
 }
 
 export interface CardStackProps {
@@ -22,23 +31,21 @@ export interface CardStackProps {
   hasMore?: boolean;
   toggleLabel?: string;
   showLessLabel?: string;
-  title?: string;
-  description?: ReactNode;
   /**
-   * `default` is a deck on the page grid: three across from 1024, two from 640
-   * and one on phones; See all is two across. `singleStack` is one column of
-   * full-width rows that scrolls beside its heading.
+   * `default` is three across from 1024, two from 640 and one on phones; See
+   * all is two across in the reading measure. `singleStack` is one column of
+   * full-width rows. Every card on a deck is as tall as the tallest one.
    */
   layout?: "default" | "singleStack";
   /**
    * Max recommended cards in compact (non-expanded) mode. Default 7.
    */
   compactRecommendedLimit?: number;
-  /** Line above the compact seven, in place of a tag on every card. */
-  deckLine?: string;
+  /** Stands in for the cards while their order is being worked out. */
+  loadingLabel?: string;
   /** See-all search field placeholder. */
   searchPlaceholder?: string;
-  /** Prefix for the compact alternative row. */
+  /** Line above the alternative's name. */
   alternativePrefix?: string;
   onAlternativeSelect?: (id: string) => void;
   /**
@@ -51,14 +58,11 @@ export interface CardStackProps {
    * `cards` are silently dropped.
    */
   compactCardIds?: string[];
-  /** Optional title/description lockup size (create-flow passes `md`-matched `L`/`M`). Defaults to `L`. */
-  headerLockupSize?: HeaderLockupSizeValue;
   className?: string;
-  /** Optional “Add” entry (e.g. custom method card wizard). */
-  showAddCard?: boolean;
-  addCardLabel?: string;
-  addCardAriaLabel?: string;
-  onAddCard?: () => void;
+  /** With `onWriteOwnCard`, ends the deck with a tile for the community's own card. */
+  ownCard?: CardStackOwnCardCopy;
+  /** `name` is the search that matched no card, or empty. */
+  onWriteOwnCard?: (name: string) => void;
 }
 
 export interface CardStackViewProps {
@@ -70,21 +74,18 @@ export interface CardStackViewProps {
   hasMore: boolean;
   toggleLabel: string;
   showLessLabel: string;
-  title: string;
-  description: ReactNode;
   layout: "default" | "singleStack";
   compactRecommendedLimit: number;
   compactCardIds: string[] | undefined;
-  headerLockupSize: HeaderLockupSizeValue | undefined;
   className: string;
-  showAddCard: boolean;
-  addCardLabel: string;
-  addCardAriaLabel: string;
-  onAddCard?: () => void;
-  deckLine: string;
+  loadingLabel: string;
+  ownCard?: CardStackOwnCardCopy;
+  onWriteOwnCard?: (name: string) => void;
   searchPlaceholder: string;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
   alternativePrefix: string;
   onAlternativeSelect?: (id: string) => void;
+  searchRef: RefObject<HTMLInputElement | null>;
+  toggleRef: RefObject<HTMLButtonElement | null>;
 }

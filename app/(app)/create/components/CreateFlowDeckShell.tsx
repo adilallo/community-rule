@@ -22,7 +22,7 @@ export function CreateFlowDeckShell({
   return (
     <CreateFlowStepShell
       contentTopBelowMd="space-800"
-      className="pb-[var(--space-2400)] md:pt-[var(--space-600)]"
+      className="pb-[var(--space-2400)] md:pt-[var(--space-600)] lg:pt-0"
     >
       <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)]">
         <div className="page-measure">{header}</div>

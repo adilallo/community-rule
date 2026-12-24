@@ -1,83 +1,52 @@
 "use client";
 
+import type { RefObject } from "react";
 import Icon from "../../asset/icon";
 import Selection from "../Selection";
-import HeaderLockup from "../../type/HeaderLockup";
 import type { CardStackItem, CardStackViewProps } from "./CardStack.types";
 
-/** Centers a last row that is not full, in 8 columns and in 12. */
+/** Centers a last row that is not full, two across and three across. */
 function lastRowClass(index: number, count: number): string {
   const isLast = index === count - 1;
-  const md = isLast && count % 2 === 1 ? "md:max-lg:col-start-3" : "";
+  const md = isLast && count % 2 === 1 ? "md:max-lg:col-start-2" : "";
   const rest = count % 3;
-  if (rest === 1 && isLast) return `${md} lg:col-start-5`;
-  if (rest === 2 && index === count - 2) return `${md} lg:col-start-3`;
+  if (rest === 1 && isLast) return `${md} lg:col-start-3`;
+  if (rest === 2 && index === count - 2) return `${md} lg:col-start-2`;
   return md;
 }
 
-function StackCard({
-  item,
-  expanded,
-  selected,
-  orientation,
-  className = "",
+function AlternativeRow({
+  prefix,
+  alternative,
   onSelect,
-  onAlternativeSelect,
-  alternativePrefix,
 }: {
-  item: CardStackItem;
-  expanded: boolean;
-  selected: boolean;
-  orientation: "horizontal" | "vertical";
-  className?: string;
-  onSelect: (id: string) => void;
-  onAlternativeSelect?: (id: string) => void;
-  alternativePrefix: string;
+  prefix: string;
+  alternative: NonNullable<CardStackItem["alternative"]>;
+  onSelect: (_id: string) => void;
 }) {
-  const supportText =
-    !expanded && !selected && item.compactSupportText
-      ? item.compactSupportText
-      : item.supportText;
-  const { alternative } = item;
-
   return (
-    <div
-      className={`flex min-w-0 flex-col gap-[var(--space-100)] ${className}`}
-    >
-      <Selection
-        id={item.id}
-        label={item.label}
-        supportText={supportText}
-        hasRecommendedTag={Boolean(expanded && item.recommended)}
-        selected={selected}
-        orientation={orientation}
-        className="flex-1"
-        onClick={() => onSelect(item.id)}
-      />
-      {!expanded && !selected && alternative && onAlternativeSelect ? (
-        <p className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
-          {alternativePrefix}{" "}
-          <button
-            type="button"
-            className="cursor-pointer rounded-[var(--radius-100)] text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
-            onClick={() => onAlternativeSelect(alternative.id)}
-          >
-            {alternative.label}
-          </button>
-        </p>
-      ) : null}
+    <div className="flex min-w-0 flex-col items-start text-x-small-paragraph text-[color:var(--color-content-invert-tertiary)]">
+      <span>{prefix}</span>
+      <button
+        type="button"
+        className="cursor-pointer rounded-[var(--radius-100)] text-left text-[color:var(--color-content-invert-primary)] underline underline-offset-2 outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+        onClick={() => onSelect(alternative.id)}
+      >
+        {alternative.label}
+      </button>
+      {alternative.reason ? <span>{alternative.reason}</span> : null}
     </div>
   );
 }
 
-function AddCardTile({
+function OwnCardTile({
   label,
-  ariaLabel,
+  hint,
   className,
   onClick,
 }: {
   label: string;
-  ariaLabel: string;
+  hint: string;
   className: string;
   onClick: () => void;
 }) {
@@ -85,11 +54,19 @@ function AddCardTile({
     <button
       type="button"
       onClick={onClick}
-      aria-label={ariaLabel || undefined}
-      className={`flex w-full min-w-0 cursor-pointer items-start gap-[var(--space-200)] rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-control)] p-[15px] text-left text-medium-label text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${className}`}
+      className={`flex w-full min-w-0 cursor-pointer flex-col gap-[var(--space-100)] rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-control)] p-[15px] text-left outline-none hover:border-[var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${className}`}
     >
-      <span className="min-w-0 flex-1">{label}</span>
-      <Icon name="add" size={16} className="shrink-0" />
+      <span className="flex w-full min-w-0 items-start gap-[var(--space-300)] text-medium-label text-[color:var(--color-content-default-primary)]">
+        <span className="min-w-0 flex-1 break-words">{label}</span>
+        <Icon
+          name="add"
+          size={16}
+          className="mt-[var(--space-050)] shrink-0 text-[color:var(--color-content-default-brand-primary)]"
+        />
+      </span>
+      <span className="break-words text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        {hint}
+      </span>
     </button>
   );
 }
@@ -98,14 +75,17 @@ function SearchField({
   placeholder,
   value,
   onChange,
+  inputRef,
 }: {
   placeholder: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (_value: string) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
 }) {
   return (
-    <div className="relative w-full shrink-0">
+    <div className="relative my-[var(--space-300)] w-full shrink-0">
       <input
+        ref={inputRef}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -130,26 +110,24 @@ export function CardStackView({
   hasMore,
   toggleLabel,
   showLessLabel,
-  title,
-  description,
   layout,
   compactRecommendedLimit,
   compactCardIds,
-  headerLockupSize,
   className,
-  showAddCard,
-  addCardLabel,
-  addCardAriaLabel,
-  onAddCard,
-  deckLine,
+  loadingLabel,
+  ownCard,
+  onWriteOwnCard,
   searchPlaceholder,
   searchQuery,
   onSearchQueryChange,
   alternativePrefix,
   onAlternativeSelect,
+  searchRef,
+  toggleRef,
 }: CardStackViewProps) {
   const isRows = layout === "singleStack";
-  const query = searchQuery.trim().toLowerCase();
+  const searched = searchQuery.trim();
+  const query = searched.toLowerCase();
 
   const compactCards = (
     compactCardIds && compactCardIds.length > 0
@@ -165,87 +143,107 @@ export function CardStackView({
       )
     : compactCards;
 
-  const hasAddTile = Boolean(showAddCard && onAddCard && addCardLabel);
-  const tileCount = shownCards.length + (hasAddTile ? 1 : 0);
+  const hasOwnTile = Boolean(ownCard && onWriteOwnCard);
+  const noMatch = expanded && query.length > 0 && shownCards.length === 0;
+  const withName = (words: string) => words.replace("{name}", () => searched);
+  const tileCount = shownCards.length + (hasOwnTile ? 1 : 0);
   const tileClass = (index: number) => {
     if (isRows || expanded) return "";
-    return `col-span-4 ${lastRowClass(index, tileCount)}`.trim();
+    return `md:col-span-2 ${lastRowClass(index, tileCount)}`.trim();
   };
 
-  const listClass = isRows
-    ? "flex flex-col gap-[var(--space-200)] scrollbar-design tall:lg:min-h-0 tall:lg:flex-1 tall:lg:overflow-y-auto"
+  const columnsClass = isRows
+    ? ""
     : expanded
-      ? "grid grid-cols-1 gap-x-[var(--space-600)] gap-y-[var(--space-300)] md:grid-cols-2"
-      : "page-cols gap-y-[var(--space-300)]";
+      ? "md:grid-cols-2"
+      : "md:grid-cols-4 lg:grid-cols-6";
 
   return (
     <div
       className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] ${
-        isRows
-          ? "tall:lg:h-full tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:overflow-hidden"
-          : expanded
-            ? "page-measure"
-            : ""
+        expanded && !isRows ? "page-measure" : ""
       } ${className}`}
       data-figma-node="19750:19149"
     >
-      {title || description ? (
-        <HeaderLockup
-          title={title}
-          description={description}
-          justification="centered"
-          size={headerLockupSize ?? "L"}
-          className="shrink-0"
-        />
-      ) : null}
-      {deckLine && !expanded ? (
+      {loadingLabel ? (
         <p
-          className={`shrink-0 text-x-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
-            isRows ? "" : "page-measure"
+          role="status"
+          className={`text-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
+            isRows ? "" : "text-center"
           }`}
         >
-          {deckLine}
+          {loadingLabel}
         </p>
-      ) : null}
-      {expanded && searchPlaceholder ? (
-        <SearchField
-          placeholder={searchPlaceholder}
-          value={searchQuery}
-          onChange={onSearchQueryChange}
-        />
-      ) : null}
-      <div className={`w-full min-w-0 ${listClass}`}>
-        {shownCards.map((item, index) => (
-          <StackCard
-            key={item.id}
-            item={item}
-            expanded={expanded}
-            selected={selectedIds.includes(item.id)}
-            orientation={isRows ? "horizontal" : "vertical"}
-            className={tileClass(index)}
-            onSelect={onCardSelect}
-            onAlternativeSelect={onAlternativeSelect}
-            alternativePrefix={alternativePrefix}
-          />
-        ))}
-        {hasAddTile && onAddCard ? (
-          <AddCardTile
-            label={addCardLabel}
-            ariaLabel={addCardAriaLabel}
-            className={tileClass(shownCards.length)}
-            onClick={onAddCard}
-          />
-        ) : null}
-      </div>
-      {hasMore ? (
-        <button
-          type="button"
-          onClick={onToggleExpand}
-          className="shrink-0 cursor-pointer self-center rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] outline-none hover:underline focus-visible:shadow-[var(--shadow-focus-default)]"
-        >
-          {expanded ? showLessLabel : toggleLabel}
-        </button>
-      ) : null}
+      ) : (
+        <>
+          {expanded && searchPlaceholder ? (
+            <SearchField
+              placeholder={searchPlaceholder}
+              value={searchQuery}
+              onChange={onSearchQueryChange}
+              inputRef={searchRef}
+            />
+          ) : null}
+          <div className="w-full min-w-0">
+            {expanded && ownCard ? (
+              <p
+                role="status"
+                className={`text-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
+                  noMatch ? "mb-[var(--space-300)] break-words" : ""
+                }`}
+              >
+                {noMatch ? withName(ownCard.noMatch) : null}
+              </p>
+            ) : null}
+            <div
+              className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
+            >
+              {shownCards.map((item, index) => (
+                <Selection
+                  key={item.id}
+                  id={item.id}
+                  label={item.label}
+                  supportText={item.supportText}
+                  hasRecommendedTag={item.recommended}
+                  selected={selectedIds.includes(item.id)}
+                  orientation={isRows ? "horizontal" : "vertical"}
+                  className={tileClass(index)}
+                  onClick={() => onCardSelect(item.id)}
+                  footer={
+                    !expanded && item.alternative && onAlternativeSelect ? (
+                      <AlternativeRow
+                        prefix={alternativePrefix}
+                        alternative={item.alternative}
+                        onSelect={onAlternativeSelect}
+                      />
+                    ) : null
+                  }
+                />
+              ))}
+              {ownCard && onWriteOwnCard ? (
+                <OwnCardTile
+                  label={
+                    noMatch ? withName(ownCard.noMatchLabel) : ownCard.label
+                  }
+                  hint={noMatch ? ownCard.noMatchHint : ownCard.hint}
+                  className={tileClass(shownCards.length)}
+                  onClick={() => onWriteOwnCard(noMatch ? searched : "")}
+                />
+              ) : null}
+            </div>
+          </div>
+          {hasMore ? (
+            <button
+              ref={toggleRef}
+              type="button"
+              onClick={onToggleExpand}
+              className="shrink-0 cursor-pointer self-center rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+            >
+              {expanded ? showLessLabel : toggleLabel}
+            </button>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

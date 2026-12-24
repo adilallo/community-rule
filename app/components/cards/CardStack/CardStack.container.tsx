@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { CardStackView } from "./CardStack.view";
 import type { CardStackProps } from "./CardStack.types";
@@ -10,7 +10,8 @@ const DEFAULT_TOGGLE_LABEL = "See all communication approaches";
 /**
  * Figma: "Utility / Card Stack" (19750:19149); canonical code under `cards/`.
  * A deck of {@link Selection} cards with an optional See all / Show less
- * control. Decisions uses `layout="singleStack"` beside its heading.
+ * control, ending on a tile for the community's own card. Decisions uses
+ * `layout="singleStack"` beside its heading.
  */
 const CardStackContainer = memo<CardStackProps>(
   ({
@@ -23,18 +24,13 @@ const CardStackContainer = memo<CardStackProps>(
     hasMore = true,
     toggleLabel = DEFAULT_TOGGLE_LABEL,
     showLessLabel,
-    title = "",
-    description = "",
     layout = "default",
     compactRecommendedLimit = 7,
     compactCardIds,
-    headerLockupSize,
     className = "",
-    showAddCard = false,
-    addCardLabel = "",
-    addCardAriaLabel = "",
-    onAddCard,
-    deckLine = "",
+    loadingLabel = "",
+    ownCard,
+    onWriteOwnCard,
     searchPlaceholder = "",
     alternativePrefix = "",
     onAlternativeSelect,
@@ -45,15 +41,28 @@ const CardStackContainer = memo<CardStackProps>(
       [],
     );
     const [searchQuery, setSearchQuery] = useState("");
+    const searchRef = useRef<HTMLInputElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+    const wasToggledRef = useRef(false);
 
     const expanded =
       controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
 
     useEffect(() => {
       if (!expanded) setSearchQuery("");
+      if (!wasToggledRef.current) return;
+      wasToggledRef.current = false;
+      // See all pushes its own button past the new cards, and Show less pulls
+      // the page up under it, so either press would leave focus off screen.
+      const target = expanded
+        ? (searchRef.current ?? toggleRef.current)
+        : toggleRef.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: "center" });
     }, [expanded]);
 
     const handleToggleExpand = useCallback(() => {
+      wasToggledRef.current = true;
       if (controlledOnToggleExpand) {
         controlledOnToggleExpand();
       } else {
@@ -93,23 +102,20 @@ const CardStackContainer = memo<CardStackProps>(
         hasMore={hasMore}
         toggleLabel={toggleLabel}
         showLessLabel={showLessLabel ?? t("cardStackShowLess")}
-        title={title}
-        description={description}
         layout={layout}
         compactRecommendedLimit={compactRecommendedLimit}
         compactCardIds={compactCardIds}
-        headerLockupSize={headerLockupSize}
         className={className}
-        showAddCard={showAddCard}
-        addCardLabel={addCardLabel}
-        addCardAriaLabel={addCardAriaLabel}
-        onAddCard={onAddCard}
-        deckLine={deckLine}
+        loadingLabel={loadingLabel}
+        ownCard={ownCard}
+        onWriteOwnCard={onWriteOwnCard}
         searchPlaceholder={searchPlaceholder}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
         alternativePrefix={alternativePrefix}
         onAlternativeSelect={onAlternativeSelect}
+        searchRef={searchRef}
+        toggleRef={toggleRef}
       />
     );
   },

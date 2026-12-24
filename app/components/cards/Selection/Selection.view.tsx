@@ -36,63 +36,79 @@ export function SelectionView({
   hasHelpIcon,
   statusLine,
   statusLineId,
+  tagId,
+  footer,
   id,
   className,
   onClick,
   onKeyDown,
 }: SelectionViewProps) {
   const isRow = orientation === "horizontal";
+  const isRecommended = hasRecommendedTag && !selected;
+  const describedBy = [
+    isRecommended ? tagId : "",
+    statusLine ? statusLineId : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      aria-pressed={selected}
-      aria-disabled={disabled || undefined}
-      aria-label={supportText ? `${label}: ${supportText}` : label}
-      aria-describedby={statusLine ? statusLineId : undefined}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      data-card-id={id}
       data-figma-node="16775:28761"
-      className={`group relative flex w-full min-w-0 flex-col gap-[var(--space-150)] rounded-[var(--radius-200)] bg-[var(--color-surface-invert-primary)] p-[var(--space-400)] text-left outline-[1.5px] -outline-offset-[1.5px] outline-transparent outline-solid focus-visible:shadow-[var(--shadow-focus-default)] ${
-        disabled ? "cursor-not-allowed" : "cursor-pointer"
-      } ${
+      className={`group relative flex w-full min-w-0 flex-col gap-[var(--space-300)] rounded-[var(--radius-200)] bg-[var(--color-surface-invert-primary)] p-[var(--space-400)] text-left outline-[1.5px] -outline-offset-[1.5px] outline-transparent outline-solid ${
         selected || disabled
           ? ""
           : "hover:outline-[var(--color-border-default-brand-primary)]"
       } ${className}`}
     >
-      <div className="flex w-full min-w-0 items-start gap-[var(--space-300)]">
-        <span
-          className={`flex min-w-0 flex-1 items-center gap-[var(--space-100)] text-[color:var(--color-content-invert-secondary)] ${
-            isRow
-              ? "text-medium-paragraph font-medium"
-              : "text-small-paragraph font-medium"
-          }`}
-        >
-          <span className="min-w-0 break-words">{label}</span>
-          {isRow && hasHelpIcon ? <Icon name="help" size={16} /> : null}
-        </span>
-        {selected ? (
-          <Tag variant="selected" />
-        ) : hasRecommendedTag ? (
-          <Tag variant="recommended" />
+      {/* A button cannot hold the footer's links, so its press area is a layer
+          over the whole card and the footer sits above it. */}
+      <div
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-pressed={selected}
+        aria-disabled={disabled || undefined}
+        aria-label={supportText ? `${label}: ${supportText}` : label}
+        aria-describedby={describedBy || undefined}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        data-card-id={id}
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-150)] outline-none after:absolute after:inset-0 after:rounded-[var(--radius-200)] after:content-[''] focus-visible:after:shadow-[var(--shadow-focus-default)] ${
+          disabled ? "cursor-not-allowed" : "cursor-pointer"
+        }`}
+      >
+        <div className="flex w-full min-w-0 items-start gap-[var(--space-300)]">
+          <span className="flex min-w-0 flex-1 items-center gap-[var(--space-100)] text-medium-label text-[color:var(--color-content-invert-secondary)]">
+            <span className="min-w-0 break-words">{label}</span>
+            {isRow && hasHelpIcon ? <Icon name="help" size={16} /> : null}
+          </span>
+          {/* As wide as the Recommended tag with or without one, so a pick
+              never wraps the title again. */}
+          <span className="flex min-w-[90px] shrink-0 justify-end">
+            {selected ? (
+              <Tag variant="selected" />
+            ) : isRecommended ? (
+              <span id={tagId} className="flex">
+                <Tag variant="recommended" />
+              </span>
+            ) : null}
+          </span>
+        </div>
+        {supportText ? (
+          <span className="break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)]">
+            {supportText}
+          </span>
+        ) : null}
+        {statusLine ? (
+          <span
+            id={statusLineId}
+            className="text-x-small-paragraph text-[color:var(--color-content-invert-tertiary)]"
+          >
+            {statusLine}
+          </span>
         ) : null}
       </div>
-      {supportText ? (
-        <span className="break-words text-small-paragraph text-[color:var(--color-content-invert-tertiary)]">
-          {supportText}
-        </span>
-      ) : null}
-      {statusLine ? (
-        <span
-          id={statusLineId}
-          className="text-x-small-paragraph text-[color:var(--color-content-invert-tertiary)]"
-        >
-          {statusLine}
-        </span>
-      ) : null}
+      {footer ? <div className="relative z-10 min-w-0">{footer}</div> : null}
       {selected ? <SelectedEdge /> : null}
     </div>
   );

@@ -58,6 +58,18 @@ export const Horizontal = {
   args: { ...args, orientation: "horizontal", hasRecommendedTag: true },
 };
 
+export const HasFooter = {
+  args: {
+    ...args,
+    hasRecommendedTag: true,
+    footer: (
+      <a className="text-x-small-paragraph underline" href="#footer">
+        Another card
+      </a>
+    ),
+  },
+};
+
 export const AllStates = {
   render: () => (
     <div className="flex flex-col gap-[var(--space-300)]">

@@ -10,6 +10,7 @@ import {
   facetBlockHasContent,
   type CustomMethodCardFieldBlock,
 } from "./customMethodCardFieldBlocks";
+import { CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS } from "./customMethodCardWizardConstants";
 import { formatConflictApplicableScopeForTextarea } from "./ruleSectionsFromMethodSelections";
 
 /** Seed for {@link CustomMethodCardWizard} when Customize opens on an existing card. */
@@ -18,6 +19,17 @@ export type MethodCardWizardInitialValues = {
   description: string;
   fieldBlocks: CustomMethodCardFieldBlock[];
 };
+
+/** A new card that starts with the name typed into a deck's search. */
+export function namedCardWizardInitialValues(
+  name: string,
+): MethodCardWizardInitialValues | null {
+  const title = name
+    .trim()
+    .slice(0, CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS)
+    .trimEnd();
+  return title ? { title, description: "", fieldBlocks: [] } : null;
+}
 
 export type MethodCardWizardFacetPrefill =
   | {

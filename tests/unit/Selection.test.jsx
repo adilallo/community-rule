@@ -46,29 +46,46 @@ describe("Selection Component", () => {
     const edges = container.querySelectorAll("svg rect");
     expect(edges).toHaveLength(1);
     expect(edges[0]).toHaveAttribute("stroke-dasharray", "3 12");
-    expect(screen.getByRole("button").className).not.toMatch(/hover:outline/);
+    expect(container.firstElementChild.className).not.toMatch(/hover:outline/);
   });
 
   it("shows the pale hover edge only while the card can be picked", () => {
     const hoverEdge =
       "hover:outline-[var(--color-border-default-brand-primary)]";
-    const { rerender } = render(<Selection {...defaultProps} />);
-    expect(screen.getByRole("button")).toHaveClass(hoverEdge);
+    const { container, rerender } = render(<Selection {...defaultProps} />);
+    expect(container.firstElementChild).toHaveClass(hoverEdge);
 
     rerender(<Selection {...defaultProps} disabled />);
-    expect(screen.getByRole("button")).not.toHaveClass(hoverEdge);
+    expect(container.firstElementChild).not.toHaveClass(hoverEdge);
   });
 
-  it("keeps the row label larger than the tile label", () => {
-    const { rerender } = render(<Selection {...defaultProps} />);
-    expect(screen.getByText("Label").parentElement).toHaveClass(
-      "text-medium-paragraph",
+  it("describes a recommended card until it is picked", () => {
+    const { rerender } = render(
+      <Selection {...defaultProps} hasRecommendedTag />,
+    );
+    expect(screen.getByRole("button")).toHaveAccessibleDescription(
+      "RECOMMENDED",
     );
 
-    rerender(<Selection {...defaultProps} orientation="vertical" />);
-    expect(screen.getByText("Label").parentElement).toHaveClass(
-      "text-small-paragraph",
+    rerender(<Selection {...defaultProps} hasRecommendedTag selected />);
+    expect(screen.getByRole("button")).not.toHaveAccessibleDescription();
+  });
+
+  it("keeps the footer outside the press area", () => {
+    const handleClick = vi.fn();
+    render(
+      <Selection
+        {...defaultProps}
+        onClick={handleClick}
+        footer={<button type="button">Newsletter</button>}
+      />,
     );
+
+    const card = screen.getByRole("button", { name: /^Label/ });
+    const link = screen.getByRole("button", { name: "Newsletter" });
+    expect(card).not.toContainElement(link);
+    fireEvent.click(link);
+    expect(handleClick).not.toHaveBeenCalled();
   });
 
   it("shows the help icon on rows only when asked", () => {
@@ -124,10 +141,11 @@ describe("Selection Component", () => {
 
   it("renders with custom className", () => {
     const customClass = "custom-card";
-    render(<Selection {...defaultProps} className={customClass} />);
+    const { container } = render(
+      <Selection {...defaultProps} className={customClass} />,
+    );
 
-    const card = screen.getByRole("button");
-    expect(card).toHaveClass(customClass);
+    expect(container.firstElementChild).toHaveClass(customClass);
   });
 
   it("renders with proper accessibility attributes", () => {

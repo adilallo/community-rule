@@ -46,7 +46,9 @@ describe("Create flow decision-approaches page", () => {
 
     const description = addControl.parentElement;
     expect(description).not.toBeNull();
-    expect(description?.textContent).toMatch(/Pick a card for each kind of decision/);
+    expect(description?.textContent).toMatch(
+      /Pick a card for each kind of decision/,
+    );
     expect(description?.textContent).toMatch(/your own/);
   });
 
@@ -71,7 +73,9 @@ describe("Create flow decision-approaches page", () => {
     const addControl = screen.getByRole("button", { name: /^add your own$/i });
     expect(addControl).toBeInTheDocument();
     const description = addControl.parentElement;
-    expect(description?.textContent).toMatch(/Pick a card for each kind of decision/);
+    expect(description?.textContent).toMatch(
+      /Pick a card for each kind of decision/,
+    );
     expect(description?.textContent).toMatch(/your own/);
   });
 
@@ -141,7 +145,28 @@ describe("Create flow decision-approaches page", () => {
     expect(
       screen.getByRole("button", { name: "Show less" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^add your own$/i })).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: /^add your own$/i }),
+    ).toHaveLength(1);
+  });
+
+  test("a search with no match starts an own card with the typed name", async () => {
+    const user = userEvent.setup();
+    render(<DecisionApproachesScreen />);
+
+    await user.click(
+      screen.getByRole("button", { name: "See all decision cards" }),
+    );
+    await user.type(screen.getByRole("searchbox"), "Coin toss");
+    await user.click(
+      screen.getByRole("button", {
+        name: /^Write “Coin toss” as your own card/,
+      }),
+    );
+
+    expect(
+      within(await screen.findByRole("dialog")).getByDisplayValue("Coin toss"),
+    ).toBeInTheDocument();
   });
 
   test("expanded view reveals additional non-recommended approaches", async () => {
@@ -178,11 +203,13 @@ describe("Create flow decision-approaches page", () => {
 
     const labelsBefore = cardLabels();
     expect(labelsBefore[0]).toMatch(/^When to ask the group:/);
-    expect(labelsBefore.some((label) => label.startsWith("Consent (sociocracy):"))).toBe(
-      true,
-    );
+    expect(
+      labelsBefore.some((label) => label.startsWith("Consent (sociocracy):")),
+    ).toBe(true);
 
-    await user.click(screen.getByRole("button", { name: /^Consent \(sociocracy\):/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Consent \(sociocracy\):/ }),
+    );
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
         name: "Add to Rule",
@@ -274,8 +301,12 @@ describe("Create flow decision-approaches page", () => {
       within(dialogAgain).getByRole("button", { name: "Save" }),
     ).toBeInTheDocument();
 
-    await user.click(within(dialogAgain).getByRole("button", { name: "More options" }));
-    expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
+    await user.click(
+      within(dialogAgain).getByRole("button", { name: "More options" }),
+    );
+    expect(
+      screen.getByRole("menuitem", { name: "Remove" }),
+    ).toBeInTheDocument();
   });
 
   test("Deselect from the footer deselects the approach", async () => {
@@ -353,7 +384,9 @@ describe("Create flow decision-approaches page", () => {
 
     await user.click(card);
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "More options" }),
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "More options",
+      }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Remove" }));
 
@@ -467,7 +500,9 @@ describe("Create flow decision-approaches page", () => {
         initial={{ selectedDecisionApproachIds: [] }}
       />,
     );
-    expect(screen.getByRole("checkbox", { name: "Spending" })).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Spending" }),
+    ).not.toBeChecked();
   });
 
   test("applicable-scope chips stay on the approach they were chosen for", async () => {
@@ -488,9 +523,7 @@ describe("Create flow decision-approaches page", () => {
         name: "Select Shared money",
       }),
     );
-    await user.click(
-      within(lazyDialog).getByRole("button", { name: "Save" }),
-    );
+    await user.click(within(lazyDialog).getByRole("button", { name: "Save" }));
     await user.click(
       within(lazyDialog).getByRole("button", { name: "Add to Rule" }),
     );
@@ -561,9 +594,7 @@ describe("Create flow decision-approaches page", () => {
         name: "Select Shared money",
       }),
     );
-    await user.click(
-      within(lazyDialog).getByRole("button", { name: "Save" }),
-    );
+    await user.click(within(lazyDialog).getByRole("button", { name: "Save" }));
     await user.click(
       within(lazyDialog).getByRole("button", { name: "Add to Rule" }),
     );
@@ -619,12 +650,8 @@ describe("Create flow decision-approaches page", () => {
         name: "Select Big decisions",
       }),
     ).toBeInTheDocument();
-    await user.click(
-      within(lazyAgain).getByRole("button", { name: "Save" }),
-    );
-    await user.click(
-      within(lazyAgain).getByRole("button", { name: "Close" }),
-    );
+    await user.click(within(lazyAgain).getByRole("button", { name: "Save" }));
+    await user.click(within(lazyAgain).getByRole("button", { name: "Close" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });

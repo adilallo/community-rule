@@ -17,6 +17,7 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import { useDiscardCustomizeConfirm } from "../../hooks/useDiscardCustomizeConfirm";
+import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
@@ -45,7 +46,10 @@ import type { ConflictManagementDetailEntry } from "../../types";
 import CustomMethodCardModalBody from "../../components/CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
 import { methodCardMetaWithCustomizeHeader } from "../../../../../lib/create/methodCardCustomizeMetaPatch";
-import { buildMethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
+import {
+  buildMethodCardWizardInitialValues,
+  namedCardWizardInitialValues,
+} from "../../../../../lib/create/methodCardWizardPrefill";
 import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
 import {
   captureMethodCardCustomizeSnapshot,
@@ -56,6 +60,7 @@ import {
 
 export function ConflictManagementScreen() {
   const m = useMessages();
+  const mdUp = useCreateFlowMdUp();
   const cm = m.create.customRule.conflictManagement;
   const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const { confirmDiscard, confirmDialog } = useDiscardCustomizeConfirm();
@@ -103,26 +108,32 @@ export function ConflictManagementScreen() {
   );
 
   const rec = m.create.customRule.recommendations;
-  const { sampleCards, compactCardIds, methodById, recommendationsReady, showDeckLine, compactLimit } =
+  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit } =
     useMethodCardDeckOrdering(
     "conflictManagement",
     mergedMethods,
     selectedIds,
   );
 
-  const handleOpenAddWizard = useCallback(() => {
-    markCreateFlowInteraction();
-    setWizardCustomizeCardId(null);
-    setWizardInitialValues(null);
-    setAddCustomWizardOpen(true);
-  }, [markCreateFlowInteraction]);
+  const handleOpenAddWizard = useCallback(
+    (name = "") => {
+      markCreateFlowInteraction();
+      setWizardCustomizeCardId(null);
+      setWizardInitialValues(namedCardWizardInitialValues(name));
+      setAddCustomWizardOpen(true);
+    },
+    [markCreateFlowInteraction],
+  );
 
   const title = cm.page.compactTitle;
 
   const description = (
     <>
       {cm.page.compactDescriptionBefore}
-      <InlineTextButton onClick={handleOpenAddWizard}>
+      <InlineTextButton
+        className="text-[color:var(--color-content-default-primary)]!"
+        onClick={() => handleOpenAddWizard()}
+      >
         {cm.page.compactDescriptionLinkLabel}
       </InlineTextButton>
       {cm.page.compactDescriptionAfter}
@@ -698,30 +709,31 @@ export function ConflictManagementScreen() {
         <CreateFlowHeaderLockup
           title={title}
           description={description}
-          justification="left"
+          justification={mdUp ? "centered" : "left"}
+          className="[&_h1]:text-balance"
         />
       }
     >
-        {recommendationsReady && (
-          <CardStack
-            cards={sampleCards}
-            selectedIds={selectedIds}
-            onCardSelect={handleCardClick}
-            expanded={expanded}
-            onToggleExpand={() => {
-              markCreateFlowInteraction();
-              setExpanded((prev) => !prev);
-            }}
-            hasMore={sampleCards.length > compactLimit}
-            toggleLabel={cm.page.seeAllLink}
-            compactRecommendedLimit={compactLimit}
-            compactCardIds={compactCardIds}
-            deckLine={showDeckLine ? rec.deckLine : undefined}
-            searchPlaceholder={rec.searchPlaceholder}
-            alternativePrefix={rec.alternative}
-            onAlternativeSelect={handleCardClick}
-          />
-        )}
+        <CardStack
+          cards={sampleCards}
+          selectedIds={selectedIds}
+          onCardSelect={handleCardClick}
+          expanded={expanded}
+          onToggleExpand={() => {
+            markCreateFlowInteraction();
+            setExpanded((prev) => !prev);
+          }}
+          hasMore={sampleCards.length > compactLimit}
+          toggleLabel={cm.page.seeAllLink}
+          compactRecommendedLimit={compactLimit}
+          compactCardIds={compactCardIds}
+          loadingLabel={recommendationsReady ? undefined : rec.loading}
+          ownCard={rec.ownCard}
+          onWriteOwnCard={handleOpenAddWizard}
+          searchPlaceholder={rec.searchPlaceholder}
+          alternativePrefix={rec.alternative}
+          onAlternativeSelect={handleCardClick}
+        />
     </CreateFlowDeckShell>
       <MethodCardPolicyDialog
         isOpen={createModalOpen}

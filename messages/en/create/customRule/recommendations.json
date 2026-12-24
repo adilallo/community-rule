@@ -1,7 +1,15 @@
 {
   "_comment": "Create flow, recommendation lines on each deck (Figma deck seven board 25019:114405 and card treatments 25019:114480). Draft copy. Dani signs off the why lines and the alternative row.",
-  "deckLine": "Recommended for your community",
   "searchPlaceholder": "Search this deck",
+  "loading": "Loading cards",
+  "nothingWritten": "Nothing written yet",
+  "ownCard": {
+    "label": "Write your own card",
+    "hint": "Start with a name and what your community does.",
+    "noMatch": "No card matches “{name}.”",
+    "noMatchLabel": "Write “{name}” as your own card",
+    "noMatchHint": "We keep the name you typed. Add what your community does."
+  },
   "tags": {
     "recommended": "RECOMMENDED",
     "everyRuleHas": "Every Rule has"

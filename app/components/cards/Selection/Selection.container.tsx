@@ -18,11 +18,13 @@ const SelectionContainer = memo<SelectionProps>(
     orientation = "vertical",
     hasHelpIcon = false,
     statusLine = "",
+    footer,
     id,
     className = "",
     onClick,
   }) => {
     const statusLineId = useId();
+    const tagId = useId();
 
     const handleClick = () => {
       if (!disabled) onClick?.();
@@ -46,6 +48,8 @@ const SelectionContainer = memo<SelectionProps>(
         hasHelpIcon={hasHelpIcon}
         statusLine={statusLine}
         statusLineId={statusLineId}
+        tagId={tagId}
+        footer={footer}
         id={id}
         className={className}
         onClick={handleClick}

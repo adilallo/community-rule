@@ -29,26 +29,19 @@ const SAMPLE_CARDS = [
   },
 ];
 
+const OWN_CARD = {
+  label: "Write your own card",
+  hint: "Start with a name.",
+  noMatch: "No card matches “{name}.”",
+  noMatchLabel: "Write “{name}” as your own card",
+  noMatchHint: "We keep the name you typed.",
+};
+
 afterEach(() => {
   cleanup();
 });
 
 describe("CardStack Component", () => {
-  test("renders header when title is provided", () => {
-    render(
-      <CardStack
-        cards={SAMPLE_CARDS}
-        title="How should this community communicate?"
-        description="Pick one or more."
-      />,
-    );
-
-    expect(
-      screen.getByText("How should this community communicate?"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Pick one or more.")).toBeInTheDocument();
-  });
-
   test("renders up to 5 recommended cards in compact (grid) mode", () => {
     render(<CardStack cards={SAMPLE_CARDS} expanded={false} />);
 
@@ -83,31 +76,139 @@ describe("CardStack Component", () => {
   test("See all shows every card two across from 640, with rows of equal height", () => {
     render(<CardStack cards={SAMPLE_CARDS} expanded={true} />);
 
-    const tile = screen.getByRole("button", { name: "Option A: Description A" });
-    expect(tile).toHaveClass("flex-1");
-    expect(tile.className).not.toMatch(/(^|\s)(min-)?h-\[/);
-    expect(tile.parentElement.parentElement).toHaveClass(
+    const press = screen.getByRole("button", {
+      name: "Option A: Description A",
+    });
+    expect(press.parentElement.parentElement).toHaveClass(
       "grid-cols-1",
       "md:grid-cols-2",
+      "auto-rows-fr",
     );
   });
 
-  test("the deck gives each card four columns and centers a short last row", () => {
+  test("the deck centers a short last row and keeps every row one height", () => {
     const cards = ["A", "B", "C", "D", "E"].map((name) => ({
       id: name,
       label: `Card ${name}`,
       supportText: name,
       recommended: true,
     }));
-    render(<CardStack cards={cards} expanded={false} />);
+    const { rerender } = render(<CardStack cards={cards} />);
 
     const cell = (name) =>
       screen.getByRole("button", { name: `Card ${name}: ${name}` })
         .parentElement;
-    for (const { id } of cards) expect(cell(id)).toHaveClass("col-span-4");
-    expect(cell("D")).toHaveClass("lg:col-start-3");
-    expect(cell("E")).toHaveClass("md:max-lg:col-start-3");
+    for (const { id } of cards) expect(cell(id)).toHaveClass("md:col-span-2");
+    expect(cell("A").parentElement).toHaveClass("auto-rows-fr");
+    expect(cell("D")).toHaveClass("lg:col-start-2");
+    expect(cell("E")).toHaveClass("md:max-lg:col-start-2");
     expect(cell("C").className).not.toMatch(/col-start/);
+
+    rerender(<CardStack cards={cards.slice(0, 4)} />);
+    expect(cell("D")).toHaveClass("lg:col-start-3");
+  });
+
+  test("the tile for an own card counts in the last row", () => {
+    render(
+      <CardStack
+        cards={SAMPLE_CARDS.map((card) => ({ ...card, recommended: true }))}
+        ownCard={OWN_CARD}
+        onWriteOwnCard={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /^Write your own card/ }),
+    ).toHaveClass("lg:col-start-3");
+  });
+
+  test.each([
+    ["the compact deck", { expanded: false }],
+    ["See all", { expanded: true }],
+    ["the rows on Decisions", { layout: "singleStack" }],
+  ])("%s ends with a tile for an own card", (_name, props) => {
+    const onWriteOwnCard = vi.fn();
+    render(
+      <CardStack
+        cards={SAMPLE_CARDS}
+        ownCard={OWN_CARD}
+        onWriteOwnCard={onWriteOwnCard}
+        hasMore={false}
+        {...props}
+      />,
+    );
+
+    const last = screen.getAllByRole("button").at(-1);
+    expect(last).toHaveTextContent("Write your own card");
+    fireEvent.click(last);
+    expect(onWriteOwnCard).toHaveBeenCalledWith("");
+  });
+
+  test("a search with no match offers a card with the typed name", () => {
+    const onWriteOwnCard = vi.fn();
+    render(
+      <CardStack
+        cards={SAMPLE_CARDS}
+        expanded={true}
+        searchPlaceholder="Search this deck"
+        ownCard={OWN_CARD}
+        onWriteOwnCard={onWriteOwnCard}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: " Potluck $& " },
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "No card matches “Potluck $&.”",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Write “Potluck \$&” as your own/ }),
+    );
+    expect(onWriteOwnCard).toHaveBeenCalledWith("Potluck $&");
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "Option B" },
+    });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Write your own card/ }),
+    );
+    expect(onWriteOwnCard).toHaveBeenLastCalledWith("");
+  });
+
+  test("a loading line stands in for the cards", () => {
+    render(
+      <CardStack
+        cards={SAMPLE_CARDS}
+        hasMore={true}
+        loadingLabel="Loading cards"
+        ownCard={OWN_CARD}
+        onWriteOwnCard={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading cards");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  test("See all moves focus to the search and Show less keeps it on the button", async () => {
+    const user = userEvent.setup();
+    render(
+      <CardStack
+        cards={SAMPLE_CARDS}
+        hasMore={true}
+        searchPlaceholder="Search this deck"
+      />,
+    );
+    expect(document.body).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.getByRole("button", { name: /^See all/ })).toHaveFocus();
   });
 
   test("shows See all toggle when hasMore is true", () => {
@@ -171,21 +272,19 @@ describe("CardStack Component", () => {
     expect(screen.getAllByText("SELECTED").length).toBeGreaterThanOrEqual(1);
   });
 
-  test("compact single-stack shows seven recommended cards and hides the tag", () => {
+  test("the compact deck shows seven recommended cards with their tag", () => {
     const cards = Array.from({ length: 8 }, (_, index) => ({
       id: String(index),
       label: `Card ${index}`,
       supportText: `Desc ${index}`,
       recommended: true,
     }));
-    render(
-      <CardStack cards={cards} layout="singleStack" expanded={false} />,
-    );
+    render(<CardStack cards={cards} layout="singleStack" expanded={false} />);
 
     expect(
       screen.getAllByRole("button", { name: /Card \d: Desc \d/ }),
     ).toHaveLength(7);
-    expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
+    expect(screen.getAllByText("RECOMMENDED")).toHaveLength(7);
   });
 
   test("See all search filters the expanded single-stack", () => {
@@ -208,7 +307,7 @@ describe("CardStack Component", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("selected compact card keeps catalog copy and hides the alternative", () => {
+  test("the alternative stays inside its card when the card is picked", () => {
     render(
       <CardStack
         cards={[
@@ -216,49 +315,33 @@ describe("CardStack Component", () => {
             id: "1",
             label: "Option A",
             supportText: "Catalog copy",
-            compactSupportText: "Fits a worker co-op",
             recommended: true,
-            alternative: { id: "2", label: "Option B" },
+            alternative: {
+              id: "2",
+              label: "Option B",
+              reason: "Suggested because you are local",
+            },
           },
         ]}
         selectedIds={["1"]}
-        layout="singleStack"
-        alternativePrefix="Another way communities do this:"
+        alternativePrefix="Another way to do this"
+        onAlternativeSelect={vi.fn()}
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: "Option A: Catalog copy" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Fits a worker co-op/)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Option B" }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("unselected compact card shows the why line", () => {
-    render(
-      <CardStack
-        cards={[
-          {
-            id: "1",
-            label: "Option A",
-            supportText: "Catalog copy",
-            compactSupportText: "Fits a worker co-op",
-            recommended: true,
-          },
-        ]}
-        layout="singleStack"
-      />,
+    const card = screen.getByRole("button", {
+      name: "Option A: Catalog copy",
+    }).parentElement;
+    const link = screen.getByRole("button", { name: "Option B" });
+    expect(card).toContainElement(link);
+    expect(card).toHaveTextContent(
+      "Another way to do thisOption BSuggested because you are local",
     );
-
-    expect(
-      screen.getByRole("button", { name: "Option A: Fits a worker co-op" }),
-    ).toBeInTheDocument();
   });
 
   test("compact alternative row opens the named card", () => {
     const onAlternativeSelect = vi.fn();
+    const onCardSelect = vi.fn();
     render(
       <CardStack
         cards={[
@@ -271,13 +354,15 @@ describe("CardStack Component", () => {
           },
         ]}
         layout="singleStack"
-        alternativePrefix="Another way communities do this:"
+        alternativePrefix="Another way to do this"
         onAlternativeSelect={onAlternativeSelect}
+        onCardSelect={onCardSelect}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Option B" }));
     expect(onAlternativeSelect).toHaveBeenCalledWith("2");
+    expect(onCardSelect).not.toHaveBeenCalled();
   });
 
   test("calls onCardSelect when re-clicking an already selected card", () => {
@@ -287,7 +372,6 @@ describe("CardStack Component", () => {
         cards={SAMPLE_CARDS}
         selectedIds={["1"]}
         onCardSelect={onCardSelect}
-        title="Pick an option"
       />,
     );
 
@@ -296,6 +380,8 @@ describe("CardStack Component", () => {
     });
     fireEvent.click(cardButtons[0]);
     expect(onCardSelect).toHaveBeenCalledWith("1");
-    expect(screen.queryByRole("button", { name: "Remove policy" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Remove policy" }),
+    ).not.toBeInTheDocument();
   });
 });

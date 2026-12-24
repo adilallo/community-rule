@@ -49,7 +49,10 @@ import type { DecisionApproachDetailEntry } from "../../types";
 import CustomMethodCardModalBody from "../../components/CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
 import { methodCardMetaWithCustomizeHeader } from "../../../../../lib/create/methodCardCustomizeMetaPatch";
-import { buildMethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
+import {
+  buildMethodCardWizardInitialValues,
+  namedCardWizardInitialValues,
+} from "../../../../../lib/create/methodCardWizardPrefill";
 import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
 import {
   captureMethodCardCustomizeSnapshot,
@@ -118,24 +121,30 @@ export function DecisionApproachesScreen() {
   );
 
   const rec = m.create.customRule.recommendations;
-  const { sampleCards, compactCardIds, methodById, recommendationsReady, showDeckLine, compactLimit } =
+  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit } =
     useMethodCardDeckOrdering(
     "decisionApproaches",
     mergedMethods,
     selectedIds,
   );
 
-  const handleOpenAddWizard = useCallback(() => {
-    markCreateFlowInteraction();
-    setWizardCustomizeCardId(null);
-    setWizardInitialValues(null);
-    setAddCustomWizardOpen(true);
-  }, [markCreateFlowInteraction]);
+  const handleOpenAddWizard = useCallback(
+    (name = "") => {
+      markCreateFlowInteraction();
+      setWizardCustomizeCardId(null);
+      setWizardInitialValues(namedCardWizardInitialValues(name));
+      setAddCustomWizardOpen(true);
+    },
+    [markCreateFlowInteraction],
+  );
 
   const sidebarDescription = (
     <>
       {da.sidebar.descriptionBefore}
-      <InlineTextButton onClick={handleOpenAddWizard}>
+      <InlineTextButton
+        className="text-[color:var(--color-content-default-primary)]!"
+        onClick={() => handleOpenAddWizard()}
+      >
         {da.sidebar.descriptionLinkLabel}
       </InlineTextButton>
       {da.sidebar.descriptionAfter}
@@ -724,7 +733,8 @@ export function DecisionApproachesScreen() {
             title={da.sidebar.title}
             description={sidebarDescription}
             size={mdUp ? "L" : "M"}
-            justification={mdUp ? "left" : "centered"}
+            justification="left"
+            className="lg:pt-0 [&_h1]:text-balance"
           />
           <InfoMessageBox
             title={da.messageBox.title}
@@ -735,44 +745,28 @@ export function DecisionApproachesScreen() {
       }
     >
       <div
-        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0 tall:lg:h-full tall:lg:min-h-0 tall:lg:flex-1"
+        className="w-full min-w-0"
         aria-busy={!recommendationsReady}
       >
-        {recommendationsReady && (
-          <CardStack
-            cards={sampleCards}
-            selectedIds={selectedIds}
-            onCardSelect={handleCardSelect}
-            expanded={expanded}
-            onToggleExpand={handleToggleExpand}
-            hasMore={sampleCards.length > compactLimit}
-            toggleLabel={da.cardStack.toggleSeeAll}
-            showLessLabel={da.cardStack.toggleShowLess}
-            title=""
-            description={
-              expanded ? (
-                <>
-                  {da.cardStack.expandedStackDescriptionBefore}
-                  <InlineTextButton onClick={handleOpenAddWizard}>
-                    {da.sidebar.descriptionLinkLabel}
-                  </InlineTextButton>
-                  {da.cardStack.expandedStackDescriptionAfter}
-                </>
-              ) : (
-                ""
-              )
-            }
-            layout="singleStack"
-            compactRecommendedLimit={compactLimit}
-            compactCardIds={compactCardIds}
-            deckLine={showDeckLine ? rec.deckLine : undefined}
-            searchPlaceholder={rec.searchPlaceholder}
-            alternativePrefix={rec.alternative}
-            onAlternativeSelect={handleCardSelect}
-            className="w-full tall:lg:h-full tall:lg:min-h-0 tall:lg:flex-1"
-            headerLockupSize={mdUp ? "L" : "M"}
-          />
-        )}
+        <CardStack
+          cards={sampleCards}
+          selectedIds={selectedIds}
+          onCardSelect={handleCardSelect}
+          expanded={expanded}
+          onToggleExpand={handleToggleExpand}
+          hasMore={sampleCards.length > compactLimit}
+          toggleLabel={da.cardStack.toggleSeeAll}
+          showLessLabel={da.cardStack.toggleShowLess}
+          layout="singleStack"
+          compactRecommendedLimit={compactLimit}
+          compactCardIds={compactCardIds}
+          loadingLabel={recommendationsReady ? undefined : rec.loading}
+          ownCard={rec.ownCard}
+          onWriteOwnCard={handleOpenAddWizard}
+          searchPlaceholder={rec.searchPlaceholder}
+          alternativePrefix={rec.alternative}
+          onAlternativeSelect={handleCardSelect}
+        />
       </div>
 
       <MethodCardPolicyDialog

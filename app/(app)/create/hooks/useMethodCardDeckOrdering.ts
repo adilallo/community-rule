@@ -2,12 +2,17 @@
 
 import { useMemo } from "react";
 import { compactCardIdsWithPicked } from "../../../../lib/create/methodCardDisplayOrder";
-import { formatRecommendationWhyLine } from "../../../../lib/create/formatRecommendationWhyLine";
+import { formatAlternativeReasonLine } from "../../../../lib/create/formatRecommendationWhyLine";
 import {
   deriveCompactCards,
   groupAnswersForRecommendations,
   type RecommendationSection,
 } from "./useFacetRecommendations";
+import { isCatalogMethodCardId } from "../../../../lib/create/customRuleFacets";
+import {
+  methodCardHasNoWords,
+  openMethodCardWorkingCopy,
+} from "../../../../lib/create/methodCardWorkingCopy";
 import { deckData, templateDeck } from "../../../../lib/create/deckRecommend";
 import {
   templateCardIdsForDeck,
@@ -46,10 +51,7 @@ export function useMethodCardDeckOrdering(
   const copy = useMessages().create.customRule.recommendations;
   const templateSlug = templatePathFromState(state)?.slug;
   const engineCompactLimit = deckData(section).config.displayLimit;
-  const answers = useMemo(
-    () => groupAnswersForRecommendations(state),
-    [state],
-  );
+  const answers = useMemo(() => groupAnswersForRecommendations(state), [state]);
   const deck = useMemo(() => {
     if (templateSlug) {
       const ordered = templateDeck(
@@ -61,7 +63,6 @@ export function useMethodCardDeckOrdering(
         compactCardIds: orderedIds,
         recommendedIds: new Set<string>(),
         orderedIds,
-        fallback: true,
         recommendedById: new Map(),
       };
     }
@@ -86,47 +87,50 @@ export function useMethodCardDeckOrdering(
   );
   const compactLimit = compactCardIds.length;
 
-  const compactIdSet = useMemo(
-    () => new Set(compactCardIds),
-    [compactCardIds],
-  );
+  const compactIdSet = useMemo(() => new Set(compactCardIds), [compactCardIds]);
 
-  const sampleCards = useMemo(
-    () =>
-      rankedMethods.map((entry) => {
-        const recommendation = deck.recommendedById.get(entry.id);
-        const whyLine =
-          recommendation && recommendation.tag !== "everyRuleHas"
-            ? formatRecommendationWhyLine(recommendation.reason, answers, copy)
-            : "";
-        const alternativeId = recommendation?.alternative;
-        const alternativeMethod = alternativeId
-          ? rankedMethods.find((method) => method.id === alternativeId) ??
-            methods.find((method) => method.id === alternativeId)
-          : undefined;
-        return {
-          id: entry.id,
-          label: entry.label,
-          supportText: entry.supportText,
-          compactSupportText:
-            whyLine && compactIdSet.has(entry.id) ? whyLine : undefined,
-          recommended: recommendedIds.has(entry.id),
-          alternative:
-            alternativeMethod && compactIdSet.has(entry.id)
-              ? { id: alternativeMethod.id, label: alternativeMethod.label }
-              : undefined,
-        };
-      }),
-    [
-      answers,
-      compactIdSet,
-      copy,
-      deck.recommendedById,
-      methods,
-      rankedMethods,
-      recommendedIds,
-    ],
-  );
+  const sampleCards = useMemo(() => {
+    const supportTextFor = (entry: MethodEntry) =>
+      !entry.supportText.trim() &&
+      !isCatalogMethodCardId(entry.id) &&
+      methodCardHasNoWords(openMethodCardWorkingCopy(state, section, entry.id))
+        ? copy.nothingWritten
+        : entry.supportText;
+    return rankedMethods.map((entry) => {
+      const recommendation = deck.recommendedById.get(entry.id);
+      const alternativeId = recommendation?.alternative;
+      const alternativeMethod = alternativeId
+        ? (rankedMethods.find((method) => method.id === alternativeId) ??
+          methods.find((method) => method.id === alternativeId))
+        : undefined;
+      return {
+        id: entry.id,
+        label: entry.label,
+        supportText: supportTextFor(entry),
+        recommended: recommendedIds.has(entry.id),
+        alternative:
+          alternativeMethod && compactIdSet.has(entry.id)
+            ? {
+                id: alternativeMethod.id,
+                label: alternativeMethod.label,
+                reason: formatAlternativeReasonLine(
+                  recommendation?.alternativeAnswer,
+                  copy,
+                ),
+              }
+            : undefined,
+      };
+    });
+  }, [
+    compactIdSet,
+    copy,
+    deck.recommendedById,
+    methods,
+    rankedMethods,
+    recommendedIds,
+    section,
+    state,
+  ]);
 
   const methodById = useMemo(
     () => new Map(rankedMethods.map((entry) => [entry.id, entry])),
@@ -140,7 +144,6 @@ export function useMethodCardDeckOrdering(
     recommendedIds,
     sampleCards,
     methodById,
-    showDeckLine: !deck.fallback,
     compactLimit,
     recommendationsReady: true,
   };

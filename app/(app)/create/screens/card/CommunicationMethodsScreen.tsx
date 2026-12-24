@@ -23,6 +23,7 @@ import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useBeforeUnloadGuard } from "../../../../hooks/useBeforeUnloadGuard";
 import { useDiscardCustomizeConfirm } from "../../hooks/useDiscardCustomizeConfirm";
+import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowDeckShell } from "../../components/CreateFlowDeckShell";
@@ -51,7 +52,10 @@ import type { CommunicationMethodDetailEntry } from "../../types";
 import CustomMethodCardModalBody from "../../components/CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "../../components/customRuleModalKebabMenu";
 import { methodCardMetaWithCustomizeHeader } from "../../../../../lib/create/methodCardCustomizeMetaPatch";
-import { buildMethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
+import {
+  buildMethodCardWizardInitialValues,
+  namedCardWizardInitialValues,
+} from "../../../../../lib/create/methodCardWizardPrefill";
 import type { MethodCardWizardInitialValues } from "../../../../../lib/create/methodCardWizardPrefill";
 import {
   captureMethodCardCustomizeSnapshot,
@@ -62,6 +66,7 @@ import {
 
 export function CommunicationMethodsScreen() {
   const m = useMessages();
+  const mdUp = useCreateFlowMdUp();
   const comm = m.create.customRule.communication;
   const modalKebabMenu = m.create.customRule.modalKebabMenu;
   const { confirmDiscard, confirmDialog } = useDiscardCustomizeConfirm();
@@ -109,19 +114,22 @@ export function CommunicationMethodsScreen() {
   );
 
   const rec = m.create.customRule.recommendations;
-  const { sampleCards, compactCardIds, methodById, recommendationsReady, showDeckLine, compactLimit } =
+  const { sampleCards, compactCardIds, methodById, recommendationsReady, compactLimit } =
     useMethodCardDeckOrdering(
     "communication",
     mergedMethods,
     selectedIds,
   );
 
-  const handleOpenAddWizard = useCallback(() => {
-    markCreateFlowInteraction();
-    setWizardCustomizeCardId(null);
-    setWizardInitialValues(null);
-    setAddCustomWizardOpen(true);
-  }, [markCreateFlowInteraction]);
+  const handleOpenAddWizard = useCallback(
+    (name = "") => {
+      markCreateFlowInteraction();
+      setWizardCustomizeCardId(null);
+      setWizardInitialValues(namedCardWizardInitialValues(name));
+      setAddCustomWizardOpen(true);
+    },
+    [markCreateFlowInteraction],
+  );
 
   const title = comm.page.compactTitle;
   const coveredPartIds = communicationPartsCoveredByCards(selectedIds);
@@ -130,7 +138,10 @@ export function CommunicationMethodsScreen() {
   const description = (
     <>
       {comm.page.compactDescriptionBefore}
-      <InlineTextButton onClick={handleOpenAddWizard}>
+      <InlineTextButton
+        className="text-[color:var(--color-content-default-primary)]!"
+        onClick={() => handleOpenAddWizard()}
+      >
         {comm.page.compactDescriptionLinkLabel}
       </InlineTextButton>
       {comm.page.compactDescriptionAfter}
@@ -703,9 +714,10 @@ export function CommunicationMethodsScreen() {
           <CreateFlowHeaderLockup
             title={title}
             description={description}
-            justification="left"
+            justification={mdUp ? "centered" : "left"}
+            className="[&_h1]:text-balance"
           />
-          <div className="flex w-full min-w-0 flex-col gap-1">
+          <div className="flex w-full min-w-0 flex-col gap-1 md:items-center">
             <p className="text-x-small-label text-[var(--color-content-default-secondary)]">
               {comm.parts.coveredLabel}
             </p>
@@ -727,26 +739,26 @@ export function CommunicationMethodsScreen() {
         </div>
       }
     >
-        {recommendationsReady && (
-          <CardStack
-            cards={sampleCards}
-            selectedIds={selectedIds}
-            onCardSelect={handleCardClick}
-            expanded={expanded}
-            onToggleExpand={() => {
-              markCreateFlowInteraction();
-              setExpanded((prev) => !prev);
-            }}
-            hasMore={sampleCards.length > compactLimit}
-            toggleLabel={comm.page.seeAllLink}
-            compactRecommendedLimit={compactLimit}
-            compactCardIds={compactCardIds}
-            deckLine={showDeckLine ? rec.deckLine : undefined}
-            searchPlaceholder={rec.searchPlaceholder}
-            alternativePrefix={rec.alternative}
-            onAlternativeSelect={handleCardClick}
-          />
-        )}
+        <CardStack
+          cards={sampleCards}
+          selectedIds={selectedIds}
+          onCardSelect={handleCardClick}
+          expanded={expanded}
+          onToggleExpand={() => {
+            markCreateFlowInteraction();
+            setExpanded((prev) => !prev);
+          }}
+          hasMore={sampleCards.length > compactLimit}
+          toggleLabel={comm.page.seeAllLink}
+          compactRecommendedLimit={compactLimit}
+          compactCardIds={compactCardIds}
+          loadingLabel={recommendationsReady ? undefined : rec.loading}
+          ownCard={rec.ownCard}
+          onWriteOwnCard={handleOpenAddWizard}
+          searchPlaceholder={rec.searchPlaceholder}
+          alternativePrefix={rec.alternative}
+          onAlternativeSelect={handleCardClick}
+        />
     </CreateFlowDeckShell>
       <MethodCardPolicyDialog
         isOpen={createModalOpen}

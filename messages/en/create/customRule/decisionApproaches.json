@@ -41,9 +41,7 @@
   },
   "cardStack": {
     "toggleSeeAll": "See all decision cards",
-    "toggleShowLess": "Show less",
-    "expandedStackDescriptionBefore": "You can also ",
-    "expandedStackDescriptionAfter": " decision card."
+    "toggleShowLess": "Show less"
   },
   "confirmModal": {
     "title": "Confirm selection",
