@@ -1,25 +1,25 @@
 {
   "_comment": "The tip beside each field of a card (Overlay / Help Tip 27214:564184). Keys match sectionHeadings of each deck. A part that a community adds has no tip.",
   "communication": {
-    "corePrinciple": "This is the reason behind the card and what it covers. Name the channels, meetings or records it applies to and say why.",
+    "corePrinciple": "This is the reason behind the agreement and what it covers. Name the channels, meetings or records it applies to and say why.",
     "logisticsAdmin": "These are the steps that keep it going. Say who does each job and how often.",
     "codeOfConduct": "These are the habits everyone keeps. Write what people always do here and what nobody does."
   },
   "membership": {
-    "eligibility": "This names the people the card applies to. Say who they are and why your community draws the line there.",
+    "eligibility": "This names the people the agreement applies to. Say who they are and why your community draws the line there.",
     "joiningProcess": "These are the steps from start to finish. Say who acts at each one and how long it takes.",
     "expectations": "This is what members owe each other and where that ends. Say what you ask of people and what you will never ask."
   },
   "decisionApproaches": {
-    "corePrinciple": "This is the reason behind the card. Say what your community holds to and what it gives up to do so.",
-    "applicableScope": "These are the decisions this card governs. Pick the ones it covers and leave the rest to your other cards.",
-    "consensusLevel": "This is the share of members who have to agree before a decision passes. A higher share suits choices that are hard to undo.",
+    "corePrinciple": "This is the reason behind the agreement. Say what your community holds to and what it gives up to do so.",
+    "applicableScope": "These are the decisions this agreement governs. Pick the ones it covers and leave the rest to your other agreements.",
+    "consensusLevel": "Enter the percentage of members who have to agree before a decision passes. Choose a higher number for decisions that are hard to undo.",
     "stepByStepInstructions": "These are the steps your community takes to decide. Write them in order so a new member could follow them.",
     "objectionsDeadlocks": "This is what happens when a member objects or nobody can agree. Say who steps in and when the question comes back."
   },
   "conflictManagement": {
-    "corePrinciple": "This is the reason behind the card. Say what your community holds to and what it gives up to do so.",
-    "applicableScope": "These are the situations this card is for. List them so members know when to use it.",
+    "corePrinciple": "This is the reason behind the agreement. Say what your community holds to and what it gives up to do so.",
+    "applicableScope": "These are the situations this agreement is for. List them so members know when to use it.",
     "processProtocol": "These are the steps people take when something goes wrong. Say who acts first and how long each step has.",
     "restorationFallbacks": "This is who stays safe during the steps and what happens if the steps fail. Say what nobody can lose for speaking up."
   },
@@ -29,8 +29,8 @@
   },
   "card": {
     "name": "Members look for this name in your Rule. Use the words your community already says.",
-    "summary": "This is one sentence that says what the card does. It shows under the name while you pick cards.",
+    "summary": "This is one sentence that says what the agreement does. It shows under the name while you pick agreements.",
     "ownCard": "This is the agreement itself. Write what your community already does and who does it.",
-    "ownPart": "This name appears above the part in your Rule. Say what the part is about in a few words."
+    "ownPart": "This name appears above the section in your Rule. Say what the section is about in a few words."
   }
 }
