@@ -91,6 +91,53 @@ async function profile(page: Page, titles = ["Fern Street Garden"]) {
   await page.goto("/profile", { waitUntil: "networkidle" });
 }
 
+const RULE = { id: "r0", title: "Fern Street Garden" };
+const LINK = "http://127.0.0.1/rules/fern-street-garden";
+/** The finished Rule's page, opened by its owner, with its link turned on. */
+async function finished(page: Page) {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { user: { id: "u1", email: "ana@example.org" } } }),
+  );
+  await page.route("**/api/rules/r0/share", (route) =>
+    route.fulfill({
+      json: {
+        share: {
+          visibility: "shared_by_link",
+          shareSlug: "fern-street-garden",
+          shareUrl: LINK,
+          shareUrlDisplay: "127.0.0.1/rules/fern-street-garden",
+          title: RULE.title,
+          ownerEmail: "ana@example.org",
+          ownerInitials: "A",
+          readers: [
+            {
+              id: "s1",
+              email: "rosa@example.org",
+              initials: "R",
+              role: "reader",
+            },
+          ],
+          copyEnabled: true,
+        },
+      },
+    }),
+  );
+  await page.addInitScript(
+    ([key, value]) => sessionStorage.setItem(key, value),
+    [
+      "createFlow.lastPublished",
+      JSON.stringify({
+        ...RULE,
+        summary: "We grow food together.",
+        document: { sections: [] },
+        finishedAt: "2026-12-01T10:00:00.000Z",
+        ownerEmail: "ana@example.org",
+      }),
+    ],
+  );
+  await page.goto("/create/completed", { waitUntil: "networkidle" });
+}
+
 type Dialogs = {
   name: string;
   heading: string | RegExp;
@@ -183,6 +230,14 @@ const dialogs: Dialogs[] = [
     open: async (page) => {
       await profile(page);
       await page.getByRole("button", { name: /change .*email/i }).click();
+    },
+  },
+  {
+    name: "Record your agreement",
+    heading: "Record your agreement",
+    open: async (page) => {
+      await finished(page);
+      await page.getByRole("button", { name: "Record agreement" }).click();
     },
   },
 ];
@@ -434,6 +489,85 @@ for (const view of windows) {
       expect(
         await dialog.evaluate((el) => el.contains(document.activeElement)),
       ).toBe(true);
+    });
+  });
+}
+
+for (const view of windows.filter(({ width }) => width < 640)) {
+  test.describe(`Share at ${view.width} by ${view.height}`, () => {
+    test.use({
+      viewport: view,
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+
+    async function openShare(page: Page) {
+      await finished(page);
+      // At this width Share is in the header's menu, not a button of its own.
+      await page.getByRole("button", { name: "More options" }).click();
+      await page.getByRole("menuitem", { name: "Share" }).click();
+      const dialog = page.getByRole("dialog", { name: "Share this Rule" });
+      const copy = footerOf(dialog).getByRole("button", { name: "Copy link" });
+      const done = footerOf(dialog).getByRole("button", { name: "Done" });
+      await expect(copy).toBeEnabled();
+      return { dialog, copy, done };
+    }
+
+    test("frame and bottom buttons keep to their margins", async ({ page }) => {
+      const { dialog, copy, done } = await openShare(page);
+      expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...view });
+      const [left, right] = [
+        (await copy.boundingBox())!,
+        (await done.boundingBox())!,
+      ];
+      expect(left.x).toBeCloseTo(20, 0);
+      expect(view.width - (right.x + right.width)).toBeCloseTo(20, 0);
+      expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+      for (const button of [left, right]) {
+        expect(button.height).toBe(38);
+        expect(view.height - (button.y + button.height)).toBeCloseTo(20, 0);
+      }
+      await expect(copy).toBeInViewport({ ratio: 1 });
+      await expect(done).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(view.width);
+    });
+
+    test("Copy link and Done work when pressed", async ({ page }) => {
+      const { dialog, copy, done } = await openShare(page);
+      await copy.click();
+      await expect(
+        footerOf(dialog).getByRole("button", { name: "Copied" }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(done).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        LINK,
+      );
+      await done.click();
+      await expect(dialog).toHaveCount(0);
+    });
+
+    test("Copy link and Done work from the keyboard", async ({ page }) => {
+      const { dialog, copy, done } = await openShare(page);
+      await dialog.getByRole("button", { name: "Close" }).focus();
+      const isFocused = (button: Locator) =>
+        button.evaluate((el) => el === document.activeElement);
+      for (let i = 0; i < 15 && !(await isFocused(copy)); i++)
+        await page.keyboard.press("Tab");
+      await expect(copy).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(done).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Enter");
+      await expect(
+        footerOf(dialog).getByRole("button", { name: "Copied" }),
+      ).toBeFocused();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        LINK,
+      );
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(dialog).toHaveCount(0);
     });
   });
 }
