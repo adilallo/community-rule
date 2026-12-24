@@ -494,7 +494,7 @@ export function ProfilePageView({
           </div>
         </div>
         <div
-          className="page-container z-10 mt-auto flex flex-col gap-2 tall:sticky tall:bottom-0"
+          className="z-10 mt-auto flex flex-col tall:sticky tall:bottom-0"
           aria-live="polite"
         >
           {guestClaims}
@@ -505,7 +505,6 @@ export function ProfilePageView({
               title={profileSuccessMessage}
               hasBodyText={false}
               onClose={onDismissProfileSuccess}
-              className="w-full"
             />
           ) : null}
           {actionError ? (
@@ -515,7 +514,6 @@ export function ProfilePageView({
               title={actionError}
               hasBodyText={false}
               onClose={onDismissActionError}
-              className="w-full"
             />
           ) : null}
           {rulesError ? (
@@ -525,7 +523,6 @@ export function ProfilePageView({
               title={t("rulesLoadBannerTitle")}
               description={t("rulesLoadBannerDescription")}
               onClose={onDismissRulesError}
-              className="w-full"
             />
           ) : null}
         </div>

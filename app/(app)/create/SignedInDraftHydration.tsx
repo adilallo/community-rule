@@ -179,13 +179,12 @@ export function SignedInDraftHydration({
 
   return (
     <Alert
-      type="banner"
+      type="toast"
       status="default"
       title={messages.create.draftHydration.loadingSavedProgress}
       hasBodyText={false}
       hasLeadingIcon={false}
       hasTrailingIcon={false}
-      className="w-full"
     />
   );
 }

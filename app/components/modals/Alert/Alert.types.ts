@@ -14,7 +14,8 @@ export interface AlertProps {
    */
   status?: AlertStatusValue;
   /**
-   * Alert type.
+   * `toast` runs from one edge of the screen to the other and brings its own
+   * page margins, so its row has none. `banner` fills the place it is put in.
    */
   type?: AlertTypeValue;
   /**
@@ -50,7 +51,9 @@ export interface AlertViewProps {
   hasBodyText: boolean;
   hasTrailingIcon: boolean;
   className: string;
-  containerClasses: string;
+  surfaceClasses: string;
+  contentClasses: string;
+  actionBesideText: boolean;
   titleClasses: string;
   descriptionClasses: string;
   iconName: IconName;

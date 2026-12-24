@@ -74,16 +74,15 @@ export function UseCaseCompletedRuleView({
           </RuleDocumentScrollRegion>
         </div>
         {actionBanner ? (
-          <div className="page-container z-20 shrink-0">
+          <div className="z-20 shrink-0">
             <Alert
-              type="banner"
+              type="toast"
               status={actionBanner.status}
               title={actionBanner.title}
               description={actionBanner.description}
               hasLeadingIcon
               hasBodyText={Boolean(actionBanner.description)}
               onClose={onActionBannerClose}
-              className="w-full"
             />
           </div>
         ) : null}

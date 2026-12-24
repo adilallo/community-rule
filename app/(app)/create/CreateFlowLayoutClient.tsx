@@ -759,6 +759,12 @@ function CreateFlowLayoutContent({
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
     (isCreateTemplatesPickerRoute && Boolean(sessionUser));
 
+  const hasProgressBar =
+    !isCompletedStep &&
+    !isTemplateReviewRoute &&
+    !isCreateTemplatesPickerRoute &&
+    currentStep !== "edit-rule" &&
+    reviewReturnTarget !== "edit-rule";
   const proportionBarProgress = getProportionBarProgressForCreateFlowStep(
     currentStep,
   );
@@ -795,7 +801,6 @@ function CreateFlowLayoutContent({
     onClose: () => void;
     actionLabel?: string;
     onAction?: () => void;
-    type?: "banner" | "toast";
   }> = [
     draftSaveBannerMessage
       ? {
@@ -839,7 +844,6 @@ function CreateFlowLayoutContent({
       ? {
           key: "magicLinkSuccess",
           status: "positive" as const,
-          type: "toast" as const,
           title: communitySaveMessages.sentToastTitle,
           description: communitySaveMessages.sentToastDescription.replace(
             "{email}",
@@ -1072,7 +1076,14 @@ function CreateFlowLayoutContent({
         {templatePathRedirect ? null : children}
       </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
-        <div className="page-container flex flex-col gap-2" aria-live="polite">
+        <div
+          className={`flex flex-col ${
+            hasProgressBar
+              ? "border-black has-[[role=alert]]:border-b-[length:var(--space-200)]"
+              : ""
+          }`}
+          aria-live="polite"
+        >
           {guestClaims}
           <Suspense fallback={null}>
             <PostLoginDraftTransfer sessionUser={sessionUser} />
@@ -1086,14 +1097,13 @@ function CreateFlowLayoutContent({
           {toasts.map((toast) => (
             <Alert
               key={toast.key}
-              type={toast.type ?? "banner"}
+              type="toast"
               status={toast.status}
               title={toast.title}
               description={toast.description}
               onClose={toast.onClose}
               actionLabel={toast.actionLabel}
               onAction={toast.onAction}
-              className="w-full"
             />
           ))}
         </div>
@@ -1101,12 +1111,7 @@ function CreateFlowLayoutContent({
       {!isCompletedStep && !templatePathRedirect && (
         <CreateFlowFooter
           className="shrink-0"
-          hasProgressBar={
-            !isTemplateReviewRoute &&
-            !isCreateTemplatesPickerRoute &&
-            currentStep !== "edit-rule" &&
-            reviewReturnTarget !== "edit-rule"
-          }
+          hasProgressBar={hasProgressBar}
           proportionBarProgress={proportionBarProgress}
           secondButton={
             isTemplateReviewRoute ? (

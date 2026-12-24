@@ -174,7 +174,7 @@ export function PostLoginDraftTransfer({
 
   return (
     <Alert
-      type="banner"
+      type="toast"
       status="danger"
       title={title}
       description={description}
@@ -182,7 +182,6 @@ export function PostLoginDraftTransfer({
       onClose={() => {
         setTransferError(null);
       }}
-      className="w-full"
     />
   );
 }
