@@ -4,6 +4,10 @@ import { renderWithProviders as render } from "../utils/test-utils";
 import React from "react";
 import BlogPostPage from "../../app/(marketing)/blog/[slug]/page";
 
+vi.mock("../../lib/requestSiteOrigin", () => ({
+  getRequestSiteOrigin: async () => "https://communityrule.info",
+}));
+
 // Mock Next.js components
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
@@ -369,31 +373,34 @@ describe("BlogPostPage", () => {
 
     const shapes = screen.getAllByAltText("");
 
+    // Below 1024 the text runs the full width, so the shapes would sit on it.
+
     const rightShape = shapes[0].closest("div");
     expect(rightShape).toHaveClass(
       "hidden",
-      "md:block",
+      "lg:block",
       "absolute",
       "pointer-events-none",
       "z-0",
-      "top-[266px]",
-      "lg:top-[255px]",
+      "top-[255px]",
       "left-[87.19%]",
-      "lg:left-[84.86%]",
+      "lg2:left-[84.86%]",
     );
+    expect(rightShape).not.toHaveClass("md:block");
     expect(rightShape).not.toHaveClass("z-10");
     expect(rightShape).not.toHaveClass("top-1/4");
 
     const leftShape = shapes[1].closest("div");
     expect(leftShape).toHaveClass(
       "hidden",
-      "md:block",
+      "lg:block",
       "absolute",
       "pointer-events-none",
       "z-0",
       "top-[811px]",
       "left-[-1.66%]",
     );
+    expect(leftShape).not.toHaveClass("md:block");
     expect(leftShape).not.toHaveClass("z-10");
     expect(leftShape).not.toHaveClass("top-1/2");
   });
