@@ -1,15 +1,23 @@
 "use client";
 
-import { useState, useEffect, useRef, type HTMLInputTypeAttribute } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  type HTMLInputTypeAttribute,
+  type KeyboardEvent,
+} from "react";
 import TextInput from "../../../../components/controls/TextInput";
 import TextArea from "../../../../components/controls/TextArea";
-import type { HeaderLockupJustificationValue } from "../../../../../lib/propNormalization";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
-import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../utils/createFlowPaths";
+import {
+  CREATE_FLOW_COMMUNITY_SAVE_FORM_ID,
+  CREATE_FLOW_TEXT_STEP_FORM_ID,
+} from "../../utils/createFlowPaths";
 import { isValidCreateFlowSaveEmail } from "../../../../../lib/create/isValidCreateFlowSaveEmail";
 import type { CreateFlowTextStateField } from "../../types";
 import {
@@ -29,11 +37,16 @@ type Props = {
   /** Native `required` (community name and save-progress email). */
   required?: boolean;
   showCharacterCount?: boolean;
-  headerJustification?: HeaderLockupJustificationValue;
   autoFocus?: boolean;
   /** Optional city/region field under the description. */
   locationField?: boolean;
 };
+
+function submitOnEnter(e: KeyboardEvent<HTMLInputElement>) {
+  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+  e.preventDefault();
+  e.currentTarget.form?.requestSubmit();
+}
 
 /**
  * Shared narrow-column + labelled field pattern for Create Community text frames.
@@ -47,7 +60,6 @@ export function CreateFlowTextFieldScreen({
   multiline = false,
   required = false,
   showCharacterCount = true,
-  headerJustification = "left",
   autoFocus = false,
   locationField = false,
 }: Props) {
@@ -127,16 +139,19 @@ export function CreateFlowTextFieldScreen({
   return (
     <CreateFlowStepShell className="my-auto py-[var(--space-600)]">
       <div
-        className={`page-measure flex flex-col gap-[var(--space-200)] md:gap-[18px] ${mainItems}`}
+        className={`page-measure flex flex-col ${
+          isEmail ? "gap-[var(--space-600)]" : "gap-[var(--space-200)]"
+        } md:gap-[18px] ${mainItems}`}
       >
         <div className="w-full">
           <CreateFlowHeaderLockup
             title={t("title")}
             description={t("description")}
-            justification={headerJustification}
+            justification="left"
+            className="!py-0"
           />
         </div>
-        <div className="flex w-full flex-col gap-[var(--space-800)]">
+        <div className="flex w-full flex-col gap-[var(--space-600)]">
           {multiline ? (
             <TextArea
               label={fieldLabel}
@@ -176,15 +191,7 @@ export function CreateFlowTextFieldScreen({
                   : value.trim();
                 if (trimmed !== value) persistValue(trimmed);
               }}
-              onKeyDown={
-                isEmail
-                  ? (e) => {
-                      if (e.key !== "Enter") return;
-                      e.preventDefault();
-                      e.currentTarget.form?.requestSubmit();
-                    }
-                  : undefined
-              }
+              onKeyDown={submitOnEnter}
               hasFormHeader={false}
               hasHelpIcon={false}
               textHint={hint}
@@ -193,7 +200,11 @@ export function CreateFlowTextFieldScreen({
               required={required || isEmail}
               autoComplete={isEmail ? "email" : undefined}
               inputMode={isEmail ? "email" : undefined}
-              form={isEmail ? CREATE_FLOW_COMMUNITY_SAVE_FORM_ID : undefined}
+              form={
+                isEmail
+                  ? CREATE_FLOW_COMMUNITY_SAVE_FORM_ID
+                  : CREATE_FLOW_TEXT_STEP_FORM_ID
+              }
               autoFocus={autoFocus}
             />
           )}
@@ -212,6 +223,8 @@ export function CreateFlowTextFieldScreen({
                 const trimmed = locationValue.trim();
                 if (trimmed !== locationValue) persistLocation(trimmed);
               }}
+              onKeyDown={submitOnEnter}
+              form={CREATE_FLOW_TEXT_STEP_FORM_ID}
               hasHelpIcon={false}
               textHint={t("locationHint")}
               maxLength={CREATE_FLOW_CITY_MAX_CHARS}

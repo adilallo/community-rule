@@ -27,5 +27,7 @@
   "draftSaveBannerDescription": "Check your connection and try again. Your answers are still in this browser.",
   "postLoginSaveFailedWithReason": "Could not save your draft to your account. Your progress is still stored on this device.\n\n{reason}",
   "offlineTitle": "You are offline",
-  "offlineDescription": "Your answers stay in this browser while you are offline."
+  "offlineDescription": "Your answers stay in this browser while you are offline.",
+  "backOnlineTitle": "Back online",
+  "backOnlineDescription": "Your answers are saved."
 }

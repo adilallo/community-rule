@@ -30,17 +30,20 @@ the folder next to `(marketing)/`.
 - **`app/layout.tsx`** — `<html>`, `<body>`, providers (`MessagesProvider`,
   `AuthModalProvider` are per group), fonts. Renders
   `{children}` directly inside the flex column. **Does not** render
-  `<main>` or the header — each group layout owns that.
+  `<main>` or the header — each group layout owns that, except `(app)`.
 - **`app/(marketing)/layout.tsx`** — skip-to-content, `ConditionalNavigation`
   (SSR session), `<main id="main-content">`, public `<Footer />`.
-- **`app/(app)/layout.tsx`** / **`(admin)/layout.tsx`** —
-  skip-to-content, `ConditionalNavigation`, `<main id="main-content">`.
-  No footer by default; **`app/(app)/profile/layout.tsx`**
-  appends the marketing `<Footer />` for `/profile` only.
+- **`app/(admin)/layout.tsx`** — skip-to-content, `ConditionalNavigation`,
+  `<main id="main-content">`. No footer.
+- **`app/(app)/layout.tsx`** — skip-to-content and `ConditionalNavigation`
+  only. The wizard's header and footer sit beside its `<main>`, so each
+  route's own layout renders the one `<main id="main-content">`: the wizard in
+  `CreateFlowLayoutClient`, the others with `_components/AppMain`.
+  **`app/(app)/profile/layout.tsx`** also appends the marketing `<Footer />`.
 - **`app/(dev)/layout.tsx`** — `<main id="main-content">` only.
 - **Nested layouts** (e.g. `(app)/create/layout.tsx`) compose feature-specific
-  chrome inside the group's `<main>` — never render `<html>`, `<body>`,
-  `<main>`, or providers.
+  chrome inside the group's `<main>` — never render `<html>`, `<body>` or
+  providers, and render `<main>` only under `(app)`.
 
 If a route needs different chrome than its group provides, prefer adding a
 **nested layout** under that route — don't introduce pathname-sniffing

@@ -48,16 +48,16 @@ describe("getProportionBarProgressForCreateFlowStep", () => {
     ).toBe("2-3");
   });
 
-  it("uses 2-3 on decision-approaches (Figma Flow — Right Rail)", () => {
+  it("uses 2-4 on decision-approaches", () => {
     expect(
       getProportionBarProgressForCreateFlowStep("decision-approaches"),
-    ).toBe("2-3");
+    ).toBe("2-4");
   });
 
-  it("uses 3-0 on conflict-management (start of Review segment)", () => {
+  it("uses 2-5 on conflict-management (part 2 is full)", () => {
     expect(
       getProportionBarProgressForCreateFlowStep("conflict-management"),
-    ).toBe("3-0");
+    ).toBe("2-5");
   });
 
   it("uses 3-1 on final-review and 3-2 once the Rule is complete", () => {

@@ -39,6 +39,7 @@ import {
 } from "./utils/flowSteps";
 import {
   CREATE_FLOW_COMMUNITY_SAVE_FORM_ID,
+  CREATE_FLOW_TEXT_STEP_FORM_ID,
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
   CREATE_ROUTES,
@@ -80,6 +81,7 @@ import {
 } from "../../../lib/create/invitePaths";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
+import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
@@ -248,7 +250,9 @@ function CreateFlowLayoutContent({
     string | null
   >(null);
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
-  const [isOffline, setIsOffline] = useState(false);
+  const [connection, setConnection] = useState<"offline" | "restored" | null>(
+    null,
+  );
   const [completedFlowBanner, setCompletedFlowBanner] = useState<{
     key: string;
     status: "positive" | "danger" | "warning";
@@ -363,6 +367,17 @@ function CreateFlowLayoutContent({
     if (!isTemplateReviewRoute) return;
     absorbTemplateReviewReferrer(document.referrer);
   }, [isTemplateReviewRoute]);
+
+  const mainRef = useRef<HTMLElement>(null);
+  const openedPathRef = useRef(pathname);
+  useEffect(() => {
+    if (openedPathRef.current === pathname) return;
+    openedPathRef.current = pathname;
+    const main = mainRef.current;
+    // A step with a field has already taken focus.
+    if (!main || main.contains(document.activeElement)) return;
+    main.focus({ preventScroll: true });
+  }, [pathname]);
 
   useEffect(() => {
     if (currentStep !== "confirm-stakeholders") return;
@@ -492,9 +507,9 @@ function CreateFlowLayoutContent({
   }, []);
 
   useEffect(() => {
-    const onOffline = () => setIsOffline(true);
-    const onOnline = () => setIsOffline(false);
-    setIsOffline(typeof navigator !== "undefined" && !navigator.onLine);
+    const onOffline = () => setConnection("offline");
+    const onOnline = () => setConnection("restored");
+    if (!navigator.onLine) onOffline();
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
     return () => {
@@ -844,13 +859,22 @@ function CreateFlowLayoutContent({
           onClose: () => setTabConflictBanner(false),
         }
       : null,
-    isOffline
+    connection === "offline"
       ? {
           key: "offline",
           status: "warning" as const,
           title: messages.create.topNav.offlineTitle,
           description: messages.create.topNav.offlineDescription,
-          onClose: () => setIsOffline(false),
+          onClose: () => setConnection(null),
+        }
+      : null,
+    connection === "restored"
+      ? {
+          key: "backOnline",
+          status: "positive" as const,
+          title: messages.create.topNav.backOnlineTitle,
+          description: messages.create.topNav.backOnlineDescription,
+          onClose: () => setConnection(null),
         }
       : null,
     completedFlowBanner
@@ -1013,12 +1037,42 @@ function CreateFlowLayoutContent({
           }}
         />
       ) : null}
-      <div
+      {currentStep === "community-name" ||
+      currentStep === "community-context" ? (
+        <form
+          id={CREATE_FLOW_TEXT_STEP_FORM_ID}
+          className="hidden"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            markAttempted();
+            if (isCommunityNameStepBlocked(currentStep, state.title)) {
+              const [nameField] = e.currentTarget.elements;
+              if (nameField instanceof HTMLInputElement) nameField.focus();
+              return;
+            }
+            if (
+              isCommunityContextStepBlocked(
+                currentStep,
+                state.communityContext,
+                state.communityLocation,
+              )
+            ) {
+              return;
+            }
+            goToNextStep();
+          }}
+        />
+      ) : null}
+      <main
+        id={MAIN_CONTENT_ID}
+        ref={mainRef}
+        tabIndex={-1}
         data-create-flow-main
-        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
+        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         {templatePathRedirect ? null : children}
-      </div>
+      </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div className="page-container flex flex-col gap-2" aria-live="polite">
           {guestClaims}
@@ -1058,13 +1112,12 @@ function CreateFlowLayoutContent({
           proportionBarProgress={proportionBarProgress}
           secondButton={
             isTemplateReviewRoute ? (
-              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isApplyingTemplate}
-                  className="md:button-m"
                   onClick={() => void handleUseTemplateWithoutChanges()}
                 >
                   {messages.create.templateReview.footer.useWithoutChanges}
@@ -1072,9 +1125,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isApplyingTemplate}
-                  className="md:button-m"
                   onClick={() => void handleCustomizeTemplate()}
                 >
                   {messages.create.templateReview.footer.customize}
@@ -1082,29 +1134,23 @@ function CreateFlowLayoutContent({
               </div>
             ) : currentStep === "community-name" && nextStep ? (
               <Button
+                type="submit"
+                form={CREATE_FLOW_TEXT_STEP_FORM_ID}
+                formNoValidate
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={isPublishing}
-                className="md:button-m"
-                onClick={() => {
-                  markAttempted();
-                  if (isCommunityNameStepBlocked(currentStep, state.title)) {
-                    return;
-                  }
-                  goToNextStep();
-                }}
               >
                 {footer.confirmName}
               </Button>
             ) : currentStep === "community-save" && nextStep ? (
-              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing}
-                  className="md:button-m"
                   onClick={() => {
                     goToNextStep();
                   }}
@@ -1117,11 +1163,10 @@ function CreateFlowLayoutContent({
                   formNoValidate
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={
                     isPublishing || communitySaveMagicLinkSubmitting
                   }
-                  className="md:button-m"
                 >
                   {communitySaveMagicLinkSubmitting
                     ? footer.submitEmailSending
@@ -1133,9 +1178,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing}
-                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     goToNextStep();
@@ -1147,9 +1191,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing}
-                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
@@ -1161,25 +1204,23 @@ function CreateFlowLayoutContent({
               )
             ) : currentStep === "community-upload" && nextStep ? (
               <Button
-                buttonType={hasCommunityLogo || uploadBusy ? "filled" : "outline"}
+                buttonType="outline"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={isPublishing || uploadBusy}
-                className="md:button-m"
                 onClick={() => {
                   if (uploadBusy) return;
                   goToNextStep();
                 }}
               >
-                {uploadBusy || hasCommunityLogo ? footer.next : footer.skip}
+                {uploadBusy || hasCommunityLogo ? footer.continue : footer.skip}
               </Button>
             ) : currentStep === "review" && nextStep ? (
               <Button
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={isPublishing}
-                className="md:button-m"
                 onClick={() => {
                   goToNextStep();
                 }}
@@ -1188,14 +1229,13 @@ function CreateFlowLayoutContent({
               </Button>
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
-              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 {customRuleConfirmFooter.step === "core-values" ? (
                   <Button
                     buttonType="ghost"
                     palette="default"
-                    size="small"
+                    size="medium"
                     disabled={isPublishing}
-                    className="md:button-m"
                     onClick={() => {
                       if (reviewReturnTarget) {
                         router.push(
@@ -1215,12 +1255,11 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
                   }
-                  className="md:button-m"
                   onClick={() => {
                     const cf = customRuleConfirmFooter;
                     const facet = methodCardFacetSectionForConfirmStep(cf.step);
@@ -1246,11 +1285,10 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={
                   isPublishing || editingPublishedRuleIdTrimmed.length === 0
                 }
-                className="md:button-m"
                 onClick={() => {
                   router.push(
                     createFlowStepPathAfterStrippingReviewReturn(
@@ -1266,13 +1304,12 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing || !sessionResolved}
-                  className="md:button-m"
                   onClick={() => {
                     void handleFinalize({ skipInvites: true });
                   }}
@@ -1285,9 +1322,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing || !sessionResolved}
-                  className="md:button-m"
                   onClick={() => {
                     if (!sessionResolved) return;
                     if (sessionUser === null) {
@@ -1313,7 +1349,7 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||
@@ -1325,7 +1361,6 @@ function CreateFlowLayoutContent({
                     state.communityLocation,
                   )
                 }
-                className="md:button-m"
                 onClick={() => {
                   if (isEditRuleStep) {
                     void handleFinalize();

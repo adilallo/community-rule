@@ -14,9 +14,17 @@ export type CreateFlowHeaderLockupProps = Omit<HeaderLockupProps, "size"> & {
  */
 export function CreateFlowHeaderLockup({
   size: sizeProp,
+  className = "",
   ...rest
 }: CreateFlowHeaderLockupProps) {
   const mdUp = useCreateFlowMdUp();
   const size = sizeProp ?? (mdUp ? "L" : "M");
-  return <HeaderLockup {...rest} size={size} />;
+  const measure = rest.justification === "left" ? "[&>p]:max-w-[640px]" : "";
+  return (
+    <HeaderLockup
+      {...rest}
+      size={size}
+      className={`${measure} ${className}`.trim()}
+    />
+  );
 }
