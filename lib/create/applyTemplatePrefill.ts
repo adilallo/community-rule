@@ -4,6 +4,7 @@ import type {
 } from "../../app/(app)/create/types";
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import { assignTemplateMethodSlugsToPrefill } from "./customRuleFacets";
+import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
 import { methodSlugFromTitle } from "./methodSlugFromTitle";
 import {
   communicationPresetFor,
@@ -202,7 +203,16 @@ export function templatePresetDetailsFromPrefill(
     CreateFlowState["decisionApproachDetailsById"]
   > = {};
   for (const id of prefill.selectedDecisionApproachIds ?? []) {
-    decisionApproachDetailsById[id] = decisionApproachPresetFor(id);
+    const preset = decisionApproachPresetFor(id);
+    // Final review lists only selected scopes, while a finished Rule prints a
+    // card's own scopes when none are selected. Select them so the two agree.
+    decisionApproachDetailsById[id] = {
+      ...preset,
+      selectedApplicableScope: decisionApproachScopeForPublish(
+        preset.applicableScope,
+        [],
+      ),
+    };
   }
   const conflictManagementDetailsById: NonNullable<
     CreateFlowState["conflictManagementDetailsById"]
