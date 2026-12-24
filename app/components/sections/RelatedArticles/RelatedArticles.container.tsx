@@ -4,11 +4,17 @@
  * Figma: "Sections / RelatedArticles" (22112-872308)
  */
 
-import { useState, useEffect, memo, useMemo, useCallback } from "react";
-import { useIsMobile } from "../../../hooks";
+import { memo, useMemo, useCallback } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { RelatedArticlesView } from "./RelatedArticles.view";
 import type { RelatedArticlesProps } from "./RelatedArticles.types";
+
+const TRACK_STYLE: React.CSSProperties = {
+  transform: "none",
+  scrollBehavior: "smooth",
+};
+
+const getProgressStyle = (): React.CSSProperties => ({ width: "0%" });
 
 const RelatedArticlesContainer = memo<RelatedArticlesProps>(
   ({
@@ -26,12 +32,6 @@ const RelatedArticlesContainer = memo<RelatedArticlesProps>(
       () => relatedPosts.filter((post) => post.slug !== currentPostSlug),
       [relatedPosts, currentPostSlug],
     );
-
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [progress, setProgress] = useState(0);
-    const isMobile = useIsMobile();
-    const autoScroll = !isUseCases && isMobile;
-    const manualScroll = isUseCases || !isMobile;
 
     // Memoize the mouse down handler to prevent unnecessary re-renders
     const handleMouseDown = useCallback(
@@ -57,61 +57,6 @@ const RelatedArticlesContainer = memo<RelatedArticlesProps>(
       [],
     );
 
-    // Memoize transform style to prevent unnecessary recalculations
-    const transformStyle = useMemo(
-      () => ({
-        transform:
-          !isUseCases && isMobile
-            ? `translateX(calc(50% - 130px - ${currentIndex * 260}px))`
-            : "none",
-        scrollBehavior: (manualScroll
-          ? "smooth"
-          : "auto") as React.CSSProperties["scrollBehavior"],
-      }),
-      [isMobile, currentIndex, isUseCases, manualScroll],
-    );
-
-    // Memoize progress bar style calculation
-    const getProgressStyle = useCallback(
-      (index: number): React.CSSProperties => ({
-        width:
-          index === currentIndex
-            ? `${progress}%`
-            : index < currentIndex
-              ? "100%"
-              : "0%",
-      }),
-      [currentIndex, progress],
-    );
-
-    // Auto-advance every 3 seconds (blog carousel on small viewports only)
-    useEffect(() => {
-      if (!autoScroll || filteredPosts.length <= 1) return;
-
-      const interval = setInterval(() => {
-        setProgress(0);
-        setCurrentIndex((prev) => (prev + 1) % filteredPosts.length);
-      }, 3000);
-
-      return () => clearInterval(interval);
-    }, [autoScroll, filteredPosts.length]);
-
-    // Progress animation (only on mobile)
-    useEffect(() => {
-      if (!autoScroll || filteredPosts.length <= 1) return;
-
-      const progressInterval = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 100) {
-            return 0;
-          }
-          return prev + 1;
-        });
-      }, 30); // 30ms intervals for smooth animation
-
-      return () => clearInterval(progressInterval);
-    }, [autoScroll, currentIndex, filteredPosts.length]);
-
     const useCasesHeadingLines = isUseCases
       ? messages.pages.useCases.relatedArticles.title
       : undefined;
@@ -120,9 +65,11 @@ const RelatedArticlesContainer = memo<RelatedArticlesProps>(
       <RelatedArticlesView
         filteredPosts={filteredPosts}
         slugOrder={slugOrder}
-        isMobile={isMobile}
-        manualScroll={manualScroll}
-        transformStyle={transformStyle}
+        // The view draws its position bars only when this is true. They counted
+        // down to the next automatic move, and the row no longer moves by itself.
+        isMobile={false}
+        manualScroll
+        transformStyle={TRACK_STYLE}
         getProgressStyle={getProgressStyle}
         onMouseDown={handleMouseDown}
         variant={variant}
