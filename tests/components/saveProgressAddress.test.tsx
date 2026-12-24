@@ -77,7 +77,7 @@ async function submitAddress(address: string) {
     </>,
   );
   await user.type(
-    await screen.findByRole("textbox", { name: "Email address" }),
+    await screen.findByRole("textbox", { name: save.inputLabel }),
     address,
   );
   await user.click(screen.getByRole("button", { name: "Send the link" }));
@@ -107,7 +107,7 @@ describe("the address from Save your progress", () => {
   it("starts the Log in dialog after the send fails", async () => {
     sendStatus = 500;
     const user = await submitAddress("ana@example.org");
-    await screen.findByText(/Something went wrong/);
+    await screen.findByText(login.errors.network);
     expect(screen.queryByText(/ECONNREFUSED/)).not.toBeInTheDocument();
     await expectLoginStartsWith(user, "ana@example.org");
   });
@@ -142,10 +142,10 @@ describe("the address from Save your progress", () => {
     await submitAddress("ana@example.org");
     await screen.findByText(save.sentToastTitle);
     expect(
-      await screen.findByRole("button", { name: "Save and exit" }),
+      await screen.findByRole("button", { name: messages.create.topNav.saveAndExit }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Exit" }),
+      screen.queryByRole("button", { name: messages.create.topNav.exit }),
     ).not.toBeInTheDocument();
   });
 });

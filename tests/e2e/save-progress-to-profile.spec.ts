@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import communitySave from "../../messages/en/create/community/communitySave.json";
+import topNav from "../../messages/en/create/topNav.json";
+import loginCopy from "../../messages/en/pages/login.json";
 
 const DRAFT = {
   title: "Oak Street Garden",
@@ -60,18 +63,18 @@ async function browserDraftTitle(page: Page): Promise<unknown> {
 
 async function openLoginFromHeader(page: Page) {
   await page
-    .getByRole("menuitem", { name: /log in/i })
+    .getByRole("link", { name: /log in/i })
     .filter({ visible: true })
     .first()
     .click();
-  const dialog = page.getByRole("dialog", { name: "Log in to CommunityRule" });
+  const dialog = page.getByRole("dialog", { name: loginCopy.title });
   await expect(dialog).toBeVisible();
   return dialog;
 }
 
 async function openProfileFromHeader(page: Page): Promise<void> {
   await page
-    .getByRole("menuitem", { name: /profile/i })
+    .getByRole("link", { name: /profile/i })
     .filter({ visible: true })
     .first()
     .click();
@@ -120,7 +123,7 @@ test.describe("Save your progress to Profile", () => {
     await page.locator('input[type="email"]').fill("ana@example.org");
     await page.getByRole("button", { name: "Send the link" }).click();
 
-    await expect(page.getByText("Could not send link")).toBeVisible();
+    await expect(page.getByText(communitySave.magicLinkErrorTitle)).toBeVisible();
     await expect(page.getByText("ECONNREFUSED")).toHaveCount(0);
     await expect(page).toHaveURL(/\/create\/community-save/);
     expect(await browserDraftTitle(page)).toBe(DRAFT.title);
@@ -238,9 +241,9 @@ test.describe("Emailed links to Profile", () => {
     await goHomeByLogo(page);
     const login = await openLoginFromHeader(page);
     await login.locator('input[type="email"]').fill(email);
-    await login.getByRole("button", { name: "Send login link" }).click();
+    await login.getByRole("button", { name: loginCopy.sendMagicLink }).click();
     await expect(
-      page.getByRole("dialog", { name: "Check your email" }),
+      page.getByRole("dialog", { name: loginCopy.successTitle }),
     ).toBeVisible();
 
     await confirmLink(page, await readLinkFor(email));
@@ -267,10 +270,11 @@ test.describe("Emailed links to Profile", () => {
     ).toBeVisible();
 
     await page.goto("/create/community-name");
-    await page.getByRole("button", { name: "Exit", exact: true }).click();
+    await expect(page.getByRole("textbox").first()).toHaveValue(DRAFT.title);
+    await page.getByRole("button", { name: topNav.exit, exact: true }).click();
     await page
-      .getByRole("dialog", { name: "Leave for now?" })
-      .getByRole("button", { name: "Leave", exact: true })
+      .getByRole("dialog", { name: topNav.leaveConfirmTitle })
+      .getByRole("button", { name: topNav.leaveConfirmProceed, exact: true })
       .click();
 
     await expect(page).toHaveURL(/\/$/);
