@@ -2,11 +2,9 @@
 
 import { useMemo } from "react";
 import Create from "../../modals/Create";
-import Chip from "../../controls/Chip";
-import InputLabel from "../../type/InputLabel";
-import ModalTextAreaField from "../../../(app)/create/components/ModalTextAreaField";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import type { TemplateChipDetail } from "../../../../lib/create/templateReviewMapping";
+import { methodFromTemplateTitle } from "../../../../lib/create/methodSlugFromTitle";
 import { formatConflictApplicableScopeForTextarea } from "../../../../lib/create/ruleSectionsFromMethodSelections";
 
 export interface TemplateChipDetailModalProps {
@@ -16,11 +14,10 @@ export interface TemplateChipDetailModalProps {
 }
 
 /**
- * Read-only mirror of the custom-rule per-chip modals. Shows the exact text
- * from `messages/en/create/customRule/*.json` for the matched preset — never
- * the template `body` placeholder. When no preset is found for the chip label,
- * the modal surfaces a clear "details not available" note rather than falling
- * back to seed copy.
+ * Figma: Overlay / Modal / Card, read only (26166:415465)
+ *
+ * Shows the card's own text from `messages/en/create/customRule/*.json`, never
+ * the template `body` placeholder. A card with no text here says so.
  */
 export function TemplateChipDetailModal({
   isOpen,
@@ -44,7 +41,23 @@ export function TemplateChipDetailModal({
       nextButtonText={t("closeButton")}
       ariaLabel={resolved?.title || "Template entry details"}
     >
-      {resolved?.body ?? (
+      {resolved?.parts ? (
+        <dl className="flex flex-col gap-2">
+          {resolved.parts.map(({ label, text }) => (
+            <div
+              key={label}
+              className="flex flex-col gap-1 rounded-[var(--radius-300)] border border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] p-3 text-medium-paragraph"
+            >
+              <dt className="text-[color:var(--color-content-default-primary)]">
+                {label}
+              </dt>
+              <dd className="whitespace-pre-line text-[color:var(--color-content-default-tertiary)]">
+                {text}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
         <p className="text-medium-paragraph text-[color:var(--color-content-default-secondary)]">
           {t("fallback.bodyLabel")}
         </p>
@@ -56,7 +69,7 @@ export function TemplateChipDetailModal({
 type ResolvedChipContent = {
   title: string;
   subtitle: string;
-  body: React.ReactNode;
+  parts: { label: string; text: string }[] | null;
 };
 
 function resolveChipContent(
@@ -65,250 +78,129 @@ function resolveChipContent(
 ): ResolvedChipContent | null {
   if (!detail) return null;
   const title = detail.chipLabel;
+  const custom = m.create.customRule;
+  const noPreset = { title, subtitle: "", parts: null };
+  if (!detail.groupKey) return noPreset;
 
-  switch (detail.groupKey) {
-    case "coreValues": {
-      const cv = m.create.customRule.coreValues;
-      const preset = findCoreValuePreset(cv.values, detail.chipLabel);
-      if (!preset) return noPresetFallback(title);
-      return {
-        title,
-        subtitle: cv.detailModal.subtitle,
-        body: (
-          <>
-            <ModalTextAreaField
-              label={cv.detailModal.meaningLabel}
-              value={preset.meaning}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={cv.detailModal.signalsLabel}
-              value={preset.signals}
-              onChange={noop}
-              readOnly
-            />
-          </>
-        ),
-      };
-    }
+  if (detail.groupKey === "coreValues") {
+    const { values, detailModal } = custom.coreValues;
+    const preset = findCoreValuePreset(values, title);
+    if (!preset) return noPreset;
+    return {
+      title,
+      subtitle: detailModal.subtitle,
+      parts: [
+        { label: detailModal.meaningLabel, text: preset.meaning },
+        { label: detailModal.signalsLabel, text: preset.signals },
+      ],
+    };
+  }
 
+  // A template that has not been seeded again still holds a card's old title.
+  const { groupKey } = detail;
+  const current = findMethodByLabel(custom[groupKey].methods, title);
+  const method = current
+    ? { deck: groupKey, id: current.id }
+    : methodFromTemplateTitle(groupKey, title);
+  const find = <T extends { id: string }>(methods: readonly T[]) =>
+    methods.find(({ id }) => id === method?.id);
+
+  switch (method?.deck) {
     case "communication": {
-      const comm = m.create.customRule.communication;
-      const preset = findMethodByLabel(comm.methods, detail.chipLabel);
-      if (!preset) return noPresetFallback(title);
+      const { methods, sectionHeadings: h } = custom.communication;
+      const preset = find(methods);
+      if (!preset) return noPreset;
+      const s = preset.sections;
       return {
         title,
         subtitle: preset.supportText,
-        body: (
-          <>
-            <ModalTextAreaField
-              label={comm.sectionHeadings.corePrinciple}
-              value={preset.sections.corePrinciple}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={comm.sectionHeadings.logisticsAdmin}
-              value={preset.sections.logisticsAdmin}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={comm.sectionHeadings.codeOfConduct}
-              value={preset.sections.codeOfConduct}
-              onChange={noop}
-              readOnly
-            />
-          </>
-        ),
+        parts: [
+          { label: h.corePrinciple, text: s.corePrinciple },
+          { label: h.logisticsAdmin, text: s.logisticsAdmin },
+          { label: h.codeOfConduct, text: s.codeOfConduct },
+        ],
       };
     }
 
     case "membership": {
-      const mem = m.create.customRule.membership;
-      const preset = findMethodByLabel(mem.methods, detail.chipLabel);
-      if (!preset) return noPresetFallback(title);
+      const { methods, sectionHeadings: h } = custom.membership;
+      const preset = find(methods);
+      if (!preset) return noPreset;
+      const s = preset.sections;
       return {
         title,
         subtitle: preset.supportText,
-        body: (
-          <>
-            <ModalTextAreaField
-              label={mem.sectionHeadings.eligibility}
-              value={preset.sections.eligibility}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={mem.sectionHeadings.joiningProcess}
-              value={preset.sections.joiningProcess}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={mem.sectionHeadings.expectations}
-              value={preset.sections.expectations}
-              onChange={noop}
-              readOnly
-            />
-          </>
-        ),
+        parts: [
+          { label: h.eligibility, text: s.eligibility },
+          { label: h.joiningProcess, text: s.joiningProcess },
+          { label: h.expectations, text: s.expectations },
+        ],
       };
     }
 
     case "decisionApproaches": {
-      const da = m.create.customRule.decisionApproaches;
-      const preset = findMethodByLabel(da.methods, detail.chipLabel);
-      if (!preset) return noPresetFallback(title);
+      const {
+        methods,
+        sectionHeadings: h,
+        consensusLevelDisplay,
+      } = custom.decisionApproaches;
+      const preset = find(methods);
+      if (!preset) return noPreset;
+      const s = preset.sections;
       return {
         title,
         subtitle: preset.supportText,
-        body: (
-          <>
-            <ModalTextAreaField
-              label={da.sectionHeadings.corePrinciple}
-              value={preset.sections.corePrinciple}
-              onChange={noop}
-              readOnly
-            />
-            <ReadOnlyScopeField
-              label={da.sectionHeadings.applicableScope}
-              scopes={preset.sections.applicableScope}
-            />
-            <ModalTextAreaField
-              label={da.sectionHeadings.stepByStepInstructions}
-              value={preset.sections.stepByStepInstructions}
-              onChange={noop}
-              readOnly
-            />
-            <ReadOnlyValueField
-              label={da.sectionHeadings.consensusLevel}
-              value={
-                preset.sections.consensusLevel === undefined
-                  ? da.consensusLevelDisplay.supermajorityShare
-                  : preset.sections.consensusLevel === 0
-                    ? da.consensusLevelDisplay.noSetShare
-                    : `${preset.sections.consensusLevel}%`
-              }
-            />
-            <ModalTextAreaField
-              label={da.sectionHeadings.objectionsDeadlocks}
-              value={preset.sections.objectionsDeadlocks}
-              onChange={noop}
-              readOnly
-            />
-          </>
-        ),
+        parts: [
+          { label: h.corePrinciple, text: s.corePrinciple },
+          { label: h.applicableScope, text: s.applicableScope.join(", ") },
+          { label: h.stepByStepInstructions, text: s.stepByStepInstructions },
+          {
+            label: h.consensusLevel,
+            text:
+              s.consensusLevel === undefined
+                ? consensusLevelDisplay.supermajorityShare
+                : s.consensusLevel === 0
+                  ? consensusLevelDisplay.noSetShare
+                  : `${s.consensusLevel}%`,
+          },
+          { label: h.objectionsDeadlocks, text: s.objectionsDeadlocks },
+        ],
       };
     }
 
     case "conflictManagement": {
-      const cm = m.create.customRule.conflictManagement;
-      const preset = findMethodByLabel(cm.methods, detail.chipLabel);
-      if (!preset) return noPresetFallback(title);
+      const { methods, sectionHeadings: h } = custom.conflictManagement;
+      const preset = find(methods);
+      if (!preset) return noPreset;
+      const s = preset.sections;
       return {
         title,
         subtitle: preset.supportText,
-        body: (
-          <>
-            <ModalTextAreaField
-              label={cm.sectionHeadings.corePrinciple}
-              value={preset.sections.corePrinciple}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={cm.sectionHeadings.applicableScope}
-              value={formatConflictApplicableScopeForTextarea(
-                [],
-                preset.sections.applicableScope,
-              )}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={cm.sectionHeadings.processProtocol}
-              value={preset.sections.processProtocol}
-              onChange={noop}
-              readOnly
-            />
-            <ModalTextAreaField
-              label={cm.sectionHeadings.restorationFallbacks}
-              value={preset.sections.restorationFallbacks}
-              onChange={noop}
-              readOnly
-            />
-          </>
-        ),
+        parts: [
+          { label: h.corePrinciple, text: s.corePrinciple },
+          {
+            label: h.applicableScope,
+            text: formatConflictApplicableScopeForTextarea(
+              [],
+              s.applicableScope,
+            ),
+          },
+          { label: h.processProtocol, text: s.processProtocol },
+          { label: h.restorationFallbacks, text: s.restorationFallbacks },
+        ],
       };
     }
 
     default:
-      return noPresetFallback(title);
+      return noPreset;
   }
 }
 
-function noPresetFallback(title: string): ResolvedChipContent {
-  return { title, subtitle: "", body: null };
-}
-
-function noop() {
-  /* read-only */
-}
-
-/**
- * Minimal read-only Applicable Scope row — locked chips shown as "selected"
- * without the "+ Add" affordance.
- */
-function ReadOnlyScopeField({
-  label,
-  scopes,
-}: {
-  label: string;
-  scopes: readonly string[];
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <InputLabel label={label} size="s" palette="default" />
-      <div className="flex flex-wrap items-center gap-2">
-        {scopes.map((scope) => (
-          <Chip
-            key={scope}
-            label={scope}
-            selected
-            palette="default"
-            size="s"
-            disabled
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ReadOnlyValueField({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <InputLabel label={label} size="s" palette="default" />
-      <span className="text-medium-label text-[color:var(--color-content-default-primary)]">
-        {value}
-      </span>
-    </div>
-  );
-}
-
 /** Case-insensitive, trim-tolerant method lookup by `label`. */
-function findMethodByLabel<T extends { label: string }>(
-  methods: readonly T[],
+function findMethodByLabel(
+  methods: readonly { id: string; label: string }[],
   label: string,
-): T | undefined {
+) {
   const normalized = label.trim().toLowerCase();
   return methods.find((m) => m.label.trim().toLowerCase() === normalized);
 }
