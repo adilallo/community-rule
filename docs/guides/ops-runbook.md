@@ -244,6 +244,10 @@ written to Postgres or local files. Setting `WEB_VITALS_STORAGE=local` uses a
 **per-process** file store under `.next/web-vitals` — suitable for dev/admin
 only, not multi-instance. See [`backend-roadmap.md` §7](backend-roadmap.md#7-api-responses-errors-and-observability).
 
+Only the people in `RULE_ADMIN_EMAILS` (§7) can open `/monitor` or read
+`GET /api/web-vitals`, after logging in with a login link. Sending numbers
+(`POST /api/web-vitals`) needs no login.
+
 ## 7. Environment variables (steady-state)
 
 Cloudron **auto-injects** addon vars (`CLOUDRON_POSTGRESQL_URL`,
@@ -259,7 +263,7 @@ persist across image updates unless changed:
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
-| `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules and `/rule-counts` after logging in with a login link; opening an invitation email is not enough. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
+| `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
 | `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
