@@ -27,7 +27,11 @@ FROM base AS builder
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# linux/amd64 on Apple Silicon needs Docker Rosetta (not QEMU). QEMU
+# SIGSEGVs in SWC; webpack also misses SVGR on public/*.svg. Keep
+# lightningcss off in this image as a second qemu-era belt.
+ENV NEXT_OPTIMIZE_CSS=0
+RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build
 # Standalone output omits TS sources the seed imports; bundle seed + JSON paths
 # so `node prisma/seed.bundle.cjs` works in the slim runner (no tsx/lib/ tree).
 RUN ./node_modules/.bin/esbuild prisma/seed.ts \
@@ -69,7 +73,9 @@ ENV SEED_DATA_DIR=/app/seed-data
 
 # Prisma CLI (devDependency) is not in the Next.js standalone trace. Install
 # globally in the runner so start.sh can run `prisma migrate deploy`.
-RUN npm install -g prisma@6.19.3
+RUN npm install -g prisma@6.19.3 \
+  && npm cache clean --force \
+  && rm -rf /root/.npm /root/.cache
 
 # Cloudron's runtime rootfs is read-only except /tmp, /run, /app/data.
 # Three marketing routes use ISR (`revalidate`) and write to .next/cache;
