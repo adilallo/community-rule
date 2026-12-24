@@ -33,10 +33,6 @@ vi.mock("../../app/components/content/ContentThumbnailTemplate", () => ({
   ),
 }));
 
-vi.mock("../../app/hooks", () => ({
-  useIsMobile: () => false,
-}));
-
 const mockPosts: BlogPost[] = [
   {
     slug: "article-1",
@@ -66,7 +62,6 @@ const mockPosts: BlogPost[] = [
   },
 ];
 
-// MessagesProvider required — container uses useMessages().
 describe("RelatedArticles", () => {
   it("renders without crashing", () => {
     render(
@@ -90,36 +85,41 @@ describe("RelatedArticles", () => {
     expect(screen.getByTestId("thumbnail-article-2")).toBeInTheDocument();
   });
 
-  it("useCases variant shows localized stacked title", () => {
+  it("lists the articles without a timer or a drag track", () => {
+    render(
+      <RelatedArticles relatedPosts={mockPosts} currentPostSlug="current" />,
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("list")).toHaveClass("page-cols");
+    expect(
+      screen.queryByTestId("related-articles-track"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("uses the dark heading on light pages", () => {
     render(
       <RelatedArticles
         relatedPosts={mockPosts}
         currentPostSlug="current"
-        variant="useCases"
+        palette="inverse"
+        heading="More articles"
       />,
     );
-    const heading = screen.getByRole("heading", {
-      level: 2,
-      name: /Tools to set your group up for success/,
-    });
-    expect(heading).toBeInTheDocument();
-    expect(heading).toHaveClass(
+    expect(
+      screen.getByRole("heading", { level: 2, name: "More articles" }),
+    ).toHaveClass(
       "font-bricolage-grotesque",
-      "lg:text-xx-large-heading",
+      "text-[var(--color-content-invert-primary)]",
     );
   });
 
-  it("useCases variant uses a mouse-draggable track", () => {
+  it("renders nothing when no other article is left", () => {
     render(
       <RelatedArticles
-        relatedPosts={mockPosts}
-        currentPostSlug="current"
-        variant="useCases"
+        relatedPosts={mockPosts.slice(0, 1)}
+        currentPostSlug="article-1"
       />,
     );
-    expect(screen.getByTestId("related-articles-track")).toHaveClass(
-      "overflow-x-auto",
-      "cursor-grab",
-    );
+    expect(screen.queryByTestId("related-articles")).not.toBeInTheDocument();
   });
 });

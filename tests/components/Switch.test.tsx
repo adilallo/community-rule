@@ -12,7 +12,7 @@ componentTestSuite<SwitchProps>({
   } as SwitchProps,
   requiredProps: [],
   optionalProps: {
-    state: "focus",
+    on: true,
   },
   primaryRole: "switch",
   testCases: {

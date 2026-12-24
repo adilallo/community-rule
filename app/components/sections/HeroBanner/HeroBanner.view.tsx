@@ -2,14 +2,13 @@
 
 import { memo } from "react";
 import Button from "../../buttons/Button";
-import Rule from "../../cards/Rule";
 import ContentLockup from "../../type/ContentLockup";
 import {
-  ASSETS,
   contentLockupShapePath,
   getAssetPath,
 } from "../../../../lib/assetUtils";
 import HeroDecor from "./HeroDecor";
+import HeroTeamRuleCard from "./HeroTeamRuleCard";
 import {
   TeamRuleFullOverlay,
   TeamRulePartOverlay,
@@ -23,7 +22,7 @@ function HeroBannerView({
   facilitatorCta,
   facilitatorHref,
   createRuleCta,
-  onCreateRule,
+  createRuleLink,
   ruleTitle,
   ruleDescription,
   ruleCategories,
@@ -37,29 +36,30 @@ function HeroBannerView({
 }: HeroBannerViewProps) {
   return (
     <section
-      className="bg-transparent px-[var(--space-200)] sm:px-[var(--space-250)] md:px-[var(--space-400)] lg:px-[var(--space-600)] xl:px-[var(--space-1200)]"
+      className="mx-auto w-full max-w-[1440px] px-[var(--space-200)] md:px-[var(--space-400)] lg:px-[var(--space-600)]"
       data-figma-node="18477-15473"
     >
       <div className="flex flex-col gap-[var(--space-250)]">
-        <div className="relative flex flex-col gap-[var(--space-600)] overflow-hidden rounded-tl-none rounded-tr-[var(--radius-400)] rounded-br-[var(--radius-400)] rounded-bl-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] p-[var(--space-300)] sm:p-[var(--space-400)] md:gap-[var(--space-1200)] md:p-[var(--space-1800)] lg:flex-row lg:items-center lg:gap-[var(--space-1200)] lg:px-[var(--space-1800)] lg:py-[var(--space-1200)] xl:py-[var(--space-1800)]">
+        <div className="relative flex flex-col gap-[var(--space-600)] overflow-hidden rounded-tl-none rounded-tr-[var(--radius-400)] rounded-br-[var(--radius-400)] rounded-bl-[var(--radius-400)] section-tint [--section-surface:var(--color-surface-invert-brand-primary)] p-[var(--space-300)] md:gap-[var(--space-800)] md:px-[var(--space-400)] md:py-[var(--space-1800)] lg:flex-row lg:items-center lg:gap-[var(--space-600)] lg:px-[var(--space-1000)] lg:py-[var(--space-1200)]">
           <HeroDecor
             className="pointer-events-none absolute z-0
                       left-0 top-0
-                      translate-x-[-72px] translate-y-[26px] sm:translate-x-[-78px] sm:translate-y-[24px] md:translate-x-[-86px] md:translate-y-[16px] lg:translate-x-[-88px] lg:translate-y-[16px]
-                      w-[1540px] h-[645px] scale-[1.04]"
+                      translate-x-[-97px] translate-y-[15px] md:translate-y-[208px] lg:translate-y-[120px]
+                      w-[1540px] h-[645px]"
           />
 
-          <div className="relative z-10 flex w-full flex-col gap-[var(--space-150)] sm:gap-[var(--space-300)] md:gap-[var(--space-500)] lg:flex-1">
+          <div className="relative z-10 flex w-full flex-col gap-[var(--space-150)] md:gap-[var(--space-500)] lg:min-w-0 lg:flex-1">
             <ContentLockup
+              variant="hero"
               titleContent={
                 <>
-                  <span className="inline-flex items-center gap-[10px]">
+                  <span className="inline-flex items-center gap-[var(--space-150)] md:gap-[var(--space-200)]">
                     {title}
                     {/* eslint-disable-next-line @next/next/no-img-element -- decorative shape SVG */}
                     <img
                       src={getAssetPath(contentLockupShapePath())}
                       alt=""
-                      className="size-[27px] shrink-0 sm:size-[33px]"
+                      className="size-[21px] shrink-0 md:size-[33px]"
                       role="presentation"
                     />
                   </span>
@@ -68,77 +68,37 @@ function HeroBannerView({
               }
               description={description}
             />
-            <div className="relative z-10 flex flex-wrap items-start justify-start gap-x-[var(--space-200)] gap-y-[var(--space-200)]">
+            <div className="relative z-10 flex flex-col items-start gap-[var(--space-150)] md:gap-[var(--space-500)] lg:flex-row lg:flex-wrap lg:gap-[var(--space-200)]">
               <Button
                 buttonType="filled"
                 palette="inverse"
-                size="large"
+                size="small"
+                className="md:button-m lg:button-l"
                 href={facilitatorHref}
-                className="!bg-[var(--color-surface-default-secondary)]"
               >
                 {facilitatorCta}
               </Button>
               <Button
                 buttonType="outline"
                 palette="inverse"
-                size="large"
-                onClick={onCreateRule}
+                size="small"
+                className="md:button-m lg:button-l"
+                {...createRuleLink}
               >
                 {createRuleCta}
               </Button>
             </div>
           </div>
 
-          <div
-            className="relative z-10 flex w-full justify-center lg:w-[568px] lg:shrink-0"
-            onClick={(event) => {
-              if (
-                (event.target as HTMLElement).closest(
-                  "button:not([data-hero-open-rule])",
-                )
-              ) {
-                return;
-              }
-              onOpenRule();
-            }}
-          >
-            <button
-              type="button"
-              className="sr-only"
-              data-hero-open-rule=""
-              onClick={(event) => {
-                event.stopPropagation();
-                onOpenRule();
-              }}
-            >
-              {ruleAriaLabel}
-            </button>
-            <Rule
-              title={ruleTitle}
-              description={ruleDescription}
-              expanded
-              size="L"
-              fluidWidth
-              interactive={false}
-              ariaLabel={ruleAriaLabel}
-              hideCategoryAddButton
-              descriptionAtBottom
-              backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"
-              className="w-full max-w-[568px] gap-[12px] rounded-[var(--radius-300)] lg:gap-[16px] lg:rounded-[var(--radius-500)]"
-              categories={ruleCategories}
-              icon={
-                // eslint-disable-next-line @next/next/no-img-element -- decorative brand mark beside the title
-                <img
-                  src={getAssetPath(ASSETS.LOGO)}
-                  alt=""
-                  width={88}
-                  height={88}
-                  className="size-full object-contain brightness-0"
-                  role="presentation"
-                />
-              }
-            />
-          </div>
+          <HeroTeamRuleCard
+            title={ruleTitle}
+            description={ruleDescription}
+            categories={ruleCategories}
+            ariaLabel={ruleAriaLabel}
+            onOpen={onOpenRule}
+            className="z-10 lg:min-w-0 lg:flex-1"
+            ruleClassName="md:rule-l lg:max-lg2:[--rule-title:var(--text-medium-heading)] lg:max-lg2:[--rule-title-line:var(--text-medium-heading--line-height)] md:[--rule-description-inset:var(--space-300)] md:[--rule-edge-space:var(--space-400)] md:[--rule-gap:var(--space-400)] md:[--rule-header:136px] md:[--rule-section-gap:var(--space-400)] md:[--rule-title-pad:var(--space-600)_var(--space-400)]"
+          />
         </div>
       </div>
       <TeamRulePartOverlay part={partOverlay} onClose={onClosePart} />

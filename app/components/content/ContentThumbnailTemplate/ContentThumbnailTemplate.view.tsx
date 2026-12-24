@@ -3,6 +3,10 @@ import Link from "next/link";
 import ContentContainer from "../ContentContainer";
 import type { ContentThumbnailTemplateViewProps } from "./ContentThumbnailTemplate.types";
 
+// On phones the cards run edge to edge, 2px apart, so the ring is drawn inside.
+const LINK_CLASS =
+  "group relative block outline-none md:focus-visible:shadow-[var(--shadow-focus-default)] max-md:focus-visible:after:absolute max-md:focus-visible:after:inset-0 max-md:focus-visible:after:z-30 max-md:focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-gray-000),inset_0_0_0_4px_var(--color-gray-900)]";
+
 function ContentThumbnailTemplateView({
   post,
   className,
@@ -20,7 +24,7 @@ function ContentThumbnailTemplateView({
     // Single card; <picture> swaps to the vertical image at md (640px),
     // which is where Learn's grid goes from one landscape card to two.
     return (
-      <Link href={href} className={`group block w-full ${className}`}>
+      <Link href={href} className={`${LINK_CLASS} w-full ${className}`}>
         <div className="relative aspect-[320/225.5] w-full overflow-hidden md:aspect-[260/390]">
           <div className="absolute inset-0 z-0">
             <picture>
@@ -56,7 +60,7 @@ function ContentThumbnailTemplateView({
   if (variant === "vertical") {
     if (sizing === "fixed") {
       return (
-        <Link href={href} className={`group block ${className}`}>
+        <Link href={href} className={`${LINK_CLASS} ${className}`}>
           <div className="relative h-[390px] w-[260px] overflow-hidden">
             <div className="absolute inset-0 z-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -83,7 +87,7 @@ function ContentThumbnailTemplateView({
     }
 
     return (
-      <Link href={href} className={`group block w-full ${className}`}>
+      <Link href={href} className={`${LINK_CLASS} w-full ${className}`}>
         <div className="relative aspect-[260/390] w-full overflow-hidden">
           <div className="absolute inset-0 z-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,7 +114,7 @@ function ContentThumbnailTemplateView({
 
   if (sizing === "fixed") {
     return (
-      <Link href={href} className={`group block ${className}`}>
+      <Link href={href} className={`${LINK_CLASS} ${className}`}>
         <div className="relative h-[225.5px] w-[320px] overflow-hidden">
           <div className="absolute inset-0 z-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -137,7 +141,7 @@ function ContentThumbnailTemplateView({
   }
 
   return (
-    <Link href={href} className={`group block w-full ${className}`}>
+    <Link href={href} className={`${LINK_CLASS} w-full ${className}`}>
       <div className="relative aspect-[320/225.5] w-full overflow-hidden">
         <div className="absolute inset-0 z-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}

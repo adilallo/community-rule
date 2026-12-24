@@ -19,8 +19,9 @@ function AboutHeaderView({
 }: AboutHeaderViewProps) {
   return (
     <section
-      className={`bg-black px-[var(--space-500)] py-[var(--space-800)] md:px-[var(--space-1800)] md:py-[var(--space-800)] ${className}`.trim()}
+      className={`bg-black ${className}`.trim()}
     >
+      <div className="page-container py-[var(--space-800)]">
       <ContentLockup
         variant="about"
         alignment="left"
@@ -65,6 +66,7 @@ function AboutHeaderView({
           ];
         })}
       />
+      </div>
     </section>
   );
 }

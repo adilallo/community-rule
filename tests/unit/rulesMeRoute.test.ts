@@ -60,7 +60,11 @@ describe("GET /api/rules/me", () => {
       },
     ];
     listProfileMock.mockResolvedValueOnce(
-      rows.map((r) => ({ ...r, role: "owner" as const })),
+      rows.map((r) => ({
+        ...r,
+        role: "owner" as const,
+        logoUrl: "/api/uploads/a",
+      })),
     );
     const res = await GET(
       new NextRequest("https://x.test/api/rules/me?limit=10"),
@@ -69,10 +73,11 @@ describe("GET /api/rules/me", () => {
     expect(res.status).toBe(200);
     expect(listProfileMock).toHaveBeenCalledWith("user-1", 10);
     const body = (await res.json()) as {
-      rules: Array<{ id: string; title: string; role: string }>;
+      rules: Array<{ id: string; title: string; role: string; logoUrl: string }>;
     };
     expect(body.rules).toHaveLength(1);
     expect(body.rules[0].id).toBe("r1");
     expect(body.rules[0].role).toBe("owner");
+    expect(body.rules[0].logoUrl).toBe("/api/uploads/a");
   });
 });

@@ -7,7 +7,7 @@ export interface Category {
   /** Overrides MultiSelect’s “Select {label}” name when chips open a Rule part. */
   chipSelectAriaLabel?: string;
   /** When `false`, hide the row’s + affordance. Default: show when the Rule allows adds. */
-  addButton?: boolean;
+  hasAddButton?: boolean;
   /** Label on the add control. Empty string keeps the icon-only circle. */
   addButtonText?: string;
   /** Accessible name for the add control (includes the section). */
@@ -28,7 +28,7 @@ export interface Category {
   onCustomChipClose?: (categoryName: string, chipId: string) => void;
 }
 
-/** Bottom row for `Card / Rule` when Figma **Has bottom link** is on (profile, etc.). */
+/** Figma Has Bottom Links row (Profile) and Invite Link. */
 export interface RuleBottomLink {
   id: string;
   label: string;
@@ -77,6 +77,11 @@ export interface RuleProps {
    */
   ariaLabel?: string;
   expanded?: boolean;
+  /**
+   * Figma: Breakpoint (M or L). For a card that changes size with the page,
+   * pass `size="M"` and `className="lg:rule-l"`.
+   * @default "L"
+   */
   size?: RuleSizeValue;
   categories?: Category[];
   logoUrl?: string;
@@ -99,27 +104,15 @@ export interface RuleProps {
   bottomStatusLabel?: string;
   bottomLinks?: RuleBottomLink[];
   /**
-   * When set and the card is collapsed (`expanded` false), show the
-   * “RECOMMENDED” tag above the title (e.g. templates index). Ignored when
-   * `expanded` — Figma `22142:898446` compact `Card / Rule` only.
+   * Figma Has Recommended Tag: the tag above the title on collapsed cards.
+   * Ignored when `expanded`.
    */
-  recommended?: boolean;
-  /** Figma Card / Tag above the title, e.g. "For 2 to 12 members". */
+  hasRecommendedTag?: boolean;
+  /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
   sizeLabel?: string;
   /**
-   * Marketing **GovernanceTemplateGrid** / RuleStack shell (Figma [22085:860413](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=22085-860413&m=dev); card shell **18375:22616**).
-   */
-  templateGridFigmaShell?: boolean;
-  /** When true, expanded cards fill their container instead of a fixed Figma width. */
-  fluidWidth?: boolean;
-  /**
-   * Expanded cards: pin the description under the category rows (review preview).
-   * Default keeps the description between the header and the categories.
-   */
-  descriptionAtBottom?: boolean;
-  /**
    * Runtime CSS color for the card fill. When set, it overrides
-   * {@link backgroundColor}.
+   * {@link backgroundColor}, and the status tag's words take the same color.
    */
   surfaceColor?: string;
   /**
@@ -164,11 +157,8 @@ export interface RuleViewProps {
   hasBottomLinks?: boolean;
   bottomStatusLabel?: string;
   bottomLinks?: RuleBottomLink[];
-  recommended?: boolean;
+  hasRecommendedTag?: boolean;
   sizeLabel?: string;
-  templateGridFigmaShell?: boolean;
-  fluidWidth?: boolean;
-  descriptionAtBottom?: boolean;
   surfaceColor?: string;
   /** Interactive card aria-label; supplied by the container from `ruleCard` messages. */
   cardAriaLabel: string;

@@ -1,4 +1,4 @@
-export type LoginBackdropVariant = "solid" | "blurredYellow";
+export type LoginBackdropVariant = "default" | "solid";
 
 export interface LoginProps {
   isOpen: boolean;
@@ -17,7 +17,10 @@ export interface LoginProps {
    * without waiting for a portal gate (more reliable across engines).
    */
   usePortal?: boolean;
-  /** `solid` = full-page marketing yellow; `blurredYellow` = blur + translucent yellow over underlying UI */
+  /**
+   * `default` dims the page behind with black at 60%, as every dialog does.
+   * `solid` is the full yellow page used where there is nothing behind.
+   */
   backdropVariant?: LoginBackdropVariant;
 }
 

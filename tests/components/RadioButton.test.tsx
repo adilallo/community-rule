@@ -13,7 +13,7 @@ componentTestSuite<RadioButtonProps>({
   } as RadioButtonProps,
   requiredProps: [],
   optionalProps: {
-    mode: "inverse",
+    palette: "inverse",
   },
   primaryRole: "radio",
   testCases: {

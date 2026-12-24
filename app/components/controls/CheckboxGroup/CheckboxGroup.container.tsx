@@ -5,20 +5,19 @@ import { CheckboxGroupView } from "./CheckboxGroup.view";
 import type { CheckboxGroupProps } from "./CheckboxGroup.types";
 
 /**
- * Figma: "Control / CheckboxGroup". Group of checkboxes sharing
+ * Figma: "Control / Checkbox Group" (5944:59609). Group of checkboxes sharing
  * a name that emits the array of currently selected values.
  */
 const CheckboxGroupContainer = ({
   name,
   value,
   onChange,
-  mode: modeProp = "standard",
+  palette = "default",
   disabled = false,
   options = [],
   className = "",
   ...props
 }: CheckboxGroupProps) => {
-  const mode = modeProp;
   // Generate unique ID for accessibility if not provided
   const generatedId = useId();
   const groupId = name || `checkbox-group-${generatedId}`;
@@ -55,7 +54,7 @@ const CheckboxGroupContainer = ({
     <CheckboxGroupView
       groupId={groupId}
       value={checkedValues}
-      mode={mode}
+      palette={palette}
       disabled={disabled}
       options={options}
       className={className}

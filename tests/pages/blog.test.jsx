@@ -4,6 +4,10 @@ import { renderWithProviders as render } from "../utils/test-utils";
 import React from "react";
 import BlogPostPage from "../../app/(marketing)/blog/[slug]/page";
 
+vi.mock("../../lib/requestSiteOrigin", () => ({
+  getRequestSiteOrigin: async () => "https://communityrule.info",
+}));
+
 // Mock Next.js components
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
@@ -184,10 +188,7 @@ describe("BlogPostPage", () => {
 
     const article = document.querySelector("article");
     expect(article).toBeInTheDocument();
-    expect(article).toHaveClass(
-      "p-[var(--space-600)]",
-      "sm:py-[var(--space-800)]",
-    );
+    expect(article).toHaveClass("page-container");
 
     // Check content is rendered
     expect(screen.getByText(/This is the article content/)).toBeInTheDocument();
@@ -281,8 +282,7 @@ describe("BlogPostPage", () => {
     expect(contentDiv).toHaveClass("text-medium-paragraph");
 
     const article = contentDiv?.closest("article");
-    expect(article).toHaveClass("p-[var(--space-600)]");
-    expect(article).toHaveClass("sm:py-[var(--space-800)]");
+    expect(article).toHaveClass("page-container");
     expect(article).not.toHaveClass("-mt-[var(--space-1200)]");
   });
 
@@ -295,12 +295,12 @@ describe("BlogPostPage", () => {
     const contentDiv = screen
       .getByText(/This is the article content/)
       .closest("div.post-body");
-    expect(contentDiv).toHaveClass("sm:text-large-paragraph");
+    expect(contentDiv).toHaveClass("md:text-large-paragraph");
     expect(contentDiv).toHaveClass("lg:text-x-large-paragraph");
     expect(contentDiv).toHaveClass("xl:text-xx-large-paragraph");
   });
 
-  it("applies responsive max-width constraints", async () => {
+  it("keeps the text to the page grid's reading width", async () => {
     const BlogPostPageComponent = await BlogPostPage({
       params: { slug: "test-article" },
     });
@@ -310,11 +310,8 @@ describe("BlogPostPage", () => {
       .getByText(/This is the article content/)
       .closest("div.post-body");
     const article = contentDiv?.closest("article");
-    expect(contentDiv).toHaveClass("sm:max-w-[390px]");
-    expect(contentDiv).toHaveClass("md:max-w-[472px]");
-    expect(contentDiv).toHaveClass("lg:max-w-[700px]");
-    expect(contentDiv).toHaveClass("xl:max-w-none");
-    expect(article).toHaveClass("xl:px-[calc(268/1440*100%)]");
+    expect(contentDiv).toHaveClass("page-measure");
+    expect(article).toHaveClass("page-container");
   });
 
   it("includes structured data scripts", async () => {
@@ -376,31 +373,34 @@ describe("BlogPostPage", () => {
 
     const shapes = screen.getAllByAltText("");
 
+    // Below 1024 the text runs the full width, so the shapes would sit on it.
+
     const rightShape = shapes[0].closest("div");
     expect(rightShape).toHaveClass(
       "hidden",
-      "md:block",
+      "lg:block",
       "absolute",
       "pointer-events-none",
       "z-0",
-      "top-[266px]",
-      "lg:top-[255px]",
+      "top-[255px]",
       "left-[87.19%]",
-      "lg:left-[84.86%]",
+      "lg2:left-[84.86%]",
     );
+    expect(rightShape).not.toHaveClass("md:block");
     expect(rightShape).not.toHaveClass("z-10");
     expect(rightShape).not.toHaveClass("top-1/4");
 
     const leftShape = shapes[1].closest("div");
     expect(leftShape).toHaveClass(
       "hidden",
-      "md:block",
+      "lg:block",
       "absolute",
       "pointer-events-none",
       "z-0",
       "top-[811px]",
       "left-[-1.66%]",
     );
+    expect(leftShape).not.toHaveClass("md:block");
     expect(leftShape).not.toHaveClass("z-10");
     expect(leftShape).not.toHaveClass("top-1/2");
   });

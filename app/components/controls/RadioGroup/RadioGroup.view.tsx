@@ -4,8 +4,7 @@ import type { RadioGroupViewProps } from "./RadioGroup.types";
 export function RadioGroupView({
   groupId,
   value,
-  mode,
-  state,
+  palette,
   disabled,
   options,
   className,
@@ -14,75 +13,25 @@ export function RadioGroupView({
 }: RadioGroupViewProps) {
   return (
     <div
-      className={`space-y-[8px] ${className}`}
+      className={`flex flex-col items-start gap-[var(--space-200)] ${className}`}
       role="radiogroup"
       aria-label={ariaLabel}
+      data-figma-node="5944-59648"
     >
-      {options.map((option) => {
-        const isSelected = value === option.value;
-
-        // If there's subtext, render radio button without label and handle layout separately
-        if (option.subtext) {
-          return (
-            <div key={option.value} className="flex gap-[8px] items-start">
-              <RadioButton
-                checked={isSelected}
-                mode={mode}
-                state={state}
-                disabled={disabled}
-                name={groupId}
-                value={option.value}
-                ariaLabel={option.ariaLabel || option.label}
-                onChange={({ checked }) => {
-                  if (checked) {
-                    onOptionChange(option.value);
-                  }
-                }}
-              />
-              <div className="flex flex-col gap-[4px] flex-1">
-                <span
-                  className={`text-small-paragraph ${
-                    mode === "inverse"
-                      ? "text-[var(--color-content-invert-primary)]"
-                      : "text-[var(--color-content-default-primary)]"
-                  }`}
-                >
-                  {option.label}
-                </span>
-                <span
-                  className={`text-small-paragraph ${
-                    mode === "inverse"
-                      ? "text-[var(--color-content-invert-secondary)]"
-                      : "text-[var(--color-content-default-secondary)]"
-                  }`}
-                >
-                  {option.subtext}
-                </span>
-              </div>
-            </div>
-          );
-        }
-
-        // If no subtext, use RadioButton's built-in label
-        return (
-          <RadioButton
-            key={option.value}
-            checked={isSelected}
-            mode={mode}
-            state={state}
-            disabled={disabled}
-            label={option.label}
-            name={groupId}
-            value={option.value}
-            ariaLabel={option.ariaLabel}
-            onChange={({ checked }) => {
-              if (checked) {
-                onOptionChange(option.value);
-              }
-            }}
-          />
-        );
-      })}
+      {options.map((option) => (
+        <RadioButton
+          key={option.value}
+          checked={value === option.value}
+          palette={palette}
+          disabled={disabled}
+          label={option.label}
+          subtext={option.subtext}
+          name={groupId}
+          value={option.value}
+          ariaLabel={option.ariaLabel}
+          onChange={() => onOptionChange(option.value)}
+        />
+      ))}
     </div>
   );
 }

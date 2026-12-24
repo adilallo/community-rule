@@ -172,21 +172,15 @@ export function PostLoginDraftTransfer({
   if (!hasSaveFailed) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[150] flex justify-center px-5 md:bottom-6">
-      <div className="pointer-events-auto w-full max-w-[640px]">
-        <Alert
-          type="banner"
-          status="danger"
-          size="s"
-          title={messages.create.topNav.draftSaveBannerTitle}
-          description={messages.create.topNav.draftSaveBannerDescription}
-          hasLeadingIcon
-          onClose={() => {
-            setHasSaveFailed(false);
-          }}
-          className="w-full"
-        />
-      </div>
-    </div>
+    <Alert
+      type="banner"
+      status="danger"
+      title={messages.create.topNav.draftSaveBannerTitle}
+      description={messages.create.topNav.draftSaveBannerDescription}
+      onClose={() => {
+        setHasSaveFailed(false);
+      }}
+      className="w-full"
+    />
   );
 }

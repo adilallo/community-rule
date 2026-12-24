@@ -1,5 +1,6 @@
 export type InputLabelSizeValue = "s" | "m";
 export type InputLabelPaletteValue = "default" | "inverse";
+export type InputLabelToneValue = "secondary" | "primary";
 
 export interface InputLabelProps {
   /**
@@ -9,17 +10,19 @@ export interface InputLabelProps {
   /**
    * Show help icon next to label
    */
-  helpIcon?: boolean;
+  hasHelpIcon?: boolean;
   /**
    * Show asterisk (*) to indicate required field
    */
-  asterisk?: boolean;
+  hasAsterisk?: boolean;
   /**
-   * Helper text to display on the right side.
-   * If boolean true, shows "Optional text".
-   * If string, shows the provided text.
+   * Show "Optional text" on the right side
    */
-  helperText?: boolean | string;
+  hasOptionalText?: boolean;
+  /**
+   * Text for the right side. Wins over `hasOptionalText`.
+   */
+  helperText?: string;
   /**
    * Size variant: "s" (small) or "m" (medium)
    */
@@ -28,17 +31,29 @@ export interface InputLabelProps {
    * Palette variant: "default" or "inverse"
    */
   palette?: InputLabelPaletteValue;
+  /**
+   * "primary" is the white label Figma draws above fields and chip groups on
+   * black. Only affects the default palette.
+   * @default "secondary"
+   */
+  tone?: InputLabelToneValue;
+  /** The field this labels. Without it the text is not a `<label>`. */
+  htmlFor?: string;
+  /** Goes on the label text, for `aria-labelledby`. */
+  id?: string;
   className?: string;
 }
 
 export interface InputLabelViewProps {
   label: string;
-  helpIcon: boolean;
-  asterisk: boolean;
-  helperText: boolean | string;
-  size: "s" | "m";
-  palette: "default" | "inverse";
+  hasHelpIcon: boolean;
+  hasAsterisk: boolean;
+  helperText?: string;
+  size: InputLabelSizeValue;
+  palette: InputLabelPaletteValue;
+  tone: InputLabelToneValue;
+  htmlFor?: string;
+  id?: string;
   className: string;
   helpIconAlt: string;
-  helperTextDefault: string;
 }

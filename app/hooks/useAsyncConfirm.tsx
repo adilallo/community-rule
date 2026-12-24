@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import Button from "../components/buttons/Button";
 import Create from "../components/modals/Create";
-import { MODAL_FOOTER_START_SLOT_CLASS } from "../components/modals/ModalFooter";
-import type { CreateModalBackdropVariant } from "../components/modals/Create/CreateModalFrame.view";
 
 export type AsyncConfirmOptions = {
   title: string;
@@ -12,7 +9,6 @@ export type AsyncConfirmOptions = {
   proceedText: string;
   cancelText: string;
   ariaLabel?: string;
-  backdropVariant?: CreateModalBackdropVariant;
 };
 
 /**
@@ -60,23 +56,15 @@ export function useAsyncConfirm() {
         onClose={() => close(false)}
         title={options.title}
         description={options.description}
+        size="small"
+        width={546}
+        presentation="bottomSheet"
         showBackButton={false}
-        showNextButton
+        showCancelButton
+        cancelButtonText={options.cancelText}
+        onCancel={() => close(false)}
         nextButtonText={options.proceedText}
         onNext={() => close(true)}
-        footerContent={
-          <div className={MODAL_FOOTER_START_SLOT_CLASS}>
-            <Button
-              buttonType="ghost"
-              palette="default"
-              size="xsmall"
-              onClick={() => close(false)}
-            >
-              {options.cancelText}
-            </Button>
-          </div>
-        }
-        backdropVariant={options.backdropVariant ?? "blurredYellow"}
         ariaLabel={options.ariaLabel ?? options.title}
       />
     ) : null;

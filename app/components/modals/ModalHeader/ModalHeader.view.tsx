@@ -1,10 +1,11 @@
+import Icon from "../../asset/icon";
 import ListItem from "../../layout/ListItem";
 import Popover from "../Popover";
-import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import type { ModalHeaderProps } from "./ModalHeader.types";
 
+/** Drawn 24px; the pseudo-element makes a 44px touch target on phones. */
 const iconButtonClass =
-  "absolute bg-[var(--color-surface-default-secondary)] h-[24px] w-[24px] rounded-full flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-default-primary)]";
+  "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] max-md:before:absolute max-md:before:-inset-[10px]";
 
 export function ModalHeaderView({
   onClose,
@@ -25,54 +26,44 @@ export function ModalHeaderView({
 
   return (
     <div
-      className={`border-b border-[var(--color-border-default-secondary)] h-[48px] shrink-0 sticky top-0 bg-[var(--color-surface-default-primary)] z-[2] ${className}`}
+      className={`relative z-[2] flex h-12 items-center justify-between rounded-t-[inherit] border-b border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-5 md:px-6 ${className}`}
     >
-      {/* Close Button - Left */}
       {showCloseButton && (
         <button
           type="button"
           onClick={onClose}
-          className={`${iconButtonClass} left-[24px] top-[12px]`}
+          className={iconButtonClass}
           aria-label={closeButtonAriaLabel}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- icon asset */}
-          <img
-            src={getAssetPath(ASSETS.ICON_CLOSE)}
-            alt=""
-            className="w-[16px] h-[16px]"
-            style={{
-              filter: "brightness(0) invert(1)",
-            }}
-          />
+          <Icon name="close" size={12} />
         </button>
       )}
 
-      {/* More Options Button - Right */}
       {showMoreOptionsButton && (
         <button
           type="button"
           onClick={hasMenu ? onToggleMenu : onMoreOptions}
-          className={`${iconButtonClass} right-[24px] top-[12px]`}
+          className={`${iconButtonClass} ml-auto`}
           aria-label={moreOptionsAriaLabel}
           aria-haspopup={hasMenu ? "menu" : undefined}
           aria-expanded={hasMenu ? menuOpen : undefined}
           aria-controls={hasMenu ? menuId : undefined}
         >
           <svg
-            width="16"
-            height="16"
+            width="12"
+            height="12"
             viewBox="0 0 16 16"
             fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden
           >
-            <circle cx="4" cy="8" r="1.5" fill="white" />
-            <circle cx="8" cy="8" r="1.5" fill="white" />
-            <circle cx="12" cy="8" r="1.5" fill="white" />
+            <circle cx="4" cy="8" r="1.5" fill="currentColor" />
+            <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+            <circle cx="12" cy="8" r="1.5" fill="currentColor" />
           </svg>
         </button>
       )}
       {showMoreOptionsButton && hasMenu && menuOpen ? (
-        <div className="absolute right-[24px] top-[44px] z-[300]">
+        <div className="absolute right-5 top-11 z-[300] md:right-6">
           <Popover id={menuId} menuAriaLabel={menuAriaLabel}>
             {menuItems.map((item, index) => (
               <ListItem

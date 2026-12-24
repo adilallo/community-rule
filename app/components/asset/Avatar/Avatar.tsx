@@ -140,9 +140,8 @@ const Avatar = memo<AvatarProps>(
             src={trimmedSrc}
             alt={onClick ? "" : alt}
             className={`relative z-[1] h-full w-full object-cover ${radiusClass} ${loaded ? "opacity-100" : "opacity-0"}`}
-            loading="eager"
+            loading="lazy"
             decoding="async"
-            fetchPriority="high"
             onLoad={() => setLoaded(true)}
             onError={() => {
               setFailed(true);

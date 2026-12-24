@@ -34,8 +34,8 @@ vi.mock("../../app/components/sections/ContentBanner", () => ({
 }));
 
 vi.mock("../../app/components/sections/AskOrganizer", () => ({
-  default: ({ title, subtitle, buttonText, variant }) => (
-    <section data-testid="ask-organizer" data-variant={variant}>
+  default: ({ title, subtitle, buttonText, palette }) => (
+    <section data-testid="ask-organizer" data-palette={palette}>
       <h2>{title}</h2>
       <p>{subtitle}</p>
       <button type="button">{buttonText}</button>
@@ -86,8 +86,8 @@ describe("UseCaseDetailPage", () => {
         document.querySelector('[data-figma-node="22015:42622"]'),
       ).toBeInTheDocument();
       expect(screen.getByTestId("ask-organizer")).toHaveAttribute(
-        "data-variant",
-        "use-case-detail",
+        "data-palette",
+        "inverse",
       );
       expect(
         screen.getByRole("button", { name: "Ask an organizer" }),

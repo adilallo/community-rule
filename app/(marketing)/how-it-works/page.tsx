@@ -68,7 +68,6 @@ export default async function HowItWorksPage() {
         articleSummaries[post.slug] ?? post.frontmatter.description,
     },
   }));
-  const slugOrder = page.relatedSlugs;
 
   const askOrganizerData = {
     title: messages.pages.home.askOrganizer.title,
@@ -129,7 +128,7 @@ export default async function HowItWorksPage() {
         <div className="relative w-full overflow-x-clip">
           <ContentTemplateDecorativeShapes variant="guide" />
 
-          <article className="relative z-10 p-[var(--space-600)] sm:py-[var(--space-800)] xl:px-[calc(268/1440*100%)]">
+          <article className="page-container relative z-10 pb-[var(--space-1200)] pt-[var(--space-600)] md:pb-[var(--space-2400)] md:pt-[var(--space-1800)]">
             <HowItWorksGuideBody page={page} shareUrl={shareUrl} />
           </article>
         </div>
@@ -137,8 +136,6 @@ export default async function HowItWorksPage() {
         <RelatedArticles
           relatedPosts={relatedPosts}
           currentPostSlug={HOW_IT_WORKS_SENTINEL_SLUG}
-          slugOrder={slugOrder}
-          headingSurface="onLight"
           heading={page.relatedArticles.title}
         />
 

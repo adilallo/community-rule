@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Figma: "Sections / RuleStack" (22085-860413)
+ * Figma: "Section / Rule Stack" (17435:19767)
  */
 
 import { memo, useEffect, useState } from "react";
@@ -33,7 +33,7 @@ declare global {
 }
 
 const RuleStackContainer = memo<RuleStackProps>(
-  ({ className = "", initialGridEntries, translationNamespace, twoColumnsFromMd }) => {
+  ({ className = "", initialGridEntries, translationNamespace }) => {
   const namespace = translationNamespace ?? "pages.home.ruleStack";
   const t = useTranslation(namespace);
   const [gridEntries, setGridEntries] = useState<TemplateGridCardEntry[] | null>(
@@ -112,7 +112,6 @@ const RuleStackContainer = memo<RuleStackProps>(
       sectionTitle={t("title")}
       sectionSubtitle={t("subtitle")}
       seeAllTemplatesLabel={t("button.seeAllTemplates")}
-      twoColumnsFromMd={twoColumnsFromMd}
     />
   );
   },

@@ -1,5 +1,6 @@
 import React from "react";
 import CheckboxGroup from "../../app/components/controls/CheckboxGroup";
+import { PALETTE_OPTIONS } from "../../lib/propNormalization";
 
 export default {
   title: "Components/Controls/CheckboxGroup",
@@ -15,10 +16,10 @@ export default {
     },
   },
   argTypes: {
-    mode: {
+    palette: {
       control: "select",
-      options: ["standard", "inverse"],
-      description: "Visual mode of the checkbox group",
+      options: [...PALETTE_OPTIONS],
+      description: "Palette of the checkbox group",
     },
     disabled: {
       control: "boolean",
@@ -36,7 +37,6 @@ export const Default = {
         name="default-checkbox-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="standard"
         options={[
           { value: "option1", label: "Checkbox label" },
           { value: "option2", label: "Checkbox label" },
@@ -55,7 +55,6 @@ export const WithSubtext = {
         name="subtext-checkbox-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="standard"
         options={[
           { value: "option1", label: "Checkbox label" },
           {
@@ -78,7 +77,7 @@ export const Inverse = {
         name="inverse-checkbox-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="inverse"
+        palette="inverse"
         options={[
           { value: "option1", label: "Checkbox label" },
           { value: "option2", label: "Checkbox label" },
@@ -97,7 +96,7 @@ export const InverseWithSubtext = {
         name="inverse-subtext-checkbox-group"
         value={value}
         onChange={({ value: newValue }) => setValue(newValue)}
-        mode="inverse"
+        palette="inverse"
         options={[
           { value: "option1", label: "Checkbox label" },
           {
@@ -116,7 +115,6 @@ export const Disabled = {
     <CheckboxGroup
       name="disabled-checkbox-group"
       value={[]}
-      mode="standard"
       disabled
       options={[
         { value: "option1", label: "Checkbox label" },
@@ -126,19 +124,20 @@ export const Disabled = {
   ),
 };
 
-export const AllModes = () => {
+export const AllPalettes = () => {
   const [standardValue, setStandardValue] = React.useState([]);
   const [inverseValue, setInverseValue] = React.useState([]);
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">Standard Mode</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          Default palette
+        </h3>
         <CheckboxGroup
           name="standard-all-checkbox-group"
           value={standardValue}
           onChange={({ value }) => setStandardValue(value)}
-          mode="standard"
           options={[
             { value: "option1", label: "Checkbox label" },
             {
@@ -151,12 +150,14 @@ export const AllModes = () => {
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">Inverse Mode</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          Inverse palette
+        </h3>
         <CheckboxGroup
           name="inverse-all-checkbox-group"
           value={inverseValue}
           onChange={({ value }) => setInverseValue(value)}
-          mode="inverse"
+          palette="inverse"
           options={[
             { value: "option3", label: "Checkbox label" },
             {

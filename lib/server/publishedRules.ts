@@ -1,9 +1,11 @@
+import type { Prisma } from "@prisma/client";
 import {
   LISTED_PUBLISHED_RULE_WHERE,
   canReadPublishedRule,
   isListedPublishedRule,
   type RuleVisibility,
 } from "../publishedRuleAccess";
+import { communityLogoUrl } from "../create/communityLogoUrl";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
@@ -232,6 +234,31 @@ export type OwnerPublishedRuleListItem = {
   updatedAt: Date;
 };
 
+type OwnedOrInvitedRuleListItem = OwnerPublishedRuleListItem & {
+  logoUrl: string | null;
+};
+
+const PROFILE_RULE_SELECT = {
+  ...PUBLISHED_RULE_OWNER_LIST_SELECT,
+  document: true,
+} as const;
+
+/** Profile shows only the logo, so the rest of the document stays on the server. */
+function withLogoOnly({
+  document,
+  ...item
+}: OwnerPublishedRuleListItem & {
+  document: Prisma.JsonValue;
+}): OwnedOrInvitedRuleListItem {
+  const logo =
+    document !== null &&
+    typeof document === "object" &&
+    !Array.isArray(document)
+      ? document.communityAvatarUrl
+      : null;
+  return { ...item, logoUrl: communityLogoUrl(logo) };
+}
+
 const LISTED_RULE_SITEMAP_SELECT = {
   id: true,
   updatedAt: true,
@@ -295,24 +322,25 @@ export async function listListedPublishedRulesForSitemap(
 export async function listPublishedRulesForUser(
   userId: string,
   take: number,
-): Promise<OwnerPublishedRuleListItem[] | null> {
+): Promise<OwnedOrInvitedRuleListItem[] | null> {
   if (!isDatabaseConfigured()) return null;
   if (typeof userId !== "string" || userId.trim() === "") return null;
   const clamped = Math.min(Math.max(0, take), 100);
   if (clamped === 0) return [];
   try {
-    return await prisma.publishedRule.findMany({
+    const rows = await prisma.publishedRule.findMany({
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       take: clamped,
-      select: PUBLISHED_RULE_OWNER_LIST_SELECT,
+      select: PROFILE_RULE_SELECT,
     });
+    return rows.map(withLogoOnly);
   } catch {
     return null;
   }
 }
 
-export type ProfileRuleListItem = OwnerPublishedRuleListItem & {
+export type ProfileRuleListItem = OwnedOrInvitedRuleListItem & {
   role: "owner" | "stakeholder";
 };
 
@@ -323,7 +351,7 @@ export type ProfileRuleListItem = OwnerPublishedRuleListItem & {
 export async function listStakeholderRulesForUser(
   userId: string,
   take: number,
-): Promise<OwnerPublishedRuleListItem[] | null> {
+): Promise<OwnedOrInvitedRuleListItem[] | null> {
   if (!isDatabaseConfigured()) return null;
   if (typeof userId !== "string" || userId.trim() === "") return null;
   const clamped = Math.min(Math.max(0, take), 100);
@@ -334,10 +362,10 @@ export async function listStakeholderRulesForUser(
       take: clamped,
       orderBy: [{ rule: { updatedAt: "desc" } }, { id: "asc" }],
       select: {
-        rule: { select: PUBLISHED_RULE_OWNER_LIST_SELECT },
+        rule: { select: PROFILE_RULE_SELECT },
       },
     });
-    return rows.map((r) => r.rule);
+    return rows.map((r) => withLogoOnly(r.rule));
   } catch {
     return null;
   }

@@ -5,8 +5,7 @@ import LinkView from "./Link.view";
 import type { LinkProps } from "./Link.types";
 
 /**
- * Figma: "Link" in Navigation — "Link, CTA" (21861:21428). Paragraph uses the
- * same border-b + pb-0.5 spacing as default, with the rule visible at rest.
+ * Figma: "Navigation / Link" (21861:21428).
  */
 const Link = memo<LinkProps>(
   ({
@@ -14,7 +13,7 @@ const Link = memo<LinkProps>(
     className = "",
     type: linkType = "primary",
     variant = "default",
-    theme = "light",
+    palette = "default",
     leadingIcon = true,
     trailingIcon = true,
     href,
@@ -33,7 +32,7 @@ const Link = memo<LinkProps>(
         className={className}
         type={linkType}
         variant={variant}
-        theme={theme}
+        palette={palette}
         leadingIcon={variant === "default" ? leadingIcon : false}
         trailingIcon={variant === "default" ? trailingIcon : false}
         href={href}

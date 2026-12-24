@@ -4,21 +4,17 @@
  * Figma: "Section / Your Turn" (24239:1397)
  */
 
-import { memo, useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { memo, useState } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
-import { createRuleEntryPath } from "../../../(app)/create/utils/createRuleEntry";
+import { useCreateRuleLink } from "../../../hooks";
 import AskOrganizerInquiryModal from "../../modals/AskOrganizerInquiry";
 import YourTurnView from "./YourTurn.view";
 
 const YourTurnContainer = memo(() => {
-  const router = useRouter();
   const copy = useMessages().pages.about.yourTurn;
   const [inquiryOpen, setInquiryOpen] = useState(false);
 
-  const onCreateRule = useCallback(() => {
-    router.push(createRuleEntryPath());
-  }, [router]);
+  const createRuleLink = useCreateRuleLink();
 
   return (
     <>
@@ -34,7 +30,7 @@ const YourTurnContainer = memo(() => {
         or={copy.or}
         askOrganizer={copy.askOrganizer}
         illustrationCaption={copy.illustrationCaption}
-        onCreateRule={onCreateRule}
+        createRuleLink={createRuleLink}
         onAskOrganizer={() => setInquiryOpen(true)}
       />
       <AskOrganizerInquiryModal

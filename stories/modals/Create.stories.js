@@ -1,5 +1,12 @@
 import Create from "../../app/components/modals/Create";
 import TextInput from "../../app/components/controls/TextInput";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
+
+const lazyConsensus = decisionApproaches.methods.find(
+  (method) => method.id === "lazy-consensus",
+);
 
 export default {
   title: "Components/Modals/Create",
@@ -35,9 +42,17 @@ export default {
     nextButtonDisabled: {
       control: { type: "boolean" },
     },
-    backdropVariant: {
+    size: {
       control: { type: "select" },
-      options: ["default", "blurredYellow"],
+      options: ["medium", "small"],
+    },
+    width: {
+      control: { type: "select" },
+      options: [560, 546],
+    },
+    presentation: {
+      control: { type: "select" },
+      options: ["fullscreen", "bottomSheet"],
     },
     currentStep: {
       control: { type: "number", min: 1, max: 5 },
@@ -60,11 +75,15 @@ const Template = (args) => {
 export const Default = {
   args: {
     isOpen: true,
-    title: "What do you call your group's new policy?",
-    description: "You can also combine or add new approaches to the list",
+    title: wizard.steps[1].title,
+    description: wizard.steps[1].description,
     children: (
       <div className="space-y-4">
-        <TextInput label="Label" placeholder="Policy name" value="" />
+        <TextInput
+          label="Label"
+          placeholder={wizard.steps[1].fieldPlaceholder}
+          value=""
+        />
         <p className="text-[12px] text-[var(--color-content-default-tertiary)]">
           0/48
         </p>
@@ -81,11 +100,15 @@ export const Default = {
 export const WithStepper = {
   args: {
     isOpen: true,
-    title: "What do you call your group's new policy?",
-    description: "You can also combine or add new approaches to the list",
+    title: wizard.steps[1].title,
+    description: wizard.steps[1].description,
     children: (
       <div className="space-y-4">
-        <TextInput label="Label" placeholder="Policy name" value="" />
+        <TextInput
+          label="Label"
+          placeholder={wizard.steps[1].fieldPlaceholder}
+          value=""
+        />
         <p className="text-[12px] text-[var(--color-content-default-tertiary)]">
           0/48
         </p>
@@ -104,11 +127,15 @@ export const WithStepper = {
 export const Step2 = {
   args: {
     isOpen: true,
-    title: "How should conflicts be resolved?",
-    description: "You can also combine or add new approaches to the list",
+    title: wizard.steps[2].title,
+    description: wizard.steps[2].description,
     children: (
       <div className="space-y-4">
-        <TextInput label="Label" placeholder="Enter text" value="" />
+        <TextInput
+          label="Label"
+          placeholder={wizard.steps[2].fieldPlaceholder}
+          value=""
+        />
       </div>
     ),
     showBackButton: true,
@@ -124,19 +151,19 @@ export const Step2 = {
 export const Step3 = {
   args: {
     isOpen: true,
-    title: "Final step",
-    description: "Review your settings",
+    title: wizard.steps[3].title,
+    description: wizard.steps[3].description,
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
-          Review your policy configuration
+          {wizard.editModal.noCustomFieldsYet}
         </p>
       </div>
     ),
     showBackButton: true,
     showNextButton: true,
     backButtonText: "Back",
-    nextButtonText: "Finish",
+    nextButtonText: wizard.footer.finalize,
     nextButtonDisabled: false,
     currentStep: 3,
     totalSteps: 3,
@@ -178,23 +205,21 @@ export const WithoutFooter = {
   },
   render: Template,
 };
-export const LoginYellowBackdrop = {
+export const ValueDetail = {
   args: {
     isOpen: true,
     title: "Horizontalism",
-    description:
-      "Edit or add to this description to describe what this value means to your community.",
-    backdropVariant: "blurredYellow",
+    description: coreValues.detailModal.subtitle,
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
-          Core value detail body (yellow blurred overlay like Login).
+          Core value detail body.
         </p>
       </div>
     ),
     showBackButton: false,
     showNextButton: true,
-    nextButtonText: "Add Value",
+    nextButtonText: coreValues.detailModal.addValueButton,
     nextButtonDisabled: false,
   },
   render: Template,
@@ -202,10 +227,8 @@ export const LoginYellowBackdrop = {
 export const SelectedModuleRemove = {
   args: {
     isOpen: true,
-    title: "Lazy Consensus",
-    description:
-      "A decision is assumed approved unless objections are raised within a specified timeframe.",
-    backdropVariant: "blurredYellow",
+    title: lazyConsensus.label,
+    description: lazyConsensus.supportText,
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
@@ -224,11 +247,15 @@ export const SelectedModuleRemove = {
 export const NextButtonDisabled = {
   args: {
     isOpen: true,
-    title: "What do you call your group's new policy?",
-    description: "You can also combine or add new approaches to the list",
+    title: wizard.steps[1].title,
+    description: wizard.steps[1].description,
     children: (
       <div className="space-y-4">
-        <TextInput label="Label" placeholder="Policy name" value="" />
+        <TextInput
+          label="Label"
+          placeholder={wizard.steps[1].fieldPlaceholder}
+          value=""
+        />
         <p className="text-[12px] text-[var(--color-content-default-tertiary)]">
           0/48
         </p>

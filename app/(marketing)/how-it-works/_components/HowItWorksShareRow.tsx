@@ -98,7 +98,6 @@ export default function HowItWorksShareRow({
         <Alert
           type="banner"
           status={status === "copied" ? "positive" : "danger"}
-          size="s"
           title={status === "copied" ? copiedTitle : copyFailedTitle}
           hasBodyText={false}
           onClose={() => setStatus("idle")}

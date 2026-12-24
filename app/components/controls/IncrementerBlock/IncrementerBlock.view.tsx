@@ -7,9 +7,9 @@ import type { IncrementerBlockViewProps } from "./IncrementerBlock.types";
 
 function IncrementerBlockView({
   label,
-  helpIcon,
+  hasHelpIcon,
   helperText,
-  asterisk,
+  hasAsterisk,
   labelSize,
   palette,
   blockClassName,
@@ -20,14 +20,14 @@ function IncrementerBlockView({
 }: IncrementerBlockViewProps) {
   return (
     <div
-      className={`flex flex-col items-start gap-[var(--space-300)] py-[8px] ${disabled ? "opacity-60" : ""} ${blockClassName}`.trim()}
+      className={`flex flex-col items-start gap-[var(--space-300)] py-[var(--space-200)] ${disabled ? "opacity-60" : ""} ${blockClassName}`.trim()}
       data-figma-node="19883:13283"
     >
       <InputLabel
         label={label}
-        helpIcon={helpIcon}
+        hasHelpIcon={hasHelpIcon}
         helperText={helperText}
-        asterisk={asterisk}
+        hasAsterisk={hasAsterisk}
         size={labelSize}
         palette={palette}
       />

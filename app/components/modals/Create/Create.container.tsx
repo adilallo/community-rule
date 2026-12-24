@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * Figma: "Modal / Create" (20874-172292)
+ * Figma: ".utility/Step Modal" (20874:172292)
  */
 
 import { memo, useRef } from "react";
-import { useVisualViewportHeight } from "../../../hooks";
 import { CreateView } from "./Create.view";
 import type { CreateProps } from "./Create.types";
 import { useCreateModalA11y } from "./useCreateModalA11y";
@@ -38,19 +37,17 @@ const CreateContainer = memo<CreateProps>(
     className = "",
     ariaLabel,
     ariaLabelledBy,
-    backdropVariant = "default",
+    size = "medium",
+    width = 560,
     stepper,
     kebabTriggerAriaLabel,
     kebabMenuAriaLabel,
     kebabMenuItems,
     belowCard,
-    presentation = "dialog",
+    presentation = "fullscreen",
   }) => {
     const createRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
-    const viewport = useVisualViewportHeight(
-      isOpen && presentation === "sheet",
-    );
 
     useCreateModalA11y(isOpen, onClose, createRef);
 
@@ -85,15 +82,14 @@ const CreateContainer = memo<CreateProps>(
         ariaLabelledBy={ariaLabelledBy}
         createRef={createRef}
         overlayRef={overlayRef}
-        backdropVariant={backdropVariant}
+        size={size}
+        width={width}
         stepper={stepper}
         kebabTriggerAriaLabel={kebabTriggerAriaLabel}
         kebabMenuAriaLabel={kebabMenuAriaLabel}
         kebabMenuItems={kebabMenuItems}
         belowCard={belowCard}
         presentation={presentation}
-        viewportHeight={viewport?.height}
-        viewportOffsetTop={viewport?.offsetTop}
       />
     );
   },

@@ -493,8 +493,8 @@ describe("listProfileRulesForUser", () => {
       }),
     );
     expect(listed).toEqual([
-      { ...invited, role: "stakeholder" },
-      { ...owned, role: "owner" },
+      { ...invited, role: "stakeholder", logoUrl: null },
+      { ...owned, role: "owner", logoUrl: null },
     ]);
   });
 
@@ -511,7 +511,59 @@ describe("listProfileRulesForUser", () => {
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: owned }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
-    expect(listed).toEqual([{ ...owned, role: "owner" }]);
+    expect(listed).toEqual([{ ...owned, role: "owner", logoUrl: null }]);
+  });
+
+  it("hands over the logo address and nothing else from the document", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    const rule = (id: string, document: unknown) => ({
+      id,
+      title: id,
+      summary: null,
+      createdAt: new Date("2026-10-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-11-01T00:00:00.000Z"),
+      document,
+    });
+    findManyMock.mockResolvedValueOnce([
+      rule("owned-logo", {
+        communityAvatarUrl: " /api/uploads/owned ",
+        sections: [{ categoryName: "Private wording" }],
+      }),
+      rule("owned-blank", { communityAvatarUrl: "  " }),
+      rule("owned-not-text", { communityAvatarUrl: 7 }),
+      rule("owned-no-document", null),
+    ]);
+    stakeholderFindManyMock.mockResolvedValueOnce([
+      {
+        rule: rule("invited-logo", {
+          communityAvatarUrl: "/api/uploads/invited",
+          sections: [],
+        }),
+      },
+    ]);
+
+    const listed = await listProfileRulesForUser("user-1", 50);
+
+    expect(
+      Object.fromEntries((listed ?? []).map((r) => [r.id, r.logoUrl])),
+    ).toEqual({
+      "owned-logo": "/api/uploads/owned",
+      "owned-blank": null,
+      "owned-not-text": null,
+      "owned-no-document": null,
+      "invited-logo": "/api/uploads/invited",
+    });
+    for (const item of listed ?? []) {
+      expect(Object.keys(item).sort()).toEqual([
+        "createdAt",
+        "id",
+        "logoUrl",
+        "role",
+        "summary",
+        "title",
+        "updatedAt",
+      ]);
+    }
   });
 });
 

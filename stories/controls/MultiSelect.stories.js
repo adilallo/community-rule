@@ -1,5 +1,6 @@
 import React from "react";
 import MultiSelect from "../../app/components/controls/MultiSelect";
+import communityStructure from "../../messages/en/create/community/communityStructure.json";
 
 export default {
   title: "Components/Controls/MultiSelect",
@@ -12,7 +13,7 @@ export default {
       control: "text",
       description: "Label displayed above the chip set",
     },
-    showHelpIcon: {
+    hasHelpIcon: {
       control: "boolean",
       description: "Whether to show the help icon next to the label",
     },
@@ -26,7 +27,7 @@ export default {
       options: ["default", "inverse"],
       description: "Color palette applied to the chips",
     },
-    addButton: {
+    hasAddButton: {
       control: "boolean",
       description: "Whether to show the add button",
     },
@@ -34,7 +35,7 @@ export default {
       control: "text",
       description: "Text rendered on the add button",
     },
-    formHeader: {
+    hasFormHeader: {
       control: "boolean",
       description: "Whether to show the label/help-icon header",
     },
@@ -43,23 +44,23 @@ export default {
   },
 };
 
-const defaultOptions = [
-  { id: "1", label: "Worker cooperative", state: "unselected" },
-  { id: "2", label: "Consumer cooperative", state: "selected" },
-  { id: "3", label: "Housing cooperative", state: "unselected" },
-  { id: "4", label: "Producer cooperative", state: "unselected" },
-];
+const defaultOptions = communityStructure.organizationTypes
+  .slice(0, 4)
+  .map((option, index) => ({
+    ...option,
+    state: index === 1 ? "selected" : "unselected",
+  }));
 
 export const Default = {
   args: {
-    label: "Organization type",
-    showHelpIcon: false,
+    label: communityStructure.mainKindMultiSelect.label,
+    hasHelpIcon: false,
     size: "m",
     palette: "default",
     options: defaultOptions,
-    addButton: true,
-    addButtonText: "Add organization type",
-    formHeader: true,
+    hasAddButton: true,
+    addButtonText: communityStructure.mainKindMultiSelect.addButtonText,
+    hasFormHeader: true,
   },
 };
 
@@ -80,6 +81,6 @@ export const Inverse = {
 export const NoAddButton = {
   args: {
     ...Default.args,
-    addButton: false,
+    hasAddButton: false,
   },
 };

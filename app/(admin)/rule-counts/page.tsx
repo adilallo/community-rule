@@ -38,7 +38,7 @@ export default async function RuleCountsPage() {
   const user = await getSessionUser();
   if (!user) {
     return (
-      <section className="mx-auto flex w-full max-w-md flex-col gap-4 px-6 py-16">
+      <section className="page-container section-space flex flex-col gap-4">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
           {copy.title}
         </h1>
@@ -51,7 +51,7 @@ export default async function RuleCountsPage() {
   }
   if (!isRuleAdminEmail(user.email)) {
     return (
-      <section className="mx-auto flex w-full max-w-md flex-col gap-4 px-6 py-16">
+      <section className="page-container section-space flex flex-col gap-4">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
           {copy.title}
         </h1>
@@ -73,7 +73,7 @@ export default async function RuleCountsPage() {
   );
 
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-12">
+    <section className="page-container section-space flex flex-col gap-6">
       <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
         {copy.title}
       </h1>

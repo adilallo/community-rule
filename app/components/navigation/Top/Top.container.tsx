@@ -1,212 +1,109 @@
 "use client";
 
 /**
- * Figma: "Navigation / Top" (5944:17779); Folder-top 320–429 (18583:22098),
- * 430–639 (18582:22056); standard 320–429 (18411:57843).
+ * Figma: "Navigation / Top" (5944:17779)
  */
 
 import { memo, useCallback } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuthModal } from "../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import MenuItem from "../MenuItem";
-import Button from "../../buttons/Button";
-import AvatarContainer from "../../asset/AvatarContainer";
-import Avatar from "../../asset/Avatar";
 import { getAssetPath, ASSETS } from "../../../../lib/assetUtils";
-import { PRODUCTION_SITE_ORIGIN, websiteJsonLd } from "../../../../lib/siteMetadata";
-import { createRuleEntryPath } from "../../../(app)/create/utils/createRuleEntry";
+import {
+  PRODUCTION_SITE_ORIGIN,
+  websiteJsonLd,
+} from "../../../../lib/siteMetadata";
+import { isPlainClick } from "../../../../lib/isPlainClick";
+import { useCreateRuleLink } from "../../../hooks";
 import { TopView } from "./Top.view";
-import type { TopProps } from "./Top.types";
+import type { TopLink, TopProps } from "./Top.types";
 
-export const avatarImageSources = [
+const AVATAR_SOURCES = [
   getAssetPath(ASSETS.AVATAR_3),
   getAssetPath(ASSETS.AVATAR_2),
   getAssetPath(ASSETS.AVATAR_1),
 ] as const;
 
-/** @deprecated Use `avatarImageSources`. The portraits are decorative. */
-export const avatarImages = avatarImageSources.map((src) => ({
-  src,
-  alt: "",
-}));
-
-/** Padding/type that tracks lg/xl Menu sizes without cloning the items per breakpoint. */
-const NAV_ITEM_RESPONSIVE_CLASS =
-  "lg:px-[var(--space-400)] lg:py-[var(--space-400)] lg:h-[44px] lg:text-medium-label xl:text-x-large-label";
-
-const FOLDER_NAV_ITEM_RESPONSIVE_CLASS =
-  "md:px-[var(--space-200)] md:py-[var(--space-200)] md:h-[32px] md:text-x-small-label lg:px-[var(--space-400)] lg:py-[var(--space-400)] lg:h-[44px] lg:text-medium-label xl:text-x-large-label";
-
-const CREATE_RULE_RESPONSIVE_CLASS =
-  "lg:p-[var(--space-300)] lg:gap-[var(--space-150)] lg:text-medium-label xl:p-[var(--space-400)] xl:gap-[var(--space-200)] xl:text-x-large-label";
-
-const FOLDER_CREATE_RULE_RESPONSIVE_CLASS =
-  "md:p-[var(--space-200)] md:gap-[var(--space-050)] md:text-x-small-label lg:p-[var(--space-300)] lg:gap-[var(--space-150)] lg:text-medium-label xl:p-[var(--space-400)] xl:gap-[var(--space-200)] xl:text-x-large-label";
+const NAV_LINKS = [
+  { href: "/workshops", labelKey: "navigation.workshops" },
+  { href: "/learn", labelKey: "navigation.learn" },
+  { href: "/about", labelKey: "navigation.about" },
+] as const;
 
 const TopContainer = memo<TopProps>(
   ({
     folderTop = false,
     loggedIn = false,
-    profile = false,
-    logIn = true,
+    hasProfile = true,
+    hasLogIn = true,
     siteOrigin = PRODUCTION_SITE_ORIGIN,
   }) => {
     const pathname = usePathname();
-    const router = useRouter();
     const { openLogin } = useAuthModal();
     const t = useTranslation("header");
+    const tHome = useTranslation("homeHeader");
 
-    /**
-     * `Top` is hidden on `/create` routes by ConditionalNavigationClient, so
-     * this button is always clicked from outside the wizard. Resume the draft
-     * in the browser instead of wiping it.
-     */
-    const handleCreateRuleClick = useCallback(() => {
-      router.push(createRuleEntryPath());
-    }, [router]);
+    const createRuleLink = useCreateRuleLink();
 
-    const schemaData = websiteJsonLd(siteOrigin);
+    // Log in is a link so it works before the page's scripts run.
+    const handleLogInClick = useCallback(
+      (event: React.MouseEvent) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        openLogin({
+          variant: "default",
+          nextPath: pathname || "/",
+        });
+      },
+      [openLogin, pathname],
+    );
 
-    const logoSize = folderTop ? "topNavFolderTop" : "topNavHeader";
+    const links: TopLink[] = NAV_LINKS.map(({ href, labelKey }) => {
+      const label = t(labelKey);
+      return {
+        href,
+        label,
+        ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
+        selected: pathname === href,
+      };
+    });
 
-    const navigationItems = [
-      { href: "/workshops", text: t("navigation.workshops") },
-      { href: "/learn", text: t("navigation.learn") },
-      { href: "/about", text: t("navigation.about") },
-    ];
-
-    const renderNavigationItems = () => {
-      const mode = folderTop ? "inverse" : "default";
-      const sizeClass = folderTop
-        ? FOLDER_NAV_ITEM_RESPONSIVE_CLASS
-        : NAV_ITEM_RESPONSIVE_CLASS;
-
-      return navigationItems.map((item) => (
-        <MenuItem
-          key={item.href}
-          href={item.href}
-          size="X Small"
-          mode={mode}
-          state={pathname === item.href ? "selected" : "default"}
-          className={sizeClass}
-          ariaLabel={t("ariaLabels.navigateToPage").replace(
-            "{text}",
-            item.text,
-          )}
-        >
-          {item.text}
-        </MenuItem>
-      ));
-    };
-
-    const renderLoginButton = (className = "") => {
-      const label = loggedIn ? t("buttons.profile") : t("buttons.logIn");
-      const ariaLabel = loggedIn
-        ? t("ariaLabels.goToProfile")
-        : t("ariaLabels.logInToAccount");
-      const navSelected =
-        (loggedIn && pathname === "/profile") ||
-        (!loggedIn && pathname === "/login");
-      const loginClassName = [
-        folderTop
-          ? FOLDER_NAV_ITEM_RESPONSIVE_CLASS
-          : NAV_ITEM_RESPONSIVE_CLASS,
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ");
-      const inFolderTab = folderTop && className.includes("md:hidden");
-      const mode = inFolderTab ? "inverse" : "default";
-
-      if (loggedIn) {
-        return (
-          <MenuItem
-            href="/profile"
-            size="X Small"
-            mode={mode}
-            state={navSelected ? "selected" : "default"}
-            className={loginClassName}
-            ariaLabel={ariaLabel}
-          >
-            {label}
-          </MenuItem>
-        );
-      }
-
-      return (
-        <MenuItem
-          buttonOnClick={() =>
-            openLogin({
-              variant: "default",
-              backdropVariant: "blurredYellow",
-              nextPath: pathname || "/",
-            })
-          }
-          href="/login"
-          size="X Small"
-          mode={mode}
-          state={navSelected ? "selected" : "default"}
-          className={loginClassName}
-          ariaLabel={ariaLabel}
-        >
-          {label}
-        </MenuItem>
-      );
-    };
-
-    const renderCreateRuleButton = () => {
-      return (
-        <Button
-          size="xsmall"
-          buttonType={folderTop ? "ghost" : "filled"}
-          palette="default"
-          onClick={handleCreateRuleClick}
-          ariaLabel={t("ariaLabels.createNewRule")}
-          className={
-            folderTop
-              ? FOLDER_CREATE_RULE_RESPONSIVE_CLASS
-              : CREATE_RULE_RESPONSIVE_CLASS
-          }
-        >
-          <AvatarContainer
-            size="small"
-            className={
-              folderTop
-                ? "max-sm:hidden md:-space-x-[9px] lg:-space-x-[var(--space-250)] xl:-space-x-[13px]"
-                : "max-sm:hidden lg:-space-x-[var(--space-250)] xl:-space-x-[13px]"
-            }
-          >
-            {avatarImageSources.map((src) => (
-              <Avatar
-                key={src}
-                src={src}
-                alt=""
-                size="small"
-                className={
-                  folderTop
-                    ? "md:h-[var(--sizing-450)] md:w-[var(--sizing-450)] lg:h-[var(--space-600)] lg:w-[var(--space-600)] xl:h-[var(--space-800)] xl:w-[var(--space-800)]"
-                    : "lg:h-[var(--space-600)] lg:w-[var(--space-600)] xl:h-[var(--space-800)] xl:w-[var(--space-800)]"
-                }
-              />
-            ))}
-          </AvatarContainer>
-          <span>{t("buttons.createRule")}</span>
-        </Button>
-      );
-    };
+    let authLink: TopLink | null = null;
+    if (loggedIn && hasProfile) {
+      authLink = {
+        href: "/profile",
+        label: t("buttons.profile"),
+        ariaLabel: t("ariaLabels.goToProfile"),
+        selected: pathname === "/profile",
+      };
+    } else if (!loggedIn && hasLogIn) {
+      authLink = {
+        href: "/login",
+        label: t("buttons.logIn"),
+        ariaLabel: t("ariaLabels.logInToAccount"),
+        selected: pathname === "/login",
+        onClick: handleLogInClick,
+      };
+    }
 
     return (
       <TopView
         folderTop={folderTop}
-        loggedIn={loggedIn}
-        profile={profile}
-        logIn={logIn}
-        schemaData={schemaData}
-        logoSize={logoSize}
-        renderNavigationItems={renderNavigationItems}
-        renderLoginButton={renderLoginButton}
-        renderCreateRuleButton={renderCreateRuleButton}
+        headerLabel={
+          folderTop
+            ? tHome("ariaLabels.homePageNavigationHeader")
+            : t("ariaLabels.mainNavigationHeader")
+        }
+        navLabel={t("ariaLabels.mainNavigation")}
+        links={links}
+        authLink={authLink}
+        createRule={{
+          label: t("buttons.createRule"),
+          ariaLabel: t("ariaLabels.createNewRule"),
+          ...createRuleLink,
+        }}
+        avatarSources={AVATAR_SOURCES}
+        schemaData={websiteJsonLd(siteOrigin)}
       />
     );
   },
