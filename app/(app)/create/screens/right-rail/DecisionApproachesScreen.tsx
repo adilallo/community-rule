@@ -728,7 +728,7 @@ export function DecisionApproachesScreen() {
       contentTopBelowMd="space-800"
       lgVerticalAlign="start"
       header={
-        <div className="flex w-full min-w-0 flex-col gap-3">
+        <div className="flex w-full min-w-0 flex-col gap-3 max-lg:pb-[var(--space-200)]">
           <HeaderLockup
             title={da.sidebar.title}
             description={sidebarDescription}
