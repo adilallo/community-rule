@@ -15,7 +15,14 @@ export async function loadStoredTeamRuleSections(): Promise<
   if (!isDatabaseConfigured()) return null;
   try {
     const row = await prisma.publishedRule.findFirst({
-      where: { ...LISTED_PUBLISHED_RULE_WHERE, title: TEAM_RULE_TITLE },
+      // Anyone can publish a Rule with this title, and the seed can mark a
+      // member's as `seeded`. Only the team's own is seeded and has no owner.
+      where: {
+        ...LISTED_PUBLISHED_RULE_WHERE,
+        title: TEAM_RULE_TITLE,
+        seeded: true,
+        userId: null,
+      },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       select: { document: true },
     });

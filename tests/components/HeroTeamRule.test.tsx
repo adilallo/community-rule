@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import {
+  act,
+  renderWithProviders as render,
+  screen,
+} from "../utils/test-utils";
 import HeroBanner from "../../app/components/sections/HeroBanner";
 import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 
@@ -106,6 +110,19 @@ describe("the team's Rule from the database", () => {
     );
     expect(
       screen.getByRole("dialog", { name: "Transparency" }),
+    ).toHaveTextContent(PARTS[0].body);
+  });
+
+  it("keeps the built-in text when the team's Rule is not stored", async () => {
+    render(
+      <HeroBanner title="Test" storedRuleSections={Promise.resolve(null)} />,
+    );
+    await act(async () => {});
+    await userEvent.click(
+      screen.getByRole("button", { name: `Open ${PARTS[0].title}` }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: PARTS[0].title }),
     ).toHaveTextContent(PARTS[0].body);
   });
 });
