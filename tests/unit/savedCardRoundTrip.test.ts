@@ -512,6 +512,32 @@ describe("the share in the steps of a finished Rule opened again", () => {
     },
   );
 
+  describe("on a card with one question", () => {
+    const own = "at least three quarters of the votes cast";
+    const edited = `As a rule, a motion passes with ${own}, and the chair votes last.`;
+    const reword = (sentence: string) => (text: string) =>
+      text.replace(/A motion passes with [^.]+\./, sentence);
+
+    it("follows the picker in a lightly edited sentence and keeps the edit", () => {
+      const steps = reopenedSteps("formal-motions", reword(edited));
+      expect(steps).toContain(edited);
+      expect(decisionStepsWithShare("formal-motions", steps, 75, 60)).toBe(
+        steps.replace(own, "at least 60 percent of the votes cast"),
+      );
+    });
+
+    it("stays when the steps name the old share twice", () => {
+      const steps = reopenedSteps(
+        "formal-motions",
+        reword(`${edited} Changing this Rule needs three quarters of us.`),
+      );
+      expect(steps).toContain("needs three quarters of us.");
+      expect(decisionStepsWithShare("formal-motions", steps, 75, 60)).toBe(
+        steps,
+      );
+    });
+  });
+
   it("moves in a copy that holds a card as it was printed", () => {
     const picked = ["majority-rule", "changing-this-rule"].reduce(
       (state, cardId): CreateFlowState => ({

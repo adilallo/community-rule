@@ -121,6 +121,33 @@ describe("stepsWithShare", () => {
     expect(stepsWithShare(words, 0, 75, library)).toBe(words);
   });
 
+  it("follows a reworded sentence on every card with one question", () => {
+    const followed = decisions.methods
+      .filter(({ id }) => {
+        const share = "at least three quarters of the votes";
+        const reworded = `We talk first, and then ${share} settle it.`;
+        const library = { level: level(id), steps: [steps(id)] };
+        const moved = stepsWithShare(reworded, 75, 60, library);
+        if (moved === reworded) return false;
+        expect(moved).toBe(reworded.replace("three quarters", "60 percent"));
+        return true;
+      })
+      .map(({ id }) => id);
+    expect(followed.sort()).toEqual([
+      "changing-this-rule",
+      "closing-the-group",
+      "continuous-voting",
+      "emergency-decisions",
+      "formal-motions",
+      "general-meeting",
+      "liquid-democracy",
+      "majority-rule",
+      "modified-consensus",
+      "ranked-choice-voting",
+      "supermajority-rule",
+    ]);
+  });
+
   it("finds the library's sentence among the community's own words", () => {
     const library = {
       level: 51,

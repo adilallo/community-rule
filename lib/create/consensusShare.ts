@@ -349,9 +349,10 @@ const sameSpaces = (words: string) => words.trim().replace(/\s+/g, " ");
 
 /**
  * A card's steps with its own share moved. Other sentences can name the same
- * share for another question, such as a vote to change the Rule, so only the
- * library's own sentence about this one moves. A sentence the community
- * reworded stays as they wrote it.
+ * share for another question, such as a vote to change the Rule, so the
+ * library's own sentence about this one is looked for first. A reworded
+ * sentence moves only where nothing else can be meant: the library names a
+ * share for one question, and the steps name the old share once.
  */
 export function stepsWithShare(
   steps: string,
@@ -371,10 +372,25 @@ export function stepsWithShare(
         wordsWithShare(sentence, library.level, toLevel),
       ]),
   );
-  return steps.replace(
-    SENTENCE,
-    (sentence) => moved.get(sameSpaces(sentence)) ?? sentence,
+  const sentences = steps.match(SENTENCE) ?? [];
+  if (sentences.some((sentence) => moved.has(sameSpaces(sentence)))) {
+    return steps.replace(
+      SENTENCE,
+      (sentence) => moved.get(sameSpaces(sentence)) ?? sentence,
+    );
+  }
+  // Half or less is a turnout, not a share that settles a question.
+  const isOneQuestion =
+    moved.size > 0 &&
+    library.steps
+      .flatMap(namedShares)
+      .every(({ level }) => level === library.level || level <= 50);
+  const mentions = namedShares(steps).filter(
+    ({ level }) => level === fromLevel,
   );
+  return isOneQuestion && mentions.length === 1
+    ? replaceShare(steps, mentions[0], toLevel)
+    : steps;
 }
 
 /** Yes votes that reach `level` when `people` vote. */
