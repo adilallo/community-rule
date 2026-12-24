@@ -8,7 +8,11 @@ import { MembershipMethodsScreen } from "../../app/(app)/create/screens/card/Mem
 import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { communicationPresetFor } from "../../lib/create/finalReviewChipPresets";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import {
+  communicationPresetFor,
+  decisionApproachPresetFor,
+} from "../../lib/create/finalReviewChipPresets";
 import * as uploadToServer from "../../lib/create/uploadToServer";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
@@ -440,6 +444,65 @@ describe("closing a card", () => {
     expect(state.communicationMethodDetailsById?.signal?.corePrinciple).toBe(
       "New principle",
     );
+  });
+});
+
+describe("the consensus level of a Rule opened again", () => {
+  it.each([
+    [
+      "weighted-voting",
+      "It passes with more than half of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight.",
+      "It passes with at least three quarters of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight.",
+    ],
+    [
+      "petition-and-referendum",
+      "It passes with more than half of the votes cast.",
+      "It passes with at least three quarters of the votes cast.",
+    ],
+  ])("moves one sentence of %s", async (id, library, saved) => {
+    const steps = decisionApproachPresetFor(id).stepByStepInstructions.replace(
+      library,
+      saved,
+    );
+    const atThreeQuarters = (stepByStepInstructions: string) => {
+      const result = buildPublishPayload({
+        title: "Tern Street Tool Library",
+        selectedDecisionApproachIds: [id],
+        decisionApproachDetailsById: {
+          [id]: {
+            ...decisionApproachPresetFor(id),
+            consensusLevel: 75,
+            stepByStepInstructions,
+          },
+        },
+      });
+      if (result.ok === false) throw new Error(result.error);
+      return copyOf(JSON.parse(JSON.stringify(result.document)));
+    };
+    const moveToEighty = async (draft: CreateFlowState) => {
+      openDeck(DecisionApproachesScreen, draft);
+      await openCard(id);
+      await press("Consensus level");
+      await replaceWords("80{Enter}");
+      await press("Done");
+      await press("Save");
+      cleanup();
+      return state.decisionApproachDetailsById?.[id];
+    };
+
+    expect(await moveToEighty(atThreeQuarters(steps))).toMatchObject({
+      consensusLevel: 80,
+      stepByStepInstructions: steps.replace(
+        saved,
+        saved.replace("three quarters", "80 percent"),
+      ),
+    });
+
+    const reworded = steps.replace(saved, `As a rule, ${saved}`);
+    expect(await moveToEighty(atThreeQuarters(reworded))).toMatchObject({
+      consensusLevel: 80,
+      stepByStepInstructions: reworded,
+    });
   });
 });
 

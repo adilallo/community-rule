@@ -39,6 +39,12 @@ describe("stepsWithShare", () => {
     return (sections as { consensusLevel?: number }).consensusLevel ?? 75;
   };
 
+  const moveOwnShare = (id: string, to: number) =>
+    stepsWithShare(steps(id), level(id), to, {
+      level: level(id),
+      steps: [steps(id)],
+    });
+
   it.each<[string, string[]]>([
     [
       "modified-consensus",
@@ -82,17 +88,14 @@ describe("stepsWithShare", () => {
     ],
     ["formal-motions", ["at least 80 percent of the votes cast"]],
   ])("moves only the card's own share in %s", (id, expected) => {
-    const moved = stepsWithShare(steps(id), level(id), 80);
+    const moved = moveOwnShare(id, 80);
     for (const words of expected) expect(moved).toContain(words);
     expect(moved).not.toContain("more than half");
   });
 
   it("changes no steps of a card that names no share at its level", () => {
     const changed = decisions.methods
-      .filter((method) => {
-        const own = level(method.id);
-        return stepsWithShare(steps(method.id), own, 80) !== steps(method.id);
-      })
+      .filter(({ id }) => moveOwnShare(id, 80) !== steps(id))
       .map((method) => method.id);
     expect(changed.sort()).toEqual([
       "changing-this-rule",
@@ -113,8 +116,28 @@ describe("stepsWithShare", () => {
 
   it("leaves steps alone when the level has not moved or was never set", () => {
     const words = "It passes with more than half of the votes.";
-    expect(stepsWithShare(words, 51, 51)).toBe(words);
-    expect(stepsWithShare(words, 0, 75)).toBe(words);
+    const library = { level: 51, steps: [words] };
+    expect(stepsWithShare(words, 51, 51, library)).toBe(words);
+    expect(stepsWithShare(words, 0, 75, library)).toBe(words);
+  });
+
+  it("finds the library's sentence among the community's own words", () => {
+    const library = {
+      level: 51,
+      steps: ["We talk first. It passes with more than half of the votes."],
+    };
+    const around = (sentence: string) =>
+      `Bring $1.50 for tea!\r\n\r\nHow we vote\n${sentence}  Three quarters of us bring snacks.`;
+    expect(
+      stepsWithShare(
+        around("It passes  with at least three quarters of the votes."),
+        75,
+        60,
+        library,
+      ),
+    ).toBe(around("It passes with at least 60 percent of the votes."));
+    const reworded = around("We say yes at three quarters of the votes.");
+    expect(stepsWithShare(reworded, 75, 60, library)).toBe(reworded);
   });
 });
 

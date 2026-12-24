@@ -334,20 +334,47 @@ function replaceShare(words: string, share: NamedShare, level: number): string {
   return `${before}${isCapital ? capitalized(next) : next}${after}`;
 }
 
+function wordsWithShare(words: string, from: number, to: number): string {
+  if (from === to) return words;
+  return namedShares(words)
+    .filter(({ level }) => level === from)
+    .reverse()
+    .reduce((text, share) => replaceShare(text, share, to), words);
+}
+
+/** Ends at a stop before a space, so not inside "$1.50", or with the line. */
+const SENTENCE = /\S.*?(?:[.!?]+(?=\s|$)|(?!.))/g;
+
+const sameSpaces = (words: string) => words.trim().replace(/\s+/g, " ");
+
 /**
- * A card's steps with its own share moved. A share at another level is about
- * another question, such as a vote to change the Rule, and stays.
+ * A card's steps with its own share moved. Other sentences can name the same
+ * share for another question, such as a vote to change the Rule, so only the
+ * library's own sentence about this one moves. A sentence the community
+ * reworded stays as they wrote it.
  */
 export function stepsWithShare(
   steps: string,
   fromLevel: number,
   toLevel: number,
+  library: { level: number; steps: readonly string[] },
 ): string {
   if (fromLevel === toLevel || fromLevel === 0 || toLevel === 0) return steps;
-  return namedShares(steps)
-    .filter(({ level }) => level === fromLevel)
-    .reverse()
-    .reduce((text, share) => replaceShare(text, share, toLevel), steps);
+  const moved = new Map(
+    library.steps
+      .flatMap((text) => text.match(SENTENCE) ?? [])
+      .filter((sentence) =>
+        namedShares(sentence).some(({ level }) => level === library.level),
+      )
+      .map((sentence) => [
+        sameSpaces(wordsWithShare(sentence, library.level, fromLevel)),
+        wordsWithShare(sentence, library.level, toLevel),
+      ]),
+  );
+  return steps.replace(
+    SENTENCE,
+    (sentence) => moved.get(sameSpaces(sentence)) ?? sentence,
+  );
 }
 
 /** Yes votes that reach `level` when `people` vote. */

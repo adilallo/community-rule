@@ -25,6 +25,7 @@ import {
 } from "./finalReviewChipPresets";
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
+import { finishedDecisionSteps } from "./finishedCardWording";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
   removeMethodCardFromFacetSelection,
@@ -245,6 +246,22 @@ export function openMethodCardWorkingCopy(
     : copy;
 }
 
+/** A card that is not in the library has no sentence known to be its share. */
+export function decisionStepsWithShare(
+  cardId: string,
+  steps: string,
+  fromLevel: number,
+  toLevel: number,
+): string {
+  if (!isCatalogMethodCardId(cardId)) return steps;
+  const details = decisionApproachPresetFor(cardId);
+  return stepsWithShare(steps, fromLevel, toLevel, {
+    level: methodCardConsensusLevel({ cardId, details }) ?? 0,
+    // A copied Rule can hold the text as it was printed.
+    steps: [details.stepByStepInstructions, ...finishedDecisionSteps(cardId)],
+  });
+}
+
 /** Puts the library's stored text into the empty parts, or into one of them. */
 export function draftMethodCardParts(
   copy: MethodCardWorkingCopy,
@@ -258,7 +275,8 @@ export function draftMethodCardParts(
     const text = partValue(library, id) as string;
     // The first draft names the library's share, and the card may have another.
     return id === "stepByStepInstructions"
-      ? stepsWithShare(
+      ? decisionStepsWithShare(
+          copy.cardId,
           text,
           methodCardConsensusLevel(library) ?? 0,
           methodCardConsensusLevel(copy) ?? 0,

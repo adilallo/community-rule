@@ -18,7 +18,6 @@ import {
   useMessages,
   useTranslation,
 } from "../../../../contexts/MessagesContext";
-import { stepsWithShare } from "../../../../../lib/create/consensusShare";
 import { MAX_ADDED_PARTS } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import {
   methodCardPartLine,
@@ -26,6 +25,7 @@ import {
 } from "../../../../../lib/create/methodCardPartRows";
 import {
   addMethodCardPart,
+  decisionStepsWithShare,
   differsFromLibraryCard,
   draftMethodCardParts,
   hasMethodCardChanged,
@@ -244,7 +244,12 @@ function MethodCardEditorContainer({
       stepsRef.current?.result === steps
         ? stepsRef.current
         : { steps, level: methodCardConsensusLevel(copy) ?? 0 };
-    const result = stepsWithShare(base.steps, base.level, level);
+    const result = decisionStepsWithShare(
+      copy.cardId,
+      base.steps,
+      base.level,
+      level,
+    );
     stepsRef.current = { steps: base.steps, level: base.level, result };
     onChange((current) =>
       "stepByStepInstructions" in current.details

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { withoutLibraryWordingRecord } from "../../lib/create/finishedCardWording";
 import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
 import { consensusSentence } from "../../lib/create/consensusShare";
 import {
   commitMethodCard,
+  decisionStepsWithShare,
+  draftMethodCardParts,
   methodCardConsensusLevel,
   openMethodCardWorkingCopy,
   type MethodCardDetails,
@@ -12,6 +15,7 @@ import {
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import type { MethodFacetGroupKey } from "../../lib/create/removeMethodCardFromFacetSelection";
 import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
 import { savedCardsInDeckOrder, savedCardsState } from "../fixtures/savedCards";
 
@@ -427,5 +431,128 @@ describe("a decision card saved from its dialog", () => {
         .filter(Boolean)
         .sort(),
     ).toEqual([...selectedApplicableScope].sort());
+  });
+});
+
+describe("the share in the steps of a finished Rule opened again", () => {
+  const base: CreateFlowState = { title: "Tern Street Tool Library" };
+  const open = (state: CreateFlowState, cardId: string) =>
+    openMethodCardWorkingCopy(state, "decisionApproaches", cardId);
+  const stepsOf = (card: { details: MethodCardDetails }) =>
+    (card.details as { stepByStepInstructions: string }).stepByStepInstructions;
+  const libraryLevel = (cardId: string) =>
+    methodCardConsensusLevel(open(base, cardId)) ?? 0;
+
+  /** The steps after a card saved at three quarters is published and reopened. */
+  const reopenedSteps = (
+    cardId: string,
+    change: (_steps: string) => string = (steps) => steps,
+  ) => {
+    const card = draftMethodCardParts(open(base, cardId));
+    const document = finish({
+      ...base,
+      ...commitMethodCard(base, {
+        ...card,
+        details: {
+          ...card.details,
+          consensusLevel: 75,
+          stepByStepInstructions: change(
+            decisionStepsWithShare(
+              cardId,
+              stepsOf(card),
+              libraryLevel(cardId),
+              75,
+            ),
+          ),
+        } as MethodCardDetails,
+      }),
+    });
+    const reopened = open(edit(document) as CreateFlowState, cardId);
+    expect(methodCardConsensusLevel(reopened)).toBe(75);
+    return stepsOf(reopened);
+  };
+
+  const CARDS = [
+    [
+      "weighted-voting",
+      "It passes with at least three quarters of the weight cast, if holders",
+      "It passes with at least 60 percent of the weight cast, if holders",
+      "closing the group needs at least three quarters of the weight cast. It also needs at least three quarters of the members who vote, counted one each.",
+    ],
+    [
+      "petition-and-referendum",
+      "It passes with at least three quarters of the votes cast.",
+      "It passes with at least 60 percent of the votes cast.",
+      "A change to this Rule needs at least three quarters of the active members who vote.",
+    ],
+  ] as const;
+
+  it.each(CARDS)(
+    "moves only the sentence it belongs to in %s",
+    (cardId, own, moved, other) => {
+      const steps = reopenedSteps(cardId);
+      expect(steps).toContain(own);
+      expect(steps).toContain(other);
+      expect(decisionStepsWithShare(cardId, steps, 75, 60)).toBe(
+        steps.replace(own, moved),
+      );
+    },
+  );
+
+  it.each(CARDS)(
+    "leaves a reworded sentence alone in %s",
+    (cardId, own, _moved, other) => {
+      const reworded = "Three quarters of us say yes and it passes, if holders";
+      const steps = reopenedSteps(cardId, (text) =>
+        text.replace(own, reworded),
+      );
+      expect(steps).toContain(reworded);
+      expect(steps).toContain(other);
+      expect(decisionStepsWithShare(cardId, steps, 75, 60)).toBe(steps);
+    },
+  );
+
+  it("moves in a copy that holds a card as it was printed", () => {
+    const picked = ["majority-rule", "changing-this-rule"].reduce(
+      (state, cardId): CreateFlowState => ({
+        ...state,
+        ...commitMethodCard(state, draftMethodCardParts(open(state, cardId))),
+      }),
+      base,
+    );
+    const copy = edit(withoutLibraryWordingRecord(finish(picked)));
+    const steps = stepsOf(open(copy as CreateFlowState, "changing-this-rule"));
+    const printed =
+      "decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. The vote needs at least three quarters of";
+    expect(steps).toContain(printed);
+    expect(decisionStepsWithShare("changing-this-rule", steps, 75, 60)).toBe(
+      steps.replace(printed, printed.replace("three quarters", "60 percent")),
+    );
+  });
+});
+
+describe("the summary of a library card", () => {
+  const base: CreateFlowState = { title: "Tern Street Tool Library" };
+
+  it.each<[MethodFacetGroupKey, string, string]>([
+    ["communication", "signal", "Signal"],
+    ["communication", "signal", "Our phone tree"],
+    ["membership", "orientation", "Orientation"],
+    ["decisionApproaches", "weighted-voting", "Weighted voting"],
+    ["conflictManagement", "mediation", "Mediation"],
+  ])("is not printed once emptied in %s: %s named %s", (group, id, name) => {
+    const save = (state: CreateFlowState, change = {}) =>
+      finish({
+        ...state,
+        ...commitMethodCard(state, {
+          ...draftMethodCardParts(openMethodCardWorkingCopy(state, group, id)),
+          ...change,
+        }),
+      });
+    const document = save(base, { name, summary: "" });
+    expect(printedCard(document, name).body).toBe("");
+
+    const again = save(edit(document) as CreateFlowState);
+    expect(printedCard(again, name).body).toBe("");
   });
 });

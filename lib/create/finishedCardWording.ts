@@ -78,6 +78,14 @@ export function hasLibraryDecisionSteps(
   );
 }
 
+/** The texts {@link withFinishedDecisionWording} can print for a card. */
+export function finishedDecisionSteps(cardId: string): string[] {
+  const card = cardWithFinishedSteps(cardId);
+  return card
+    ? Object.values(card.finishedSections.stepByStepInstructions)
+    : [];
+}
+
 /** Prints the branch of a card's library text that the picked cards settle. */
 export function withFinishedDecisionWording(
   cardId: string,
@@ -117,9 +125,10 @@ export function withLibraryDecisionSteps(
   if (!card || !Array.isArray(recorded) || !recorded.includes(cardId)) {
     return sections;
   }
-  const printed: string[] = Object.values(
-    card.finishedSections.stepByStepInstructions,
-  ).flatMap((text) => [text, earlierWording(text)]);
+  const printed = finishedDecisionSteps(cardId).flatMap((text) => [
+    text,
+    earlierWording(text),
+  ]);
   if (!printed.includes(sections.stepByStepInstructions)) return sections;
   return {
     ...sections,
