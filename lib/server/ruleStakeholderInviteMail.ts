@@ -72,7 +72,7 @@ export function buildRuleStakeholderInviteMail(
   const countsLabel = inviteRuleCountsLabel(input.document);
   const subject = `Read the Rule of ${communityName}`;
   const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree.`;
-  const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.`;
+  const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
     "Your own link. It works once and logs in whoever opens it, so keep this email to yourself. To read the Rule again, log in at communityrule.info with this address.";
   const copyLead =

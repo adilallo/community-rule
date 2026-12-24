@@ -67,7 +67,7 @@ describe("buildRuleStakeholderInviteMail", () => {
       "It covers how the community talks, who belongs, how it decides and what happens when people disagree.",
     );
     expect(mail.text).toContain(
-      "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.",
+      "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.",
     );
     expect(mail.html).toContain("Every Rule starts private.");
   });
