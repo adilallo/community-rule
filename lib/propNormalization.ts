@@ -67,14 +67,22 @@ export type NavigationItemSizeValue =
 
 export const CONTENT_LOCKUP_VARIANT_OPTIONS = [
   "hero",
-  "feature",
+  "about",
+  "book",
   "learn",
   "ask",
-  "ask-inverse",
   "login",
 ] as const;
 export type ContentLockupVariantValue =
   (typeof CONTENT_LOCKUP_VARIANT_OPTIONS)[number];
+
+export const CONTENT_LOCKUP_SIZE_OPTIONS = ["S", "M", "L"] as const;
+export type ContentLockupSizeValue =
+  (typeof CONTENT_LOCKUP_SIZE_OPTIONS)[number];
+
+export const CONTENT_LOCKUP_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type ContentLockupPaletteValue =
+  (typeof CONTENT_LOCKUP_PALETTE_OPTIONS)[number];
 
 export const NUMBERED_LIST_SIZE_OPTIONS = ["M", "S"] as const;
 export type NumberedListSizeValue = (typeof NUMBERED_LIST_SIZE_OPTIONS)[number];
@@ -113,9 +121,8 @@ export type ContentThumbnailVariantValue =
   (typeof CONTENT_THUMBNAIL_VARIANT_OPTIONS)[number];
 
 export const QUOTE_BLOCK_VARIANT_OPTIONS = [
-  "compact",
   "standard",
-  "extended",
+  "citation",
   "statement",
 ] as const;
 export type QuoteBlockVariantValue =
@@ -129,14 +136,12 @@ export const STEP_SIZE_OPTIONS = [
 ] as const;
 export type StepSizeValue = (typeof STEP_SIZE_OPTIONS)[number];
 
-export const ASK_ORGANIZER_VARIANT_OPTIONS = [
-  "centered",
-  "left-aligned",
-  "compact",
-  "inverse",
-] as const;
-export type AskOrganizerVariantValue =
-  (typeof ASK_ORGANIZER_VARIANT_OPTIONS)[number];
+export const ACCORDION_SIZE_OPTIONS = ["s", "m", "l"] as const;
+export type AccordionSizeValue = (typeof ACCORDION_SIZE_OPTIONS)[number];
+
+export const ASK_ORGANIZER_PALETTE_OPTIONS = ["default", "inverse"] as const;
+export type AskOrganizerPaletteValue =
+  (typeof ASK_ORGANIZER_PALETTE_OPTIONS)[number];
 
 export const RULE_SIZE_OPTIONS = ["M", "L"] as const;
 export type RuleSizeValue = (typeof RULE_SIZE_OPTIONS)[number];

@@ -7,20 +7,20 @@ import type { LogoWallViewProps } from "./LogoWall.types";
 function LogoWallView({ displayLogos, className }: LogoWallViewProps) {
   return (
     <section
-      className={`bg-[var(--color-surface-default-primary)] p-[var(--space-800)] md:px-[var(--space-600)] md:py-[var(--space-800)] lg:px-[var(--space-1800)] lg:py-[var(--space-1200)] xl:px-[160px] xl:py-[var(--space-1800)] ${className}`}
+      className={`bg-[var(--color-surface-default-primary)] page-container py-[var(--space-800)] lg:py-[var(--space-1200)] xl:py-[var(--space-1800)] ${className}`}
       data-figma-node="18483-18425"
     >
       <div className="w-full opacity-60">
-        <div className="flex w-full flex-col items-center justify-center gap-[38.4px] sm:flex-row sm:flex-wrap sm:justify-center md:flex-nowrap lg:gap-[var(--space-1200)]">
+        <div className="grid w-full grid-cols-2 items-center gap-[38.4px] md:flex md:justify-around lg:gap-[var(--space-1200)]">
           {displayLogos.map((logo, index) => (
             <div
               key={logo.alt || index}
-              className="flex shrink-0 items-center justify-center"
+              className="flex min-w-0 items-center justify-center last:odd:col-span-2"
             >
               <Image
                 src={logo.src}
                 alt={logo.alt}
-                className={`${logo.size || "h-8"} w-auto object-contain`}
+                className={`${logo.size || "h-8"} w-auto max-w-full object-contain`}
                 priority={index < 2}
                 unoptimized
                 width={0}

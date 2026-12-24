@@ -10,7 +10,7 @@ export default {
     docs: {
       description: {
         component:
-          "Figma **Type / PageHeader** ([21004-15902](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-15902)). Marketing hero: title, body, optional inverse pill CTA.",
+          "Figma **Type / PageHeader** ([21004-15902](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-15902)). Marketing hero: title, body, optional button.",
       },
     },
   },
@@ -33,7 +33,7 @@ export const WithoutCta = {
   },
 };
 
-/** Use cases header: stacked below `lg`; single line at **`lg`** ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)). */
+/** Use cases header: stacked below `lg`, then one line where it fits ([21004-24825](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21004-24825&m=dev)). */
 export const UseCasesMinimal = {
   args: {
     title: learn.pageHeader.title,

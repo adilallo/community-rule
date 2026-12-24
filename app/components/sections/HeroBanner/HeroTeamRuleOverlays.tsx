@@ -106,7 +106,7 @@ export function TeamRuleFullOverlay({
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col gap-[var(--space-1200)] px-5 py-[var(--space-1200)] md:px-12 md:py-[var(--space-1800)]">
+      <div className="page-container flex min-h-[100dvh] flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
         <div className="flex justify-end">
           <button
             type="button"

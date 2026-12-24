@@ -10,7 +10,7 @@ export default function RuleDetailError() {
     <>
       {/* The page's own title is lost when its metadata fails, which leaves the tab unnamed. */}
       <title>{t("errors.serverError")}</title>
-      <div className="mx-auto max-w-[1200px] px-5 py-[var(--space-1200)] md:px-12">
+      <div className="page-container py-[var(--space-1200)]">
         <Alert
           type="banner"
           status="danger"

@@ -25,25 +25,20 @@ describe("ContentLockup", () => {
     ).toBeInTheDocument();
   });
 
-  it("uses the inverse filled palette on the hero CTA", () => {
+  it("renders the buttons it is given under the text", () => {
     renderWithProviders(
       <ContentLockup
-        variant="hero"
         title="Collaborate"
-        ctaText="Learn how CommunityRule works"
-        ctaHref="/how-it-works"
+        buttons={<a href="/how-it-works">Learn how CommunityRule works</a>}
       />,
     );
 
-    const cta = screen.getAllByRole("link", {
-      name: "Learn how CommunityRule works",
-    })[0];
-    expect(cta?.className).toContain(
-      "bg-[var(--color-surface-default-secondary)]",
-    );
+    expect(
+      screen.getByRole("link", { name: "Learn how CommunityRule works" }),
+    ).toHaveAttribute("href", "/how-it-works");
   });
 
-  it("uses Display line-height and Small/Paragraph on the hero lockup", () => {
+  it("uses the display and paragraph steps on the hero lockup", () => {
     renderWithProviders(
       <ContentLockup
         variant="hero"
@@ -53,21 +48,52 @@ describe("ContentLockup", () => {
       />,
     );
 
-    const title = screen.getByRole("heading", { name: "Collaborate" });
-    expect(title.className).toContain("max-sm:leading-[110%]");
-    expect(title.className).toContain("font-medium");
-
-    const description = screen.getByText(
-      "Help your community make important decisions.",
+    expect(screen.getByRole("heading", { name: "Collaborate" })).toHaveClass(
+      "text-small-display",
+      "md:text-medium-display",
+      "lg2:text-large-display",
+      "font-medium",
     );
-    expect(description.className).toContain("text-small-paragraph");
-    expect(description.className).toContain("sm:text-large-paragraph");
+    expect(
+      screen.getByText("Help your community make important decisions."),
+    ).toHaveClass("text-small-paragraph", "md:text-large-paragraph");
   });
 
-  it("renders the feature lockup CTA as an inline text link", () => {
+  it.each([
+    ["S", "content-lockup-s"],
+    ["M", "content-lockup-m"],
+    ["L", "content-lockup-l"],
+  ] as const)("draws size %s", (size, className) => {
+    const { container } = renderWithProviders(
+      <ContentLockup size={size} title="Tools" icon={<svg />} />,
+    );
+
+    expect(container.querySelector(`.${className}`)).toContainElement(
+      container.querySelector("svg"),
+    );
+  });
+
+  it("colors the inverse palette for light surfaces", () => {
     renderWithProviders(
       <ContentLockup
-        variant="feature"
+        palette="inverse"
+        title="Tools"
+        description="For groups"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Tools" })).toHaveClass(
+      "text-[color:var(--color-content-invert-primary)]",
+    );
+    expect(screen.getByText("For groups")).toHaveClass(
+      "text-[color:var(--color-content-invert-primary)]",
+    );
+  });
+
+  it("renders the link under the text", () => {
+    renderWithProviders(
+      <ContentLockup
+        size="S"
         title="Tools for the parts that get hard"
         subtitle="Every group runs into the same knots."
         linkText="Explore the toolkit"
@@ -77,11 +103,11 @@ describe("ContentLockup", () => {
 
     const link = screen.getByRole("link", { name: "Explore the toolkit" });
     expect(link).toHaveAttribute("href", "/learn");
-    expect(link.className).toMatch(/underline/);
-    expect(link.className).toMatch(/w-fit/);
-    expect(link.className).not.toMatch(/px-1/);
-    expect(link.className).not.toMatch(/focus:ring-2/);
-    expect(link.className).toMatch(/focus-visible:outline/);
+    expect(link).toHaveClass(
+      "underline",
+      "w-fit",
+      "focus-visible:shadow-[var(--shadow-focus-default)]",
+    );
   });
 
   it("renders the ask subtitle as a paragraph, not a heading", () => {
@@ -149,7 +175,6 @@ describe("ContentLockup", () => {
   it("renders the title as h2 when headingLevel is h2", () => {
     renderWithProviders(
       <ContentLockup
-        variant="feature"
         headingLevel="h2"
         title="Tools for the parts that get hard"
       />,

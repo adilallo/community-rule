@@ -25,8 +25,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an organizer",
-      "variant": "use-case-detail"
+      "buttonText": "Ask an organizer"
     }
   },
   "foodNotBombs": {
@@ -55,8 +54,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an organizer",
-      "variant": "use-case-detail"
+      "buttonText": "Ask an organizer"
     }
   },
   "boulderCountyStreetMedics": {
@@ -85,8 +83,7 @@
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",
-      "buttonText": "Ask an organizer",
-      "variant": "use-case-detail"
+      "buttonText": "Ask an organizer"
     }
   }
 }

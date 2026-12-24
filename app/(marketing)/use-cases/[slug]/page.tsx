@@ -17,7 +17,6 @@ import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
-import type { AskOrganizerVariant } from "../../../components/sections/AskOrganizer/AskOrganizer.types";
 import "../use-cases.css";
 
 type PageProps = {
@@ -63,9 +62,6 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   const entry = getUseCaseDetailEntry(slug, detail);
   const syntheticPost = buildUseCaseSyntheticPost(slug, detail);
   const { ruleCard, askOrganizer } = entry;
-
-  const askVariant = (askOrganizer.variant ??
-    "use-case-detail") as AskOrganizerVariant;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -149,7 +145,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
           title={askOrganizer.title}
           subtitle={askOrganizer.subtitle}
           buttonText={askOrganizer.buttonText}
-          variant={askVariant}
+          palette="inverse"
         />
       </div>
     </>

@@ -4,9 +4,63 @@ import { memo, useState } from "react";
 import { ASSETS, getAssetPath } from "../../../../lib/assetUtils";
 import { logger } from "../../../../lib/logger";
 import QuoteBlockView from "./QuoteBlock.view";
-import type { QuoteBlockProps, VariantConfig } from "./QuoteBlock.types";
+import type {
+  QuoteBlockProps,
+  QuoteBlockVariantValue,
+  VariantConfig,
+} from "./QuoteBlock.types";
 
-/** Figma: portrait variants standard | compact | extended; **`statement`** = Section/Quote (22137‑890679; **`lg`** single paragraph **21967‑24638** — About + use cases). */
+const PORTRAIT: VariantConfig = {
+  figmaNode: "18463-8351",
+  container: "md:page-container md:section-space",
+  card: "px-[var(--space-500)] py-[var(--space-1800)] md:rounded-[var(--radius-300)] md:px-[var(--space-1200)] lg:rounded-[var(--radius-400)] lg:pl-[120px] lg:pr-[320px] xl:rounded-[20px]",
+  surface: "bg-[var(--color-surface-invert-brand-secondary)]",
+  decor: "text-[color:var(--color-surface-invert-brand-primary)]",
+  gap: "gap-[var(--space-600)] md:gap-[var(--space-1200)] lg:gap-[var(--space-1800)] xl:gap-[105px]",
+  avatarGap: "gap-[var(--space-500)] lg:gap-[18px] xl:gap-[var(--space-800)]",
+  avatar: "size-[64px] md:size-[120px] lg:size-[150px] xl:size-[200px]",
+  quote:
+    "text-xx-small-display md:text-small-display lg:text-large-display xl:text-x-large-display",
+  author:
+    "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
+  source:
+    "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
+  showDecor: true,
+  hasAvatar: true,
+  isSourceQuoted: true,
+};
+
+const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
+  standard: PORTRAIT,
+  citation: {
+    ...PORTRAIT,
+    figmaNode: "23983-53436",
+    surface: "bg-[var(--color-lavender-lavender200)]",
+    decor: "text-[color:var(--color-surface-invert-brand-lavender)]",
+    hasAvatar: false,
+    isSourceQuoted: false,
+  },
+  statement: {
+    figmaNode: "21967-24638",
+    container:
+      "page-container flex flex-col items-center py-[var(--space-1000)] md:py-[80px]",
+    card: "",
+    surface: "",
+    decor: "",
+    gap: "",
+    avatarGap: "",
+    avatar: "",
+    quote: "",
+    author: "",
+    source: "",
+    showDecor: false,
+    hasAvatar: false,
+    isSourceQuoted: false,
+    statementLayout: true,
+  },
+};
+
+/** Figma: "Section / Quote Block" (18463-8351) `standard` and `citation`; **`statement`** = Section/Quote (22137‑890679; **`lg`** single paragraph **21967‑24638** — About + use cases). */
 const QuoteBlockContainer = memo<QuoteBlockProps>(
   ({
     variant: variantProp = "standard",
@@ -23,83 +77,7 @@ const QuoteBlockContainer = memo<QuoteBlockProps>(
   }) => {
     const [imageError, setImageError] = useState(false);
 
-    // Variant configurations
-    const variants: Record<string, VariantConfig> = {
-      compact: {
-        container:
-          "py-[var(--space-800)] px-[var(--space-400)]",
-        card: "py-[var(--space-800)] px-[var(--space-400)] md:py-[var(--space-1000)] md:px-[var(--space-600)] rounded-[var(--radius-300)]",
-        gap: "gap-[var(--space-400)] md:gap-[var(--space-600)]",
-        avatarGap: "gap-[var(--space-300)]",
-        avatar: "w-[48px] h-[48px] md:w-[64px] md:h-[64px]",
-        quote: "text-[16px] leading-[120%] md:text-[20px] md:leading-[110%]",
-        author: "text-[10px] leading-[120%] md:text-[12px]",
-        source: "text-[10px] leading-[120%] md:text-[12px]",
-        showDecor: false,
-      },
-      standard: {
-        container:
-          "md:py-[var(--space-800)] md:px-[var(--space-400)] lg:p-[var(--space-1800)]",
-        card: "py-[var(--space-1800)] px-[var(--space-500)] md:py-[var(--space-1800)] md:px-[var(--space-1200)] md:rounded-[var(--radius-400)] lg:py-[var(--space-1800)] lg:pl-[120px] lg:pr-[320px]",
-        gap: "gap-[var(--space-600)] md:gap-[var(--space-1200)] lg:gap-[var(--space-1800)] xl:gap-[105px]",
-        avatarGap:
-          "gap-[var(--space-500)] lg:gap-[var(--sizing-450)] xl:gap-[var(--space-800)]",
-        avatar:
-          "md:w-[120px] md:h-[120px] lg:w-[150px] lg:h-[150px] xl:w-[200px] xl:h-[200px]",
-        quote:
-          "text-xx-small-display md:text-small-display lg:text-large-display xl:text-x-large-display",
-        author:
-          "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
-        source:
-          "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
-        showDecor: true,
-      },
-      extended: {
-        container:
-          "py-[var(--space-1200)] px-[var(--space-600)] md:py-[var(--space-1800)] md:px-[var(--space-800)] lg:py-[var(--spacing-scale-080)] lg:px-[var(--space-1200)]",
-        card: "py-[var(--spacing-scale-080)] px-[var(--space-800)] md:py-[var(--space-2400)] md:px-[var(--space-1800)] md:rounded-[var(--radius-500)] lg:py-[var(--spacing-scale-112)] lg:pl-[160px] lg:pr-[400px]",
-        gap: "gap-[var(--space-800)] md:gap-[var(--space-1800)] lg:gap-[var(--spacing-scale-080)] xl:gap-[140px]",
-        avatarGap:
-          "gap-[var(--space-800)] lg:gap-[var(--space-1000)] xl:gap-[var(--space-1200)]",
-        avatar:
-          "w-[80px] h-[80px] md:w-[140px] md:h-[140px] lg:w-[180px] lg:h-[180px] xl:w-[240px] xl:h-[240px]",
-        quote:
-          "text-[20px] leading-[120%] md:text-[40px] md:leading-[110%] md:tracking-[0px] lg:text-[60px] xl:text-[72px]",
-        author:
-          "text-[14px] leading-[120%] md:text-[20px] md:leading-[120%] md:tracking-[0.24px] lg:text-[28px] xl:text-[36px]",
-        source:
-          "text-[14px] leading-[120%] md:text-[20px] md:leading-[120%] md:tracking-[0.24px] lg:text-[28px] xl:text-[36px]",
-        showDecor: true,
-      },
-      citation: {
-        container:
-          "bg-black px-[var(--space-400)] py-[var(--space-1200)] md:px-[var(--space-1200)] lg:px-[var(--space-2400)] lg:py-[120px]",
-        card: "",
-        gap: "",
-        avatarGap: "",
-        avatar: "",
-        quote: "text-[28px] leading-[34px] md:text-[40px] md:leading-[48px]",
-        author: "text-[12px] leading-[16px] tracking-[0.08em]",
-        source: "text-[12px] leading-[16px] tracking-[0.08em]",
-        showDecor: false,
-        citationLayout: true,
-      },
-      statement: {
-        container:
-          "flex w-full flex-col items-center px-[var(--space-800)] py-[var(--space-1200)] md:px-[var(--space-2400)] md:py-[var(--space-1200)]",
-        card: "",
-        gap: "",
-        avatarGap: "",
-        avatar: "",
-        quote: "",
-        author: "",
-        source: "",
-        showDecor: false,
-        statementLayout: true,
-      },
-    };
-
-    const config = variants[variantProp] || variants.standard;
+    const config = VARIANTS[variantProp];
 
     // Use provided ID or generate a stable one based on content
     const baseId =

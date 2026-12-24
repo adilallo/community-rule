@@ -2,7 +2,6 @@
 
 import { memo } from "react";
 import NextLink from "next/link";
-import Button from "../../buttons/Button";
 import { contentLockupShapePath, getAssetPath } from "../../../../lib/assetUtils";
 import type { ContentLockupViewProps } from "./ContentLockup.types";
 
@@ -10,8 +9,8 @@ function ContentLockupView({
   title,
   subtitle,
   description,
-  ctaText,
-  ctaHref,
+  icon,
+  buttons,
   variant,
   linkText,
   linkHref,
@@ -20,28 +19,41 @@ function ContentLockupView({
   titleId,
   titleContent,
   headingLevel,
+  className,
+  iconClassName,
+  linkClassName,
   styles,
 }: ContentLockupViewProps) {
   const TitleTag = headingLevel;
+  const link =
+    linkText && linkHref ? (
+      <NextLink
+        href={linkHref}
+        className={`${linkClassName} ${linkInline ? "" : "w-fit self-start text-[length:var(--lockup-text)] leading-[var(--lockup-text-line)]"}`.trim()}
+      >
+        {linkText}
+      </NextLink>
+    ) : null;
 
   return (
-    <div className={styles.container}>
-      {variant === "ask" ||
-      variant === "ask-inverse" ||
-      variant === "login" ? (
-        /* Simplified structure for ask and login variants */
+    <div className={`${styles.container} ${className}`.trim()}>
+      {icon ? (
+        <div
+          className={`size-[var(--lockup-icon)] shrink-0 [&>*]:size-full ${iconClassName}`}
+          aria-hidden
+        >
+          {icon}
+        </div>
+      ) : null}
+      {variant === "ask" || variant === "login" ? (
         <div
           className={`${styles.titleGroup} ${
-            alignment === "left" || variant === "login"
-              ? "text-left"
-              : "text-center"
+            alignment === "left" ? "text-left" : "text-center"
           }`}
         >
           <div
             className={`${styles.titleContainer} ${
-              alignment === "left" || variant === "login"
-                ? "justify-start"
-                : "justify-center"
+              alignment === "left" ? "justify-start" : "justify-center"
             }`}
           >
             {title ? (
@@ -51,29 +63,26 @@ function ContentLockupView({
             ) : null}
           </div>
           {subtitle ? (
-            variant === "ask" || variant === "ask-inverse" ? (
+            variant === "ask" ? (
               <p className={styles.subtitle}>{subtitle}</p>
             ) : (
               <h2 className={styles.subtitle}>{subtitle}</h2>
             )
           ) : null}
-          {variant === "login" && description && (
+          {variant === "login" && description ? (
             <p className={styles.description}>{description}</p>
-          )}
+          ) : null}
         </div>
       ) : (
-        /* Full structure for other variants */
         <div className={styles.textContainer}>
-          {/* Title and subtitle group */}
           <div className={styles.titleGroup}>
-            {/* Title container */}
             <div className={styles.titleContainer}>
               {titleContent ? (
                 <TitleTag
                   id={titleId}
                   className={`${styles.title} ${
                     variant === "hero"
-                      ? "flex flex-col items-start"
+                      ? "flex flex-col items-start md:gap-[var(--space-100)] lg:gap-0"
                       : styles.titleContainer
                   }`}
                 >
@@ -84,7 +93,7 @@ function ContentLockupView({
                   {title}
                 </TitleTag>
               ) : null}
-              {variant === "hero" && !titleContent && (
+              {variant === "hero" && !titleContent ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative shape SVG */}
                   <img
@@ -94,24 +103,14 @@ function ContentLockupView({
                     role="presentation"
                   />
                 </>
-              )}
+              ) : null}
             </div>
 
             {subtitle ? (
-              variant === "feature" ? (
+              variant === undefined ? (
                 <p className={styles.subtitle}>
                   {subtitle}
-                  {linkInline && linkText && linkHref ? (
-                    <>
-                      {" "}
-                      <NextLink
-                        href={linkHref}
-                        className="underline decoration-solid [text-underline-position:from-font] text-[var(--color-content-default-primary)] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)]"
-                      >
-                        {linkText}
-                      </NextLink>
-                    </>
-                  ) : null}
+                  {linkInline && link ? <> {link}</> : null}
                 </p>
               ) : (
                 <h2 className={styles.subtitle}>{subtitle}</h2>
@@ -119,30 +118,17 @@ function ContentLockupView({
             ) : null}
           </div>
 
-          {/* Description */}
-          {description && <p className={styles.description}>{description}</p>}
+          {description ? (
+            <p className={styles.description}>{description}</p>
+          ) : null}
         </div>
       )}
 
-      {variant === "feature" && linkText && linkHref && !linkInline && (
-        <NextLink
-          href={linkHref}
-          className="w-fit self-start cursor-pointer text-small-paragraph md:text-medium-paragraph text-[var(--color-content-default-primary)] underline decoration-solid [text-underline-position:from-font] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)]"
-        >
-          {linkText}
-        </NextLink>
-      )}
-
-      {ctaText ? (
-        <Button
-          buttonType="filled"
-          palette="inverse"
-          size="small"
-          className="self-start md:button-l xl:button-xl"
-          href={ctaHref}
-        >
-          {ctaText}
-        </Button>
+      {variant === undefined && !linkInline ? link : null}
+      {buttons ? (
+        <div className="flex flex-wrap items-start gap-[var(--space-300)]">
+          {buttons}
+        </div>
       ) : null}
     </div>
   );

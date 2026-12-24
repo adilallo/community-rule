@@ -252,7 +252,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         />
 
         {/* Ask Organizer Section */}
-        <AskOrganizer {...askOrganizerData} variant="inverse" />
+        <AskOrganizer {...askOrganizerData} palette="inverse" />
       </div>
     </>
   );

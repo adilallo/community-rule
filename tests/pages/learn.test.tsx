@@ -121,12 +121,9 @@ describe("LearnPage", () => {
     const grid = screen.getByTestId("learn-article-grid");
     expect(grid).toHaveClass("md:justify-center", "md:flex-wrap");
     expect(grid).toHaveClass(
-      "lg:[&>*]:w-[calc((100%-2*var(--space-400))/3)]",
+      "lg:[&>*]:w-[calc((100%-2*var(--space-600))/3)]",
     );
-    expect(grid).toHaveClass(
-      "xl:[&>*]:w-[calc((100%-3*var(--space-400))/4)]",
-    );
-    expect(grid.className).not.toContain("/5)]");
+    expect(grid.className).not.toContain("/4)]");
 
     const links = within(grid).getAllByRole("link");
     expect(links).toHaveLength(mockPosts.length + 1);
