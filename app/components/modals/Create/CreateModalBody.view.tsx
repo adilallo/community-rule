@@ -43,7 +43,7 @@ export function CreateModalBody({
       {header !== undefined ? (
         <div className="shrink-0">{header}</div>
       ) : hasLockup ? (
-        <div className="shrink-0 px-5 py-3 md:px-6">
+        <div className="shrink-0 px-5 py-3 md:px-6 [&_h1]:text-balance">
           <HeaderLockup
             title={title ?? ""}
             description={description}

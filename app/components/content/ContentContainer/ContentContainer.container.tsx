@@ -90,10 +90,10 @@ const ContentContainerContainer = memo<ContentContainerProps>(
 
     const titleClasses =
       size === "xs"
-        ? `font-bricolage-grotesque text-xx-small-display transition-colors ${titleColor}`
+        ? `text-balance font-bricolage-grotesque text-xx-small-display transition-colors ${titleColor}`
         : isUseCase
-          ? `w-full font-bricolage-grotesque text-xx-small-display md:text-small-display lg:text-medium-display transition-colors ${titleColor}`
-          : `font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display transition-colors ${titleColor}`;
+          ? `w-full text-balance font-bricolage-grotesque text-xx-small-display md:text-small-display lg:text-medium-display transition-colors ${titleColor}`
+          : `text-balance font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display transition-colors ${titleColor}`;
 
     const descriptionClasses =
       size === "xs"

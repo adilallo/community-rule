@@ -36,7 +36,7 @@ function ContentBannerGuideView({
           <div className="flex w-full flex-col items-start gap-[var(--space-100)] text-left text-[var(--color-content-default-primary)]">
             <h1
               id="content-banner-title"
-              className="w-full font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display"
+              className="w-full text-balance font-bricolage-grotesque text-xx-small-display sm2:text-x-small-display md:text-small-display lg:text-medium-display xl:text-x-large-display"
             >
               {title}
             </h1>
