@@ -1,7 +1,7 @@
 {
   "_comment": "Overlay / Modal / Record Agreement 26067:182969",
-  "title": "Record your agreement",
-  "description": "Both are optional. They show on your Rule, the reader’s view and the exports.",
+  "title": "When and how you agreed",
+  "description": "Both are optional. Everyone who can read your Rule sees them. Downloads show them too.",
   "dateLabel": "Date your community agreed",
   "datePlaceholder": "25 April 2027",
   "howLabel": "How your community agreed",

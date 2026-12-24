@@ -459,7 +459,7 @@ describe("CompletedScreen", () => {
       screen.getByRole("button", { name: "Add when you agreed" }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Record your agreement" }),
+      await screen.findByRole("heading", { name: "When and how you agreed" }),
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Date your community agreed"), {
       target: { value: "25 April 2027" },

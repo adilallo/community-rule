@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import RecordAgreement from "../../app/components/modals/RecordAgreement";
 import { renderWithProviders, screen, within } from "../utils/test-utils";
 
-const TITLE = "Record your agreement";
+const TITLE = "When and how you agreed";
 const DATE = "Date your community agreed";
 const HOW = "How your community agreed";
 const QUESTION = "Discard unsaved changes?";
@@ -155,6 +155,13 @@ describe("Record your agreement asks before typed words go", () => {
     await userEvent.click(save);
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(question()).toBeNull();
+  });
+
+  it("keeps how you agreed on one line of text", async () => {
+    renderWithProviders(<Host />);
+    await userEvent.click(field(HOW));
+    await userEvent.paste("Lazy consensus.\nNobody raised a concern.");
+    expect(field(HOW)).toHaveValue("Lazy consensus. Nobody raised a concern.");
   });
 
   it("sends Escape and Tab to the question only while it is open", async () => {

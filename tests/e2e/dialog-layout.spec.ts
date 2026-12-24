@@ -232,10 +232,10 @@ const dialogs: Dialogs[] = [
   },
   {
     name: "Record your agreement",
-    heading: "Record your agreement",
+    heading: "When and how you agreed",
     open: async (page) => {
       await finished(page);
-      await page.getByRole("button", { name: "Record agreement" }).click();
+      await page.getByRole("button", { name: "Add when you agreed" }).click();
     },
   },
 ];
