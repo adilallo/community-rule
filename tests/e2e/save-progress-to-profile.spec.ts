@@ -79,6 +79,10 @@ async function openProfileFromHeader(page: Page): Promise<void> {
     .first()
     .click();
   await expect(page).toHaveURL(/\/profile$/);
+  // The address changes before Profile is drawn.
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 1 }),
+  ).toBeVisible();
 }
 
 async function goHomeByLogo(page: Page): Promise<void> {
