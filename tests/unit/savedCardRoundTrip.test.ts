@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { customMethodCardFieldBlocksByIdSchema } from "../../lib/create/customMethodCardFieldBlocks";
+import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
@@ -199,5 +201,142 @@ describe("a finished Rule stored only as text", () => {
       label: "Core principle",
       body: "We change it at the yearly meeting.",
     });
+  });
+
+  const decisionInText = (title: string, level: string) => ({
+    sections: [
+      {
+        categoryName: "Decision-making",
+        entries: [
+          {
+            title,
+            body: "",
+            blocks: [
+              { label: "Core principle", body: "We decide together." },
+              { label: "Consensus level", body: level },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const asTextOnly = (document: Record<string, unknown>) => ({
+    sections: parsePublishedDocumentForCommunityRuleDisplay(document),
+  });
+  const printedLevels = (document: Record<string, unknown>, title: string) =>
+    printedCard(document, title)
+      .blocks?.filter(({ label }) => label === "Consensus level")
+      .map(({ body }) => body);
+  const levels = [0, ...Array.from({ length: 100 }, (_, index) => index + 1)];
+
+  it.each([
+    ["majority-rule", "Majority rule"],
+    ["supermajority-rule", "Supermajority rule"],
+    ["lazy-consensus", "Lazy consensus"],
+  ])("keeps every level of %s and its words", (id, title) => {
+    for (const consensusLevel of levels) {
+      const finished = finish({
+        title: "Tern Street Tool Library",
+        selectedDecisionApproachIds: [id],
+        decisionApproachDetailsById: {
+          [id]: {
+            corePrinciple: "We decide together.",
+            applicableScope: [],
+            selectedApplicableScope: [],
+            stepByStepInstructions: "",
+            objectionsDeadlocks: "",
+            consensusLevel,
+          },
+        },
+      });
+      const reopened = edit(asTextOnly(finished));
+      expect(reopened.decisionApproachDetailsById?.[id].consensusLevel).toBe(
+        consensusLevel,
+      );
+      expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
+      expect(printedLevels(finished, title)).toHaveLength(1);
+      expect(printedCard(finish(reopened), title)).toEqual(
+        printedCard(finished, title),
+      );
+    }
+  });
+
+  it.each([
+    ["67%", 67, "At least two thirds of the active members who vote"],
+    ["67", 67, "At least two thirds of the active members who vote"],
+    [
+      "No set share",
+      0,
+      "No number set. It depends on how each decision is made.",
+    ],
+  ])("still reads the older line %s", (line, level, sentence) => {
+    const reopened = edit(decisionInText("Majority rule", line));
+    expect(
+      reopened.decisionApproachDetailsById?.["majority-rule"].consensusLevel,
+    ).toBe(level);
+    expect(printedLevels(finish(reopened), "Majority rule")).toEqual([
+      sentence,
+    ]);
+  });
+
+  it.each([
+    "At least three quarters of those who vote",
+    "Our supermajority share",
+  ])("stores no level for a card that never had one: %s", (line) => {
+    const reopened = edit(decisionInText("Supermajority rule", line));
+    expect(
+      reopened.decisionApproachDetailsById?.["supermajority-rule"],
+    ).not.toHaveProperty("consensusLevel");
+    expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
+    expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
+      "At least three quarters of those who vote",
+    ]);
+  });
+
+  it.each([
+    ["Majority rule", "Two thirds, or everyone if it is about money"],
+    ["Majority rule", "At least 67 percent of the active members who vote"],
+    ["Majority rule", "At least two thirds of the active members who vote."],
+    ["Majority rule", "150%"],
+    // The other card's sentence means something else here.
+    [
+      "Majority rule",
+      "At least two thirds of the members we ask. Saying nothing counts as a yes.",
+    ],
+    ["Lazy consensus", "At least two thirds of the active members who vote"],
+    ["Lazy consensus", "Nobody objects within three days"],
+    ["Supermajority rule", "Four out of five of us"],
+    ["How the garden decides", "Four out of five of us"],
+  ])("keeps a level written by hand on %s: %s", (title, words) => {
+    const reopened = edit(decisionInText(title, words));
+    const [details] = Object.values(reopened.decisionApproachDetailsById ?? {});
+    expect(details).not.toHaveProperty("consensusLevel");
+    expect(
+      customMethodCardFieldBlocksByIdSchema.parse(
+        reopened.customMethodCardFieldBlocksById,
+      ),
+    ).toEqual(reopened.customMethodCardFieldBlocksById);
+
+    const finished = finish(reopened);
+    expect(printedLevels(finished, title)).toEqual([words]);
+    expect(finish(edit(finished))).toEqual(finished);
+    expect(printedCard(finish(edit(asTextOnly(finished))), title)).toEqual(
+      printedCard(finished, title),
+    );
+  });
+
+  it("keeps both kinds of level in the copy that Duplicate stores", () => {
+    for (const words of [
+      "At least two thirds of the active members who vote",
+      "Four out of five of us",
+    ]) {
+      const copy = normalizePublishedDocumentForEdit(
+        decisionInText("Majority rule", words),
+      );
+      expect(printedLevels(copy, "Majority rule")).toEqual([words]);
+      expect(printedLevels(finish(edit(copy)), "Majority rule")).toEqual([
+        words,
+      ]);
+    }
   });
 });

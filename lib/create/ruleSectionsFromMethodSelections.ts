@@ -154,6 +154,36 @@ function consensusLevelBody(
   return consensusSentence(value, isLazy);
 }
 
+// Rules finished before the share was printed in words still hold these lines.
+const OLD_NO_NUMBER_LINE = "No set share";
+const OLD_THREE_QUARTERS_LINE = "Our supermajority share";
+
+/**
+ * Reads back what this card would print under "Consensus level". `{}` is the
+ * line of a card that stores no level. `null` means somebody wrote the words,
+ * or another card did, and turning them into a level would print others.
+ */
+export function readPrintedConsensusLevel(
+  words: string,
+  methodId: string,
+): { level?: number } | null {
+  const number = /^(\d+)\s*%?$/.exec(words);
+  if (number && Number(number[1]) <= 100) return { level: Number(number[1]) };
+  if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
+  if (
+    CARDS_AT_THREE_QUARTERS.has(methodId) &&
+    (words === OLD_THREE_QUARTERS_LINE ||
+      words ===
+        decisionApproachesMessages.consensusLevelDisplay.supermajorityShare)
+  ) {
+    return {};
+  }
+  for (let level = 0; level <= 100; level++) {
+    if (consensusLevelBody(level, null, methodId) === words) return { level };
+  }
+  return null;
+}
+
 export function nonEmptyTrimmed(s: unknown): string | null {
   if (typeof s !== "string") return null;
   const t = s.trim();
@@ -377,6 +407,15 @@ export function sectionFromDecision(
     const hasOwnLevel =
       isCatalogMethodCardId(m.id) ||
       savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
+    const hasNumber =
+      typeof sec.consensusLevel === "number" &&
+      !Number.isNaN(sec.consensusLevel);
+    // The card's standard line would contradict a level written by hand.
+    const isLevelInWords =
+      !hasNumber &&
+      addedParts.some(
+        ({ blockTitle }) => blockTitle.trim() === DEC_LABELS.consensusLevel,
+      );
     const merged: Record<string, unknown> = { ...sec };
     const scope = formatScopePayload(
       decisionApproachScopeForPublish(
@@ -396,13 +435,9 @@ export function sectionFromDecision(
       ),
       DEC_LABELS,
       {
-        consensusLevelKey: "consensusLevel",
+        consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
         missingConsensusBody:
-          CARDS_AT_THREE_QUARTERS.has(m.id) &&
-          (typeof sec.consensusLevel !== "number" ||
-            Number.isNaN(sec.consensusLevel))
-            ? undefined
-            : null,
+          CARDS_AT_THREE_QUARTERS.has(m.id) && !hasNumber ? undefined : null,
         customFieldBlocks: addedParts,
         supportText: m.supportText,
         methodId: m.id,

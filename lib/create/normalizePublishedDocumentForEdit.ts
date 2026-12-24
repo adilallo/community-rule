@@ -2,6 +2,8 @@ import type { CommunityRuleSection } from "../../app/components/type/CommunityRu
 import type { CommunityRuleLabeledBlock } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { parseDocumentSectionsForDisplay } from "./buildPublishPayload";
+import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
+import { readPrintedConsensusLevel } from "./ruleSectionsFromMethodSelections";
 import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
 import { resolveCoreValueChipIdFromLabel } from "./finalReviewChipPresets";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
@@ -65,26 +67,19 @@ function keyForLabel(
   return null;
 }
 
-function parseConsensusPercent(body: string): number | null {
-  const m = body.trim().match(/^(\d+)\s*%?$/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  return Number.isFinite(n) ? n : null;
-}
-
 function sectionsRecordFromBlocks(
   blocks: CommunityRuleLabeledBlock[],
   labelByKey: Record<string, string>,
-  options?: { consensusLevelKey?: string },
+  options: { consensusLevelKey?: string; methodId: string },
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const block of blocks) {
     const key = keyForLabel(block.label, labelByKey);
     if (!key) continue;
     const body = block.body.trim();
-    if (options?.consensusLevelKey === key) {
-      const pct = parseConsensusPercent(body);
-      if (pct !== null) out[key] = pct;
+    if (options.consensusLevelKey === key) {
+      const level = readPrintedConsensusLevel(body, options.methodId)?.level;
+      if (level !== undefined) out[key] = level;
       continue;
     }
     if (key === "applicableScope" || key === "selectedApplicableScope") {
@@ -106,6 +101,7 @@ function sectionsRecordFromBlocks(
 function sectionsRecordFromEntry(
   entry: CommunityRuleSection["entries"][number],
   groupKey: Exclude<TemplateFacetGroupKey, "coreValues">,
+  methodId: string,
 ): Record<string, unknown> {
   const labelByKey = LABELS_BY_GROUP[groupKey];
   const consensusKey =
@@ -114,6 +110,7 @@ function sectionsRecordFromEntry(
   if (entry.blocks && entry.blocks.length > 0) {
     const fromBlocks = sectionsRecordFromBlocks(entry.blocks, labelByKey, {
       consensusLevelKey: consensusKey,
+      methodId,
     });
     if (Object.keys(fromBlocks).length > 0) {
       return fromBlocks;
@@ -165,6 +162,55 @@ type PublishedMethodRow = {
   sections: Record<string, unknown>;
 };
 
+function methodIdFromTitle(
+  title: string,
+  groupKey: Exclude<TemplateFacetGroupKey, "coreValues">,
+): string {
+  return (
+    resolveMethodPresetIdFromLabel(title, groupKey) ??
+    `custom-${slugifyId(title)}`
+  );
+}
+
+/**
+ * A level is stored as a number, so one written by hand is kept as an added
+ * part with the same name. Left out, its words would be gone at the next finish.
+ */
+function withLevelsWrittenByHand(
+  sections: CommunityRuleSection[],
+  stored: unknown,
+): Record<string, CustomMethodCardFieldBlock[]> {
+  const out = {
+    ...(stored as Record<string, CustomMethodCardFieldBlock[]> | undefined),
+  };
+  for (const section of sections) {
+    if (
+      templateCategoryToGroupKey(section.categoryName) !== "decisionApproaches"
+    )
+      continue;
+    for (const entry of section.entries) {
+      const id = methodIdFromTitle(entry.title.trim(), "decisionApproaches");
+      const title = DEC_LABELS.consensusLevel;
+      const words = entry.blocks
+        ?.find(({ label }) => label.trim() === title)
+        ?.body.trim();
+      if (!words || readPrintedConsensusLevel(words, id)) continue;
+      const parts = out[id] ?? [];
+      if (parts.some(({ blockTitle }) => blockTitle.trim() === title)) continue;
+      out[id] = [
+        ...parts,
+        {
+          kind: "text",
+          id: "added-consensusLevel",
+          blockTitle: title,
+          placeholderText: words,
+        },
+      ];
+    }
+  }
+  return out;
+}
+
 function methodSelectionsFromDisplaySections(
   sections: CommunityRuleSection[],
 ): PublishedMethodSelections {
@@ -179,13 +225,11 @@ function methodSelectionsFromDisplaySections(
     for (const entry of section.entries) {
       const label = entry.title.trim();
       if (!label) continue;
-      const id =
-        resolveMethodPresetIdFromLabel(label, groupKey) ??
-        `custom-${slugifyId(label)}`;
+      const id = methodIdFromTitle(label, groupKey);
       rows.push({
         id,
         label,
-        sections: sectionsRecordFromEntry(entry, groupKey),
+        sections: sectionsRecordFromEntry(entry, groupKey, id),
       });
     }
     if (rows.length > 0) {
@@ -292,6 +336,13 @@ export function normalizePublishedDocumentForEdit(
     const methodSelections = methodSelectionsFromDisplaySections(sections);
     if (hasMethodSelections(methodSelections)) {
       doc.methodSelections = methodSelections;
+      const addedParts = withLevelsWrittenByHand(
+        sections,
+        doc.customMethodCardFieldBlocksById,
+      );
+      if (Object.keys(addedParts).length > 0) {
+        doc.customMethodCardFieldBlocksById = addedParts;
+      }
     }
   }
 
