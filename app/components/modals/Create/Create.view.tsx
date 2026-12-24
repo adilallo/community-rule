@@ -9,6 +9,8 @@ import type { CreateViewProps } from "./Create.types";
 export function CreateView({
   isOpen,
   onClose,
+  onHeaderBack,
+  backAriaLabel,
   title,
   description,
   headerContent,
@@ -28,7 +30,7 @@ export function CreateView({
   return (
     <CreateModalFrame
       isOpen={isOpen}
-      onOverlayClick={onClose}
+      onOverlayClick={onHeaderBack ?? onClose}
       className={className}
       ariaLabel={ariaLabel ?? (ariaLabelledBy ? undefined : title)}
       ariaLabelledBy={ariaLabelledBy}
@@ -39,6 +41,8 @@ export function CreateView({
     >
       <ModalHeader
         onClose={onClose}
+        onBack={onHeaderBack}
+        backAriaLabel={backAriaLabel}
         moreOptionsAriaLabel={kebabTriggerAriaLabel}
         menuAriaLabel={kebabMenuAriaLabel}
         menuItems={kebabMenuItems}

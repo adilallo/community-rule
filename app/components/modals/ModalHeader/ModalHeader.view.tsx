@@ -9,10 +9,12 @@ const iconButtonClass =
 
 export function ModalHeaderView({
   onClose,
+  onBack,
   onMoreOptions,
   showCloseButton = true,
   showMoreOptionsButton = true,
   closeButtonAriaLabel,
+  backAriaLabel,
   moreOptionsAriaLabel,
   menuAriaLabel,
   menuItems = [],
@@ -28,7 +30,16 @@ export function ModalHeaderView({
     <div
       className={`relative z-[2] flex h-12 items-center justify-between rounded-t-[inherit] border-b border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-primary)] px-5 md:px-6 ${className}`}
     >
-      {showCloseButton && (
+      {onBack ? (
+        <button
+          type="button"
+          onClick={onBack}
+          className={iconButtonClass}
+          aria-label={backAriaLabel}
+        >
+          <Icon name="arrow_back" size={12} />
+        </button>
+      ) : showCloseButton ? (
         <button
           type="button"
           onClick={onClose}
@@ -37,7 +48,7 @@ export function ModalHeaderView({
         >
           <Icon name="close" size={12} />
         </button>
-      )}
+      ) : null}
 
       {showMoreOptionsButton && (
         <button
