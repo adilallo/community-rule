@@ -87,43 +87,46 @@ export function TeamRuleFullOverlay({
   if (!open) return null;
 
   return (
-    <div
-      ref={dialogRef}
-      className="fixed inset-0 z-[9998] overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <div className="page-container flex min-h-[100dvh] flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
-        <div className="flex justify-end">
-          <Button
-            buttonType="outline"
-            palette="inverse"
-            size="small"
-            onClick={onClose}
-            ariaLabel={t("backToHome")}
-          >
-            <span className="md:hidden">{t("back")}</span>
-            <span className="hidden md:inline">{t("backToHome")}</span>
-          </Button>
+    // useCreateModalA11y takes Tab stops from the dialog's parent. Without this
+    // box that is the page, and focus lands behind the Rule.
+    <div className="fixed inset-0 z-[9998] overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <div className="page-container flex min-h-[100dvh] flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
+          <div className="flex justify-end">
+            <Button
+              buttonType="outline"
+              palette="inverse"
+              size="small"
+              onClick={onClose}
+              ariaLabel={t("backToHome")}
+            >
+              <span className="md:hidden">{t("back")}</span>
+              <span className="hidden md:inline">{t("backToHome")}</span>
+            </Button>
+          </div>
+          <div className="flex flex-col gap-[var(--space-600)]">
+            <h1
+              id={titleId}
+              className="font-bricolage-grotesque text-large-heading text-[var(--color-content-invert-primary)]"
+            >
+              {title}
+            </h1>
+            {description.trim().length > 0 ? (
+              <p className="max-w-[560px] text-medium-paragraph text-[var(--color-content-invert-primary)]">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          <CommunityRule
+            sections={sections}
+            cardAccentColor="var(--color-surface-invert-brand-primary)"
+          />
         </div>
-        <div className="flex flex-col gap-[var(--space-600)]">
-          <h1
-            id={titleId}
-            className="font-bricolage-grotesque text-large-heading text-[var(--color-content-invert-primary)]"
-          >
-            {title}
-          </h1>
-          {description.trim().length > 0 ? (
-            <p className="max-w-[560px] text-medium-paragraph text-[var(--color-content-invert-primary)]">
-              {description}
-            </p>
-          ) : null}
-        </div>
-        <CommunityRule
-          sections={sections}
-          cardAccentColor="var(--color-surface-invert-brand-primary)"
-        />
       </div>
     </div>
   );
