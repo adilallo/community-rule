@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { renderWithProviders as render, screen, waitFor } from "../utils/test-utils";
+import {
+  act,
+  fireEvent,
+  renderWithProviders as render,
+  screen,
+  waitFor,
+} from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { ConfirmLinkScreen } from "../../app/(app)/_components/ConfirmLinkScreen";
 
@@ -83,5 +89,41 @@ describe("ConfirmLinkScreen", () => {
       "/login",
     );
     expect(document.title).toBe("This login link is missing — CommunityRule");
+  });
+
+  it("treats a link that was cut short as missing", () => {
+    render(<ConfirmLinkScreen {...baseProps} token="abc" />);
+
+    expect(
+      screen.getByRole("heading", { name: "This login link is missing" }),
+    ).toBeInTheDocument();
+  });
+
+  it("sends the one-time link once, and works again after Back", () => {
+    const { container } = render(<ConfirmLinkScreen {...baseProps} />);
+    const form = container.querySelector("form") as HTMLFormElement;
+    const button = screen.getByRole("button", { name: "Continue" });
+
+    // fireEvent returns false when the submit was cancelled.
+    expect(fireEvent.submit(form)).toBe(true);
+    expect(button).toBeDisabled();
+
+    const pageShow = new Event("pageshow");
+    Object.defineProperty(pageShow, "persisted", { value: true });
+    act(() => {
+      window.dispatchEvent(pageShow);
+    });
+    expect(button).toBeEnabled();
+  });
+
+  it("draws the way home in light gray inside the black card on phones", () => {
+    render(<ConfirmLinkScreen {...baseProps} />);
+
+    const inCard = screen
+      .getAllByRole("link", { name: "← Back to home" })
+      .find((link) => link.closest('[role="dialog"]'));
+    expect(inCard?.className).toMatch(
+      /(^| )text-\[color:var\(--color-content-default-tertiary\)\]/,
+    );
   });
 });

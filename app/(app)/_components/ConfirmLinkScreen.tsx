@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Login from "../../components/modals/Login";
 import Button from "../../components/buttons/Button";
 import ContentLockup from "../../components/type/ContentLockup";
 import messages from "../../../messages/en/index";
+import { isWholeLinkToken } from "../../../lib/create/confirmLinkPaths";
 
 const confirmPageBgClass =
   "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
@@ -44,7 +45,8 @@ export function ConfirmLinkScreen({
 }: ConfirmLinkScreenProps) {
   const router = useRouter();
   const titleId = useId();
-  const hasToken = token.length >= 10;
+  const [submitting, setSubmitting] = useState(false);
+  const hasToken = isWholeLinkToken(token);
   const heading = hasToken
     ? { title, description }
     : { title: missingTitle, description: missingDescription };
@@ -60,6 +62,15 @@ export function ConfirmLinkScreen({
     };
   }, [heading.title]);
 
+  useEffect(() => {
+    // Back can bring this page out of the browser's cache with the button still off.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setSubmitting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   return (
     <div className={confirmPageBgClass}>
       <Login
@@ -74,7 +85,7 @@ export function ConfirmLinkScreen({
         belowCard={
           <Link
             href={backHref}
-            className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
+            className="text-small-paragraph text-[color:var(--color-content-default-tertiary)] md:text-[color:var(--color-content-invert-tertiary)] text-center hover:opacity-90"
           >
             {backLabel}
           </Link>
@@ -89,7 +100,12 @@ export function ConfirmLinkScreen({
             alignment="left"
           />
           {hasToken ? (
-            <form method="POST" action={action} className="mt-auto flex flex-col gap-4">
+            <form
+              method="POST"
+              action={action}
+              className="mt-auto flex flex-col gap-4"
+              onSubmit={() => setSubmitting(true)}
+            >
               <input type="hidden" name="token" value={token} />
               <Button
                 type="submit"
@@ -97,6 +113,7 @@ export function ConfirmLinkScreen({
                 buttonType="filled"
                 palette="default"
                 autoFocus
+                disabled={submitting}
                 className="w-full"
               >
                 {buttonLabel}
