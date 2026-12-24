@@ -106,8 +106,12 @@ describe("buildRuleFollowUpMail", () => {
     expect(mail.text).toContain(
       "for Juniper Street Food Share two days ago.\n\nInvite your members\n",
     );
+    expect(mail.text).toContain(
+      "Each person gets a private link.\n\nNot ready to send it?",
+    );
+    expect(mail.html).toContain("Each person gets a private link.</p>");
     for (const body of [mail.text, mail.html]) {
-      expect(body).not.toMatch(/only you can/);
+      expect(body).not.toMatch(/only you can|nobody else/i);
     }
   });
 

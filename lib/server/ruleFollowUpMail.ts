@@ -126,7 +126,7 @@ function notInvitedVersion(
     ],
     leadIns: [
       [
-        "A Rule one person wrote is a draft. Invite your members to read it and give them at least seven days to object before you call it agreed. Each person gets a private link. Nobody else can read it unless you turn on a link.",
+        `A Rule one person wrote is a draft. Invite your members to read it and give them at least seven days to object before you call it agreed. Each person gets a private link.${linkOn ? "" : " Nobody else can read it unless you turn on a link."}`,
       ],
       [
         "Not ready to send it? Bring it to a meeting first. The kit is free for volunteer-run groups. Any member can run it.",
