@@ -1,4 +1,5 @@
 import {
+  act,
   renderWithProviders as render,
   screen,
   cleanup,
@@ -14,8 +15,11 @@ vi.mock("next/dynamic", async () => {
   return { default: syncDynamic };
 });
 
-function renderPage(ui = <Page />) {
-  return render(ui);
+/** The page holds an async server part, which React only finishes in an awaited act. */
+function renderPage() {
+  return act(async () => {
+    render(<Page />);
+  });
 }
 
 afterEach(() => {
@@ -24,7 +28,7 @@ afterEach(() => {
 
 describe("Page Flow Integration", () => {
   test("renders complete page with all sections in correct order", async () => {
-    renderPage();
+    await renderPage();
 
     // Hero Banner section
     expect(
@@ -118,7 +122,7 @@ describe("Page Flow Integration", () => {
 
   test("hero banner CTA button is interactive", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderPage();
 
     const ctaLinks = screen.getAllByRole("link", {
       name: "Talk to a facilitator",
@@ -132,7 +136,7 @@ describe("Page Flow Integration", () => {
   });
 
   test("CardSteps section shows step tiles with expected icon/color props", async () => {
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       const cards = screen.getAllByText(
@@ -151,7 +155,7 @@ describe("Page Flow Integration", () => {
   });
 
   test("rule stack shows four featured templates and link to full catalog", async () => {
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       expect(screen.getByText("Devolution")).toBeInTheDocument();
@@ -170,8 +174,8 @@ describe("Page Flow Integration", () => {
     expect(seeHowLink).toHaveAttribute("href", "/how-it-works");
   });
 
-  test("ask organizer section has proper call-to-action", () => {
-    renderPage();
+  test("ask organizer section has proper call-to-action", async () => {
+    await renderPage();
 
     const askCta = screen.getByRole("button", { name: /ask an organizer/i });
     expect(askCta).toBeInTheDocument();
@@ -179,7 +183,7 @@ describe("Page Flow Integration", () => {
   });
 
   test("page maintains proper semantic structure", async () => {
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       const headings = screen.getAllByRole("heading");
@@ -197,7 +201,7 @@ describe("Page Flow Integration", () => {
   });
 
   test("all interactive elements are accessible", async () => {
-    renderPage();
+    await renderPage();
 
     await waitFor(() => {
       expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
@@ -219,7 +223,7 @@ describe("Page Flow Integration", () => {
   });
 
   test("page content flows logically from top to bottom", async () => {
-    renderPage();
+    await renderPage();
 
     expect(
       screen.getByText(/Settle four things early/),

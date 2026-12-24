@@ -5,6 +5,7 @@ import Button from "../../buttons/Button";
 import CommunityRule from "../../type/CommunityRule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
 import ModalHeader from "../../modals/ModalHeader";
+import CreateModalBody from "../../modals/Create/CreateModalBody.container";
 import CreateModalFrame from "../../modals/Create/CreateModalFrame.container";
 import { useCreateModalA11y } from "../../modals/Create/useCreateModalA11y";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -43,22 +44,25 @@ export function TeamRulePartOverlay({
         showMoreOptionsButton={false}
         closeButtonAriaLabel={t("partOverlayClose")}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-8 pt-5 md:px-6">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-xx-small-label font-medium uppercase tracking-[0.02em] text-[var(--color-content-default-tertiary)]">
-            {part.part}
-          </p>
-          <h2
-            id={titleId}
-            className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)]"
-          >
-            {part.title}
-          </h2>
-        </div>
+      <CreateModalBody
+        header={
+          <div className="flex flex-col gap-2">
+            <p className="text-xx-small-label font-medium uppercase tracking-[0.02em] text-[var(--color-content-default-tertiary)]">
+              {part.part}
+            </p>
+            <h2
+              id={titleId}
+              className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)]"
+            >
+              {part.title}
+            </h2>
+          </div>
+        }
+      >
         <p className="text-medium-paragraph text-[var(--color-content-default-primary)]">
           {part.body}
         </p>
-      </div>
+      </CreateModalBody>
     </CreateModalFrame>
   );
 }

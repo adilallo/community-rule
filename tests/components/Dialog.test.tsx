@@ -25,11 +25,8 @@ function DialogOpenHarness() {
         onClose={() => setOpen(false)}
         title={dialogCopy.title}
         description={dialogCopy.description}
-        footer={
-          <button type="button" onClick={() => setOpen(false)}>
-            Cancel
-          </button>
-        }
+        showCancelButton
+        onCancel={() => setOpen(false)}
       />
     </>
   );
@@ -69,11 +66,8 @@ function DialogFromMenuHarness() {
         onClose={() => setDialogOpen(false)}
         title={dialogCopy.title}
         description={dialogCopy.description}
-        footer={
-          <button type="button" onClick={() => setDialogOpen(false)}>
-            Cancel
-          </button>
-        }
+        showCancelButton
+        onCancel={() => setDialogOpen(false)}
       />
     </>
   );
@@ -85,12 +79,9 @@ describe("Dialog", () => {
     onClose: vi.fn(),
     title: "Confirm action",
     description: "This cannot be undone.",
-    footer: (
-      <>
-        <button type="button">Cancel</button>
-        <button type="button">Confirm</button>
-      </>
-    ),
+    showCancelButton: true,
+    showNextButton: true,
+    nextButtonText: "Confirm",
   };
 
   beforeEach(() => {

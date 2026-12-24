@@ -16,8 +16,8 @@ export default function CustomMethodCardModalBody({
   onFieldBlocksChange,
   policyMeta,
   /**
-   * When false, omit {@link HeaderLockup} for title/description (Customize mode:
-   * {@link MethodCardCustomizeModalHeader} already edits them). Summary line still shows.
+   * When false, omit {@link HeaderLockup} for title/description (Customize mode
+   * already edits them). Summary line still shows.
    * @default true
    */
   showPolicyContentLockupWhenNoBlocks = true,
@@ -48,17 +48,15 @@ export default function CustomMethodCardModalBody({
     return (
       <div className="flex flex-col gap-4">
         {showPolicyContentLockupWhenNoBlocks ? (
-          <div className="px-[var(--field-text-inset,0px)]">
-            <HeaderLockup
-              title={label}
-              description={support.length > 0 ? support : undefined}
-              justification="left"
-              size="M"
-            />
-          </div>
+          <HeaderLockup
+            title={label}
+            description={support.length > 0 ? support : undefined}
+            justification="left"
+            size="M"
+          />
         ) : null}
         {noFieldsHint.trim().length > 0 ? (
-          <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
+          <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
             {noFieldsHint}
           </p>
         ) : null}

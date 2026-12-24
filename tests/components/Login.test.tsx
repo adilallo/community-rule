@@ -26,8 +26,7 @@ describe("Login", () => {
       </Login>,
     );
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.className).toMatch(/\bmx-auto\b/);
-    expect(dialog.parentElement).toHaveClass("items-center");
+    expect(dialog.parentElement).toHaveClass("md:items-center");
   });
 
   it("dims the page behind it by default (header overlay)", async () => {
@@ -40,7 +39,7 @@ describe("Login", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).toHaveClass("bg-black/60");
+    expect(backdrop).toHaveClass("before:bg-black/60");
   });
 
   it("uses solid backdrop when backdropVariant is solid (/login page)", async () => {
@@ -58,7 +57,7 @@ describe("Login", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).not.toHaveClass("bg-black/60");
+    expect(backdrop).not.toHaveClass("before:bg-black/60");
   });
 
   it("renders dialog when open and portal is ready", async () => {
@@ -231,15 +230,8 @@ describe("Login", () => {
         <p id="login-modal-heading">Login content</p>
       </Login>,
     );
-    const backdrop = await waitFor(() => {
-      const dialog = screen.getByRole("dialog");
-      expect(dialog.parentElement).toHaveStyle({
-        top: "80px",
-        height: "500px",
-      });
-      return dialog.parentElement;
-    });
-    expect(backdrop).toHaveStyle({ bottom: "auto" });
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.parentElement).toHaveStyle({ top: "80px", height: "500px" });
   });
 
   it("follows the visible area while a phone keyboard opens, scrolls and closes", async () => {

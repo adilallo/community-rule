@@ -32,8 +32,7 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         closeAfterSuccess: t("closeAfterSuccess"),
         successTitle: t("successTitle"),
         successDescription: t("successDescription"),
-        sendFailedTitle: t("sendFailedTitle"),
-        sendFailedDescription: t("sendFailedDescription"),
+        sendFailed: t("sendFailed"),
         ariaDialog: t("ariaDialog"),
         honeypotLabel: t("honeypotLabel"),
         backToHome: tLogin("backToHome"),
@@ -161,7 +160,6 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
         onMessageChange={onMessageChange}
         onHoneypotChange={setHoneypot}
         onSubmit={onSubmit}
-        onDismissFailed={() => setSendFailed(false)}
       />
     );
   },

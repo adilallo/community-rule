@@ -1857,6 +1857,16 @@
     max-width: calc((100% - 264px) / 12 * 8 + 168px);
   }
 }
+/* The widest a paragraph gets at 12, 14 and 16, about 75 characters. */
+@utility measure-x-small {
+  max-width: 440px;
+}
+@utility measure-small {
+  max-width: 490px;
+}
+@utility measure-medium {
+  max-width: 560px;
+}
 
 /*
  * The box shared by Text Input, Text Area and Select Input. `data-active` is

@@ -319,7 +319,7 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     expect(latest.customMethodCardMetaById).toBeUndefined();
   });
 
-  it("Back from the wizard with edits asks to discard and does not persist", async () => {
+  it("Closing the wizard with edits asks to discard and does not persist", async () => {
     let latest: CreateFlowState = {};
     render(
       <ScreenWithStateProbe
@@ -338,7 +338,8 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
 
     const nameInput = await screen.findByPlaceholderText("Card name");
     fireEvent.change(nameInput, { target: { value: "Renamed in wizard" } });
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(
       await screen.findByRole("button", { name: "Keep editing" }),
