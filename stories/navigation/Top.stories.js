@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "Unified navigation component that supports two variants: folderTop (home page style with yellow tab container) and standard (dark sticky header). Supports all props from Figma design: size, loggedIn, folderTop, profile, and logIn.",
+          "Unified navigation component that supports two variants: folderTop (home page style with yellow tab container) and standard (dark header). Supports all props from Figma design: loggedIn, folderTop, hasProfile, and hasLogIn.",
       },
     },
   },
@@ -23,13 +23,13 @@ export default {
       description:
         "Whether the user is logged in (affects displayed elements).",
     },
-    profile: {
+    hasProfile: {
       control: "boolean",
-      description: "Whether to show the profile avatar.",
+      description: "Whether a signed-in reader sees Profile.",
     },
-    logIn: {
+    hasLogIn: {
       control: "boolean",
-      description: "Whether to show the Log in button.",
+      description: "Whether a signed-out reader sees Log in.",
     },
   },
   tags: ["autodocs"],
@@ -40,14 +40,14 @@ export const Standard = {
   args: {
     folderTop: false,
     loggedIn: false,
-    profile: false,
-    logIn: true,
+    hasProfile: false,
+    hasLogIn: true,
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Standard header variant (folderTop=false) with dark background and sticky positioning. Use the Viewport toolbar to see responsive behavior.",
+          "Standard header variant (folderTop=false) with dark background. Use the Viewport toolbar to see responsive behavior.",
       },
     },
   },
@@ -58,8 +58,8 @@ export const HomePage = {
   args: {
     folderTop: true,
     loggedIn: false,
-    profile: false,
-    logIn: true,
+    hasProfile: false,
+    hasLogIn: true,
   },
   parameters: {
     docs: {
@@ -76,14 +76,14 @@ export const StandardLoggedIn = {
   args: {
     folderTop: false,
     loggedIn: true,
-    profile: true,
-    logIn: false,
+    hasProfile: true,
+    hasLogIn: false,
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Standard header variant with logged in user showing profile avatar instead of login button.",
+          "Standard header variant with logged in user showing Profile instead of Log in.",
       },
     },
   },
@@ -94,14 +94,14 @@ export const HomePageLoggedIn = {
   args: {
     folderTop: true,
     loggedIn: true,
-    profile: true,
-    logIn: false,
+    hasProfile: true,
+    hasLogIn: false,
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Home page variant with logged in user showing profile avatar instead of login button.",
+          "Home page variant with logged in user showing Profile instead of Log in.",
       },
     },
   },
@@ -112,8 +112,8 @@ export const StandardInPageContext = {
   args: {
     folderTop: false,
     loggedIn: false,
-    profile: false,
-    logIn: true,
+    hasProfile: false,
+    hasLogIn: true,
   },
   render: (args) => (
     <div className="min-h-screen bg-[var(--color-surface-default-primary)]">
@@ -163,8 +163,8 @@ export const HomePageInContext = {
   args: {
     folderTop: true,
     loggedIn: false,
-    profile: false,
-    logIn: true,
+    hasProfile: false,
+    hasLogIn: true,
   },
   render: (args) => (
     <div className="min-h-screen bg-gradient-to-b from-[var(--color-surface-default-primary)] to-[var(--color-surface-default-secondary)]">

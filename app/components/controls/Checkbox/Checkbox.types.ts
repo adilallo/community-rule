@@ -1,11 +1,17 @@
-import type { ModeValue, StateValue } from "../../../../lib/propNormalization";
+import type { PaletteValue } from "../../../../lib/propNormalization";
 
 export interface CheckboxProps {
+  /**
+   * Whether the box is checked (Figma prop). Leave it out, with
+   * `defaultChecked` if needed, to let the browser keep the value.
+   */
   checked?: boolean;
-  /** Mode variant (Figma: Mode). */
-  mode?: ModeValue;
-  /** Visual state (Figma: State). */
-  state?: StateValue;
+  defaultChecked?: boolean;
+  /**
+   * Checkbox palette (Figma prop).
+   * @default "default"
+   */
+  palette?: PaletteValue;
   disabled?: boolean;
   label?: string;
   /** Hint under the label (Figma Checkbox Group Has Subtext). */
@@ -14,7 +20,7 @@ export interface CheckboxProps {
   onChange?: (_data: {
     checked: boolean;
     value?: string;
-    event: React.ChangeEvent<HTMLInputElement> | React.KeyboardEvent;
+    event: React.ChangeEvent<HTMLInputElement>;
   }) => void;
   id?: string;
   name?: string;
@@ -22,21 +28,15 @@ export interface CheckboxProps {
   ariaLabel?: string;
 }
 
-export interface CheckboxViewProps {
+export interface CheckboxViewProps extends Omit<
+  CheckboxProps,
+  "id" | "onChange"
+> {
   checkboxId: string;
   labelId: string;
-  checked: boolean;
+  subtextId: string;
+  palette: PaletteValue;
   disabled: boolean;
-  label?: string;
-  subtext?: string;
-  subtextId?: string;
-  name?: string;
-  value?: string;
   className: string;
-  combinedBoxStyles: string;
-  labelColor: string;
-  subtextColor: string;
-  checkColor: string;
-  ariaLabel?: string;
   onChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
 }

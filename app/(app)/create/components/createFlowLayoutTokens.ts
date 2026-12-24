@@ -1,102 +1,17 @@
-import type { CreateFlowStep } from "../types";
-import { CREATE_FLOW_SCREEN_REGISTRY } from "../utils/createFlowScreenRegistry";
-
 /**
- * Shared page gutters for create-flow chrome and step shells.
- * Six viewport bands collapse to three values: 20px below `md`, 48px from `md`,
- * 64px from `lg` (320–639 / 640–1023 / 1024+).
- */
-export const CREATE_FLOW_PAGE_GUTTER_CLASS = "px-5 md:px-12 lg:px-16";
-
-/**
- * Place fixed top alerts below {@link CreateFlowTopNav} so Share / export
- * stay clickable (header is ~56px, ~64px from `md`).
- */
-export const CREATE_FLOW_FIXED_TOP_BANNER_OFFSET_CLASS = "top-14 md:top-16";
-
-/**
- * Wizard viewport frame. `dvh` tracks mobile browser chrome so the action bar
- * stays on-screen; `max-h-dvh` keeps the flex column from overflowing it.
+ * Wizard viewport frame. From 480px tall the action bar and toasts stay in
+ * view (`dvh` tracks mobile browser chrome). Shorter windows scroll as one
+ * page, because a pinned bar would cover the step.
  */
 export const CREATE_FLOW_VIEWPORT_FRAME_CLASS =
-  "relative flex h-dvh max-h-dvh min-h-0 flex-col overflow-hidden";
+  "relative flex min-h-dvh flex-col tall:h-dvh tall:max-h-dvh tall:min-h-0 tall:overflow-hidden";
 
 /** Design-system scrollbar for create-flow scroll regions (not `scrollbar-hide`). */
 export const CREATE_FLOW_SCROLL_REGION_CLASS = "scrollbar-design";
 
-/**
- * Fade above the fixed action bar so content that continues below the fold is
- * visible as a continuation cue (Figma Scrim / footer overlay).
- */
+/** Fade above the action bar, a cue that content continues below the fold. */
 export const CREATE_FLOW_FOOTER_SCRIM_CLASS =
-  "pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 -translate-y-full bg-gradient-to-t from-[var(--color-surface-default-primary,#000)] to-transparent";
+  "pointer-events-none absolute inset-x-0 top-0 z-[1] h-2 -translate-y-full bg-gradient-to-t from-[var(--color-surface-default-primary,#000)] to-transparent";
 
-/**
- * Bottom padding in create-flow option scrollports so the last control can
- * rest above the footer scrim (`h-8`) instead of sitting in the fade.
- */
+/** Lets the last option rest above the footer fade. */
 export const CREATE_FLOW_SCROLL_END_PAD_CLASS = "pb-12";
-
-/**
- * Single column: full width below `lg` so tablet widths use available space;
- * 640px from `--breakpoint-lg` up (two-column layouts start at `lg`).
- */
-export const CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS =
-  "w-full min-w-0 lg:max-w-[640px]";
-
-/** Grid cell: same cap as column max, centered when the track is wider than 640px. */
-export const CREATE_FLOW_MD_UP_GRID_CELL_CLASS =
-  "w-full min-w-0 lg:mx-auto lg:max-w-[640px]";
-
-/** Two 640px columns + `--space-1200` (48px) gutter. */
-export const CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS =
-  "w-full min-w-0 lg:max-w-[1328px]";
-
-/**
- * Review frames (Figma Flow — Review max 1440).
- */
-export const CREATE_FLOW_WIDE_MAX_CLASS = "w-full min-w-0 lg:max-w-[1440px]";
-
-/**
- * Lockup+card and card-stack `<main>`: keep `items-start` so a tall card can
- * scroll from the top. Pair with {@link CREATE_FLOW_MD_CENTERED_SHELL_CLASS}.
- */
-export const CREATE_FLOW_MD_CENTERED_MAIN_CLASS =
-  "items-start justify-center overflow-y-auto";
-
-/**
- * Center the step in the nav–footer band from `md` when it fits (`my-auto`),
- * and drop the mobile top inset so that centering is not biased downward.
- */
-export const CREATE_FLOW_MD_CENTERED_SHELL_CLASS = "md:my-auto md:pt-0";
-
-/**
- * Inner max-width for step content and the action bar, so the primary button
- * lines up with the nearest content column above 1440.
- */
-export function getCreateFlowContentMaxClass(options: {
-  step: CreateFlowStep | null | undefined;
-  isTemplateReview?: boolean;
-  isTemplatesPicker?: boolean;
-}): string {
-  if (options.isTemplateReview || options.isTemplatesPicker) {
-    return CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS;
-  }
-  if (!options.step) {
-    return CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS;
-  }
-  const layoutKind = CREATE_FLOW_SCREEN_REGISTRY[options.step].layoutKind;
-  switch (layoutKind) {
-    case "select":
-    case "right-rail":
-    case "card":
-    case "completed":
-    case "review":
-    case "text":
-    case "upload":
-    case "informational":
-      return CREATE_FLOW_TWO_COLUMN_MAX_WIDTH_CLASS;
-    default:
-      return CREATE_FLOW_MD_UP_COLUMN_MAX_CLASS;
-  }
-}

@@ -1,58 +1,28 @@
 "use client";
 
-import { useMemo, type ReactNode, type RefObject } from "react";
+import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { createOverlayPointerClose } from "./overlayPointerClose";
-
-/** Matches {@link CreateView} overlay options — shared with {@link DialogView}. */
-export type CreateModalBackdropVariant = "default" | "blurredYellow";
-
-const backdropOverlayClasses: Record<CreateModalBackdropVariant, string> = {
-  default: "fixed inset-0 bg-black/50 z-[9998]",
-  blurredYellow:
-    "fixed inset-0 z-[9998] bg-[var(--color-surface-invert-brand-primary)]/85 backdrop-blur-md supports-[backdrop-filter]:bg-[var(--color-surface-invert-brand-primary)]/75",
-};
-
-export type CreateModalPresentationValue = "dialog" | "sheet";
-
-export type CreateModalFrameViewProps = {
-  isOpen: boolean;
-  onOverlayClick: () => void;
-  backdropVariant: CreateModalBackdropVariant;
-  className: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  overlayRef: RefObject<HTMLDivElement | null>;
-  dialogRef: RefObject<HTMLDivElement | null>;
-  children: ReactNode;
-  /** Rendered below the dialog card on the backdrop (e.g. “Back to home”). */
-  belowCard?: ReactNode;
-  /**
-   * `sheet` is full-viewport below `sm` (Figma 320–639) and a 546px dialog
-   * from `sm` (640). `dialog` is the centered card used by Create and Dialog.
-   */
-  presentation?: CreateModalPresentationValue;
-  /** Visible viewport height so a phone sheet footer rides above the keyboard. */
-  viewportHeight?: number;
-  /** `visualViewport.offsetTop`, so the sheet tracks the visible region on iOS. */
-  viewportOffsetTop?: number;
-};
+import type { CreateModalFrameViewProps } from "./CreateModalFrame.types";
 
 /**
- * Portal + dimmed overlay + centered dialog shell used by Create and Dialog.
+ * Below this height the title scrolls with the body (`group-data-short/dialog`),
+ * or the fixed parts would leave no room for the fields.
  */
+const SHORT_WINDOW_PX = 480;
+
 export function CreateModalFrameView({
   isOpen,
   onOverlayClick,
-  backdropVariant,
-  className,
+  className = "",
   ariaLabel,
   ariaLabelledBy,
   overlayRef,
   dialogRef,
   children,
   belowCard,
-  presentation = "dialog",
+  presentation = "fullscreen",
+  width = 560,
   viewportHeight,
   viewportOffsetTop,
 }: CreateModalFrameViewProps) {
@@ -61,32 +31,25 @@ export function CreateModalFrameView({
     [onOverlayClick],
   );
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  const isSheet = presentation === "sheet";
-  const overlayLayout = isSheet
-    ? "flex flex-col items-stretch justify-end overflow-hidden p-0 sm:items-center sm:justify-start sm:gap-6 sm:overflow-y-auto sm:px-4 sm:py-8"
-    : "flex flex-col items-center justify-start gap-6 overflow-y-auto px-4 py-8";
-  const sheetHeight =
-    viewportHeight != null ? "h-full max-h-full" : "h-dvh max-h-dvh";
-  const dialogShell = isSheet
-    ? `flex ${sheetHeight} min-h-0 w-full shrink-0 flex-col overflow-visible rounded-none bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999] sm:mx-auto sm:my-auto sm:h-auto sm:max-h-[90vh] sm:w-[546px] sm:max-w-[546px] sm:rounded-[var(--radius-500)]`
-    : "mx-auto my-auto flex min-h-0 max-h-[90vh] w-full max-w-[560px] shrink-0 flex-col overflow-visible rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] z-[9999]";
-  const overlayStyle =
-    isSheet && viewportHeight != null
-      ? {
-          top: viewportOffsetTop ?? 0,
-          bottom: "auto" as const,
-          height: viewportHeight,
-          maxHeight: viewportHeight,
-        }
-      : undefined;
+  const isBottomSheet = presentation === "bottomSheet";
+  const isShort = viewportHeight != null && viewportHeight < SHORT_WINDOW_PX;
 
-  const content = (
+  return createPortal(
+    // The scrim is a pseudo-element so it still covers the page behind the
+    // keyboard while this box shrinks to the visible viewport.
     <div
       ref={overlayRef}
-      className={`${backdropOverlayClasses[backdropVariant]} ${overlayLayout}`}
-      style={overlayStyle}
+      className={`group/dialog fixed inset-x-0 top-0 z-[9998] flex h-dvh flex-col overflow-y-auto before:fixed before:inset-0 before:-z-10 before:bg-black/60 ${
+        isBottomSheet ? "justify-end" : ""
+      } md:items-center md:justify-start md:gap-6 md:p-8 md:data-short:gap-2 md:data-short:p-2`}
+      data-short={isShort ? "" : undefined}
+      style={
+        viewportHeight != null
+          ? { top: viewportOffsetTop ?? 0, height: viewportHeight }
+          : undefined
+      }
       {...overlayPointer}
       role="presentation"
     >
@@ -96,30 +59,23 @@ export function CreateModalFrameView({
         aria-modal="true"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        className={`${dialogShell} ${className}`}
+        className={`section-clear flex min-h-0 w-full flex-col bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] outline outline-1 outline-[var(--color-border-default-secondary)] ${
+          isBottomSheet ? "max-h-full rounded-t-[var(--radius-500)]" : "h-full"
+        } md:my-auto md:h-auto md:max-w-full md:rounded-[var(--radius-500)] ${
+          width === 546 ? "md:w-[546px]" : "md:w-[560px]"
+        } ${className}`}
       >
-        <div
-          className={`flex min-h-0 min-w-0 w-full flex-1 flex-col rounded-[inherit] ${
-            isSheet ? "overflow-hidden" : "overflow-y-auto"
-          }`}
-        >
-          {children}
-        </div>
+        {children}
       </div>
       {belowCard ? (
         <div
-          className={`shrink-0 ${isSheet ? "hidden sm:block" : ""}`}
+          className={`shrink-0 ${isBottomSheet ? "" : "max-md:hidden"}`}
           onClick={(e) => e.stopPropagation()}
         >
           {belowCard}
         </div>
       ) : null}
-    </div>
+    </div>,
+    document.body,
   );
-
-  if (typeof window !== "undefined") {
-    return createPortal(content, document.body);
-  }
-
-  return null;
 }

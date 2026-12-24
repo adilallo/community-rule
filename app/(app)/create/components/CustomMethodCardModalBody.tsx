@@ -1,6 +1,6 @@
 "use client";
 
-import ContentLockup from "../../../components/type/ContentLockup";
+import HeaderLockup from "../../../components/type/HeaderLockup";
 import { useMessages } from "../../../contexts/MessagesContext";
 import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
 import type { CreateFlowState } from "../types";
@@ -16,7 +16,7 @@ export default function CustomMethodCardModalBody({
   onFieldBlocksChange,
   policyMeta,
   /**
-   * When false, omit {@link ContentLockup} for title/description (Customize mode:
+   * When false, omit {@link HeaderLockup} for title/description (Customize mode:
    * {@link MethodCardCustomizeModalHeader} already edits them). Summary line still shows.
    * @default true
    */
@@ -48,15 +48,17 @@ export default function CustomMethodCardModalBody({
     return (
       <div className="flex flex-col gap-4">
         {showPolicyContentLockupWhenNoBlocks ? (
-          <ContentLockup
-            title={label.length > 0 ? label : undefined}
-            description={support.length > 0 ? support : undefined}
-            variant="modal"
-            alignment="left"
-          />
+          <div className="px-[var(--field-text-inset,0px)]">
+            <HeaderLockup
+              title={label}
+              description={support.length > 0 ? support : undefined}
+              justification="left"
+              size="M"
+            />
+          </div>
         ) : null}
         {noFieldsHint.trim().length > 0 ? (
-          <p className="font-[family-name:var(--font-body)] text-[length:var(--font-size-body-m,15px)] leading-[var(--line-height-body-m,22px)] text-[var(--color-content-default-secondary)]">
+          <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
             {noFieldsHint}
           </p>
         ) : null}

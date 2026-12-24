@@ -116,7 +116,7 @@ describe("AuthModalProvider (header overlay)", () => {
     window.sessionStorage.clear();
   });
 
-  it("opens blurred overlay with LoginForm when openLogin is called", async () => {
+  it("opens the dimmed overlay with LoginForm when openLogin is called", async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <Suspense fallback={null}>
@@ -128,7 +128,7 @@ describe("AuthModalProvider (header overlay)", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).toHaveClass("backdrop-blur-md");
+    expect(backdrop).toHaveClass("bg-black/60");
     expect(
       screen.getByRole("heading", { name: /log in to communityrule/i }),
     ).toBeInTheDocument();

@@ -1,27 +1,27 @@
 import CommunityRule from "../../app/components/type/CommunityRule";
+import membership from "../../messages/en/create/customRule/membership.json";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+
+const openAdmission = membership.methods.find(
+  (method) => method.id === "open-admission",
+);
+const lazyConsensus = decisionApproaches.methods.find(
+  (method) => method.id === "lazy-consensus",
+);
 
 const sampleSections = [
   {
-    categoryName: "Decision making",
+    categoryName: "Decision-making",
     entries: [
       {
-        title: "How proposals pass",
-        body: "Short opener line.\n\nImportant decisions require unanimous agreement. Proposals pass only if no serious objections remain.",
-      },
-      {
-        title: "Blocks",
-        body: "Anyone with a serious objection may block consensus and require further discussion.",
+        title: lazyConsensus.label,
+        body: `${lazyConsensus.supportText}\n\n${lazyConsensus.sections.corePrinciple}`,
       },
     ],
   },
   {
     categoryName: "Membership",
-    entries: [
-      {
-        title: "Joining",
-        body: "New members are welcomed by consensus of existing members.",
-      },
-    ],
+    entries: [{ title: openAdmission.label, body: openAdmission.supportText }],
   },
 ];
 
@@ -63,16 +63,16 @@ export const WithLabeledBlocks = {
         categoryName: "Membership",
         entries: [
           {
-            title: "Consensus or vote-based approval",
+            title: openAdmission.label,
             body: "",
             blocks: [
               {
-                label: "Eligibility & philosophy",
-                body: "Access to critical resources is restricted to safeguard the project.",
+                label: membership.sectionHeadings.eligibility,
+                body: openAdmission.sections.eligibility,
               },
               {
-                label: "Joining process",
-                body: "Volunteers who have completed two full distributions can submit a request.",
+                label: membership.sectionHeadings.joiningProcess,
+                body: openAdmission.sections.joiningProcess,
               },
             ],
           },

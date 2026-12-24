@@ -46,7 +46,7 @@ function CaseStudyView({
   return (
     <div
       data-figma-node="21993-32352"
-      className={`relative h-[305px] w-[305px] shrink-0 overflow-hidden ${CASE_TILE_RADIUS_CLASS} ${SURFACE_CLASS[surface]} ${className}`.trim()}
+      className={`relative aspect-square w-[305px] max-w-full overflow-hidden ${CASE_TILE_RADIUS_CLASS} ${SURFACE_CLASS[surface]} ${className}`.trim()}
     >
       {visual ? (
         <div className="flex size-full items-center justify-center p-2">{visual}</div>

@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { readPendingCommunityAvatarFile } from "../../../../lib/create/pendingCommunityAvatarUpload";
-
-function trimmedAvatarUrl(url: string | null): string | null {
-  if (typeof url !== "string") return null;
-  const trimmed = url.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
 
 /**
  * Logo src for review cards. Uses the uploaded URL when the draft has one,
@@ -22,7 +17,7 @@ function trimmedAvatarUrl(url: string | null): string | null {
 export function useCommunityAvatarDisplayUrl(
   serverUrl: string | null | undefined,
 ): string | null {
-  const resolvedServerUrl = trimmedAvatarUrl(serverUrl ?? null);
+  const resolvedServerUrl = communityLogoUrl(serverUrl);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {

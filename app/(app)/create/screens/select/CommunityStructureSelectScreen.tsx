@@ -407,8 +407,10 @@ export function CommunityStructureSelectScreen() {
           options={mainKindOptions}
           onChipClick={handleMainKindClick}
           {...mainKindCustomHandlers}
-          addButton
-          addButtonAriaLabel={cs.mainKindMultiSelect.addAriaLabel}
+          hasAddButton
+          addButtonText={cs.mainKindMultiSelect.addButtonText}
+          hasCompactAddButton
+          addButtonAriaLabel={`${cs.mainKindMultiSelect.addButtonText}: ${cs.mainKindMultiSelect.label}`}
           errorMessage={showMainError ? cs.pickOneError : undefined}
         />
       </div>
@@ -419,8 +421,10 @@ export function CommunityStructureSelectScreen() {
         options={otherKindOptions}
         onChipClick={handleOtherKindClick}
         {...otherKindCustomHandlers}
-        addButton
-        addButtonAriaLabel={cs.otherKindMultiSelect.addAriaLabel}
+        hasAddButton
+        addButtonText={cs.otherKindMultiSelect.addButtonText}
+        hasCompactAddButton
+        addButtonAriaLabel={`${cs.otherKindMultiSelect.addButtonText}: ${cs.otherKindMultiSelect.label}`}
       />
       <MultiSelect
         label={cs.scaleMultiSelect.label}
@@ -428,7 +432,7 @@ export function CommunityStructureSelectScreen() {
         size="s"
         options={scaleOptions}
         onChipClick={handleScaleClick}
-        addButton={false}
+        hasAddButton={false}
       />
       <div id="create-flow-maturity" className="w-full min-w-0">
         <MultiSelect
@@ -442,7 +446,7 @@ export function CommunityStructureSelectScreen() {
           size="s"
           options={maturityOptions}
           onChipClick={handleMaturityClick}
-          addButton={false}
+          hasAddButton={false}
           errorMessage={showMaturityError ? cs.pickOneError : undefined}
         />
       </div>

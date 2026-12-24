@@ -52,4 +52,28 @@ describe("ModalFooter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to Rule" }));
     expect(onNext).toHaveBeenCalledTimes(1);
   });
+
+  it("uses small buttons in the small size and medium ones otherwise", () => {
+    const { rerender } = renderWithProviders(
+      <ModalFooter
+        showBackButton={false}
+        showNextButton
+        nextButtonText="Done"
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
+      "button-m",
+    );
+    rerender(
+      <ModalFooter
+        size="small"
+        showBackButton={false}
+        showNextButton
+        nextButtonText="Done"
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
+      "button-s",
+    );
+  });
 });

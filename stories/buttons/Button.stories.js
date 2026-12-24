@@ -1,4 +1,5 @@
 import Button from "../../app/components/buttons/Button";
+import Icon from "../../app/components/asset/icon";
 import {
   BUTTON_PALETTE_OPTIONS,
   BUTTON_TYPE_OPTIONS,
@@ -36,6 +37,14 @@ export default {
     disabled: {
       control: { type: "boolean" },
       description: "Whether the button is disabled",
+    },
+    danger: {
+      control: { type: "boolean" },
+      description: "Red treatment beside Type",
+    },
+    loading: {
+      control: { type: "boolean" },
+      description: "Figma State=Loading: a spinner before the label",
     },
     href: {
       control: { type: "text" },
@@ -156,6 +165,35 @@ export const States = {
       },
     },
   },
+};
+
+export const Loading = {
+  args: { loading: true, children: "Button" },
+  render: (_args) => (
+    <div className="flex flex-wrap items-center gap-4">
+      {SIZE_OPTIONS.map((size) => (
+        <Button key={size} {..._args} size={size} />
+      ))}
+    </div>
+  ),
+};
+
+export const Icons = {
+  render: (_args) => (
+    <div className="flex flex-wrap items-center gap-4">
+      {SIZE_OPTIONS.map((size) => (
+        <Button
+          key={size}
+          {..._args}
+          size={size}
+          leadingIcon={<Icon name="content_copy" />}
+          trailingIcon={<Icon name="chevron_right" />}
+        >
+          Button
+        </Button>
+      ))}
+    </div>
+  ),
 };
 
 export const AllVariants = {

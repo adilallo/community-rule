@@ -724,7 +724,7 @@ export function DecisionApproachesScreen() {
             title={da.sidebar.title}
             description={sidebarDescription}
             size={mdUp ? "L" : "M"}
-            justification={mdUp ? "left" : "center"}
+            justification={mdUp ? "left" : "centered"}
           />
           <InfoMessageBox
             title={da.messageBox.title}
@@ -735,7 +735,7 @@ export function DecisionApproachesScreen() {
       }
     >
       <div
-        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0 lg:h-full lg:min-h-0 lg:flex-1"
+        className="flex w-full min-w-0 flex-col items-stretch gap-6 py-0 tall:lg:h-full tall:lg:min-h-0 tall:lg:flex-1"
         aria-busy={!recommendationsReady}
       >
         {recommendationsReady && (
@@ -769,7 +769,7 @@ export function DecisionApproachesScreen() {
             searchPlaceholder={rec.searchPlaceholder}
             alternativePrefix={rec.alternative}
             onAlternativeSelect={handleCardSelect}
-            className="w-full lg:h-full lg:min-h-0 lg:flex-1"
+            className="w-full tall:lg:h-full tall:lg:min-h-0 tall:lg:flex-1"
             headerLockupSize={mdUp ? "L" : "M"}
           />
         )}

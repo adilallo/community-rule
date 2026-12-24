@@ -29,7 +29,7 @@ function DialogStoryHost(args) {
             <Button
               buttonType="outline"
               palette="default"
-              size="medium"
+              size="small"
               onClick={() => setIsOpen(false)}
             >
               Cancel
@@ -37,7 +37,7 @@ function DialogStoryHost(args) {
             <Button
               buttonType="filled"
               palette="default"
-              size="medium"
+              size="small"
               onClick={() => setIsOpen(false)}
             >
               Confirm
@@ -54,5 +54,15 @@ export const Default = {
   args: {
     title: "Confirm action",
     description: "This cannot be undone.",
+  },
+};
+
+/** On phones this one stays a sheet at the bottom instead of filling the screen. */
+export const BottomSheet = {
+  render: (args) => <DialogStoryHost {...args} />,
+  args: {
+    title: "Confirm action",
+    description: "This cannot be undone.",
+    presentation: "bottomSheet",
   },
 };

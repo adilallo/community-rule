@@ -189,9 +189,8 @@ describe("HowItWorksPage", () => {
       "z-0",
       "left-[87.19%]",
       "right-0",
-      "top-[266px]",
-      "lg:left-[84.86%]",
-      "lg:top-[255px]",
+      "top-[255px]",
+      "lg2:left-[84.86%]",
     );
     expect(left).toHaveClass("z-0", "left-0", "right-[88.38%]", "top-[811px]");
 

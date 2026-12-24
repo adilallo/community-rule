@@ -5,25 +5,19 @@ import { RadioGroupView } from "./RadioGroup.view";
 import type { RadioGroupProps } from "./RadioGroup.types";
 
 /**
- * Figma: "Control / RadioGroup". Group of radio buttons sharing
+ * Figma: "Control / Radio Group" (5944:59648). Group of radio buttons sharing
  * a name that emits the single currently selected value.
  */
 const RadioGroupContainer = ({
   name,
   value,
   onChange,
-  mode: modeProp = "standard",
-  state: stateProp = "default",
+  palette = "default",
   disabled = false,
   options = [],
   className = "",
   ...props
 }: RadioGroupProps) => {
-  const mode = modeProp;
-  const state: "default" | "hover" | "focus" | "selected" =
-    stateProp === "With Subtext" || stateProp === "with subtext"
-      ? "default"
-      : stateProp;
   // Generate unique ID for accessibility if not provided
   const generatedId = useId();
   const groupId = name || `radio-group-${generatedId}`;
@@ -41,8 +35,7 @@ const RadioGroupContainer = ({
     <RadioGroupView
       groupId={groupId}
       value={value}
-      mode={mode}
-      state={state}
+      palette={palette}
       disabled={disabled}
       options={options}
       className={className}

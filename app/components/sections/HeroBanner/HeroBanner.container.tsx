@@ -5,9 +5,8 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
-import { createRuleEntryPath } from "../../../(app)/create/utils/createRuleEntry";
+import { useCreateRuleLink } from "../../../hooks";
 import type { Category } from "../../cards/Rule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
 import {
@@ -106,7 +105,6 @@ function partFromSections(
 
 const HeroBannerContainer = memo<HeroBannerProps>(
   ({ title, subtitle, description }) => {
-    const router = useRouter();
     const messages = useMessages();
     const tHome = useTranslation("pages.home.heroBanner");
     const tHero = useTranslation("heroBanner");
@@ -141,9 +139,7 @@ const HeroBannerContainer = memo<HeroBannerProps>(
       };
     }, []);
 
-    const handleCreateRule = useCallback(() => {
-      router.push(createRuleEntryPath());
-    }, [router]);
+    const createRuleLink = useCreateRuleLink();
 
     const handleOpenPart = useCallback(
       (categoryName: string, chipId: string) => {
@@ -199,7 +195,7 @@ const HeroBannerContainer = memo<HeroBannerProps>(
         facilitatorCta={tHero("facilitatorCta")}
         facilitatorHref={tHero("facilitatorHref")}
         createRuleCta={tHero("createRuleCta")}
-        onCreateRule={handleCreateRule}
+        createRuleLink={createRuleLink}
         ruleTitle={ruleTitle}
         ruleDescription={tHero("ruleCard.description")}
         ruleCategories={ruleCategories}

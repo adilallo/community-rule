@@ -28,7 +28,14 @@ import type { CustomMethodCardWizardProps } from "./CustomMethodCardWizard.types
  * `20066:14748`, `20094:48551`, `20066:14361`).
  */
 const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
-  ({ isOpen, onClose, onFinalize, onPersistCustomUploadFile, initialValues }) => {
+  ({
+    isOpen,
+    onClose,
+    width,
+    onFinalize,
+    onPersistCustomUploadFile,
+    initialValues,
+  }) => {
     const m = useMessages();
     const t = useTranslation("common");
     const tUpload = useTranslation("create.upload");
@@ -612,6 +619,7 @@ const CustomMethodCardWizardContainer = memo<CustomMethodCardWizardProps>(
       <>
       <CustomMethodCardWizardView
         isOpen={isOpen}
+        width={width}
         onDismiss={handleShellClose}
         wizardStep={wizardStep}
         title={shellTitle}

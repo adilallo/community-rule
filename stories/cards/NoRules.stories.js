@@ -1,4 +1,5 @@
 import NoRules from "../../app/components/cards/NoRules";
+import profile from "../../messages/en/pages/profile.json";
 
 export default {
   title: "Components/Cards/NoRules",
@@ -19,18 +20,21 @@ export default {
     createLabel: { control: "text" },
     browseLabel: { control: "text" },
     browseHref: { control: "text" },
+    kitLabel: { control: "text" },
+    kitHref: { control: "text" },
     onCreate: { action: "create" },
   },
 };
 
 export const Default = {
   args: {
-    title: "No Rules yet",
-    description:
-      "Start from a template, or write your first over a few short meetings with the free kit.",
-    createLabel: "Create rule",
-    browseLabel: "Browse templates",
-    browseHref: "/templates?fromFlow=1",
+    title: profile.emptyCardTitle,
+    description: profile.emptyCardBody,
+    createLabel: profile.emptyCardCreate,
+    browseLabel: profile.emptyCardBrowse,
+    browseHref: "/templates",
+    kitLabel: profile.emptyCardKit,
+    kitHref: "/kit",
     className: "max-w-[560px]",
   },
 };
