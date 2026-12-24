@@ -10,8 +10,8 @@ async function openLeaveDialogAsGuest(page: Page) {
     window.localStorage.setItem("create-flow-anonymous", JSON.stringify(draft));
     window.localStorage.setItem("create-flow-anonymous-rev", "1");
   }, DRAFT);
-  await page.goto("/create/community-name");
-  await expect(page.getByRole("textbox").first()).toHaveValue(DRAFT.title);
+  await page.goto("/create/review");
+  await expect(page.getByText(DRAFT.title).first()).toBeVisible();
   await page.getByRole("button", { name: topNav.exit, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: topNav.leaveConfirmTitle });
   await expect(dialog).toBeVisible();
