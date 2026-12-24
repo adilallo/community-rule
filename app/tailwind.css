@@ -1854,6 +1854,29 @@
     max-width: calc((100% - 264px) / 12 * 8 + 168px);
   }
 }
+/*
+ * The box a title sits in beside its content. With the 24px gutter its padding
+ * keeps them 56 apart, 64 from 1440. On a flex item that grows, the padding
+ * would push the content off its columns, so put it on a box inside.
+ */
+@utility title-column {
+  & :is(h1, h2) {
+    text-wrap: balance;
+  }
+  @variant lg {
+    padding-inline-end: var(--space-800);
+  }
+  @variant xl {
+    padding-inline-end: var(--space-1000);
+  }
+}
+/* How wide a paragraph may run, by the size of its text: 16 and 18. */
+@utility measure-medium {
+  max-width: 560px;
+}
+@utility measure-large {
+  max-width: 640px;
+}
 
 /*
  * The box shared by Text Input, Text Area and Select Input. `data-active` is

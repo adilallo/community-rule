@@ -319,7 +319,7 @@ export function CommunityReviewScreen() {
   return (
     <CreateFlowStepShell className="pb-[var(--space-800)] pt-3 md:pb-[var(--space-800)] md:pt-11 lg:pt-[18px]">
       <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)]">
-        <div className="lg:col-span-4 lg:pt-5">
+        <div className="title-column lg:col-span-4 lg:pt-5">
           <CreateFlowHeaderLockup
             title={copy.review.header.title}
             description={copy.review.header.description}

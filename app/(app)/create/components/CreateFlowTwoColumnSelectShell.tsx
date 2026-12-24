@@ -45,11 +45,13 @@ export function CreateFlowTwoColumnSelectShell({
         } tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:overflow-y-clip`}
       >
         <div
-          className={`flex w-full min-w-0 shrink-0 flex-col items-start gap-[var(--space-200)] lg:flex-1 ${
+          className={`flex w-full min-w-0 shrink-0 flex-col lg:flex-1 ${
             start ? "lg:pt-[28px]" : ""
           }`}
         >
-          {header}
+          <div className="title-column flex w-full flex-col items-start gap-[var(--space-200)]">
+            {header}
+          </div>
         </div>
         <div
           data-create-flow-keep-place-scroll
