@@ -12,6 +12,7 @@ import {
   resetAnonymousDraftWriteTracking,
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import { seedContinuedDraftLocalStorage } from "../../app/(app)/create/utils/seedContinuedDraftLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
@@ -51,6 +52,11 @@ function Harness() {
       </div>
       <div data-testid="details">
         {Object.keys(state.coreValueDetailsByChipId ?? {}).join(",")}
+      </div>
+      <div data-testid="meanings">
+        {Object.values(state.coreValueDetailsByChipId ?? {})
+          .map((detail) => detail.meaning)
+          .join(",")}
       </div>
       <div data-testid="snapshot">
         {(state.coreValuesChipsSnapshot ?? []).map((r) => r.id).join(",")}
@@ -308,6 +314,44 @@ describe("CreateFlowContext — same-tab continue after Save and exit", () => {
       selectedCoreValueIds: ["solidarity"],
       selectedCommunicationMethodIds: ["signal"],
     });
+  });
+});
+
+describe("CreateFlowContext — value details saved under an old number", () => {
+  afterEach(() => {
+    localStorage.clear();
+    resetAnonymousDraftWriteTracking();
+  });
+
+  it("keeps one entry per value after a reload, with the draft's own words", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Garden coop",
+        selectedCoreValueIds: ["28"],
+        coreValueDetailsByChipId: {
+          "28": { meaning: "Everyone is paid.", signals: "" },
+        },
+      }),
+    );
+    localStorage.setItem(
+      CORE_VALUE_DETAILS_STORAGE_KEY,
+      JSON.stringify({ "28": { meaning: "Older words", signals: "" } }),
+    );
+
+    render(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <Harness />
+      </CreateFlowProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("core").textContent).toBe("fair-pay");
+    });
+    expect(screen.getByTestId("details").textContent).toBe("fair-pay");
+    expect(screen.getByTestId("meanings").textContent).toBe(
+      "Everyone is paid.",
+    );
   });
 });
 

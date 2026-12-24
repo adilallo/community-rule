@@ -1,5 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import idAliasesFile from "../../data/create/customRule/_idAliases.json";
+import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import type { DeckId } from "./deckTypes";
 import { DECK_IDS } from "./deckTypes";
 
@@ -15,11 +16,14 @@ type IdAliasesFile = {
   methods: Record<string, Record<string, MethodAlias>>;
   coreValues: {
     oldPositionToNewId: Record<string, string | null>;
-    labelMerges: Record<string, string | null>;
   };
 };
 
 const aliases = idAliasesFile as IdAliasesFile;
+
+const CORE_VALUE_LABEL_BY_ID = new Map(
+  coreValuesMessages.values.map((value) => [value.id, value.label]),
+);
 
 function isDeckId(value: string): value is DeckId {
   return (DECK_IDS as readonly string[]).includes(value);
@@ -54,11 +58,39 @@ export function resolveCoreValueId(id: string): string | null {
   return id;
 }
 
-export function resolveCoreValueLabel(label: string): string | null {
-  if (Object.prototype.hasOwnProperty.call(aliases.coreValues.labelMerges, label)) {
-    return aliases.coreValues.labelMerges[label];
+/**
+ * Several old values became one. The entry already under the new id wins, then
+ * the picked value's, so a leftover never replaces words the group still uses.
+ */
+function pickCoreValueSource(
+  ids: readonly string[],
+  pickedIds: readonly string[],
+): Map<string, string> {
+  const picked = new Set(pickedIds);
+  const rank = (id: string) =>
+    resolveCoreValueId(id) === id ? 0 : picked.has(id) ? 1 : 2;
+  const sourceByNewId = new Map<string, string>();
+  for (const id of ids) {
+    const next = resolveCoreValueId(id);
+    if (!next) continue;
+    const current = sourceByNewId.get(next);
+    if (current === undefined || rank(id) < rank(current)) {
+      sourceByNewId.set(next, id);
+    }
   }
-  return label;
+  return sourceByNewId;
+}
+
+/** Move a record keyed by core-value id onto the stable ids. Other keys stay. */
+export function remapCoreValueRecord<T>(
+  record: Record<string, T>,
+  pickedIds: readonly string[] = [],
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [next, id] of pickCoreValueSource(Object.keys(record), pickedIds)) {
+    out[next] = record[id];
+  }
+  return out;
 }
 
 function remapIdList(
@@ -133,26 +165,28 @@ export function migrateSavedDeckIds(
     coreIds.push(next);
   }
 
+  const pickedValueIds = state.selectedCoreValueIds ?? [];
   const coreDetails = state.coreValueDetailsByChipId;
-  let nextCoreDetails = coreDetails;
-  if (coreDetails) {
-    nextCoreDetails = {};
-    for (const [id, value] of Object.entries(coreDetails)) {
-      const next = resolveCoreValueId(id);
-      if (!next || nextCoreDetails[next]) continue;
-      nextCoreDetails[next] = value;
-    }
-  }
+  const blocks = state.customMethodCardFieldBlocksById;
 
-  const seenSnapshot = new Set<string>();
-  const snapshot = state.coreValuesChipsSnapshot?.flatMap((row) => {
-    const nextId = resolveCoreValueId(row.id);
-    if (!nextId || seenSnapshot.has(nextId)) return [];
-    seenSnapshot.add(nextId);
-    const mergedLabel = resolveCoreValueLabel(row.label);
-    if (mergedLabel === null) return [];
-    return [{ ...row, id: nextId, label: mergedLabel }];
-  });
+  // Editing a published Rule must not reword values the community agreed to.
+  const keepsPublishedNames = Boolean(state.editingPublishedRuleId);
+  const rows = state.coreValuesChipsSnapshot;
+  const rowById = new Map(rows?.map((row) => [row.id, row]));
+  const snapshot =
+    rows &&
+    [...pickCoreValueSource([...rowById.keys()], pickedValueIds)].map(
+      ([id, savedId]) => {
+        const row = rowById.get(savedId)!;
+        // Only Customize renames a deck value, and it always saves fields with it.
+        const renamed = Boolean(blocks?.[savedId] ?? blocks?.[id]);
+        const deckLabel =
+          renamed || keepsPublishedNames
+            ? undefined
+            : CORE_VALUE_LABEL_BY_ID.get(id);
+        return { ...row, id, label: deckLabel ?? row.label };
+      },
+    );
 
   const methodPatch: Partial<CreateFlowState> = {};
   for (const deck of DECK_IDS) {
@@ -170,6 +204,21 @@ export function migrateSavedDeckIds(
       ? { selectedCoreValueIds: coreIds }
       : {}),
     ...(snapshot ? { coreValuesChipsSnapshot: snapshot } : {}),
-    ...(nextCoreDetails ? { coreValueDetailsByChipId: nextCoreDetails } : {}),
+    ...(coreDetails
+      ? {
+          coreValueDetailsByChipId: remapCoreValueRecord(
+            coreDetails,
+            pickedValueIds,
+          ),
+        }
+      : {}),
+    ...(blocks
+      ? {
+          customMethodCardFieldBlocksById: remapCoreValueRecord(
+            blocks,
+            pickedValueIds,
+          ),
+        }
+      : {}),
   };
 }
