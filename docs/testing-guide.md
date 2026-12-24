@@ -41,6 +41,9 @@ this machine; they add and drop a trigger on its tables.
 TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.test.ts
 ```
 
+**Invitations and daily limits** (`tests/unit/invitationDatabase.test.ts`) use
+the same variable: the limits count stored rows.
+
 ## Philosophy
 
 - **Test behaviour, not implementation.** Assert on what a user can see and

@@ -62,11 +62,24 @@ const rateLimitKeyMock = vi.fn(
   ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
 );
 
+const rateLimitHitsMock = vi.fn(
+  (
+    _key: string,
+    _maxHits: number,
+    _windowMs: number,
+  ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
+);
+const rateLimitHitsConsumeMock = vi.fn((..._args: unknown[]) => ({
+  ok: true as const,
+}));
+
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
-  rateLimitHits: () => ({ ok: true as const }),
-  rateLimitHitsConsume: () => ({ ok: true as const }),
+  rateLimitHits: (key: string, maxHits: number, windowMs: number) =>
+    rateLimitHitsMock(key, maxHits, windowMs),
+  rateLimitHitsConsume: (...args: unknown[]) =>
+    rateLimitHitsConsumeMock(...args),
 }));
 
 import { DELETE } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
@@ -100,6 +113,9 @@ beforeEach(() => {
   countMock.mockResolvedValue(0);
   rateLimitKeyMock.mockReset();
   rateLimitKeyMock.mockReturnValue({ ok: true });
+  rateLimitHitsMock.mockReset();
+  rateLimitHitsMock.mockReturnValue({ ok: true });
+  rateLimitHitsConsumeMock.mockClear();
 });
 
 describe("POST /api/rules/[id]/stakeholders", () => {
@@ -159,9 +175,10 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     };
     expect(body.stakeholder.email).toBe("inv@example.com");
     expect(body.stakeholder.status).toBe("pending");
-    expect(rateLimitKeyMock).toHaveBeenCalledWith(
+    expect(rateLimitHitsMock).toHaveBeenCalledWith(
       "rule-stakeholders-add:owner-1",
-      1_000,
+      60,
+      60_000,
     );
   });
 
@@ -183,8 +200,8 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     expect(createInviteMock).not.toHaveBeenCalled();
   });
 
-  it("returns 429 when a second invite arrives too soon", async () => {
-    rateLimitKeyMock.mockReturnValueOnce({
+  it("returns 429 after too many invites in a minute, without using up the day's allowance", async () => {
+    rateLimitHitsMock.mockReturnValueOnce({
       ok: false as const,
       retryAfterMs: 12_000,
     });
@@ -198,6 +215,7 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     );
     expect(res.status).toBe(429);
     expect(createInviteMock).not.toHaveBeenCalled();
+    expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
     const body = (await res.json()) as {
       error: { code: string };
       details?: { retryAfterMs: number };

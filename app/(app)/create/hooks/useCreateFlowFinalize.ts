@@ -5,11 +5,13 @@ import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload"
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
   deleteServerDraft,
-  fetchRuleStakeholders,
   publishRule,
-  resendRuleStakeholderInvite,
   updatePublishedRule,
 } from "../../../../lib/create/api";
+import {
+  syncRuleInvites,
+  uniqueInviteEmails,
+} from "../../../../lib/create/inviteSync";
 import { formatInviteSendFailedCopy } from "../../../../lib/create/inviteSendFailedCopy";
 import {
   GUEST_COMPLETED_BANNER,
@@ -35,36 +37,46 @@ async function deleteServerDraftAfterPublish(): Promise<void> {
   }
 }
 
-function trimmedInviteEmails(emails: string[] | undefined): string[] {
-  return (emails ?? []).filter(
-    (email) => typeof email === "string" && email.trim() !== "",
+/** Key order does not matter: a stored Rule may have been through the database. */
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([key, entry]) => [key, sortKeys(entry)]),
   );
 }
 
-/**
- * Pending rows already exist after a partial send. Resend mail; do not POST
- * a second Rule or PATCH-and-complete as if the invites succeeded.
- */
-async function resendFailedInviteMail(
-  ruleId: string,
-  emails: string[],
-): Promise<string[]> {
-  const list = await fetchRuleStakeholders(ruleId);
-  if (list === null) return emails;
-  const byEmail = new Map(
-    list.map((row) => [row.email.trim().toLowerCase(), row]),
-  );
-  const stillFailed: string[] = [];
-  for (const email of emails) {
-    const row = byEmail.get(email.trim().toLowerCase());
-    if (!row) {
-      stillFailed.push(email);
-      continue;
-    }
-    const result = await resendRuleStakeholderInvite(ruleId, row.id);
-    if (result.ok !== true) stillFailed.push(email);
+type SaveRefusal = { error: string; status?: number; retryAfterMs?: number };
+
+/** No answer, or a gateway's: the save may still have gone through. */
+function saveOutcomeUnknown({ status }: SaveRefusal): boolean {
+  return !status || status === 502 || status === 504;
+}
+
+function saveRefusalCopy(refusal: SaveRefusal): {
+  title: string;
+  message: string;
+} {
+  const copy = messages.create.reviewAndComplete.publish;
+  const { status, retryAfterMs, error } = refusal;
+  if (status === 429 && retryAfterMs === undefined) {
+    return { title: copy.notSavedTitle, message: error };
   }
-  return stillFailed;
+  const title = copy.publishBannerTitle;
+  if (status === 429) return { title, message: copy.anonymousRateLimited };
+  if (saveOutcomeUnknown(refusal)) {
+    return { title, message: copy.connectionLost };
+  }
+  if (status !== undefined && status >= 500) {
+    return { title, message: copy.changesNotSaved };
+  }
+  return { title, message: copy.genericPublishFailed };
 }
 
 type AppRouterLike = { push: (_href: string) => void };
@@ -128,36 +140,28 @@ export function useCreateFlowFinalize({
   >(null);
   const [isPublishing, setIsPublishing] = useState(false);
 
-  const showInviteSendFailedBanner = useCallback((emails: string[]) => {
-    const inviteCopy = messages.create.reviewAndComplete.confirmStakeholders;
-    const formatted = formatInviteSendFailedCopy(emails, inviteCopy);
-    setPublishBannerTitle(formatted.title);
-    setPublishBannerMessage(formatted.description);
+  const showBanner = useCallback((title: string, message: string) => {
+    setPublishBannerTitle(title);
+    setPublishBannerMessage(message);
   }, []);
 
-  const showFailedBanner = useCallback(
-    (message: string, sendingInvites: boolean, failedEmails?: string[]) => {
-      if (sendingInvites) {
-        showInviteSendFailedBanner(
-          failedEmails && failedEmails.length > 0
-            ? failedEmails
-            : (state.stakeholderEmails ?? []).filter(
-                (email) => typeof email === "string" && email.trim() !== "",
-              ),
-        );
-        return;
-      }
-      setPublishBannerTitle(
-        messages.create.reviewAndComplete.publish.publishBannerTitle,
+  const showInvitesNotSentBanner = useCallback(
+    (emails: string[], limitMessage?: string) => {
+      const formatted = formatInviteSendFailedCopy(
+        emails,
+        messages.create.reviewAndComplete.confirmStakeholders,
       );
-      setPublishBannerMessage(message);
+      showBanner(formatted.title, limitMessage ?? formatted.description);
     },
-    [showInviteSendFailedBanner, state.stakeholderEmails],
+    [showBanner],
   );
 
   const finalize = useCallback(
     async (opts?: FinalizeOptions) => {
       if (sessionUser === undefined) return;
+      const publishCopy = messages.create.reviewAndComplete.publish;
+      const isGuest = sessionUser === null;
+      const ownerEmail = sessionUser?.email.trim().toLowerCase();
       const skipInvites = opts?.skipInvites === true;
 
       setPublishBannerTitle(null);
@@ -166,7 +170,10 @@ export function useCreateFlowFinalize({
       const prepared = await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         setIsPublishing(false);
-        showFailedBanner(messages.create.upload.errors.generic, false);
+        showBanner(
+          publishCopy.publishBannerTitle,
+          messages.create.upload.errors.generic,
+        );
         return;
       }
       if (prepared.state.communityAvatarUrl !== state.communityAvatarUrl) {
@@ -175,11 +182,11 @@ export function useCreateFlowFinalize({
       const payloadResult = buildPublishPayload(prepared.state);
       if (payloadResult.ok === false) {
         setIsPublishing(false);
-        showFailedBanner(
+        showBanner(
+          publishCopy.publishBannerTitle,
           payloadResult.error === "missingCommunityName"
-            ? messages.create.reviewAndComplete.publish.missingCommunityName
+            ? publishCopy.missingCommunityName
             : payloadResult.error,
-          false,
         );
         return;
       }
@@ -189,115 +196,167 @@ export function useCreateFlowFinalize({
         typeof state.editingPublishedRuleId === "string"
           ? state.editingPublishedRuleId.trim()
           : "";
-      const failedRetryEmails = skipInvites
-        ? []
-        : trimmedInviteEmails(state.failedInviteEmails);
+      const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
+        (email) => email !== ownerEmail,
+      );
+      const failedBefore = uniqueInviteEmails(state.failedInviteEmails);
+      const attemptedBefore = uniqueInviteEmails([
+        ...(state.inviteAttempt?.emails ?? []),
+        ...failedBefore,
+      ]);
+      const sendUnfinished =
+        state.inviteAttempt !== undefined || failedBefore.length > 0;
 
-      if (editingId.length > 0 && failedRetryEmails.length > 0) {
-        const stillFailed = await resendFailedInviteMail(
-          editingId,
-          failedRetryEmails,
-        );
-        setIsPublishing(false);
-        if (stillFailed.length > 0) {
-          updateState({ failedInviteEmails: stillFailed });
-          showInviteSendFailedBanner(stillFailed);
-          return;
-        }
-        if (sessionUser !== null) {
+      const finish = async (landing: { newRule: boolean; ruleId: string }) => {
+        // Saving an edit leaves /api/drafts/me alone: it is not a publish of
+        // the account's in-progress draft.
+        if (landing.newRule && !isGuest) {
           await deleteServerDraftAfterPublish();
         }
+        setIsPublishing(false);
         if (onPublished) {
           onPublished();
         } else {
           updateState({
             editingPublishedRuleId: undefined,
-            failedInviteEmails: [],
+            ...(sendUnfinished
+              ? { failedInviteEmails: [], inviteAttempt: undefined }
+              : {}),
           });
         }
         router.push(
-          createFlowStepPath("completed", {
-            [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
-              CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
-          }),
+          createFlowStepPath(
+            "completed",
+            landing.newRule
+              ? {
+                  [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
+                    CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+                }
+              : { ruleId: landing.ruleId },
+          ),
         );
-        return;
-      }
+      };
+
+      /** The Rule is saved. Invite, take back, then leave the page if all went out. */
+      const settleInvites = async (saved: {
+        ruleId: string;
+        newRule: boolean;
+        send: boolean;
+      }) => {
+        const attempt = (emails: string[]) => ({
+          editingPublishedRuleId: saved.ruleId,
+          inviteAttempt: { emails, newRule: saved.newRule },
+        });
+        const attempted = uniqueInviteEmails([
+          ...attemptedBefore,
+          ...(saved.send ? listedEmails : []),
+        ]);
+        const result = await syncRuleInvites({
+          ruleId: saved.ruleId,
+          removed: attemptedBefore.filter(
+            (email) => !listedEmails.includes(email),
+          ),
+          listed: saved.send ? listedEmails : [],
+          failed: failedBefore,
+        });
+        if (result.ok === false) {
+          setIsPublishing(false);
+          updateState(attempt(attempted));
+          if (result.reason === "loggedOut") {
+            openLogin({ variant: "default", nextPath: loginReturnPath });
+            return;
+          }
+          showBanner(
+            publishCopy.publishBannerTitle,
+            result.reason === "removalFailed"
+              ? publishCopy.changesNotSaved
+              : publishCopy.connectionLost,
+          );
+          return;
+        }
+        if (result.failedEmails.length > 0) {
+          setIsPublishing(false);
+          updateState({
+            ...attempt(
+              attempted.filter((email) => listedEmails.includes(email)),
+            ),
+            failedInviteEmails: result.failedEmails,
+          });
+          showInvitesNotSentBanner(result.failedEmails, result.limitMessage);
+          return;
+        }
+        await finish(saved);
+      };
 
       if (editingId.length > 0) {
-        const updateResult = await updatePublishedRule(editingId, {
-          title,
-          summary: summary ?? null,
-          document: ruleDocument,
-        });
+        const previous = readLastPublishedRule();
+        const sameRule = previous?.id === editingId ? previous : null;
+        const alreadyStored =
+          sendUnfinished &&
+          sameRule !== null &&
+          sameRule.title === title &&
+          (sameRule.summary ?? null) === (summary ?? null) &&
+          sameJson(sameRule.document, ruleDocument);
+        const updateResult = alreadyStored
+          ? ({ ok: true } as const)
+          : await updatePublishedRule(editingId, {
+              title,
+              summary: summary ?? null,
+              document: ruleDocument,
+            });
         if (updateResult.ok === true) {
-          setIsPublishing(false);
-          const previous = readLastPublishedRule();
-          const sameRule = previous?.id === editingId ? previous : null;
-          writeLastPublishedRule({
-            id: editingId,
-            title,
-            summary: summary ?? null,
-            document: ruleDocument,
-            ...(sameRule?.finishedAt
-              ? { finishedAt: sameRule.finishedAt }
-              : {}),
-            agreement: sameRule?.agreement ?? emptyRuleAgreement(),
-            ...(sessionUser?.email
-              ? { ownerEmail: sessionUser.email.trim().toLowerCase() }
-              : {}),
-            ...(sessionUser === null
-              ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
-              : {}),
+          if (!alreadyStored) {
+            writeLastPublishedRule({
+              id: editingId,
+              title,
+              summary: summary ?? null,
+              document: ruleDocument,
+              ...(sameRule?.finishedAt
+                ? { finishedAt: sameRule.finishedAt }
+                : {}),
+              agreement: sameRule?.agreement ?? emptyRuleAgreement(),
+              ...(ownerEmail ? { ownerEmail } : {}),
+              ...(isGuest
+                ? { guestBanner: GUEST_COMPLETED_BANNER.claimHint }
+                : {}),
+            });
+          }
+          if (isGuest) onGuestPublished?.({ skippedInvites: false });
+          await settleInvites({
+            ruleId: editingId,
+            newRule: sendUnfinished && state.inviteAttempt?.newRule !== false,
+            // Saving an edit passes no options and must not mail anyone.
+            send: !isGuest && opts?.skipInvites === false,
           });
-          if (onPublished) {
-            onPublished();
-          } else {
-            updateState({ editingPublishedRuleId: undefined });
-          }
-          // Leave /api/drafts/me alone. This save is an edit of a finished
-          // Rule, not a publish of the account's in-progress draft.
-          if (sessionUser === null) {
-            onGuestPublished?.({ skippedInvites: false });
-          }
-          router.push(createFlowStepPath("completed", { ruleId: editingId }));
           return;
         }
         // A leftover id must not block a new Rule. This browser cannot update
         // that id, so publish a new one instead of pretending the edit saved.
+        // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
-          sessionUser === null &&
+          isGuest &&
+          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
         if (!guestCannotUpdate) {
           setIsPublishing(false);
-          if (updateResult.status === 401) {
+          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,
             });
             return;
           }
-          showFailedBanner(
-            updateResult.error.trim() !== ""
-              ? updateResult.error
-              : messages.create.reviewAndComplete.publish.genericPublishFailed,
-            false,
-          );
+          const copy = saveRefusalCopy(updateResult);
+          showBanner(copy.title, copy.message);
           return;
         }
       }
 
-      const isGuest = sessionUser === null;
-      const rawStakeholderEmails = skipInvites
-        ? []
-        : (state.stakeholderEmails ?? []).filter(
-            (e) => typeof e === "string" && e.trim() !== "",
-          );
-      const stakeholderEmails = isGuest ? [] : rawStakeholderEmails;
-      const skippedGuestInvites = isGuest && rawStakeholderEmails.length > 0;
-      const sendingInvites = stakeholderEmails.length > 0;
+      const wantedEmails = skipInvites ? [] : listedEmails;
+      const stakeholderEmails = isGuest ? [] : wantedEmails;
+      const skippedGuestInvites = isGuest && wantedEmails.length > 0;
 
       const publishResult = await publishRule({
         title,
@@ -305,7 +364,6 @@ export function useCreateFlowFinalize({
         document: ruleDocument,
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
       });
-      setIsPublishing(false);
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
         const guestBanner: GuestCompletedBanner | undefined = isGuest
@@ -322,55 +380,51 @@ export function useCreateFlowFinalize({
             ? { finishedAt: publishResult.createdAt }
             : {}),
           agreement: emptyRuleAgreement(),
-          ...(sessionUser?.email
-            ? { ownerEmail: sessionUser.email.trim().toLowerCase() }
-            : {}),
+          ...(ownerEmail ? { ownerEmail } : {}),
           ...(guestBanner ? { guestBanner } : {}),
         });
+        const saved = { ruleId: publishResult.id, newRule: true };
+        if (publishResult.alreadySaved) {
+          await settleInvites({ ...saved, send: stakeholderEmails.length > 0 });
+          return;
+        }
         if (failedEmails.length > 0) {
+          setIsPublishing(false);
           updateState({
             editingPublishedRuleId: publishResult.id,
             failedInviteEmails: failedEmails,
+            inviteAttempt: { emails: stakeholderEmails, newRule: true },
           });
-          showInviteSendFailedBanner(failedEmails);
+          showInvitesNotSentBanner(failedEmails);
           return;
         }
         if (isGuest) {
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
-        } else {
-          await deleteServerDraftAfterPublish();
         }
-        if (onPublished) {
-          onPublished();
-        } else {
-          updateState({ editingPublishedRuleId: undefined });
-        }
-        router.push(
-          createFlowStepPath("completed", {
-            [CREATE_FLOW_COMPLETED_CELEBRATE_QUERY]:
-              CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
-          }),
-        );
+        await finish(saved);
         return;
       }
+      setIsPublishing(false);
       if (publishResult.status === 401) {
         openLogin({
-          variant: sessionUser === null ? "keepRule" : "default",
-          nextPath:
-            sessionUser === null
-              ? createFlowStepPath("completed")
-              : loginReturnPath,
+          variant: isGuest ? "keepRule" : "default",
+          nextPath: isGuest ? createFlowStepPath("completed") : loginReturnPath,
         });
         return;
       }
-      showFailedBanner(
-        publishResult.status === 429
-          ? messages.create.reviewAndComplete.publish.anonymousRateLimited
-          : publishResult.error.trim() !== ""
-            ? publishResult.error
-            : messages.create.reviewAndComplete.publish.genericPublishFailed,
-        sendingInvites,
-      );
+      if (stakeholderEmails.length > 0 && saveOutcomeUnknown(publishResult)) {
+        updateState({
+          inviteAttempt: {
+            emails: uniqueInviteEmails([
+              ...attemptedBefore,
+              ...stakeholderEmails,
+            ]),
+            newRule: true,
+          },
+        });
+      }
+      const copy = saveRefusalCopy(publishResult);
+      showBanner(copy.title, copy.message);
     },
     [
       state,
@@ -381,8 +435,8 @@ export function useCreateFlowFinalize({
       sessionUser,
       onGuestPublished,
       onPublished,
-      showFailedBanner,
-      showInviteSendFailedBanner,
+      showBanner,
+      showInvitesNotSentBanner,
     ],
   );
 

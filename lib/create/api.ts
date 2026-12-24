@@ -244,6 +244,8 @@ export async function publishRule(input: {
       title: string;
       createdAt?: string;
       failedEmails?: string[];
+      /** An earlier press saved this Rule; the server did not mail anyone now. */
+      alreadySaved?: boolean;
     }
   | { ok: false; error: string; status?: number; retryAfterMs?: number }
 > {
@@ -265,6 +267,7 @@ export async function publishRule(input: {
       error?: string | { message?: string };
       rule?: { id: string; title: string; createdAt?: string };
       failedEmails?: unknown;
+      alreadySaved?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
     if (!res.ok || !rule) {
@@ -295,6 +298,7 @@ export async function publishRule(input: {
         ? { createdAt: rule.createdAt }
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
+      ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
     };
   } catch {
     return {

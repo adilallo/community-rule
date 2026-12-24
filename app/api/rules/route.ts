@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../lib/server/db";
@@ -13,10 +14,13 @@ import {
 } from "../../../lib/server/hash";
 import { sendRuleStakeholderInviteEmail } from "../../../lib/server/mail";
 import { anonymousPublishBrowserId } from "../../../lib/server/anonymousPublish";
-import { rateLimitHits, rateLimitKey } from "../../../lib/server/rateLimit";
+import {
+  rateLimitCoolingDown,
+  rateLimitHits,
+  rateLimitKey,
+} from "../../../lib/server/rateLimit";
 import {
   dbUnavailable,
-  errorJson,
   internalError,
   rateLimited,
   serverMisconfigured,
@@ -40,6 +44,7 @@ import { deleteRuleDraftForUser } from "../../../lib/server/ruleDrafts";
 import {
   ACCOUNT_INVITE_CAP_MESSAGE,
   ACCOUNT_RULE_CAP_MESSAGE,
+  accountMayStartRule,
   capReached,
   consumeAccountInvites,
   consumeAccountNewRule,
@@ -52,6 +57,40 @@ const ANONYMOUS_PUBLISH_IP_MAX_HITS = 8;
 const ANONYMOUS_PUBLISH_IP_WINDOW_MS = 60_000;
 
 const DRAFT_DELETE_ATTEMPTS = 3;
+const STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS = 60_000;
+
+/** How far back a finish that lost its answer is still recognized. */
+const REPEATED_PUBLISH_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The same account pressing Finish again with the same Rule, usually because
+ * the first answer never arrived. Saving it again would leave two Rules and
+ * invite everyone twice.
+ */
+async function ruleAlreadySaved(
+  userId: string,
+  body: { title: string; summary: string | null; document: unknown },
+) {
+  const candidates = await prisma.publishedRule.findMany({
+    where: {
+      userId,
+      title: body.title,
+      summary: body.summary,
+      createdAt: { gte: new Date(Date.now() - REPEATED_PUBLISH_WINDOW_MS) },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      summary: true,
+      createdAt: true,
+      document: true,
+    },
+  });
+  return candidates.find((rule) =>
+    isDeepStrictEqual(rule.document, body.document),
+  );
+}
 
 /**
  * The rule is already saved. Retry clearing the source draft so Profile does
@@ -188,6 +227,25 @@ export const POST = apiRoute(
       });
     }
 
+    const saved = await ruleAlreadySaved(user.id, { title, summary, document });
+    if (saved) {
+      await deleteDraftAfterPublish(user.id, requestId);
+      return NextResponse.json({
+        rule: {
+          id: saved.id,
+          title: saved.title,
+          summary: saved.summary,
+          createdAt: saved.createdAt,
+        },
+        alreadySaved: true,
+      });
+    }
+
+    // Looked at first so that a refused Rule uses up no invitations.
+    if (!(await accountMayStartRule(user.id))) {
+      return capReached(ACCOUNT_RULE_CAP_MESSAGE);
+    }
+
     const inviteEmails = uniqueStakeholderEmailsForPublish(
       stakeholderEmails,
       user.email,
@@ -195,12 +253,16 @@ export const POST = apiRoute(
 
     if (inviteEmails.length > 0) {
       const ip = clientIp(request);
-      const rl = rateLimitKey(`publish-stakeholders-ip:${ip}`, 60_000);
+      const ipKey = `publish-stakeholders-ip:${ip}`;
+      const invitesAllowed =
+        rateLimitCoolingDown(ipKey, STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS) ||
+        (await consumeAccountInvites(user.id, inviteEmails.length));
+      if (!invitesAllowed) {
+        return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
+      }
+      const rl = rateLimitKey(ipKey, STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS);
       if (rl.ok === false) {
         return rateLimited(rl.retryAfterMs);
-      }
-      if (!(await consumeAccountInvites(user.id, inviteEmails.length))) {
-        return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
       }
     }
 
@@ -275,7 +337,6 @@ export const POST = apiRoute(
     });
 
     const origin = getPublicOrigin(request);
-    let sent = 0;
     const failedEmails: string[] = [];
     for (const inv of invites) {
       const verifyUrl = stakeholderInviteVerifyUrl(origin, inv.token);
@@ -289,27 +350,23 @@ export const POST = apiRoute(
           summary,
           document,
         });
-        sent += 1;
       } catch (err) {
         failedEmails.push(inv.email);
         logRouteError("rules.publish", requestId, err, {
           phase: "sendRuleStakeholderInviteEmail",
         });
+        // A row means "invited". Left behind, it would hide the failure from
+        // the next Send, which skips everyone who has one.
+        try {
+          await prisma.ruleStakeholder.deleteMany({
+            where: { ruleId: rule.id, email: inv.email },
+          });
+        } catch (delErr) {
+          logRouteError("rules.publish", requestId, delErr, {
+            phase: "removeUnsentInvite",
+          });
+        }
       }
-    }
-    if (sent === 0) {
-      try {
-        await prisma.publishedRule.delete({ where: { id: rule.id } });
-      } catch (delErr) {
-        logRouteError("rules.publish", requestId, delErr, {
-          phase: "rollbackPublishAfterMailFailure",
-        });
-      }
-      return errorJson(
-        "mail_failed",
-        "Could not send stakeholder invites",
-        502,
-      );
     }
 
     await linkUploadsToRule({

@@ -5,7 +5,13 @@ const getSessionUserMock = vi.fn();
 const transactionMock = vi.fn();
 const publishedRuleCreateMock = vi.fn();
 const publishedRuleDeleteMock = vi.fn();
+const publishedRuleFindManyMock = vi.fn();
+const publishedRuleCountMock = vi.fn();
+const stakeholderCountMock = vi.fn();
+const stakeholderDeleteManyMock = vi.fn();
 const sendInviteMock = vi.fn();
+const rateLimitHitsConsumeMock = vi.fn();
+const rateLimitCoolingDownMock = vi.fn();
 const rateLimitKeyMock = vi.fn(
   (
     _key: string,
@@ -36,7 +42,11 @@ vi.mock("../../lib/server/rateLimit", () => ({
     rateLimitKeyMock(key, minIntervalMs),
   rateLimitHits: (key: string, maxHits: number, windowMs: number) =>
     rateLimitHitsMock(key, maxHits, windowMs),
-  rateLimitHitsConsume: () => ({ ok: true as const }),
+  rateLimitHitsConsume: (...args: unknown[]) =>
+    rateLimitHitsConsumeMock(...args),
+  rateLimitHitsCheck: () => ({ ok: true as const }),
+  rateLimitCoolingDown: (...args: unknown[]) =>
+    rateLimitCoolingDownMock(...args),
 }));
 
 vi.mock("../../lib/server/anonymousPublish", () => ({
@@ -76,11 +86,13 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       create: (...args: unknown[]) => publishedRuleCreateMock(...args),
       delete: (...args: unknown[]) => publishedRuleDeleteMock(...args),
-      count: vi.fn().mockResolvedValue(0),
+      findMany: (...args: unknown[]) => publishedRuleFindManyMock(...args),
+      count: (...args: unknown[]) => publishedRuleCountMock(...args),
     },
     ruleStakeholder: {
       create: vi.fn().mockResolvedValue({}),
-      count: vi.fn().mockResolvedValue(0),
+      count: (...args: unknown[]) => stakeholderCountMock(...args),
+      deleteMany: (...args: unknown[]) => stakeholderDeleteManyMock(...args),
     },
   },
 }));
@@ -92,6 +104,18 @@ beforeEach(() => {
   transactionMock.mockReset();
   publishedRuleCreateMock.mockReset();
   publishedRuleDeleteMock.mockReset();
+  publishedRuleFindManyMock.mockReset();
+  publishedRuleFindManyMock.mockResolvedValue([]);
+  publishedRuleCountMock.mockReset();
+  publishedRuleCountMock.mockResolvedValue(0);
+  stakeholderCountMock.mockReset();
+  stakeholderCountMock.mockResolvedValue(0);
+  stakeholderDeleteManyMock.mockReset();
+  stakeholderDeleteManyMock.mockResolvedValue({ count: 1 });
+  rateLimitHitsConsumeMock.mockReset();
+  rateLimitHitsConsumeMock.mockReturnValue({ ok: true as const });
+  rateLimitCoolingDownMock.mockReset();
+  rateLimitCoolingDownMock.mockReturnValue(false);
   sendInviteMock.mockReset();
   rateLimitKeyMock.mockReset();
   rateLimitHitsMock.mockReset();
@@ -288,7 +312,7 @@ describe("POST /api/rules", () => {
     expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
 
-  it("rolls back publish when mail fails", async () => {
+  it("keeps the Rule and names everyone when no mail could be sent", async () => {
     const created = {
       id: "rule-new",
       title: "Published title",
@@ -309,7 +333,6 @@ describe("POST /api/rules", () => {
       },
     );
     sendInviteMock.mockRejectedValueOnce(new Error("smtp down"));
-    publishedRuleDeleteMock.mockResolvedValueOnce({});
 
     const res = await POST(
       new NextRequest("https://x.test/api/rules", {
@@ -325,11 +348,16 @@ describe("POST /api/rules", () => {
       undefined,
     );
 
-    expect(res.status).toBe(502);
-    expect(publishedRuleDeleteMock).toHaveBeenCalledWith({
-      where: { id: "rule-new" },
+    expect(res.status).toBe(200);
+    expect(publishedRuleDeleteMock).not.toHaveBeenCalled();
+    expect(await res.json()).toMatchObject({
+      rule: { id: "rule-new" },
+      failedEmails: ["stakeholder@example.com"],
     });
-    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
+    expect(stakeholderDeleteManyMock).toHaveBeenCalledWith({
+      where: { ruleId: "rule-new", email: "stakeholder@example.com" },
+    });
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
 
   it("keeps the rule when a later invite send fails after one succeeded", async () => {
@@ -379,6 +407,137 @@ describe("POST /api/rules", () => {
     };
     expect(body.rule.id).toBe("rule-partial");
     expect(body.failedEmails).toEqual(["second@example.com"]);
+    expect(stakeholderDeleteManyMock).toHaveBeenCalledTimes(1);
+    expect(stakeholderDeleteManyMock).toHaveBeenCalledWith({
+      where: { ruleId: "rule-partial", email: "second@example.com" },
+    });
+  });
+
+  describe("pressing Finish again after the answer was lost", () => {
+    const savedRule = {
+      id: "rule-saved",
+      title: "Juniper Street Food Share",
+      summary: null,
+      createdAt: new Date("2026-01-02T00:00:00.000Z"),
+      document: { b: { d: 1, c: [1, 2] }, a: "x" },
+    };
+
+    function publish(document: unknown) {
+      return POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "Juniper Street Food Share",
+            summary: null,
+            document,
+            stakeholderEmails: ["rosa@example.org"],
+          }),
+        }),
+        undefined,
+      );
+    }
+
+    it("answers with the Rule already saved, spends no limit and mails nobody", async () => {
+      publishedRuleFindManyMock.mockResolvedValueOnce([savedRule]);
+
+      const res = await publish({ a: "x", b: { c: [1, 2], d: 1 } });
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        rule: { id: "rule-saved" },
+        alreadySaved: true,
+      });
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(sendInviteMock).not.toHaveBeenCalled();
+      expect(rateLimitKeyMock).not.toHaveBeenCalled();
+      expect(rateLimitHitsMock).not.toHaveBeenCalled();
+      expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
+      expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
+      expect(publishedRuleFindManyMock.mock.calls[0]?.[0]).toMatchObject({
+        where: { userId: "user-1", title: "Juniper Street Food Share" },
+      });
+    });
+
+    it("saves a new Rule when anything in it differs", async () => {
+      publishedRuleFindManyMock.mockResolvedValueOnce([savedRule]);
+      transactionMock.mockResolvedValueOnce({
+        rule: { ...savedRule, id: "rule-second" },
+        invites: [],
+      });
+
+      const res = await publish({ a: "x", b: { c: [2, 1], d: 1 } });
+
+      const body = (await res.json()) as Record<string, unknown>;
+      expect(body).toMatchObject({ rule: { id: "rule-second" } });
+      expect(body).not.toHaveProperty("alreadySaved");
+    });
+  });
+
+  describe("limits on a Rule with invitations", () => {
+    function publishWithInvite() {
+      return POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "Juniper Street Food Share",
+            summary: null,
+            document: {},
+            stakeholderEmails: ["rosa@example.org"],
+          }),
+        }),
+        undefined,
+      );
+    }
+
+    it("refuses the 21st Rule of the day without using up invitations", async () => {
+      publishedRuleCountMock.mockResolvedValue(20);
+
+      const res = await publishWithInvite();
+
+      expect(res.status).toBe(429);
+      expect(await res.json()).toMatchObject({
+        error: {
+          message:
+            "You can start up to 20 Rules a day. Ask an organizer if your community needs more.",
+        },
+      });
+      expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
+      expect(rateLimitKeyMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses the 301st invitation of the day without starting the wait for the network", async () => {
+      stakeholderCountMock.mockResolvedValue(300);
+
+      const res = await publishWithInvite();
+
+      expect(res.status).toBe(429);
+      const body = (await res.json()) as Record<string, unknown>;
+      expect(body).toMatchObject({
+        error: {
+          message:
+            "You can send up to 300 invitations a day. Ask an organizer if your community needs more.",
+        },
+      });
+      expect(body).not.toHaveProperty("details");
+      expect(rateLimitKeyMock).not.toHaveBeenCalled();
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it("asks a second person on the network to wait without using up their invitations", async () => {
+      rateLimitCoolingDownMock.mockReturnValue(true);
+      rateLimitKeyMock.mockReturnValue({ ok: false, retryAfterMs: 12_000 });
+
+      const res = await publishWithInvite();
+
+      expect(res.status).toBe(429);
+      expect(await res.json()).toMatchObject({
+        details: { retryAfterMs: 12_000 },
+      });
+      expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
+    });
   });
 
   it("creates an unlisted rule when there is no session", async () => {

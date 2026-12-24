@@ -4,7 +4,7 @@ import {
   getSessionPepper,
   isDatabaseConfigured,
 } from "../../../../../lib/server/env";
-import { rateLimitKey } from "../../../../../lib/server/rateLimit";
+import { rateLimitHits } from "../../../../../lib/server/rateLimit";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { createRuleStakeholderInviteAndSendMail } from "../../../../../lib/server/ruleStakeholderInviteOps";
@@ -34,7 +34,9 @@ import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-const STAKEHOLDER_ADD_MIN_INTERVAL_MS = 1_000;
+/** One a second on average, so a corrected list goes out without waiting. */
+const STAKEHOLDER_ADDS_PER_WINDOW = 60;
+const STAKEHOLDER_ADD_WINDOW_MS = 60_000;
 
 async function ownedRuleMeta(ruleId: string, userId: string) {
   return prisma.publishedRule.findFirst({
@@ -136,16 +138,17 @@ export const POST = apiRoute<RouteContext>(
       return readerCapReached();
     }
 
-    if (!(await consumeAccountInvites(user.id, 1))) {
-      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
-    }
-
-    const rl = rateLimitKey(
+    const rl = rateLimitHits(
       `rule-stakeholders-add:${user.id}`,
-      STAKEHOLDER_ADD_MIN_INTERVAL_MS,
+      STAKEHOLDER_ADDS_PER_WINDOW,
+      STAKEHOLDER_ADD_WINDOW_MS,
     );
     if (rl.ok === false) {
       return rateLimited(rl.retryAfterMs);
+    }
+
+    if (!(await consumeAccountInvites(user.id, 1))) {
+      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
     }
 
     let pepper: string;

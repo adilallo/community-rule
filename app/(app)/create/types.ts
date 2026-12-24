@@ -256,6 +256,12 @@ export interface CreateFlowState {
   stakeholderEmails?: string[];
   /** Addresses whose invitations did not send on the last publish. */
   failedInviteEmails?: string[];
+  /**
+   * Everyone this draft's Send has tried, kept while the send is unfinished so
+   * that taking a person off the list also takes back their invitation.
+   * `newRule` is false when the send followed an edit of a finished Rule.
+   */
+  inviteAttempt?: { emails: string[]; newRule: boolean };
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }
