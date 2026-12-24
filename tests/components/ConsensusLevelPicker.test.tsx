@@ -16,7 +16,7 @@ import messages from "../../messages/en/index";
 const copy = messages.create.customRule.consensusPicker;
 
 function setup(props: Partial<ConsensusLevelPickerProps> = {}) {
-  const onChange = vi.fn<(value: ConsensusValue) => void>();
+  const onChange = vi.fn<(_value: ConsensusValue) => void>();
   function Held() {
     const [value, setValue] = useState({
       level: props.level,

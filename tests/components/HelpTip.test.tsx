@@ -122,20 +122,16 @@ describe("HelpTip", () => {
       }) as DOMRect;
 
     async function open(iconRect: DOMRect, dialogRect: DOMRect) {
-      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-        function (this: Element) {
-          if (this.getAttribute("role") === "dialog") return dialogRect;
-          if (this.getAttribute("role") === "tooltip") {
-            return rect(
-              0,
-              0,
-              parseFloat((this as HTMLElement).style.width),
-              80,
-            );
-          }
-          return iconRect;
-        },
-      );
+      const spy = vi.spyOn(Element.prototype, "getBoundingClientRect");
+      spy.mockImplementation(() => {
+        const element = spy.mock.contexts.at(-1) as HTMLElement;
+        const role = element.getAttribute("role");
+        if (role === "dialog") return dialogRect;
+        if (role === "tooltip") {
+          return rect(0, 0, parseFloat(element.style.width), 80);
+        }
+        return iconRect;
+      });
       vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
         1024,
       );
