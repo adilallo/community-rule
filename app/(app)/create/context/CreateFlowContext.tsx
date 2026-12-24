@@ -55,6 +55,14 @@ function mergeStoredDraftIntoState(
   return merged;
 }
 
+const TYPED_TEXT_FIELDS = [
+  "title",
+  "summary",
+  "communityContext",
+  "communityLocation",
+  "communitySaveEmail",
+] as const satisfies readonly (keyof CreateFlowState)[];
+
 interface CreateFlowProviderProps {
   children: ReactNode;
   initialStep?: CreateFlowStep | null;
@@ -92,6 +100,12 @@ export function CreateFlowProvider({
   const persistWriteSkipRef = useRef(true);
   /** False until the stored draft has been read; writing before that loses it. */
   const storedDraftReadRef = useRef(false);
+  /**
+   * Words typed before the stored draft was read; without this the read loses
+   * them. Text only: a step also sets fields itself as it appears, and there the
+   * stored draft has to win.
+   */
+  const typedBeforeReadRef = useRef<Partial<CreateFlowState>>({});
   const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
   /** True after applying a draft from storage so persist does not write it back. */
@@ -249,13 +263,20 @@ export function CreateFlowProvider({
     if (!enableLocalDraftMirroring) return;
 
     const applyStoredDraft = () => {
+      const typed = typedBeforeReadRef.current;
+      typedBeforeReadRef.current = {};
+      const hasTyped = Object.keys(typed).length > 0;
       const from = readAnonymousCreateFlowState();
       const storedDetails = readCoreValueDetailsFromLocalStorage();
       const detailsEmpty = Object.keys(storedDetails).length === 0;
-      if (!createFlowStateHasProgress(from) && detailsEmpty) return;
-      appliedFromStorageRef.current = true;
-      persistWriteSkipRef.current = true;
-      setState(() => mergeStoredDraftIntoState(from, {}, storedDetails));
+      if (!createFlowStateHasProgress(from) && detailsEmpty) {
+        // A new object, so the typed words are written now, not at the next change.
+        if (hasTyped) setState((prev) => ({ ...prev }));
+        return;
+      }
+      appliedFromStorageRef.current = !hasTyped;
+      persistWriteSkipRef.current = !hasTyped;
+      setState(() => mergeStoredDraftIntoState(from, typed, storedDetails));
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -305,6 +326,13 @@ export function CreateFlowProvider({
   const updateState = useCallback((updates: Partial<CreateFlowState>) => {
     appliedFromStorageRef.current = false;
     persistWriteSkipRef.current = false;
+    if (!storedDraftReadRef.current) {
+      for (const field of TYPED_TEXT_FIELDS) {
+        if (updates[field] !== undefined) {
+          typedBeforeReadRef.current[field] = updates[field];
+        }
+      }
+    }
     setState((prevState) => {
       const merged: CreateFlowState = { ...prevState, ...updates };
       if (updates.communityStructureChipSnapshots !== undefined) {
@@ -333,6 +361,7 @@ export function CreateFlowProvider({
   );
 
   const clearState = useCallback(() => {
+    typedBeforeReadRef.current = {};
     setState({});
     setInteractionTouched(false);
     clearAnonymousCreateFlowStorage();

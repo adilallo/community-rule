@@ -1,6 +1,12 @@
 import { afterEach, describe, it, expect } from "vitest";
-import { useEffect } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { useEffect, type ReactElement } from "react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import {
   CreateFlowProvider,
@@ -15,6 +21,9 @@ import {
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import { seedContinuedDraftLocalStorage } from "../../app/(app)/create/utils/seedContinuedDraftLocalStorage";
+import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
+import { MessagesProvider } from "../../app/contexts/MessagesContext";
+import messages from "../../messages/en/index";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { deckData, recommendDeck } from "../../lib/create/deckRecommend";
 import { groupAnswersFromCreateFlowState } from "../../lib/create/groupAnswers";
@@ -419,6 +428,149 @@ describe("CreateFlowContext — a step that writes as it appears", () => {
     expect(
       JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toMatchObject({ title: "Garden coop", selectedCoreValueIds: ["ecology"] });
+  });
+});
+
+describe("CreateFlowContext — words typed before the stored draft is read", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    resetAnonymousDraftWriteTracking();
+  });
+
+  const nameStep = (
+    <CreateFlowTextFieldScreen
+      messageNamespace="create.community.communityName"
+      stateField="title"
+      maxLength={48}
+      required
+      autoFocus
+    />
+  );
+  const descriptionStep = (
+    <CreateFlowTextFieldScreen
+      messageNamespace="create.community.communityContext"
+      stateField="communityContext"
+      maxLength={200}
+      multiline
+      locationField
+      autoFocus
+    />
+  );
+  const fields = [
+    { label: "Community name", field: "title", step: nameStep },
+    {
+      label: "Community description",
+      field: "communityContext",
+      step: descriptionStep,
+    },
+    {
+      label: "Where is your community based?",
+      field: "communityLocation",
+      step: descriptionStep,
+    },
+  ] as const;
+  const storedAnswers = {
+    title: "Garden coop",
+    communityContext: "We tend a shared garden.",
+    communityLocation: "Leeds",
+    selectedCoreValueIds: ["ecology"],
+  };
+  const readStored = () =>
+    JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}");
+
+  function openBeforeSessionIsKnown(step: ReactElement) {
+    const wizard = (sessionKnown: boolean) => (
+      <MessagesProvider messages={messages}>
+        <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+          <Harness />
+          {step}
+        </CreateFlowProvider>
+      </MessagesProvider>
+    );
+    const { rerender } = render(wizard(false));
+    return () => rerender(wizard(true));
+  }
+
+  it.each(fields)(
+    "$label: shows the stored value while focused and untouched",
+    ({ label, field, step }) => {
+      window.localStorage.setItem(
+        CREATE_FLOW_ANONYMOUS_KEY,
+        JSON.stringify(storedAnswers),
+      );
+      const readDraft = openBeforeSessionIsKnown(step);
+      const input = screen.getByRole("textbox", { name: label });
+      act(() => input.focus());
+      expect(input).toHaveValue("");
+      readDraft();
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue(storedAnswers[field]);
+    },
+  );
+
+  it.each(
+    fields.flatMap((f) => [
+      { ...f, how: "typed", words: ["River"], leaves: false },
+      { ...f, how: "typed and left", words: ["River"], leaves: true },
+      { ...f, how: "typed and cleared", words: ["River", ""], leaves: false },
+      {
+        ...f,
+        how: "typed, cleared and left",
+        words: ["River", ""],
+        leaves: true,
+      },
+    ]),
+  )(
+    "$label: $how wins over the stored value, and the other answers still arrive",
+    async ({ label, field, step, words, leaves }) => {
+      window.localStorage.setItem(
+        CREATE_FLOW_ANONYMOUS_KEY,
+        JSON.stringify(storedAnswers),
+      );
+      const readDraft = openBeforeSessionIsKnown(step);
+      const input = screen.getByRole("textbox", { name: label });
+      act(() => input.focus());
+      for (const value of words) fireEvent.change(input, { target: { value } });
+      if (leaves) act(() => input.blur());
+      readDraft();
+
+      const kept = words[words.length - 1];
+      expect(input).toHaveValue(kept);
+      expect(screen.getByTestId("core").textContent).toBe("ecology");
+      await waitFor(() => {
+        expect(readStored()).toMatchObject({ ...storedAnswers, [field]: kept });
+      });
+    },
+  );
+
+  it("saves the typed words at once when there is no stored draft", async () => {
+    const readDraft = openBeforeSessionIsKnown(nameStep);
+    fireEvent.change(screen.getByRole("textbox", { name: "Community name" }), {
+      target: { value: "River" },
+    });
+    readDraft();
+    await waitFor(() => {
+      expect(readStored()).toMatchObject({ title: "River" });
+    });
+  });
+
+  it("does not bring the typed words back over a later draft", async () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(storedAnswers),
+    );
+    const readDraft = openBeforeSessionIsKnown(nameStep);
+    const input = screen.getByRole("textbox", { name: "Community name" });
+    fireEvent.change(input, { target: { value: "River" } });
+    fireEvent.blur(input);
+    readDraft();
+    act(() => {
+      seedContinuedDraftLocalStorage({ title: "Harbor choir" });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("title").textContent).toBe("Harbor choir");
+    });
+    expect(input).toHaveValue("Harbor choir");
   });
 });
 

@@ -74,16 +74,21 @@ export function CreateFlowTextFieldScreen({
 
   const [value, setValue] = useState(persistedValue);
   const [locationValue, setLocationValue] = useState(persistedLocation);
-  const fieldFocusedRef = useRef(false);
-  const locationFocusedRef = useRef(false);
+  /**
+   * True from the first keystroke until blur. Focus alone must not count:
+   * `autoFocus` lands before the stored draft is read, and the field would stay
+   * empty. While typing, a value coming back would move the cursor.
+   */
+  const fieldTypingRef = useRef(false);
+  const locationTypingRef = useRef(false);
 
   useEffect(() => {
-    if (fieldFocusedRef.current) return;
+    if (fieldTypingRef.current) return;
     setValue(persistedValue);
   }, [persistedValue]);
 
   useEffect(() => {
-    if (!locationField || locationFocusedRef.current) return;
+    if (!locationField || locationTypingRef.current) return;
     setLocationValue(persistedLocation);
   }, [locationField, persistedLocation]);
 
@@ -157,12 +162,12 @@ export function CreateFlowTextFieldScreen({
               label={fieldLabel}
               placeholder={t("placeholder")}
               value={value}
-              onChange={(e) => persistValue(e.target.value)}
-              onFocus={() => {
-                fieldFocusedRef.current = true;
+              onChange={(e) => {
+                fieldTypingRef.current = true;
+                persistValue(e.target.value);
               }}
               onBlur={() => {
-                fieldFocusedRef.current = false;
+                fieldTypingRef.current = false;
                 const trimmed = value.trim();
                 if (trimmed !== value) persistValue(trimmed);
               }}
@@ -180,12 +185,12 @@ export function CreateFlowTextFieldScreen({
               label={fieldLabel}
               placeholder={t("placeholder")}
               value={value}
-              onChange={(e) => persistValue(e.target.value)}
-              onFocus={() => {
-                fieldFocusedRef.current = true;
+              onChange={(e) => {
+                fieldTypingRef.current = true;
+                persistValue(e.target.value);
               }}
               onBlur={() => {
-                fieldFocusedRef.current = false;
+                fieldTypingRef.current = false;
                 const trimmed = isEmail
                   ? value.trim().toLowerCase()
                   : value.trim();
@@ -214,12 +219,12 @@ export function CreateFlowTextFieldScreen({
               label={t("locationLabel")}
               placeholder={t("locationPlaceholder")}
               value={locationValue}
-              onChange={(e) => persistLocation(e.target.value)}
-              onFocus={() => {
-                locationFocusedRef.current = true;
+              onChange={(e) => {
+                locationTypingRef.current = true;
+                persistLocation(e.target.value);
               }}
               onBlur={() => {
-                locationFocusedRef.current = false;
+                locationTypingRef.current = false;
                 const trimmed = locationValue.trim();
                 if (trimmed !== locationValue) persistLocation(trimmed);
               }}
