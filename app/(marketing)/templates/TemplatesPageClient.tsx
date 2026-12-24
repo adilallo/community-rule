@@ -30,7 +30,7 @@ export default function TemplatesPageClient({
           description={t("subtitle")}
           justification="left"
           size="M"
-          className="lg:lockup-l"
+          className="lg:lockup-l [&>h1]:text-balance"
         />
         <div className="mt-[var(--space-300)] md:mt-[var(--space-500)] lg:mt-[36px]">
           {/* Suspense boundary required by `useSearchParams` below

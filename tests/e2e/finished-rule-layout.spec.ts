@@ -59,6 +59,41 @@ test.describe("Finished Rule layout", () => {
     });
   }
 
+  for (const path of ["/create/completed", "/use-cases/food-not-bombs/rule"]) {
+    test(`${path} keeps the Rule clear of its name and text`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await page.locator("h1:visible").first().waitFor();
+      for (const [width, smallest] of [
+        [390, 24],
+        [768, 32],
+        [1024, 56],
+        [1280, 56],
+        [1440, 64],
+        [1920, 64],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        const gap = () =>
+          page.evaluate((sideBySide) => {
+            const title = document.querySelector(".title-column")!;
+            const text = document.createRange();
+            text.selectNodeContents(title);
+            const lines = Array.from(text.getClientRects());
+            const rule = title.nextElementSibling!.getBoundingClientRect();
+            const end = (edge: "right" | "bottom") =>
+              Math.max(...lines.map((line) => line[edge]));
+            return Math.round(
+              sideBySide ? rule.left - end("right") : rule.top - end("bottom"),
+            );
+          }, width >= 1024);
+        await expect
+          .poll(gap, { message: `gap at ${width}` })
+          .toBeGreaterThanOrEqual(smallest);
+      }
+    });
+  }
+
   test("the uploaded logo takes the Rule's color and text stops at 560", async ({
     page,
   }) => {

@@ -47,7 +47,7 @@ export function UseCaseCompletedRuleView({
           onExit={onExit}
         />
         <div className="page-container flex flex-1 flex-col gap-[var(--space-800)] pt-[var(--space-800)] pb-[var(--space-800)] tall:min-h-0 tall:overflow-y-auto tall:overscroll-y-contain lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:overflow-hidden">
-          <div className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-[72px]">
+          <div className="title-column flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-[72px]">
             <CreateFlowHeaderLockup
               title={fixture.title}
               description={fixture.summary}

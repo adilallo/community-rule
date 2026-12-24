@@ -1856,6 +1856,23 @@
 }
 
 /*
+ * The box a title sits in beside its content. With the 24px gutter its padding
+ * keeps them 56 apart, 64 from 1440. On a flex item that grows, the padding
+ * would push the content off its columns, so put it on a box inside.
+ */
+@utility title-column {
+  & :is(h1, h2) {
+    text-wrap: balance;
+  }
+  @variant lg {
+    padding-inline-end: var(--space-800);
+  }
+  @variant xl {
+    padding-inline-end: var(--space-1000);
+  }
+}
+
+/*
  * The box shared by Text Input, Text Area and Select Input. `data-active` is
  * focus from a pointer, which gets the light edge instead of the ring.
  */

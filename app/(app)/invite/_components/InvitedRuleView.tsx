@@ -237,7 +237,7 @@ export function InvitedRuleView({
         ) : null}
         <div className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-12 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden">
           <div
-            className={`flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:col-span-5 lg:pb-[var(--space-800)] lg:pt-[var(--space-1000)] tall:lg:-mx-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:px-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+            className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:col-span-5 lg:pb-[var(--space-800)] lg:pt-[var(--space-1000)] tall:lg:-ml-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pl-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
           >
             <CommunityLogo
               src={communityLogoUrl(document.communityAvatarUrl)}

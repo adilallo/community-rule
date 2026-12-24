@@ -118,6 +118,7 @@ export default async function SharedRuleDetailPage({ params }: PageProps) {
           justification="left"
           size="L"
           palette="inverse"
+          className="[&>h1]:text-balance"
         />
         <CommunityRule sections={sections} />
       </div>

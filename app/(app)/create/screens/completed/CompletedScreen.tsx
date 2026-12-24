@@ -297,7 +297,7 @@ export function CompletedScreen() {
             className={`page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid ${isCopy ? "lg:grid-cols-12" : "lg:grid-cols-2"} lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
           >
             <div
-              className={`flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-8 ${isCopy ? "lg:col-span-5" : ""}`}
+              className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-8 ${isCopy ? "lg:col-span-5" : ""}`}
             >
               <CommunityLogo
                 src={communityLogoUrl(rule.document.communityAvatarUrl)}
