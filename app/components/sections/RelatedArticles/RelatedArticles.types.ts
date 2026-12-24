@@ -6,7 +6,7 @@ export interface RelatedArticlesProps {
   currentPostSlug: string;
   /** `inverse` has the dark heading for light and tinted pages. */
   palette?: RelatedArticlesPaletteValue;
-  /** Overrides the default “Related Articles” heading. */
+  /** Overrides the default “Related articles” heading. */
   heading?: string;
 }
 

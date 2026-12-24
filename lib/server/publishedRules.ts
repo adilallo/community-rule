@@ -258,13 +258,6 @@ function withLogoOnly({
   return { ...item, logoUrl: communityLogoUrl(logo) };
 }
 
-const LISTED_RULE_SITEMAP_SELECT = {
-  id: true,
-  updatedAt: true,
-} as const;
-
-const LISTED_PUBLISHED_RULE_SITEMAP_CAP = 10_000;
-
 /**
  * Public catalog of listed published rules (**most recently updated first**,
  * then stable `id` tie-break). Only public-and-featured rows.
@@ -285,31 +278,6 @@ export async function listListedPublishedRules(
     });
   } catch {
     return null;
-  }
-}
-
-/**
- * Listed published-rule ids for `/sitemap.xml`. Empty when the database is
- * not configured or the query throws (marketing URLs still render).
- */
-export async function listListedPublishedRulesForSitemap(
-  take: number = LISTED_PUBLISHED_RULE_SITEMAP_CAP,
-): Promise<Array<{ id: string; updatedAt: Date }>> {
-  if (!isDatabaseConfigured()) return [];
-  const clamped = Math.min(
-    Math.max(0, take),
-    LISTED_PUBLISHED_RULE_SITEMAP_CAP,
-  );
-  if (clamped === 0) return [];
-  try {
-    return await prisma.publishedRule.findMany({
-      where: LISTED_PUBLISHED_RULE_WHERE,
-      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-      take: clamped,
-      select: LISTED_RULE_SITEMAP_SELECT,
-    });
-  } catch {
-    return [];
   }
 }
 

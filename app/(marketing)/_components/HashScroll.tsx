@@ -2,12 +2,16 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { ASK_ORGANIZER_HASH } from "../../../lib/sharePaths";
+import {
+  ASK_ORGANIZER_HASH,
+  HOW_IT_WORKS_SIX_THINGS_ID,
+} from "../../../lib/sharePaths";
 import { WORKSHOP_SIGNUP_ANCHOR_ID } from "../../../lib/workshopSignup";
 
 const HASH_IDS = new Set([
   ASK_ORGANIZER_HASH,
   "faq",
+  HOW_IT_WORKS_SIX_THINGS_ID,
   WORKSHOP_SIGNUP_ANCHOR_ID,
 ]);
 

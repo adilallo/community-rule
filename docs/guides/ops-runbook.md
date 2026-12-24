@@ -402,9 +402,13 @@ cloudron env set --app staging.communityrule.info \
 ```
 
 The app reads those two names at request time. Unset both to ship no
-tracker. The snippet sets `data-do-not-track` and `data-exclude-search`
-so query strings (share and export tokens) are not sent to Umami. The
-content security policy always allows `https://analytics.communityrule.info`.
+tracker. The app adds the tracker from the browser, together with a
+filter that hides private addresses and all page titles (see *Analytics*
+in [`../privacy-policy-facts.md`](../privacy-policy-facts.md)). Never
+paste Umami's own snippet into the page: without the filter it sends
+share links and group names. A new page is counted as `/other/` until it
+is added to `umamiPublicPaths()` in `lib/umami.ts`. The content security
+policy always allows `https://analytics.communityrule.info`.
 
 ### 9.4 Backups
 

@@ -28,7 +28,11 @@ export function RelatedArticlesView({
             className="col-span-4 md:max-lg:last:odd:col-start-3"
             data-testid={`related-${post.slug}`}
           >
-            <ContentThumbnailTemplate post={post} variant="responsive" />
+            <ContentThumbnailTemplate
+              post={post}
+              variant="responsive"
+              verticalFrom="lg"
+            />
           </li>
         ))}
       </ul>

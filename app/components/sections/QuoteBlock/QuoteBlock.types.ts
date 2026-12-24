@@ -43,7 +43,7 @@ export interface VariantConfig {
   quote: string;
   author: string;
   source: string;
-  showDecor: boolean;
+  shapes: "portrait" | "citation" | "none";
   hasAvatar: boolean;
   /** The source is a title, so it takes quotation marks. */
   isSourceQuoted: boolean;

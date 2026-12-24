@@ -16,6 +16,7 @@ const PageHeaderContainer = memo<PageHeaderProps>(
     description,
     ctaText,
     ctaHref,
+    actions,
     headingAlign = "start",
     sectionMinimal = false,
     singleLineTitleFromLg = false,
@@ -31,6 +32,7 @@ const PageHeaderContainer = memo<PageHeaderProps>(
         description={description}
         ctaText={ctaText}
         ctaHref={ctaHref}
+        actions={actions}
         headingAlign={headingAlign}
         sectionMinimal={sectionMinimal}
         singleLineTitleFromLg={singleLineTitleFromLg}

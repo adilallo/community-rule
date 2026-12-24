@@ -153,7 +153,7 @@ describe("ContentContainer", () => {
       "flex",
       "min-w-0",
       "items-end",
-      "gap-[var(--space-200)]",
+      "gap-x-[var(--space-200)]",
     );
   });
 

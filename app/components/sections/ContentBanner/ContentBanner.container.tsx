@@ -22,6 +22,7 @@ const ContentBannerContainer = memo<ContentBannerProps>(
     leadingImageAlt,
     rulePreview,
     contentTone,
+    artSrc,
     updatedLabel,
   }) => {
     const variant = variantProp;
@@ -82,6 +83,7 @@ const ContentBannerContainer = memo<ContentBannerProps>(
         rulePreview={rulePreview}
         contentTone={contentTone}
         ruleCardLinkAriaLabel={ruleCardLinkAriaLabel}
+        artSrc={artSrc}
         updatedLabel={updatedLabel}
       />
     );

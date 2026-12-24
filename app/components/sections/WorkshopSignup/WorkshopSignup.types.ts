@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, MouseEvent, RefObject } from "react";
 import type {
   WorkshopFieldErrors,
   WorkshopFormValues,
@@ -16,21 +16,22 @@ export interface WorkshopSignupProps {
   className?: string;
   issuedAt: number;
   schedulingUrl?: string;
-  sourceUrl?: string;
   initialStatus?: Exclude<WorkshopSignupStatus, "sending">;
   initialLarge?: boolean;
-  initialValues?: WorkshopFormValues;
-  initialFieldErrors?: WorkshopFieldErrors;
 }
 
 export interface WorkshopSignupViewProps {
   className: string;
   issuedAt: number;
   schedulingUrl: string;
-  sourceUrl: string;
   status: WorkshopSignupStatus;
+  /** The server's own words for why the form was not sent. */
+  refusal: string | null;
   largeOrganization: boolean;
-  values: WorkshopFormValues;
   fieldErrors: WorkshopFieldErrors;
+  sentTitleRef: RefObject<HTMLHeadingElement | null>;
+  /** The answers on their way, `null` when nothing is being sent. */
+  sentValues: WorkshopFormValues | null;
   onSubmit: (_event: FormEvent<HTMLFormElement>) => void;
+  onFormClick: (_event: MouseEvent<HTMLFormElement>) => void;
 }

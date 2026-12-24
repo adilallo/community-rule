@@ -7,34 +7,47 @@ import type { ContentThumbnailTemplateViewProps } from "./ContentThumbnailTempla
 const LINK_CLASS =
   "group relative block outline-none md:focus-visible:shadow-[var(--shadow-focus-default)] max-md:focus-visible:after:absolute max-md:focus-visible:after:inset-0 max-md:focus-visible:after:z-30 max-md:focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-gray-000),inset_0_0_0_4px_var(--color-gray-900)]";
 
+const RESPONSIVE = {
+  md: {
+    media: "(min-width: 640px)",
+    card: "md:aspect-[260/390]",
+    text: "md:left-[6.923%] md:top-[4.615%] md:max-h-[60%] md:w-[66%]",
+  },
+  lg: {
+    media: "(min-width: 1024px)",
+    card: "lg:aspect-[260/390]",
+    text: "lg:left-[6.923%] lg:top-[4.615%] lg:max-h-[60%] lg:w-[66%]",
+  },
+} as const;
+
 function ContentThumbnailTemplateView({
   post,
   className,
   variant,
+  verticalFrom,
   sizing,
   backgroundImage,
-  backgroundImageSmd,
+  backgroundImageWide,
   href,
   showByline,
   showLeadingImage,
+  dateLabel,
+  badge,
   leadingImageAlt,
   leadingImageSrc,
 }: ContentThumbnailTemplateViewProps) {
   if (variant === "responsive") {
-    // Single card; <picture> swaps to the vertical image at md (640px),
-    // which is where Learn's grid goes from one landscape card to two.
+    const wide = RESPONSIVE[verticalFrom];
     return (
       <Link href={href} className={`${LINK_CLASS} w-full ${className}`}>
-        <div className="relative aspect-[320/225.5] w-full overflow-hidden md:aspect-[260/390]">
+        <div
+          className={`relative aspect-[320/225.5] min-h-[240px] w-full overflow-hidden ${wide.card}`}
+        >
           <div className="absolute inset-0 z-0">
             <picture>
-              {backgroundImageSmd ? (
-                <source
-                  media="(min-width: 640px)"
-                  srcSet={backgroundImageSmd}
-                />
+              {backgroundImageWide ? (
+                <source media={wide.media} srcSet={backgroundImageWide} />
               ) : null}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={backgroundImage}
                 alt=""
@@ -42,12 +55,16 @@ function ContentThumbnailTemplateView({
               />
             </picture>
           </div>
-          <div className="absolute left-[4.375%] top-[6.099%] z-20 w-[71.875%] max-h-[68%] overflow-hidden md:left-[6.923%] md:top-[4.615%] md:max-h-[48%] md:w-[76.923%]">
+          <div
+            className={`absolute left-[4.375%] top-[6.099%] z-20 w-[max(71.875%,230px)] max-h-[72%] overflow-hidden ${wide.text}`}
+          >
             <ContentContainer
               post={post}
               size="xs"
               showByline={showByline}
               showLeadingImage={showLeadingImage}
+              dateLabel={dateLabel}
+              badge={badge}
               leadingImageAlt={leadingImageAlt}
               leadingImageSrc={leadingImageSrc}
             />
@@ -77,6 +94,8 @@ function ContentThumbnailTemplateView({
                 size="xs"
                 showByline={showByline}
                 showLeadingImage={showLeadingImage}
+                dateLabel={dateLabel}
+                badge={badge}
                 leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
               />
@@ -103,6 +122,8 @@ function ContentThumbnailTemplateView({
               size="xs"
               showByline={showByline}
               showLeadingImage={showLeadingImage}
+              dateLabel={dateLabel}
+              badge={badge}
               leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
             />
@@ -131,6 +152,8 @@ function ContentThumbnailTemplateView({
               size="xs"
               showByline={showByline}
               showLeadingImage={showLeadingImage}
+              dateLabel={dateLabel}
+              badge={badge}
               leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
             />
@@ -157,6 +180,8 @@ function ContentThumbnailTemplateView({
             size="xs"
             showByline={showByline}
             showLeadingImage={showLeadingImage}
+            dateLabel={dateLabel}
+            badge={badge}
             leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
           />

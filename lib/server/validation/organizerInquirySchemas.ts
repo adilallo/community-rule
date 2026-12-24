@@ -1,19 +1,24 @@
 import { z } from "zod";
-import { ORGANIZER_INQUIRY_HONEYPOT_FIELD } from "../../organizerInquiryConstants";
+import {
+  ORGANIZER_INQUIRY_EMAIL_MAX,
+  ORGANIZER_INQUIRY_HONEYPOT_FIELD,
+  ORGANIZER_INQUIRY_MESSAGE_MAX,
+  ORGANIZER_INQUIRY_MESSAGE_MIN,
+} from "../../organizerInquiryConstants";
 
 const emailSchema = z
   .string()
   .trim()
   .min(1, "Email is required")
-  .max(254)
+  .max(ORGANIZER_INQUIRY_EMAIL_MAX)
   .transform((s) => s.toLowerCase())
   .pipe(z.string().email("Enter a valid email address"));
 
 const messageSchema = z
   .string()
   .trim()
-  .min(10, "Please enter at least 10 characters")
-  .max(10_000, "Message is too long");
+  .min(ORGANIZER_INQUIRY_MESSAGE_MIN, "Please enter at least 10 characters")
+  .max(ORGANIZER_INQUIRY_MESSAGE_MAX, "Message is too long");
 
 /** Optional honeypot; non-empty after trim indicates a bot. */
 const honeypotSchema = z
