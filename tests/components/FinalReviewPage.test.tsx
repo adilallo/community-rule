@@ -669,7 +669,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
   });
 
-  it("opens a method chip as the deck's routing card, with Save off until a part changes", async () => {
+  it("opens a method chip as the deck's routing card, with Cancel until a part changes", async () => {
     render(<FinalReviewWithCustomizeSelections />);
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
@@ -679,7 +679,10 @@ describe("FinalReviewScreen — chip detail modal", () => {
     expect(
       within(dialog).getByRole("button", { name: "Core principle and scope" }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled();
+    expect(
+      within(dialog).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
 
     openMethodStep(dialog, "Core principle and scope");
     const principleField = within(dialog).getByRole("textbox", {
@@ -760,7 +763,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     expect(field.value).toMatch(/usable by everyone/i);
   });
 
-  it("opens the editable Save modal for a values chip", async () => {
+  it("opens a values chip with Deselect and Cancel", async () => {
     // Plain custom-rule path: snapshot is set, sections is not.
     function CoreValuesHarness() {
       const { replaceState } = useCreateFlow();
@@ -781,8 +784,8 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByRole("button", { name: "Save" }),
-    ).toBeInTheDocument();
+      within(dialog).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Deselect" }),
     ).toBeInTheDocument();
@@ -794,7 +797,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
   });
 
-  it("opens Save for a values chip (use-without-changes seeded snapshot)", async () => {
+  it("opens a values chip for editing (use-without-changes seeded snapshot)", async () => {
     // Mirrors the post-fix payload from `handleUseTemplateWithoutChanges`:
     // template Values section is stripped from `sections`, snapshot +
     // selected ids are seeded so the chip carries an `overrideKey`.
@@ -825,7 +828,10 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByRole("button", { name: "Save" }),
+      within(dialog).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Deselect" }),
     ).toBeInTheDocument();
   });
 
@@ -972,7 +978,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     selectedCommunicationMethodIds: ["signal"],
   };
 
-  it("starts with the Save button disabled until the user edits a field", async () => {
+  it("shows Cancel until the user edits a field, then Save", async () => {
     let latest: CreateFlowState = {};
     render(
       <FinalReviewWithStateProbe
@@ -986,7 +992,10 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled();
+    expect(
+      within(dialog).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
     openMethodStep(dialog, "Core principle and scope");
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: /core principle/i }),

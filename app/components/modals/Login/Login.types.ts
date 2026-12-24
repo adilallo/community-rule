@@ -1,11 +1,18 @@
+import type { ReactNode, RefObject } from "react";
+
 export type LoginBackdropVariant = "default" | "solid";
 
 export interface LoginProps {
   isOpen: boolean;
   onClose: () => void;
-  children?: React.ReactNode;
-  /** Rendered below the dialog card (e.g. “Back to home”) on the dimmed backdrop */
-  belowCard?: React.ReactNode;
+  /** `CreateModalBody` and `ModalFooter`, as in every dialog. */
+  children?: ReactNode;
+  /**
+   * Link on the backdrop below the card (e.g. “Back to home”). It takes its
+   * color and size from there. Phones have no room below the card, so there
+   * the footer shows it through `LoginBackLink`.
+   */
+  belowCard?: ReactNode;
   /** Close control in the modal header. Default true. */
   showCloseButton?: boolean;
   className?: string;
@@ -14,7 +21,7 @@ export interface LoginProps {
   /**
    * When false, render the overlay in the React tree instead of `document.body`.
    * Use on the dedicated `/login` page so the shell (and heading) mount on first paint
-   * without waiting for a portal gate (more reliable across engines).
+   * (more reliable across engines).
    */
   usePortal?: boolean;
   /**
@@ -24,23 +31,7 @@ export interface LoginProps {
   backdropVariant?: LoginBackdropVariant;
 }
 
-export interface LoginViewProps {
-  isOpen: boolean;
-  onClose: () => void;
-  children?: React.ReactNode;
-  belowCard?: React.ReactNode;
-  showCloseButton: boolean;
-  className: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  dialogRef: React.RefObject<HTMLDivElement | null>;
-  backdropRef: React.RefObject<HTMLDivElement | null>;
-  /** False until client mount — avoids SSR/client HTML mismatch for createPortal. */
-  portalReady: boolean;
-  usePortal: boolean;
-  backdropVariant: LoginBackdropVariant;
-  /** Visible viewport height on phones so the footer rides above the keyboard. */
-  viewportHeight?: number;
-  /** `visualViewport.offsetTop`, so the sheet tracks the visible region on iOS. */
-  viewportOffsetTop?: number;
+export interface LoginViewProps extends LoginProps {
+  dialogRef: RefObject<HTMLDivElement | null>;
+  overlayRef: RefObject<HTMLDivElement | null>;
 }

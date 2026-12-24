@@ -11,7 +11,6 @@ import type { CustomMethodCardWizardViewProps } from "./CustomMethodCardWizard.t
 
 function CustomMethodCardWizardViewComponent({
   isOpen,
-  width,
   onDismiss,
   wizardStep,
   title,
@@ -32,6 +31,8 @@ function CustomMethodCardWizardViewComponent({
   nextDisabled,
   nextLabel,
   showBackButton,
+  canGoOn,
+  canGoOnMessage,
   onBack,
   onNext,
   stepper,
@@ -45,12 +46,13 @@ function CustomMethodCardWizardViewComponent({
   return (
     <Create
       isOpen={isOpen}
-      width={width}
       onClose={onDismiss}
       title={title}
       description={description}
       showBackButton={showBackButton}
-      showNextButton
+      changed={canGoOn}
+      changedMessage={canGoOnMessage}
+      onCancel={onDismiss}
       onBack={onBack}
       onNext={onNext}
       nextButtonText={nextLabel}

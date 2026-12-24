@@ -128,7 +128,7 @@ describe("AuthModalProvider (header overlay)", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).toHaveClass("bg-black/60");
+    expect(backdrop).toHaveClass("before:bg-black/60");
     expect(
       screen.getByRole("heading", { name: /log in to communityrule/i }),
     ).toBeInTheDocument();

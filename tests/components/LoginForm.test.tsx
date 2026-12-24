@@ -358,6 +358,12 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     expect(await screen.findByText("Server says no")).toBeInTheDocument();
+    const field = screen.getByRole("textbox", { name: /email address/i });
+    expect(field).toHaveAccessibleDescription("Server says no");
+    expect(field).toBeInvalid();
+
+    await user.type(field, "x");
+    expect(screen.queryByText("Server says no")).not.toBeInTheDocument();
   });
 
   it("shows rate limit message when retryAfterMs is present", async () => {

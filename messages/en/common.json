@@ -11,6 +11,10 @@
     "remove": "Remove",
     "finish": "Finish"
   },
+  "dialogs": {
+    "changesCanBeSaved": "You can save your changes.",
+    "canContinue": "You can continue."
+  },
   "ariaLabels": {
     "followBluesky": "Follow us on Bluesky",
     "viewSourceGitea": "View source on Gitea",

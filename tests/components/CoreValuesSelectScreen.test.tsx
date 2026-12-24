@@ -82,8 +82,8 @@ describe("CoreValuesSelectScreen", () => {
       within(dialog).getByRole("button", { name: ADD_TO_RULE }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeInTheDocument();
+      within(dialog).queryByRole("button", { name: "Cancel" }),
+    ).not.toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: "Deselect" }),
     ).not.toBeInTheDocument();
@@ -256,8 +256,11 @@ describe("CoreValuesSelectScreen", () => {
       within(editing).getByRole("button", { name: "Deselect" }),
     ).toBeInTheDocument();
     expect(
-      within(editing).getByRole("button", { name: "Save" }),
-    ).toBeInTheDocument();
+      within(editing).getByRole("button", { name: "Cancel" }),
+    ).toBeEnabled();
+    expect(
+      within(editing).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
     expect(
       within(editing).queryByRole("button", { name: "Remove" }),
     ).not.toBeInTheDocument();

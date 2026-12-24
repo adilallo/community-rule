@@ -911,8 +911,6 @@ function CreateFlowLayoutContent({
         onClose={() => closeLeaveConfirm("cancel")}
         title={messages.create.topNav.leaveConfirmTitle}
         description={messages.create.topNav.leaveConfirmDescription}
-        size="small"
-        width={546}
         presentation="bottomSheet"
         showBackButton={false}
         showCancelButton

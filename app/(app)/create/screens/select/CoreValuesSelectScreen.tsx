@@ -92,7 +92,10 @@ export function CoreValuesSelectScreen() {
   // Opened from the finished Rule's review, the picks come before the rest.
   const picksFirst = parseReviewReturnSearchParam(useSearchParams()) !== null;
 
-  const initialDraftRef = useRef<CoreValueDetailEntry | null>(null);
+  const [initialDraft, setInitialDraft] = useState<{
+    details: CoreValueDetailEntry;
+    blocks: CustomMethodCardFieldBlock[] | null;
+  } | null>(null);
 
   const coreValueOptions = useMemo(() => {
     const options = buildCoreValueChipOptionsFromDraft(
@@ -186,15 +189,15 @@ export function CoreValuesSelectScreen() {
       },
     ) => {
       const initial = seed?.details ?? getInitialTexts(chipId);
-      initialDraftRef.current = { ...initial };
       const persisted = seed
         ? seed.blocks
         : state.customMethodCardFieldBlocksById?.[chipId];
-      setDraftFieldBlocks(
+      const blocks =
         Array.isArray(persisted) && persisted.length > 0
           ? structuredClone(persisted)
-          : null,
-      );
+          : null;
+      setInitialDraft({ details: initial, blocks });
+      setDraftFieldBlocks(blocks);
       setDraft(initial);
       setActiveModalChipId(chipId);
       setModalChipLabel(valueLabel);
@@ -219,20 +222,22 @@ export function CoreValuesSelectScreen() {
 
   const finalizeModalDismiss = useCallback(() => {
     typedNameRef.current = false;
-    initialDraftRef.current = null;
+    setInitialDraft(null);
     setActiveModalChipId(null);
     setModalSession(null);
     setDraftFieldBlocks(null);
   }, []);
 
+  const draftChanged =
+    activeModalChipId != null &&
+    initialDraft != null &&
+    (customizedPending ||
+      draft.meaning !== initialDraft.details.meaning ||
+      draft.signals !== initialDraft.details.signals ||
+      JSON.stringify(draftFieldBlocks) !== JSON.stringify(initialDraft.blocks));
+
   const confirmLeaveWithoutSaving = useCallback(async () => {
-    const initial = initialDraftRef.current;
-    const fieldsDirty =
-      customizedPending ||
-      (initial != null &&
-        (draft.meaning !== initial.meaning ||
-          draft.signals !== initial.signals));
-    if (!fieldsDirty) {
+    if (!draftChanged) {
       return true;
     }
     const isPendingAdd = modalSession === "pending";
@@ -244,16 +249,9 @@ export function CoreValuesSelectScreen() {
       proceedText: cv.detailModal.discardProceed,
       cancelText: cv.detailModal.discardKeepEditing,
     });
-  }, [cv.detailModal, customizedPending, draft, modalSession, requestConfirm]);
+  }, [cv.detailModal, draftChanged, modalSession, requestConfirm]);
 
-  useBeforeUnloadGuard(
-    activeModalChipId != null &&
-      !addCustomWizardOpen &&
-      initialDraftRef.current != null &&
-      (customizedPending ||
-        draft.meaning !== initialDraftRef.current.meaning ||
-        draft.signals !== initialDraftRef.current.signals),
-  );
+  useBeforeUnloadGuard(draftChanged && !addCustomWizardOpen);
 
   const handleDuplicateCoreChip = useCallback(() => {
     if (!activeModalChipId) return;
@@ -430,7 +428,7 @@ export function CoreValuesSelectScreen() {
             [existingId]: structuredClone(fieldBlocks),
           },
         }));
-        initialDraftRef.current = { ...nextDetails };
+        setInitialDraft({ details: nextDetails, blocks: fieldBlocks });
       }
       setModalChipLabel(trimmedTitle);
       setDraft(nextDetails);
@@ -579,6 +577,7 @@ export function CoreValuesSelectScreen() {
         isOpen={activeModalChipId !== null && !addCustomWizardOpen}
         valueLabel={modalChipLabel}
         session={modalSession === "editing" ? "editing" : "pending"}
+        changed={draftChanged}
         draft={draft}
         onDraftChange={handleDraftChange}
         generateDraft={getPresetTexts(activeModalChipId)}
@@ -618,7 +617,6 @@ export function CoreValuesSelectScreen() {
     </CreateFlowTwoColumnSelectShell>
     <CustomMethodCardWizard
       isOpen={addCustomWizardOpen}
-      width={546}
       onClose={handleCloseAddWizard}
       initialValues={wizardInitialValues}
       onFinalize={handleFinalizeCustomCard}

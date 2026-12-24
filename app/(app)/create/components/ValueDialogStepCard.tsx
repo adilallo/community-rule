@@ -75,11 +75,11 @@ function ValueDialogStepCardComponent({
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[2px]">
-        <span className="w-full text-x-small-paragraph text-[color:var(--color-content-default-primary)]">
+        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
           {title}
         </span>
         <span
-          className={`w-full text-[length:var(--sizing-250)] leading-[14px] ${
+          className={`line-clamp-2 w-full text-small-paragraph ${
             done
               ? "text-[color:var(--color-content-default-secondary,#c2c2c2)]"
               : "text-[color:var(--color-content-default-tertiary,#a4a4a4)]"
