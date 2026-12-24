@@ -2,7 +2,7 @@ import type { CommunityRuleEntry } from "../../app/components/type/CommunityRule
 import exportCopy from "../../messages/en/create/export.json";
 import type { RuleAgreement } from "../ruleAgreement";
 import { communityLogoUrl } from "./communityLogoUrl";
-import { communityInviteInitials } from "./ruleInviteCardMeta";
+import { communityMark, type CommunityMarkDrawing } from "./communityMark";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 import { APPLICABLE_SCOPE_LABEL } from "./ruleSectionsFromMethodSelections";
 import { askOrganizerUrl } from "../sharePaths";
@@ -36,7 +36,8 @@ export type RuleExportSection = {
 export type RuleExportDocument = {
   title: string;
   summary: string;
-  initials: string;
+  /** Stands in for a logo that is missing or cannot be read. */
+  mark: CommunityMarkDrawing;
   photoUrl?: string;
   finishedOn?: string;
   agreement?: RuleAgreement;
@@ -133,7 +134,7 @@ export function buildRuleExportDocument(
   return {
     title: title.length > 0 ? title : "Rule",
     summary,
-    initials: communityInviteInitials(title.length > 0 ? title : "Rule"),
+    mark: communityMark(title.length > 0 ? title : "Rule"),
     photoUrl: communityLogoUrl(rule.document.communityAvatarUrl) ?? undefined,
     finishedOn: finishedOn(rule.finishedAt),
     ...(agreement ? { agreement } : {}),

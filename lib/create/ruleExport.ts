@@ -1,4 +1,8 @@
 import exportCopy from "../../messages/en/create/export.json";
+import {
+  COMMUNITY_MARK_LETTER_SIZE,
+  COMMUNITY_MARK_SIZE,
+} from "./communityMark";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   RULE_MD_FILENAME,
@@ -109,9 +113,11 @@ export function ruleExportDocumentToPrintHtml(
   origin: string,
   marginBoxes: boolean,
 ): string {
-  const photo = doc.photoUrl
-    ? `<img class="photo" src="${escapeHtml(doc.photoUrl)}" alt="" />`
-    : `<div class="photo initials">${escapeHtml(doc.initials)}</div>`;
+  // The mark waits, hidden, behind a logo that may not load.
+  const logo = doc.photoUrl
+    ? `<img class="photo" src="${escapeHtml(doc.photoUrl)}" alt="" onerror="this.remove()" />`
+    : "";
+  const photo = `${logo}<svg class="mark" viewBox="0 0 ${COMMUNITY_MARK_SIZE} ${COMMUNITY_MARK_SIZE}" aria-hidden="true"><path d="${doc.mark.shape}"/><text x="${COMMUNITY_MARK_SIZE / 2}" y="${doc.mark.baseline}">${escapeHtml(doc.mark.letter)}</text></svg>`;
   const summary =
     doc.summary.length > 0
       ? `<p class="summary" dir="auto">${escapeHtml(doc.summary)}</p>`
@@ -149,6 +155,7 @@ export function ruleExportDocumentToPrintHtml(
   const styles = `
 ${fontFace("Inter", 400, "Inter-400")}
 ${fontFace("Inter", 500, "Inter-500")}
+${fontFace("Inter", 700, "Inter-700")}
 ${fontFace("Bricolage Grotesque", 700, "Bricolage-700")}
 @page { size: letter; margin: 12.7mm 16.9mm 64px;
 @bottom-left { content: ${JSON.stringify(doc.credit)}; ${footerText} }
@@ -157,8 +164,11 @@ html, body { margin: 0; padding: 0; background: #fff; color: #141414; }
 body { font-family: Inter, system-ui, sans-serif; font-size: 12pt; line-height: 1.35; }
 h1, h2, h3 { font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif; font-weight: 700; margin: 0; }
 .header { display: flex; gap: 24px; align-items: center; padding-bottom: 12px; }
-.photo { width: 72px; height: 72px; border-radius: 9999px; object-fit: cover; flex-shrink: 0; }
-.photo.initials { border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 500; }
+.photo, .mark { width: 72px; height: 72px; flex-shrink: 0; }
+.photo { border-radius: 9999px; object-fit: cover; }
+.photo + .mark { display: none; }
+.mark { fill: #000; print-color-adjust: exact; }
+.mark text { fill: #fff; font: 700 ${COMMUNITY_MARK_LETTER_SIZE}px Inter, system-ui, sans-serif; text-anchor: middle; }
 .group { min-width: 0; flex: 1; }
 h1 { font-size: 32px; line-height: 40px; }
 .summary { font-size: ${RULE_TEXT.summary.size}px; line-height: 24px; max-width: ${RULE_TEXT.summary.measure}px; margin: 8px 0 0; font-weight: 400; }
@@ -207,17 +217,55 @@ async function fetchPdfFont(file: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-/** @param loadFont A server has no page address to fetch from and passes its own. */
+/** Three times its size on the page, so it prints sharp. */
+export const PDF_LOGO_PIXELS = 288;
+
+/** The logo cropped to a square JPEG: a PDF takes no WebP or GIF. */
+async function fetchPdfLogo(url: string): Promise<Uint8Array> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("The logo is unavailable");
+  const image = await createImageBitmap(await response.blob());
+  const canvas = document.createElement("canvas");
+  canvas.width = PDF_LOGO_PIXELS;
+  canvas.height = PDF_LOGO_PIXELS;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("The logo cannot be drawn");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, PDF_LOGO_PIXELS, PDF_LOGO_PIXELS);
+  context.imageSmoothingQuality = "high";
+  const scale = PDF_LOGO_PIXELS / Math.min(image.width, image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  context.drawImage(
+    image,
+    (PDF_LOGO_PIXELS - width) / 2,
+    (PDF_LOGO_PIXELS - height) / 2,
+    width,
+    height,
+  );
+  const jpeg = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.92),
+  );
+  if (!jpeg) throw new Error("The logo cannot be drawn");
+  return new Uint8Array(await jpeg.arrayBuffer());
+}
+
+/**
+ * @param loadFont A server has no page address to fetch from and passes its own.
+ * @param loadLogo Gives a square JPEG. The mark is drawn when it gives null or fails.
+ */
 export async function buildStoredRulePdfBytes(
   rule: RuleExportSource,
   origin: string,
   loadFont: PdfFontLoader = fetchPdfFont,
+  loadLogo: (_url: string) => Promise<Uint8Array | null> = fetchPdfLogo,
 ): Promise<Uint8Array> {
   const { ruleExportDocumentToPdfBytes } = await import("./ruleExportPdf");
-  return ruleExportDocumentToPdfBytes(
-    buildRuleExportDocument(rule, origin),
-    loadFont,
-  );
+  const document = buildRuleExportDocument(rule, origin);
+  const logo = document.photoUrl
+    ? await loadLogo(document.photoUrl).catch(() => null)
+    : null;
+  return ruleExportDocumentToPdfBytes(document, loadFont, logo);
 }
 
 /** Safe filename fragment from rule title, with stable fallback. */

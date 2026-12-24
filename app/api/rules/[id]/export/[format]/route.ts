@@ -6,6 +6,7 @@ import {
   isDatabaseConfigured,
 } from "../../../../../../lib/server/env";
 import { readPdfFont } from "../../../../../../lib/server/pdfFonts";
+import { readPdfLogo } from "../../../../../../lib/server/pdfLogo";
 import { getPublicOrigin } from "../../../../../../lib/server/publicOrigin";
 import {
   dbUnavailable,
@@ -116,7 +117,12 @@ export const GET = apiRoute<RouteContext>(
     };
 
     if (format === "pdf") {
-      const bytes = await buildStoredRulePdfBytes(source, origin, readPdfFont);
+      const bytes = await buildStoredRulePdfBytes(
+        source,
+        origin,
+        readPdfFont,
+        (url) => readPdfLogo(row.id, url),
+      );
       return new NextResponse(Buffer.from(bytes), {
         headers: {
           "Content-Type": "application/pdf",

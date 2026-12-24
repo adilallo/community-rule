@@ -4,8 +4,8 @@ import type PDFDocument from "pdfkit";
 
 export type PdfDocument = InstanceType<typeof PDFDocument>;
 
-/** `strong` is for a card part's label, `heading` for names. */
-export type PdfTextStyle = "regular" | "strong" | "heading";
+/** `strong` is for a card part's label, `heading` for names, `mark` for the letter in a mark. */
+export type PdfTextStyle = "regular" | "strong" | "heading" | "mark";
 
 export type PdfSpan = { text: string; style: PdfTextStyle; href?: string };
 
@@ -38,6 +38,8 @@ export type PdfTextLine = {
    * or shapes that stand for several letters.
    */
   needsActualText: boolean;
+  /** A box stands in for a letter no font has. */
+  missing: boolean;
 };
 
 type Glyphs = {
@@ -62,6 +64,7 @@ const STYLE_FONTS: Record<PdfTextStyle, readonly string[]> = {
   regular: ["Inter-400"],
   strong: ["Inter-500"],
   heading: ["Bricolage-700", "Inter-700"],
+  mark: ["Inter-700"],
 };
 
 const MAIN_FONTS = new Set(Object.values(STYLE_FONTS).flat());
@@ -324,7 +327,8 @@ export function createPdfTypesetter(
         font,
         level,
         width: doc.fontSize(size).widthOfString(text),
-        embolden: style === "heading" && !MAIN_FONTS.has(font),
+        embolden:
+          (style === "heading" || style === "mark") && !MAIN_FONTS.has(font),
         href,
       };
     });
@@ -367,6 +371,7 @@ export function createPdfTypesetter(
         ascent = Math.max(ascent, (metrics.ascender * size) / 1000);
         descent = Math.max(descent, (-metrics.descender * size) / 1000);
       }
+      const missing = kept.some((cluster) => cluster.missing);
       const spare = Math.max(0, size * LINE_HEIGHT - ascent - descent);
       lines.push({
         atoms: inVisualOrder(atoms),
@@ -378,7 +383,8 @@ export function createPdfTypesetter(
         size,
         needsActualText:
           atoms.some((atom) => atom.level > 0 || !MAIN_FONTS.has(atom.font)) ||
-          kept.some((cluster) => cluster.missing),
+          missing,
+        missing,
       });
     };
 

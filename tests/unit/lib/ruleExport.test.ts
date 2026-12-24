@@ -1,3 +1,4 @@
+import { communityMark } from "../../../lib/create/communityMark";
 import matter from "gray-matter";
 import { describe, it, expect } from "vitest";
 import {
@@ -201,6 +202,26 @@ describe("ruleExport", () => {
     expect(plain).toContain(
       '<div class="footer">Written with CommunityRule. communityrule.info</div>',
     );
+  });
+
+  it("prints the community's mark, and only until its logo loads", () => {
+    const { shape } = communityMark("Garden Norms");
+    const plain = buildPrintableRuleHtmlDocument(
+      { ...source, document: {} },
+      origin,
+    );
+    expect(plain).toContain(`<path d="${shape}"/>`);
+    expect(plain).toMatch(/<text [^>]*>G<\/text>/);
+    expect(plain).not.toContain("<img");
+
+    const logo = buildPrintableRuleHtmlDocument(
+      { ...source, document: { communityAvatarUrl: "/api/uploads/a" } },
+      origin,
+    );
+    expect(logo).toMatch(
+      /<img class="photo" src="\/api\/uploads\/a"[^>]*onerror="this.remove\(\)" \/><svg class="mark"/,
+    );
+    expect(logo).toContain(".photo + .mark { display: none; }");
   });
 
   it("writes a PDF with the Rule's name as its title and no people's names", async () => {

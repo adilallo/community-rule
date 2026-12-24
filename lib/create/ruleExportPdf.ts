@@ -2,6 +2,10 @@ import PDFDocument from "pdfkit";
 
 import exportCopy from "../../messages/en/create/export.json";
 import {
+  COMMUNITY_MARK_LETTER_SIZE,
+  COMMUNITY_MARK_SIZE,
+} from "./communityMark";
+import {
   RULE_TEXT,
   type RuleExportCard,
   type RuleExportDocument,
@@ -28,14 +32,14 @@ const FOOTER_BASELINE = PAGE_H - mm(9.5);
 const CONTENT_BOTTOM = PAGE_H - mm(16);
 const CONTENT_W = PAGE_W - 2 * MARGIN_X;
 const HEADER_INDENT = mm(25.4);
-const MARK_RADIUS = mm(9.5);
+const MARK_SIZE = mm(19);
+const MARK_SCALE = MARK_SIZE / COMMUNITY_MARK_SIZE;
 
 const INK = "#141414";
 const FOOTER_INK = "#464646";
 
 const SIZE = {
   name: px(32),
-  initials: px(24),
   part: px(24),
   card: px(16),
   small: px(RULE_TEXT.small.size),
@@ -104,6 +108,7 @@ async function finishedBytes(doc: PdfDocument): Promise<Uint8Array> {
 export async function ruleExportDocumentToPdfBytes(
   rule: RuleExportDocument,
   loadFont: PdfFontLoader,
+  logo: Uint8Array | null = null,
 ): Promise<Uint8Array> {
   const doc = new PDFDocument({
     size: "LETTER",
@@ -154,7 +159,7 @@ export async function ruleExportDocumentToPdfBytes(
         ? [{ text: `${line.lead} `, style: "strong" }, ...plain(line.body)]
         : plain(line.body),
     );
-  const initialsSpan: PdfSpan = { text: rule.initials, style: "strong" };
+  const markLetter: PdfSpan[] = [{ text: rule.mark.letter, style: "mark" }];
   const agreement = rule.agreement ? agreementLines(rule.agreement) : [];
   const takeaway: PdfSpan[] = [
     ...plain(`${rule.takeaway} `),
@@ -168,7 +173,7 @@ export async function ruleExportDocumentToPdfBytes(
 
   await type.prepare([
     ...heading(rule.title),
-    initialsSpan,
+    ...(logo ? [] : markLetter),
     ...plain(`${rule.summary} ${rule.credit} 0123456789`),
     ...heading(exportCopy.agreementHeading),
     ...agreement.flatMap(plain),
@@ -298,25 +303,52 @@ export async function ruleExportDocumentToPdfBytes(
     y += gapAfter;
   }
 
+  function drawLogo(jpeg: Uint8Array): void {
+    const radius = MARK_SIZE / 2;
+    doc
+      .save()
+      .circle(MARGIN_X + radius, y + radius, radius)
+      .clip()
+      .image(new Uint8Array(jpeg).buffer, MARGIN_X, y, {
+        width: MARK_SIZE,
+        height: MARK_SIZE,
+      })
+      .restore();
+  }
+
+  function drawMark(): void {
+    doc
+      .save()
+      .translate(MARGIN_X, y)
+      .scale(MARK_SCALE)
+      .path(rule.mark.shape)
+      .fill("#000000")
+      .restore();
+    const [letter] = type.layout(
+      markLetter,
+      COMMUNITY_MARK_LETTER_SIZE * MARK_SCALE,
+      CONTENT_W,
+    );
+    // A box in place of a letter no font has would say nothing here.
+    if (!letter || letter.missing) return;
+    doc.fillColor("#ffffff").strokeColor("#ffffff");
+    drawLineAt(
+      letter,
+      MARGIN_X + (MARK_SIZE - letter.width) / 2,
+      y + rule.mark.baseline * MARK_SCALE,
+    );
+    doc.fillColor(INK).strokeColor(INK);
+  }
+
   addPage();
 
   const headerWidth = CONTENT_W - HEADER_INDENT;
   const headerX = MARGIN_X + HEADER_INDENT;
-  const [initials] = type.layout([initialsSpan], SIZE.initials, CONTENT_W);
   doc.markContent("Artifact", { type: "Layout" });
-  doc
-    .lineWidth(mm(0.5))
-    .circle(MARGIN_X + MARK_RADIUS, y + MARK_RADIUS, MARK_RADIUS)
-    .stroke();
-  if (initials) {
-    drawLineAt(
-      initials,
-      MARGIN_X + MARK_RADIUS - initials.width / 2,
-      y + MARK_RADIUS + SIZE.initials * 0.36,
-    );
-  }
+  if (logo) drawLogo(logo);
+  else drawMark();
   doc.endMarkedContent();
-  const markBottom = y + 2 * MARK_RADIUS;
+  const markBottom = y + MARK_SIZE;
   drawBlock(
     block("H1", heading(rule.title), SIZE.name, mm(1.5), headerWidth),
     headerX,

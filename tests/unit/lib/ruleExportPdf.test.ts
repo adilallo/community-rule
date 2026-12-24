@@ -1,7 +1,9 @@
 import { inflateSync } from "node:zlib";
 import PDFDocument from "pdfkit";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ruleExportDocumentToPdfBytes } from "../../../lib/create/ruleExportPdf";
+import { communityMark } from "../../../lib/create/communityMark";
 import type { RuleExportDocument } from "../../../lib/create/ruleExportModel";
 import {
   createPdfTypesetter,
@@ -9,9 +11,10 @@ import {
 } from "../../../lib/create/ruleExportPdfText";
 import { readPdfFont } from "../../../lib/server/pdfFonts";
 
-// jsdom puts its own Uint8Array in place of Node's, and pdfkit then takes the
-// compressed parts of the file for text and damages them.
+// jsdom puts its own byte types in place of Node's, and pdfkit then takes the
+// compressed parts of the file for text and a logo for a file name.
 beforeAll(() => {
+  vi.stubGlobal("ArrayBuffer", Buffer.alloc(0).buffer.constructor);
   vi.stubGlobal("Uint8Array", Object.getPrototypeOf(Buffer));
 });
 afterAll(() => {
@@ -21,7 +24,7 @@ afterAll(() => {
 const baseRule: RuleExportDocument = {
   title: "Elm Street Garden",
   summary: "We grow food together.",
-  initials: "ES",
+  mark: communityMark("Elm Street Garden"),
   agreement: { recorded: false, date: null, how: null },
   sections: [
     {
@@ -43,7 +46,10 @@ const baseRule: RuleExportDocument = {
   credit: "Written with CommunityRule. communityrule.info",
 };
 
-async function pdfOf(rule: Partial<RuleExportDocument> = {}) {
+async function pdfOf(
+  rule: Partial<RuleExportDocument> = {},
+  logo?: Uint8Array,
+) {
   const loaded: string[] = [];
   const bytes = await ruleExportDocumentToPdfBytes(
     { ...baseRule, ...rule },
@@ -51,6 +57,7 @@ async function pdfOf(rule: Partial<RuleExportDocument> = {}) {
       loaded.push(file);
       return readPdfFont(file);
     },
+    logo,
   );
   const raw = Buffer.from(bytes).toString("latin1");
   const pages = [...raw.matchAll(/\/Type \/Page\b(?!s)/g)].length;
@@ -155,7 +162,40 @@ describe("the PDF of a finished Rule", () => {
 
   it("loads only the fonts an English Rule needs", async () => {
     const { loaded } = await pdfOf();
-    expect(loaded.sort()).toEqual(["Bricolage-700", "Inter-400", "Inter-500"]);
+    expect(loaded.sort()).toEqual([
+      "Bricolage-700",
+      "Inter-400",
+      "Inter-500",
+      "Inter-700",
+    ]);
+  });
+});
+
+describe("the picture beside the Rule's name", () => {
+  const WHITE = "1 1 1 scn";
+  const contents = async (name: string) =>
+    pageContents((await pdfOf({ mark: communityMark(name) })).raw);
+
+  it("is the community's mark in black, its letter in white", async () => {
+    const drawn = await contents("Elm Street Garden");
+    expect(drawn).toContain("0 0 0 scn");
+    expect(drawn).toContain(WHITE);
+  });
+
+  it("stays whole for a letter no font has, or none at all", async () => {
+    expect(await contents("\u{16a0} runes")).not.toContain(WHITE);
+    expect(await contents("🌱")).not.toContain(WHITE);
+  });
+
+  it("is the logo when there is one, and no mark", async () => {
+    const logo = await sharp({
+      create: { width: 288, height: 288, channels: 3, background: "#c00" },
+    })
+      .jpeg()
+      .toBuffer();
+    const { raw } = await pdfOf({}, logo);
+    expect(raw).toContain("/DCTDecode");
+    expect(pageContents(raw)).not.toContain(WHITE);
   });
 });
 
