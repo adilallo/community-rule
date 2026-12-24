@@ -503,7 +503,6 @@ export function CoreValuesSelectScreen() {
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}
-          description={cv.header.description}
           justification="left"
         />
       }

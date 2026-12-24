@@ -120,8 +120,8 @@ describe("Values row", () => {
       screen.getByRole("button", { name: "Write a value" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Pick the values your community already acts on."),
-    ).toBeInTheDocument();
+      screen.getByRole("heading", { level: 1 }).parentElement,
+    ).toHaveTextContent(/^Choose up to six core values$/);
     expect(screen.queryByText("add your own")).not.toBeInTheDocument();
     expect(screen.queryByText("Add your own value")).not.toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();

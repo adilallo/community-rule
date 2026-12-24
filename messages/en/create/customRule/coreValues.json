@@ -1,7 +1,6 @@
 {
   "header": {
-    "title": "Choose up to six core values",
-    "description": "Pick the values your community already acts on."
+    "title": "Choose up to six core values"
   },
   "tools": {
     "selectionCount": "{count} of {max} picked",
