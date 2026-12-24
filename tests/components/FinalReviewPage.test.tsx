@@ -88,7 +88,7 @@ describe("FinalReviewScreen", () => {
   it("renders lockup description", () => {
     render(<FinalReviewScreen />);
     expect(
-      screen.getByText("Open a value or card to read it in full or change its words."),
+      screen.getByText("Open a value or agreement to read it in full or change its words."),
     ).toBeInTheDocument();
   });
 
