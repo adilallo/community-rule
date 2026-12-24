@@ -83,13 +83,19 @@ function placeLabel(raw: string | null): string | null {
 /**
  * One name per place, so that "Boulder" and "Boulder, Colo." land in one cell.
  *
- * A plain city joins a state only when `allPlaces` holds that state and no
+ * A plain city joins a state only when `accountPlaces` holds that state and no
  * other region for it. Any second region ("Portland, ME", "Vancouver, BC")
  * leaves the plain city on its own, because nothing says which one was meant.
+ *
+ * `guestPlaces` have no say in that: anyone can finish a guest Rule, and one
+ * "Boulder, MT" would hide every plain "Boulder".
  */
-export function placeNamer(allPlaces: Array<string | null>) {
+export function placeNamer(
+  accountPlaces: Array<string | null>,
+  guestPlaces: Array<string | null>,
+) {
   const regionsByCity = new Map<string, Map<string, boolean>>();
-  for (const raw of allPlaces) {
+  for (const raw of accountPlaces) {
     const label = placeLabel(raw);
     if (!label) continue;
     const { city, region, isState } = parsePlace(label);
@@ -109,7 +115,8 @@ export function placeNamer(allPlaces: Array<string | null>) {
   };
 
   const names = new Map<string, string>();
-  for (const raw of allPlaces) {
+  // Accounts first, so a place is shown the way one of them wrote it.
+  for (const raw of [...accountPlaces, ...guestPlaces]) {
     const label = placeLabel(raw);
     if (!label) continue;
     const key = keyOf(label);

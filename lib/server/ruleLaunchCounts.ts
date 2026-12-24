@@ -32,7 +32,10 @@ export type RuleLaunchCounts = {
 export function aggregateRuleLaunchCounts(
   rows: RuleCountRow[],
 ): RuleLaunchCounts {
-  const nameOf = placeNamer(rows.map((row) => row.place));
+  const nameOf = placeNamer(
+    rows.filter((row) => row.userId).map((row) => row.place),
+    rows.filter((row) => !row.userId).map((row) => row.place),
+  );
   const grouped = new Map<
     string,
     {

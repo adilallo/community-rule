@@ -167,6 +167,63 @@ describe("aggregateRuleLaunchCounts", () => {
       expect(counts.cells.map((cell) => cell.count)).toEqual([7, 6, 5]);
     });
 
+    it("does not let a guest's state split a city", () => {
+      const counts = aggregateRuleLaunchCounts([
+        ...fromGuests(1, "mutualAid", "Boulder, MT"),
+        ...fromAccounts(3, "mutualAid", "Boulder"),
+        ...fromAccounts(2, "mutualAid", "Boulder, CO"),
+      ]);
+      expect(counts).toEqual({
+        finished: 6,
+        cells: [named("mutualAid", "Boulder, CO", 5), other(1)],
+      });
+    });
+
+    it("lets an account's state split a city", () => {
+      const counts = aggregateRuleLaunchCounts([
+        ...fromAccounts(1, "mutualAid", "Boulder, MT"),
+        ...fromAccounts(6, "mutualAid", "Boulder"),
+        ...fromAccounts(5, "mutualAid", "Boulder, CO"),
+      ]);
+      expect(counts.cells).toEqual([
+        named("mutualAid", "Boulder", 6),
+        named("mutualAid", "Boulder, CO", 5),
+        other(1),
+      ]);
+    });
+
+    it("does not join a plain city to a state only a guest wrote", () => {
+      const counts = aggregateRuleLaunchCounts([
+        ...fromGuests(1, "mutualAid", "Boulder, CO"),
+        ...fromAccounts(5, "mutualAid", "Boulder"),
+      ]);
+      expect(counts.cells).toEqual([
+        named("mutualAid", "Boulder", 5),
+        other(1),
+      ]);
+    });
+
+    it("counts a guest's plain city in the state accounts wrote", () => {
+      const counts = aggregateRuleLaunchCounts([
+        ...fromGuests(1, "mutualAid", "Boulder"),
+        ...fromAccounts(5, "mutualAid", "Boulder, CO"),
+      ]);
+      expect(counts.cells).toEqual([named("mutualAid", "Boulder, CO", 6)]);
+    });
+
+    it("shows an account's spelling, not a guest's", () => {
+      const counts = aggregateRuleLaunchCounts([
+        ...fromGuests(1, "mutualAid", "BOULDER, colorado"),
+        ...fromAccounts(6, "mutualAid", "Boulder, CO"),
+        ...fromGuests(1, "nonprofit", "dENVER"),
+        ...fromAccounts(5, "nonprofit", "Denver"),
+      ]);
+      expect(counts.cells).toEqual([
+        named("mutualAid", "Boulder, CO", 7),
+        named("nonprofit", "Denver", 6),
+      ]);
+    });
+
     it("does not read a plain state name as the city", () => {
       const counts = aggregateRuleLaunchCounts([
         ...fromAccounts(6, "mutualAid", "Washington, D.C."),
@@ -238,14 +295,28 @@ describe("loadRuleLaunchCounts", () => {
     });
   });
 
-  it("does not let a sample's state decide where a plain city is", async () => {
+  it("does not let a sample or a duplicate join a plain city to a state", async () => {
     for (let i = 0; i < 5; i += 1) {
       store({ orgType: "mutualAid", communityLocation: "Boulder" });
     }
     store({ ...boulder, document: boulder, seeded: true });
-    expect((await loadRuleLaunchCounts()).cells).toEqual([
-      named("mutualAid", "Boulder", 5),
-    ]);
+    store({ document: boulder });
+    expect(await loadRuleLaunchCounts()).toEqual({
+      finished: 5,
+      cells: [named("mutualAid", "Boulder", 5)],
+    });
+  });
+
+  it("does not let a sample or a duplicate split a city", async () => {
+    const montana = { orgType: "mutualAid", communityLocation: "Boulder, MT" };
+    store({ ...montana, document: montana, seeded: true });
+    store({ document: montana });
+    store({ orgType: "mutualAid", communityLocation: "Boulder" });
+    for (let i = 0; i < 4; i += 1) store({ ...boulder, document: boulder });
+    expect(await loadRuleLaunchCounts()).toEqual({
+      finished: 5,
+      cells: [named("mutualAid", "Boulder, CO", 5)],
+    });
   });
 
   it("keeps a group's own Rule that gave neither type nor place", async () => {
