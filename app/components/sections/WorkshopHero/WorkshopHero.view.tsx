@@ -59,7 +59,7 @@ function WorkshopHeroView({ className = "" }: { className?: string }) {
               <a
                 href={copy.kitHref}
                 target="_blank"
-                rel="noopener"
+                rel="noopener noreferrer"
                 aria-label={copy.kitLinkLabel}
                 className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4"
               >
