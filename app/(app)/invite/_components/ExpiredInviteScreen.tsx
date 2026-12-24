@@ -1,26 +1,23 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import Login from "../../../components/modals/Login";
+import Logo from "../../../components/asset/Logo";
+import Icon from "../../../components/asset/icon";
 import Button from "../../../components/buttons/Button";
 import TextInput from "../../../components/controls/TextInput";
-import ContentLockup from "../../../components/type/ContentLockup";
 import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail";
 import { INVITE_EMAIL_PATTERN } from "../../../../lib/create/parseInviteEmails";
 import { resendExpiredStakeholderInvite } from "../../../../lib/create/api";
 
-const expiredPageBgClass =
-  "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
-
+/** Figma: "Invite - Link expired" (25218:115205), phone (24397:24398) */
 export function ExpiredInviteScreen() {
   const t = useTranslation("pages.invite");
-  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const titleId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
@@ -30,6 +27,11 @@ export function ExpiredInviteScreen() {
   const heading = sent
     ? { title: t("sentTitle"), description: t("sentBody") }
     : { title: t("expiredTitle"), description: t("expiredDescription") };
+
+  // The button that had focus is gone once the link is sent.
+  useEffect(() => {
+    if (sent) headingRef.current?.focus();
+  }, [sent]);
 
   async function sendLink() {
     const trimmed = email.trim().toLowerCase();
@@ -61,44 +63,30 @@ export function ExpiredInviteScreen() {
   }
 
   return (
-    <div className={expiredPageBgClass}>
-      <Login
-        isOpen
-        usePortal={false}
-        backdropVariant="solid"
-        showCloseButton={false}
-        onClose={() => {
-          router.push("/");
-        }}
-        ariaLabelledBy={titleId}
-        belowCard={
-          <Link
-            href="/"
-            className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
-          >
-            {t("backToHome")}
-          </Link>
-        }
-      >
-        <div className="flex flex-col gap-6">
-          <ContentLockup
-            titleId={titleId}
-            title={heading.title}
-            description={heading.description}
-            variant="login"
-            alignment="left"
-          />
-          {formError ? (
-            <p
-              role="alert"
-              className="text-[14px] text-[var(--color-border-default-utility-negative)]"
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-default-primary)]">
+      <header className="page-container flex shrink-0 items-center py-[var(--space-300)] md:py-[var(--space-400)]">
+        <Logo size="createFlow" wordmark />
+      </header>
+      <div className="page-container flex flex-1 flex-col items-center pt-[var(--space-800)] pb-[var(--space-600)] md:pt-[120px]">
+        <div className="flex w-full max-w-[440px] flex-1 flex-col gap-[var(--space-800)] md:flex-none">
+          <div className="flex size-[56px] items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)]">
+            <Icon name="link" />
+          </div>
+          <div className="flex flex-col gap-[var(--space-300)]">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] outline-none md:text-large-heading"
             >
-              {formError}
+              {heading.title}
+            </h1>
+            <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
+              {heading.description}
             </p>
-          ) : null}
-          {!sent ? (
+          </div>
+          {sent ? null : (
             <form
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-[var(--space-400)]"
               onSubmit={(event) => {
                 event.preventDefault();
                 void sendLink();
@@ -112,6 +100,7 @@ export function ExpiredInviteScreen() {
                 name="email"
                 autoComplete="email"
                 inputMode="email"
+                hasHelpIcon={false}
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -121,17 +110,14 @@ export function ExpiredInviteScreen() {
                 error={Boolean(emailError)}
                 maxLength={EMAIL_MAX_LEN}
               />
-              {emailError ? (
+              {emailError || formError ? (
                 <p
                   role="alert"
-                  className="text-[14px] text-[var(--color-border-default-utility-negative)]"
+                  className="text-small-paragraph text-[var(--color-border-default-utility-negative)]"
                 >
-                  {emailError}
+                  {emailError || formError}
                 </p>
               ) : null}
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-                {t("notInvitedAddress")}
-              </p>
               <Button
                 type="submit"
                 size="large"
@@ -142,10 +128,19 @@ export function ExpiredInviteScreen() {
               >
                 {t("sendNewLink")}
               </Button>
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                {t("notInvitedAddress")}
+              </p>
             </form>
-          ) : null}
+          )}
+          <Link
+            href="/"
+            className="mt-auto self-center text-medium-paragraph text-[var(--color-content-default-secondary)] underline underline-offset-[3px] md:mt-0 md:self-start"
+          >
+            {t("backToHome")}
+          </Link>
         </div>
-      </Login>
+      </div>
     </div>
   );
 }

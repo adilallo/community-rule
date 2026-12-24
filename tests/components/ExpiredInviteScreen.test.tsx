@@ -42,8 +42,13 @@ describe("ExpiredInviteScreen", () => {
     render(<ExpiredInviteScreen />);
 
     expect(
-      screen.getByRole("heading", { name: "This link has expired" }),
+      screen.getByRole("heading", { level: 1, name: "This link has expired" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /CommunityRule/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
     await user.type(
       screen.getByLabelText("Email address"),
       "inv@example.com",
@@ -56,8 +61,10 @@ describe("ExpiredInviteScreen", () => {
       "abcdefghijkl",
       "inv@example.com",
     );
-    expect(
-      await screen.findByRole("heading", { name: "Check your email" }),
-    ).toBeInTheDocument();
+    const sentHeading = await screen.findByRole("heading", {
+      name: "Check your email",
+    });
+    expect(sentHeading).toHaveFocus();
+    expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument();
   });
 });
