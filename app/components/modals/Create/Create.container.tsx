@@ -7,14 +7,19 @@
 import { memo, useRef } from "react";
 import { CreateView } from "./Create.view";
 import type { CreateProps } from "./Create.types";
-import { useCreateModalA11y } from "./useCreateModalA11y";
+import { useCreateModalA11y, useHeaderBackFocus } from "./useCreateModalA11y";
 
 const CreateContainer = memo<CreateProps>(
   ({ showBackButton = true, showNextButton = true, ...props }) => {
     const createRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
 
-    useCreateModalA11y(props.isOpen, props.onClose, createRef);
+    useCreateModalA11y(
+      props.isOpen,
+      props.onHeaderBack ?? props.onClose,
+      createRef,
+    );
+    useHeaderBackFocus(props.isOpen, props.onHeaderBack != null, createRef);
 
     return (
       <CreateView
