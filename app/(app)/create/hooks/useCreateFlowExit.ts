@@ -9,6 +9,7 @@ import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import messages from "../../../../messages/en/index";
+import { dialogHistoryDropped } from "./useCreateFlowDialogHistory";
 
 export type CreateFlowExitClearState = () => void;
 
@@ -54,6 +55,7 @@ export function useCreateFlowExit({
       // finished Rule are the exception: the next Create rule would open them
       // as if they were a new draft.
       if (!saveDraft || (editingId === "" && !isBackendSyncEnabled())) {
+        await dialogHistoryDropped();
         if (editingId !== "") clearState();
         router.push("/");
         return;
@@ -105,6 +107,7 @@ export function useCreateFlowExit({
       }
 
       setDraftSaveBannerMessage?.(null);
+      await dialogHistoryDropped();
       clearState();
       router.push("/");
     },
