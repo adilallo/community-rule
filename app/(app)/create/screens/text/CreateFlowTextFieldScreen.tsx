@@ -97,13 +97,15 @@ export function CreateFlowTextFieldScreen({
     const clamped = clampCreateFlowField(next, maxLength);
     setValue(clamped);
     markCreateFlowInteraction();
-    updateState({ [stateField]: clamped } as Record<string, string>);
+    updateState({ [stateField]: clamped } as Record<string, string>, {
+      typed: true,
+    });
   };
   const persistLocation = (next: string) => {
     const clamped = clampCreateFlowField(next, CREATE_FLOW_CITY_MAX_CHARS);
     setLocationValue(clamped);
     markCreateFlowInteraction();
-    updateState({ communityLocation: clamped });
+    updateState({ communityLocation: clamped }, { typed: true });
   };
 
   const nameError =

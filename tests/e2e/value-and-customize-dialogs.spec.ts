@@ -32,7 +32,11 @@ const rows = (page: Page) =>
   page.getByRole("dialog").locator("button[aria-describedby][data-figma-node]");
 
 for (const width of [1280, 390, 320]) {
-  test(`value rows fit at ${width}`, async ({ page, browserName }) => {
+  test(`value rows fit at ${width}`, async ({
+    page,
+    browserName,
+    isMobile,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
     await openValue(page);
     await expect(rows(page)).toHaveCount(2);
@@ -49,6 +53,8 @@ for (const width of [1280, 390, 320]) {
     // However long the meaning, its row shows two lines of it.
     if (width === 1280)
       expect(Math.round((await first.boundingBox())!.height)).toBe(90);
+    // A phone has no pointer to hover with and no Tab key.
+    if (isMobile) return;
     await first.hover();
     expect(
       await first.evaluate((el) => getComputedStyle(el).outlineColor),

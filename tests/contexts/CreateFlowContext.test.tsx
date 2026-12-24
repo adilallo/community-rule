@@ -429,6 +429,32 @@ describe("CreateFlowContext — a step that writes as it appears", () => {
       JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toMatchObject({ title: "Garden coop", selectedCoreValueIds: ["ecology"] });
   });
+
+  it("keeps a changed name over the finished Rule's name the step fills in first", async () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Garden farm", communityContext: "We farm." }),
+    );
+    const wizard = (sessionKnown: boolean) => (
+      <CreateFlowProvider enableLocalDraftMirroring={sessionKnown}>
+        <Harness />
+      </CreateFlowProvider>
+    );
+    const { rerender } = render(wizard(false));
+    act(() => {
+      (
+        window as unknown as { __updateState: (_u: CreateFlowState) => void }
+      ).__updateState({ title: "Garden coop", communityContext: "We grow." });
+    });
+    rerender(wizard(true));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("title").textContent).toBe("Garden farm");
+    });
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toMatchObject({ title: "Garden farm", communityContext: "We farm." });
+  });
 });
 
 describe("CreateFlowContext — words typed before the stored draft is read", () => {

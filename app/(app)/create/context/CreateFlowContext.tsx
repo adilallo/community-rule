@@ -55,14 +55,6 @@ function mergeStoredDraftIntoState(
   return merged;
 }
 
-const TYPED_TEXT_FIELDS = [
-  "title",
-  "summary",
-  "communityContext",
-  "communityLocation",
-  "communitySaveEmail",
-] as const satisfies readonly (keyof CreateFlowState)[];
-
 interface CreateFlowProviderProps {
   children: ReactNode;
   initialStep?: CreateFlowStep | null;
@@ -102,8 +94,9 @@ export function CreateFlowProvider({
   const storedDraftReadRef = useRef(false);
   /**
    * Words typed before the stored draft was read; without this the read loses
-   * them. Text only: a step also sets fields itself as it appears, and there the
-   * stored draft has to win.
+   * them. Only what a person typed: a step also sets fields itself as it
+   * appears, the name from a finished Rule among them, and there the stored
+   * draft has to win.
    */
   const typedBeforeReadRef = useRef<Partial<CreateFlowState>>({});
   const coreValueWriteSkipRef = useRef(true);
@@ -323,33 +316,32 @@ export function CreateFlowProvider({
     [],
   );
 
-  const updateState = useCallback((updates: Partial<CreateFlowState>) => {
-    appliedFromStorageRef.current = false;
-    persistWriteSkipRef.current = false;
-    if (!storedDraftReadRef.current) {
-      for (const field of TYPED_TEXT_FIELDS) {
-        if (updates[field] !== undefined) {
-          typedBeforeReadRef.current[field] = updates[field];
+  const updateState = useCallback<CreateFlowContextValue["updateState"]>(
+    (updates, options) => {
+      appliedFromStorageRef.current = false;
+      persistWriteSkipRef.current = false;
+      if (options?.typed && !storedDraftReadRef.current) {
+        Object.assign(typedBeforeReadRef.current, updates);
+      }
+      setState((prevState) => {
+        const merged: CreateFlowState = { ...prevState, ...updates };
+        if (updates.communityStructureChipSnapshots !== undefined) {
+          merged.communityStructureChipSnapshots = {
+            ...(prevState.communityStructureChipSnapshots ?? {}),
+            ...updates.communityStructureChipSnapshots,
+          };
         }
-      }
-    }
-    setState((prevState) => {
-      const merged: CreateFlowState = { ...prevState, ...updates };
-      if (updates.communityStructureChipSnapshots !== undefined) {
-        merged.communityStructureChipSnapshots = {
-          ...(prevState.communityStructureChipSnapshots ?? {}),
-          ...updates.communityStructureChipSnapshots,
-        };
-      }
-      if (updates.coreValueDetailsByChipId !== undefined) {
-        merged.coreValueDetailsByChipId = {
-          ...(prevState.coreValueDetailsByChipId ?? {}),
-          ...updates.coreValueDetailsByChipId,
-        };
-      }
-      return merged;
-    });
-  }, []);
+        if (updates.coreValueDetailsByChipId !== undefined) {
+          merged.coreValueDetailsByChipId = {
+            ...(prevState.coreValueDetailsByChipId ?? {}),
+            ...updates.coreValueDetailsByChipId,
+          };
+        }
+        return merged;
+      });
+    },
+    [],
+  );
 
   const replaceState = useCallback(
     (next: CreateFlowState | ((prev: CreateFlowState) => CreateFlowState)) => {

@@ -267,7 +267,11 @@ export interface CreateFlowState {
 export interface CreateFlowContextValue {
   state: CreateFlowState;
   currentStep: CreateFlowStep | null;
-  updateState: (_updates: Partial<CreateFlowState>) => void;
+  /** `typed`: a person typed this, so the stored draft must not replace it. */
+  updateState: (
+    _updates: Partial<CreateFlowState>,
+    _options?: { typed?: boolean },
+  ) => void;
   /**
    * Replace entire flow state (e.g. hydrate from server draft), or compute the
    * next state from the previous snapshot (atomic read-modify-write).
