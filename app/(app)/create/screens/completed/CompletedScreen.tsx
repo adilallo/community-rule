@@ -17,6 +17,10 @@ import Alert from "../../../../components/modals/Alert";
 import RecordAgreement from "../../../../components/modals/RecordAgreement";
 import { RuleFactRow } from "../../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../../_components/RuleAgreementStatus";
+import {
+  RULE_SECTION_ID_PREFIX,
+  RuleSectionLinks,
+} from "../../../_components/RuleSectionLinks";
 import { useAuthModal } from "../../../../contexts/AuthModalContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
@@ -303,13 +307,18 @@ export function CompletedScreen() {
                 name={rule.title}
                 src={communityLogoUrl(rule.document.communityAvatarUrl)}
               />
-              <CreateFlowHeaderLockup
-                title={headerTitle}
-                description={headerDescription}
-                justification="left"
-                size="L"
-                palette="inverse"
-              />
+              <div className="flex flex-col gap-[var(--space-100)] lg:gap-[var(--space-300)]">
+                <CreateFlowHeaderLockup
+                  title={headerTitle}
+                  description={headerDescription}
+                  justification="left"
+                  size="L"
+                  palette="inverse"
+                />
+                {isCopy ? null : (
+                  <RuleSectionLinks sections={documentSections} />
+                )}
+              </div>
               {isCopy && !headerDescription ? (
                 <Button
                   buttonType="outline"
@@ -377,7 +386,10 @@ export function CompletedScreen() {
                     }}
                   />
                 )}
-                <CommunityRule sections={documentSections} />
+                <CommunityRule
+                  sections={documentSections}
+                  sectionIdPrefix={RULE_SECTION_ID_PREFIX}
+                />
                 {isCopy ? (
                   <CopyReadyNextStep
                     lastChanged={rule.finishedAt}

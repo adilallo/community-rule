@@ -88,7 +88,10 @@ describe("InvitedRuleView", () => {
     expect(screen.getByText("Care")).toBeInTheDocument();
     expect(screen.getByText("Not yet agreed")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Record agreement" }),
+      screen.getByText(/has not said yet when it agreed to this Rule\.$/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add when you agreed" }),
     ).not.toBeInTheDocument();
   });
 
@@ -125,7 +128,7 @@ describe("InvitedRuleView", () => {
       screen.getByText("Show of hands at the April meeting."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Record agreement" }),
+      screen.queryByRole("button", { name: "Add when you agreed" }),
     ).not.toBeInTheDocument();
   });
 

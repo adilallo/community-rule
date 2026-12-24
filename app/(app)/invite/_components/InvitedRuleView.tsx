@@ -34,13 +34,15 @@ import { MakeACopyDialog } from "./MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
 import { RuleFactRow } from "../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
+import {
+  RULE_SECTION_ID_PREFIX,
+  RuleSectionLinks,
+} from "../../_components/RuleSectionLinks";
 import type { RuleAgreement } from "../../../../lib/ruleAgreement";
 import {
   RULE_VISIBILITY,
   type RuleVisibility,
 } from "../../../../lib/ruleVisibility";
-
-const SECTION_ID_PREFIX = "rule-section";
 
 export type InvitedRuleViewProps = {
   ruleId: string;
@@ -186,10 +188,7 @@ export function InvitedRuleView({
       className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} section-tint`}
       style={surfaceStyle}
     >
-      <header
-        className="w-full md:section-header-band print:hidden"
-        role="banner"
-      >
+      <header className="w-full print:hidden" role="banner">
         <nav
           className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}
@@ -249,22 +248,7 @@ export function InvitedRuleView({
               justification="left"
               palette="inverse"
             />
-            {sections.length > 0 ? (
-              <nav aria-label={t("sectionsAria")} className="print:hidden">
-                <ul className="flex flex-wrap gap-x-[var(--space-400)] gap-y-[var(--space-300)] lg:gap-y-0">
-                  {sections.map((section, index) => (
-                    <li key={section.categoryName}>
-                      <a
-                        href={`#${SECTION_ID_PREFIX}-${index}`}
-                        className="flex h-[32px] items-center text-small-paragraph text-[var(--color-content-invert-primary)] underline"
-                      >
-                        {section.categoryName}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ) : null}
+            <RuleSectionLinks sections={sections} />
             <RuleAgreementStatus
               className="print:hidden"
               agreement={agreement}
@@ -319,7 +303,7 @@ export function InvitedRuleView({
             <div className="flex w-full min-w-0 flex-col gap-[var(--space-1400)] lg:pb-[var(--space-2400)] lg:pt-[var(--space-1000)]">
               <CommunityRule
                 sections={sections}
-                sectionIdPrefix={SECTION_ID_PREFIX}
+                sectionIdPrefix={RULE_SECTION_ID_PREFIX}
                 className="min-w-0"
               />
               <div className="flex w-full flex-col print:hidden">

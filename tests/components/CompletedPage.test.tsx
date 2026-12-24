@@ -176,15 +176,19 @@ describe("CompletedScreen", () => {
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify(storedRuleFixture),
     );
-    render(<CompletedScreen />);
+    const { container } = render(<CompletedScreen />);
     expect(
       screen.getByRole("heading", {
         name: "Fixture Community Rule",
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("A short summary for tests.")).toBeInTheDocument();
-    expect(screen.getByText("Values")).toBeInTheDocument();
-    expect(screen.getByText("Communication")).toBeInTheDocument();
+    for (const name of ["Values", "Communication"]) {
+      const href = screen.getByRole("link", { name }).getAttribute("href");
+      expect(container.querySelector(href!)).toContainElement(
+        screen.getByRole("heading", { name }),
+      );
+    }
     expect(screen.getByText("Fixture value title")).toBeInTheDocument();
   });
 
@@ -279,7 +283,7 @@ describe("CompletedScreen", () => {
     render(<CompletedScreen />);
     const banner = screen.getByText("Log in to save this Rule");
     expect(banner.closest("[class*='fixed']")).toBeNull();
-    const values = screen.getByText("Values");
+    const values = screen.getByRole("heading", { name: "Values" });
     const ruleColumn = values.closest("div[class*='overflow-y-auto']");
     expect(ruleColumn).toBeTruthy();
     expect(ruleColumn?.contains(banner)).toBe(true);
@@ -334,6 +338,9 @@ describe("CompletedScreen", () => {
       expect(screen.queryByText("Not yet agreed")).not.toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: "Tell an organizer what changed" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Values" }),
       ).not.toBeInTheDocument();
     });
 
@@ -409,7 +416,7 @@ describe("CompletedScreen", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Record agreement" }),
+      screen.getByRole("button", { name: "Add when you agreed" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -448,7 +455,9 @@ describe("CompletedScreen", () => {
       }),
     );
     render(<CompletedScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "Record agreement" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add when you agreed" }),
+    );
     expect(
       await screen.findByRole("heading", { name: "Record your agreement" }),
     ).toBeInTheDocument();

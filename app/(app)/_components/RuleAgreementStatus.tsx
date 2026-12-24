@@ -53,7 +53,7 @@ export function RuleAgreementStatus({
           type="button"
           buttonType="outline"
           palette="inverse"
-          size="xsmall"
+          size="small"
           className="self-start"
           onClick={onRecord}
         >

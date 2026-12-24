@@ -44,7 +44,7 @@
   "guestClaimHintTitle": "Log in to save this Rule",
   "guestClaimHintAction": "Log in",
   "notYetAgreed": "Not yet agreed",
-  "recordAgreement": "Record agreement",
+  "recordAgreement": "Add when you agreed",
   "agreementHelper": "Add the date your community agreed to this Rule and how it agreed.",
   "agreed": "Agreed",
   "agreedOn": "Agreed {date}",

@@ -41,7 +41,7 @@ export function UseCaseCompletedRuleView({
           bannerAriaLabel={bannerAriaLabel}
           navAriaLabel={navAriaLabel}
           palette="inverse"
-          className="relative z-[21] shrink-0"
+          className="relative z-[21] shrink-0 md:section-header-band"
           onShare={onShare}
           onDuplicate={onDuplicate}
           onExit={onExit}
