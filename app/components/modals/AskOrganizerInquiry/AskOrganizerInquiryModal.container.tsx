@@ -76,19 +76,14 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
       async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setSendFailed(false);
-        setEmailError(false);
-        setQuestionError(false);
 
         const trimmedEmail = email.trim().toLowerCase();
         const trimmedMessage = message.trim();
-        if (!EMAIL_PATTERN.test(trimmedEmail)) {
-          setEmailError(true);
-          return;
-        }
-        if (trimmedMessage.length < 10) {
-          setQuestionError(true);
-          return;
-        }
+        const emailBad = !EMAIL_PATTERN.test(trimmedEmail);
+        const questionBad = trimmedMessage.length < 10;
+        setEmailError(emailBad);
+        setQuestionError(questionBad);
+        if (emailBad || questionBad) return;
 
         setSubmitting(true);
 
