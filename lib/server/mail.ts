@@ -5,7 +5,11 @@ import {
   buildWorkshopInboxMail,
   type WorkshopInquiryMailInput,
 } from "../workshopSignupMail";
-import { buildEmailChangeMail, buildMagicLinkMail } from "./magicLinkMail";
+import {
+  buildEmailChangeMail,
+  buildMagicLinkMail,
+  buildSaveProgressMail,
+} from "./magicLinkMail";
 import { getSmtpUrl } from "./env";
 import {
   buildRuleStakeholderInviteMail,
@@ -122,6 +126,23 @@ export async function sendMagicLinkEmail(
   });
 }
 
+/** One-time link back to a draft someone saved with their address. */
+export async function sendSaveProgressEmail(input: {
+  to: string;
+  verifyUrl: string;
+  origin: string;
+  communityName?: string | null;
+}): Promise<void> {
+  const { subject, text, html } = buildSaveProgressMail(input);
+  await sendHtmlMail({
+    to: input.to,
+    subject,
+    text,
+    html,
+    devLog: `[dev] Save-progress link for ${input.to}: ${input.verifyUrl}`,
+  });
+}
+
 /** Stakeholder invite after finishing a Rule (one-time link, same Mailhog pattern as magic link). */
 export async function sendRuleStakeholderInviteEmail(
   input: RuleStakeholderInviteMailInput,
@@ -228,13 +249,14 @@ export async function sendEmailChangeEmail(
 export async function sendEmailChangeNoticeToCurrentAddress(
   to: string,
 ): Promise<void> {
+  const subject = "Your CommunityRule login email was asked to change";
   const intro =
     "Someone asked to change the login email on this CommunityRule account. If this was you, confirm from the new address. If it was not, you can ignore this. Your login is unchanged until the new address is confirmed.";
   await sendHtmlMail({
     to,
-    subject: "Your CommunityRule login email was asked to change",
+    subject,
     text: intro,
-    html: `<p>${escapeHtml(intro)}</p>`,
+    html: wrapHtmlMailDocument(subject, `<p>${escapeHtml(intro)}</p>`),
     devLog: `[dev] Email change notice for current address ${to}`,
   });
 }

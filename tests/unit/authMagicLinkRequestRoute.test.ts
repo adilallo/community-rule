@@ -6,6 +6,7 @@ const deleteManyMock = vi.fn();
 const createMock = vi.fn();
 const getSessionPepperMock = vi.fn();
 const sendMagicLinkEmailMock = vi.fn();
+const sendSaveProgressEmailMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -28,9 +29,12 @@ vi.mock("../../lib/server/hash", () => ({
 
 vi.mock("../../lib/server/mail", () => ({
   sendMagicLinkEmail: (...args: unknown[]) => sendMagicLinkEmailMock(...args),
+  sendSaveProgressEmail: (...args: unknown[]) =>
+    sendSaveProgressEmailMock(...args),
 }));
 
 vi.mock("../../lib/server/rateLimit", () => ({
+  rateLimitCoolingDown: () => false,
   rateLimitKey: () => ({ ok: true }),
 }));
 
@@ -42,17 +46,32 @@ import { logger } from "../../lib/logger";
 import { POST } from "../../app/api/auth/magic-link/request/route";
 import { snapshotGuestClaimHashesFromCookie } from "../../lib/server/guestRuleClaim";
 
+const CREATED = { id: "row-new", createdAt: new Date("2026-01-01T00:00:00Z") };
+
+function post(body: unknown, headers: Record<string, string> = {}) {
+  return POST(
+    new NextRequest("https://x.test/api/auth/magic-link/request", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json", ...headers },
+    }),
+    undefined,
+  );
+}
+
 beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
   deleteManyMock.mockReset();
   createMock.mockReset();
   getSessionPepperMock.mockReset();
   sendMagicLinkEmailMock.mockReset();
+  sendSaveProgressEmailMock.mockReset();
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue("pepper");
   deleteManyMock.mockResolvedValue(undefined);
-  createMock.mockResolvedValue(undefined);
+  createMock.mockResolvedValue(CREATED);
   sendMagicLinkEmailMock.mockResolvedValue(undefined);
+  sendSaveProgressEmailMock.mockResolvedValue(undefined);
   vi.mocked(snapshotGuestClaimHashesFromCookie).mockResolvedValue([]);
 });
 
@@ -110,15 +129,93 @@ describe("POST /api/auth/magic-link/request", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(deleteManyMock).toHaveBeenCalledWith({
-      where: { email: "member@example.com" },
-    });
     expect(createMock).toHaveBeenCalled();
     expect(sendMagicLinkEmailMock).toHaveBeenCalledWith(
       "member@example.com",
       expect.stringContaining("/api/auth/magic-link/verify?token="),
       "https://x.test",
     );
+    expect(sendSaveProgressEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("removes only the older links, and only once the new one is sent", async () => {
+    const res = await post({ email: "member@example.com" });
+    expect(res.status).toBe(200);
+    expect(deleteManyMock).toHaveBeenCalledTimes(1);
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: {
+        email: "member@example.com",
+        createdAt: { lt: CREATED.createdAt },
+      },
+    });
+    expect(deleteManyMock.mock.invocationCallOrder[0]).toBeGreaterThan(
+      sendMagicLinkEmailMock.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("still reports the link as sent when the older ones cannot be removed", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      deleteManyMock.mockRejectedValueOnce(new Error("db down"));
+      const res = await post({ email: "member@example.com" });
+      expect(res.status).toBe(200);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("returns 415 for a body that is not labelled as JSON", async () => {
+    const res = await post({ email: "a@b.c" }, { "content-type": "text/plain" });
+    expect(res.status).toBe(415);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  describe("Save your progress", () => {
+    const saveRequest = {
+      email: "Member@Example.com",
+      next: "/create/review?syncDraft=1",
+      draft: { title: "Oak Street", communitySaveEmail: "member@example.com" },
+    };
+
+    it("sends the saved-draft mail with the community name", async () => {
+      const res = await post(saveRequest);
+      expect(res.status).toBe(200);
+      expect(sendSaveProgressEmailMock).toHaveBeenCalledWith({
+        to: "member@example.com",
+        verifyUrl: expect.stringContaining(
+          "https://x.test/api/auth/magic-link/verify?token=",
+        ),
+        origin: "https://x.test",
+        communityName: "Oak Street",
+      });
+      expect(sendMagicLinkEmailMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a different address", { ...saveRequest, email: "other@example.com" }],
+      ["another step", { ...saveRequest, next: "/create/final-review" }],
+      ["no draft", { email: saveRequest.email, next: saveRequest.next }],
+    ])("sends the login mail for %s", async (_label, body) => {
+      const res = await post(body);
+      expect(res.status).toBe(200);
+      expect(sendMagicLinkEmailMock).toHaveBeenCalledTimes(1);
+      expect(sendSaveProgressEmailMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the earlier link when the mail cannot be sent", async () => {
+      const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+      try {
+        sendSaveProgressEmailMock.mockRejectedValueOnce(new Error("smtp down"));
+        const res = await post(saveRequest);
+        expect(res.status).toBe(502);
+        expect(deleteManyMock).toHaveBeenCalledTimes(1);
+        expect(deleteManyMock).toHaveBeenCalledWith({
+          where: { id: CREATED.id },
+        });
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
   });
 
   it("stores guest Rule hashes from this browser on the login request", async () => {
@@ -203,7 +300,7 @@ describe("POST /api/auth/magic-link/request", () => {
     expect(res.status).toBe(200);
   });
 
-  it("returns 502 and rolls back the token when mail fails", async () => {
+  it("returns 502 and removes only the new token when mail fails", async () => {
     sendMagicLinkEmailMock.mockRejectedValueOnce(new Error("smtp down"));
     const res = await POST(
       new NextRequest("https://x.test/api/auth/magic-link/request", {
@@ -216,7 +313,8 @@ describe("POST /api/auth/magic-link/request", () => {
     expect(res.status).toBe(502);
     const body = (await res.json()) as { error: { code: string } };
     expect(body.error.code).toBe("mail_failed");
-    expect(deleteManyMock).toHaveBeenCalledTimes(2);
+    expect(deleteManyMock).toHaveBeenCalledTimes(1);
+    expect(deleteManyMock).toHaveBeenCalledWith({ where: { id: CREATED.id } });
   });
 
   it("logs a request id rather than the email when mail fails", async () => {
