@@ -24,26 +24,20 @@ export default function ContentTemplateDecorativeShapes({
 
   return (
     <>
-      <div
-        aria-hidden
-        className={RIGHT_CLASS}
-        data-node-id="19003:23575"
-      >
+      <div aria-hidden className={RIGHT_CLASS} data-node-id="19003:23575">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={rightSrc}
+          loading="lazy"
           alt=""
           className="pointer-events-none size-full max-w-none object-contain"
         />
       </div>
-      <div
-        aria-hidden
-        className={LEFT_CLASS}
-        data-node-id="19003:23576"
-      >
+      <div aria-hidden className={LEFT_CLASS} data-node-id="19003:23576">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={leftSrc}
+          loading="lazy"
           alt=""
           className="pointer-events-none size-full max-w-none object-contain"
         />

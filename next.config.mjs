@@ -1,4 +1,5 @@
 import createMDX from "@next/mdx";
+import htmlBots from "next/dist/shared/lib/router/utils/html-bots.js";
 
 /* eslint-env node */
 
@@ -64,6 +65,12 @@ const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
   serverExternalPackages: ["@prisma/client"],
+  // These readers do not wait for a title that is streamed in later. Setting
+  // the list replaces Next's own, so Bluesky's preview reader is added to it.
+  htmlLimitedBots: new RegExp(
+    `${htmlBots.HTML_LIMITED_BOT_UA_RE.source}|Bluesky Cardyb`,
+    "i",
+  ),
   // React Compiler — annotation mode: opt-in via the `"use memo"` directive at
   // the top of a component/hook. With no annotations in the codebase yet, this
   // is plumbing only (no behavior change). Migrate hand-written `useMemo`/
