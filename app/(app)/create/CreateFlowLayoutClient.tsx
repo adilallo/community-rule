@@ -12,7 +12,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
 import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
-import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
+import {
+  dialogHistoryDropped,
+  useCreateFlowDialogHistory,
+} from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
@@ -59,9 +62,11 @@ import { safeInternalPath } from "../../../lib/safeInternalPath";
 import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
+  hasTransferPendingFlag,
   setTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
+import { rememberLoginEmail } from "./utils/lastLoginEmail";
 import {
   createFlowStateFromPublishedRule,
   isPublishedRuleHydratePatchIncomplete,
@@ -248,6 +253,8 @@ function CreateFlowLayoutContent({
     string | null
   >(null);
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
+  /** Outlives the toast and a refresh, unlike `saveSentEmail`. */
+  const [saveLinkRequested, setSaveLinkRequested] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [completedFlowBanner, setCompletedFlowBanner] = useState<{
     key: string;
@@ -426,6 +433,7 @@ function CreateFlowLayoutContent({
           await runAuthenticatedExit({ saveDraft: true });
           return;
         }
+        await dialogHistoryDropped();
         router.push(createFlowStepPath("community-save"));
         return;
       }
@@ -433,6 +441,7 @@ function CreateFlowLayoutContent({
         await runAuthenticatedExit({ saveDraft: false, skipConfirm: true });
         return;
       }
+      await dialogHistoryDropped();
       router.push(CREATE_ROUTES.root);
       return;
     }
@@ -475,6 +484,10 @@ function CreateFlowLayoutContent({
       router.replace(CREATE_ROUTES.review);
     }
   }, [sessionResolved, sessionUser, currentStep, router, templatePathRedirect]);
+
+  useEffect(() => {
+    setSaveLinkRequested(hasTransferPendingFlag());
+  }, [currentStep, sessionUser]);
 
   useEffect(() => {
     clearAttempted();
@@ -621,6 +634,21 @@ function CreateFlowLayoutContent({
     setCompletedCopiedReady(Boolean(last?.copiedFromTitle));
   }, [currentStep]);
 
+  const saveLinkErrorCopy = useCallback(
+    (failure: { error: string; retryAfterMs?: number }) =>
+      failure.retryAfterMs != null && failure.retryAfterMs > 0
+        ? tLogin("errors.rateLimited").replace(
+            "{seconds}",
+            String(Math.ceil(failure.retryAfterMs / 1000)),
+          )
+        : productCopyForCreateFlowSaveError(
+            failure.error,
+            tLogin("errors.generic"),
+            communitySaveMessages.lengthError,
+          ),
+    [tLogin, communitySaveMessages.lengthError],
+  );
+
   const handleCommunitySaveMagicLinkSubmit = useCallback(async (
     formEl?: HTMLFormElement | null,
   ) => {
@@ -639,6 +667,7 @@ function CreateFlowLayoutContent({
     if (typeof raw !== "string" || !isValidCreateFlowSaveEmail(raw)) return;
     const trimmed = raw.trim().toLowerCase();
 
+    rememberLoginEmail(trimmed);
     setCommunitySaveMagicLinkSubmitting(true);
     try {
       const stepAfterSave = getNextStep("community-save");
@@ -655,23 +684,11 @@ function CreateFlowLayoutContent({
         communitySaveEmail: trimmed,
       });
       if (result.ok === false) {
-        if (result.retryAfterMs != null && result.retryAfterMs > 0) {
-          const seconds = Math.ceil(result.retryAfterMs / 1000);
-          setCommunitySaveMagicLinkError(
-            tLogin("errors.rateLimited").replace("{seconds}", String(seconds)),
-          );
-        } else {
-          setCommunitySaveMagicLinkError(
-            productCopyForCreateFlowSaveError(
-              result.error,
-              tLogin("errors.generic"),
-              communitySaveMessages.lengthError,
-            ),
-          );
-        }
+        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
       setTransferPendingFlag();
+      setSaveLinkRequested(true);
       updateState({ communitySaveEmail: trimmed });
       setSaveSentEmail(trimmed);
       goToNextStep();
@@ -686,34 +703,27 @@ function CreateFlowLayoutContent({
     tLogin,
     updateState,
     goToNextStep,
-    communitySaveMessages.lengthError,
+    saveLinkErrorCopy,
   ]);
 
   const handleResendSaveLink = useCallback(async () => {
     if (!saveSentEmail) return;
     setCommunitySaveMagicLinkError(null);
+    rememberLoginEmail(saveSentEmail);
     const nextPath = safeInternalPath("/create/review?syncDraft=1");
     const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
-    const result = await requestMagicLink(saveSentEmail, nextPath, {
-      ...draftPayload,
-      communitySaveEmail: saveSentEmail,
-    });
-    if (result.ok === false) {
-      setCommunitySaveMagicLinkError(
-        productCopyForCreateFlowSaveError(
-          result.error,
-          tLogin("errors.generic"),
-          communitySaveMessages.lengthError,
-        ),
-      );
+    try {
+      const result = await requestMagicLink(saveSentEmail, nextPath, {
+        ...draftPayload,
+        communitySaveEmail: saveSentEmail,
+      });
+      if (result.ok === false) {
+        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
+      }
+    } catch {
+      setCommunitySaveMagicLinkError(tLogin("errors.network"));
     }
-  }, [
-    saveSentEmail,
-    state,
-    currentStep,
-    tLogin,
-    communitySaveMessages.lengthError,
-  ]);
+  }, [saveSentEmail, state, currentStep, tLogin, saveLinkErrorCopy]);
 
   const isCompletedStep = currentStep === "completed";
   const isFinalReviewLike =
@@ -742,7 +752,8 @@ function CreateFlowLayoutContent({
       : "bg-[var(--color-surface-invert-brand-teal)]";
   const saveDraftOnExit =
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
-    (isCreateTemplatesPickerRoute && Boolean(sessionUser));
+    (isCreateTemplatesPickerRoute && Boolean(sessionUser)) ||
+    (saveLinkRequested && sessionUser === null && !isCompletedStep);
 
   const proportionBarProgress = getProportionBarProgressForCreateFlowStep(
     currentStep,
@@ -1020,7 +1031,7 @@ function CreateFlowLayoutContent({
         {templatePathRedirect ? null : children}
       </div>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
-        <div className="page-container flex flex-col gap-2" aria-live="polite">
+        <div className="page-container flex flex-col gap-2">
           {guestClaims}
           <Suspense fallback={null}>
             <PostLoginDraftTransfer sessionUser={sessionUser} />

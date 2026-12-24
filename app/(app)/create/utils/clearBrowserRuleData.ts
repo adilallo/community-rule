@@ -1,11 +1,10 @@
 import { clearPendingKeepRuleLogin } from "../../../../lib/create/pendingKeepRuleLogin";
 import { clearLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { clearCreateFlowPersistedDrafts } from "./clearCreateFlowPersistedDrafts";
+import { LAST_LOGIN_EMAIL_KEY } from "./lastLoginEmail";
 
 const LEGACY_LIVE_KEY = "create-flow-state";
 const LEGACY_DRAFT_KEY = "create-flow-draft";
-/** Same key as `LAST_LOGIN_EMAIL_KEY` in LoginForm; importing it would bundle the form here. */
-const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
 
 /**
  * Drop every Rule the browser is holding: the anonymous draft, last finished
