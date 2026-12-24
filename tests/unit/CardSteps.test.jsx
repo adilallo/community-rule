@@ -14,18 +14,12 @@ describe("CardSteps Component", () => {
   const mockSteps = [
     {
       text: "Define your community values",
-      iconShape: "circle",
-      iconColor: "blue",
     },
     {
       text: "Create decision-making processes",
-      iconShape: "square",
-      iconColor: "green",
     },
     {
       text: "Establish communication channels",
-      iconShape: "triangle",
-      iconColor: "red",
     },
   ];
 
@@ -83,39 +77,30 @@ describe("CardSteps Component", () => {
     ).toBeInTheDocument();
   });
 
-  test("renders stacked desktop heading lines when provided", () => {
-    const { container } = render(
-      <CardSteps
-        title="Mobile line"
-        subtitle="Test"
-        steps={mockSteps}
-        headingDesktopLines={["How", "CommunityRule", "helps"]}
-      />,
-    );
-
-    const h2 = container.querySelector("h2");
-    expect(h2?.textContent).toContain("Mobile line");
-    expect(h2?.textContent).toContain("CommunityRule");
-    expect(h2?.textContent).toContain("helps");
-  });
-
-  test("renders with design tokens", () => {
+  test("sits on the page grid with the shared section spacing", () => {
     render(<CardSteps title="Test" subtitle="Test" steps={mockSteps} />);
 
-    const section = document.querySelector("section");
-    expect(section).toHaveClass(
-      "bg-transparent",
-      "py-[var(--space-800)]",
+    expect(document.querySelector("section")).toHaveClass(
+      "page-container",
+      "section-space",
+      "heading-gap",
     );
   });
 
-  test("applies responsive grid layout", () => {
+  test("lists the steps in order, three across from 1024", () => {
     render(<CardSteps title="Test" subtitle="Test" steps={mockSteps} />);
 
-    const cardsContainer = document.querySelector(
-      '[class*="grid grid-cols-1"]',
+    expect(screen.getByRole("list")).toHaveClass(
+      "grid-cols-1",
+      "lg:grid-cols-3",
     );
-    expect(cardsContainer).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual([
+      "1Define your community values",
+      "2Create decision-making processes",
+      "3Establish communication channels",
+    ]);
   });
 
   test("renders schema markup", () => {
@@ -164,25 +149,6 @@ describe("CardSteps Component", () => {
     const buttonRegion = screen
       .getByRole("button", { name: "See how it works" })
       .closest("div");
-    expect(buttonRegion).toHaveClass("text-center");
-  });
-
-  test("renders with proper spacing", () => {
-    render(<CardSteps title="Test" subtitle="Test" steps={mockSteps} />);
-
-    const section = document.querySelector("section");
-    expect(section).toHaveClass(
-      "py-[var(--space-800)]",
-      "sm:py-[var(--space-1200)]",
-    );
-  });
-
-  test("applies max-width constraint", () => {
-    render(<CardSteps title="Test" subtitle="Test" steps={mockSteps} />);
-
-    const container = document.querySelector(
-      '[class*="max-w-[var(--spacing-measures-max-width-lg)]"]',
-    );
-    expect(container).toBeInTheDocument();
+    expect(buttonRegion).toHaveClass("justify-center");
   });
 });

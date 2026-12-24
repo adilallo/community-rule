@@ -1,58 +1,35 @@
-export type MenuItemSizeValue =
-  | "X Small"
-  | "Small"
-  | "Medium"
-  | "Large"
-  | "X Large";
-
-export type MenuItemStateValue = "default" | "hover" | "selected";
-
-export type MenuItemModeValue = "default" | "inverse";
+import type {
+  MenuItemPaletteValue,
+  MenuItemSizeValue,
+} from "../../../../lib/propNormalization";
 
 export interface MenuItemProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href?: string;
-  /** When set, renders a `<button type="button">` instead of a link (e.g. open login modal). */
-  buttonOnClick?: () => void;
   children?: React.ReactNode;
   /**
-   * Menu item state: "default", "hover", or "selected".
+   * Default is yellow on dark, Inverse is black on a light tab. To change it
+   * at a breakpoint, add the utility to `className`: `md:menu-item-default`.
    * @default "default"
    */
-  state?: MenuItemStateValue;
+  palette?: MenuItemPaletteValue;
   /**
-   * Menu item mode. Default mode has yellow text on dark background.
-   * Inverse mode has black text on yellow background (for folderTop variant).
-   * @default "default"
-   */
-  mode?: MenuItemModeValue;
-  /**
-   * Whether to show an icon (for future icon support).
-   * @default false
-   */
-  icon?: boolean;
-  /**
-   * Menu item size. Uses Figma format: "X Small", "Small", "Medium", "Large", "X Large".
+   * Menu item size. To change it at a breakpoint, add the size utility to
+   * `className`: `lg:menu-item-l`.
    * @default "X Small"
    */
   size?: MenuItemSizeValue;
-  className?: string;
-  disabled?: boolean;
   /**
-   * Whether to use reduced padding (for "use cases" button).
+   * The page the reader is on (Figma `Selected`).
    * @default false
    */
-  reducedPadding?: boolean;
+  selected?: boolean;
+  disabled?: boolean;
+  className?: string;
   ariaLabel?: string;
 }
 
-export interface MenuItemViewProps {
+export interface MenuItemViewProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
-  buttonOnClick?: () => void;
-  children?: React.ReactNode;
   disabled: boolean;
   className: string;
-  combinedStyles: string;
-  accessibilityProps: React.HTMLAttributes<
-    HTMLAnchorElement | HTMLSpanElement | HTMLButtonElement
-  >;
 }

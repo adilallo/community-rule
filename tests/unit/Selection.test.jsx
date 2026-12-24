@@ -20,85 +20,83 @@ describe("Selection Component", () => {
     expect(screen.getByText("Support text here")).toBeInTheDocument();
   });
 
-  it("renders RECOMMENDED pill when recommended is true", () => {
-    render(<Selection {...defaultProps} recommended={true} />);
+  it("renders RECOMMENDED pill when hasRecommendedTag is true", () => {
+    render(<Selection {...defaultProps} hasRecommendedTag />);
 
     expect(screen.getByText("RECOMMENDED")).toBeInTheDocument();
   });
 
-  it("does not render RECOMMENDED pill when recommended is false", () => {
-    render(<Selection {...defaultProps} recommended={false} />);
+  it("does not render RECOMMENDED pill when hasRecommendedTag is false", () => {
+    render(<Selection {...defaultProps} hasRecommendedTag={false} />);
 
     expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });
 
-  it("renders SELECTED pill and inset dashed outline when selected is true", () => {
-    render(<Selection {...defaultProps} selected={true} />);
+  it("shows one tag at a time, with Selected first", () => {
+    render(<Selection {...defaultProps} hasRecommendedTag selected />);
 
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
-    const card = screen.getByRole("button");
-    expect(card).toHaveClass("outline-dashed");
-    expect(card).toHaveClass("outline-4");
-    expect(card).toHaveClass("outline-offset-[-4px]");
+    expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });
 
-  it("applies horizontal layout by default", () => {
-    render(<Selection {...defaultProps} />);
+  it("draws one dashed edge around a selected card", () => {
+    const { container } = render(<Selection {...defaultProps} selected />);
 
-    expect(screen.getByText("Label")).toBeInTheDocument();
-    expect(screen.getByText("Support text here")).toBeInTheDocument();
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+    const edges = container.querySelectorAll("svg rect");
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toHaveAttribute("stroke-dasharray", "3 12");
+    expect(screen.getByRole("button").className).not.toMatch(/hover:outline/);
   });
 
-  it("applies vertical layout when orientation is vertical", () => {
-    render(<Selection {...defaultProps} orientation="vertical" />);
+  it("shows the pale hover edge only while the card can be picked", () => {
+    const hoverEdge =
+      "hover:outline-[var(--color-border-default-brand-primary)]";
+    const { rerender } = render(<Selection {...defaultProps} />);
+    expect(screen.getByRole("button")).toHaveClass(hoverEdge);
 
-    const card = screen.getByRole("button");
-    expect(card).toHaveClass("flex-row");
-    expect(card).toHaveAttribute("data-selection-size", "l");
+    rerender(<Selection {...defaultProps} disabled />);
+    expect(screen.getByRole("button")).not.toHaveClass(hoverEdge);
   });
 
-  it("maps size s to a chip with accessible selected state", () => {
-    render(
-      <Selection
-        label="Open membership"
-        supportText="Anyone can join"
-        size="s"
-        selected
-      />,
+  it("keeps the row label larger than the tile label", () => {
+    const { rerender } = render(<Selection {...defaultProps} />);
+    expect(screen.getByText("Label").parentElement).toHaveClass(
+      "text-medium-paragraph",
     );
 
-    const chip = screen.getByRole("button", {
-      name: "Open membership: Anyone can join",
-    });
-    expect(chip).toHaveAttribute("aria-pressed", "true");
-    expect(chip).toHaveTextContent("Open membership");
-    expect(screen.queryByText("Anyone can join")).not.toBeInTheDocument();
+    rerender(<Selection {...defaultProps} orientation="vertical" />);
+    expect(screen.getByText("Label").parentElement).toHaveClass(
+      "text-small-paragraph",
+    );
   });
 
-  it("uses size m for compact tiles and exposes aria-pressed", () => {
-    render(<Selection {...defaultProps} size="m" selected />);
+  it("shows the help icon on rows only when asked", () => {
+    const { container, rerender } = render(<Selection {...defaultProps} />);
+    expect(container.querySelector("svg")).toBeNull();
+
+    rerender(<Selection {...defaultProps} hasHelpIcon />);
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+
+  it("describes the card with its status line", () => {
+    render(<Selection {...defaultProps} statusLine="Covers voice and chat" />);
+
+    expect(screen.getByRole("button")).toHaveAccessibleDescription(
+      "Covers voice and chat",
+    );
+  });
+
+  it("ignores presses and leaves the tab order when disabled", () => {
+    const handleClick = vi.fn();
+    render(<Selection {...defaultProps} disabled onClick={handleClick} />);
 
     const card = screen.getByRole("button");
-    expect(card).toHaveAttribute("data-selection-size", "m");
-    expect(card).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("does not render a helper icon by default", () => {
-    render(<Selection {...defaultProps} orientation="vertical" />);
-
-    expect(screen.queryByText("?")).not.toBeInTheDocument();
-  });
-
-  it("renders a helper icon when showInfoIcon is true", () => {
-    render(
-      <Selection
-        {...defaultProps}
-        orientation="vertical"
-        showInfoIcon={true}
-      />,
-    );
-
-    expect(screen.getByText("?")).toBeInTheDocument();
+    fireEvent.click(card);
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(card).toHaveAttribute("aria-disabled", "true");
+    expect(card).toHaveAttribute("tabIndex", "-1");
   });
 
   it("handles click events", () => {

@@ -2,16 +2,9 @@ import type { UploadStateValue } from "../../../../lib/propNormalization";
 
 export interface UploadProps {
   /**
-   * Whether the upload component is in active state.
-   * When active, button has white background with black text.
-   * When inactive, button has dark background with gray text.
-   * Prefer `state`. `active={false}` maps to `disabled`.
-   * @default true
-   */
-  active?: boolean;
-  /**
-   * Figma state axis. Disabled dims the control and turns the button off.
-   * `dragover` and `uploading` are also visual states.
+   * Figma state axis. The control moves to `dragover` by itself while a file
+   * is held over it.
+   * @default "default"
    */
   state?: UploadStateValue;
   /**
@@ -27,7 +20,7 @@ export interface UploadProps {
    * Whether to show help icon next to label
    * @default true
    */
-  showHelpIcon?: boolean;
+  hasHelpIcon?: boolean;
   /**
    * Copy beside the upload button (Figma Flow — Upload `20094:41524`).
    * @default "Add image from your device"
@@ -35,7 +28,7 @@ export interface UploadProps {
   hintText?: string;
   /**
    * Label on the upload control. Defaults to the chrome “Upload” string.
-   * Pass “Replace” for the uploaded state.
+   * Pass “Replace” or “Add more” for the uploaded state.
    */
   buttonLabel?: string;
   /**
@@ -66,10 +59,10 @@ export interface UploadViewProps {
   state: UploadStateValue;
   hasLabel: boolean;
   label?: string;
-  showHelpIcon: boolean;
+  hasHelpIcon: boolean;
   hintText: string;
+  hintId: string;
   uploadButtonLabel: string;
-  uploadAriaLabel: string;
   previewSrc?: string;
   previewAlt: string;
   fileName?: string;

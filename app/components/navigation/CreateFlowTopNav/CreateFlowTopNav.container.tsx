@@ -32,7 +32,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
     exitLabel,
     duplicateLabel,
     duplicateAriaLabel,
-    buttonPalette,
+    palette,
     className = "",
   }) => {
     const router = useRouter();
@@ -234,7 +234,7 @@ const CreateFlowTopNavContainer = memo<CreateFlowTopNavProps>(
         exitLabel={exitLabel}
         duplicateLabel={duplicateLabel}
         duplicateAriaLabel={duplicateAriaLabel}
-        buttonPalette={buttonPalette}
+        palette={palette}
         className={className}
         exitButtonText={exitButtonText}
         useKebabMenu={useKebabMenu}

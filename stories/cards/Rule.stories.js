@@ -1,7 +1,14 @@
 import Rule from "../../app/components/cards/Rule";
 import Image from "next/image";
+import { RULE_SIZE_OPTIONS } from "../../lib/propNormalization";
 import { getAssetPath } from "../../lib/assetUtils";
-import { getGovernanceTemplatesForHome } from "../../lib/templates/governanceTemplateCatalog";
+import {
+  getGovernanceTemplateCatalogEntry,
+  getGovernanceTemplatesForHome,
+} from "../../lib/templates/governanceTemplateCatalog";
+
+const circles = getGovernanceTemplateCatalogEntry("consensus-clusters");
+const doOcracy = getGovernanceTemplateCatalogEntry("do-ocracy");
 
 export default {
   title: "Components/Cards/Rule",
@@ -39,14 +46,18 @@ export default {
       control: { type: "boolean" },
       description: "Whether the card is in expanded state",
     },
-    recommended: {
+    hasRecommendedTag: {
       control: { type: "boolean" },
       description:
         "When true and collapsed, show RECOMMENDED tag above the title (templates grid)",
     },
+    sizeLabel: {
+      control: { type: "text" },
+      description: "Group size tag above the title",
+    },
     size: {
       control: { type: "select" },
-      options: ["XS", "S", "M", "L", "xs", "s", "m", "l"],
+      options: RULE_SIZE_OPTIONS,
       description: "Size variant of the card",
     },
     onClick: { action: "clicked" },
@@ -56,34 +67,37 @@ export default {
 
 export const Default = {
   args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
+    title: circles.title,
+    description: circles.description,
     backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
     expanded: false,
-    recommended: false,
+    hasRecommendedTag: false,
     size: "L",
     icon: (
       <Image
         src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={40}
-        height={40}
-        className="md:w-[56px] md:h-[56px] lg:w-[90px] lg:h-[90px]"
+        alt={circles.title}
+        width={106}
+        height={106}
+        className="size-full"
       />
     ),
   },
+};
+
+/** The size tag the templates grid and template pages print above the title. */
+export const WithSizeLabel = {
+  args: { ...Default.args, sizeLabel: circles.size },
 };
 
 /** Figma `22142:898446` — compact `Card / Rule` with template recommendation tag. */
 export const CollapsedWithRecommended = {
   args: {
     ...Default.args,
-    title: "Do-ocracy",
-    description:
-      "Authority is granted to those doing the work. If you do the task, you decide how it gets done.",
+    title: doOcracy.title,
+    description: doOcracy.description,
     backgroundColor: "bg-[var(--color-surface-invert-brand-royal)]",
-    recommended: true,
+    hasRecommendedTag: true,
   },
 };
 
@@ -91,18 +105,16 @@ export const Expanded = {
   args: {
     title: "Mutual Aid Mondays",
     description:
-      "Mutual Aid Monday is a grassroots community in Denver, founded in November 2020 by Kelsang Virya, dedicated to supporting neighbors experiencing homelessness.",
+      "Every Monday we share food, water and warm clothing with neighbors living outside.",
     backgroundColor: "bg-[#b7d9d5]",
     expanded: true,
     size: "L",
-    logoUrl:
-      "http://localhost:3845/assets/d2513a6ab56f2b2927e8a7c442c06326e7a29541.png",
-    logoAlt: "Mutual Aid Mondays",
+    communityInitials: "MA",
     categories: [
       {
         name: "Values",
         chipOptions: [
-          { id: "values-1", label: "Consciousness", state: "unselected" },
+          { id: "values-1", label: "Solidarity", state: "unselected" },
           { id: "values-2", label: "Ecology", state: "unselected" },
           { id: "values-3", label: "Abundance", state: "unselected" },
           { id: "values-4", label: "Art", state: "unselected" },
@@ -128,7 +140,7 @@ export const Expanded = {
       {
         name: "Membership",
         chipOptions: [
-          { id: "membership-1", label: "Open Admission", state: "unselected" },
+          { id: "membership-1", label: "Open admission", state: "unselected" },
         ],
         onChipClick: (categoryName, chipId) => {
           console.log(`Chip clicked: ${categoryName} - ${chipId}`);
@@ -140,10 +152,10 @@ export const Expanded = {
       {
         name: "Decision-making",
         chipOptions: [
-          { id: "decision-1", label: "Lazy Consensus", state: "unselected" },
+          { id: "decision-1", label: "Lazy consensus", state: "unselected" },
           {
             id: "decision-2",
-            label: "Modified Consensus",
+            label: "Modified consensus",
             state: "unselected",
           },
         ],
@@ -157,10 +169,10 @@ export const Expanded = {
       {
         name: "Conflict management",
         chipOptions: [
-          { id: "conflict-1", label: "Code of Conduct", state: "unselected" },
+          { id: "conflict-1", label: "Code of conduct", state: "unselected" },
           {
             id: "conflict-2",
-            label: "Restorative Justice",
+            label: "Restorative practices",
             state: "unselected",
           },
         ],
@@ -177,18 +189,18 @@ export const Expanded = {
 
 export const SizeLarge = {
   args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
+    title: circles.title,
+    description: circles.description,
     backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
     expanded: false,
     size: "L",
     icon: (
       <Image
         src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={103}
-        height={103}
+        alt={circles.title}
+        width={106}
+        height={106}
+        className="size-full"
       />
     ),
   },
@@ -196,56 +208,18 @@ export const SizeLarge = {
 
 export const SizeMedium = {
   args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
+    title: circles.title,
+    description: circles.description,
     backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
     expanded: false,
     size: "M",
     icon: (
       <Image
         src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={56}
-        height={56}
-      />
-    ),
-  },
-};
-
-export const SizeSmall = {
-  args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
-    backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
-    expanded: false,
-    size: "S",
-    icon: (
-      <Image
-        src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={56}
-        height={56}
-      />
-    ),
-  },
-};
-
-export const SizeExtraSmall = {
-  args: {
-    title: "Consensus clusters",
-    description:
-      "Units called Circles have the ability to decide and act on matters in their domains, which their members agree on through a Council.",
-    backgroundColor: "bg-[var(--color-surface-default-brand-lime)]",
-    expanded: false,
-    size: "XS",
-    icon: (
-      <Image
-        src="assets/template-mark/consensus-clusters.svg"
-        alt="Sociocracy"
-        width={8}
-        height={8}
+        alt={circles.title}
+        width={106}
+        height={106}
+        className="size-full"
       />
     ),
   },
@@ -255,18 +229,16 @@ export const ExpandedMedium = {
   args: {
     title: "Mutual Aid Mondays",
     description:
-      "Mutual Aid Monday is a grassroots community in Denver, founded in November 2020 by Kelsang Virya, dedicated to supporting neighbors experiencing homelessness.",
+      "Every Monday we share food, water and warm clothing with neighbors living outside.",
     backgroundColor: "bg-[#b7d9d5]",
     expanded: true,
     size: "M",
-    logoUrl:
-      "http://localhost:3845/assets/d2513a6ab56f2b2927e8a7c442c06326e7a29541.png",
-    logoAlt: "Mutual Aid Mondays",
+    communityInitials: "MA",
     categories: [
       {
         name: "Values",
         chipOptions: [
-          { id: "values-1", label: "Consciousness", state: "unselected" },
+          { id: "values-1", label: "Solidarity", state: "unselected" },
           { id: "values-2", label: "Ecology", state: "unselected" },
           { id: "values-3", label: "Abundance", state: "unselected" },
           { id: "values-4", label: "Art", state: "unselected" },
@@ -280,16 +252,16 @@ export const ExpandedMedium = {
       {
         name: "Membership",
         chipOptions: [
-          { id: "membership-1", label: "Open Admission", state: "unselected" },
+          { id: "membership-1", label: "Open admission", state: "unselected" },
         ],
       },
       {
         name: "Decision-making",
         chipOptions: [
-          { id: "decision-1", label: "Lazy Consensus", state: "unselected" },
+          { id: "decision-1", label: "Lazy consensus", state: "unselected" },
           {
             id: "decision-2",
-            label: "Modified Consensus",
+            label: "Modified consensus",
             state: "unselected",
           },
         ],
@@ -297,10 +269,10 @@ export const ExpandedMedium = {
       {
         name: "Conflict management",
         chipOptions: [
-          { id: "conflict-1", label: "Code of Conduct", state: "unselected" },
+          { id: "conflict-1", label: "Code of conduct", state: "unselected" },
           {
             id: "conflict-2",
-            label: "Restorative Justice",
+            label: "Restorative practices",
             state: "unselected",
           },
         ],
@@ -331,14 +303,15 @@ export const AllVariants = {
           title={entry.title}
           description={entry.description}
           backgroundColor={entry.backgroundColor}
-          templateGridFigmaShell
+          size="M"
+          className="h-full lg:rule-l"
           icon={
             <Image
               src={getAssetPath(entry.iconPath)}
               alt={entry.title}
-              width={40}
-              height={40}
-              className="md:w-[56px] md:h-[56px] lg:w-[90px] lg:h-[90px]"
+              width={106}
+              height={106}
+              className="size-full"
             />
           }
           onClick={() => console.log(`${entry.slug} template selected`)}
@@ -360,7 +333,7 @@ export const InteractiveStates = {
   args: {
     title: "Interactive Demo",
     description:
-      "Hover over this card to see the scale and shadow effects. Use Tab to focus and Enter/Space to activate. Click pills and + buttons to see event handlers.",
+      "Hover over this card to see its edge. Use Tab to focus and Enter/Space to activate. Click pills and + buttons to see event handlers.",
     backgroundColor: "bg-[var(--color-community-teal-100)]",
     expanded: true,
     size: "L",
@@ -373,7 +346,7 @@ export const InteractiveStates = {
       {
         name: "Values",
         chipOptions: [
-          { id: "values-1", label: "Consciousness", state: "unselected" },
+          { id: "values-1", label: "Solidarity", state: "unselected" },
           { id: "values-2", label: "Ecology", state: "unselected" },
           { id: "values-3", label: "Abundance", state: "unselected" },
         ],

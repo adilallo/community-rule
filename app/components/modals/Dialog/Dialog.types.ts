@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
-import type { CreateModalBackdropVariant } from "../Create/CreateModalFrame.view";
+import type { CreateModalBodySizeValue } from "../Create/CreateModalBody.view";
+import type { CreateModalWidthValue } from "../Create/CreateModalFrame.types";
 
 export interface DialogProps {
   isOpen: boolean;
@@ -14,10 +15,16 @@ export interface DialogProps {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   /**
-   * Same backdrop options as the Create modal shell.
-   * @default "default"
+   * `small` is the 20/28 title with S buttons, `medium` the 28/36 title with M
+   * buttons. Match the size of the `Button`s in `footer`.
+   * @default "small"
    */
-  backdropVariant?: CreateModalBackdropVariant;
+  size?: CreateModalBodySizeValue;
+  /**
+   * Card width from 640px.
+   * @default 546
+   */
+  width?: CreateModalWidthValue;
 }
 
 export interface DialogViewProps {
@@ -31,7 +38,8 @@ export interface DialogViewProps {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   titleId: string;
-  backdropVariant: CreateModalBackdropVariant;
+  size: CreateModalBodySizeValue;
+  width: CreateModalWidthValue;
   overlayRef: RefObject<HTMLDivElement | null>;
   dialogRef: RefObject<HTMLDivElement | null>;
 }

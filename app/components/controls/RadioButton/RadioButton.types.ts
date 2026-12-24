@@ -1,43 +1,42 @@
-import type { ModeValue, StateValue } from "../../../../lib/propNormalization";
+import type { PaletteValue } from "../../../../lib/propNormalization";
 
 export interface RadioButtonProps {
+  /**
+   * Whether the radio is picked (Figma prop). Leave it out, with
+   * `defaultChecked` if needed, to let the browser keep the value.
+   */
   checked?: boolean;
+  defaultChecked?: boolean;
   /**
-   * Mode variant.
+   * Radio palette (Figma prop).
+   * @default "default"
    */
-  mode?: ModeValue;
-  /**
-   * Visual state.
-   * Note: "selected" state is represented by the `checked` prop in practice.
-   */
-  state?: StateValue;
-  /**
-   * Whether to show the indicator dot. From Figma specification.
-   */
-  indicator?: boolean;
+  palette?: PaletteValue;
   disabled?: boolean;
   label?: string;
-  onChange?: (_data: { checked: boolean; value?: string }) => void;
+  /** Hint under the label (Figma Radio Group Has Subtext). */
+  subtext?: string;
+  className?: string;
+  onChange?: (_data: {
+    checked: boolean;
+    value?: string;
+    event: React.ChangeEvent<HTMLInputElement>;
+  }) => void;
   id?: string;
   name?: string;
   value?: string;
   ariaLabel?: string;
-  className?: string;
 }
 
-export interface RadioButtonViewProps {
+export interface RadioButtonViewProps extends Omit<
+  RadioButtonProps,
+  "id" | "onChange"
+> {
   radioId: string;
-  checked: boolean;
-  mode: "standard" | "inverse";
-  state: "default" | "hover" | "focus" | "selected";
+  labelId: string;
+  subtextId: string;
+  palette: PaletteValue;
   disabled: boolean;
-  label?: string;
-  name?: string;
-  value?: string;
-  ariaLabel?: string;
   className: string;
-  combinedBoxStyles: string;
-  labelColor: string;
-  onToggle: (_e: React.MouseEvent | React.KeyboardEvent) => void;
-  onKeyDown: (_e: React.KeyboardEvent<HTMLSpanElement>) => void;
+  onChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
 }

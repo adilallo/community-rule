@@ -29,11 +29,7 @@ function PageHeaderView({
 
   const sectionPadding = sectionMinimal
     ? "py-[var(--space-800)] md:py-[var(--space-1400)]"
-    : "py-[var(--space-800)] md:py-[var(--space-800)]";
-
-  const titleTypeClasses = sectionMinimal
-    ? "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-large-display xl:text-x-large-display"
-    : "font-bricolage-grotesque text-[32px] font-medium leading-[1.1] text-[var(--color-content-default-primary)] md:text-medium-display lg:text-large-display";
+    : "py-[var(--space-800)] sm2:max-md:py-[var(--space-1200)] md:py-[var(--space-1400)]";
 
   const sectionFigmaNode =
     sectionMinimal && collapseTitleAtLg
@@ -45,17 +41,17 @@ function PageHeaderView({
   return (
     <section
       data-figma-node={sectionFigmaNode}
-      className={`bg-[var(--color-surface-default-primary)] px-[var(--space-500)] md:px-[var(--space-1800)] ${sectionPadding} ${className}`.trim()}
+      className={`bg-[var(--color-surface-default-primary)] page-container ${sectionPadding} ${className}`.trim()}
     >
       <div
-        className={`mx-auto flex w-full max-w-[1440px] flex-col gap-[var(--space-600)] ${isCenter ? "items-center" : ""}`}
+        className={`flex w-full flex-col gap-[var(--space-600)] ${isCenter ? "items-center" : ""}`}
       >
         <div
-          className={`flex w-full flex-col gap-[var(--space-500)] ${lockupAlign}`}
+          className={`flex w-full flex-col gap-[var(--space-200)] ${lockupAlign}`}
         >
           <h1
             id={titleId}
-            className={`${titleTypeClasses} ${h1Align} min-w-0 whitespace-normal break-words${collapseTitleAtLg ? " lg:whitespace-nowrap" : ""}`.trim()}
+            className={`font-bricolage-grotesque text-small-display text-[var(--color-content-default-primary)] md:text-large-display ${h1Align} min-w-0 max-w-full break-words`.trim()}
           >
             {titleLines.length === 1 ? (
               titleLines[0]
@@ -77,7 +73,7 @@ function PageHeaderView({
             )}
           </h1>
           {hasDescription ? (
-            <p className="text-[18px] font-normal leading-[28px] text-[var(--color-content-default-primary)] lg:text-x-large-label">
+            <p className="font-normal text-large-paragraph text-[var(--color-content-default-primary)] md:text-[24px]/[28px]">
               {description}
             </p>
           ) : null}
@@ -89,7 +85,6 @@ function PageHeaderView({
             <Button
               href={ctaHref}
               buttonType="filled"
-              palette="inverse"
               size="large"
             >
               {ctaText}

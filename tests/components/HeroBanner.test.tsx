@@ -90,7 +90,7 @@ describe("HeroBanner (behavioral tests)", () => {
       screen.getByRole("link", { name: "Talk to a facilitator" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: "Create rule" }).length,
+      screen.getAllByRole("link", { name: "Create rule" }).length,
     ).toBeGreaterThan(0);
   });
 

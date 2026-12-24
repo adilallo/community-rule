@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import Create from "../../modals/Create";
 import Chip from "../../controls/Chip";
 import InputLabel from "../../type/InputLabel";
-import ContentLockup from "../../type/ContentLockup";
 import ModalTextAreaField from "../../../(app)/create/components/ModalTextAreaField";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import type { TemplateChipDetail } from "../../../../lib/create/templateReviewMapping";
@@ -37,30 +36,19 @@ export function TemplateChipDetailModal({
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      backdropVariant="blurredYellow"
-      headerContent={
-        <div className="bg-[var(--color-surface-default-primary)] px-[24px] py-[12px] shrink-0">
-          <ContentLockup
-            title={resolved?.title ?? ""}
-            description={resolved?.subtitle ?? ""}
-            variant="modal"
-            alignment="left"
-          />
-        </div>
-      }
+      title={resolved?.title ?? ""}
+      description={resolved?.subtitle ?? ""}
       showBackButton={false}
       showNextButton
       onNext={onClose}
       nextButtonText={t("closeButton")}
       ariaLabel={resolved?.title || "Template entry details"}
     >
-      <div className="flex flex-col gap-[var(--space-600)] pb-2">
-        {resolved?.body ?? (
-          <p className="text-small-paragraph text-[color:var(--color-content-default-secondary,#a3a3a3)]">
-            {t("fallback.bodyLabel")}
-          </p>
-        )}
-      </div>
+      {resolved?.body ?? (
+        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-secondary)]">
+          {t("fallback.bodyLabel")}
+        </p>
+      )}
     </Create>
   );
 }
@@ -92,15 +80,13 @@ function resolveChipContent(
               label={cv.detailModal.meaningLabel}
               value={preset.meaning}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cv.detailModal.signalsLabel}
               value={preset.signals}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
           </>
         ),
@@ -120,22 +106,19 @@ function resolveChipContent(
               label={comm.sectionHeadings.corePrinciple}
               value={preset.sections.corePrinciple}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={comm.sectionHeadings.logisticsAdmin}
               value={preset.sections.logisticsAdmin}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={comm.sectionHeadings.codeOfConduct}
               value={preset.sections.codeOfConduct}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
           </>
         ),
@@ -155,22 +138,19 @@ function resolveChipContent(
               label={mem.sectionHeadings.eligibility}
               value={preset.sections.eligibility}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={mem.sectionHeadings.joiningProcess}
               value={preset.sections.joiningProcess}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
             <ModalTextAreaField
               label={mem.sectionHeadings.expectations}
               value={preset.sections.expectations}
               onChange={noop}
-              disabled
-              rows={6}
+              readOnly
             />
           </>
         ),
@@ -190,8 +170,7 @@ function resolveChipContent(
               label={da.sectionHeadings.corePrinciple}
               value={preset.sections.corePrinciple}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ReadOnlyScopeField
               label={da.sectionHeadings.applicableScope}
@@ -201,8 +180,7 @@ function resolveChipContent(
               label={da.sectionHeadings.stepByStepInstructions}
               value={preset.sections.stepByStepInstructions}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ReadOnlyValueField
               label={da.sectionHeadings.consensusLevel}
@@ -218,8 +196,7 @@ function resolveChipContent(
               label={da.sectionHeadings.objectionsDeadlocks}
               value={preset.sections.objectionsDeadlocks}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
           </>
         ),
@@ -239,8 +216,7 @@ function resolveChipContent(
               label={cm.sectionHeadings.corePrinciple}
               value={preset.sections.corePrinciple}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cm.sectionHeadings.applicableScope}
@@ -249,22 +225,19 @@ function resolveChipContent(
                 preset.sections.applicableScope,
               )}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cm.sectionHeadings.processProtocol}
               value={preset.sections.processProtocol}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
             <ModalTextAreaField
               label={cm.sectionHeadings.restorationFallbacks}
               value={preset.sections.restorationFallbacks}
               onChange={noop}
-              disabled
-              rows={4}
+              readOnly
             />
           </>
         ),
@@ -298,12 +271,12 @@ function ReadOnlyScopeField({
   return (
     <div className="flex flex-col gap-2">
       <InputLabel label={label} size="s" palette="default" />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-[var(--field-text-inset,0px)]">
         {scopes.map((scope) => (
           <Chip
             key={scope}
             label={scope}
-            state="selected"
+            selected
             palette="default"
             size="s"
             disabled
@@ -324,7 +297,7 @@ function ReadOnlyValueField({
   return (
     <div className="flex flex-col gap-2">
       <InputLabel label={label} size="s" palette="default" />
-      <span className="text-medium-label text-[color:var(--color-content-default-primary)]">
+      <span className="px-[var(--field-text-inset,0px)] text-medium-label text-[color:var(--color-content-default-primary)]">
         {value}
       </span>
     </div>

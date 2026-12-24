@@ -1,42 +1,31 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useId } from "react";
 import { SelectionView } from "./Selection.view";
-import type { SelectionProps, SelectionSizeValue } from "./Selection.types";
-
-function resolveSelectionSize(
-  size: SelectionProps["size"],
-  orientation: SelectionProps["orientation"],
-): SelectionSizeValue {
-  if (size) return size;
-  if (orientation === "vertical") return "l";
-  return "m";
-}
+import type { SelectionProps } from "./Selection.types";
 
 /**
- * Figma: "Card / CardSelection" — stacked tile e.g. `16775:28762` (recommended + label + supportText).
- * Size `s` is Control / Chip; `m` is the compact tile (`orientation="horizontal"`); `l` is the
- * full-width row (`orientation="vertical"`, CardStack `singleStack` / right-rail). Helper `?`
- * stays off until tooltip behavior ships.
+ * Figma: "Card / Selection" (16775:28761). A card that is picked or opened:
+ * a deck tile (`vertical`) or a full-width row (`horizontal`).
  */
 const SelectionContainer = memo<SelectionProps>(
   ({
     label,
     supportText = "",
-    recommended = false,
+    hasRecommendedTag = false,
     selected = false,
-    size: sizeProp,
-    orientation,
-    showInfoIcon = false,
+    disabled = false,
+    orientation = "vertical",
+    hasHelpIcon = false,
+    statusLine = "",
     id,
-    part = "",
     className = "",
     onClick,
   }) => {
-    const size = resolveSelectionSize(sizeProp, orientation);
+    const statusLineId = useId();
 
     const handleClick = () => {
-      if (onClick) onClick();
+      if (!disabled) onClick?.();
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -50,12 +39,14 @@ const SelectionContainer = memo<SelectionProps>(
       <SelectionView
         label={label}
         supportText={supportText}
-        recommended={recommended}
+        hasRecommendedTag={hasRecommendedTag}
         selected={selected}
-        size={size}
-        showInfoIcon={showInfoIcon}
+        disabled={disabled}
+        orientation={orientation}
+        hasHelpIcon={hasHelpIcon}
+        statusLine={statusLine}
+        statusLineId={statusLineId}
         id={id}
-        part={part}
         className={className}
         onClick={handleClick}
         onKeyDown={handleKeyDown}

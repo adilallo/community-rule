@@ -15,7 +15,7 @@ function splitLeadingWord(phrase: string): { leading: string; rest: string } {
 }
 
 /**
- * Figma: "Sections / Stats" (22132-889500; md 22137-890674 / mobile 22137-891194 / 22132:889576). Four-up from `lg`; cards fill grid columns; md + lg staggers per Figma; title md nudge reset at lg. Section inset uses spacing-scale-160 at lg.
+ * Figma: "Sections / Stats" (22132-889500; md 22137-890674 / mobile 22137-891194 / 22132:889576). Four-up from `lg`; cards fill grid columns; md + lg staggers per Figma; title md nudge reset at lg.
  */
 function StatsView({
   titlePrefix,
@@ -33,12 +33,12 @@ function StatsView({
   return (
     <section
       aria-labelledby={headingId}
-      className={`bg-black px-[var(--space-800)] py-[var(--space-1200)] md:px-[var(--space-1800)] md:py-[var(--space-1800)] lg:px-[var(--space-4000)] ${className}`.trim()}
+      className={`bg-black ${className}`.trim()}
     >
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-[var(--space-250)] sm:gap-[var(--space-800)]">
+      <div className="page-container section-space heading-gap flex flex-col items-start">
         <h2
           id={headingId}
-          className="max-w-[116px] text-x-large-paragraph md:text-[length:var(--space-400)] md:leading-[length:var(--space-500)] md:translate-y-24 lg:translate-y-0"
+          className="max-w-[116px] text-x-large-paragraph md:text-[length:16px]/[20px] md:translate-y-24 lg:translate-y-0"
         >
           <span className="-mb-1 block whitespace-nowrap md:-mb-0 md:inline md:whitespace-normal md:leading-[inherit]">
             {titlePrefix ? (
@@ -67,7 +67,7 @@ function StatsView({
             </>
           ) : null}
         </h2>
-        <ul className="grid w-full flex-1 grid-cols-1 gap-[var(--sizing-350)] md:grid-cols-2 md:gap-[var(--space-400)] lg:grid-cols-4">
+        <ul className="grid w-full flex-1 grid-cols-1 gap-[var(--space-400)] md:grid-cols-2 md:gap-[var(--space-600)] lg:grid-cols-4">
           {items.map((item, index) => {
             /* Figma mobile Card / Stat rows: 182px (1st, 4th) vs 260px (2nd, 3rd) */
             const isShortCard = index === 0 || index === items.length - 1;

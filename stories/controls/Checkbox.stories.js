@@ -1,29 +1,7 @@
 import React from "react";
 import Checkbox from "../../app/components/controls/Checkbox";
+import { PALETTE_OPTIONS } from "../../lib/propNormalization";
 import { within, userEvent, expect } from "storybook/test";
-
-// Interaction functions for Storybook play functions
-const DefaultInteraction = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const checkbox = canvas.getByRole("checkbox");
-    expect(checkbox).toHaveAttribute("aria-checked", "false");
-    await userEvent.click(checkbox);
-    expect(checkbox).toHaveAttribute("aria-checked", "true");
-    await userEvent.click(checkbox);
-    expect(checkbox).toHaveAttribute("aria-checked", "false");
-  },
-};
-
-const CheckedInteraction = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const checkbox = canvas.getByRole("checkbox");
-    expect(checkbox).toHaveAttribute("aria-checked", "true");
-    await userEvent.click(checkbox);
-    expect(checkbox).toHaveAttribute("aria-checked", "false");
-  },
-};
 
 export default {
   title: "Components/Controls/Checkbox",
@@ -43,15 +21,10 @@ export default {
       control: "boolean",
       description: "Whether the checkbox is checked",
     },
-    mode: {
+    palette: {
       control: "select",
-      options: ["standard", "inverse"],
-      description: "Visual mode of the checkbox",
-    },
-    state: {
-      control: "select",
-      options: ["default", "hover", "focus"],
-      description: "Interaction state for static display",
+      options: [...PALETTE_OPTIONS],
+      description: "Default is for dark surfaces, inverse for light ones",
     },
     disabled: {
       control: "boolean",
@@ -59,204 +32,83 @@ export default {
     },
     label: {
       control: "text",
-      description: "Label text for the checkbox",
+      description: "Label beside the checkbox",
+    },
+    subtext: {
+      control: "text",
+      description: "Hint under the label",
     },
   },
 };
 
+const Controlled = (args) => {
+  const [checked, setChecked] = React.useState(args.checked);
+  return (
+    <Checkbox
+      {...args}
+      checked={checked}
+      onChange={(data) => setChecked(data.checked)}
+    />
+  );
+};
+
 export const Default = {
-  args: {
-    checked: false,
-    mode: "standard",
-    state: "default",
-    disabled: false,
-    label: "Default checkbox",
+  args: { checked: false, palette: "default", label: "Default checkbox" },
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByRole("checkbox");
+    expect(input).not.toBeChecked();
+    await userEvent.click(input);
+    expect(input).toBeChecked();
+    await userEvent.click(input);
+    expect(input).not.toBeChecked();
   },
-  play: DefaultInteraction.play,
-  render: (args) => {
-    const [checked, setChecked] = React.useState(args.checked);
-    return (
-      <Checkbox
-        {...args}
-        checked={checked}
-        onChange={({ checked: newChecked }) => setChecked(newChecked)}
-      />
-    );
-  },
+  render: Controlled,
 };
 
 export const Checked = {
-  args: {
-    checked: true,
-    mode: "standard",
-    state: "default",
-    disabled: false,
-    label: "Checked checkbox",
-  },
-  play: CheckedInteraction.play,
-  render: (args) => {
-    const [checked, setChecked] = React.useState(args.checked);
-    return (
-      <Checkbox
-        {...args}
-        checked={checked}
-        onChange={({ checked: newChecked }) => setChecked(newChecked)}
-      />
-    );
-  },
+  args: { checked: true, palette: "default", label: "Checked checkbox" },
+  render: Controlled,
 };
 
-export const Standard = {
-  render: () => {
-    const [checked, setChecked] = React.useState(false);
-
-    return (
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <h3 className="text-white font-medium">Standard Mode</h3>
-          <div className="flex flex-col gap-2">
-            <Checkbox
-              label="Standard Checkbox"
-              checked={checked}
-              mode="standard"
-              onChange={({ checked: newChecked }) => setChecked(newChecked)}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  },
-};
-
-export const Inverse = {
-  render: () => {
-    const [checked, setChecked] = React.useState(false);
-
-    return (
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <h3 className="text-white font-medium">Inverse Mode</h3>
-          <div className="flex flex-col gap-2">
-            <Checkbox
-              label="Inverse Checkbox"
-              checked={checked}
-              mode="inverse"
-              onChange={({ checked: newChecked }) => setChecked(newChecked)}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  },
-};
-
-export const Disabled = {
+export const WithSubtext = {
   args: {
     checked: false,
-    mode: "standard",
-    state: "default",
-    disabled: true,
-    label: "Disabled checkbox",
+    palette: "default",
+    label: "Checkbox label",
+    subtext: "Nunc sed hendrerit consequat.",
   },
-  render: (args) => <Checkbox {...args} />,
+  render: Controlled,
 };
 
-export const DisabledChecked = {
-  args: {
-    checked: true,
-    mode: "standard",
-    state: "default",
-    disabled: true,
-    label: "Disabled checked checkbox",
-  },
-  render: (args) => <Checkbox {...args} />,
-};
-
-// All modes comparison
-export const AllModes = () => {
-  const [standardChecked, setStandardChecked] = React.useState(false);
-  const [inverseChecked, setInverseChecked] = React.useState(false);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">Standard Mode</h3>
-        <div className="space-y-4">
-          <Checkbox
-            label="Standard Checkbox"
-            checked={standardChecked}
-            mode="standard"
-            onChange={({ checked }) => setStandardChecked(checked)}
-          />
+/** Every palette, checked and disabled combination from the Figma set. */
+export const Matrix = {
+  render: () => (
+    <div className="flex">
+      {PALETTE_OPTIONS.map((palette) => (
+        <div
+          key={palette}
+          className={`flex flex-col gap-4 p-8 ${
+            palette === "inverse"
+              ? "bg-[var(--color-surface-invert-brand-primary)]"
+              : "bg-black"
+          }`}
+        >
+          {[false, true].flatMap((checked) =>
+            [false, true].map((disabled) => (
+              <Checkbox
+                key={`${checked}-${disabled}`}
+                defaultChecked={checked}
+                disabled={disabled}
+                palette={palette}
+                name={`${palette}-${checked}-${disabled}`}
+                label={`${checked ? "Checked" : "Unchecked"}${
+                  disabled ? ", disabled" : ""
+                }`}
+              />
+            )),
+          )}
         </div>
-      </div>
-
-      <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">Inverse Mode</h3>
-        <div className="space-y-4">
-          <Checkbox
-            label="Inverse Checkbox"
-            checked={inverseChecked}
-            mode="inverse"
-            onChange={({ checked }) => setInverseChecked(checked)}
-          />
-        </div>
-      </div>
+      ))}
     </div>
-  );
-};
-
-// Test PascalCase props from Figma
-export const FigmaPascalCase = () => {
-  const [standardChecked, setStandardChecked] = React.useState(false);
-  const [inverseChecked, setInverseChecked] = React.useState(false);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">
-          Figma PascalCase Props (Standard/Inverse)
-        </h3>
-        <p className="text-sm text-gray-400 mb-4">
-          These components accept both PascalCase (from Figma) and lowercase
-          (from codebase) prop values.
-        </p>
-        <div className="space-y-4">
-          <Checkbox
-            label="Standard Mode (PascalCase)"
-            checked={standardChecked}
-            mode="standard"
-            state="default"
-            onChange={({ checked }) => setStandardChecked(checked)}
-          />
-          <Checkbox
-            label="Inverse Mode (PascalCase)"
-            checked={inverseChecked}
-            mode="inverse"
-            state="default"
-            onChange={({ checked }) => setInverseChecked(checked)}
-          />
-        </div>
-      </div>
-      <div>
-        <h3 className="text-lg font-semibold mb-4 text-white">
-          Mixed Case (backward compatibility)
-        </h3>
-        <div className="space-y-4">
-          <Checkbox
-            label="Standard mode (lowercase) - still works"
-            checked={false}
-            mode="standard"
-            state="default"
-          />
-          <Checkbox
-            label="Inverse Mode (mixed) - still works"
-            checked={false}
-            mode="inverse"
-            state="default"
-          />
-        </div>
-      </div>
-    </div>
-  );
+  ),
 };

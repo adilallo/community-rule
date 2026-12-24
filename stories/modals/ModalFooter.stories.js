@@ -7,6 +7,11 @@ export default {
     layout: "fullscreen",
   },
   argTypes: {
+    size: {
+      control: { type: "select" },
+      options: ["medium", "small"],
+      description: "Small adds the top edge and small buttons",
+    },
     showBackButton: {
       control: "boolean",
       description: "Whether to render the back button on the left",
@@ -82,5 +87,14 @@ export const RemoveAndSave = {
     showRemoveButton: true,
     showNextButton: true,
     nextButtonText: "Save",
+  },
+};
+
+export const Small = {
+  args: {
+    size: "small",
+    showBackButton: false,
+    showNextButton: true,
+    nextButtonText: "Done",
   },
 };

@@ -1,24 +1,24 @@
 "use client";
 
-import { memo, useState, useEffect, useRef } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import ChipView from "./Chip.view";
 import type { ChipProps } from "./Chip.types";
 
 /**
- * Figma: "Control / Chip". Compact pill-shaped tag with
- * selectable, removable, and inline-editable (custom) states.
+ * Figma: "Control / Chip" (17857:24814). Pill that can be picked, or a small
+ * text field that adds a new one.
  */
 const ChipContainer = memo<ChipProps>(
   ({
     label,
-    state: stateProp = "unselected",
-    palette: paletteProp = "default",
-    size: sizeProp = "s",
+    type = "default",
+    selected = false,
+    disabled = false,
+    palette = "default",
+    size = "s",
     className = "",
-    disabled,
     onClick,
-    onRemove,
     onCheck,
     onClose,
     hasWarning = false,
@@ -26,22 +26,14 @@ const ChipContainer = memo<ChipProps>(
     role,
   }) => {
     const t = useTranslation("controlsChrome");
-    const state = stateProp;
-    const palette = paletteProp;
-    const size = sizeProp;
+    const isCustom = type === "custom";
 
-    const isDisabled = disabled ?? state === "disabled";
-    const isCustom = state === "custom";
-
-    // Manage input value for custom state
     const [inputValue, setInputValue] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
+    const inputId = useId();
 
-    // Focus input when custom state is active
     useEffect(() => {
-      if (isCustom && inputRef.current) {
-        inputRef.current.focus();
-      }
+      if (isCustom) inputRef.current?.focus();
     }, [isCustom]);
 
     const handleCheck = (
@@ -50,19 +42,12 @@ const ChipContainer = memo<ChipProps>(
     ) => {
       if (onCheck && value.trim()) {
         onCheck(value.trim(), event);
-        // Reset input after successful check
         setInputValue("");
       }
     };
 
     const handleClose = (event: React.MouseEvent<HTMLButtonElement>) => {
-      if (onClose) {
-        onClose(event);
-      } else if (onRemove) {
-        // Fallback to onRemove if onClose not provided
-        onRemove(event);
-      }
-      // Reset input value when closing
+      onClose?.(event);
       setInputValue("");
     };
 
@@ -70,7 +55,7 @@ const ChipContainer = memo<ChipProps>(
       if (event.key === "Enter" && inputValue.trim() && onCheck) {
         event.preventDefault();
         handleCheck(
-          inputValue.trim(),
+          inputValue,
           event as unknown as React.MouseEvent<HTMLButtonElement>,
         );
       } else if (event.key === "Escape" && onClose) {
@@ -82,27 +67,24 @@ const ChipContainer = memo<ChipProps>(
     return (
       <ChipView
         label={label}
-        state={state}
+        type={type}
+        selected={selected}
+        disabled={disabled}
         palette={palette}
         size={size}
         className={className}
-        disabled={isDisabled}
         onClick={onClick}
-        onRemove={onRemove}
         onCheck={handleCheck}
         onClose={handleClose}
         hasWarning={hasWarning}
-        inputValue={isCustom ? inputValue : undefined}
-        onInputChange={isCustom ? setInputValue : undefined}
-        onInputKeyDown={isCustom ? handleKeyDown : undefined}
-        inputRef={isCustom ? inputRef : undefined}
+        inputId={inputId}
+        inputValue={inputValue}
+        onInputChange={setInputValue}
+        onInputKeyDown={handleKeyDown}
+        inputRef={inputRef}
         ariaLabel={
           ariaLabel ??
-          (isCustom
-            ? undefined
-            : hasWarning
-              ? t("chipMissingWords").replace("{label}", label)
-              : label)
+          (hasWarning ? t("chipMissingWords").replace("{label}", label) : label)
         }
         confirmAriaLabel={t("chipConfirm")}
         typeToAddPlaceholder={t("chipTypeToAdd")}

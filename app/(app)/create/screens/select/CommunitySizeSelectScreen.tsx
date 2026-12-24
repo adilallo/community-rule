@@ -94,11 +94,11 @@ export function CommunitySizeSelectScreen() {
 
   const multiSelectBlock = (
     <MultiSelect
-      formHeader={false}
+      hasFormHeader={false}
       size="m"
       options={communitySizeOptions}
       onChipClick={handleCommunitySizeClick}
-      addButton={false}
+      hasAddButton={false}
       errorMessage={showSizeError ? cs.pickOneError : undefined}
     />
   );

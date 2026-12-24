@@ -6,170 +6,66 @@ export default {
   component: SelectInput,
   parameters: {
     layout: "centered",
+    docs: {
+      description: {
+        component:
+          "Pick one option from a list. Figma: `Control / Select Input` (6287:7135). Hover, focus and open come from the browser.",
+      },
+    },
   },
   argTypes: {
-    state: {
-      control: { type: "select" },
-      options: ["default", "active", "focus"],
-    },
-    disabled: {
-      control: { type: "boolean" },
-    },
-    error: {
-      control: { type: "boolean" },
-    },
-    placeholder: {
-      control: { type: "text" },
-    },
-    label: {
-      control: { type: "text" },
-    },
+    labelText: { control: { type: "text" } },
+    placeholder: { control: { type: "text" } },
+    textHint: { control: { type: "text" } },
+    hasHelpIcon: { control: { type: "boolean" } },
+    hasAsterisk: { control: { type: "boolean" } },
+    hasOptionalText: { control: { type: "boolean" } },
+    disabled: { control: { type: "boolean" } },
+    error: { control: { type: "boolean" } },
   },
 };
+
+const options = [
+  { value: "option1", label: "Option 1" },
+  { value: "option2", label: "Option 2" },
+  { value: "option3", label: "Option 3" },
+];
 
 const Template = (args) => {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(args.value ?? "");
   return (
-    <SelectInput
-      {...args}
-      value={value}
-      onChange={(data) => setValue(data.target.value)}
-      options={[
-        { value: "option1", label: "Option 1" },
-        { value: "option2", label: "Option 2" },
-        { value: "option3", label: "Option 3" },
-      ]}
-    />
-  );
-};
-
-// Default story
-export const Default = {
-  args: {
-    label: "Default Select Input",
-    placeholder: "Choose an option",
-    state: "default",
-  },
-  render: Template,
-}; // States
-export const Active = {
-  args: {
-    label: "Active State",
-    placeholder: "Choose an option",
-    state: "active",
-  },
-  render: Template,
-};
-export const Focus = {
-  args: {
-    label: "Focus State",
-    placeholder: "Choose an option",
-    state: "focus",
-  },
-  render: Template,
-};
-export const Error = {
-  args: {
-    label: "Error State",
-    placeholder: "Choose an option",
-    error: true,
-  },
-  render: Template,
-};
-export const Disabled = {
-  args: {
-    label: "Disabled State",
-    placeholder: "Choose an option",
-    disabled: true,
-  },
-  render: Template,
-}; // Interactive example
-export const Interactive = (args) => {
-  const [value, setValue] = useState("");
-
-  return (
-    <div className="space-y-4">
+    <div className="w-[320px]">
       <SelectInput
         {...args}
         value={value}
         onChange={(data) => setValue(data.target.value)}
-        options={[
-          { value: "option1", label: "Option 1" },
-          { value: "option2", label: "Option 2" },
-          { value: "option3", label: "Option 3" },
-        ]}
+        options={options}
       />
-      <p className="text-sm text-gray-600">Current value: "{value}"</p>
     </div>
   );
 };
-Interactive.args = {
-  label: "Interactive Select Input",
-  placeholder: "Choose an option",
-  state: "default",
+
+export const Default = {
+  args: { labelText: "Role", placeholder: "Choose an option" },
+  render: Template,
 };
 
-// All states comparison
-export const AllStates = () => (
-  <div className="space-y-6">
-    <div>
-      <h3 className="text-lg font-semibold mb-4">Select Input States</h3>
-      <div className="space-y-4">
-        <SelectInput
-          label="Default State"
-          placeholder="Choose an option"
-          value=""
-          options={[
-            { value: "option1", label: "Option 1" },
-            { value: "option2", label: "Option 2" },
-            { value: "option3", label: "Option 3" },
-          ]}
-        />
-        <SelectInput
-          label="Active State"
-          placeholder="Choose an option"
-          state="active"
-          value=""
-          options={[
-            { value: "option1", label: "Option 1" },
-            { value: "option2", label: "Option 2" },
-            { value: "option3", label: "Option 3" },
-          ]}
-        />
-        <SelectInput
-          label="Focus State"
-          placeholder="Choose an option"
-          state="focus"
-          value=""
-          options={[
-            { value: "option1", label: "Option 1" },
-            { value: "option2", label: "Option 2" },
-            { value: "option3", label: "Option 3" },
-          ]}
-        />
-        <SelectInput
-          label="Error State"
-          placeholder="Choose an option"
-          error={true}
-          value=""
-          options={[
-            { value: "option1", label: "Option 1" },
-            { value: "option2", label: "Option 2" },
-            { value: "option3", label: "Option 3" },
-          ]}
-        />
-        <SelectInput
-          label="Disabled State"
-          placeholder="Choose an option"
-          disabled={true}
-          value=""
-          options={[
-            { value: "option1", label: "Option 1" },
-            { value: "option2", label: "Option 2" },
-            { value: "option3", label: "Option 3" },
-          ]}
-        />
-      </div>
-    </div>
-  </div>
-);
+export const Filled = {
+  args: { labelText: "Role", value: "option2" },
+  render: Template,
+};
+
+export const Error = {
+  args: {
+    labelText: "Role",
+    placeholder: "Choose an option",
+    error: true,
+    textHint: "Choose an option to continue",
+  },
+  render: Template,
+};
+
+export const Disabled = {
+  args: { labelText: "Role", value: "option2", disabled: true },
+  render: Template,
+};

@@ -375,11 +375,9 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     const keepEditing = await screen.findByRole("button", {
       name: "Keep editing",
     });
-    expect(keepEditing.parentElement).toHaveClass(
-      "absolute",
-      "left-[16px]",
-      "top-[12px]",
-    );
+    expect(
+      screen.getByRole("button", { name: "Discard" }).parentElement,
+    ).toBe(keepEditing.parentElement);
     await declineDiscardCustomizeEdits();
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -595,12 +593,9 @@ describe("CommunicationMethodsScreen — Add card persistence", () => {
     const result = screen.getByRole("dialog");
     const labels = within(result)
       .getAllByRole("textbox")
-      .map((el) => {
-        const labelledby = el.getAttribute("aria-labelledby");
-        return labelledby
-          ? (document.getElementById(labelledby)?.textContent ?? "").trim()
-          : "";
-      });
+      .map((el) =>
+        ((el as HTMLTextAreaElement).labels[0]?.textContent ?? "").trim(),
+      );
     expect(labels[0]).toMatch(/How it works/);
     expect(labels[1]).toMatch(/Norms/);
     expect(labels[2]).toMatch(/Core principle/);

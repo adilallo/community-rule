@@ -26,6 +26,9 @@
     Roboto,
     "Helvetica Neue",
     Arial;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
 }
 
 /* Set default body text face */

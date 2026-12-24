@@ -39,13 +39,13 @@ const listSampleItems = [
 
 export default function ComponentsPreview() {
   return (
-    <div className="min-h-screen bg-[var(--color-surface-default-primary)] p-[var(--space-800)]">
-      <div className="mx-auto max-w-[1200px] space-y-[var(--space-1000)]">
+    <div className="min-h-screen bg-[var(--color-surface-default-primary)] py-[var(--space-800)]">
+      <div className="page-container space-y-[var(--space-1000)]">
         <header className="space-y-[var(--space-200)]">
-          <h1 className="font-bricolage-grotesque text-[48px] font-bold leading-[56px] text-[var(--color-content-default-primary)]">
+          <h1 className="font-bricolage-grotesque text-large-display text-[var(--color-content-default-primary)]">
             Component Preview
           </h1>
-          <p className="text-[18px] leading-[24px] text-[var(--color-content-default-secondary)]">
+          <p className="text-large-paragraph text-[var(--color-content-default-secondary)]">
             Navigation Link (Figma 21861:21428) and List (21863:45631 / 45493 /
             4405) with ListEntry (21844:4118). Use Tab and hover to review
             states.
@@ -63,13 +63,13 @@ export default function ComponentsPreview() {
               </p>
               <div className="flex flex-col gap-4 rounded-lg bg-white p-6">
                 <div className="flex flex-wrap gap-6">
-                  <Link type="primary" variant="default" theme="light" href="#">
+                  <Link type="primary" variant="default" palette="default" href="#">
                     Primary / default
                   </Link>
                   <Link
                     type="primary"
                     variant="paragraph"
-                    theme="light"
+                    palette="default"
                     href="#"
                   >
                     Primary / paragraph
@@ -77,7 +77,7 @@ export default function ComponentsPreview() {
                   <Link
                     type="secondary"
                     variant="default"
-                    theme="light"
+                    palette="default"
                     href="#"
                   >
                     Secondary / default
@@ -85,7 +85,7 @@ export default function ComponentsPreview() {
                   <Link
                     type="secondary"
                     variant="paragraph"
-                    theme="light"
+                    palette="default"
                     href="#"
                   >
                     Secondary / paragraph
@@ -95,7 +95,7 @@ export default function ComponentsPreview() {
                   <Link
                     type="primary"
                     variant="paragraph"
-                    theme="light"
+                    palette="default"
                     onClick={() => undefined}
                   >
                     Button (paragraph)
@@ -110,13 +110,13 @@ export default function ComponentsPreview() {
               </p>
               <div className="flex flex-col gap-4 rounded-lg bg-[var(--color-gray-800)] p-6">
                 <div className="flex flex-wrap gap-6">
-                  <Link type="primary" variant="default" theme="dark" href="#">
+                  <Link type="primary" variant="default" palette="inverse" href="#">
                     Primary / default
                   </Link>
                   <Link
                     type="primary"
                     variant="paragraph"
-                    theme="dark"
+                    palette="inverse"
                     href="#"
                   >
                     Primary / paragraph
@@ -124,7 +124,7 @@ export default function ComponentsPreview() {
                   <Link
                     type="secondary"
                     variant="default"
-                    theme="dark"
+                    palette="inverse"
                     href="#"
                   >
                     Secondary / default
@@ -132,7 +132,7 @@ export default function ComponentsPreview() {
                   <Link
                     type="secondary"
                     variant="paragraph"
-                    theme="dark"
+                    palette="inverse"
                     href="#"
                   >
                     Secondary / paragraph
@@ -142,7 +142,7 @@ export default function ComponentsPreview() {
                   <Link
                     type="primary"
                     variant="paragraph"
-                    theme="dark"
+                    palette="inverse"
                     onClick={() => undefined}
                   >
                     Button (paragraph)
@@ -190,7 +190,7 @@ export default function ComponentsPreview() {
               <h3 className="mb-2 text-sm font-medium text-[var(--color-content-default-secondary)]">
                 Small
               </h3>
-              <div className="mx-auto max-w-[1044px]">
+              <div>
                 <List items={[...listSampleItems]} size="s" />
               </div>
             </div>
@@ -198,7 +198,7 @@ export default function ComponentsPreview() {
               <h3 className="mb-2 text-sm font-medium text-[var(--color-content-default-secondary)]">
                 Medium
               </h3>
-              <div className="mx-auto max-w-[1044px]">
+              <div>
                 <List items={[...listSampleItems]} size="m" />
               </div>
             </div>
@@ -206,7 +206,7 @@ export default function ComponentsPreview() {
               <h3 className="mb-2 text-sm font-medium text-[var(--color-content-default-secondary)]">
                 Large
               </h3>
-              <div className="mx-auto max-w-[1590px]">
+              <div>
                 <List items={[...listSampleItems]} size="l" />
               </div>
             </div>

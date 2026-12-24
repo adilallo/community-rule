@@ -61,12 +61,11 @@ function InfoMessageBoxView({
         </p>
         <div className="flex min-w-0 w-full flex-col gap-[12px] [&_label]:w-full [&_label]:min-w-0 [&_label]:gap-[6px] [&_label_span]:text-x-small-paragraph [&_label_span]:opacity-80">
           <CheckboxGroup
-            mode="standard"
             value={checkedIds}
             onChange={handleChange}
             options={options}
             aria-label={title}
-            className="flex w-full min-w-0 flex-col gap-[12px] !space-y-0"
+            className="flex w-full min-w-0 flex-col gap-[12px]"
           />
         </div>
       </div>

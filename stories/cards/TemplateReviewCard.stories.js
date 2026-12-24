@@ -1,12 +1,12 @@
 import { TemplateReviewCard } from "../../app/components/cards/TemplateReviewCard";
+import templates from "../../messages/en/pages/templates.json";
 
 const sampleTemplate = {
   id: "tmpl-1",
   slug: "consensus",
   title: "Consensus",
   category: null,
-  description:
-    "Important decisions require unanimous agreement. Proposals pass only if no serious objections remain.",
+  description: templates.cards.consensus.description,
   body: {
     sections: [
       {

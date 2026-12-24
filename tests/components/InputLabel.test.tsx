@@ -14,17 +14,17 @@ const config: ComponentTestSuiteConfig<Props> = {
   name: "InputLabel",
   props: {
     label: "Test Label",
-    helpIcon: false,
-    asterisk: false,
-    helperText: false,
+    hasHelpIcon: false,
+    hasAsterisk: false,
+    hasOptionalText: false,
     size: "s",
     palette: "default",
   } as Props,
   requiredProps: ["label"],
   optionalProps: {
-    helpIcon: true,
-    asterisk: true,
-    helperText: true,
+    hasHelpIcon: true,
+    hasAsterisk: true,
+    hasOptionalText: true,
     size: "m",
     palette: "inverse",
   },
@@ -46,25 +46,36 @@ describe("InputLabel – behaviour specifics", () => {
     expect(screen.getByText("Test Label")).toBeInTheDocument();
   });
 
-  it("shows help icon when helpIcon is true", () => {
-    render(<InputLabel label="Test Label" helpIcon={true} />);
-    const helpIcon = screen.getByAltText("Help");
-    expect(helpIcon).toBeInTheDocument();
+  it("shows help icon when hasHelpIcon is true", () => {
+    render(<InputLabel label="Test Label" hasHelpIcon />);
+    expect(screen.getByRole("img", { name: "Help" })).toBeInTheDocument();
   });
 
-  it("shows asterisk when asterisk is true", () => {
-    render(<InputLabel label="Test Label" asterisk={true} />);
+  it("shows asterisk when hasAsterisk is true", () => {
+    render(<InputLabel label="Test Label" hasAsterisk />);
     expect(screen.getByText("*")).toBeInTheDocument();
   });
 
-  it("shows helper text when helperText is true", () => {
-    render(<InputLabel label="Test Label" helperText={true} />);
+  it("shows the optional text when hasOptionalText is true", () => {
+    render(<InputLabel label="Test Label" hasOptionalText />);
     expect(screen.getByText("Optional")).toBeInTheDocument();
   });
 
-  it("shows custom helper text when helperText is a string", () => {
+  it("shows custom helper text", () => {
     render(<InputLabel label="Test Label" helperText="Custom helper" />);
     expect(screen.getByText("Custom helper")).toBeInTheDocument();
+  });
+
+  it("labels its control when htmlFor is set", () => {
+    render(
+      <>
+        <InputLabel label="Test Label" htmlFor="field" />
+        <input id="field" />
+      </>,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Test Label" }),
+    ).toBeInTheDocument();
   });
 
   it("applies size s styling", () => {
@@ -83,7 +94,7 @@ describe("InputLabel – behaviour specifics", () => {
     render(<InputLabel label="Test Label" palette="default" />);
     const label = screen.getByText("Test Label");
     expect(label).toHaveClass(
-      "text-[color:var(--color-content-default-secondary,#d2d2d2)]",
+      "text-[color:var(--color-content-default-secondary)]",
     );
   });
 
@@ -91,7 +102,7 @@ describe("InputLabel – behaviour specifics", () => {
     render(<InputLabel label="Test Label" palette="inverse" />);
     const label = screen.getByText("Test Label");
     expect(label).toHaveClass(
-      "text-[color:var(--color-content-invert-secondary,#1f1f1f)]",
+      "text-[color:var(--color-content-invert-secondary)]",
     );
   });
 });

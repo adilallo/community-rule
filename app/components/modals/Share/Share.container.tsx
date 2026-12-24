@@ -50,7 +50,6 @@ const ShareContainer = memo<ShareProps>((props) => {
     previewSettings,
     onRequestLogin,
     className = "",
-    backdropVariant = "blurredYellow",
   } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -374,7 +373,6 @@ const ShareContainer = memo<ShareProps>((props) => {
         isOpen={isOpen}
         onClose={onClose}
         className={className}
-        backdropVariant={backdropVariant}
         dialogRef={dialogRef}
         overlayRef={overlayRef}
         titleId={titleId}
@@ -446,7 +444,6 @@ const ShareContainer = memo<ShareProps>((props) => {
       isOpen={isOpen}
       onClose={onClose}
       className={className}
-      backdropVariant={backdropVariant}
       dialogRef={dialogRef}
       overlayRef={overlayRef}
       titleId={titleId}

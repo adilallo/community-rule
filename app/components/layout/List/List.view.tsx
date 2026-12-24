@@ -15,7 +15,7 @@ export const ListView = memo(function ListView({
 }: ListViewProps) {
   return (
     <div
-      className={`flex w-full max-w-[1590px] flex-col items-start ${className}`}
+      className={`flex w-full flex-col items-start ${className}`}
       data-figma-node={FIGMA_LIST_ROOT[size]}
     >
       {topDivider ? <Divider type="content" orientation="horizontal" /> : null}

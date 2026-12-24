@@ -1,75 +1,26 @@
 "use client";
 
-import type { ReactNode } from "react";
-import HeaderLockup from "../../type/HeaderLockup";
-import type { HeaderLockupSizeValue } from "../../type/HeaderLockup/HeaderLockup.types";
+import Icon from "../../asset/icon";
 import Selection from "../Selection";
+import HeaderLockup from "../../type/HeaderLockup";
 import type { CardStackItem, CardStackViewProps } from "./CardStack.types";
 
-/** Figma Card / CardSelection on Compact + Expanded Card Stack (`281×142`). */
-const FIGMA_CARD_SELECTION_TILE_CLASS =
-  "h-[142px] min-h-[142px] max-h-[142px] w-[281px] max-w-[281px] shrink-0";
-
-function CardStackHeaderLockup({
-  title,
-  description,
-  justification,
-  size,
-  wrapperClassName,
-}: {
-  title: string;
-  description: ReactNode;
-  justification: "center" | "left";
-  size: HeaderLockupSizeValue;
-  wrapperClassName?: string;
-}) {
-  if (!title && !description) {
-    return null;
-  }
-  return (
-    <div className={wrapperClassName ?? "min-w-0"}>
-      <HeaderLockup
-        title={title}
-        description={description}
-        justification={justification}
-        size={size}
-      />
-    </div>
-  );
-}
-
-function matchesSearch(item: CardStackItem, query: string): boolean {
-  if (!query) return true;
-  const haystack = `${item.label} ${item.supportText ?? ""}`.toLowerCase();
-  return haystack.includes(query.toLowerCase());
-}
-
-function SearchGlyph() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="pointer-events-none absolute right-3 top-1/2 size-6 -translate-y-1/2 text-[var(--color-content-default-tertiary)]"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M20 20l-3.5-3.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+/** Centers a last row that is not full, in 8 columns and in 12. */
+function lastRowClass(index: number, count: number): string {
+  const isLast = index === count - 1;
+  const md = isLast && count % 2 === 1 ? "md:max-lg:col-start-3" : "";
+  const rest = count % 3;
+  if (rest === 1 && isLast) return `${md} lg:col-start-5`;
+  if (rest === 2 && index === count - 2) return `${md} lg:col-start-3`;
+  return md;
 }
 
 function StackCard({
   item,
   expanded,
   selected,
-  size,
-  className,
+  orientation,
+  className = "",
   onSelect,
   onAlternativeSelect,
   alternativePrefix,
@@ -77,7 +28,7 @@ function StackCard({
   item: CardStackItem;
   expanded: boolean;
   selected: boolean;
-  size: "m" | "l";
+  orientation: "horizontal" | "vertical";
   className?: string;
   onSelect: (id: string) => void;
   onAlternativeSelect?: (id: string) => void;
@@ -87,74 +38,86 @@ function StackCard({
     !expanded && !selected && item.compactSupportText
       ? item.compactSupportText
       : item.supportText;
-  const recommended = Boolean(expanded && item.recommended);
-  const alternative =
-    !expanded && !selected && item.alternative && onAlternativeSelect ? (
-      <p className="w-full text-x-small-paragraph text-[var(--color-content-invert-tertiary)]">
-        {alternativePrefix}{" "}
-        <button
-          type="button"
-          className="underline text-[var(--color-content-invert-primary)]"
-          onClick={() => onAlternativeSelect(item.alternative!.id)}
-        >
-          {item.alternative.label}
-        </button>
-      </p>
-    ) : null;
+  const { alternative } = item;
+
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div
+      className={`flex min-w-0 flex-col gap-[var(--space-100)] ${className}`}
+    >
       <Selection
         id={item.id}
         label={item.label}
         supportText={supportText}
-        recommended={recommended}
+        hasRecommendedTag={Boolean(expanded && item.recommended)}
         selected={selected}
-        size={size}
-        showInfoIcon={false}
-        part={item.part}
-        className={className}
+        orientation={orientation}
+        className="flex-1"
         onClick={() => onSelect(item.id)}
       />
-      {alternative}
+      {!expanded && !selected && alternative && onAlternativeSelect ? (
+        <p className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+          {alternativePrefix}{" "}
+          <button
+            type="button"
+            className="cursor-pointer rounded-[var(--radius-100)] text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+            onClick={() => onAlternativeSelect(alternative.id)}
+          >
+            {alternative.label}
+          </button>
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function CardStackAddCardButton({
+function AddCardTile({
   label,
   ariaLabel,
+  className,
   onClick,
 }: {
   label: string;
   ariaLabel: string;
+  className: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={ariaLabel}
-      className="flex min-h-[88px] w-full shrink-0 items-center justify-center rounded-[var(--radius-400)] bg-[var(--color-surface-default-secondary)] text-medium-label text-[var(--color-content-default-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
+      aria-label={ariaLabel || undefined}
+      className={`flex w-full min-w-0 cursor-pointer items-start gap-[var(--space-200)] rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-control)] p-[15px] text-left text-medium-label text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${className}`}
     >
-      <span className="flex items-center gap-2">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden
-        >
-          <path
-            d="M12 5v14M5 12h14"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-        {label}
-      </span>
+      <span className="min-w-0 flex-1">{label}</span>
+      <Icon name="add" size={16} className="shrink-0" />
     </button>
+  );
+}
+
+function SearchField({
+  placeholder,
+  value,
+  onChange,
+}: {
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="relative w-full shrink-0">
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="field h-11 pl-[var(--space-300)] pr-[var(--space-1200)]"
+      />
+      <Icon
+        name="search"
+        className="pointer-events-none absolute right-[var(--space-300)] top-1/2 -translate-y-1/2 text-[color:var(--color-content-default-tertiary)]"
+      />
+    </div>
   );
 }
 
@@ -172,9 +135,7 @@ export function CardStackView({
   layout,
   compactRecommendedLimit,
   compactCardIds,
-  compactDesktopLayout,
   headerLockupSize,
-  toggleAlignment,
   className,
   showAddCard,
   addCardLabel,
@@ -187,431 +148,100 @@ export function CardStackView({
   alternativePrefix,
   onAlternativeSelect,
 }: CardStackViewProps) {
-  const addTile =
-    showAddCard && onAddCard && addCardLabel.length > 0 ? (
-      <CardStackAddCardButton
-        label={addCardLabel}
-        ariaLabel={addCardAriaLabel || addCardLabel}
-        onClick={onAddCard}
-      />
-    ) : null;
-  const lockupSize = headerLockupSize ?? "L";
-  const isSelected = (id: string) => selectedIds.includes(id);
-  // Compact: explicit `compactCardIds` (caller-driven, used by create-flow
-  // facet ranker) takes precedence over the legacy `recommended`-filter so
-  // the screen can show un-tagged cards in the compact slot when there is
-  // no facet signal yet (CR-88 §10).
-  const compactCards = (() => {
-    if (compactCardIds && compactCardIds.length > 0) {
-      const byId = new Map(cards.map((c) => [c.id, c]));
-      return compactCardIds
-        .map((id) => byId.get(id))
-        .filter((c): c is (typeof cards)[number] => c !== undefined)
-        .slice(0, compactRecommendedLimit);
-    }
-    return cards
-      .filter((c) => c.recommended ?? false)
-      .slice(0, compactRecommendedLimit);
-  })();
+  const isRows = layout === "singleStack";
+  const query = searchQuery.trim().toLowerCase();
 
-  // Single stack: always one column; expand reveals more in the same stack.
-  // At lg+ the cards scroll inside this column and the See all / Show less
-  // control stays pinned below (Figma Flow — Right Rail).
-  if (layout === "singleStack") {
-    const displayedCards = (expanded ? cards : compactCards).filter((item) =>
-      expanded ? matchesSearch(item, searchQuery) : true,
-    );
-    return (
-      <div
-        className={`flex w-full min-w-0 flex-col gap-6 lg:h-full lg:max-h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden ${className}`}
-      >
-        <CardStackHeaderLockup
-          title={title}
-          description={description}
-          justification="center"
-          size={lockupSize}
-          wrapperClassName="min-w-0 shrink-0"
-        />
-        {!expanded && deckLine ? (
-          <p className="shrink-0 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
-            {deckLine}
-          </p>
-        ) : null}
-        {expanded && searchPlaceholder ? (
-          <div className="relative w-full shrink-0">
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => onSearchQueryChange(event.target.value)}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              className="h-10 w-full rounded-[var(--radius-200)] border border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 pr-11 text-medium-paragraph text-[var(--color-content-default-primary)] placeholder:text-[var(--color-content-default-tertiary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-invert-primary)]"
-            />
-            <SearchGlyph />
-          </div>
-        ) : null}
-        <div className="flex w-full min-w-0 flex-col gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto scrollbar-design">
-          {displayedCards.map((item) => (
-            <StackCard
-              key={item.id}
-              item={item}
-              expanded={expanded}
-              selected={isSelected(item.id)}
-              size="l"
-              onSelect={onCardSelect}
-              onAlternativeSelect={onAlternativeSelect}
-              alternativePrefix={alternativePrefix}
-            />
-          ))}
-          {addTile}
-        </div>
-        {hasMore ? (
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            className={`shrink-0 text-medium-paragraph text-[var(--color-gray-000)] underline hover:opacity-90 focus:outline-none cursor-pointer ${
-              toggleAlignment === "end" ? "self-end" : "self-center"
-            }`}
-          >
-            {expanded ? showLessLabel : toggleLabel}
-          </button>
-        ) : null}
-      </div>
-    );
-  }
+  const compactCards = (
+    compactCardIds && compactCardIds.length > 0
+      ? compactCardIds
+          .map((id) => cards.find((card) => card.id === id))
+          .filter((card): card is CardStackItem => card !== undefined)
+      : cards.filter((card) => card.recommended)
+  ).slice(0, compactRecommendedLimit);
+
+  const shownCards = expanded
+    ? cards.filter((card) =>
+        `${card.label} ${card.supportText ?? ""}`.toLowerCase().includes(query),
+      )
+    : compactCards;
+
+  const hasAddTile = Boolean(showAddCard && onAddCard && addCardLabel);
+  const tileCount = shownCards.length + (hasAddTile ? 1 : 0);
+  const tileClass = (index: number) => {
+    if (isRows || expanded) return "";
+    return `col-span-4 ${lastRowClass(index, tileCount)}`.trim();
+  };
+
+  const listClass = isRows
+    ? "flex flex-col gap-[var(--space-200)] scrollbar-design tall:lg:min-h-0 tall:lg:flex-1 tall:lg:overflow-y-auto"
+    : expanded
+      ? "grid grid-cols-1 gap-x-[var(--space-600)] gap-y-[var(--space-300)] md:grid-cols-2"
+      : "page-cols gap-y-[var(--space-300)]";
 
   return (
-    <div className={`flex w-full flex-col gap-6 min-w-0 ${className}`}>
-      <CardStackHeaderLockup
-        title={title}
-        description={description}
-        justification="center"
-        size={lockupSize}
-      />
-
-      {expanded ? (
-        <>
-          <div className="flex w-full flex-col gap-2 md:hidden">
-            {cards.map((item) => (
-              <Selection
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                supportText={item.supportText}
-                recommended={item.recommended ?? false}
-                selected={isSelected(item.id)}
-                size="m"
-                showInfoIcon={false}
-                className="min-h-[142px]"
-                onClick={() => onCardSelect(item.id)}
-              />
-            ))}
-            {addTile}
-          </div>
-          <div className="mx-auto hidden w-full max-w-[min(100%,570px)] flex-wrap justify-center gap-2 md:flex">
-            {cards.map((item) => (
-              <Selection
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                supportText={item.supportText}
-                recommended={item.recommended ?? false}
-                selected={isSelected(item.id)}
-                size="m"
-                showInfoIcon={false}
-                className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                onClick={() => onCardSelect(item.id)}
-              />
-            ))}
-            {addTile ? (
-              <div className="flex w-full min-w-0 shrink-0 justify-center md:flex-[1_1_100%]">
-                {addTile}
-              </div>
-            ) : null}
-          </div>
-        </>
-      ) : compactDesktopLayout === "pyramidFive" ? (
-        <>
-          <div className="flex w-full flex-col gap-2 md:hidden">
-            {compactCards.map((item) => (
-              <Selection
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                supportText={item.supportText}
-                recommended={item.recommended ?? false}
-                selected={isSelected(item.id)}
-                size="m"
-                showInfoIcon={false}
-                className="min-h-[142px]"
-                onClick={() => onCardSelect(item.id)}
-              />
-            ))}
-            {addTile}
-          </div>
-          <div className="mx-auto hidden w-full max-w-[min(100%,860px)] md:block">
-            {/*
-              lg+: fixed 3 + 2 rows (no flex-wrap on the top row — avoids 2+1+2 when the first row wraps).
-              md–lg: same shell as the 3-card step — each row is `flex justify-center gap-2` so cards
-              stay a tight cluster with gap-2 until lg expands to the 3+2 pyramid.
-            */}
-            <div className="hidden flex-col gap-2 lg:flex">
-              <div className="flex justify-center gap-2">
-                {compactCards.slice(0, 3).map((item) => (
-                  <Selection
-                    key={item.id}
-                    id={item.id}
-                    label={item.label}
-                    supportText={item.supportText}
-                    recommended={item.recommended ?? false}
-                    selected={isSelected(item.id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                    onClick={() => onCardSelect(item.id)}
-                  />
-                ))}
-              </div>
-              {compactCards.length > 3 ? (
-                <div className="flex justify-center gap-2">
-                  {compactCards
-                    .slice(3, compactRecommendedLimit)
-                    .map((item) => (
-                      <Selection
-                        key={item.id}
-                        id={item.id}
-                        label={item.label}
-                        supportText={item.supportText}
-                        recommended={item.recommended ?? false}
-                        selected={isSelected(item.id)}
-                        size="m"
-                        showInfoIcon={false}
-                        className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                        onClick={() => onCardSelect(item.id)}
-                      />
-                    ))}
-                </div>
-              ) : null}
-            </div>
-            <div className="hidden flex-col gap-2 md:flex lg:hidden">
-              <div className="flex justify-center gap-2">
-                {compactCards.slice(0, 2).map((item) => (
-                  <Selection
-                    key={item.id}
-                    id={item.id}
-                    label={item.label}
-                    supportText={item.supportText}
-                    recommended={item.recommended ?? false}
-                    selected={isSelected(item.id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                    onClick={() => onCardSelect(item.id)}
-                  />
-                ))}
-              </div>
-              <div className="flex justify-center gap-2">
-                {compactCards.slice(2, 4).map((item) => (
-                  <Selection
-                    key={item.id}
-                    id={item.id}
-                    label={item.label}
-                    supportText={item.supportText}
-                    recommended={item.recommended ?? false}
-                    selected={isSelected(item.id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                    onClick={() => onCardSelect(item.id)}
-                  />
-                ))}
-              </div>
-              {compactCards[4] ? (
-                <div className="flex justify-center gap-2">
-                  <Selection
-                    id={compactCards[4].id}
-                    label={compactCards[4].label}
-                    supportText={compactCards[4].supportText}
-                    recommended={compactCards[4].recommended ?? false}
-                    selected={isSelected(compactCards[4].id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                    onClick={() => onCardSelect(compactCards[4].id)}
-                  />
-                </div>
-              ) : null}
-            </div>
-          </div>
-          {addTile ? (
-            <div className="mx-auto hidden w-full max-w-[min(100%,860px)] md:block">
-              {addTile}
-            </div>
-          ) : null}
-        </>
-      ) : compactDesktopLayout === "flexWrap" ? (
-        <>
-          <div className="flex w-full flex-col gap-2 md:hidden">
-            {compactCards.map((item) => (
-              <Selection
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                supportText={item.supportText}
-                recommended={item.recommended ?? false}
-                selected={isSelected(item.id)}
-                size="m"
-                showInfoIcon={false}
-                className="min-h-[142px]"
-                onClick={() => onCardSelect(item.id)}
-              />
-            ))}
-            {addTile}
-          </div>
-          {/* md–lg: pyramid (2 + 1), each row centered; lg+: one centered row (not edge-to-edge in a 2-col grid) */}
-          {compactCards.length === 3 ? (
-            <>
-              <div className="mx-auto hidden w-full max-w-[min(100%,860px)] flex-col gap-2 md:flex lg:hidden">
-                <div className="flex justify-center gap-2">
-                  {compactCards.slice(0, 2).map((item) => (
-                    <Selection
-                      key={item.id}
-                      id={item.id}
-                      label={item.label}
-                      supportText={item.supportText}
-                      recommended={item.recommended ?? false}
-                      selected={isSelected(item.id)}
-                      size="m"
-                      showInfoIcon={false}
-                      className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                      onClick={() => onCardSelect(item.id)}
-                    />
-                  ))}
-                </div>
-                <div className="flex justify-center">
-                  <Selection
-                    id={compactCards[2].id}
-                    label={compactCards[2].label}
-                    supportText={compactCards[2].supportText}
-                    recommended={compactCards[2].recommended ?? false}
-                    selected={isSelected(compactCards[2].id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                    onClick={() => onCardSelect(compactCards[2].id)}
-                  />
-                </div>
-                {addTile ? (
-                  <div className="flex w-full justify-center px-2">{addTile}</div>
-                ) : null}
-              </div>
-              <div className="mx-auto hidden w-full max-w-[min(100%,860px)] flex-wrap justify-center gap-2 lg:flex">
-                {compactCards.map((item) => (
-                  <Selection
-                    key={item.id}
-                    id={item.id}
-                    label={item.label}
-                    supportText={item.supportText}
-                    recommended={item.recommended ?? false}
-                    selected={isSelected(item.id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className={FIGMA_CARD_SELECTION_TILE_CLASS}
-                    onClick={() => onCardSelect(item.id)}
-                  />
-                ))}
-              </div>
-              {addTile ? (
-                <div className="mx-auto hidden w-full max-w-[min(100%,860px)] lg:flex lg:justify-center">
-                  <div className="w-full min-w-[281px] max-w-[574px]">{addTile}</div>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div className="mx-auto hidden w-full max-w-[min(100%,860px)] flex-wrap justify-center gap-2 md:flex">
-              {compactCards.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex w-full min-w-0 shrink-0 justify-center md:w-[281px] md:max-w-[281px]"
-                >
-                  <Selection
-                    id={item.id}
-                    label={item.label}
-                    supportText={item.supportText}
-                    recommended={item.recommended ?? false}
-                    selected={isSelected(item.id)}
-                    size="m"
-                    showInfoIcon={false}
-                    className="h-[142px] min-h-[142px] max-h-[142px] w-full max-w-[281px]"
-                    onClick={() => onCardSelect(item.id)}
-                  />
-                </div>
-              ))}
-              {addTile ? (
-                <div className="flex w-full min-w-0 shrink-0 justify-center md:w-[281px] md:max-w-[574px] md:flex-[1_1_100%]">
-                  {addTile}
-                </div>
-              ) : null}
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          {/* Compact under 640: single column, up to 5 recommended cards */}
-          <div className="flex w-full flex-col gap-2 md:hidden">
-            {compactCards.map((item) => (
-              <Selection
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                supportText={item.supportText}
-                recommended={item.recommended ?? false}
-                selected={isSelected(item.id)}
-                size="l"
-                showInfoIcon={false}
-                onClick={() => onCardSelect(item.id)}
-              />
-            ))}
-            {addTile}
-          </div>
-          {/* Compact 640+: 6-col grid so each card spans 2; second row centered (cols 2–3 and 4–5) */}
-          <div className="hidden md:grid grid-cols-6 gap-x-4 gap-y-6 w-full">
-            {compactCards.map((item, index) => {
-              const colClass =
-                index <= 2
-                  ? "md:col-span-2"
-                  : index === 3 && compactCards.length === 4
-                    ? "md:col-start-3 md:col-span-2"
-                    : index === 3
-                      ? "md:col-start-2 md:col-span-2"
-                      : "md:col-start-4 md:col-span-2";
-              return (
-                <div key={item.id} className={colClass}>
-                  <Selection
-                    id={item.id}
-                    label={item.label}
-                    supportText={item.supportText}
-                    recommended={item.recommended ?? false}
-                    selected={isSelected(item.id)}
-                    size="m"
-                    showInfoIcon={false}
-                    onClick={() => onCardSelect(item.id)}
-                  />
-                </div>
-              );
-            })}
-            {addTile ? (
-              <div className="col-span-6 min-w-0">{addTile}</div>
-            ) : null}
-          </div>
-        </>
-      )}
-
+    <div
+      className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] ${
+        isRows
+          ? "tall:lg:h-full tall:lg:max-h-full tall:lg:min-h-0 tall:lg:flex-1 tall:lg:overflow-hidden"
+          : expanded
+            ? "page-measure"
+            : ""
+      } ${className}`}
+      data-figma-node="19750:19149"
+    >
+      {title || description ? (
+        <HeaderLockup
+          title={title}
+          description={description}
+          justification="centered"
+          size={headerLockupSize ?? "L"}
+          className="shrink-0"
+        />
+      ) : null}
+      {deckLine && !expanded ? (
+        <p
+          className={`shrink-0 text-x-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
+            isRows ? "" : "page-measure"
+          }`}
+        >
+          {deckLine}
+        </p>
+      ) : null}
+      {expanded && searchPlaceholder ? (
+        <SearchField
+          placeholder={searchPlaceholder}
+          value={searchQuery}
+          onChange={onSearchQueryChange}
+        />
+      ) : null}
+      <div className={`w-full min-w-0 ${listClass}`}>
+        {shownCards.map((item, index) => (
+          <StackCard
+            key={item.id}
+            item={item}
+            expanded={expanded}
+            selected={selectedIds.includes(item.id)}
+            orientation={isRows ? "horizontal" : "vertical"}
+            className={tileClass(index)}
+            onSelect={onCardSelect}
+            onAlternativeSelect={onAlternativeSelect}
+            alternativePrefix={alternativePrefix}
+          />
+        ))}
+        {hasAddTile && onAddCard ? (
+          <AddCardTile
+            label={addCardLabel}
+            ariaLabel={addCardAriaLabel}
+            className={tileClass(shownCards.length)}
+            onClick={onAddCard}
+          />
+        ) : null}
+      </div>
       {hasMore ? (
         <button
           type="button"
           onClick={onToggleExpand}
-          className="text-medium-paragraph text-[var(--color-gray-000)] underline hover:opacity-90 focus:outline-none self-center cursor-pointer"
+          className="shrink-0 cursor-pointer self-center rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] outline-none hover:underline focus-visible:shadow-[var(--shadow-focus-default)]"
         >
           {expanded ? showLessLabel : toggleLabel}
         </button>

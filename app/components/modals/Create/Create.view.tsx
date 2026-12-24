@@ -1,9 +1,9 @@
 "use client";
 
-import ContentLockup from "../../type/ContentLockup";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
-import { CreateModalFrameView } from "./CreateModalFrame.view";
+import { CreateModalBody } from "./CreateModalBody.view";
+import CreateModalFrame from "./CreateModalFrame.container";
 import type { CreateViewProps } from "./Create.types";
 
 export function CreateView({
@@ -35,21 +35,19 @@ export function CreateView({
   ariaLabelledBy,
   createRef,
   overlayRef,
-  backdropVariant,
+  size,
+  width,
   stepper,
   kebabTriggerAriaLabel,
   kebabMenuAriaLabel,
   kebabMenuItems,
   belowCard,
   presentation,
-  viewportHeight,
-  viewportOffsetTop,
 }: CreateViewProps) {
   return (
-    <CreateModalFrameView
+    <CreateModalFrame
       isOpen={isOpen}
       onOverlayClick={onClose}
-      backdropVariant={backdropVariant}
       className={className}
       ariaLabel={ariaLabel}
       ariaLabelledBy={ariaLabelledBy}
@@ -57,8 +55,7 @@ export function CreateView({
       dialogRef={createRef}
       belowCard={belowCard}
       presentation={presentation}
-      viewportHeight={viewportHeight}
-      viewportOffsetTop={viewportOffsetTop}
+      width={width}
     >
       <ModalHeader
         onClose={onClose}
@@ -68,24 +65,17 @@ export function CreateView({
         showMoreOptionsButton={(kebabMenuItems?.length ?? 0) > 0}
       />
 
-      {headerContent !== undefined ? (
-        <div className="shrink-0">{headerContent}</div>
-      ) : title || description ? (
-        <div className="bg-[var(--color-surface-default-primary)] px-[24px] shrink-0">
-          <ContentLockup
-            title={title}
-            description={description}
-            variant="modal"
-            alignment="left"
-          />
-        </div>
-      ) : null}
-
-      <div className="scrollbar-design flex min-h-0 flex-1 flex-col gap-[var(--space-600)] overflow-x-clip overflow-y-auto px-[24px] pb-6 pt-0">
+      <CreateModalBody
+        title={title}
+        description={description}
+        size={size}
+        header={headerContent}
+      >
         {children}
-      </div>
+      </CreateModalBody>
 
       <ModalFooter
+        size={size}
         showBackButton={showBackButton}
         showNextButton={showNextButton}
         showCancelButton={showCancelButton}
@@ -105,6 +95,6 @@ export function CreateView({
         footerContent={footerContent}
         className={footerClassName}
       />
-    </CreateModalFrameView>
+    </CreateModalFrame>
   );
 }

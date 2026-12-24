@@ -9,7 +9,7 @@ export default {
     docs: {
       description: {
         component:
-          "Navigation Menu (`role=\"menubar\"`) groups MenuItem children. Consistent spacing and layout for horizontal nav clusters with multiple size variants.",
+          "Groups MenuItem links; the `nav` around it carries the name. Consistent spacing and layout for horizontal nav clusters with multiple size variants.",
       },
     },
   },

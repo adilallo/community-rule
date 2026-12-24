@@ -14,6 +14,7 @@ import {
   templatePathSkippedCommunityRedirect,
   isDirectTemplateReviewEntry,
   isCreateFlowTemplatesPickerPath,
+  createFlowStepUsesDeckLayout,
   createFlowStepUsesSelectSplitScroll,
 } from "../../app/(app)/create/utils/flowSteps";
 
@@ -352,23 +353,27 @@ describe("flowSteps", () => {
     expect(isDirectTemplateReviewEntry(null)).toBe(false);
   });
 
-  it("uses split-column scroll for select, method-card, right-rail, and stakeholders", () => {
+  it("splits the select steps into two scrolling halves", () => {
     expect(createFlowStepUsesSelectSplitScroll("community-structure")).toBe(
       true,
     );
     expect(createFlowStepUsesSelectSplitScroll("setup-questions")).toBe(true);
-    expect(createFlowStepUsesSelectSplitScroll("communication-methods")).toBe(
-      true,
-    );
-    expect(createFlowStepUsesSelectSplitScroll("membership-methods")).toBe(
-      true,
-    );
-    expect(createFlowStepUsesSelectSplitScroll("conflict-management")).toBe(
-      true,
-    );
     expect(createFlowStepUsesSelectSplitScroll("confirm-stakeholders")).toBe(
       true,
     );
     expect(createFlowStepUsesSelectSplitScroll("community-name")).toBe(false);
+  });
+
+  it("gives the card decks the full width under one heading", () => {
+    for (const step of [
+      "communication-methods",
+      "membership-methods",
+      "conflict-management",
+    ] as const) {
+      expect(createFlowStepUsesDeckLayout(step)).toBe(true);
+      expect(createFlowStepUsesSelectSplitScroll(step)).toBe(false);
+    }
+    expect(createFlowStepUsesDeckLayout("decision-approaches")).toBe(false);
+    expect(createFlowStepUsesDeckLayout(null)).toBe(false);
   });
 });

@@ -276,5 +276,4 @@ export const ASSETS = {
 
   // Alert / UI icons
   ICON_CLOSE: "assets/icons/icon-close.svg",
-  ICON_HELP: "assets/icons/icon-help.svg",
 } as const;

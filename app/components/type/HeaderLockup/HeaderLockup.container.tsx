@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Figma: "Type / HeaderLockup" (see registry)
+ * Figma: "Type / HeaderLockup" (17860:41767)
  */
 
 import { memo } from "react";
@@ -12,26 +12,22 @@ const HeaderLockupContainer = memo<HeaderLockupProps>(
   ({
     title,
     description,
-    justification: justificationProp = "left",
-    size: sizeProp = "L",
-    palette: paletteProp = "default",
+    justification = "left",
+    size = "L",
+    palette = "default",
     titleId,
-  }) => {
-    const justification = justificationProp;
-    const size = sizeProp;
-    const palette = paletteProp;
-
-    return (
-      <HeaderLockupView
-        title={title}
-        description={description}
-        justification={justification}
-        size={size}
-        palette={palette}
-        titleId={titleId}
-      />
-    );
-  },
+    className = "",
+  }) => (
+    <HeaderLockupView
+      title={title}
+      description={description}
+      justification={justification}
+      size={size}
+      palette={palette}
+      titleId={titleId}
+      className={className}
+    />
+  ),
 );
 
 HeaderLockupContainer.displayName = "HeaderLockup";

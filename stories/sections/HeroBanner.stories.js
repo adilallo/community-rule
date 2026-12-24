@@ -1,4 +1,5 @@
 import HeroBanner from "../../app/components/sections/HeroBanner";
+import home from "../../messages/en/pages/home.json";
 
 export default {
   title: "Components/Sections/HeroBanner",
@@ -30,12 +31,7 @@ export default {
 };
 
 export const Default = {
-  args: {
-    title: "Build structure",
-    subtitle: "before you need it",
-    description:
-      "Strong communities agree on four things early. They settle how they talk, who belongs, how they decide and what happens when they disagree. Write yours down together.",
-  },
+  args: home.heroBanner,
   parameters: {
     docs: {
       description: {

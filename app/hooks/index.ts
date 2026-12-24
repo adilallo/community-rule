@@ -10,12 +10,14 @@ export { useClickOutside } from "./useClickOutside";
 export { useAnalytics } from "./useAnalytics";
 export { useComponentId } from "./useComponentId";
 export { useFormField } from "./useFormField";
+export { usePointerFocus } from "./usePointerFocus";
+export { useAutoGrow } from "./useAutoGrow";
 export { useSchemaData } from "./useSchemaData";
 export { useMediaQuery,
-  useIsMobile,
   useIsDesktop,
   BREAKPOINTS,
 } from "./useMediaQuery";
+export { useCreateRuleLink } from "./useCreateRuleLink";
 export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
 export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";

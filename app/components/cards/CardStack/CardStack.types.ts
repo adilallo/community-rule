@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { HeaderLockupSizeValue } from "../../type/HeaderLockup/HeaderLockup.types";
+import type { HeaderLockupSizeValue } from "../../../../lib/propNormalization";
 
 export interface CardStackItem {
   id: string;
@@ -10,8 +10,6 @@ export interface CardStackItem {
   compactSupportText?: string;
   /** One alternative per job, shown under the compact card. */
   alternative?: { id: string; label: string };
-  /** Communication Has Part label (Chat, Meetings, Records, Keys). */
-  part?: string;
 }
 
 export interface CardStackProps {
@@ -26,7 +24,11 @@ export interface CardStackProps {
   showLessLabel?: string;
   title?: string;
   description?: ReactNode;
-  /** "default" = compact grid/column + expanded 2-col 142px tiles; "singleStack" = always one column, expand shows more in same stack */
+  /**
+   * `default` is a deck on the page grid: three across from 1024, two from 640
+   * and one on phones; See all is two across. `singleStack` is one column of
+   * full-width rows that scrolls beside its heading.
+   */
   layout?: "default" | "singleStack";
   /**
    * Max recommended cards in compact (non-expanded) mode. Default 7.
@@ -49,18 +51,8 @@ export interface CardStackProps {
    * `cards` are silently dropped.
    */
   compactCardIds?: string[];
-  /**
-   * At `md+`, how compact recommended cards are laid out. `flexWrap` matches Figma Flow — Compact Card Stack (three cards in a row).
-   * `pyramidFive` = two rows (3 + 2) centered for five recommended cards (membership step).
-   */
-  compactDesktopLayout?: "grid" | "flexWrap" | "pyramidFive";
   /** Optional title/description lockup size (create-flow passes `md`-matched `L`/`M`). Defaults to `L`. */
   headerLockupSize?: HeaderLockupSizeValue;
-  /**
-   * Alignment of the expand/collapse control in `singleStack` layout.
-   * Figma Flow — Compact Card Stack, Expanded Card Stack, and Right Rail center the control.
-   */
-  toggleAlignment?: "center" | "end";
   className?: string;
   /** Optional “Add” entry (e.g. custom method card wizard). */
   showAddCard?: boolean;
@@ -83,9 +75,7 @@ export interface CardStackViewProps {
   layout: "default" | "singleStack";
   compactRecommendedLimit: number;
   compactCardIds: string[] | undefined;
-  compactDesktopLayout: "grid" | "flexWrap" | "pyramidFive";
   headerLockupSize: HeaderLockupSizeValue | undefined;
-  toggleAlignment: "center" | "end";
   className: string;
   showAddCard: boolean;
   addCardLabel: string;

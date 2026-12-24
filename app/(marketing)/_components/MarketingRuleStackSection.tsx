@@ -5,14 +5,13 @@ import { gridEntriesForSlugOrderWithCatalogFallback } from "../../../lib/templat
 
 const RuleStack = dynamic(() => import("../../components/sections/RuleStack"), {
   loading: () => (
-    <section className="py-[var(--space-800)] min-h-[400px]" />
+    <section className="section-space min-h-[400px]" />
   ),
   ssr: true,
 });
 
 type MarketingRuleStackSectionProps = {
   translationNamespace?: string;
-  twoColumnsFromMd?: boolean;
 };
 
 /**
@@ -20,7 +19,6 @@ type MarketingRuleStackSectionProps = {
  */
 export async function MarketingRuleStackSection({
   translationNamespace,
-  twoColumnsFromMd,
 }: MarketingRuleStackSectionProps = {}) {
   const rows = await listRuleTemplatesFromDb();
   const initialGridEntries = gridEntriesForSlugOrderWithCatalogFallback(
@@ -31,7 +29,6 @@ export async function MarketingRuleStackSection({
     <RuleStack
       initialGridEntries={initialGridEntries}
       translationNamespace={translationNamespace}
-      twoColumnsFromMd={twoColumnsFromMd}
     />
   );
 }
