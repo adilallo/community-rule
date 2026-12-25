@@ -9,6 +9,7 @@ import {
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
 import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
+import { withTodaysThreeQuartersLine } from "./ruleSectionsFromMethodSelections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -110,7 +111,10 @@ export function publishedRuleWasMadeFrom(
       made.ok &&
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
-      sameCopy(made.document, last.document)
+      sameCopy(
+        withTodaysThreeQuartersLine(made.document),
+        withTodaysThreeQuartersLine(last.document),
+      )
     );
   } catch {
     return false;

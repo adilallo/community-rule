@@ -23,12 +23,14 @@ const CHANGING = "changing-this-rule";
 
 const NOTES_THAT_MUST_NOT_PRINT = [
   "is a choice this card allows",
+  "is a choice this agreement allows",
   "A group that makes it writes",
   "A levels card can narrow this",
   "If our Rule names no method for big decisions",
   "if it lists none",
   "gives this decision to a named role",
   "These limits suit a volunteer crew",
+  "These limits suit a small group",
   "A group too small for this lists",
 ];
 
@@ -155,7 +157,6 @@ describe("notes for the person writing a Rule", () => {
       ["communication", "records-about-people", communicationPresetFor],
       ["membership", "ending-a-membership", membershipPresetFor],
       ["decisionApproaches", "spending-limits", decisionApproachPresetFor],
-      ["decisionApproaches", "on-site-lead", decisionApproachPresetFor],
     ] as const;
     for (const [group, id, presetFor] of noted) {
       const notes = Object.values(writerNotesFor(group, id) ?? {});

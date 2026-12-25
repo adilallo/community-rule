@@ -291,6 +291,7 @@ describe("a finished Rule stored only as text", () => {
   });
 
   it.each([
+    "Three quarters of the active members who vote",
     "At least three quarters of those who vote",
     "Our supermajority share",
   ])("stores no level for a card that never had one: %s", (line) => {
@@ -300,7 +301,7 @@ describe("a finished Rule stored only as text", () => {
     ).not.toHaveProperty("consensusLevel");
     expect(reopened.customMethodCardFieldBlocksById).toBeUndefined();
     expect(printedLevels(finish(reopened), "Supermajority rule")).toEqual([
-      "At least three quarters of those who vote",
+      "Three quarters of the active members who vote",
     ]);
   });
 
@@ -477,13 +478,13 @@ describe("the share in the steps of a finished Rule opened again", () => {
       "weighted-voting",
       "It passes with at least three quarters of the weight cast, if holders",
       "It passes with at least 60 percent of the weight cast, if holders",
-      "closing the group needs at least three quarters of the weight cast. It also needs at least three quarters of the members who vote, counted one each.",
+      "closing the group needs at least three quarters of the weight cast and of the members who vote, counted one each.",
     ],
     [
       "petition-and-referendum",
-      "It passes with at least three quarters of the votes cast.",
-      "It passes with at least 60 percent of the votes cast.",
-      "A change to this Rule needs at least three quarters of the active members who vote.",
+      "It passes with at least three quarters of the votes cast, or",
+      "It passes with at least 60 percent of the votes cast, or",
+      "with at least three quarters of the active members who vote if it changes this Rule.",
     ],
   ] as const;
 

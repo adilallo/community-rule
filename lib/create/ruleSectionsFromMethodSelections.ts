@@ -148,7 +148,39 @@ function consensusLevelBody(
 
 // Rules finished before the share was printed in words still hold these lines.
 const OLD_NO_NUMBER_LINE = "No set share";
-const OLD_THREE_QUARTERS_LINE = "Our supermajority share";
+const OLD_THREE_QUARTERS_LINES: readonly string[] = [
+  "Our supermajority share",
+  "At least three quarters of those who vote",
+];
+
+/** For comparing two Rules only: an older three-quarters line as today's. */
+export function withTodaysThreeQuartersLine(
+  document: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Array.isArray(document.sections)) return document;
+  const blockWithLine = (block: Partial<CommunityRuleLabeledBlock>) =>
+    block?.label === DEC_LABELS.consensusLevel &&
+    typeof block.body === "string" &&
+    OLD_THREE_QUARTERS_LINES.includes(block.body)
+      ? {
+          ...block,
+          body: decisionApproachesMessages.consensusLevelDisplay
+            .supermajorityShare,
+        }
+      : block;
+  const entryWithLine = (entry: Partial<CommunityRuleEntry>) =>
+    Array.isArray(entry?.blocks)
+      ? { ...entry, blocks: entry.blocks.map(blockWithLine) }
+      : entry;
+  return {
+    ...document,
+    sections: document.sections.map((section) =>
+      Array.isArray(section?.entries)
+        ? { ...section, entries: section.entries.map(entryWithLine) }
+        : section,
+    ),
+  };
+}
 
 /**
  * Reads back what this card would print under "Consensus level". `{}` is the
@@ -164,7 +196,7 @@ export function readPrintedConsensusLevel(
   if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
   if (
     CARDS_AT_THREE_QUARTERS.has(methodId) &&
-    (words === OLD_THREE_QUARTERS_LINE ||
+    (OLD_THREE_QUARTERS_LINES.includes(words) ||
       words ===
         decisionApproachesMessages.consensusLevelDisplay.supermajorityShare)
   ) {

@@ -730,8 +730,8 @@ describe("the consensus level of a Rule opened again", () => {
     ],
     [
       "petition-and-referendum",
-      "It passes with more than half of the votes cast.",
-      "It passes with at least three quarters of the votes cast.",
+      "It passes with more than half of the votes cast, or",
+      "It passes with at least three quarters of the votes cast, or",
     ],
   ])("moves one sentence of %s", async (id, library, saved) => {
     const steps = decisionApproachPresetFor(id).stepByStepInstructions.replace(

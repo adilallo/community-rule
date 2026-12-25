@@ -138,7 +138,7 @@ describe("sectionFromDecision", () => {
       "a card that never had a number",
       "supermajority-rule",
       undefined,
-      "At least three quarters of those who vote",
+      "Three quarters of the active members who vote",
     ],
     [
       "lazy consensus with a number",
@@ -223,7 +223,7 @@ describe("sectionFromDecision", () => {
       "closing-the-group",
     ]) {
       expect(consensusLine(id), id).toBe(
-        "At least three quarters of those who vote",
+        "Three quarters of the active members who vote",
       );
       expect(
         decisionApproachPresetFor(id).stepByStepInstructions,

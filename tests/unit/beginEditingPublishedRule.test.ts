@@ -3,7 +3,10 @@ import {
   createFlowStateForEditingPublishedRule,
   createFlowStateMatchesPublishedRule,
   publishedRuleEditWouldReplaceDraft,
+  publishedRuleWasMadeFrom,
 } from "../../lib/create/beginEditingPublishedRule";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import type { StoredLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
@@ -207,5 +210,46 @@ describe("createFlowStateForEditingPublishedRule", () => {
     expect(state.selectedOrganizationTypeIds).toBeUndefined();
     expect(state.communityAvatarUrl).toBeUndefined();
     expect(state.sections).toEqual([]);
+  });
+});
+
+describe("publishedRuleWasMadeFrom", () => {
+  // Only a draft with this section stores the printed line in its Rule.
+  const draft: CreateFlowState = {
+    title: "Tern Street Tool Library",
+    sections: [
+      {
+        categoryName: "Decision-making",
+        entries: [{ title: "Supermajority rule", body: "" }],
+      },
+    ],
+    selectedDecisionApproachIds: ["supermajority-rule"],
+    decisionApproachDetailsById: {
+      "supermajority-rule": decisionApproachPresetFor("supermajority-rule"),
+    },
+  };
+  const finishedWithLine = (line: string): StoredLastPublishedRule => {
+    const made = buildPublishPayload(draft);
+    if (!made.ok) throw new Error("not a finished draft");
+    const document = JSON.stringify(made.document);
+    const today = "Three quarters of the active members who vote";
+    expect(document).toContain(`"body":"${today}"`);
+    return {
+      id: "rule-1",
+      title: made.title,
+      summary: null,
+      document: JSON.parse(
+        document.replaceAll(`"body":"${today}"`, `"body":"${line}"`),
+      ),
+    };
+  };
+
+  it.each([
+    ["Three quarters of the active members who vote", true],
+    ["At least three quarters of those who vote", true],
+    ["Our supermajority share", true],
+    ["Four out of five of us", false],
+  ])("with the level printed as %s is %s", (line, same) => {
+    expect(publishedRuleWasMadeFrom(draft, finishedWithLine(line))).toBe(same);
   });
 });
