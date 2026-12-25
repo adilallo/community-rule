@@ -482,7 +482,9 @@ node --env-file=.env --import tsx scripts/send-rule-follow-up.ts
 
 Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or
-`Authorization: Bearer $OPS_PRUNE_TOKEN`.
+`Authorization: Bearer $OPS_PRUNE_TOKEN`. Places count by their number in the
+list. All places written in someone's own words count together as "Not on the
+list".
 
 ### 9.2 Logs
 
