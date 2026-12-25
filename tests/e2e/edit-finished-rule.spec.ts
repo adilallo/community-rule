@@ -198,7 +198,7 @@ for (const step of ["final-review", "edit-rule"]) {
       await rename(page, "Fern Street Garden", "Fern Street Farm");
       await takeOut(page, "Open admission");
       await page
-        .getByRole("button", { name: "Add a conflict management card" })
+        .getByRole("button", { name: "Add a conflict management agreement" })
         .click();
       await page.waitForURL("**/create/conflict-management**");
       await settle(page);
@@ -217,7 +217,7 @@ for (const step of ["final-review", "edit-rule"]) {
     }) => {
       await takeOut(page, "Shed noticeboard");
       await page
-        .getByRole("button", { name: "Add a conflict management card" })
+        .getByRole("button", { name: "Add a conflict management agreement" })
         .click();
       await page.waitForURL("**/create/conflict-management**");
       await settle(page);

@@ -197,7 +197,7 @@ describe("FinalReviewScreen", () => {
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Add value")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Add a .+ card/ })).toHaveLength(
+    expect(screen.getAllByRole("button", { name: /Add a .+ agreement/ })).toHaveLength(
       4,
     );
     expect(screen.queryByText("Consciousness")).not.toBeInTheDocument();

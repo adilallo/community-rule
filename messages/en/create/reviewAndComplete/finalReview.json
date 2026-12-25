@@ -5,9 +5,9 @@
   "editPublishedDescription": "Open a value or agreement to read it in full or change its words.",
   "ruleCardTitleFallback": "Your community",
   "addValue": "Add value",
-  "addCard": "Add card",
+  "addCard": "Add agreement",
   "addValueAria": "Add a value",
-  "addCardAria": "Add a {section} card",
+  "addCardAria": "Add a {section} agreement",
   "noSignalsFlag": "No signals of violation yet. Add them so your community knows when this value is at risk.",
   "flags": {
     "noValues": "No values yet. You can add them any time.",
