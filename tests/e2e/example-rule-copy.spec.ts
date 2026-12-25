@@ -65,5 +65,31 @@ for (const [width, height] of [
     await expect(page.getByText("Your copy is ready")).toBeVisible();
     await expect(page.getByText(RULE.summary)).toHaveCount(0);
     expect(names).toEqual(["Cedar Tenants"]);
+
+    // Beside the Rule on a wide window, after it on a phone. Never both.
+    const wide = width >= 1024;
+    const facts = page.getByText("Only you for now").filter({ visible: true });
+    await expect(facts).toHaveCount(1);
+    const card = page.getByRole("heading", {
+      name: "Invite your members when it reads right",
+    });
+    if (wide) await expect(card).toBeInViewport();
+    else await expect(card).toBeHidden();
+    const factsTop = (await facts.boundingBox())!.y;
+    const ruleTop = (await page
+      .getByText(RULE.document.sections[0]!.categoryName, { exact: true })
+      .filter({ visible: true })
+      .first()
+      .boundingBox())!.y;
+    const ready = page.getByRole("heading", {
+      name: "Ready for your members?",
+    });
+    const readyTop = (await ready.boundingBox())!.y;
+    expect(readyTop).toBeGreaterThan(ruleTop);
+    if (wide) expect(factsTop).toBeLessThan(800);
+    else {
+      expect(factsTop).toBeGreaterThan(ruleTop);
+      expect(readyTop).toBeGreaterThan(factsTop);
+    }
   });
 }

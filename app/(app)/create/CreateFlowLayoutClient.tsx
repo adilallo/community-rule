@@ -1072,6 +1072,9 @@ function CreateFlowLayoutContent({
             // Profile asks whether to keep the Rule, whichever browser opens the mail.
             openLogin({ variant: "invite", nextPath: "/profile" })
           }
+          onLogInToKeep={() =>
+            openLogin({ variant: "keepRule", nextPath: "/profile" })
+          }
         />
       ) : (
         <Share

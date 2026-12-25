@@ -6,8 +6,8 @@ import type {
 
 export type SharePhase = "idle" | "confirm" | "remove" | "turnOff";
 
-/** The dialog itself, its full list of people, or one of its two questions. */
-export type SharePart = "share" | "everyone" | "remove" | "turnOff";
+/** The dialog itself, or one of its two questions. */
+export type SharePart = "share" | "remove" | "turnOff";
 
 export type ShareProps = {
   isOpen: boolean;
@@ -59,8 +59,6 @@ export type ShareCopy = {
   inviteSending: string;
   overflowReaders: string;
   overflowReadersOne: string;
-  everyoneTitle: string;
-  everyoneBackAriaLabel: string;
   loading: string;
   whoCanRead: string;
   inviteOnly: string;
@@ -114,12 +112,11 @@ export type ShareViewProps = {
   justInvited: string[];
   ownerEmail: string;
   ownerInitials: string;
-  readers: SharePerson[];
-  /** Those with a row in the dialog itself. */
+  peopleLabelRef: RefObject<HTMLParagraphElement | null>;
+  /** The first few until the count line is pressed, then everyone. */
   shownReaders: SharePerson[];
   overflowLabel: string | null;
   onOpenEveryone: () => void;
-  onCloseEveryone: () => void;
   selectValue: "private" | "shared_by_link";
   onSelectValue: (_value: string) => void;
   showLinkField: boolean;

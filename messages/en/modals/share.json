@@ -30,8 +30,6 @@
   "inviteSending": "Sending",
   "overflowReaders": "{{count}} more people can read it",
   "overflowReadersOne": "One more person can read it",
-  "everyoneTitle": "Everyone who can read it",
-  "everyoneBackAriaLabel": "Back to Share this Rule",
   "loading": "Loading sharing details",
   "whoCanRead": "Who can read this Rule",
   "inviteOnly": "Only people you invite",

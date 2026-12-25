@@ -165,11 +165,10 @@ export const ShareView = memo(function ShareView({
   justInvited,
   ownerEmail,
   ownerInitials,
-  readers,
+  peopleLabelRef,
   shownReaders,
   overflowLabel,
   onOpenEveryone,
-  onCloseEveryone,
   selectValue,
   onSelectValue,
   showLinkField,
@@ -207,21 +206,11 @@ export const ShareView = memo(function ShareView({
   const inviteMessageId = `${titleId}-invite-message`;
   const copyFailedId = `${titleId}-copy-failed`;
   const turnOnErrorId = `${titleId}-turn-on-error`;
-  const people = {
-    titleId,
-    copy,
-    ownerEmail,
-    ownerInitials,
-    justInvited,
-    disabled: controlsDisabled,
-    onRemoveReader,
-  };
   const { heading, line } = {
     share: {
       heading: copy.title,
       line: isLoading ? copy.loading : communityName,
     },
-    everyone: { heading: copy.everyoneTitle, line: communityName },
     remove: {
       heading: copy.removeTitle.replace("{email}", removingReader?.email ?? ""),
       line: copy.removeBody,
@@ -233,7 +222,7 @@ export const ShareView = memo(function ShareView({
   return (
     <CreateModalFrame
       isOpen={isOpen}
-      onOverlayClick={part === "everyone" ? onCloseEveryone : onClose}
+      onOverlayClick={onClose}
       className={className}
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
@@ -242,8 +231,6 @@ export const ShareView = memo(function ShareView({
     >
       <ModalHeader
         onClose={onClose}
-        onBack={part === "everyone" ? onCloseEveryone : undefined}
-        backAriaLabel={copy.everyoneBackAriaLabel}
         showMoreOptionsButton={false}
         closeButtonAriaLabel={copy.closeDialogAriaLabel}
       />
@@ -257,7 +244,6 @@ export const ShareView = memo(function ShareView({
                 {
                   remove: "break-all",
                   share: "truncate",
-                  everyone: "",
                   turnOff: "",
                 }[part]
               }`}
@@ -274,9 +260,6 @@ export const ShareView = memo(function ShareView({
           </div>
         }
       >
-        {part === "everyone" ? (
-          <PeopleList {...people} labelledBy={titleId} readers={readers} />
-        ) : null}
         {part === "share" ? (
           <>
             <div className="w-full">
@@ -349,19 +332,26 @@ export const ShareView = memo(function ShareView({
             {!isLoading ? (
               <div className="flex w-full shrink-0 flex-col items-start gap-3">
                 <p
+                  ref={peopleLabelRef}
                   id={`${titleId}-people`}
-                  className="w-full text-small-label text-[var(--color-content-default-secondary)]"
+                  tabIndex={-1}
+                  className="w-full text-small-label text-[var(--color-content-default-secondary)] outline-none"
                 >
                   {copy.peopleWithAccess}
                 </p>
                 <PeopleList
-                  {...people}
                   labelledBy={`${titleId}-people`}
+                  titleId={titleId}
+                  copy={copy}
+                  ownerEmail={ownerEmail}
+                  ownerInitials={ownerInitials}
                   readers={shownReaders}
+                  justInvited={justInvited}
+                  disabled={controlsDisabled}
+                  onRemoveReader={onRemoveReader}
                 />
                 {overflowLabel ? (
                   <Button
-                    id={`${titleId}-everyone`}
                     type="button"
                     buttonType="ghost"
                     palette="default"
@@ -460,7 +450,7 @@ export const ShareView = memo(function ShareView({
             ) : null}
 
             {showConfirm ? (
-              <div className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-[8px] bg-[var(--color-surface-default-secondary)] p-4">
+              <div className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-[8px] bg-[var(--color-surface-default-secondary)] px-3 py-4">
                 <p className="w-full text-small-paragraph text-[var(--color-content-default-primary)]">
                   {copy.confirmBody}
                 </p>

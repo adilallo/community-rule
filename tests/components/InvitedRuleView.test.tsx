@@ -257,7 +257,7 @@ describe("InvitedRuleView", () => {
       const { dialog } = await openDialog();
       expect(
         dialog.getByText(
-          "Your copy starts with Juniper Street Food Share’s one value and zero agreements word for word.",
+          "Your copy starts with Juniper Street Food Share’s one value and zero agreements word for word. Change anything that does not fit.",
         ),
       ).toBeInTheDocument();
       expect(

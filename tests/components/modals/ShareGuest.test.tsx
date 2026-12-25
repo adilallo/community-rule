@@ -41,6 +41,7 @@ const writeText = vi.fn();
 const onClose = vi.fn();
 const onRequestLogin = vi.fn();
 const onLogInToInvite = vi.fn();
+const onLogInToKeep = vi.fn();
 
 async function openShare(share: GuestRuleShareSettings = linkOff) {
   vi.mocked(fetchGuestRuleShare).mockResolvedValue({ ok: true, share });
@@ -50,6 +51,7 @@ async function openShare(share: GuestRuleShareSettings = linkOff) {
       onClose={onClose}
       onRequestLogin={onRequestLogin}
       onLogInToInvite={onLogInToInvite}
+      onLogInToKeep={onLogInToKeep}
     />,
   );
   await screen.findByText("Juniper Street Food Share");
@@ -95,13 +97,13 @@ describe("Share, logged out", () => {
 
     await user.click(turnOnButton());
     expect(turnOnButton()).toHaveAccessibleDescription(
-      "Check the box above first",
+      "Check the box above first.",
     );
     expect(patchGuestRuleShare).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("checkbox"));
     expect(
-      screen.queryByText("Check the box above first"),
+      screen.queryByText("Check the box above first."),
     ).not.toBeInTheDocument();
   });
 
@@ -228,6 +230,7 @@ describe("Share, logged out", () => {
         onClose={onClose}
         onRequestLogin={onRequestLogin}
         onLogInToInvite={onLogInToInvite}
+        onLogInToKeep={onLogInToKeep}
       />,
     );
     await waitFor(() => expect(onRequestLogin).toHaveBeenCalledTimes(1));
@@ -247,6 +250,7 @@ describe("Share, logged out", () => {
         onClose={onClose}
         onRequestLogin={onRequestLogin}
         onLogInToInvite={onLogInToInvite}
+        onLogInToKeep={onLogInToKeep}
       />,
     );
     expect(
@@ -259,6 +263,35 @@ describe("Share, logged out", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText("Juniper Street Food Share"),
+    ).toBeInTheDocument();
+  });
+
+  it("says until when the link works, and how to keep it", async () => {
+    const user = userEvent.setup();
+    await openShare(linkOn);
+    expect(
+      screen.getByText("This link works until 22 January 2027"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Log in to keep your Rule and its link\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Log in to invite people by email",
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onLogInToKeep).toHaveBeenCalledTimes(1);
+    expect(onLogInToInvite).not.toHaveBeenCalled();
+  });
+
+  it("offers the invite login under a link with no last day", async () => {
+    await openShare({ ...linkOn, stopsAt: null });
+    expect(screen.queryByText(/This link works until/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Log in to invite people by email" }),
     ).toBeInTheDocument();
   });
 

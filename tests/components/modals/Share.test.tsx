@@ -188,7 +188,7 @@ describe("Share modal", () => {
 
     const turnOn = screen.getByRole("button", { name: "Turn on link" });
     await user.click(turnOn);
-    expect(turnOn).toHaveAccessibleDescription("Check the box above first");
+    expect(turnOn).toHaveAccessibleDescription("Check the box above first.");
     expect(turnOn).toHaveFocus();
     expect(patchRuleShare).not.toHaveBeenCalled();
 
@@ -198,7 +198,7 @@ describe("Share modal", () => {
       }),
     );
     expect(
-      screen.queryByText("Check the box above first"),
+      screen.queryByText("Check the box above first."),
     ).not.toBeInTheDocument();
   });
 
@@ -510,43 +510,44 @@ describe("Share modal", () => {
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
   });
 
-  it("lists everyone behind the count line, and Remove goes back to the list", async () => {
+  it("lists everyone in place from the count line, and Remove comes back to the list", async () => {
     const user = userEvent.setup();
     openShare();
-    const count = { name: "Five more people can read it" };
-    await user.click(screen.getByRole("button", count));
+    await user.click(
+      screen.getByRole("button", { name: "Five more people can read it" }),
+    );
+    expect(screen.getByText("People with access")).toHaveFocus();
     expect(
-      screen.getByRole("heading", { name: "Everyone who can read it" }),
-    ).toHaveFocus();
-    const list = screen.getByRole("list", { name: "Everyone who can read it" });
-    expect(list.querySelectorAll("li")).toHaveLength(7);
-    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(6);
+      screen.getByRole("heading", { name: "Share this Rule" }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("list", { name: "People with access" })
+        .querySelectorAll("li"),
+    ).toHaveLength(7);
+    expect(
+      screen.queryByRole("button", { name: /more people can read it/ }),
+    ).not.toBeInTheDocument();
 
-    const last = () => screen.getAllByRole("button", { name: "Remove" }).at(-1)!;
-    await user.click(last());
+    const removes = () => screen.getAllByRole("button", { name: "Remove" });
+    expect(removes()).toHaveLength(6);
+    await user.click(removes().at(-1)!);
     expect(
       screen.getByRole("heading", { name: "Remove e@example.org?" }),
     ).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(last()).toHaveFocus();
+    expect(removes().at(-1)).toHaveFocus();
 
-    await user.click(last());
+    await user.click(removes().at(-1)!);
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(
-      screen.getByRole("heading", { name: "Everyone who can read it" }),
+      screen.getByRole("heading", { name: "Share this Rule" }),
     ).toHaveFocus();
     expect(screen.queryByText("e@example.org")).not.toBeInTheDocument();
-    expect(screen.getByText("d@example.org")).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: "Back to Share this Rule" }),
-    );
-    expect(
-      screen.getByRole("button", { name: "Four more people can read it" }),
-    ).toHaveFocus();
+    expect(removes()).toHaveLength(5);
   });
 
-  it("closes the list, not the dialog, on Escape", async () => {
+  it("closes the dialog on Escape with everyone listed", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(
@@ -556,10 +557,7 @@ describe("Share modal", () => {
       screen.getByRole("button", { name: "Five more people can read it" }),
     );
     await user.keyboard("{Escape}");
-    expect(onClose).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("heading", { name: "Share this Rule" }),
-    ).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("ends access through the share API when Remove is confirmed", async () => {

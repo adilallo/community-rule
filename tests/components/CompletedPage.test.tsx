@@ -360,10 +360,17 @@ describe("CompletedScreen", () => {
           .querySelector<HTMLElement>(".section-tint")
           ?.style.getPropertyValue("--section-surface"),
       ).toBe("var(--color-surface-invert-brand-lavender)");
-      expect(screen.getByText("Only you for now")).toBeInTheDocument();
+      // One copy of the facts shows at a time, by the width of the window.
+      const facts = screen.getAllByText("Only you for now");
       expect(
-        screen.getByText(formatInviteLastChanged(copy.finishedAt)),
-      ).toBeInTheDocument();
+        facts.map((fact) => fact.closest(".max-lg\\:hidden, .lg\\:hidden")),
+      ).toEqual([
+        container.querySelector(".max-lg\\:hidden:has(dl)"),
+        container.querySelector(".lg\\:hidden:has(dl)"),
+      ]);
+      expect(
+        screen.getAllByText(formatInviteLastChanged(copy.finishedAt)),
+      ).toHaveLength(2);
       expect(screen.queryByText("Not yet agreed")).not.toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: "Tell an organizer what changed." }),

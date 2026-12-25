@@ -67,7 +67,7 @@ const COPY_SURFACE = "var(--color-surface-invert-brand-lavender)";
 
 /**
  * Finished Rule page. A fresh copy of someone else's Rule opens here too, as
- * "Copy ready" (24396:24087).
+ * "Copy ready" (26381:237651), phone (26381:237858).
  */
 export function CompletedScreen() {
   const router = useRouter();
@@ -316,10 +316,10 @@ export function CompletedScreen() {
         ) : null}
         {rule ? (
           <div
-            className={`page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid ${isCopy ? "lg:grid-cols-12" : "lg:grid-cols-2"} lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
+            className={`page-container flex flex-1 flex-col ${isCopy ? "gap-[var(--space-600)] lg:grid-cols-12" : "gap-[var(--space-800)] lg:grid-cols-2 lg:gap-[var(--space-600)]"} py-[var(--space-800)] lg:grid lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
           >
             <div
-              className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:justify-center lg:pb-8 ${isCopy ? "lg:col-span-5" : ""}`}
+              className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:pb-[var(--space-800)] ${isCopy ? `lg:col-span-5 lg:pt-[var(--space-1000)] tall:lg:-ml-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pl-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}` : "lg:justify-center"}`}
             >
               <CommunityLogo
                 name={rule.title}
@@ -347,6 +347,15 @@ export function CompletedScreen() {
                   </span>
                 </Button>
               ) : null}
+              {isCopy ? (
+                <>
+                  <CopyInviteCard onInvite={() => void handleInviteMembers()} />
+                  <CopyFacts
+                    className="max-lg:hidden"
+                    lastChanged={rule.finishedAt}
+                  />
+                </>
+              ) : null}
             </div>
             <div
               className={`min-w-0 tall:lg:min-h-0 ${isCopy ? "lg:col-span-7" : ""}`}
@@ -360,7 +369,9 @@ export function CompletedScreen() {
                   className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"
                   aria-hidden
                 />
-                <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)] lg:pb-[var(--space-2400)]">
+                <div
+                  className={`flex w-full min-w-0 flex-col lg:pb-[var(--space-2400)] ${isCopy ? "gap-[var(--space-600)] lg:gap-[var(--space-1000)] lg:pt-[var(--space-1000)] tall:lg:pt-[var(--space-500)]" : "gap-[var(--space-800)]"}`}
+                >
                   {guestNotice}
                   {copiedNameHit && copiedFromTitle ? (
                     <Alert
@@ -407,10 +418,15 @@ export function CompletedScreen() {
                   )}
                   <CommunityRule sections={documentSections} hasSectionMenu />
                   {isCopy ? (
-                    <CopyReadyNextStep
-                      lastChanged={rule.finishedAt}
-                      onInvite={() => void handleInviteMembers()}
-                    />
+                    <>
+                      <CopyFacts
+                        className="lg:hidden"
+                        lastChanged={rule.finishedAt}
+                      />
+                      <CopyNextStep
+                        onInvite={() => void handleInviteMembers()}
+                      />
+                    </>
                   ) : (
                     <p className="measure-medium text-medium-paragraph text-[var(--color-content-invert-secondary)]">
                       {completed.askOrganizerLead}{" "}
@@ -454,63 +470,76 @@ export function CompletedScreen() {
   );
 }
 
-function CopyReadyNextStep({
+function CopyInviteCard({ onInvite }: { onInvite: () => void }) {
+  const { completed } = useMessages().create.reviewAndComplete;
+
+  return (
+    <div className="section-clear flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)] max-lg:hidden">
+      <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
+        {completed.inviteCardTitle}
+      </h2>
+      <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
+        {completed.inviteCardBody}
+      </p>
+      <Button size="large" className="self-start" onClick={onInvite}>
+        {completed.inviteYourMembers}
+      </Button>
+    </div>
+  );
+}
+
+/** Beside the Rule on wide windows, after it on narrow ones. */
+function CopyFacts({
+  className,
   lastChanged,
-  onInvite,
 }: {
+  className: string;
   lastChanged: string | undefined;
-  onInvite: () => void;
 }) {
   const { completed } = useMessages().create.reviewAndComplete;
 
   return (
-    <>
-      <div className="mt-[var(--space-600)] flex w-full flex-col">
-        <h2 className="sr-only">{completed.factsHeading}</h2>
-        <dl className="border-t border-[var(--color-border-default-primary)]">
+    <div className={`flex w-full flex-col ${className}`}>
+      <h2 className="sr-only">{completed.factsHeading}</h2>
+      <dl className="border-t border-[var(--color-border-default-primary)]">
+        <RuleFactRow
+          label={completed.whoCanEdit}
+          value={completed.whoCanEditValue}
+        />
+        <RuleFactRow
+          label={completed.whoCanSee}
+          value={completed.whoCanSeeValue}
+        />
+        {lastChanged ? (
           <RuleFactRow
-            label={completed.whoCanEdit}
-            value={completed.whoCanEditValue}
+            label={completed.lastChanged}
+            value={formatInviteLastChanged(lastChanged)}
           />
-          <RuleFactRow
-            label={completed.whoCanSee}
-            value={completed.whoCanSeeValue}
-          />
-          {lastChanged ? (
-            <RuleFactRow
-              label={completed.lastChanged}
-              value={formatInviteLastChanged(lastChanged)}
-            />
-          ) : null}
-        </dl>
-      </div>
-      <div className="section-clear mt-[var(--space-600)] flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)]">
-        <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
-          {completed.inviteCardTitle}
-        </h2>
-        <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
-          {completed.inviteCardBody}
-        </p>
-        <Button size="large" className="self-start" onClick={onInvite}>
-          {completed.inviteYourMembers}
-        </Button>
-      </div>
-      <div className="mt-[var(--space-600)] flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)]">
-        <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
-          {completed.readyTitle}
-        </h2>
-        <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
-          {completed.readyBody}
-        </p>
-        <Button
-          palette="inverse"
-          size="large"
-          className="self-start"
-          onClick={onInvite}
-        >
-          {completed.inviteYourMembers}
-        </Button>
-      </div>
-    </>
+        ) : null}
+      </dl>
+    </div>
+  );
+}
+
+function CopyNextStep({ onInvite }: { onInvite: () => void }) {
+  const { completed } = useMessages().create.reviewAndComplete;
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)]">
+      <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
+        {completed.readyTitle}
+      </h2>
+      <p className="measure-large text-medium-paragraph text-[var(--color-content-invert-secondary)]">
+        {completed.readyBody}
+      </p>
+      <Button
+        palette="inverse"
+        size="large"
+        className="self-start"
+        onClick={onInvite}
+      >
+        {completed.inviteYourMembers}
+      </Button>
+    </div>
   );
 }

@@ -127,6 +127,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   const { share: copy, shareGuest } = useMessages().modals;
   const isWide = useMediaQuery("md");
   const inviteFieldRef = useRef<HTMLInputElement>(null);
+  const peopleLabelRef = useRef<HTMLParagraphElement>(null);
   /** Counts closings, so an answer that comes after one is dropped. */
   const closingsRef = useRef(0);
   const retriedLoadRef = useRef(false);
@@ -159,23 +160,11 @@ const ShareContainer = memo<ShareProps>((props) => {
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeFailed, setRemoveFailed] = useState(false);
 
-  const closeEveryone = useCallback(() => setEveryoneOpen(false), []);
   const part: SharePart =
-    phase === "remove" || phase === "turnOff"
-      ? phase
-      : everyoneOpen
-        ? "everyone"
-        : "share";
+    phase === "remove" || phase === "turnOff" ? phase : "share";
 
-  useCreateModalA11y(
-    isOpen,
-    part === "everyone" ? closeEveryone : onClose,
-    dialogRef,
-  );
-  // One each, as Remove is also asked from the list and goes back to its row.
-  useHeaderBackFocus(isOpen, phase === "remove", dialogRef);
-  useHeaderBackFocus(isOpen, everyoneOpen, dialogRef);
-  useHeaderBackFocus(isOpen, phase === "turnOff", dialogRef);
+  useCreateModalA11y(isOpen, onClose, dialogRef);
+  useHeaderBackFocus(isOpen, part !== "share", dialogRef);
 
   useEffect(() => {
     if (!isOpen) {
@@ -236,6 +225,11 @@ const ShareContainer = memo<ShareProps>((props) => {
     const timer = setTimeout(() => setLinkCopied(false), COPIED_MS);
     return () => clearTimeout(timer);
   }, [linkCopied]);
+
+  // The count line leaves the page when it is pressed, and takes focus with it.
+  useEffect(() => {
+    if (everyoneOpen) peopleLabelRef.current?.focus();
+  }, [everyoneOpen]);
 
   // Try again leaves the page once the details load, and takes focus with it.
   useEffect(() => {
@@ -380,7 +374,8 @@ const ShareContainer = memo<ShareProps>((props) => {
         listChanged = true;
         if (settled.unknown.length > 0) {
           unansweredRef.current.add(email);
-          refusal = sent.length > 0 ? copy.inviteRestUnknown : copy.inviteUnknown;
+          refusal =
+            sent.length > 0 ? copy.inviteRestUnknown : copy.inviteUnknown;
           break;
         }
         const wasUnanswered = unansweredRef.current.delete(email);
@@ -591,11 +586,10 @@ const ShareContainer = memo<ShareProps>((props) => {
         justInvited={[]}
         ownerEmail=""
         ownerInitials="?"
-        readers={[]}
+        peopleLabelRef={peopleLabelRef}
         shownReaders={[]}
         overflowLabel={null}
         onOpenEveryone={() => undefined}
-        onCloseEveryone={closeEveryone}
         selectValue="private"
         onSelectValue={() => undefined}
         showLinkField={false}
@@ -633,7 +627,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   const selectValue = selectValueFor(settings.visibility, phase);
   const isJustInvited = (reader: SharePerson) =>
     justInvited.includes(reader.email);
-  // Only the first reader has a row in the dialog itself, so the person just invited goes first,
+  // Only the first reader has a row until the count line is pressed, so the person just invited goes first,
   // then anyone whose invitation still needs the owner.
   const isUnsent = (reader: SharePerson) =>
     !isJustInvited(reader) && reader.invite === "unsent";
@@ -644,7 +638,9 @@ const ShareContainer = memo<ShareProps>((props) => {
       (reader) => !isJustInvited(reader) && !isUnsent(reader),
     ),
   ];
-  const { shown, overflowCount } = visibleShareReaders(readers);
+  const { shown, overflowCount } = everyoneOpen
+    ? { shown: readers, overflowCount: 0 }
+    : visibleShareReaders(readers);
   const overflowLabel =
     overflowCount === 1
       ? copy.overflowReadersOne
@@ -682,11 +678,10 @@ const ShareContainer = memo<ShareProps>((props) => {
       justInvited={justInvited}
       ownerEmail={settings.ownerEmail}
       ownerInitials={settings.ownerInitials}
-      readers={readers}
+      peopleLabelRef={peopleLabelRef}
       shownReaders={shown}
       overflowLabel={overflowLabel}
       onOpenEveryone={() => setEveryoneOpen(true)}
-      onCloseEveryone={closeEveryone}
       selectValue={selectValue}
       onSelectValue={handleSelectValue}
       showLinkField={showLinkField}

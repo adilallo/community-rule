@@ -54,7 +54,8 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 const ShareGuestContainer = memo<ShareGuestProps>((props) => {
-  const { onClose, ruleId, onRequestLogin, onLogInToInvite } = props;
+  const { onClose, ruleId, onRequestLogin, onLogInToInvite, onLogInToKeep } =
+    props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const whoCanReadRef = useRef<HTMLParagraphElement>(null);
@@ -171,6 +172,8 @@ const ShareGuestContainer = memo<ShareGuestProps>((props) => {
     setCopyFailed(!copied);
   };
 
+  const stopDate = share?.stopsAt ? formatStopDate(share.stopsAt) : null;
+
   return (
     <ShareGuestView
       onClose={onClose}
@@ -184,9 +187,10 @@ const ShareGuestContainer = memo<ShareGuestProps>((props) => {
       onRetryLoad={handleRetryLoad}
       linkOn={share != null && share.visibility !== RULE_VISIBILITY.private}
       stopsOnSentence={
-        share?.stopsAt
-          ? shareGuest.stopsOn.replace("{date}", formatStopDate(share.stopsAt))
-          : null
+        stopDate ? shareGuest.stopsOn.replace("{date}", stopDate) : null
+      }
+      worksUntil={
+        stopDate ? shareGuest.worksUntil.replace("{date}", stopDate) : null
       }
       communityAgreed={communityAgreed}
       onCommunityAgreedChange={(checked) => {
@@ -211,6 +215,10 @@ const ShareGuestContainer = memo<ShareGuestProps>((props) => {
       onLogInToInvite={() => {
         onClose();
         onLogInToInvite();
+      }}
+      onLogInToKeep={() => {
+        onClose();
+        onLogInToKeep();
       }}
     />
   );

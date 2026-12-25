@@ -80,10 +80,10 @@ for (const view of [
       await dialog
         .getByRole("button", { name: /more people can read it$/ })
         .press("Enter");
-      const heading = dialog.getByRole("heading", {
-        name: "Everyone who can read it",
-      });
-      await expect(heading).toBeFocused();
+      await expect(dialog.getByText("People with access")).toBeFocused();
+      await expect(
+        dialog.getByRole("heading", { name: "Share this Rule" }),
+      ).toBeVisible();
       const people = dialog.getByRole("listitem");
       await expect(people).toHaveCount(19);
 
@@ -106,12 +106,7 @@ for (const view of [
       expect(calls).toEqual(["remove s18"]);
 
       await page.keyboard.press("Escape");
-      await expect(
-        dialog.getByRole("heading", { name: "Share this Rule" }),
-      ).toBeVisible();
-      await expect(
-        dialog.getByRole("button", { name: /more people can read it$/ }),
-      ).toBeFocused();
+      await expect(dialog).toBeHidden();
     });
 
     test("turning the link off asks first", async ({ page }) => {

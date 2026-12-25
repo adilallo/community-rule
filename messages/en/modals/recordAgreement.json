@@ -5,7 +5,7 @@
   "dateLabel": "Date your community agreed",
   "datePlaceholder": "25 April 2027",
   "howLabel": "How your community agreed",
-  "howPlaceholder": "Lazy consensus. Nobody raised a concern in seven days.",
+  "howPlaceholder": "Lazy consensus. Nobody raised a concern in fifteen days.",
   "cancel": "Cancel",
   "save": "Save",
   "saveFailed": "That did not save. Check your connection and try again.",

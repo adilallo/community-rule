@@ -1,7 +1,7 @@
 {
   "_comment": "Make a copy, on the invited view and on the example Rules.",
   "title": "Make a copy for your community",
-  "description": "Your copy starts with {possessive} {counts} word for word.",
+  "description": "Your copy starts with {possessive} {counts} word for word. Change anything that does not fit.",
   "communityNameLabel": "What is your community called?",
   "communityNamePlaceholder": "Enter community name",
   "communityNameHint": "You can change this later.",

@@ -26,6 +26,7 @@ export function ShareGuestView({
   onRetryLoad,
   linkOn,
   stopsOnSentence,
+  worksUntil,
   communityAgreed,
   onCommunityAgreedChange,
   turnOnBusy,
@@ -39,6 +40,7 @@ export function ShareGuestView({
   turnOffFailed,
   onTurnOffLink,
   onLogInToInvite,
+  onLogInToKeep,
 }: ShareGuestViewProps) {
   const turnOnErrorId = `${titleId}-turn-on-error`;
   const turnOffErrorId = `${titleId}-turn-off-error`;
@@ -49,7 +51,7 @@ export function ShareGuestView({
       isOpen
       onOverlayClick={onClose}
       // One height in every state, less where the window has no room for it.
-      className="md:min-h-[min(564px,calc(100dvh-64px))]"
+      className="md:min-h-[min(590px,calc(100dvh-64px))]"
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
       overlayRef={overlayRef}
@@ -117,14 +119,14 @@ export function ShareGuestView({
             </div>
 
             {linkOn ? (
-              <div className="flex w-full flex-col gap-4">
+              <>
                 <div className="flex w-full flex-col gap-2">
                   <div className="flex w-full items-center gap-2">
                     <input
                       readOnly
                       value={linkAddress}
                       aria-label={copy.anyoneWithLink}
-                      className="h-11 min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+                      className="h-11 min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
                     />
                     <CopyLinkButton
                       copyLabel={copy.copyLink}
@@ -143,12 +145,26 @@ export function ShareGuestView({
                     {linkCopied ? copy.copiedLive : null}
                   </span>
                 </div>
-                {stopsOnSentence ? (
-                  <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
-                    {stopsOnSentence}
-                  </p>
+                {worksUntil ? (
+                  <div className="flex w-full flex-col items-start gap-4 rounded-[8px] bg-[var(--color-surface-default-secondary)] px-3 py-4">
+                    <div className="flex w-full flex-col gap-1">
+                      <p className="text-small-label text-[var(--color-content-default-primary)]">
+                        {worksUntil}
+                      </p>
+                      <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                        {copy.keepLinkBody}
+                      </p>
+                    </div>
+                    <Button
+                      buttonType="outline"
+                      size="small"
+                      onClick={onLogInToKeep}
+                    >
+                      {copy.logInToKeep}
+                    </Button>
+                  </div>
                 ) : null}
-              </div>
+              </>
             ) : (
               <div className="flex w-full flex-col items-start gap-4 rounded-[8px] bg-[var(--color-surface-default-secondary)] px-3 py-4">
                 <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
@@ -181,14 +197,16 @@ export function ShareGuestView({
               </div>
             )}
 
-            <Button
-              buttonType="ghost"
-              size="small"
-              className="-ml-[var(--space-250)] self-start"
-              onClick={onLogInToInvite}
-            >
-              {copy.logInToInvite}
-            </Button>
+            {linkOn && worksUntil ? null : (
+              <Button
+                buttonType="ghost"
+                size="small"
+                className="-ml-[var(--space-250)] self-start"
+                onClick={onLogInToInvite}
+              >
+                {copy.logInToInvite}
+              </Button>
+            )}
           </>
         ) : null}
       </CreateModalBody>

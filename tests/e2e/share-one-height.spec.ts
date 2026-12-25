@@ -46,13 +46,13 @@ for (const view of [
     const height = async () => (await dialog.boundingBox())!.height;
     const turnOn = dialog.getByRole("button", { name: "Turn on link" });
     const copy = dialog.getByRole("button", { name: "Copy link" });
-    // Drawn at 560 by 564 in every logged-out state; on a phone it fills the screen.
-    const drawn = view.width < 640 ? view.height : 564;
+    // Drawn at 590 with the link on and 564 without; every state gets the taller one.
+    const drawn = view.width < 640 ? view.height : 590;
     expect(await height()).toBe(drawn);
 
     const place = (await turnOn.boundingBox())!;
     await turnOn.click();
-    await expect(dialog.getByText("Check the box above first")).toBeVisible();
+    await expect(dialog.getByText("Check the box above first.")).toBeVisible();
     expect(await height(), "box not ticked").toBe(drawn);
     expect(await turnOn.boundingBox(), "box not ticked").toEqual(place);
 

@@ -29,6 +29,7 @@ export default {
     onRetryLoad: noop,
     linkOn: false,
     stopsOnSentence: shareGuest.stopsOn.replace("{date}", "22 January 2027"),
+    worksUntil: shareGuest.worksUntil.replace("{date}", "22 January 2027"),
     communityAgreed: false,
     onCommunityAgreedChange: noop,
     turnOnBusy: false,
@@ -42,6 +43,7 @@ export default {
     turnOffFailed: false,
     onTurnOffLink: noop,
     onLogInToInvite: noop,
+    onLogInToKeep: noop,
   },
 };
 

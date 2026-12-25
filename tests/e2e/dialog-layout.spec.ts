@@ -248,14 +248,17 @@ const dialogs: Dialogs[] = [
     },
   },
   {
-    name: "Everyone who can read it",
-    heading: "Everyone who can read it",
+    name: "Share with everyone listed",
+    heading: "Share this Rule",
     open: async (page) => {
       await finished(page, ["rosa@example.org", "pat@example.org"]);
       await share(page);
       await page
         .getByRole("button", { name: "One more person can read it" })
         .click();
+      await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(
+        3,
+      );
     },
   },
   {

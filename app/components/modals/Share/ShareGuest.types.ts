@@ -7,11 +7,15 @@ export type ShareGuestProps = {
   /** This browser may not share the Rule, so only a login can help. */
   onRequestLogin: () => void;
   onLogInToInvite: () => void;
+  onLogInToKeep: () => void;
 };
 
 export type ShareGuestCopy = {
   onlyYou: string;
   stopsOn: string;
+  worksUntil: string;
+  keepLinkBody: string;
+  logInToKeep: string;
   checkBoxFirst: string;
   turnOnFailed: string;
   tooManyLinks: string;
@@ -33,8 +37,9 @@ export type ShareGuestViewProps = {
   loadFailed: boolean;
   onRetryLoad: () => void;
   linkOn: boolean;
-  /** Null for a featured Rule, whose link has no last day. */
+  /** Both null for a featured Rule, whose link has no last day. */
   stopsOnSentence: string | null;
+  worksUntil: string | null;
   communityAgreed: boolean;
   onCommunityAgreedChange: (_checked: boolean) => void;
   turnOnBusy: boolean;
@@ -48,4 +53,5 @@ export type ShareGuestViewProps = {
   turnOffFailed: boolean;
   onTurnOffLink: () => void;
   onLogInToInvite: () => void;
+  onLogInToKeep: () => void;
 };
