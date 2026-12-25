@@ -30,7 +30,7 @@ export const SectionMenuView = memo(function SectionMenuView({
       aria-expanded={isOpen}
       aria-controls={isOpen ? menuId : undefined}
       onClick={onToggle}
-      className={`relative flex max-w-full cursor-pointer items-center gap-[var(--space-200)] rounded-[var(--radius-100)] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current after:absolute after:inset-x-0 after:top-1/2 after:h-full after:min-h-11 after:-translate-y-1/2 after:content-[''] ${className}`}
+      className={`relative flex max-w-full cursor-pointer items-center gap-[var(--space-100)] rounded-[var(--radius-100)] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current after:absolute after:inset-x-0 after:top-1/2 after:h-full after:min-h-11 after:-translate-y-1/2 after:content-[''] ${className}`}
     >
       <span className={`min-w-0 ${isHeading ? "break-words" : "truncate"}`}>
         {sections.find((section) => section.id === currentId)?.label}
