@@ -9,12 +9,19 @@ test("a link puts focus on the next page's heading, and Back and Forward keep th
   const learn = page
     .getByRole("contentinfo")
     .getByRole("link", { name: "Learn", exact: true });
-  await learn.scrollIntoViewIfNeeded();
-  const place = await page.evaluate(() => window.scrollY);
-  expect(place).toBeGreaterThan(400);
+  // The click itself can scroll the page a little further.
+  await page.evaluate(() =>
+    window.addEventListener(
+      "click",
+      () => (document.body.dataset.place = String(window.scrollY)),
+      { capture: true, once: true },
+    ),
+  );
   await learn.click();
 
   await expect(page).toHaveURL(/\/learn$/);
+  const place = Number(await page.locator("body").getAttribute("data-place"));
+  expect(place).toBeGreaterThan(400);
   await expect(page.locator("#main-content h1:focus")).toHaveCount(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 

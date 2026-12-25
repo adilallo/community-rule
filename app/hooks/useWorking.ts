@@ -1,46 +1,71 @@
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 /**
  * Whether a button's request or page change is still going. Give `working` to
  * the button as `loading`.
  *
- * Catch what can fail inside `action`: an error that gets out replaces the page
- * with the error page. State set at the start of `action` shows only once it is
- * over, so clear old red words before calling `run`.
+ * A request is not run as a transition: React ends all running transitions
+ * together, so a request that failed would wait for a slower one elsewhere on
+ * the page. That is why a page change has its own function.
  *
- * @returns `[working, run]`. `run(action)` does nothing while `working`. It ends
- * when the promise settles, or when the page from `router.push` shows.
+ * @returns `[working, run, openPage]`. `run(action)` lasts until the promise
+ * settles. `openPage(change)` lasts until the page from `router.push` shows,
+ * and may be called inside `run`. A second call of either does nothing. Without it the
+ * button is at rest again before the new page is there.
  *
  * @example
- * const [working, run] = useWorking();
- * const next = () => run(() => router.push("/create/review"));
+ * const [working, run, openPage] = useWorking();
+ * const skip = () => openPage(() => router.push("/create/review"));
+ * const send = () =>
+ *   run(async () => {
+ *     if (await save()) openPage(() => router.push("/create/review"));
+ *     else setError(notSaved);
+ *   });
  */
 export function useWorking(): [
   working: boolean,
-  run: (action: () => void | Promise<void>) => void,
+  run: (_action: () => Promise<void>) => Promise<void>,
+  openPage: (_change: () => void) => void,
 ] {
-  const [pending, startTransition] = useTransition();
+  const [requesting, setRequesting] = useState(false);
+  const [opening, startOpening] = useTransition();
   const [cameBack, setCameBack] = useState(false);
-  const working = pending && !cameBack;
+  const lastRunRef = useRef(0);
+  const working = (requesting || opening) && !cameBack;
 
   // Back can bring the page from the browser's memory, as it was when it left.
   useEffect(() => {
-    if (!pending) return;
+    if (!working) return;
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) setCameBack(true);
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
-  }, [pending]);
+  }, [working]);
 
   const run = useCallback(
-    (action: () => void | Promise<void>) => {
+    async (action: () => Promise<void>) => {
       if (working) return;
+      const thisRun = ++lastRunRef.current;
       setCameBack(false);
-      startTransition(action);
+      setRequesting(true);
+      try {
+        await action();
+      } finally {
+        if (thisRun === lastRunRef.current) setRequesting(false);
+      }
     },
     [working],
   );
 
-  return [working, run];
+  const openPage = useCallback(
+    (change: () => void) => {
+      if (opening && !cameBack) return;
+      setCameBack(false);
+      startOpening(change);
+    },
+    [opening, cameBack],
+  );
+
+  return [working, run, openPage];
 }
