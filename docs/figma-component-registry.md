@@ -33,7 +33,7 @@ Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR
 - **`buttons/Button/`** — **`Button.tsx`** + **`index.tsx`**. Variants (**filled**, **outline**, **ghost**) and **`palette`** / **`size`** align with **`lib/propNormalization`**. **`href`** renders an `<a>` when not disabled. `size` sets one size; the `button-xs…xl` utilities change it at a breakpoint, for example `size="small" className="md:button-m"`.
 - **Button / Action Group** has no package. Its buttons are composed in place, as in **`modals/ModalFooter`** and **`navigation/CreateFlowFooter`**.
 - **`buttons/Vertical/`** — icon above a label.
-- **Interaction:** hover and focus change color/border (or opacity/shadow on cards) — they must not scale the control, because that enlarges the label. Reserve `active:scale-[0.98]` for press. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
+- **Interaction:** hover and focus change color/border (or opacity/shadow on cards) — they must not scale the control, because that enlarges the label. A press changes color too, never size. Times come from the `motion-*` classes in `app/tailwind.css`. Same rule for nav items (`MenuItem`) and cards (`Mini`, `Icon`, article thumbnails).
 - **`buttons/InlineTextButton/`** — tertiary inline **`<button>`** (underline, inherited typography) for in-paragraph controls—**not** primary actions.
 
 ## Control conventions (Figma [“Control”](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=5944-58611) canvas)

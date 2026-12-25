@@ -25,7 +25,7 @@ const TooltipContainer = memo<TooltipProps>(
 
     const tooltipClasses = `absolute z-50 bg-[var(--color-surface-default-primary)] px-[var(--space-300)] py-[var(--space-200)] rounded-[var(--radius-300)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] flex items-center whitespace-nowrap ${
       position === "top" ? "bottom-full mb-[7px]" : "top-full mt-[7px]"
-    } left-1/2 -translate-x-1/2 ${isVisible ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"} transition-all duration-200`;
+    } left-1/2 -translate-x-1/2 ${isVisible ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"} motion-change`;
 
     // Pointer positioning: 10px tall, 7px sticks out, 3px inside tooltip
     // For bottom tooltip: pointer at top, pointing up, 7px above tooltip
