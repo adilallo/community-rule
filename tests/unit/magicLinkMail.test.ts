@@ -18,19 +18,34 @@ describe("buildMagicLinkMail", () => {
   it("uses the drawn subject, once-and-minutes line, and log in button", () => {
     expect(mail.subject).toBe("Your login link for CommunityRule");
     expect(mail.previewText).toBe(
-      `It works once, for ${MAGIC_LINK_TTL_MINUTES} minutes.`,
+      `It works once, within ${MAGIC_LINK_TTL_MINUTES} minutes.`,
     );
     expect(mail.text).toContain("Log in to CommunityRule");
     expect(mail.text).toContain(VERIFY_URL);
-    expect(mail.text).toContain(
-      `It works once, for ${MAGIC_LINK_TTL_MINUTES} minutes.`,
-    );
     expect(mail.html).toContain("background:#000000");
     expect(mail.html).toContain(">Log in</a>");
     expect(mail.html).toContain(`href="${VERIFY_URL}"`);
     expect(mail.html).toContain("/privacy");
     expect(mail.html).toContain("/about");
   });
+
+  it.each(["html", "text"] as const)(
+    "gives the time limit above the button and the warning below it (%s)",
+    (part) => {
+      const inOrder = [
+        "Use the button to log in. It works once, within 60 minutes.",
+        VERIFY_URL,
+        "If you did not ask to log in, ignore this email. Do not forward it. The link logs in whoever opens it.",
+        "CommunityRule is made by",
+        "Privacy policy",
+        "About CommunityRule",
+      ].map((words) => mail[part].indexOf(words));
+      expect(inOrder).not.toContain(-1);
+      expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
+      expect(mail[part].split("Do not forward it.")).toHaveLength(2);
+      expect(mail[part]).not.toContain("Nobody can log in");
+    },
+  );
 
   it("does not invent a first name", () => {
     expect(mail.html).not.toContain("Hi ");
@@ -103,6 +118,14 @@ describe("buildSaveProgressMail", () => {
       origin: "https://communityrule.info/",
       communityName,
     });
+
+  it("says in both parts who can see the draft", () => {
+    const { html, text } = build();
+    const line =
+      "Only you can see your draft until you invite people or turn on a link.";
+    expect(html).toContain(line);
+    expect(text).toContain(line);
+  });
 
   it("names the Rule and says why it was sent", () => {
     const mail = build("Oak Street");

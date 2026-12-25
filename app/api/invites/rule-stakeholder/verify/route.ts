@@ -111,12 +111,7 @@ async function handleStakeholderInviteVerify(
     ) {
       return redirectWithRequestId(
         request,
-        stakeholderWrongAccountLoginPath({
-          token,
-          invitedEmail: row.email,
-          signedInEmail: existingSession.user.email,
-          copy,
-        }),
+        stakeholderWrongAccountLoginPath({ token, copy }),
         requestId,
         redirectStatus(mode),
       );
