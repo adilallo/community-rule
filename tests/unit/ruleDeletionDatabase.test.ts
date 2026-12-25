@@ -1012,9 +1012,11 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
 
         expect(res.status).toBe(404);
         expect(sendInviteMock).not.toHaveBeenCalled();
+        // Deleting has started the mail itself, and the hourly job leaves a mail
+        // that is on its way alone.
         await sendDueDeletedRuleCopies(prisma);
+        await untilGone(id);
         expect(mailedTo()).toEqual([reader]);
-        expect(await stored(id)).toBeNull();
       });
     });
 
