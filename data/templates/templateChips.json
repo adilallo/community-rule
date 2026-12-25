@@ -30,6 +30,17 @@
         "consensus-decision-making",
         "modified-consensus"
       ],
+      "decisionScopes": {
+        "consensus-decision-making": [
+          "Our purpose and values",
+          "Who can be a member",
+          "Changing this Rule"
+        ],
+        "modified-consensus": [
+          "Big decisions",
+          "Policies"
+        ]
+      },
       "membership": [
         "members-approve-new-members",
         "vouching"

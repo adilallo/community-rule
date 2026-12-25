@@ -21,6 +21,7 @@ import {
   forgetFlushedCommunityAvatarUrl,
   stateWithPendingCommunityAvatar,
 } from "../../lib/create/flushPendingCommunityAvatar";
+import { LOGO_DRAFT_KEY } from "../../lib/create/logoDraft";
 
 const pending = new File([new Uint8Array([1, 2, 3])], "logo.png", {
   type: "image/png",
@@ -103,5 +104,138 @@ describe("flushPendingCommunityAvatar", () => {
         communityAvatarFileName: "logo.png",
       }),
     ).resolves.toEqual({ ok: false, reason: "upload_failed" });
+  });
+
+  describe("when another draft takes over", () => {
+    /** Another tab opens another Rule: only its write to storage reaches here. */
+    const switchInOtherTab = () =>
+      localStorage.setItem(LOGO_DRAFT_KEY, `other-tab-${Math.random()}`);
+    const newLogo = new File([new Uint8Array([4])], "new.png", {
+      type: "image/png",
+    });
+    const settleUploads = () => {
+      const uploads: Array<{
+        resolve: (_result: { url: string }) => void;
+        reject: (_error: Error) => void;
+      }> = [];
+      uploadCreateFlowFile.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => uploads.push({ resolve, reject })),
+      );
+      return uploads;
+    };
+    const uploadStarts = (count: number) =>
+      vi.waitFor(() =>
+        expect(uploadCreateFlowFile).toHaveBeenCalledTimes(count),
+      );
+
+    it.each([
+      ["in this tab", forgetFlushedCommunityAvatarUrl],
+      ["in another tab", switchInOtherTab],
+    ])("does not hand out the uploaded logo, %s", async (_where, change) => {
+      readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
+      uploadCreateFlowFile.mockResolvedValue({ url: "/api/uploads/old" });
+      await flushPendingCommunityAvatar();
+      readPendingCommunityAvatarFile.mockResolvedValue(null);
+
+      change();
+      await expect(
+        stateWithPendingCommunityAvatar({ title: "No logo" }),
+      ).resolves.toEqual({ ok: true, state: { title: "No logo" } });
+    });
+
+    it("leaves a Rule its own logo", async () => {
+      readPendingCommunityAvatarFile.mockResolvedValue(pending);
+      uploadCreateFlowFile.mockResolvedValue({ url: "/api/uploads/old" });
+      await flushPendingCommunityAvatar();
+      forgetFlushedCommunityAvatarUrl();
+      const state = { title: "Own", communityAvatarUrl: "/api/uploads/own" };
+      await expect(stateWithPendingCommunityAvatar(state)).resolves.toEqual({
+        ok: true,
+        state,
+      });
+    });
+
+    it.each([
+      ["in this tab", forgetFlushedCommunityAvatarUrl],
+      ["in another tab", switchInOtherTab],
+    ])(
+      "drops an upload that ends after the switch %s",
+      async (_where, change) => {
+        const uploads = settleUploads();
+        readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
+        const old = flushPendingCommunityAvatar();
+        await uploadStarts(1);
+        change();
+        readPendingCommunityAvatarFile.mockResolvedValue(null);
+        uploads[0].resolve({ url: "/api/uploads/old" });
+
+        await expect(old).resolves.toEqual({ status: "none" });
+        expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
+        await expect(flushPendingCommunityAvatar()).resolves.toEqual({
+          status: "none",
+        });
+      },
+    );
+
+    it.each([
+      ["network", new Error("network")],
+      ["refused file", new CreateFlowUploadValidationError("tooLarge")],
+    ])(
+      "says nothing of a %s failure after the switch",
+      async (_what, error) => {
+        const uploads = settleUploads();
+        readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
+        const old = flushPendingCommunityAvatar();
+        await uploadStarts(1);
+        forgetFlushedCommunityAvatarUrl();
+        uploads[0].reject(error);
+        await expect(old).resolves.toEqual({ status: "none" });
+      },
+    );
+
+    it.each([true, false])(
+      "uploads the new draft's logo by itself (old upload first: %s)",
+      async (isOldFirst) => {
+        const uploads = settleUploads();
+        readPendingCommunityAvatarFile.mockResolvedValueOnce(pending);
+        const old = flushPendingCommunityAvatar();
+        await uploadStarts(1);
+        forgetFlushedCommunityAvatarUrl();
+        readPendingCommunityAvatarFile.mockResolvedValueOnce(newLogo);
+        const next = flushPendingCommunityAvatar();
+        await uploadStarts(2);
+        expect(uploadCreateFlowFile).toHaveBeenLastCalledWith(
+          newLogo,
+          "communityAvatar",
+        );
+
+        const endOld = () => uploads[0].resolve({ url: "/api/uploads/old" });
+        const endNew = () => uploads[1].resolve({ url: "/api/uploads/new" });
+        if (isOldFirst) {
+          endOld();
+          await old;
+          // Still one upload for the new draft, however often it is asked for.
+          expect(flushPendingCommunityAvatar()).toBe(next);
+          endNew();
+        } else {
+          endNew();
+          await next;
+          endOld();
+        }
+
+        await expect(old).resolves.toEqual({ status: "none" });
+        await expect(next).resolves.toEqual({
+          status: "uploaded",
+          url: "/api/uploads/new",
+        });
+        readPendingCommunityAvatarFile.mockResolvedValue(null);
+        await expect(flushPendingCommunityAvatar()).resolves.toEqual({
+          status: "uploaded",
+          url: "/api/uploads/new",
+        });
+        expect(clearPendingCommunityAvatarFile).toHaveBeenCalledTimes(1);
+      },
+    );
   });
 });

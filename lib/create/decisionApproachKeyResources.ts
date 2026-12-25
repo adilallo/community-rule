@@ -42,11 +42,7 @@ export function decisionApproachScopeForPublish(
     asStrings(applicableScope),
   );
   const selected = asStrings(selectedApplicableScope);
-  const selectedOther = withoutDecisionApproachKeyResourceLabels(selected);
-  return [
-    ...new Set([
-      ...(selectedOther.length > 0 ? selectedOther : original),
-      ...selected.filter((scope) => CHECKLIST_SCOPES.has(scope)),
-    ]),
-  ];
+  const hasSelectedOther =
+    withoutDecisionApproachKeyResourceLabels(selected).length > 0;
+  return [...new Set(hasSelectedOther ? selected : [...original, ...selected])];
 }

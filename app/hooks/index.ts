@@ -23,6 +23,7 @@ export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
 export { useResendWait } from "./useResendWait";
 export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";
+export { useCurrentSection } from "./useCurrentSection";
 export { useStayOnBackspace } from "./useStayOnBackspace";
 export { useVisualViewportHeight } from "./useVisualViewportHeight";
 export type {

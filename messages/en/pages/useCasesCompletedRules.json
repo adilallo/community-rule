@@ -9,161 +9,24 @@
           "categoryName": "Values",
           "entries": [
             {
-              "title": "Mutual Aid, Not Charity",
-              "body": "We act in political solidarity rather than charity. We are building systems of community care and resilience, recognizing that our liberation is bound together."
+              "title": "Solidarity",
+              "body": "We stand with mutual aid groups across Colorado as equals, never as their boss or their charity. We share what we have across regions. It pulls against favoring the groups we already know."
             },
             {
-              "title": "Local Autonomy",
-              "body": "We fiercely protect the autonomy of individual local chapters. We exist to support and connect local work, not to dictate it, ensuring we do not transform into the very top-down bureaucracies we aim to subvert."
+              "title": "Common ownership",
+              "body": "People should own and govern what they depend on together, from co-ops to community land trusts. What we help start belongs to the people who use it, never to MAC. It pulls against control."
             },
             {
-              "title": "Action Over Bureaucracy",
-              "body": "We prioritize moving physical goods and supporting local groups efficiently over unnecessary administration. We use our explicit agreements to prevent operational bottlenecks and keep the work moving."
+              "title": "Prefiguration",
+              "body": "We build the economy we want in how we work now. Our own money, meetings and decisions model the solidarity economy we are seeding. It pulls against shortcuts."
             },
             {
-              "title": "Durable Commons",
-              "body": "We explicitly document our resource sharing protocols and logistical agreements. This ensures that knowledge regarding supply routes and shared assets is accessible to any participating community, functioning as a true commons rather than being hoarded by a few central organizers."
+              "title": "Trust",
+              "body": "Our network runs on relationships built over time. We keep our word, admit mistakes quickly and give people time to earn a place. It pulls against growing fast."
             },
             {
-              "title": "Decentralized Power",
-              "body": "We are committed to building massive material power without centralizing authority. We engineer our structures to distribute responsibility and prevent the consolidation of control within the network."
-            }
-          ]
-        },
-        {
-          "categoryName": "Membership",
-          "entries": [
-            {
-              "title": "Membership Agreement or Pledge",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "We are a small, experimental group building civic infrastructure to connect mutual aid groups across Colorado. Access to shared physical infrastructure (like the print shop and supply vehicles) comes with the responsibility of stewardship."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "Groups and core organizers who use the shared tools agree to follow these agreements."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Members are expected to actively steward and maintain these shared assets. This ensures that the equipment remains in good working order for the next autonomous group that needs it."
-                }
-              ]
-            },
-            {
-              "title": "Contribution Based",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "Roles are tiered between Volunteers and Core Members. Core Membership is not a status symbol, it grants access privileges (keys, door codes, independent pickups, internal Signal chats) required to facilitate logistics."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "Local groups and regional hubs become part of the network by actively participating in the supply chains, contributing labor to the print shops, or sharing their logistical resources."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Membership is inherently tied to active contribution. Maintaining standing requires continuous participation in the statewide infrastructure and shared operations."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Decision-Making",
-          "entries": [
-            {
-              "title": "Consensus Decision-Making",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "We make the big decisions together. For strategic changes, the core organizing team takes the time to have deep conversations and build genuine agreement. This ensures our infrastructure is guided by our collective values, rather than just being driven by whoever speaks the loudest."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Strategic decisions, shared network values, and organization-wide policy changes."
-                },
-                {
-                  "label": "Consensus Level",
-                  "body": "100%"
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "Core members openly discuss strategic issues and collaboratively shape proposals. Once a proposal is drafted, it is presented to the full core organizing team. We deliberate, address concerns, and refine the proposal together until every core member can consent to its adoption."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal passes with three quarters of the core organizing team."
-                }
-              ]
-            },
-            {
-              "title": "Delegated Do-ocracy",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. Working groups decide inside their own area so goods keep moving."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Statewide logistics, specialized operational domains, and day-to-day physical infrastructure (e.g., operating the print shop, driving supply routes, managing the warehouse floor)."
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly’s approval."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "Authority has limits based on impact. If an individual’s logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group’s decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Conflict Management",
-          "entries": [
-            {
-              "title": "Peer Mediation",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Conflict and miscommunication are inevitable when coordinating logistics across a large region. The goal is to manage behavior and communication so the supply chain flows smoothly and infrastructure remains functional, without requiring everyone to be close friends."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Day-to-day friction, miscommunications, or minor interpersonal disputes over operational tasks (e.g., scheduling conflicts, route overlaps, or minor workflow disagreements)."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "We handle friction at the lowest possible level to prevent disrupting the supply chain.\n\nLevel 1: Direct Engagement between the organizers involved to clarify misunderstandings quickly.\n\nLevel 2: Supported Conversation with neutral witnesses acting purely to keep the conversation calm, clear, and focused on operational solutions."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "If the friction cannot be resolved at these lower levels and begins to threaten operational continuity, it escalates to Level 3 (Formal Facilitation by a designated Conflict Management Working Group)."
-                }
-              ]
-            },
-            {
-              "title": "Conflict Resolution Council",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "The Conflict Management Working Group acts as facilitators rather than judges. They prioritize the integrity of the shared infrastructure and the sustainable capacity of the volunteer base."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Level 3 conflicts, severe organizer burnout, and the misuse of shared regional assets."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "If a conflict reaches Level 3, the working group investigates the behavioral facts and how they are impacting operations. They draft a boundary plan and present a factual, redacted summary to the rest of the core organizers for collective ratification.\n\nCapacity & Burnout Clause: Operating statewide infrastructure can lead to severe exhaustion. The working group can mandate a temporary leave of absence for a core organizer as a mechanism of care to address burnout, preventing them from dropping the ball on critical logistics or becoming overwhelmed."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "Misuse of shared statewide assets for personal gain, hoarding supplies, or intentional sabotage of the supply chain bypasses the escalation ladder entirely. These severe breaches of trust trigger an Immediate Precautionary Suspension, temporarily restricting the organizer’s access to warehouses, vehicles, and coordination channels while a formal investigation takes place."
-                }
-              ]
+              "title": "Joy",
+              "body": "Parties, shared meals and trips are part of the work, not a break from it. We gather across regions and celebrate what groups build. It pulls against urgency."
             }
           ]
         },
@@ -174,7 +37,7 @@
               "title": "Signal",
               "blocks": [
                 {
-                  "label": "Core Principle & Scope",
+                  "label": "Core principle and scope",
                   "body": "All communication for Mutual Aid Colorado happens on Signal. We keep our talk on Signal to protect the groups in the network."
                 },
                 {
@@ -182,8 +45,145 @@
                   "body": "We maintain highly structured channels to keep our digital workspace organized. The Announcements channel holds our agreements and how we share resources. Day-to-day management of regional supply chains (moving physical goods, coordinating print shop shifts, handling logistical emergencies) happens in specific, encrypted group chats or shared platforms."
                 },
                 {
-                  "label": "Code of Conduct",
+                  "label": "Norms",
                   "body": "Tactical channels must be kept absolutely clear of policy debates or social chatter. This ensures drivers and logistics volunteers can quickly access the real-time information they need to keep people safe and supplied."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Membership",
+          "entries": [
+            {
+              "title": "Membership agreement",
+              "blocks": [
+                {
+                  "label": "Eligibility and philosophy",
+                  "body": "We are a small, experimental group building civic infrastructure to connect mutual aid groups across Colorado. Access to shared physical infrastructure (like the print shop and supply vehicles) comes with the responsibility of stewardship."
+                },
+                {
+                  "label": "Joining process",
+                  "body": "Groups and core organizers who use the shared tools agree to follow these agreements."
+                },
+                {
+                  "label": "Expectations and removal",
+                  "body": "Members are expected to actively steward and maintain these shared assets. This ensures that the equipment remains in good working order for the next autonomous group that needs it."
+                }
+              ]
+            },
+            {
+              "title": "Join by contributing",
+              "blocks": [
+                {
+                  "label": "Eligibility and philosophy",
+                  "body": "The core is invitation only and takes years to join. Provisional core members are part of every core meeting and proposal and can raise any concern, but they cannot block a decision."
+                },
+                {
+                  "label": "Joining process",
+                  "body": "A full core member who has worked with someone proposes inviting them, and the full core agrees by lazy consensus. The person becomes a provisional core member once they have read this manual and said yes to it. The path to full core lasts at least two years, and in that time they hold a regional relationship, co-lead a project and come to most core meetings."
+                },
+                {
+                  "label": "Expectations and removal",
+                  "body": "A full core member who misses three core meetings in a row without taking leave stops counting as active until they come to one. Any core member can step back for up to six months without losing their place."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Decision-making",
+          "entries": [
+            {
+              "title": "Consensus decision-making",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "We make the big decisions together. For strategic changes, the core organizing team takes the time to have deep conversations and build genuine agreement. This ensures our infrastructure is guided by our collective values, rather than just being driven by whoever speaks the loudest."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Strategic decisions, shared network values, and organization-wide policy changes."
+                },
+                {
+                  "label": "Consensus level",
+                  "body": "100%"
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Core members openly discuss strategic issues and collaboratively shape proposals. Once a proposal is drafted, it is presented to the full core organizing team. We deliberate, address concerns, and refine the proposal together until every core member can consent to its adoption."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal passes with three quarters of the core organizing team."
+                }
+              ]
+            },
+            {
+              "title": "Delegated Do-ocracy",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. Working groups decide inside their own area so goods keep moving."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Statewide logistics, specialized operational domains, and day-to-day physical infrastructure (e.g., operating the print shop, driving supply routes, managing the warehouse floor)."
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly’s approval."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "Authority has limits based on impact. If an individual’s logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group’s decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Conflict management",
+          "entries": [
+            {
+              "title": "Conflict ladder",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Most trouble is a disagreement about the work, and it climbs a ladder one step at a time."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Disagreements about the work. Harm takes other paths, and conflicts between other groups stay theirs to settle."
+                },
+                {
+                  "label": "Process protocol",
+                  "body": "The two people talk one on one. If that fails, each brings a friend, and the friends try to settle it on their behalf. If that fails, a mediator hears both sides and proposes what happens next."
+                },
+                {
+                  "label": "Restoration and fallbacks",
+                  "body": "A big gap in power between the two people skips the first step. A case never moves back down the ladder."
+                }
+              ]
+            },
+            {
+              "title": "Mediation",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "At four or five people we are too few to hear our own hard cases, so an outside mediator both sides accept hears them."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "When the friends cannot settle it, a mediator hears both sides and proposes what happens next."
+                },
+                {
+                  "label": "Process protocol",
+                  "body": "Our list of outside help names two mediators. If the two sides cannot agree on one within fourteen days, the full core members who are not involved choose one. MAC pays for mediation within our spending limits or by a decision of the full core."
+                },
+                {
+                  "label": "Restoration and fallbacks",
+                  "body": "After every trip, gathering and big project we debrief within a week. We ask what went well, what to change and who needs care, and we note the changes in our records."
                 }
               ]
             }

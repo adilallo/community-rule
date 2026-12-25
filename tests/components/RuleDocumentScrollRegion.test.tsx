@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { RuleDocumentScrollRegion } from "../../app/components/type/CommunityRule/RuleDocumentScrollRegion";
@@ -37,5 +37,58 @@ describe("RuleDocumentScrollRegion", () => {
     expect(screen.getByRole("button", { name: "Before" })).toHaveFocus();
     await user.tab();
     expect(region).toHaveFocus();
+  });
+
+  describe("keys pressed before anything in the Rule has focus", () => {
+    const setup = () => {
+      render(
+        <main tabIndex={-1}>
+          <button type="button">Share</button>
+          <RuleDocumentScrollRegion label="Garden coop’s Rule">
+            <a href="#values">Values</a>
+          </RuleDocumentScrollRegion>
+        </main>,
+      );
+      const region = screen.getByRole("region", { name: "Garden coop’s Rule" });
+      region.style.overflowY = "auto";
+      Object.defineProperty(region, "clientHeight", { value: 800 });
+      Object.defineProperty(region, "scrollHeight", { value: 4000 });
+      region.scrollBy = vi.fn() as typeof region.scrollBy;
+      return region;
+    };
+
+    it.each([
+      [{ key: "PageDown" }, 700],
+      [{ key: "PageUp" }, -700],
+      [{ key: " " }, 700],
+      [{ key: " ", shiftKey: true }, -700],
+      [{ key: "ArrowDown" }, 40],
+      [{ key: "End" }, 4000],
+      [{ key: "Home" }, -4000],
+    ])("%o scrolls the Rule", (init, top) => {
+      const region = setup();
+      expect(fireEvent.keyDown(document.body, init)).toBe(false);
+      expect(region.scrollBy).toHaveBeenCalledWith({ top });
+      expect(region).not.toHaveFocus();
+    });
+
+    it("scrolls after skip-to-content too", () => {
+      const region = setup();
+      screen.getByRole("main").focus();
+      fireEvent.keyDown(screen.getByRole("main"), { key: "PageDown" });
+      expect(region.scrollBy).toHaveBeenCalledOnce();
+    });
+
+    it("leaves other keys, shortcuts and a focused control alone", () => {
+      const region = setup();
+      fireEvent.keyDown(document.body, { key: "a" });
+      fireEvent.keyDown(document.body, { key: "ArrowDown", metaKey: true });
+      const share = screen.getByRole("button", { name: "Share" });
+      share.focus();
+      expect(fireEvent.keyDown(share, { key: " " })).toBe(true);
+      region.focus();
+      expect(fireEvent.keyDown(region, { key: "PageDown" })).toBe(true);
+      expect(region.scrollBy).not.toHaveBeenCalled();
+    });
   });
 });

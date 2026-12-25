@@ -2,6 +2,7 @@ import workshopsMessages from "../../messages/en/pages/workshops.json";
 import {
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_STARTED_AT_FIELD,
+  workshopErrorText,
   type WorkshopFieldErrors,
   type WorkshopFormValues,
 } from "../workshopSignup";
@@ -63,7 +64,8 @@ function describe(
   errors: WorkshopFieldErrors,
   hint?: string,
 ): { attributes: string; hintHtml: string; errorHtml: string } {
-  const invalid = Boolean(errors[key]);
+  const words = workshopErrorText(errors, key, copy.errors);
+  const invalid = words !== undefined;
   const ids = [
     ...(hint ? [`${fieldId(key)}-hint`] : []),
     ...(invalid ? [`${fieldId(key)}-error`] : []),
@@ -76,7 +78,7 @@ function describe(
       ? `<p class="hint" id="${fieldId(key)}-hint">${escapeHtml(hint)}</p>`
       : "",
     errorHtml: invalid
-      ? `<p class="error" id="${fieldId(key)}-error">${escapeHtml(copy.errors[key])}</p>`
+      ? `<p class="error" id="${fieldId(key)}-error">${escapeHtml(words)}</p>`
       : "",
   };
 }
@@ -152,7 +154,7 @@ export function renderWorkshopSignupFormPage(input: {
       ? `<ul>${failing
           .map(
             (key) =>
-              `<li><a href="#${fieldId(key)}">${escapeHtml(copy.errors[key])}</a></li>`,
+              `<li><a href="#${fieldId(key)}">${escapeHtml(workshopErrorText(fieldErrors, key, copy.errors) ?? "")}</a></li>`,
           )
           .join("")}</ul>`
       : "";

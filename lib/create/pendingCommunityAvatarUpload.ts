@@ -1,7 +1,13 @@
 /**
  * IndexedDB staging for community avatar when the user picks a file before
  * a session exists. Cleared after successful upload or explicit clear.
+ *
+ * Removing a file takes a wait, and the next draft may be read before it ends.
+ * So a file is kept with the draft it was picked for, and is never handed to
+ * another one.
  */
+
+import { readLogoDraft } from "./logoDraft";
 
 const DB_NAME = "community-rule-pending-uploads";
 const DB_VERSION = 1;
@@ -32,7 +38,17 @@ function coerceToFile(value: unknown): File | null {
   return null;
 }
 
+/** Browsers from before the draft was kept hold the bare file: draft `""`. */
+function stagedRecord(value: unknown): { file: File | null; draft: string } {
+  if (value && typeof value === "object" && "file" in value) {
+    const { file, draft } = value as { file: unknown; draft?: unknown };
+    return { file: coerceToFile(file), draft: String(draft ?? "") };
+  }
+  return { file: coerceToFile(value), draft: "" };
+}
+
 export async function storePendingCommunityAvatarFile(file: File): Promise<void> {
+  const draft = readLogoDraft();
   if (typeof indexedDB === "undefined") {
     throw new Error("indexedDB is not available");
   }
@@ -42,7 +58,7 @@ export async function storePendingCommunityAvatarFile(file: File): Promise<void>
       const tx = db.transaction(STORE, "readwrite");
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("indexedDB write failed"));
-      tx.objectStore(STORE).put(file, KEY);
+      tx.objectStore(STORE).put({ file, draft }, KEY);
     });
   } finally {
     db.close();
@@ -59,7 +75,8 @@ export async function readPendingCommunityAvatarFile(): Promise<File | null> {
       tx.onerror = () => reject(tx.error ?? new Error("indexedDB read failed"));
       const getReq = tx.objectStore(STORE).get(KEY);
       getReq.onsuccess = () => {
-        resolve(coerceToFile(getReq.result));
+        const { file, draft } = stagedRecord(getReq.result);
+        resolve(draft === readLogoDraft() ? file : null);
       };
       getReq.onerror = () => reject(getReq.error);
     });
@@ -68,7 +85,12 @@ export async function readPendingCommunityAvatarFile(): Promise<File | null> {
   }
 }
 
-export async function clearPendingCommunityAvatarFile(): Promise<void> {
+/**
+ * @param draft the draft whose logo goes. A file picked for a later one stays.
+ */
+export async function clearPendingCommunityAvatarFile(
+  draft = readLogoDraft(),
+): Promise<void> {
   if (typeof indexedDB === "undefined") return;
   const db = await openDb();
   try {
@@ -76,7 +98,12 @@ export async function clearPendingCommunityAvatarFile(): Promise<void> {
       const tx = db.transaction(STORE, "readwrite");
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("indexedDB clear failed"));
-      tx.objectStore(STORE).delete(KEY);
+      const store = tx.objectStore(STORE);
+      const getReq = store.get(KEY);
+      getReq.onsuccess = () => {
+        const staged = stagedRecord(getReq.result).draft;
+        if (staged === draft || staged !== readLogoDraft()) store.delete(KEY);
+      };
     });
   } catch {
     // ignore missing DB / quota

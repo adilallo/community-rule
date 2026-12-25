@@ -34,6 +34,11 @@ export interface CreateFlowFooterProps {
    */
   onBackClick?: () => void;
   /**
+   * Label of the left button.
+   * @default "Back"
+   */
+  backLabel?: string;
+  /**
    * Keeps Back in its place, turned off.
    * @default false
    */

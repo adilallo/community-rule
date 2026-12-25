@@ -46,6 +46,7 @@ import { ShareView } from "./Share.view";
 import type {
   ShareCopy,
   ShareInviteMessage,
+  SharePart,
   SharePhase,
   ShareProps,
 } from "./Share.types";
@@ -59,7 +60,7 @@ function selectValueFor(
   visibility: RuleShareSettings["visibility"],
   phase: SharePhase,
 ): "private" | "shared_by_link" {
-  if (phase === "confirm" || phase === "error") return "shared_by_link";
+  if (phase === "confirm") return "shared_by_link";
   if (visibility === RULE_VISIBILITY.private) return "private";
   return "shared_by_link";
 }
@@ -123,9 +124,10 @@ const ShareContainer = memo<ShareProps>((props) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const copy = useMessages().modals.share;
+  const { share: copy, shareGuest } = useMessages().modals;
   const isWide = useMediaQuery("md");
   const inviteFieldRef = useRef<HTMLInputElement>(null);
+  const peopleLabelRef = useRef<HTMLParagraphElement>(null);
   /** Counts closings, so an answer that comes after one is dropped. */
   const closingsRef = useRef(0);
   const retriedLoadRef = useRef(false);
@@ -136,6 +138,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     previewSettings ?? null,
   );
   const [phase, setPhase] = useState<SharePhase>("idle");
+  const [everyoneOpen, setEveryoneOpen] = useState(false);
   const [communityAgreed, setCommunityAgreed] = useState(false);
   const [inviteValue, setInviteValue] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
@@ -144,6 +147,8 @@ const ShareContainer = memo<ShareProps>((props) => {
   );
   const [justInvited, setJustInvited] = useState<string[]>([]);
   const [turnOnBusy, setTurnOnBusy] = useState(false);
+  const [turnOnError, setTurnOnError] = useState<string | null>(null);
+  const [turnOffBusy, setTurnOffBusy] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -155,12 +160,16 @@ const ShareContainer = memo<ShareProps>((props) => {
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeFailed, setRemoveFailed] = useState(false);
 
+  const part: SharePart =
+    phase === "remove" || phase === "turnOff" ? phase : "share";
+
   useCreateModalA11y(isOpen, onClose, dialogRef);
-  useHeaderBackFocus(isOpen, phase === "remove", dialogRef);
+  useHeaderBackFocus(isOpen, part !== "share", dialogRef);
 
   useEffect(() => {
     if (!isOpen) {
       setPhase("idle");
+      setEveryoneOpen(false);
       setCommunityAgreed(false);
       setInviteValue("");
       setInviteBusy(false);
@@ -173,6 +182,8 @@ const ShareContainer = memo<ShareProps>((props) => {
       setLinkCopied(false);
       setCopyFailed(false);
       setTurnOnBusy(false);
+      setTurnOnError(null);
+      setTurnOffBusy(false);
       setSaveFailed(false);
       setLoadFailed(false);
       setRemovingReader(null);
@@ -215,6 +226,11 @@ const ShareContainer = memo<ShareProps>((props) => {
     return () => clearTimeout(timer);
   }, [linkCopied]);
 
+  // The count line leaves the page when it is pressed, and takes focus with it.
+  useEffect(() => {
+    if (everyoneOpen) peopleLabelRef.current?.focus();
+  }, [everyoneOpen]);
+
   // Try again leaves the page once the details load, and takes focus with it.
   useEffect(() => {
     if (!settings || !retriedLoadRef.current) return;
@@ -235,33 +251,14 @@ const ShareContainer = memo<ShareProps>((props) => {
     (value: string) => {
       if (!settings) return;
       if (value === "private") {
-        if (
-          settings.visibility === RULE_VISIBILITY.private &&
-          (phase === "confirm" || phase === "error")
-        ) {
+        if (settings.visibility === RULE_VISIBILITY.private) {
           setPhase("idle");
           setCommunityAgreed(false);
-          return;
-        }
-        if (settings.visibility === RULE_VISIBILITY.private) return;
-        if (!ruleId) {
-          applySettings({
-            ...settings,
-            visibility: RULE_VISIBILITY.private,
-            shareSlug: null,
-            shareUrlDisplay: null,
-          });
+          setTurnOnError(null);
           return;
         }
         setSaveFailed(false);
-        void (async () => {
-          const res = await patchRuleShare(ruleId, "private");
-          if (res.ok) {
-            applySettings(res.share);
-            return;
-          }
-          setSaveFailed(true);
-        })();
+        setPhase("turnOff");
         return;
       }
       if (value === "shared_by_link") {
@@ -274,14 +271,18 @@ const ShareContainer = memo<ShareProps>((props) => {
         }
         setPhase("confirm");
         setCommunityAgreed(false);
-        setSaveFailed(false);
       }
     },
-    [applySettings, phase, ruleId, settings],
+    [settings],
   );
 
   const handleTurnOnLink = useCallback(async () => {
-    if (!settings || !communityAgreed || turnOnBusy) return;
+    if (!settings || turnOnBusy) return;
+    if (!communityAgreed) {
+      setTurnOnError(shareGuest.checkBoxFirst);
+      return;
+    }
+    setTurnOnError(null);
     if (!ruleId) {
       applySettings({
         ...settings,
@@ -293,18 +294,30 @@ const ShareContainer = memo<ShareProps>((props) => {
       return;
     }
     setTurnOnBusy(true);
-    setPhase("confirm");
     const res = await patchRuleShare(ruleId, "shared_by_link", true);
     setTurnOnBusy(false);
     if (res.ok === false) {
-      setPhase("error");
+      setTurnOnError(copy.turnOnFailed);
       return;
     }
     applySettings(res.share);
-  }, [applySettings, communityAgreed, ruleId, settings, turnOnBusy]);
+  }, [
+    applySettings,
+    communityAgreed,
+    copy,
+    ruleId,
+    settings,
+    shareGuest,
+    turnOnBusy,
+  ]);
 
-  const handleTurnOffLink = useCallback(async () => {
-    if (!settings) return;
+  const handleTurnOffLink = useCallback(() => {
+    setSaveFailed(false);
+    setPhase("turnOff");
+  }, []);
+
+  const handleConfirmTurnOff = useCallback(async () => {
+    if (!settings || turnOffBusy) return;
     if (!ruleId) {
       applySettings({
         ...settings,
@@ -315,13 +328,17 @@ const ShareContainer = memo<ShareProps>((props) => {
       return;
     }
     setSaveFailed(false);
+    setTurnOffBusy(true);
+    const closings = closingsRef.current;
     const res = await patchRuleShare(ruleId, "private");
+    if (closings !== closingsRef.current) return;
+    setTurnOffBusy(false);
     if (res.ok) {
       applySettings(res.share);
       return;
     }
     setSaveFailed(true);
-  }, [applySettings, ruleId, settings]);
+  }, [applySettings, ruleId, settings, turnOffBusy]);
 
   const handleInvite = useCallback(async () => {
     if (!settings || inviteBusy || inviteValue.trim() === "") return;
@@ -357,7 +374,8 @@ const ShareContainer = memo<ShareProps>((props) => {
         listChanged = true;
         if (settled.unknown.length > 0) {
           unansweredRef.current.add(email);
-          refusal = sent.length > 0 ? copy.inviteRestUnknown : copy.inviteUnknown;
+          refusal =
+            sent.length > 0 ? copy.inviteRestUnknown : copy.inviteUnknown;
           break;
         }
         const wasUnanswered = unansweredRef.current.delete(email);
@@ -550,6 +568,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       <ShareView
         isOpen={isOpen}
         onClose={onClose}
+        part="share"
         className={className}
         dialogRef={dialogRef}
         overlayRef={overlayRef}
@@ -567,21 +586,25 @@ const ShareContainer = memo<ShareProps>((props) => {
         justInvited={[]}
         ownerEmail=""
         ownerInitials="?"
+        peopleLabelRef={peopleLabelRef}
         shownReaders={[]}
         overflowLabel={null}
+        onOpenEveryone={() => undefined}
         selectValue="private"
         onSelectValue={() => undefined}
         showLinkField={false}
         showTurnOffLink={false}
         shareUrlDisplay=""
         onTurnOffLink={() => undefined}
+        onKeepLink={() => undefined}
+        onConfirmTurnOff={() => undefined}
+        turnOffBusy={false}
         showConfirm={false}
         communityAgreed={false}
         onCommunityAgreedChange={setCommunityAgreed}
         onTurnOnLink={() => undefined}
-        turnOnDisabled
         turnOnBusy={false}
-        showError={false}
+        turnOnError={null}
         showSaveError={false}
         linkCopied={false}
         copyFailed={false}
@@ -604,17 +627,20 @@ const ShareContainer = memo<ShareProps>((props) => {
   const selectValue = selectValueFor(settings.visibility, phase);
   const isJustInvited = (reader: SharePerson) =>
     justInvited.includes(reader.email);
-  // Only the first reader has a row, so the person just invited goes first,
+  // Only the first reader has a row until the count line is pressed, so the person just invited goes first,
   // then anyone whose invitation still needs the owner.
   const isUnsent = (reader: SharePerson) =>
     !isJustInvited(reader) && reader.invite === "unsent";
-  const { shown, overflowCount } = visibleShareReaders([
+  const readers = [
     ...settings.readers.filter(isJustInvited),
     ...settings.readers.filter(isUnsent),
     ...settings.readers.filter(
       (reader) => !isJustInvited(reader) && !isUnsent(reader),
     ),
-  ]);
+  ];
+  const { shown, overflowCount } = everyoneOpen
+    ? { shown: readers, overflowCount: 0 }
+    : visibleShareReaders(readers);
   const overflowLabel =
     overflowCount === 1
       ? copy.overflowReadersOne
@@ -626,12 +652,12 @@ const ShareContainer = memo<ShareProps>((props) => {
         : null;
   const showLinkField =
     settings.visibility !== RULE_VISIBILITY.private && phase === "idle";
-  const showConfirm = phase === "confirm" || phase === "error";
 
   return (
     <ShareView
       isOpen={isOpen}
       onClose={onClose}
+      part={part}
       className={className}
       dialogRef={dialogRef}
       overlayRef={overlayRef}
@@ -652,8 +678,10 @@ const ShareContainer = memo<ShareProps>((props) => {
       justInvited={justInvited}
       ownerEmail={settings.ownerEmail}
       ownerInitials={settings.ownerInitials}
+      peopleLabelRef={peopleLabelRef}
       shownReaders={shown}
       overflowLabel={overflowLabel}
+      onOpenEveryone={() => setEveryoneOpen(true)}
       selectValue={selectValue}
       onSelectValue={handleSelectValue}
       showLinkField={showLinkField}
@@ -664,14 +692,19 @@ const ShareContainer = memo<ShareProps>((props) => {
         settings.shareUrlDisplay ??
         settings.shareUrl.replace(/^https?:\/\//, "")
       }
-      onTurnOffLink={() => void handleTurnOffLink()}
-      showConfirm={showConfirm}
+      onTurnOffLink={handleTurnOffLink}
+      onKeepLink={() => setPhase("idle")}
+      onConfirmTurnOff={() => void handleConfirmTurnOff()}
+      turnOffBusy={turnOffBusy}
+      showConfirm={phase === "confirm"}
       communityAgreed={communityAgreed}
-      onCommunityAgreedChange={setCommunityAgreed}
+      onCommunityAgreedChange={(checked) => {
+        setCommunityAgreed(checked);
+        setTurnOnError(null);
+      }}
       onTurnOnLink={() => void handleTurnOnLink()}
-      turnOnDisabled={!communityAgreed}
       turnOnBusy={turnOnBusy}
-      showError={phase === "error"}
+      turnOnError={turnOnError}
       showSaveError={saveFailed}
       linkCopied={linkCopied}
       copyFailed={copyFailed}
@@ -682,7 +715,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       showRetryLoad={false}
       onRetryLoad={handleRetryLoad}
       onRemoveReader={handleRemoveReader}
-      removingReader={phase === "remove" ? removingReader : null}
+      removingReader={removingReader}
       onCancelRemove={handleCancelRemove}
       onConfirmRemove={() => void handleConfirmRemove()}
       removeBusy={removeBusy}

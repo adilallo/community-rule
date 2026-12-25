@@ -51,3 +51,9 @@ export async function findVisibleElement(
 
   throw new Error(`No visible element with selector "${selector}" found`);
 }
+
+/** Back on an open dialog. Its history entry comes back a frame after a step back. */
+export async function goBackInDialog(page: Page) {
+  await page.waitForFunction(() => window.history.state?.createFlowDialog);
+  await page.goBack();
+}

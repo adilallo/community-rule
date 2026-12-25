@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import TopWithPathname from "../../app/components/navigation/Top/TopWithPathname";
-import { renderWithProviders, screen } from "../utils/test-utils";
+import { fireEvent, renderWithProviders, screen } from "../utils/test-utils";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
@@ -37,5 +37,20 @@ describe("TopWithPathname", () => {
     expect(
       screen.getByRole("link", { name: /navigate to learn page/i }),
     ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("moves the mark to a pressed link before its page arrives", () => {
+    renderWithProviders(<TopWithPathname initialSignedIn />);
+    const link = (name: RegExp) => screen.getByRole("link", { name });
+    const about = link(/navigate to about page/i);
+    // Keeps jsdom from following the link.
+    about.addEventListener("click", (event) => event.preventDefault());
+
+    fireEvent.click(about, { metaKey: true });
+    expect(about).not.toHaveAttribute("aria-current");
+
+    fireEvent.click(about);
+    expect(about).toHaveAttribute("aria-current", "page");
+    expect(link(/navigate to learn page/i)).not.toHaveAttribute("aria-current");
   });
 });

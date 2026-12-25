@@ -2,7 +2,6 @@
 
 import { Fragment, memo } from "react";
 import Icon from "../../asset/icon";
-import Alert from "../../modals/Alert";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
 import { useMessages } from "../../../contexts/MessagesContext";
@@ -10,7 +9,7 @@ import {
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_SIGNUP_ANCHOR_ID,
   WORKSHOP_STARTED_AT_FIELD,
-  type WorkshopFieldErrors,
+  workshopErrorText as errorText,
 } from "../../../../lib/workshopSignup";
 import type { WorkshopSignupViewProps } from "./WorkshopSignup.types";
 
@@ -32,18 +31,6 @@ function describedBy(...ids: Array<string | false | undefined>) {
   return ids.filter(Boolean).join(" ") || undefined;
 }
 
-function errorText(
-  errors: WorkshopFieldErrors,
-  key: keyof WorkshopFieldErrors,
-  messages: Record<string, string>,
-): string | undefined {
-  const code = errors[key];
-  if (!code) return undefined;
-  return messages[key];
-}
-
-const NOT_SENT_ID = "workshop-not-sent";
-
 function WorkshopSignupView({
   className,
   issuedAt,
@@ -55,6 +42,7 @@ function WorkshopSignupView({
   fieldErrors,
   sentTitleRef,
   sentValues,
+  sendWidth,
   onSubmit,
   onFormClick,
 }: WorkshopSignupViewProps) {
@@ -166,16 +154,6 @@ function WorkshopSignupView({
                   </label>
                 </div>
 
-                {status === "invalid" ? (
-                  <Alert
-                    type="banner"
-                    status="danger"
-                    size="s"
-                    title={copy.errors.summary}
-                    hasBodyText={false}
-                  />
-                ) : null}
-
                 <fieldset className="flex flex-col gap-6">
                   <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
                     {copy.sections.takeOn}
@@ -188,7 +166,7 @@ function WorkshopSignupView({
                       Boolean(fieldErrors.challenges) &&
                         "workshop-challenges-error",
                     )}
-                    className="flex flex-col gap-3"
+                    className="flex scroll-my-6 flex-col gap-3"
                   >
                     <p
                       id="workshop-challenges-label"
@@ -247,7 +225,7 @@ function WorkshopSignupView({
                       )}
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex scroll-my-6 flex-col gap-2">
                     <label
                       htmlFor="workshop-unspokenQuestion"
                       className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -372,25 +350,25 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  {notSent ? (
-                    <div id={NOT_SENT_ID} className="w-full">
-                      <Alert
-                        type="banner"
-                        status="danger"
-                        size="s"
-                        title={notSent}
-                        hasBodyText={false}
-                      />
-                    </div>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    size="large"
-                    loading={sending}
-                    aria-describedby={notSent ? NOT_SENT_ID : undefined}
-                  >
-                    {sending ? copy.sending : copy.send}
-                  </Button>
+                  <div className="flex items-center gap-4">
+                    <Button
+                      type="submit"
+                      size="large"
+                      className="shrink-0"
+                      loading={sending}
+                      style={{ minWidth: sendWidth }}
+                    >
+                      {sending ? copy.sending : copy.send}
+                    </Button>
+                    {/* Always here: an alert added together with its words is
+                        not read out. */}
+                    <p
+                      role="alert"
+                      className="text-small-paragraph text-[var(--color-content-default-utility-negative)]"
+                    >
+                      {notSent}
+                    </p>
+                  </div>
                   <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] lg:text-x-small-paragraph">
                     {copy.assurance}
                   </p>
@@ -506,7 +484,7 @@ function Field({
 }) {
   const id = `workshop-${name}`;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex scroll-my-6 flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -563,7 +541,7 @@ function SelectField({
   const id = `workshop-${name}`;
   const isOff = (value: string) => held !== undefined && value !== held;
   return (
-    <div className="group flex flex-col gap-2">
+    <div className="group flex scroll-my-6 flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"

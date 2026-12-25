@@ -10,7 +10,8 @@ export type UseCaseCompletedRuleProps = {
 };
 
 export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
-  mdUp: boolean;
+  bannerAriaLabel: string;
+  navAriaLabel: string;
   duplicateLabel: string;
   duplicateAriaLabel: string;
   exitLabel: string;
@@ -19,4 +20,9 @@ export type UseCaseCompletedRuleViewProps = UseCaseCompletedRuleProps & {
   onExit: () => void;
   actionBanner: UseCaseCompletedRuleActionBanner | null;
   onActionBannerClose: () => void;
+  /** Null while the Make a copy dialog is closed. */
+  copyEmail: string | null;
+  copyFailed: boolean;
+  onCopyClose: () => void;
+  onCopyConfirm: (_communityName: string) => void;
 };
