@@ -268,9 +268,11 @@ test.describe("Emailed links to Profile", () => {
     ).toBeVisible();
 
     await confirmLink(page, await readLinkFor(email));
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 }),
+    ).toBeVisible();
     expect(await browserDraftTitle(page)).toBe(DRAFT.title);
-    await openProfileFromHeader(page);
     await expectUniqueIds(page);
 
     await page.goto("/create/review");

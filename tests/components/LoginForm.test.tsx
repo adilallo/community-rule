@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -64,13 +64,18 @@ import {
   setTransferPendingFlag,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 
-function renderLoginForm() {
+function renderLoginForm(props: ComponentProps<typeof LoginForm> = {}) {
   return renderWithProviders(
     <Suspense fallback={null}>
-      <LoginForm />
+      <LoginForm {...props} />
     </Suspense>,
   );
 }
+
+const WRONG_ACCOUNT = {
+  invitedEmail: "a@example.com",
+  signedInEmail: "b@example.com",
+};
 
 /** The id in the link's return path, which the browser has to remember as well. */
 function sentSaveId(): string {
@@ -167,7 +172,7 @@ describe("LoginForm", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "pat@example.com",
-        "/",
+        "/profile",
         undefined,
       );
     });
@@ -200,7 +205,11 @@ describe("LoginForm", () => {
       screen.getByRole("button", { name: /send login link/i }),
     );
     await waitFor(() => {
-      expect(requestMagicLink).toHaveBeenCalledWith(email, "/", undefined);
+      expect(requestMagicLink).toHaveBeenCalledWith(
+        email,
+        "/profile",
+        undefined,
+      );
     });
   });
 
@@ -471,11 +480,9 @@ describe("LoginForm", () => {
     const user = userEvent.setup();
     navMock.searchParams = new URLSearchParams({
       error: "stakeholder_wrong_account",
-      invited: "a@example.com",
-      signedIn: "b@example.com",
       next: "/invite/confirm?token=abcdefghijkl",
     });
-    renderLoginForm();
+    renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
     expect(
       screen.getByRole("heading", {
         name: /this invitation is for another email/i,
@@ -501,9 +508,7 @@ describe("LoginForm", () => {
     ).toBeEnabled();
   });
 
-  it("stays signed in when log out fails", async () => {
-    const user = userEvent.setup();
-    vi.mocked(logout).mockResolvedValue({ ok: false });
+  it("does not name anyone from the address", () => {
     navMock.searchParams = new URLSearchParams({
       error: "stakeholder_wrong_account",
       invited: "a@example.com",
@@ -511,6 +516,21 @@ describe("LoginForm", () => {
       next: "/invite/confirm?token=abcdefghijkl",
     });
     renderLoginForm();
+    expect(screen.getByText(/open the invite link again/i)).toBeInTheDocument();
+    expect(screen.queryByText(/@example\.com/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /log out and continue/i }),
+    ).toBeEnabled();
+  });
+
+  it("stays signed in when log out fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(logout).mockResolvedValue({ ok: false });
+    navMock.searchParams = new URLSearchParams({
+      error: "stakeholder_wrong_account",
+      next: "/invite/confirm?token=abcdefghijkl",
+    });
+    renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
     await user.click(
       screen.getByRole("button", { name: /log out and continue/i }),
     );
@@ -528,11 +548,9 @@ describe("LoginForm", () => {
     vi.mocked(logout).mockRejectedValue(new Error("offline"));
     navMock.searchParams = new URLSearchParams({
       error: "stakeholder_wrong_account",
-      invited: "a@example.com",
-      signedIn: "b@example.com",
       next: "/invite/confirm?token=abcdefghijkl",
     });
-    renderLoginForm();
+    renderLoginForm({ wrongAccount: WRONG_ACCOUNT });
     await user.click(
       screen.getByRole("button", { name: /log out and continue/i }),
     );

@@ -21,6 +21,7 @@ import { EMAIL_MAX_LEN } from "../../../../lib/create/isValidCreateFlowSaveEmail
 import { buildCreateFlowDraftPayload } from "../../../../lib/create/buildCreateFlowDraftPayload";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../../lib/privacyRetention";
 import { safeInternalPath } from "../../../../lib/safeInternalPath";
+import type { WrongInviteAccount } from "../../../../lib/create/confirmLinkPaths";
 import {
   clearTransferPendingFlag,
   readAnonymousCreateFlowState,
@@ -118,6 +119,8 @@ export type LoginFormProps = {
   magicLinkNextPath?: string;
   /** When false, the login legal line links terms only. */
   privacyEnabled?: boolean;
+  /** Without it the wrong account page gives general advice and names nobody. */
+  wrongAccount?: WrongInviteAccount | null;
   /** `keepRule`: Continue without saving. */
   onDismiss?: () => void;
   /** Sent-state Close, and the dialog chrome close. */
@@ -130,6 +133,7 @@ export default function LoginForm({
   variant = "default",
   magicLinkNextPath,
   privacyEnabled = false,
+  wrongAccount = null,
   onDismiss,
   onClose,
   headingId,
@@ -161,8 +165,6 @@ export default function LoginForm({
 
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
-  const invitedEmail = searchParams.get("invited") ?? "";
-  const signedInEmail = searchParams.get("signedIn") ?? "";
   const isWrongAccount = errorParam === "stakeholder_wrong_account";
 
   const heading = loggedInOnSpentLink
@@ -173,12 +175,11 @@ export default function LoginForm({
     : isWrongAccount
       ? {
           title: t("wrongAccountTitle"),
-          description:
-            invitedEmail && signedInEmail
-              ? t("wrongAccountBody")
-                  .replace("{invited}", invitedEmail)
-                  .replace("{signedIn}", signedInEmail)
-              : t("errors.stakeholderWrongAccount"),
+          description: wrongAccount
+            ? t("wrongAccountBody")
+                .replace("{invited}", () => wrongAccount.invitedEmail)
+                .replace("{signedIn}", () => wrongAccount.signedInEmail)
+            : t("errors.stakeholderWrongAccount"),
         }
       : loginFormHeading(variant, sent, linkExpired, email, t);
 
@@ -211,7 +212,7 @@ export default function LoginForm({
     sendingRef.current = true;
     setSending(true);
     try {
-      const rawNext = magicLinkNextPath ?? nextParam;
+      const rawNext = magicLinkNextPath ?? (nextParam || "/profile");
       const saveId = crypto.randomUUID();
       const nextPath = withDraftSaveId(safeInternalPath(rawNext), saveId);
       const shouldAttachDraft = shouldAttachCreateFlowDraft(variant, nextPath);
