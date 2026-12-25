@@ -25,28 +25,6 @@ export function captureMethodCardCustomizeSnapshot<TDraft>(
   };
 }
 
-/**
- * True when a method-card create/customize modal is open with edits that
- * are not yet persisted — the condition for a tab/window `beforeunload` guard.
- */
-export function isMethodCardCustomizeUnloadBlocked<TDraft>(
-  modalOpen: boolean,
-  snapshot: MethodCardCustomizeSnapshot<TDraft> | null,
-  pendingDraft: TDraft | null,
-  draftFieldBlocks: CustomMethodCardFieldBlock[] | null,
-  headerDraft: MethodCardHeaderDraft | null,
-): boolean {
-  if (!modalOpen || snapshot === null) {
-    return false;
-  }
-  return isMethodCardCustomizeSessionDirty(
-    snapshot,
-    pendingDraft,
-    draftFieldBlocks,
-    headerDraft,
-  );
-}
-
 export function isMethodCardCustomizeSessionDirty<TDraft>(
   snapshot: MethodCardCustomizeSnapshot<TDraft>,
   pendingDraft: TDraft | null,

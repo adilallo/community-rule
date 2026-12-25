@@ -1,85 +1,56 @@
 {
-  "_comment": "Shared 3-step add-custom-method-card wizard (Create modal) for communication, membership, decision approaches, conflict management.",
-  "cardStack": {
-    "addCardLabel": "Add"
-  },
+  "_comment": "The steps that change a value of the community's own. The agreements' own editor takes its section kinds and file words from here too.",
   "steps": {
     "1": {
-      "title": "What do you call your new card?",
-      "description": "This is the card’s title.",
-      "fieldPlaceholder": "Card name"
+      "title": "What do you call your community’s new value?",
+      "existingTitle": "What do you call this value?",
+      "description": "This is the value’s name on your Rule."
     },
     "2": {
-      "title": "How do you want to describe your new card?",
-      "description": "One sentence that says what this card covers. It shows under the title.",
-      "fieldPlaceholder": "Card description"
+      "title": "How do you want to describe your new value?",
+      "existingTitle": "How do you want to describe this value?",
+      "description": "This shows with the name and says what the value means to your community.",
+      "placeholder": "Value description"
     },
     "3": {
-      "title": "Your card’s parts",
-      "description": "Add the parts your card needs. A part can hold text, a share, a list of choices or a file."
+      "title": "Your value’s sections",
+      "description": "Add the sections your value needs. A section can hold text, a percentage, a list of choices or a file."
     }
   },
-  "step3BlocksList": {
-    "listLabel": "Parts of this card",
-    "dragHandleAriaLabel": "Drag to reorder this part"
-  },
   "footer": {
-    "finalize": "Add card"
+    "finalize": "Save"
   },
   "editModal": {
-    "noCustomFieldsYet": "No parts yet.",
-    "placeholderBody": "This card has a title and a description. Choose Customize to add parts to it.",
+    "noCustomFieldsYet": "No sections yet.",
+    "placeholderBody": "This value has a name and a description. Choose Customize to add sections to it.",
     "readout": {
       "emptyValue": "—",
       "noFileChosen": "No file chosen yet"
-    },
-    "clearFileLabel": "Clear file"
+    }
   },
   "addCustomField": {
-    "cta": "Add a part",
     "fieldTypes": {
       "text": "Text",
       "badges": "Choices",
-      "upload": "Upload",
-      "proportion": "Share"
+      "upload": "File",
+      "proportion": "Percentage"
     }
   },
   "fieldModals": {
-    "addField": "Add part",
-    "saveField": "Save part",
     "text": {
-      "title": "Add a text part",
-      "description": "A text part holds a rule in your own words. Give it a title and any starting text your community can change.",
-      "blockTitleLabel": "Title",
-      "blockTitlePlaceholder": "Name this part",
-      "placeholderLabel": "Starting text",
-      "placeholderFieldPlaceholder": "Optional. Text your community can change."
+      "contentLabel": "What does this section say?"
     },
     "badges": {
-      "title": "Add a choices part",
-      "description": "A choices part offers a short list members pick from. They can add their own.",
-      "blockTitleLabel": "Title",
-      "blockTitlePlaceholder": "Name this part",
-      "optionsLabel": "Choices",
       "addOptionLabel": "Add a choice"
     },
     "upload": {
-      "title": "Add an upload part",
-      "description": "Add images, PDFs and other files to this card.",
-      "blockTitleLabel": "Title",
-      "blockTitlePlaceholder": "Name this part",
-      "uploadFileInputAriaLabel": "Choose a file for this part",
-      "uploadHint": "Add images, PDFs and other files to this card.",
+      "uploadFileInputAriaLabel": "Choose a file for this section",
+      "uploadHint": "You can add an image or a PDF to this value.",
       "uploadPreviewImageAlt": "Preview of uploaded file",
       "clearPendingUploadAriaLabel": "Remove uploaded file",
       "clearPendingUploadTooltip": "Remove file"
     },
     "proportion": {
-      "title": "Add a share part",
-      "description": "A share part sets how many members have to agree.",
-      "blockTitleLabel": "Title",
-      "blockTitlePlaceholder": "Name this part",
-      "defaultLabel": "Share of active members who have to agree",
       "decrementAriaLabel": "Lower the share",
       "incrementAriaLabel": "Raise the share"
     }

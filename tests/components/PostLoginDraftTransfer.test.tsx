@@ -6,8 +6,13 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  keepCopy,
+  readKeptCopies,
+} from "../../app/(app)/create/utils/openCardStorage";
 import { markAccountDraftUnread } from "../../app/(app)/create/utils/unreadAccountDraft";
 import { loadServerDraft, saveDraftToServer } from "../../lib/create/api";
+import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 import messages from "../../messages/en/index";
 import { flushPendingCommunityAvatar } from "../../lib/create/flushPendingCommunityAvatar";
 import { clearPendingCommunityAvatarFile } from "../../lib/create/pendingCommunityAvatarUpload";
@@ -184,6 +189,28 @@ describe("PostLoginDraftTransfer", () => {
       );
       expect(screen.getByTestId("summary")).toHaveTextContent("");
       expect(hasFlag()).toBe(false);
+    });
+
+    it("leaves the agreement words a person chose to keep in this browser", async () => {
+      const copy: MethodCardWorkingCopy = {
+        group: "communication",
+        cardId: "signal",
+        name: "Signal",
+        summary: "",
+        details: {
+          corePrinciple: "New principle",
+          logisticsAdmin: "",
+          codeOfConduct: "",
+        },
+        addedParts: [],
+        visitedPartIds: [],
+      };
+      keepCopy(undefined, copy);
+      renderTransfer();
+
+      await waitFor(() => expect(replace).toHaveBeenCalled());
+      expect(storedDraft()).toBeNull();
+      expect(readKeptCopies(undefined, "communication")).toEqual([copy]);
     });
 
     it("keeps the draft, the flag and the link marker when the save fails, and never shows server text", async () => {

@@ -9,7 +9,7 @@ export type MethodFacetGroupKey = Exclude<TemplateFacetGroupKey, "coreValues">;
 
 /**
  * Removes one method card id from a facet’s selection and clears its detail
- * override row; if the id is a custom wizard card, also drops meta + field blocks.
+ * override row, its name override or custom meta, and its added parts.
  */
 export function removeMethodCardFromFacetSelection(
   state: CreateFlowState,
@@ -75,8 +75,10 @@ export function removeMethodCardFromFacetSelection(
     delete nextMeta[cardId];
     patch.customMethodCardMetaById =
       Object.keys(nextMeta).length > 0 ? nextMeta : undefined;
+  }
 
-    const nextBlocks = { ...(state.customMethodCardFieldBlocksById ?? {}) };
+  if (state.customMethodCardFieldBlocksById?.[cardId]) {
+    const nextBlocks = { ...state.customMethodCardFieldBlocksById };
     delete nextBlocks[cardId];
     patch.customMethodCardFieldBlocksById =
       Object.keys(nextBlocks).length > 0 ? nextBlocks : undefined;

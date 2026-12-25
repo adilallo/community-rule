@@ -6,7 +6,7 @@ Made by engine/run-profiles.ts. Counts are out of the 92 real-group profiles as 
 
 | Job | Tier | Card | Recommended | Shown | With fixes |
 | --- | --- | --- | --- | --- | --- |
-| Everyday decisions | frame | Decision speeds (every Rule) | 92 | 92 |  |
+| Everyday decisions | frame | When to ask the group (every Rule) | 92 | 92 |  |
 | Everyday decisions | frame | Two-person sign-off | 0 | 0 |  |
 | Everyday decisions | frame | Do-ocracy | 0 | 0 |  |
 | Everyday decisions | frame | Advice process | 0 | 0 |  |

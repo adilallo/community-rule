@@ -4,12 +4,21 @@ import {
   type FinalReviewCategoryNames,
 } from "../../../../lib/create/buildFinalReviewCategories";
 import { finalReviewChipBlocksContinue } from "../../../../lib/create/finalReviewChipWarnings";
-import type { TemplateFacetGroupKey } from "../../../../lib/create/templateReviewMapping";
+import type { DeckId } from "../../../../lib/create/deckTypes";
+import {
+  emptyQuestionsSentence,
+  missingPartsSentence,
+  type MissingPartsCopy,
+} from "../../../../lib/create/missingParts";
 import {
   CREATE_FLOW_CITY_MAX_CHARS,
   CREATE_FLOW_DESCRIPTION_MAX_CHARS,
 } from "../../../../lib/create/createFlowFieldLimits";
 import type { CreateFlowState, CreateFlowStep } from "../types";
+import {
+  CUSTOM_RULE_CONFIRM_FOOTER_STEP_BY_STEP,
+  methodCardFacetSectionForConfirmStep,
+} from "./customRuleConfirmFooterSteps";
 
 type FooterMessages = typeof footerMessages;
 
@@ -88,12 +97,49 @@ const FINAL_REVIEW_BLOCK_NAMES: FinalReviewCategoryNames = {
   conflict: "conflict",
 };
 
-const FINAL_REVIEW_REQUIRED_GROUPS: readonly TemplateFacetGroupKey[] = [
+const FINAL_REVIEW_REQUIRED_GROUPS: readonly DeckId[] = [
   "communication",
   "membership",
   "decisionApproaches",
   "conflictManagement",
 ] as const;
+
+function questionsWithoutCard(
+  rows: ReturnType<typeof buildFinalReviewCategoryRowsDetailed>,
+): DeckId[] {
+  return FINAL_REVIEW_REQUIRED_GROUPS.filter(
+    (groupKey) =>
+      !rows.find((row) => row.groupKey === groupKey)?.entries.length,
+  );
+}
+
+/**
+ * The line beside Confirm on a deck and beside Continue on final review, or
+ * `undefined` on a step that never has one.
+ */
+export function createFlowFooterMessage(
+  step: CreateFlowStep | null | undefined,
+  state: CreateFlowState,
+  copy: MissingPartsCopy,
+): { message: string; shortMessage: string } | undefined {
+  if (step === "final-review") {
+    const empty = questionsWithoutCard(
+      buildFinalReviewCategoryRowsDetailed(state, FINAL_REVIEW_BLOCK_NAMES),
+    );
+    return {
+      message: emptyQuestionsSentence(empty, copy),
+      shortMessage: emptyQuestionsSentence(empty, copy, { short: true }),
+    };
+  }
+  const confirm = step && CUSTOM_RULE_CONFIRM_FOOTER_STEP_BY_STEP.get(step);
+  const deck = confirm && methodCardFacetSectionForConfirmStep(confirm.step);
+  if (!deck) return undefined;
+  const cardIds = confirm.selectionIds(state);
+  return {
+    message: missingPartsSentence(deck, cardIds, copy),
+    shortMessage: missingPartsSentence(deck, cardIds, copy, { short: true }),
+  };
+}
 
 /**
  * Continue on final review waits for a community name, at least one card on
@@ -107,11 +153,7 @@ export function isFinalReviewContinueBlocked(state: CreateFlowState): boolean {
     state,
     FINAL_REVIEW_BLOCK_NAMES,
   );
-  const missingRequiredCard = FINAL_REVIEW_REQUIRED_GROUPS.some((groupKey) => {
-    const row = rows.find((candidate) => candidate.groupKey === groupKey);
-    return !row || row.entries.length === 0;
-  });
-  if (missingRequiredCard) return true;
+  if (questionsWithoutCard(rows).length > 0) return true;
   return rows.some((row) =>
     row.entries.some((entry) =>
       finalReviewChipBlocksContinue(state, entry.groupKey, entry.overrideKey),

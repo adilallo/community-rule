@@ -1,25 +1,9 @@
 {
   "_comment": "Create flow — conflict management (Figma Flow — Compact Card Stack `20879:15979`)",
   "page": {
-    "compactTitle": "What happens when your community disagrees?",
-    "compactDescriptionBefore": "Start with Conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
-    "compactDescriptionLinkLabel": "add your own",
-    "compactDescriptionAfter": ".",
-    "expandedTitle": "What happens when your community disagrees?",
-    "expandedDescriptionBefore": "Start with Conflict ladder, then pick a card for serious cases, safety and repair. Combine them or ",
-    "expandedDescriptionAfter": ".",
-    "seeAllLink": "See all conflict cards"
-  },
-  "confirmModal": {
-    "title": "Confirm selection",
-    "description": "Confirm to select this option.",
-    "nextButtonText": "Confirm"
-  },
-  "addApproach": {
-    "nextButtonText": "Add card"
-  },
-  "removeApproach": {
-    "nextButtonText": "Remove"
+    "compactTitle": "What happens when your community\u00a0disagrees?",
+    "seeAllLink": "See all conflict agreements",
+    "deckName": "All conflict agreements"
   },
   "sectionHeadings": {
     "corePrinciple": "Core principle",
@@ -73,7 +57,7 @@
           "Discipline where we employ people"
         ],
         "processProtocol": "Two people close to neither person, members or not, propose a response, starting from the smallest that will work. In order, a private conversation about what must change, a written agreement to repair the harm, such as an apology or making good a loss, boundaries such as different shifts or no contact, a written warning, stepping back from a role, keys or money for a set time, time away from our work and spaces for up to three months, and removal. The person a concern is about hears it in writing and can answer before any step beyond a conversation. Each response is written down with what must change and a review date.",
-        "restorationFallbacks": "A response takes effect when the person accepts it or as a decision of the whole group. Each response ends on its review date unless the behavior goes on. Removal needs our supermajority share of the active members who vote, if our quorum votes, after the person has been heard. Where we employ people, these are also our written discipline steps and follow employment law. No response cuts off aid."
+        "restorationFallbacks": "A response takes effect when the person accepts it or as a decision of the whole group. Each response ends on its review date unless the behavior goes on. After the person has been heard, removal needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. Where we employ people, these are also our written discipline steps and follow employment law. No response cuts off aid."
       }
     },
     {
@@ -89,7 +73,7 @@
           "Complaints from outside the group"
         ],
         "processProtocol": "At a meeting we name two to five members for one year and tell every member and the people who work with us how to reach them. They hear what the first steps could not settle. When a case comes in, two of them close to neither person meet each person separately within a week, with a friend present if wanted. In a safety case they keep the two apart first, at no cost to whoever raised it. They write down what happened, what is disputed and a plan of specific changes, boundaries, repair or agreed rest leave, with a review date. If both people accept the plan, it takes effect and members hear only what changes in the work.",
-        "restorationFallbacks": "Otherwise members get a summary without private details, and the plan takes effect after 15 days unless a member raises a concern. A standing concern sends the plan to a vote, where it needs our supermajority share of the active members who vote, if our quorum votes. The people involved can answer in writing and neither vote nor count. A failed plan is revised within two weeks, with any separation kept meanwhile. Removal needs our supermajority share of the active members who vote, if our quorum votes, after the person has been heard. It never cuts anyone off from aid. Notes are deleted two years after a case closes."
+        "restorationFallbacks": "Otherwise members get a summary without private details, and the plan takes effect after 15 days unless a member raises a concern. A standing concern sends the plan to a vote, where it needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. The people involved can answer in writing and neither vote nor count. A failed plan is revised within two weeks, with any separation kept meanwhile. After the person has been heard, removal needs a vote with the same share and turnout. It never cuts anyone off from aid. Notes are deleted two years after a case closes."
       }
     },
     {
@@ -134,7 +118,7 @@
           "Online and in-person spaces"
         ],
         "processProtocol": "We name two to seven people for one year as our code of conduct team to hear reports about conduct in our spaces. Until two members can serve, the person who started the group serves with a trusted person from outside. Everyone in our spaces can reach the team privately, with a second contact for reports about a team member. A report gets a reply within three days. Two team members close to neither person hear from both and decide within two weeks. They choose the smallest response that will stop the behavior, from a private word to a time-limited suspension from our spaces, or for someone who is not a member, removal from them.",
-        "restorationFallbacks": "The person who reported learns the outcome, without the other person’s private details. Either side can appeal within 14 days to team members who took no part, or else to two members outside the team. A missed deadline sends the report to the second contact. Anyone removed can ask for review after a year. Removing a member needs our supermajority share of the active members who vote, if our quorum votes, after the member has been heard. Removal never cuts anyone off from aid. Reports are deleted after two years unless the person is reported again. Nobody loses their place for making a report."
+        "restorationFallbacks": "The person who reported learns the outcome, without the other person’s private details. Either side can appeal within 14 days to team members who took no part, or else to two members outside the team. A missed deadline sends the report to the second contact. Anyone removed can ask for review after a year. After a member has been heard, removing them needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. Removal never cuts anyone off from aid. Reports are deleted after two years unless the person is reported again. Nobody loses their place for making a report."
       }
     },
     {
@@ -150,7 +134,7 @@
           "Complaints about role holders"
         ],
         "processProtocol": "Each year the members elect a pool of nine to fifteen members to hear cases and two members to receive complaints. The panel hears each case, and the two receivers handle it until the panel is drawn. Within a week of a written complaint, the receivers draw three panelists by lot from the pool. Panelists close to either side step aside, and each side can turn down one panelist without a reason. The panel sends both sides the complaint and hears each, with a friend or advocate if wanted, and any witnesses. Within 30 days it decides whether our Rule was broken and what response follows, in writing with reasons and without private details.",
-        "restorationFallbacks": "The decision takes effect when the panel issues it. Either side can appeal within 14 days over a broken procedure or new facts, to three panelists who took no part. A late panel is replaced if either side asks. A finding for removal goes to a vote of the active members after the person has been heard and needs our supermajority share of those who vote, if our quorum votes. Removal never cuts anyone off from aid. Nobody loses their place for bringing a case or being a witness. Case notes are deleted two years after a case closes."
+        "restorationFallbacks": "The decision takes effect when the panel issues it. Either side can appeal within 14 days over a broken procedure or new facts, to three panelists who took no part. A late panel is replaced if either side asks. A finding for removal goes to a vote of the active members after the person has been heard. It needs at least three quarters of those who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. Removal never cuts anyone off from aid. Nobody loses their place for bringing a case or being a witness. Case notes are deleted two years after a case closes."
       }
     },
     {
@@ -392,7 +376,7 @@
           "What a written agreement means",
           "Disputes between groups in our network that agreed to it"
         ],
-        "processProtocol": "Our list for binding arbitration binds nobody until a lawyer says it can, and adding a dispute needs our supermajority share. Each member hears the list in a language they understand, with what agreeing gives up, then decides separately in writing. Joining, aid and work never depend on it. A yes can be taken back for disputes that begin later. People under 18, partners and the people we serve, including members receiving aid, are never bound. The sides choose an arbitrator within 14 days, or the body that appoints for us does. When the group is a side, the arbitrator is never a member or anyone we used in the past two years. The arbitrator discloses any tie, hears both under our fair hearing safeguards and decides in writing within 30 days. The arbitrator decides without a side only after two written notices 14 days apart, sent every way we know.",
+        "processProtocol": "Our list for binding arbitration binds nobody until a lawyer says it can. Adding a dispute needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Each member hears the list in a language they understand, with what agreeing gives up, then decides separately in writing. Joining, aid and work never depend on it. A yes can be taken back for disputes that begin later. People under 18, partners and the people we serve, including members receiving aid, are never bound. The sides choose an arbitrator within 14 days, or the body that appoints for us does. When the group is a side, the arbitrator is never a member or anyone we used in the past two years. The arbitrator discloses any tie, hears both under our fair hearing safeguards and decides in writing within 30 days. The arbitrator decides without a side only after two written notices 14 days apart, sent every way we know.",
         "restorationFallbacks": "It hears none of the matters outside arbitration, and a court decides whether a dispute is on our list. Small claims court, urgent court orders and government agencies stay open, and legal deadlines keep running. If no arbitrator is in place after 60 days, either side can go to court. When a member is a side, the group pays the arbitrator within 30 days or the member can go to court. The list binds the group as it binds members. The decision is final after 14 days unless the body that appoints for us has granted a new hearing by then. Nothing owed is ever taken from anyone’s aid."
       }
     }

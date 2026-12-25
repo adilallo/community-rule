@@ -1,8 +1,10 @@
 import React, { type ReactElement } from "react";
-import { render, type RenderOptions } from "@testing-library/react";
+import { cleanup, render, type RenderOptions } from "@testing-library/react";
 import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
+import { resetAnonymousDraftWriteTracking } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { clearCreateFlowPersistedDrafts } from "../../app/(app)/create/utils/clearCreateFlowPersistedDrafts";
 import messages from "../../messages/en/index";
 
 /**
@@ -12,11 +14,41 @@ export function renderWithProviders(
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper">,
 ) {
+  return renderInProviders(ui, false, options);
+}
+
+/**
+ * The same, with a create flow draft kept in the browser as on the site. The
+ * decks show no card until that draft is read.
+ */
+export function renderWithStoredDraft(
+  ui: ReactElement,
+  options?: Omit<RenderOptions, "wrapper">,
+) {
+  return renderInProviders(ui, true, options);
+}
+
+/** For `afterEach`: the next test must not find this one's draft. */
+export function forgetStoredDraft() {
+  cleanup();
+  clearCreateFlowPersistedDrafts();
+  resetAnonymousDraftWriteTracking();
+}
+
+function renderInProviders(
+  ui: ReactElement,
+  enableLocalDraftMirroring: boolean,
+  options?: Omit<RenderOptions, "wrapper">,
+) {
   function Wrapper({ children }: { children: React.ReactNode }) {
     return (
       <MessagesProvider messages={messages}>
         <AuthModalProvider>
-          <CreateFlowProvider>{children}</CreateFlowProvider>
+          <CreateFlowProvider
+            enableLocalDraftMirroring={enableLocalDraftMirroring}
+          >
+            {children}
+          </CreateFlowProvider>
         </AuthModalProvider>
       </MessagesProvider>
     );

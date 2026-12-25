@@ -55,4 +55,22 @@ describe("removeMethodCardFromFacetSelection", () => {
     expect(patch.customMethodCardMetaById).toBeUndefined();
     expect(patch.customMethodCardFieldBlocksById).toBeUndefined();
   });
+
+  it("clears the parts added to a library card that keeps its own name", () => {
+    const part = {
+      kind: "text" as const,
+      id: "lost-phone",
+      blockTitle: "When a phone is lost",
+      placeholderText: "Tell a shed keeper the same day.",
+    };
+    const patch = removeMethodCardFromFacetSelection(
+      {
+        selectedCommunicationMethodIds: ["signal", "slack"],
+        customMethodCardFieldBlocksById: { signal: [part], slack: [part] },
+      },
+      "communication",
+      "signal",
+    );
+    expect(patch.customMethodCardFieldBlocksById).toEqual({ slack: [part] });
+  });
 });

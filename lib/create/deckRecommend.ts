@@ -2,8 +2,8 @@
  * Reference engine for RECOMMENDED and the seven, as agreed on 24 and 27 October
  * 2026 and version 4 on 9 and 10 December 2026.
  *
- * Pure functions with no I/O, written to be ported into
- * useFacetRecommendations.ts (deriveCompactCards) and methodRecommendations.ts.
+ * Pure functions with no I/O, used by deriveCompactCards.ts and
+ * methodRecommendations.ts.
  */
 import communicationFacets from "../../data/create/customRule/communication.json";
 import conflictFacets from "../../data/create/customRule/conflictManagement.json";

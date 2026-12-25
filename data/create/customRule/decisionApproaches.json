@@ -434,7 +434,7 @@
       "enterprise": true
     }
   },
-  "decision-speeds": {
+  "when-to-ask-the-group": {
     "size": {
       "oneMember": true,
       "twoToFive": true,

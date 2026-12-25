@@ -1,0 +1,1082 @@
+import { expect, test, type Page } from "@playwright/test";
+import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
+
+/**
+ * The four card decks at each window size, on their own path and on a
+ * template. Needs no database: the draft is in the browser.
+ */
+const DECKS = [
+  { step: "communication-methods", name: "All communication agreements" },
+  { step: "membership-methods", name: "All membership agreements" },
+  { step: "decision-approaches", name: "All decision agreements" },
+  { step: "conflict-management", name: "All conflict agreements" },
+] as const;
+type Deck = (typeof DECKS)[number];
+const DECIDE = DECKS.filter(({ step }) => step === "decision-approaches");
+const THREE_DECKS = DECKS.filter(({ step }) => step !== "decision-approaches");
+
+const WINDOWS = [
+  { width: 390, height: 844, gap: 24 },
+  { width: 768, height: 1024, gap: 32 },
+  { width: 1024, height: 768, gap: 48 },
+  { width: 1280, height: 800, gap: 48 },
+];
+
+const PATHS = [
+  { path: "their own path", draft: null },
+  {
+    path: "a template",
+    draft: {
+      title: "Tern Street Tool Library",
+      pendingTemplateAction: { slug: "consensus", mode: "customize" },
+    },
+  },
+];
+
+/**
+ * Opens a step on a draft of its own. The draft is written from a page with no
+ * scripts, since an open step can store the one it read back over it.
+ */
+async function openWithDraft(page: Page, step: string, draft: object) {
+  await page.goto("/robots.txt");
+  await page.evaluate(
+    (stored) => localStorage.setItem("create-flow-anonymous", stored),
+    JSON.stringify(draft),
+  );
+  await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
+}
+
+async function openDeck(page: Page, { step }: Deck, draft: object | null) {
+  await page.addInitScript(
+    (stored) => {
+      if (stored && !localStorage.getItem("create-flow-anonymous")) {
+        localStorage.setItem("create-flow-anonymous", stored);
+      }
+    },
+    draft && JSON.stringify(draft),
+  );
+  await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
+  await expect(page.locator("[data-card-id]").first()).toBeVisible();
+}
+
+/** Some decks show every agreement at once on a template, with no See all. */
+async function seeAll(page: Page) {
+  const button = page.getByRole("button", { name: /^See all/ });
+  if (await button.isVisible()) await button.click();
+  await expect(
+    page.getByRole("button", { name: "Search", exact: true }),
+  ).toBeVisible();
+}
+
+const readDeck = (page: Page) =>
+  page.evaluate(() => {
+    const heading = document.querySelector("main h1")!;
+    const list = document.querySelector('[data-figma-node="19750:19149"]')!;
+    const measure = (tile: Element) => {
+      const { top, height } = tile.getBoundingClientRect();
+      const words = document.createRange();
+      const block = tile.matches("button")
+        ? [...tile.children]
+        : [tile.querySelector("[data-card-id]")!];
+      words.setStartBefore(block[0]!);
+      words.setEndAfter(block.at(-1)!);
+      return {
+        height: Math.round(height),
+        aboveWords: Math.round(words.getBoundingClientRect().top - top),
+      };
+    };
+    const lines = new Map<number, number>();
+    const text = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = text.nextNode(); node; node = text.nextNode()) {
+      for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const y = Math.round(range.getBoundingClientRect().top);
+        lines.set(y, (lines.get(y) ?? 0) + 1);
+      }
+    }
+    return {
+      gap:
+        list.getBoundingClientRect().top -
+        heading.getBoundingClientRect().bottom,
+      beside:
+        list.getBoundingClientRect().left >
+        heading.getBoundingClientRect().right,
+      underTitle: heading.nextElementSibling?.textContent ?? "",
+      wordsPerLine: [...lines.values()],
+      tiles: [...list.querySelectorAll(".grid > *")].map(measure),
+      sideways:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+
+function expectDeck(
+  deck: Awaited<ReturnType<typeof readDeck>>,
+  gap: number,
+  { step }: Deck,
+  width: number,
+  isAll = false,
+) {
+  // Decisions has its title beside the agreements from 1024.
+  if (step === "decision-approaches" && width >= 1024) {
+    expect(deck.beside).toBe(true);
+  } else if (isAll) {
+    expect(deck.gap).toBeCloseTo(gap, 0);
+  } else {
+    // The agreements sit in the middle of what is left, with this at least.
+    expect(deck.gap).toBeGreaterThan(gap - 0.5);
+  }
+  expect(deck.underTitle).toBe("");
+  if (deck.wordsPerLine.length > 1) {
+    expect(Math.min(...deck.wordsPerLine)).toBeGreaterThan(1);
+  }
+  expect(new Set(deck.tiles.map(({ height }) => height)).size).toBe(1);
+  for (const tile of deck.tiles) expect(tile.aboveWords).toBe(16);
+  expect(deck.sideways).toBe(0);
+}
+
+for (const { gap, ...viewport } of WINDOWS) {
+  for (const { path, draft } of PATHS) {
+    test.describe(`${viewport.width} by ${viewport.height}, ${path}`, () => {
+      test.use({ viewport });
+
+      for (const deck of DECKS) {
+        test(`${deck.step} has only its title above the agreements`, async ({
+          page,
+        }) => {
+          await openDeck(page, deck, draft);
+          expectDeck(await readDeck(page), gap, deck, viewport.width);
+          await seeAll(page);
+          expectDeck(await readDeck(page), gap, deck, viewport.width, true);
+        });
+      }
+    });
+  }
+}
+
+/** Doubles the text and leaves everything else its size. */
+const doubleText = (page: Page, inside: string) =>
+  page.evaluate((selector) => {
+    const all = [...document.querySelectorAll<HTMLElement>(`${selector} *`)];
+    const sizes = all.map((element) => {
+      const { fontSize, lineHeight } = getComputedStyle(element);
+      return [parseFloat(fontSize), parseFloat(lineHeight)];
+    });
+    all.forEach((element, index) => {
+      element.style.fontSize = `${sizes[index]![0]! * 2}px`;
+      element.style.lineHeight = `${sizes[index]![1]! * 2}px`;
+    });
+  }, inside);
+
+/** The cards of a deck and its tile for writing your own. */
+const readTiles = (page: Page) =>
+  page.evaluate(() => {
+    const type = (element: Element) => {
+      const { fontSize, lineHeight, fontWeight } = getComputedStyle(element);
+      return [fontSize, lineHeight, fontWeight].join(" ");
+    };
+    const grid = document.querySelector(
+      '[data-figma-node="19750:19149"] .grid',
+    )!;
+    const all = [...grid.children].map((tile) => {
+      const isOwn = tile.matches("button");
+      const [name, sentence] = [
+        ...(isOwn ? tile : tile.querySelector("[data-card-id]")!).children,
+      ];
+      const box = tile.getBoundingClientRect();
+      const style = getComputedStyle(tile);
+      const inside = (side: "Top" | "Right" | "Bottom" | "Left") =>
+        parseFloat(style[`padding${side}`]) +
+        parseFloat(style[`border${side}Width`]);
+      const nameBox = name!.getBoundingClientRect();
+      return {
+        isOwn,
+        top: box.top,
+        left: box.left,
+        bottom: box.bottom,
+        look: {
+          height: Math.round(box.height * 10) / 10,
+          padding: [
+            inside("Top"),
+            inside("Right"),
+            inside("Bottom"),
+            inside("Left"),
+          ],
+          words: [nameBox.top - box.top, nameBox.left - box.left].map(
+            Math.round,
+          ),
+          gap: Math.round(
+            sentence!.getBoundingClientRect().top - nameBox.bottom,
+          ),
+          name: type(name!.firstElementChild!),
+          sentence: type(sentence!),
+          runsOver: tile.scrollHeight > tile.clientHeight,
+        },
+      };
+    });
+    const own = all.find(({ isOwn }) => isOwn)!;
+    const above = all.filter(
+      ({ bottom, left }) => bottom < own.top && left === own.left,
+    );
+    return {
+      own: own.look,
+      cards: all.filter(({ isOwn }) => !isOwn).map(({ look }) => look),
+      spaceAbove: own.top - Math.max(...above.map(({ bottom }) => bottom)),
+    };
+  });
+
+for (const { size, ...viewport } of [
+  { width: 390, height: 844, size: 100 },
+  { width: 1024, height: 768, size: 100 },
+  { width: 1280, height: 800, size: 100 },
+  { width: 390, height: 844, size: 200 },
+  { width: 1024, height: 768, size: 200 },
+  { width: 1280, height: 800, size: 200 },
+]) {
+  test.describe(`writing your own at ${viewport.width}, text at ${size} percent`, () => {
+    test.use({ viewport });
+
+    for (const { path, draft } of PATHS) {
+      for (const deck of DECKS) {
+        test(`${deck.step} on ${path} has a tile like its cards`, async ({
+          page,
+        }) => {
+          await openDeck(page, deck, draft);
+          await seeAll(page);
+          if (size === 200) await doubleText(page, "main");
+          const { own, cards, spaceAbove } = await readTiles(page);
+          expect(own.gap).toBe(6);
+          expect(own.padding).toEqual([16, 16, 16, 16]);
+          expect(own.runsOver).toBe(false);
+          for (const card of cards) expect(card).toEqual(own);
+          expect(spaceAbove).toBeCloseTo(12, 0);
+        });
+      }
+    }
+  });
+}
+
+/** Where the title starts on the screen, and what is around the agreements. */
+const readPlace = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector("[data-create-flow-main]")!;
+    const title = document.querySelector("main h1")!.getBoundingClientRect();
+    const deck = document
+      .querySelector('[data-figma-node="19750:19149"]')!
+      .getBoundingClientRect();
+    return {
+      title: title.top,
+      above: deck.top - title.bottom,
+      below: main.getBoundingClientRect().bottom - deck.bottom,
+      scrolls: main.scrollHeight > main.clientHeight,
+    };
+  });
+
+const scrollStep = (page: Page, top: number) =>
+  page
+    .locator("[data-create-flow-main]")
+    .evaluate((main, to) => main.scrollTo(0, to), top);
+
+const titleTop = (width: number) => (width < 640 ? 93 : 115);
+const leastGap = (width: number) => (width < 640 ? 24 : width < 1024 ? 32 : 48);
+
+/** Where every agreement and the title are. */
+const readTops = (page: Page) =>
+  page
+    .locator("main h1, [data-card-id], footer button, [role=progressbar]")
+    .evaluateAll((parts) =>
+      parts.map((part) => part.getBoundingClientRect().top),
+    );
+
+const TALK_AND_CONFLICT = THREE_DECKS.filter(
+  ({ step }) => step !== "membership-methods",
+);
+const JOIN = THREE_DECKS.filter(({ step }) => step === "membership-methods");
+
+for (const { fits, end = 96, decks, ...viewport } of [
+  { width: 390, height: 844, fits: false, decks: THREE_DECKS },
+  { width: 390, height: 844, fits: false, end: 48, decks: DECIDE },
+  { width: 639, height: 900, fits: false, decks: THREE_DECKS },
+  { width: 640, height: 1400, fits: true, decks: DECKS },
+  { width: 768, height: 1024, fits: true, decks: THREE_DECKS },
+  { width: 768, height: 1024, fits: false, end: 48, decks: DECIDE },
+  { width: 768, height: 1400, fits: true, decks: DECKS },
+  { width: 1023, height: 900, fits: true, decks: THREE_DECKS },
+  { width: 1023, height: 1400, fits: true, decks: DECKS },
+  { width: 1024, height: 768, fits: false, decks: THREE_DECKS },
+  { width: 1280, height: 800, fits: true, decks: TALK_AND_CONFLICT },
+  { width: 1280, height: 800, fits: false, decks: JOIN },
+  { width: 1440, height: 900, fits: true, decks: THREE_DECKS },
+  { width: 1440, height: 1200, fits: true, decks: THREE_DECKS },
+]) {
+  test.describe(`under the title at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+    const gap = leastGap(viewport.width);
+
+    for (const deck of decks) {
+      test(`${deck.step} ${fits ? "sits in the middle" : "scrolls from the top"}, and See all starts at the top`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        const place = await readPlace(page);
+        expect(place.title).toBeCloseTo(titleTop(viewport.width), 0);
+        expect(place.scrolls).toBe(!fits);
+        if (fits && place.above > gap + 0.5) {
+          expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+        } else {
+          expect(place.above).toBeCloseTo(gap, 0);
+          expect(place.below).toBeLessThanOrEqual(gap);
+        }
+        if (!fits) {
+          await scrollStep(page, 9999);
+          expect((await readPlace(page)).below).toBeCloseTo(end, 0);
+        }
+
+        await seeAll(page);
+        const all = await readPlace(page);
+        expect(all.title).toBeCloseTo(titleTop(viewport.width), 0);
+        expect(all.above).toBeCloseTo(gap, 0);
+        await expect(
+          page.getByRole("button", { name: "Show less" }),
+        ).toHaveCount(0);
+      });
+    }
+  });
+}
+
+test.describe("before the scripts have run, 768 by 1400", () => {
+  test.use({
+    viewport: { width: 768, height: 1400 },
+    javaScriptEnabled: false,
+  });
+
+  for (const deck of DECKS) {
+    test(`${deck.step} already has its agreements in the middle`, async ({
+      page,
+    }) => {
+      await page.goto(`/create/${deck.step}`);
+      const place = await readPlace(page);
+      expect(place.title).toBeCloseTo(titleTop(768), 0);
+      expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 639, height: 900 },
+  { width: 640, height: 1400 },
+  { width: 768, height: 1024 },
+  { width: 1023, height: 1400 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`text at 200 percent, ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of viewport.width < 1024 ? DECKS : THREE_DECKS) {
+      test(`${deck.step} starts its title at the same height`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await doubleText(page, "body");
+        // The deck takes its new place in the next frame, not at once.
+        await expect
+          .poll(async () => (await readPlace(page)).above)
+          .toBeCloseTo(leastGap(viewport.width), 0);
+        expect((await readPlace(page)).title).toBeCloseTo(
+          titleTop(viewport.width),
+          0,
+        );
+      });
+    }
+  });
+}
+
+for (const viewport of [
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 1200 },
+]) {
+  test.describe(`Decisions at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("keeps its title in the middle while the agreements scroll", async ({
+      page,
+    }) => {
+      await openDeck(page, DECKS[2], null);
+      const offCenter = () =>
+        page.evaluate(() => {
+          const main = document
+            .querySelector("[data-create-flow-main]")!
+            .getBoundingClientRect();
+          const title = document
+            .querySelector("main h1")!
+            .getBoundingClientRect();
+          return title.top + title.bottom - main.top - main.bottom;
+        });
+      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+      await seeAll(page);
+      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+
+      const list = page.locator("[data-create-flow-keep-place-scroll]");
+      expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+      const scrolled = await list.evaluate((element) => {
+        element.scrollTo(0, 300);
+        return element.scrollTop;
+      });
+      expect(scrolled).toBe(300);
+      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+]) {
+  test.describe(`the search row at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of DECKS) {
+      test(`${deck.step} keeps it in view while the agreements scroll`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await seeAll(page);
+        await page.locator("[data-card-id]").last().scrollIntoViewIfNeeded();
+        const search = page.getByRole("button", {
+          name: "Search",
+          exact: true,
+        });
+        await expect(search).toBeInViewport({ ratio: 1 });
+        const place = await search.evaluate((button) => {
+          const main = document.querySelector("[data-create-flow-main]")!;
+          const { top, left, width, height } = button.getBoundingClientRect();
+          const onTop = document.elementFromPoint(
+            left + width / 2,
+            top + height / 2,
+          );
+          return {
+            fromBar: top - main.getBoundingClientRect().top,
+            covered: !button.contains(onTop),
+          };
+        });
+        expect(place.fromBar).toBeLessThan(48);
+        expect(place.covered).toBe(false);
+      });
+    }
+  });
+}
+
+test.describe("a template that shows every agreement", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  test("starts at the top, under its search box", async ({ page }) => {
+    await openDeck(page, DECKS[0], PATHS[1]!.draft);
+    await expect(
+      page.getByRole("button", { name: "Search", exact: true }),
+    ).toBeVisible();
+    const { title, above } = await readPlace(page);
+    expect(title).toBeCloseTo(115, 0);
+    expect(above).toBeCloseTo(48, 0);
+  });
+});
+
+test.describe("a window too short to keep the footer in view", () => {
+  test.use({ viewport: { width: 800, height: 440 } });
+
+  test("starts at the top", async ({ page }) => {
+    await openDeck(page, DECKS[0], null);
+    const { title, above } = await readPlace(page);
+    expect(title).toBeCloseTo(115, 0);
+    expect(above).toBeCloseTo(32, 0);
+  });
+});
+
+for (const { decks, ...viewport } of [
+  { width: 320, height: 640, decks: DECKS },
+  { width: 360, height: 740, decks: DECKS },
+  { width: 390, height: 844, decks: DECKS },
+  { width: 639, height: 900, decks: DECKS },
+  { width: 640, height: 1400, decks: DECKS },
+  { width: 768, height: 1024, decks: DECKS },
+  { width: 768, height: 1400, decks: DECIDE },
+  { width: 1023, height: 1400, decks: DECKS },
+  { width: 1024, height: 768, decks: DECKS },
+  { width: 1280, height: 800, decks: DECKS },
+]) {
+  test.describe(`picking at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of decks) {
+      test(`${deck.step} moves nothing, nor does taking it out`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        const before = await readTops(page);
+        const footer = page.getByRole("contentinfo").getByRole("status");
+        await expect(footer).toHaveText("");
+
+        const card = page.locator("[data-card-id]").first();
+        await card.click();
+        const dialog = page.locator("[role=dialog]:not([data-nextjs-dialog])");
+        await dialog
+          .getByRole("button", { name: "Add to Rule", exact: true })
+          .click();
+        await expect(dialog).toHaveCount(0);
+        await expect(card).toHaveAttribute("aria-pressed", "true");
+        await expect(footer).toContainText("No agreement yet");
+        expect(await readTops(page)).toEqual(before);
+
+        await card.click();
+        await dialog
+          .getByRole("button", { name: "Deselect", exact: true })
+          .click();
+        const undo = page.getByRole("button", { name: "Undo", exact: true });
+        await expect(undo).toBeVisible();
+        expect(await readTops(page)).toEqual(before);
+
+        await undo.click();
+        await expect(card).toHaveAttribute("aria-pressed", "true");
+        expect(await readTops(page)).toEqual(before);
+      });
+    }
+  });
+}
+
+test("the Undo message has only Undo and goes away when the person moves on", async ({
+  page,
+}) => {
+  await openDeck(page, DECKS[0], null);
+  const press = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const cards = page.locator("[data-card-id]");
+  const message = page.getByText("is not in your Rule now.");
+  for (const card of [cards.nth(0), cards.nth(1)]) {
+    await card.click();
+    await press("Add to Rule");
+  }
+
+  await cards.nth(1).click();
+  await press("Deselect");
+  await expect(message).toBeVisible();
+  await expect(
+    page.locator("#create-flow-notices").getByRole("button"),
+  ).toHaveText(["Undo"]);
+  await cards.nth(2).click();
+  await expect(message).toHaveCount(0);
+  await press("Add to Rule");
+
+  await cards.nth(2).click();
+  await press("Deselect");
+  await expect(message).toBeVisible();
+  await press("Confirm");
+  await expect(page).not.toHaveURL(/communication-methods/);
+  await expect(message).toHaveCount(0);
+});
+
+test.describe("Decisions on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("its title starts at the left", async ({ page }) => {
+    await openDeck(page, DECKS[2], null);
+    expect(
+      await page
+        .locator("main h1")
+        .evaluate((el) => getComputedStyle(el).textAlign),
+    ).toMatch(/^(left|start)$/);
+  });
+});
+
+for (const width of [320, 375, 390, 430, 768, 1024, 1280]) {
+  test.describe(`the row above the agreements at ${width}`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    for (const deck of DECKS) {
+      test(`${deck.step} keeps it on one line`, async ({ page }) => {
+        await openDeck(page, deck, null);
+        await seeAll(page);
+        const row = page.locator('[data-figma-node="27622:415884"]');
+        const parts = await row.evaluate((el) => {
+          const words = document.createRange();
+          return [el.querySelector("h2")!, ...el.querySelectorAll("button")]
+            .map((part) => {
+              words.selectNodeContents(part);
+              const { left, right } = part.getBoundingClientRect();
+              return {
+                height: words.getBoundingClientRect().height,
+                name: part.textContent,
+                left,
+                right,
+              };
+            })
+            .concat({
+              height: 0,
+              name: "end",
+              left: el.getBoundingClientRect().right + 8,
+              right: 0,
+            });
+        });
+        expect(parts.map(({ name }) => name).slice(1, 3)).toEqual([
+          "Search",
+          "Write one",
+        ]);
+        for (const [index, part] of parts.slice(0, -1).entries()) {
+          expect(part.height).toBeLessThan(24);
+          expect(part.right).toBeLessThanOrEqual(parts[index + 1]!.left + 0.5);
+        }
+      });
+    }
+  });
+}
+
+test("Write one opens an agreement of the community's own and gives focus back", async ({
+  page,
+}) => {
+  await openDeck(page, DECKS[0], null);
+  await seeAll(page);
+  const write = page.getByRole("button", { name: "Write one", exact: true });
+  await write.click();
+  const dialog = page.locator("[role=dialog]:not([data-nextjs-dialog])");
+  await expect(
+    dialog.getByRole("heading", { name: "Your own agreement" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(write).toBeFocused();
+});
+
+test("opening Search moves no agreement", async ({ page }) => {
+  await openDeck(page, DECKS[0], null);
+  await seeAll(page);
+  const tops = () =>
+    page
+      .locator("[data-card-id]")
+      .evaluateAll((cards) =>
+        cards.map((card) => card.getBoundingClientRect().top),
+      );
+  const before = await tops();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Write one", exact: true }),
+  ).toHaveCount(0);
+  expect(await tops()).toEqual(before);
+});
+
+const SELECTED = {
+  communication: "selectedCommunicationMethodIds",
+  membership: "selectedMembershipMethodIds",
+  decisionApproaches: "selectedDecisionApproachIds",
+  conflictManagement: "selectedConflictManagementIds",
+} as const;
+const STEP = {
+  communication: DECKS[0],
+  membership: DECKS[1],
+  decisionApproaches: DECKS[2],
+  conflictManagement: DECKS[3],
+} as const;
+const SENTENCES = missingPartsCases();
+/** The widest list each deck can show, for a library pick and for its own. */
+const LONGEST = Object.keys(STEP).flatMap((deck) =>
+  [false, true].map(
+    (ownCard) =>
+      SENTENCES.filter(
+        (one) =>
+          one.deck === deck && one.cardIds.includes(OWN_CARD) === ownCard,
+      ).sort((a, b) => b.short.length - a.short.length)[0]!,
+  ),
+);
+const draftFor = (cases: (typeof SENTENCES)[number][]) => ({
+  title: "Tern Street Tool Library",
+  customMethodCardMetaById: {
+    [OWN_CARD]: { label: "Tea first", supportText: "We sit down." },
+  },
+  ...Object.fromEntries(
+    cases.map(({ deck, cardIds }) => [SELECTED[deck], cardIds]),
+  ),
+});
+
+const asRead = (sentence: string) =>
+  sentence.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
+
+/** Lines of text in each sentence, and whether any of it is cut off or split. */
+const readSentence = (page: Page, sentences: string[] = []) =>
+  page.evaluate((all) => {
+    const line = document.querySelector("footer [role=status]")!;
+    const words = [...line.querySelectorAll("span")].find(
+      (span) => getComputedStyle(span).display !== "none",
+    )!;
+    const [lead, list] = [words.firstChild!, words.lastElementChild!];
+    const measure = () => {
+      const range = document.createRange();
+      const lines = new Set<number>();
+      const listLines = new Set<number>();
+      const splitWords: string[] = [];
+      for (const node of [lead, list.firstChild!]) {
+        for (const word of node.textContent!.matchAll(/\S+/g)) {
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const tops = new Set(
+            [...range.getClientRects()].map(({ top }) => Math.round(top)),
+          );
+          for (const top of tops) {
+            lines.add(top);
+            if (node !== lead) listLines.add(top);
+          }
+          if (tops.size > 1) splitWords.push(word[0]);
+        }
+      }
+      return {
+        text: words.textContent,
+        lines: lines.size,
+        listLines: listLines.size,
+        splitWords,
+        cutOff: line.scrollWidth > line.clientWidth,
+      };
+    };
+    const [ownLead, ownList] = [lead.textContent, list.textContent];
+    const shown = measure();
+    const others = all.map((sentence) => {
+      const start = sentence.lastIndexOf(" for ") + 5;
+      const at = start > 4 ? start : sentence.indexOf(" covers ") + 8;
+      lead.textContent = sentence.slice(0, at);
+      list.textContent = sentence.slice(at);
+      return measure();
+    });
+    lead.textContent = ownLead;
+    list.textContent = ownList;
+    const box = (element: Element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      return { top, bottom, left, right };
+    };
+    const [back, confirm] = [...document.querySelectorAll("footer button")];
+    return {
+      shown,
+      others,
+      line: box(line),
+      back: box(back!),
+      confirm: box(confirm!),
+      bar: box(document.querySelector("footer [role=progressbar]")!),
+    };
+  }, sentences);
+
+function expectClear(place: Awaited<ReturnType<typeof readSentence>>) {
+  expect(place.shown.cutOff).toBe(false);
+  expect(place.shown.splitWords).toEqual([]);
+  expect(place.line.top).toBeGreaterThanOrEqual(place.bar.bottom);
+  for (const button of [place.back, place.confirm]) {
+    expect(
+      place.line.bottom <= button.top ||
+        place.line.left >= button.right ||
+        place.line.right <= button.left,
+    ).toBe(true);
+  }
+}
+
+for (const { ownRow, ...viewport } of [
+  { width: 320, height: 640, ownRow: true },
+  { width: 360, height: 740, ownRow: true },
+  { width: 389, height: 844, ownRow: true },
+  { width: 390, height: 844, ownRow: false },
+  { width: 430, height: 932, ownRow: false },
+]) {
+  test.describe(`the sentence at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    test("takes two lines at most, whatever is missing", async ({ page }) => {
+      await openDeck(page, DECKS[0], draftFor([LONGEST[0]!]));
+      const { others } = await readSentence(
+        page,
+        SENTENCES.map(({ short }) => asRead(short)),
+      );
+      expect(others.length).toBe(SENTENCES.length);
+      expect(
+        others.filter(
+          ({ lines, listLines, cutOff, splitWords }) =>
+            lines > 2 || listLines > 1 || cutOff || splitWords.length > 0,
+        ),
+      ).toEqual([]);
+    });
+
+    for (const one of LONGEST) {
+      test(`stays clear of the buttons with ${one.cardIds.join(", ")}`, async ({
+        page,
+      }) => {
+        await openDeck(page, STEP[one.deck], draftFor([one]));
+        const place = await readSentence(page);
+        expect(place.shown.text).toBe(asRead(one.short));
+        expect(place.shown.lines).toBeLessThanOrEqual(2);
+        expect(place.shown.listLines).toBe(1);
+        expectClear(place);
+        expect(place.line.bottom <= place.back.top).toBe(ownRow);
+        await expect(
+          page.getByRole("button", { name: "Confirm", exact: true }),
+        ).toHaveAccessibleDescription(asRead(one.short));
+      });
+    }
+
+    test("takes two lines at most under the chips on final review", async ({
+      page,
+    }) => {
+      for (const ownCard of [0, 1]) {
+        const cases = LONGEST.filter((_one, index) => index % 2 === ownCard);
+        await openWithDraft(page, "final-review", draftFor(cases));
+        for (const { short } of cases) {
+          const note = page
+            .getByRole("article")
+            .getByText(asRead(short), { exact: true });
+          const { lines, right, gap, type } = await note.evaluate((element) => {
+            const range = document.createRange();
+            const text = document.createTreeWalker(
+              element,
+              NodeFilter.SHOW_TEXT,
+            );
+            const rects: DOMRect[] = [];
+            while (text.nextNode()) {
+              range.selectNodeContents(text.currentNode);
+              rects.push(...range.getClientRects());
+            }
+            const { fontSize, lineHeight, color } = getComputedStyle(element);
+            const chips = element.previousElementSibling!;
+            return {
+              lines: new Set(rects.map(({ top }) => Math.round(top))).size,
+              right: Math.max(...rects.map((rect) => rect.right)),
+              gap:
+                element.getBoundingClientRect().top -
+                chips.getBoundingClientRect().bottom,
+              type: [fontSize, lineHeight, color],
+            };
+          });
+          expect(lines).toBeLessThanOrEqual(2);
+          expect(gap).toBeCloseTo(8, 0);
+          expect(type).toEqual(["14px", "20px", "rgba(0, 0, 0, 0.698)"]);
+          const rule = (await page.getByRole("article").boundingBox())!;
+          expect(right).toBeLessThanOrEqual(rule.x + rule.width);
+        }
+      }
+    });
+  });
+}
+
+test.describe("the whole sentence at 640", () => {
+  test.use({ viewport: { width: 640, height: 1400 } });
+
+  test("leaves the footer its height at three lines", async ({ page }) => {
+    const draft = draftFor([
+      {
+        deck: "decisionApproaches",
+        cardIds: [OWN_CARD],
+        missing: [],
+        short: "",
+      },
+    ]);
+    await openDeck(page, DECKS[2], null);
+    const footer = page.getByRole("contentinfo");
+    const height = (await footer.boundingBox())!.height;
+    await openWithDraft(page, DECKS[2].step, draft);
+    await expect(page.locator("[data-card-id]").first()).toBeVisible();
+    const line = footer.getByRole("status");
+    expect((await line.boundingBox())!.height).toBe(60);
+    expect((await footer.boundingBox())!.height).toBe(height);
+    const bar = (await footer.getByRole("progressbar").boundingBox())!;
+    expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(
+      bar.y + bar.height,
+    );
+  });
+});
+
+for (const width of [320, 390]) {
+  test.describe(`text at 200 percent at ${width}`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test("gives the sentence its own row above the buttons", async ({
+      page,
+    }) => {
+      for (const one of LONGEST) {
+        await openWithDraft(page, STEP[one.deck].step, draftFor([one]));
+        await doubleText(page, "footer");
+        const place = await readSentence(page);
+        expect(place.shown.text).toBe(asRead(one.short));
+        expect(place.line.bottom).toBeLessThanOrEqual(place.back.top);
+        expectClear(place);
+      }
+    });
+  });
+}
+
+const own = (n: number) => `00000000-0000-4000-8000-00000000020${n}`;
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`final review at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    test("says how many sections are empty, above the Rule", async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (stored) => localStorage.setItem("create-flow-anonymous", stored),
+        JSON.stringify({
+          title: "Tern Street Tool Library",
+          selectedCommunicationMethodIds: ["signal"],
+          selectedMembershipMethodIds: [own(1)],
+          selectedDecisionApproachIds: [own(2)],
+          selectedConflictManagementIds: [own(3)],
+          communicationMethodDetailsById: {
+            signal: {
+              corePrinciple: "We talk in the open.",
+              logisticsAdmin: "",
+              codeOfConduct: "",
+            },
+          },
+          customMethodCardMetaById: {
+            [own(1)]: { label: "Open door", supportText: "Anyone can join." },
+            [own(2)]: { label: "Show of hands", supportText: "We vote." },
+            [own(3)]: { label: "Tea first", supportText: "We sit down." },
+          },
+        }),
+      );
+      await page.goto("/create/final-review", { waitUntil: "networkidle" });
+      await expect(
+        page.getByRole("button", { name: /^(Continue|Finish)/ }),
+      ).toBeEnabled();
+      const notice = page.getByText("2 sections have nothing written yet");
+      await expect(notice).toBeVisible();
+      const rule = (await page.getByRole("article").boundingBox())!;
+      const words = (await notice.boundingBox())!;
+      expect(words.y + words.height).toBeLessThan(rule.y);
+      expect(words.x).toBeGreaterThanOrEqual(rule.x);
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+    });
+  });
+}
+
+const LOADING_WINDOWS = [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+];
+const LOADING_DRAFTS = [
+  ...PATHS,
+  {
+    path: "a small worker co-op",
+    draft: {
+      title: "Tern Street Tool Library",
+      selectedOrganizationTypeIds: ["workersCoop"],
+      selectedScaleIds: ["regional"],
+      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedMaturityIds: ["established"],
+    },
+  },
+];
+
+const readPlaces = (page: Page) =>
+  page.evaluate(() => {
+    const round = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height].map(Math.round);
+    };
+    const list = document.querySelector('[data-figma-node="19750:19149"]')!;
+    return {
+      title: round(document.querySelector("main h1")!),
+      tiles: [...list.querySelectorAll(".grid > *")].map(round),
+      seeAll: [...list.querySelectorAll(":scope > :last-child:not(.grid)")].map(
+        round,
+      ),
+    };
+  });
+
+/** Opens a deck and keeps its cards loading until `finish` is called. */
+async function openLoadingDeck(page: Page, deck: Deck, draft: object | null) {
+  let finish = () => {};
+  const held = new Promise<void>((resolve) => (finish = resolve));
+  await page.route("**/api/auth/session", async (route) => {
+    await held;
+    await route.fulfill({ json: { user: null } });
+  });
+  await page.addInitScript(
+    (stored) => stored && localStorage.setItem("create-flow-anonymous", stored),
+    draft && JSON.stringify(draft),
+  );
+  const asked = page.waitForRequest("**/api/auth/session");
+  await page.goto(`/create/${deck.step}`);
+  await asked;
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByText("Loading agreements")).toHaveCount(1);
+  await expect(page.locator("main h1")).toBeVisible();
+  return finish;
+}
+
+for (const viewport of LOADING_WINDOWS) {
+  test.describe(`loading cards at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const { path, draft } of LOADING_DRAFTS) {
+      for (const deck of DECKS) {
+        test(`${deck.step} keeps every card's place, ${path}`, async ({
+          page,
+        }) => {
+          const finish = await openLoadingDeck(page, deck, draft);
+          await expect(page.locator("[data-card-id]").first()).toBeHidden();
+          const before = await readPlaces(page);
+          expect(before.tiles.length).toBeGreaterThan(1);
+          if (deck.step !== "decision-approaches" || viewport.width < 1024) {
+            expect(before.title[1]).toBe(titleTop(viewport.width));
+          }
+          finish();
+          await expect(page.locator("[data-card-id]").first()).toBeVisible();
+          expect(await readPlaces(page)).toEqual(before);
+        });
+      }
+    }
+  });
+}
+
+test("loading cards cannot take focus", async ({ page }) => {
+  await openLoadingDeck(page, DECKS[0], null);
+  const focused = await page.evaluate(() => {
+    const list = document.querySelector('[data-figma-node="19750:19149"]')!;
+    return [...list.querySelectorAll<HTMLElement>("*")].filter((element) => {
+      element.focus();
+      return document.activeElement === element;
+    }).length;
+  });
+  expect(focused).toBe(0);
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`loading cards with motion set to ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openLoadingDeck(page, DECKS[0], null);
+    const strengths = await page
+      .locator(".animate-pulse")
+      .first()
+      .evaluate(async (bars) => {
+        const seen = new Set<string>();
+        for (let read = 0; read < 10; read++) {
+          seen.add(getComputedStyle(bars).opacity);
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        return [...seen];
+      });
+    if (reducedMotion === "reduce") expect(strengths).toEqual(["1"]);
+    else expect(strengths.length).toBeGreaterThan(1);
+  });
+}

@@ -163,22 +163,14 @@ function ValueDialogComponent({
             <ValueDialogStepCard
               id={`${rowId}-meaning`}
               title={t.meaningLabel}
-              description={
-                meaningDone ? draft.meaning : t.meaningDescription
-              }
+              description={meaningDone ? draft.meaning : t.meaningDescription}
               done={meaningDone}
               onClick={() => openStep("meaning")}
             />
             <ValueDialogStepCard
               id={`${rowId}-signals`}
               title={t.signalsLabel}
-              description={
-                signalsDone
-                  ? draft.signals
-                  : meaningDone
-                    ? t.noSignalsFlag
-                    : t.signalsDescription
-              }
+              description={signalsDone ? draft.signals : t.signalsDescription}
               done={signalsDone}
               onClick={() => openStep("signals")}
             />
@@ -194,6 +186,7 @@ function ValueDialogComponent({
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
             filledHint={t.filledHint}
+            showCount={false}
             autoFocus
           />
         ) : (
@@ -207,6 +200,7 @@ function ValueDialogComponent({
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
             filledHint={t.filledHint}
+            showCount={false}
             autoFocus
           />
         )}
