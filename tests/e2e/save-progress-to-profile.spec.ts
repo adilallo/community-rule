@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
+import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
@@ -411,6 +412,93 @@ test.describe("Emailed links to Profile", () => {
         expect(await browserDraftTitle(second)).toBe(other.title);
       } finally {
         await Promise.all(contexts.map((context) => context.close()));
+      }
+    });
+  }
+
+  for (const { name, choice, opens, keeps } of [
+    {
+      name: "keeps the account's draft",
+      choice: draftQuestion.keep,
+      opens: /\/profile$/,
+      keeps: "account",
+    },
+    {
+      name: "takes the link's draft",
+      choice: draftQuestion.loginLink.proceed,
+      opens: /\/create\/review$/,
+      keeps: "link",
+    },
+  ]) {
+    test(`a link with another draft asks first, then ${name}`, async ({
+      page,
+      browser,
+    }, testInfo) => {
+      test.setTimeout(150_000);
+      const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+      const email = `two-drafts-${stamp}@example.org`.toLowerCase();
+      const other = {
+        title: "Mill Lane Tenants Union",
+        communityContext: "We rent on the same street.",
+      };
+      await openPhotoStepAsGuest(page);
+      await sendSaveLink(page, email);
+      const sentAt = Date.now();
+      await confirmLink(page, await readLinkFor(email));
+      await expect(page).toHaveURL(/\/create\/review$/);
+      await expectOneDraftInAccount(page);
+
+      const context = await browser.newContext({
+        extraHTTPHeaders: { "x-forwarded-for": `e2e-other-${stamp}` },
+      });
+      try {
+        const second = await context.newPage();
+        await openPhotoStepAsGuest(second, other);
+        // One address waits half a minute for its next link.
+        await second.waitForTimeout(Math.max(0, sentAt + 31_000 - Date.now()));
+        await sendSaveLink(second, email);
+        const link = await readLinkFor(email);
+
+        await second.goto(link);
+        await second.reload({ waitUntil: "networkidle" });
+        const dialog = second.getByRole("dialog", {
+          name: draftQuestion.loginLink.title,
+        });
+        const buttons = dialog.getByRole("button");
+        await expect(buttons).toHaveText([
+          draftQuestion.keep,
+          draftQuestion.loginLink.proceed,
+        ]);
+        await expect(buttons.first()).toBeFocused();
+        for (const width of [320, 390, 639, 640, 1280]) {
+          const height = 800;
+          await second.setViewportSize({ width, height });
+          const card = (await dialog.boundingBox())!;
+          const isSheet = Math.abs(card.y + card.height - height) <= 1;
+          expect.soft(isSheet, `a bottom sheet at ${width}`).toBe(width < 640);
+          for (const button of await buttons.all()) {
+            const box = (await button.boundingBox())!;
+            expect.soft(box.height).toBeGreaterThanOrEqual(24);
+            expect.soft(box.x).toBeGreaterThanOrEqual(card.x);
+            expect
+              .soft(box.x + box.width)
+              .toBeLessThanOrEqual(card.x + card.width);
+          }
+        }
+        await expectOneDraftInAccount(page);
+
+        await dialog.getByRole("button", { name: choice }).click();
+        await expect(second).toHaveURL(opens);
+        await expectOneDraftInAccount(
+          second,
+          keeps === "account" ? DRAFT.title : other.title,
+        );
+        await second.goto(link);
+        await expect(
+          second.getByRole("heading", { name: "You are already logged in" }),
+        ).toBeVisible();
+      } finally {
+        await context.close();
       }
     });
   }

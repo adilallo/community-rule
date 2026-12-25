@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import messages from "../../../../messages/en/index";
 import {
@@ -5,9 +6,11 @@ import {
   magicLinkVerifyPath,
 } from "../../../../lib/create/confirmLinkPaths";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
+import { draftQuestionForLoginLink } from "../../../../lib/server/loginLinkDraft";
 import { ConfirmLinkScreen } from "../../_components/ConfirmLinkScreen";
 
 const copy = messages.pages.login;
+const question = messages.draftQuestion.loginLink;
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -18,12 +21,19 @@ async function readToken(searchParams: PageProps["searchParams"]) {
   return typeof token === "string" ? token : "";
 }
 
+/** The title and the page both need it. */
+const readQuestion = cache(async (token: string) =>
+  isWholeLinkToken(token) ? draftQuestionForLoginLink(token) : null,
+);
+
 export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
-  const title = isWholeLinkToken(await readToken(searchParams))
-    ? copy.confirmTitle
-    : copy.confirmMissingTitle;
+  const token = await readToken(searchParams);
+  let title = copy.confirmMissingTitle;
+  if (isWholeLinkToken(token)) {
+    title = (await readQuestion(token)) ? question.title : copy.confirmTitle;
+  }
   return {
     ...routeMetadata("/login/confirm", {
       title,
@@ -37,11 +47,26 @@ export async function generateMetadata({
 
 export default async function LoginConfirmPage({ searchParams }: PageProps) {
   const token = await readToken(searchParams);
+  const revision = await readQuestion(token);
 
   return (
     <ConfirmLinkScreen
-      title={copy.confirmTitle}
-      description={copy.confirmDescription}
+      title={revision ? question.title : copy.confirmTitle}
+      description={revision ? question.description : copy.confirmDescription}
+      choices={
+        revision
+          ? [
+              {
+                label: messages.draftQuestion.keep,
+                fields: { draft: "keep", revision },
+              },
+              {
+                label: question.proceed,
+                fields: { draft: "replace", revision },
+              },
+            ]
+          : undefined
+      }
       buttonLabel={copy.confirmButton}
       action={magicLinkVerifyPath(token)}
       token={token}

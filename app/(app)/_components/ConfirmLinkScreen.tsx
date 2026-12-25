@@ -14,6 +14,12 @@ import { isWholeLinkToken } from "../../../lib/create/confirmLinkPaths";
 const confirmPageBgClass =
   "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
 
+/** A button that opens the link and says something along with it. */
+export type ConfirmLinkChoice = {
+  label: string;
+  fields: Record<string, string>;
+};
+
 export type ConfirmLinkScreenProps = {
   title: string;
   description: string;
@@ -26,11 +32,13 @@ export type ConfirmLinkScreenProps = {
   missingDescription: string;
   missingHref: string;
   missingButtonLabel: string;
+  /** Takes the place of the one button. The first is the filled one. */
+  choices?: ConfirmLinkChoice[];
 };
 
 /**
  * Figma: Overlay / Modal / Login (22078:587823)
- * One-button confirm so a mail scanner's GET cannot spend a one-time link.
+ * Confirm by a button, so a mail scanner's GET cannot spend a one-time link.
  */
 export function ConfirmLinkScreen({
   title,
@@ -44,6 +52,7 @@ export function ConfirmLinkScreen({
   missingDescription,
   missingHref,
   missingButtonLabel,
+  choices,
 }: ConfirmLinkScreenProps) {
   const router = useRouter();
   const titleId = useId();
@@ -98,22 +107,43 @@ export function ConfirmLinkScreen({
         />
         {hasToken ? (
           <>
-            <form
-              id={formId}
-              method="POST"
-              action={action}
-              className="hidden"
-              onSubmit={() => setSubmitting(true)}
-            >
-              <input type="hidden" name="token" value={token} />
-            </form>
+            {/* A form each: a button turned off as it is pressed sends no value. */}
+            {(choices ?? [{ label: buttonLabel, fields: {} }]).map(
+              ({ fields }, index) => (
+                <form
+                  key={index}
+                  id={`${formId}-${index}`}
+                  method="POST"
+                  action={action}
+                  className="hidden"
+                  onSubmit={() => setSubmitting(true)}
+                >
+                  <input type="hidden" name="token" value={token} />
+                  {Object.entries(fields).map(([name, value]) => (
+                    <input key={name} type="hidden" name={name} value={value} />
+                  ))}
+                </form>
+              ),
+            )}
             <ModalFooter
-              showNextButton
+              showNextButton={!choices}
               nextButtonText={buttonLabel}
-              nextButtonForm={formId}
+              nextButtonForm={`${formId}-0`}
               nextButtonDisabled={submitting}
               nextButtonAutoFocus
               startContent={<LoginBackLink />}
+              footerContent={choices?.map(({ label }, index) => (
+                <Button
+                  key={label}
+                  type="submit"
+                  form={`${formId}-${index}`}
+                  buttonType={index === 0 ? "filled" : "outline"}
+                  size="medium"
+                  disabled={submitting}
+                >
+                  {label}
+                </Button>
+              ))}
             />
           </>
         ) : (

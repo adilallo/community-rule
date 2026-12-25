@@ -28,7 +28,11 @@ vi.mock("next/headers", () => ({
 
 import { prisma } from "../../lib/server/db";
 import { hashSessionToken } from "../../lib/server/hash";
-import { POST as OPEN_LOGIN_LINK } from "../../app/api/auth/magic-link/verify/route";
+import { draftQuestionForLoginLink } from "../../lib/server/loginLinkDraft";
+import {
+  GET as LOAD_LOGIN_LINK,
+  POST as OPEN_LOGIN_LINK,
+} from "../../app/api/auth/magic-link/verify/route";
 import { POST as OPEN_EMAIL_CHANGE_LINK } from "../../app/api/user/email-change/verify/route";
 
 /**
@@ -57,17 +61,26 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
     await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${fault}() CASCADE`);
   }
 
-  function post(handler: typeof OPEN_LOGIN_LINK, path: string, token: string) {
+  function post(
+    handler: typeof OPEN_LOGIN_LINK,
+    path: string,
+    token: string,
+    fields: Record<string, string> = {},
+  ) {
     const body = new FormData();
     body.set("token", token);
+    for (const [name, value] of Object.entries(fields)) body.set(name, value);
     return handler(
       new NextRequest(`https://x.test${path}`, { method: "POST", body }),
     );
   }
 
-  const openLoginLink = async (token: string) =>
+  const openLoginLink = async (
+    token: string,
+    choice?: Record<string, string>,
+  ) =>
     (
-      await post(OPEN_LOGIN_LINK, "/api/auth/magic-link/verify", token)
+      await post(OPEN_LOGIN_LINK, "/api/auth/magic-link/verify", token, choice)
     ).headers.get("location");
 
   const openEmailChangeLink = async (token: string) =>
@@ -150,6 +163,115 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
       "https://x.test/create/review?syncDraft=1",
     );
     expect(await prisma.ruleDraft.count({ where: { userId } })).toBe(1);
+  });
+
+  describe("when the account already has another draft", () => {
+    const saved = { title: "Mill Lane Tenants", currentStep: "community-name" };
+
+    const accountDraft = () =>
+      prisma.ruleDraft.findUniqueOrThrow({ where: { userId } });
+    const links = () => prisma.magicLinkToken.count({ where: { email } });
+    const sessions = () => prisma.session.count({ where: { userId } });
+    const confirmPage = (token: string) =>
+      `https://x.test/login/confirm?token=${token}`;
+
+    beforeEach(async () => {
+      await prisma.ruleDraft.create({ data: { userId, payload: saved } });
+    });
+
+    it("spends and deletes nothing until a choice is made", async () => {
+      const token = await loginLink();
+      const before = await accountDraft();
+
+      for (let load = 0; load < 2; load += 1) {
+        await LOAD_LOGIN_LINK(
+          new NextRequest(
+            `https://x.test/api/auth/magic-link/verify?token=${token}`,
+          ),
+        );
+        expect(await draftQuestionForLoginLink(token)).toBe(
+          before.updatedAt.toISOString(),
+        );
+      }
+      expect(await openLoginLink(token)).toBe(confirmPage(token));
+
+      expect(await accountDraft()).toEqual(before);
+      expect(await links()).toBe(1);
+      expect(await sessions()).toBe(0);
+    });
+
+    it("keeps the account's draft and spends the link", async () => {
+      const token = await loginLink();
+      const before = await accountDraft();
+      const revision = before.updatedAt.toISOString();
+
+      expect(await openLoginLink(token, { draft: "keep", revision })).toBe(
+        "https://x.test/profile",
+      );
+
+      expect(await accountDraft()).toEqual(before);
+      expect(await links()).toBe(0);
+      expect(await sessions()).toBe(1);
+    });
+
+    it("puts the link's draft in place of the account's", async () => {
+      const token = await loginLink();
+      const revision = (await accountDraft()).updatedAt.toISOString();
+
+      expect(await openLoginLink(token, { draft: "replace", revision })).toBe(
+        "https://x.test/create/review?syncDraft=1",
+      );
+
+      expect((await accountDraft()).payload).toEqual(draft);
+      expect(await links()).toBe(0);
+    });
+
+    it.each(["keep", "replace"])(
+      "asks again when the draft was saved after the page opened (%s)",
+      async (choice) => {
+        const token = await loginLink();
+        const revision = (await draftQuestionForLoginLink(token)) ?? "";
+        const later = { ...saved, title: "Mill Lane Tenants Union" };
+        await prisma.ruleDraft.update({
+          where: { userId },
+          data: { payload: later },
+        });
+
+        expect(await openLoginLink(token, { draft: choice, revision })).toBe(
+          confirmPage(token),
+        );
+
+        expect((await accountDraft()).payload).toEqual(later);
+        expect(await links()).toBe(1);
+        const shown = await draftQuestionForLoginLink(token);
+        expect(shown).not.toBe(revision);
+        expect(shown).toBe((await accountDraft()).updatedAt.toISOString());
+      },
+    );
+
+    it("takes one of two different choices sent at once", async () => {
+      const token = await loginLink();
+      const revision = (await accountDraft()).updatedAt.toISOString();
+
+      const [kept, replaced] = await Promise.all([
+        openLoginLink(token, { draft: "keep", revision }),
+        openLoginLink(token, { draft: "replace", revision }),
+      ]);
+
+      const wasKept = kept === "https://x.test/profile";
+      expect(wasKept ? replaced : kept).toBe(
+        "https://x.test/login?error=invalid_link",
+      );
+      expect((await accountDraft()).payload).toEqual(wasKept ? saved : draft);
+    });
+  });
+
+  it("asks nothing when the account has no draft, or none the link would change", async () => {
+    const token = await loginLink();
+    expect(await draftQuestionForLoginLink(token)).toBeNull();
+    await prisma.ruleDraft.create({ data: { userId, payload: draft } });
+    expect(await draftQuestionForLoginLink(token)).toBeNull();
+    expect(await draftQuestionForLoginLink(`login-${randomUUID()}`)).toBeNull();
   });
 
   it("keeps the email-change link when the new address cannot be saved", async () => {

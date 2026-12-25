@@ -17,22 +17,21 @@ import { publishRuleBodySchema } from "./validation/createFlowSchemas";
 export type DraftVersion = { revision?: Date; answers?: string };
 
 /** A save can wait behind a cleanup, and a cleanup behind a save. */
-const DRAFT_TRANSACTION_TIMEOUT_MS = 15_000;
+export const DRAFT_TRANSACTION_TIMEOUT_MS = 15_000;
 
-/**
- * Everything that decides about a draft holds this lock. The row lock is for
- * the login link, which saves a draft without asking for the first one.
- */
-async function lockedDraft(
+/** Everything that decides about a draft holds this lock. */
+export async function lockedDraft(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<RuleDraft | null> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 1))`;
-  await tx.$queryRaw`SELECT "id" FROM "RuleDraft" WHERE "userId" = ${userId} FOR UPDATE`;
   return tx.ruleDraft.findUnique({ where: { userId } });
 }
 
-function storedAnswers(draft: RuleDraft | null): CreateFlowState | null {
+/** The answers in a saved draft, or in the draft a login link carries. */
+export function storedAnswers(
+  draft: { payload: Prisma.JsonValue } | null,
+): CreateFlowState | null {
   const payload = draft?.payload;
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;

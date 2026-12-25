@@ -125,6 +125,8 @@ Only one `?fromFlow=1` marker exists on template-review URLs. In-flow catalog cl
 
 A save link carries a random **`draftSave`** id beside `?syncDraft=1`, and the browser that asked for it keeps the same id in **`create-flow-transfer-pending`**. Only when the two match does the browser's draft go into the account without being compared. Any other browser with a different draft keeps its own, and the account keeps its own.
 
+The link's own copy of the draft goes into the account when it is opened, unless the account already holds **another** draft ([`linkDraftOutcome`](../lib/server/loginLinkDraft.ts)). `/login/confirm` then asks with **Keep my draft** or **Use the draft from the link**. Loading that page only reads. Either button sends the save of the account's draft that was on screen, and [`verify`](../app/api/auth/magic-link/verify/route.ts) asks again, without spending the link or logging anyone in, if that draft was saved since. **Keep my draft** logs in and opens Profile.
+
 Details and edge cases (conflict confirm, banners, `?syncDraft=1`) match **Ticket 4**, **Ticket 5**, and [`docs/guides/backend-roadmap.md`](guides/backend-roadmap.md) §12.
 
 ---

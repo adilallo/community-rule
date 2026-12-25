@@ -24,9 +24,11 @@ import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { magicLinkConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
 import { parseClaimHashList } from "../../../../../lib/server/guestRuleClaim";
 import { linkUploadsToDraft } from "../../../../../lib/server/uploads/linkUploads";
-import { wouldEmptyCreateFlowDraft } from "../../../../../lib/create/draftHydrationUtils";
-import { migrateLegacyCreateFlowState } from "../../../../../lib/create/migrateLegacyCreateFlowState";
-import type { CreateFlowState } from "../../../../(app)/create/types";
+import {
+  DRAFT_TRANSACTION_TIMEOUT_MS,
+  lockedDraft,
+} from "../../../../../lib/server/ruleDrafts";
+import { linkDraftOutcome } from "../../../../../lib/server/loginLinkDraft";
 
 const SCOPE = "auth.magicLink.verify";
 
@@ -38,54 +40,79 @@ export async function POST(request: NextRequest) {
   return handleMagicLinkVerify(request, "post");
 }
 
-/**
- * One transaction: the link carries the only server copy of a guest's draft,
- * so it is spent only if that draft reaches the account.
- *
- * @returns null when another request spent the link first.
- */
-async function spendMagicLink(row: MagicLinkToken) {
-  return prisma.$transaction(async (tx) => {
-    const claimed = await tx.magicLinkToken.deleteMany({
-      where: { id: row.id },
-    });
-    if (claimed.count === 0) return null;
+/** What the person pressed, and which save of the account's draft they saw. */
+type DraftChoice = { draft: "keep" | "replace"; revision: string };
 
-    const user = await tx.user.upsert({
-      where: { email: row.email },
-      create: { email: row.email },
-      update: {},
-    });
-
-    if (row.draftPayload == null) return { user, draft: null };
-
-    const existing = await tx.ruleDraft.findUnique({
-      where: { userId: user.id },
-    });
-    if (
-      existing &&
-      wouldEmptyCreateFlowDraft(
-        draftStateFromJson(row.draftPayload),
-        draftStateFromJson(existing.payload),
-      )
-    ) {
-      return { user, draft: null };
-    }
-
-    const payload = row.draftPayload as Prisma.InputJsonValue;
-    const draft = await tx.ruleDraft.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, payload },
-      update: { payload },
-    });
-    return { user, draft };
-  });
+async function readDraftChoice(
+  request: NextRequest,
+): Promise<DraftChoice | null> {
+  try {
+    // A copy: the token may have to be read from this same body.
+    const form = await request.clone().formData();
+    const draft = form.get("draft");
+    const revision = form.get("revision");
+    if (draft !== "keep" && draft !== "replace") return null;
+    return typeof revision === "string" ? { draft, revision } : null;
+  } catch {
+    return null;
+  }
 }
 
-function draftStateFromJson(value: Prisma.JsonValue): CreateFlowState {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? migrateLegacyCreateFlowState(value as Record<string, unknown>)
-    : {};
+/** Thrown to undo the transaction, so asking spends nothing. */
+class DraftQuestion extends Error {}
+
+/**
+ * One transaction: the link carries the only server copy of a guest's draft,
+ * so it is spent only if that draft reaches the account or the person chose
+ * to let it go.
+ *
+ * @returns null when another request spent the link first.
+ * @throws DraftQuestion when the account has another draft and this version of
+ * it was not chosen about.
+ */
+async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
+  return prisma.$transaction(
+    async (tx) => {
+      const claimed = await tx.magicLinkToken.deleteMany({
+        where: { id: row.id },
+      });
+      if (claimed.count === 0) return null;
+
+      const user = await tx.user.upsert({
+        where: { email: row.email },
+        create: { email: row.email },
+        update: {},
+      });
+
+      if (row.draftPayload == null) {
+        return { user, draft: null, nextPath: row.nextPath };
+      }
+
+      const existing = await lockedDraft(tx, user.id);
+      const outcome = linkDraftOutcome(row.draftPayload, existing);
+      if (outcome === "keep") {
+        return { user, draft: null, nextPath: row.nextPath };
+      }
+      if (outcome === "ask") {
+        if (choice?.revision !== existing?.updatedAt.toISOString()) {
+          throw new DraftQuestion();
+        }
+        // The link's own page would bring back the draft that was let go.
+        if (choice?.draft === "keep") {
+          return { user, draft: null, nextPath: "/profile" };
+        }
+      }
+
+      const payload = row.draftPayload as Prisma.InputJsonValue;
+      const draft = await tx.ruleDraft.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, payload },
+        update: { payload },
+      });
+      return { user, draft, nextPath: row.nextPath };
+    },
+    { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+  );
 }
 
 async function handleMagicLinkVerify(
@@ -103,8 +130,10 @@ async function handleMagicLinkVerify(
     return res;
   }
 
+  let token: string | null = null;
   try {
-    const token = await readOneTimeLinkToken(request);
+    const choice = mode === "post" ? await readDraftChoice(request) : null;
+    token = await readOneTimeLinkToken(request);
     if (!token) {
       return redirectWithRequestId(
         request,
@@ -159,7 +188,7 @@ async function handleMagicLinkVerify(
       );
     }
 
-    const spent = await spendMagicLink(row);
+    const spent = await spendMagicLink(row, choice);
     if (!spent) {
       return redirectWithRequestId(
         request,
@@ -168,7 +197,7 @@ async function handleMagicLinkVerify(
         redirectStatus(mode),
       );
     }
-    const { user, draft } = spent;
+    const { user, draft, nextPath } = spent;
 
     if (draft) {
       await linkUploadsToDraft({
@@ -187,9 +216,17 @@ async function handleMagicLinkVerify(
     );
     await setSessionCookie(sessionToken, expiresAt);
 
-    const dest = safeInternalPath(row.nextPath);
+    const dest = safeInternalPath(nextPath);
     return redirectWithRequestId(request, dest, requestId, 303);
   } catch (err) {
+    if (err instanceof DraftQuestion && token) {
+      return redirectWithRequestId(
+        request,
+        magicLinkConfirmPath(token),
+        requestId,
+        303,
+      );
+    }
     logRouteError(SCOPE, requestId, err);
     return redirectWithRequestId(
       request,
