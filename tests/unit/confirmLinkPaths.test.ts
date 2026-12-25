@@ -37,12 +37,10 @@ describe("confirmLinkPaths", () => {
     expect(
       stakeholderWrongAccountLoginPath({
         token: "a+b",
-        invitedEmail: "a@example.com",
-        signedInEmail: "b@example.com",
         copy: true,
       }),
     ).toBe(
-      "/login?error=stakeholder_wrong_account&invited=a%40example.com&signedIn=b%40example.com&next=%2Finvite%2Fconfirm%3Ftoken%3Da%252Bb%26copy%3D1",
+      "/login?error=stakeholder_wrong_account&next=%2Finvite%2Fconfirm%3Ftoken%3Da%252Bb%26copy%3D1",
     );
   });
 

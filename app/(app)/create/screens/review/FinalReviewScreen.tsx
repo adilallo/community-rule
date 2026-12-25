@@ -33,10 +33,12 @@ import {
   type FinalReviewChipEditTarget,
 } from "../../components/FinalReviewChipEditModal";
 import { FinalReviewCommunityContextEditModal } from "../../components/FinalReviewCommunityContextEditModal";
+import { FinalReviewEmptySectionsNotice } from "../../components/FinalReviewEmptySectionsNotice";
 import { FinalReviewTitleEditModal } from "../../components/FinalReviewTitleEditModal";
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
+import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
 import { isPreviewSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
@@ -44,7 +46,7 @@ import {
   isStoredAnonymousDraftNewer,
   readAnonymousCreateFlowStateUntracked,
 } from "../../utils/anonymousDraftStorage";
-import { decisionChecklistHasUntickedJob } from "../../../../../lib/create/decisionJobCoverage";
+import { missingPartsSentence } from "../../../../../lib/create/missingParts";
 import {
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
@@ -85,22 +87,12 @@ export function FinalReviewScreen({
   const m = useMessages();
 
   /**
-   * Two modals coexist on this screen:
-   *
-   * - {@link FinalReviewChipEditModal} — core values use the value card;
-   *   method chips use the deck's routing card (a row per part). Footer
-   *   **Deselect** when the chip is already selected, plus kebab **Remove**;
-   *   values also offer Duplicate under the five-chip cap; method chips
-   *   offer Customize (prefilled custom-policy wizard). Save writes
-   *   `{group}DetailsById` and field blocks; wizard Finalize also writes
-   *   `customMethodCardMetaById`.
-   * - {@link TemplateChipDetailModal} — read-only fallback for chips we
-   *   can't map to an override key (e.g. template body entries on the
-   *   "Use without changes" path where no preset matches the title).
-   *
-   * `activeEditTarget` drives the editable modal; `activeReadOnlyDetail`
-   * drives the read-only modal; only one is ever non-null at a time.
+   * A chip opens one of three dialogs: a value its own
+   * ({@link FinalReviewChipEditModal}), a card the decks' editor
+   * ({@link useMethodCardEditor}), and an entry no card or value matches the
+   * read-only {@link TemplateChipDetailModal}.
    */
+  const { openCard, dialogs } = useMethodCardEditor("review");
   const [activeEditTarget, setActiveEditTarget] =
     useState<FinalReviewChipEditTarget | null>(null);
   const [activeReadOnlyDetail, setActiveReadOnlyDetail] =
@@ -133,19 +125,21 @@ export function FinalReviewScreen({
       const reviewReturn =
         variant === "editPublished" ? ("edit-rule" as const) : ("final-review" as const);
       const isEmpty = row.entries.length === 0;
-      const missingDecisionJobs =
-        effectiveGroupKey === "decisionApproaches" &&
-        decisionChecklistHasUntickedJob(
-          state.selectedDecisionApproachIds ?? [],
-        );
       const flag =
         isEmpty && effectiveGroupKey === "coreValues"
           ? copy.flags.noValues
-          : missingDecisionJobs
-            ? copy.flags.missingJobs
-            : isEmpty && effectiveGroupKey != null
-              ? copy.flags.noCard
-              : undefined;
+          : isEmpty && effectiveGroupKey != null
+            ? copy.flags.noCard
+            : undefined;
+      const note =
+        effectiveGroupKey && effectiveGroupKey !== "coreValues"
+          ? missingPartsSentence(
+              effectiveGroupKey,
+              row.entries.map((entry) => entry.overrideKey ?? entry.label),
+              m.create.customRule.recommendations.missingParts,
+              { short: !mdUp },
+            )
+          : "";
       const addButtonText =
         effectiveGroupKey === "coreValues" ? copy.addValue : copy.addCard;
       const addButtonAriaLabel =
@@ -154,7 +148,7 @@ export function FinalReviewScreen({
           : copy.addCardAria.replace("{section}", row.name.toLowerCase());
 
       const chipOptions = row.entries.map((entry, idx) => {
-        const chipId = `${row.name}-${idx}`;
+        const chipId = `${row.name}-${entry.overrideKey ?? idx}`;
         const readOnly: TemplateChipDetail = {
           chipId,
           chipLabel: entry.label,
@@ -166,7 +160,6 @@ export function FinalReviewScreen({
           entry.groupKey && entry.overrideKey
             ? {
                 overrideKey: entry.overrideKey,
-                groupKey: entry.groupKey,
                 chipLabel: entry.label,
               }
             : null;
@@ -197,14 +190,18 @@ export function FinalReviewScreen({
         addButtonAriaLabel,
         chipAriaMode: "label" as const,
         flag: flag ?? signalsFlag,
+        note,
         onChipClick: (_categoryName: string, chipId: string) => {
           const hit = lookup.get(chipId);
           if (!hit) return;
           markCreateFlowInteraction();
-          if (hit.target) {
+          const { groupKey } = hit.readOnly;
+          if (!hit.target || !groupKey) {
+            setActiveReadOnlyDetail(hit.readOnly);
+          } else if (groupKey === "coreValues") {
             setActiveEditTarget(hit.target);
           } else {
-            setActiveReadOnlyDetail(hit.readOnly);
+            openCard(groupKey, hit.target.overrideKey);
           }
         },
         onAddClick:
@@ -221,8 +218,11 @@ export function FinalReviewScreen({
     return { categories: cats };
   }, [
     m.create.reviewAndComplete.finalReview,
+    m.create.customRule.recommendations.missingParts,
+    mdUp,
     state,
     markCreateFlowInteraction,
+    openCard,
     goToStep,
     variant,
   ]);
@@ -337,6 +337,7 @@ export function FinalReviewScreen({
           hasTrailingIcon={false}
         />
       ) : null}
+      {variant === "editPublished" ? null : <FinalReviewEmptySectionsNotice />}
       <Rule
         title={ruleCardTitle}
         description={ruleCardDescription}
@@ -375,6 +376,7 @@ export function FinalReviewScreen({
         onInteract={markCreateFlowInteraction}
         onEditTargetChange={setActiveEditTarget}
       />
+      {dialogs}
       <TemplateChipDetailModal
         isOpen={activeReadOnlyDetail !== null}
         onClose={() => setActiveReadOnlyDetail(null)}

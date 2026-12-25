@@ -3,14 +3,17 @@
 import { memo, useCallback, useMemo } from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { AddCustomFieldView } from "./AddCustomField.view";
-import type { AddCustomFieldProps, AddCustomFieldType } from "./AddCustomField.types";
+import type {
+  AddCustomFieldProps,
+  AddCustomFieldType,
+} from "./AddCustomField.types";
 
 /**
  * Figma: "Add Custom Field" control — Community Rule System (`20235:12994`).
- * Collapsed CTA expands to a four-tile field-type picker.
+ * Four tiles, one for each kind of section.
  */
 const AddCustomFieldContainer = memo<AddCustomFieldProps>(
-  ({ active, onPressAdd, onSelectFieldType, className = "" }) => {
+  ({ onSelectFieldType, className = "" }) => {
     const m = useMessages();
     const copy = m.create.customRule.customMethodCardWizard.addCustomField;
 
@@ -33,10 +36,7 @@ const AddCustomFieldContainer = memo<AddCustomFieldProps>(
 
     return (
       <AddCustomFieldView
-        active={active}
-        onPressAdd={onPressAdd}
         onSelectFieldType={handleSelect}
-        ctaLabel={copy.cta}
         fieldTypeLabels={fieldTypeLabels}
         className={className}
       />

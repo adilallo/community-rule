@@ -4,6 +4,7 @@ import { act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import {
+  cleanup,
   renderWithProviders,
   screen,
   waitFor,
@@ -269,10 +270,37 @@ describe("Profile: deleting a Rule", () => {
     expect(screen.queryByText(copy.deleteRuleFailed)).not.toBeInTheDocument();
   });
 
-  it("says once which Rule is gone and does not drop focus to the page", async () => {
+  it.each([true, false])(
+    "says once which Rule is gone, names invited people only if there were some (%s), and keeps focus",
+    async (invitedPeople) => {
+      replies["DELETE /api/rules/r1"] = () => {
+        replies["GET /api/rules/me"] = () => ({ body: { rules: [] } });
+        return { body: { ok: true, invitedPeople } };
+      };
+      const user = await openProfile();
+      await user.click(cardButton(RULE.title, /^Delete\b/));
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: copy.deleteRuleConfirmCta,
+        }),
+      );
+
+      expect(await screen.findByText(NEW.ruleDeleted)).toBeInTheDocument();
+      expect(screen.queryAllByText(NEW.ruleDeletedBody)).toHaveLength(
+        invitedPeople ? 1 : 0,
+      );
+      expect(liveRegionsSaying(NEW.ruleDeleted)).toHaveLength(1);
+      await waitFor(() =>
+        expect(document.activeElement).not.toBe(document.body),
+      );
+    },
+  );
+
+  it("keeps the words for a returning person on the next visit", async () => {
+    replies["GET /api/drafts/me"] = () => ({ body: { draft: null } });
     replies["DELETE /api/rules/r1"] = () => {
       replies["GET /api/rules/me"] = () => ({ body: { rules: [] } });
-      return { body: { ok: true } };
+      return { body: { ok: true, invitedPeople: false } };
     };
     const user = await openProfile();
     await user.click(cardButton(RULE.title, /^Delete\b/));
@@ -281,11 +309,18 @@ describe("Profile: deleting a Rule", () => {
         name: copy.deleteRuleConfirmCta,
       }),
     );
+    expect(
+      await screen.findByText(copy.emptyCardTitleReturn),
+    ).toBeInTheDocument();
+    cleanup();
 
-    expect(await screen.findByText(NEW.ruleDeleted)).toBeInTheDocument();
-    expect(screen.getByText(NEW.ruleDeletedBody)).toBeInTheDocument();
-    expect(liveRegionsSaying(NEW.ruleDeleted)).toHaveLength(1);
-    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    renderWithProviders(<ProfilePageClient />);
+    expect(
+      await screen.findByText(copy.emptyCardTitleReturn),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitleReturn }),
+    ).toBeInTheDocument();
   });
 });
 

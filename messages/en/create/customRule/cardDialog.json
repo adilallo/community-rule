@@ -1,13 +1,109 @@
 {
-  "_comment": "Shared Overlay / Modal / Card chrome for the four decks (Figma 24973:1852, routing view 25181:55334).",
+  "_comment": "The card dialog of the four decks and final review (A4b 25489:80567, own card 22078:809970). `questions` stand in an empty row and over the open box.",
   "addToRule": "Add to Rule",
   "deselect": "Deselect",
   "cancel": "Cancel",
   "save": "Save",
-  "stepBadge": "Step {n}",
-  "emptyStepDescription": "Write this part of the card.",
-  "scopeEmptyDescription": "Choose which decisions this card covers.",
-  "filledHint": "These are your community’s words. Change anything that does not fit.",
-  "decreaseConsensusLevel": "Decrease consensus level",
-  "increaseConsensusLevel": "Increase consensus level"
+  "done": "Done",
+  "nextSection": "Next section",
+  "edit": "Edit",
+  "editLabel": "Edit name and summary",
+  "backTo": "Back to {card}",
+  "draftSaved": "Draft saved",
+  "draftList": "Generate draft",
+  "draftListHint": "See our first draft for this agreement",
+  "draftSection": "Generate draft",
+  "draftSectionHint": "See our first draft for this section",
+  "draftedHint": "A first draft. Change anything that does not fit.",
+  "textPlaceholder": "Describe how this works in your community",
+  "rowState": {
+    "finished": "Finished.",
+    "written": "Has words you have not opened yet.",
+    "empty": "Nothing written yet."
+  },
+  "noNumber": "No number set",
+  "noFile": "No file yet",
+  "addSection": {
+    "title": "Add your own section",
+    "hint": "Text, choices, a file or a percentage",
+    "pickTitle": "Pick what the section holds",
+    "nameLabel": "Name this section",
+    "contentLabel": "What does your community do?",
+    "choicesLabel": "Which choices do people have?",
+    "fileLabel": "Which file belongs here?",
+    "fileHint": "You can add an image or a PDF to this agreement.",
+    "percentLabel": "Starting percentage",
+    "remove": "Remove",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveUpLabel": "Move {section} up",
+    "moveDownLabel": "Move {section} down",
+    "moved": "{section} is now {place} of {total}.",
+    "kinds": {
+      "text": "Text",
+      "badges": "Choices",
+      "upload": "File",
+      "proportion": "Percentage"
+    },
+    "removeChoice": "Remove {choice}"
+  },
+  "nameView": {
+    "title": "Name and summary",
+    "name": "Name",
+    "summary": "Summary"
+  },
+  "ownCard": {
+    "title": "Your own agreement",
+    "name": "Name this agreement",
+    "content": "What does your community do?",
+    "contentPlaceholder": "Such as who locks up and how everyone knows it is done",
+    "addSummary": "Add a summary line",
+    "summary": "Summary"
+  },
+  "leave": {
+    "changed": {
+      "title": "Keep your changes to this agreement?",
+      "description": "Your words stay in this agreement. They do not go in your Rule until you add or save it."
+    },
+    "written": {
+      "title": "Keep the agreement you wrote?",
+      "description": "It is not in your Rule yet. Discard it and its words are gone."
+    },
+    "discard": "Discard",
+    "keep": "Keep"
+  },
+  "library": {
+    "changed": "You changed this agreement.",
+    "goBack": "Go back to the library agreement",
+    "restored": "This is the library agreement again.",
+    "undo": "Undo"
+  },
+  "removed": {
+    "title": "{card} is not in your Rule now.",
+    "undo": "Undo"
+  },
+  "questions": {
+    "communication": {
+      "corePrinciple": "What does this cover and why?",
+      "logisticsAdmin": "Who does what and when?",
+      "codeOfConduct": "What do we always do or never do?"
+    },
+    "membership": {
+      "eligibility": "Who does this cover and why?",
+      "joiningProcess": "Who does what and when?",
+      "expectations": "What do we ask of members and what are the limits?"
+    },
+    "decisionApproaches": {
+      "corePrinciple": "What do we believe and why?",
+      "applicableScope": "What does this cover?",
+      "stepByStepInstructions": "What happens first and what happens next?",
+      "objectionsDeadlocks": "What happens when someone objects or we get stuck?"
+    },
+    "conflictManagement": {
+      "corePrinciple": "What do we believe and why?",
+      "applicableScope": "What does this cover?",
+      "processProtocol": "Who does what and when?",
+      "restorationFallbacks": "Who is protected and what do we do if this fails?"
+    }
+  }
 }

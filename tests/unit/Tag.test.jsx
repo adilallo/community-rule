@@ -15,6 +15,11 @@ describe("Tag", () => {
     expect(screen.getByText("SELECTED")).toBeInTheDocument();
   });
 
+  test("is not announced as a status, since a deck draws one on every pick", () => {
+    renderWithProviders(<Tag variant="selected" />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   test("renders custom children when provided", () => {
     renderWithProviders(<Tag variant="recommended">Custom label</Tag>);
     expect(screen.getByText("Custom label")).toBeInTheDocument();

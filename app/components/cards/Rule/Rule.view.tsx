@@ -354,6 +354,7 @@ export function RuleView({
               addButtonAriaLabel={category.addButtonAriaLabel}
               chipAriaMode={category.chipAriaMode}
               flag={category.flag}
+              note={category.note}
               className="w-full"
             />
           ))}

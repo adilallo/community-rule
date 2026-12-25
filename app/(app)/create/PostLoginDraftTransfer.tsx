@@ -209,6 +209,7 @@ export function PostLoginDraftTransfer({
       setHasSaveFailed(false);
       clearAnonymousCreateFlowStorage({
         preservePendingAvatar: hasStagedAvatar,
+        preserveCardWords: Boolean(local),
       });
       const hasNewAnswers = latestRef.current.interactionTouched;
       // The storage above held the flag for a draft nobody has read. A press

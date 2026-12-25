@@ -4,6 +4,7 @@ import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { AuthModalProvider } from "../app/contexts/AuthModalContext";
 import { MessagesProvider } from "../app/contexts/MessagesContext";
 import { CreateFlowProvider } from "../app/(app)/create/context/CreateFlowContext";
+import { clearCreateFlowPersistedDrafts } from "../app/(app)/create/utils/clearCreateFlowPersistedDrafts";
 import messages from "../messages/en/index";
 
 /** Figma / Tailwind breakpoints from `app/tailwind.css`. */
@@ -63,11 +64,14 @@ const preview = {
   initialGlobals: {
     backgrounds: { value: "dark" },
   },
+  // The provider below keeps its draft in this browser, which would carry what
+  // one story picked over to the next.
+  beforeEach: () => clearCreateFlowPersistedDrafts(),
   decorators: [
     (Story) => (
       <MessagesProvider messages={messages}>
         <AuthModalProvider>
-          <CreateFlowProvider>
+          <CreateFlowProvider enableLocalDraftMirroring>
             <div className="font-inter">
               <Story />
             </div>

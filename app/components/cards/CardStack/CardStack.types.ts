@@ -1,15 +1,21 @@
-import type { ReactNode } from "react";
-import type { HeaderLockupSizeValue } from "../../../../lib/propNormalization";
+import type { RefObject } from "react";
+import type { DeckToolsCopy } from "../../controls/DeckTools";
 
 export interface CardStackItem {
   id: string;
   label: string;
   supportText?: string;
   recommended?: boolean;
-  /** Compact-seven why line; See all keeps `supportText`. */
-  compactSupportText?: string;
-  /** One alternative per job, shown under the compact card. */
-  alternative?: { id: string; label: string };
+  /** What the card covers. The search reads it and no card shows it. */
+  part?: string;
+}
+
+/** Words of the tile that ends every deck. `{name}` is what was searched for. */
+export interface CardStackOwnCardCopy {
+  label: string;
+  hint: string;
+  noMatchLabel: string;
+  noMatchHint: string;
 }
 
 export interface CardStackProps {
@@ -21,26 +27,25 @@ export interface CardStackProps {
   onToggleExpand?: () => void;
   hasMore?: boolean;
   toggleLabel?: string;
-  showLessLabel?: string;
-  title?: string;
-  description?: ReactNode;
   /**
-   * `default` is a deck on the page grid: three across from 1024, two from 640
-   * and one on phones; See all is two across. `singleStack` is one column of
-   * full-width rows that scrolls beside its heading.
+   * `default` is three across from 1024, two from 640 and one on phones; See
+   * all is two across in the reading measure. `singleStack` is one column of
+   * full-width rows. Every card on a deck is as tall as the tallest one.
    */
   layout?: "default" | "singleStack";
   /**
    * Max recommended cards in compact (non-expanded) mode. Default 7.
    */
   compactRecommendedLimit?: number;
-  /** Line above the compact seven, in place of a tag on every card. */
-  deckLine?: string;
-  /** See-all search field placeholder. */
-  searchPlaceholder?: string;
-  /** Prefix for the compact alternative row. */
-  alternativePrefix?: string;
-  onAlternativeSelect?: (id: string) => void;
+  /**
+   * Turns the cards into gray shapes while their order is being worked out,
+   * with these words for screen readers.
+   */
+  loadingLabel?: string;
+  /** Names the full deck in the row above it. */
+  deckName?: string;
+  /** With `deckName`, puts the search row above the full deck. */
+  searchCopy?: DeckToolsCopy;
   /**
    * Optional explicit list of card ids to render in the compact slot, in
    * order. When provided, this overrides the default
@@ -51,14 +56,11 @@ export interface CardStackProps {
    * `cards` are silently dropped.
    */
   compactCardIds?: string[];
-  /** Optional title/description lockup size (create-flow passes `md`-matched `L`/`M`). Defaults to `L`. */
-  headerLockupSize?: HeaderLockupSizeValue;
   className?: string;
-  /** Optional “Add” entry (e.g. custom method card wizard). */
-  showAddCard?: boolean;
-  addCardLabel?: string;
-  addCardAriaLabel?: string;
-  onAddCard?: () => void;
+  /** With `onWriteOwnCard`, ends the deck with a tile for the community's own card. */
+  ownCard?: CardStackOwnCardCopy;
+  /** `name` is the search that matched no card, or empty. */
+  onWriteOwnCard?: (name: string) => void;
 }
 
 export interface CardStackViewProps {
@@ -69,22 +71,21 @@ export interface CardStackViewProps {
   onToggleExpand: () => void;
   hasMore: boolean;
   toggleLabel: string;
-  showLessLabel: string;
-  title: string;
-  description: ReactNode;
   layout: "default" | "singleStack";
   compactRecommendedLimit: number;
   compactCardIds: string[] | undefined;
-  headerLockupSize: HeaderLockupSizeValue | undefined;
   className: string;
-  showAddCard: boolean;
-  addCardLabel: string;
-  addCardAriaLabel: string;
-  onAddCard?: () => void;
-  deckLine: string;
-  searchPlaceholder: string;
+  loadingLabel: string;
+  ownCard?: CardStackOwnCardCopy;
+  onWriteOwnCard?: (name: string) => void;
+  deckName: string;
+  searchCopy?: DeckToolsCopy;
+  searchOpen: boolean;
+  onSearchOpen: () => void;
+  onSearchClose: () => void;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
-  alternativePrefix: string;
-  onAlternativeSelect?: (id: string) => void;
+  listRef: RefObject<HTMLDivElement | null>;
+  toolsRef: RefObject<HTMLDivElement | null>;
+  searchButtonRef: RefObject<HTMLButtonElement | null>;
 }

@@ -10,6 +10,10 @@ import {
 } from "../utils/test-utils";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 import { readLastProfileVisit } from "../../app/(app)/profile/utils/profileGreeting";
+import {
+  noteCopiedRuleId,
+  readCopiedRuleIds,
+} from "../../lib/create/copiedRuleIds";
 import { takeAccountDeletedMessage } from "../../lib/accountDeletedMessage";
 import { testRouter } from "../mocks/navigation";
 import messages from "../../messages/en/index";
@@ -104,8 +108,9 @@ describe("Profile delete account", () => {
     ).toBeInTheDocument();
   });
 
-  test("leaves the message for Home and forgets the last visit", async () => {
+  test("leaves the message for Home and forgets the last visit and copies", async () => {
     signedInProfile();
+    noteCopiedRuleId("r1");
     deleteAccount.mockResolvedValueOnce({ ok: true });
     render(<ProfilePageClient />);
 
@@ -114,6 +119,7 @@ describe("Profile delete account", () => {
       expect(testRouter.push).toHaveBeenCalledWith("/");
     });
     expect(readLastProfileVisit("user-1")).toBeNull();
+    expect(readCopiedRuleIds()).toEqual([]);
     expect(takeAccountDeletedMessage()).toBe(true);
   });
 

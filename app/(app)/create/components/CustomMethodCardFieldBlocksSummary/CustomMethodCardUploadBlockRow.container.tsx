@@ -27,11 +27,13 @@ function CustomMethodCardUploadBlockRowContainerComponent({
   clearPendingUploadAriaLabel,
   clearPendingUploadTooltip,
   uploadPreviewImageAlt,
-  noFileChosen,
+  uploadFile,
+  isUploading = false,
 }: CustomMethodCardUploadBlockRowProps) {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const tUpload = useTranslation("create.upload");
-  const [busy, setBusy] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const busy = isSending || isUploading;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const clearUpload = useCallback(() => {
@@ -47,13 +49,11 @@ function CustomMethodCardUploadBlockRowContainerComponent({
   const persistChosenFile = useCallback(
     (file: File) => {
       setErrorMessage(null);
-      setBusy(true);
+      setIsSending(true);
       void (async () => {
         try {
-          const { url } = await uploadCreateFlowFile(
-            file,
-            "customMethodAttachment",
-          );
+          const { url } = await (uploadFile?.(file) ??
+            uploadCreateFlowFile(file, "customMethodAttachment"));
           const name = file.name?.trim();
           onPatch(
             mapBlockById(blocks, block.id, (b) =>
@@ -69,11 +69,11 @@ function CustomMethodCardUploadBlockRowContainerComponent({
         } catch (err) {
           setErrorMessage(tUpload(createFlowUploadFailureMessageKey(err)));
         } finally {
-          setBusy(false);
+          setIsSending(false);
         }
       })();
     },
-    [block.id, blocks, onPatch, tUpload],
+    [block.id, blocks, onPatch, tUpload, uploadFile],
   );
 
   const handleFileInputChange = useCallback<
@@ -102,14 +102,11 @@ function CustomMethodCardUploadBlockRowContainerComponent({
   return (
     <CustomMethodCardUploadBlockRowView
       block={block}
-      blocks={blocks}
-      onPatch={onPatch}
       uploadFileInputAriaLabel={uploadFileInputAriaLabel}
       uploadHint={uploadHint}
       clearPendingUploadAriaLabel={clearPendingUploadAriaLabel}
       clearPendingUploadTooltip={clearPendingUploadTooltip}
       uploadPreviewImageAlt={uploadPreviewImageAlt}
-      noFileChosen={noFileChosen}
       uploadInputRef={uploadInputRef}
       busy={busy}
       uploadingHint={tUpload("uploading")}

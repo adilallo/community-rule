@@ -1,7 +1,23 @@
 {
   "_comment": "Create flow, recommendation lines on each deck (Figma deck seven board 25019:114405 and card treatments 25019:114480). Draft copy. Dani signs off the why lines and the alternative row.",
-  "deckLine": "Recommended for your community",
-  "searchPlaceholder": "Search this deck",
+  "search": {
+    "shortName": "All agreements",
+    "open": "Search",
+    "writeOne": "Write one",
+    "label": "Search these agreements",
+    "close": "Close search",
+    "found": "{count} agreements",
+    "foundOne": "1 agreement",
+    "none": "No matches"
+  },
+  "loading": "Loading agreements",
+  "nothingWritten": "Nothing written yet",
+  "ownCard": {
+    "label": "Write your own agreement",
+    "hint": "Start with a name and what your community does.",
+    "noMatchLabel": "Write “{name}” as your own agreement",
+    "noMatchHint": "We keep the name you typed. Add what your community does."
+  },
   "tags": {
     "recommended": "RECOMMENDED",
     "everyRuleHas": "Every Rule has"
@@ -60,5 +76,47 @@
     "records": "you keep information about people you give aid, housing or services to",
     "risky": "your work carries physical risk, or needs a license, permit or inspection"
   },
-  "alternative": "Another way to do this"
+  "alternative": "Another way to do this",
+  "missingParts": {
+    "noCard": "No agreement yet for {parts}.",
+    "ownCard": "Check that your own agreement covers {parts}.",
+    "ownCardShort": "Check that yours covers {parts}.",
+    "or": "or",
+    "and": "and",
+    "more": "{parts} and {count} more",
+    "parts": {
+      "communication": {
+        "chat": "your group chat",
+        "meetings": "meetings",
+        "records": "records",
+        "passwords": "passwords"
+      },
+      "membership": {
+        "joining": "joining",
+        "staying": "staying",
+        "leaving": "leaving"
+      },
+      "decisionApproaches": {
+        "everyday": "everyday decisions",
+        "big": "big decisions",
+        "changingThisRule": "changing this Rule",
+        "emergencies": "emergencies",
+        "money": "shared money",
+        "spending": "spending",
+        "roles": "roles"
+      },
+      "conflictManagement": {
+        "firstSteps": "first steps",
+        "seriousCases": "serious cases",
+        "safety": "safety",
+        "repair": "repair"
+      }
+    },
+    "questions": {
+      "communication": "communication",
+      "membership": "membership",
+      "decisionApproaches": "decision-making",
+      "conflictManagement": "conflict management"
+    }
+  }
 }

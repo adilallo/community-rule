@@ -52,10 +52,10 @@ const TopContainer = memo<TopProps>(
         event.preventDefault();
         openLogin({
           variant: "default",
-          nextPath: pathname || "/",
+          nextPath: "/profile",
         });
       },
-      [openLogin, pathname],
+      [openLogin],
     );
 
     const links: TopLink[] = NAV_LINKS.map(({ href, labelKey }) => {

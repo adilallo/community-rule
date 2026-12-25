@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef } from "react";
-import type { CreateFlowState, CreateFlowStep } from "../types";
+import type {
+  CreateFlowContextValue,
+  CreateFlowState,
+  CreateFlowStep,
+} from "../types";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
@@ -18,7 +22,7 @@ import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import { dialogHistoryDropped } from "./useCreateFlowDialogHistory";
 
-export type CreateFlowExitClearState = () => void;
+export type CreateFlowExitClearState = CreateFlowContextValue["clearState"];
 
 type AppRouterLike = { push: (_href: string) => void };
 
@@ -135,7 +139,7 @@ export function useCreateFlowExit({
 
       setDraftSaveBannerMessage?.(null);
       await dialogHistoryDropped();
-      clearState();
+      clearState({ preserveCardWords: editingId === "" });
       // The new answers are saved, so Back must not bring the earlier ones.
       forgetCommunityCardVisit();
       router.push("/");

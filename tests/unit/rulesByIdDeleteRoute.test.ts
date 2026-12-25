@@ -102,6 +102,7 @@ describe("DELETE /api/rules/[id]", () => {
       id: "r1",
       userId: null,
       claimTokenHash: "claim-hash",
+      stakeholders: [],
     });
     deleteMock.mockResolvedValueOnce(undefined);
     const res = await DELETE(
@@ -112,21 +113,27 @@ describe("DELETE /api/rules/[id]", () => {
     expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r1" } });
   });
 
-  it("deletes and returns 200 when the user owns the rule", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(true);
-    getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
-    findUniqueMock.mockResolvedValueOnce({
-      id: "r1",
-      userId: "u1",
-    });
-    deleteMock.mockResolvedValueOnce(undefined);
-    const res = await DELETE(
-      new NextRequest("https://x.test/api/rules/r1"),
-      makeContext("r1"),
-    );
-    expect(res.status).toBe(200);
-    expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r1" } });
-    const body = (await res.json()) as { ok: boolean };
-    expect(body.ok).toBe(true);
-  });
+  it.each([
+    [true, [{ id: "s1" }]],
+    [false, []],
+  ])(
+    "deletes the owner's Rule and says whether people were invited: %s",
+    async (invitedPeople, stakeholders) => {
+      isDatabaseConfiguredMock.mockReturnValue(true);
+      getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+      findUniqueMock.mockResolvedValueOnce({
+        id: "r1",
+        userId: "u1",
+        stakeholders,
+      });
+      deleteMock.mockResolvedValueOnce(undefined);
+      const res = await DELETE(
+        new NextRequest("https://x.test/api/rules/r1"),
+        makeContext("r1"),
+      );
+      expect(res.status).toBe(200);
+      expect(deleteMock).toHaveBeenCalledWith({ where: { id: "r1" } });
+      expect(await res.json()).toEqual({ ok: true, invitedPeople });
+    },
+  );
 });

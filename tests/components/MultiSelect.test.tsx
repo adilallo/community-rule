@@ -336,14 +336,36 @@ describe("MultiSelect – behaviour specifics", () => {
         options={[]}
         hasAddButton
         addButtonText="Add card"
-        flag="No agreement yet. You need at least one here to finish."
+        flag="No agreement yet. Add one to finish."
       />,
     );
-    const flag = screen.getByText("No agreement yet. You need at least one here to finish.");
+    const flag = screen.getByText("No agreement yet. Add one to finish.");
     expect(flag.parentElement).toHaveClass("flex-nowrap");
     expect(
       screen.getByRole("button", { name: "Add card" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows a note in its own row under the add chip without the warning mark", () => {
+    const { container } = render(
+      <MultiSelect
+        options={[{ id: "1", label: "Signal", state: "selected" }]}
+        hasAddButton
+        addButtonText="Add card"
+        note="No agreement yet for meetings."
+      />,
+    );
+    const note = screen.getByText("No agreement yet for meetings.");
+    expect(
+      screen
+        .getByRole("button", { name: "Add card" })
+        .compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Add card" }).parentElement,
+    ).not.toContainElement(note);
+    expect(note.querySelector("svg, img")).toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("names add chips with a section-specific aria label", () => {

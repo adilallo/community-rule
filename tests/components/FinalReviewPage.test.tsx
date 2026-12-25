@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect } from "react";
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { fireEvent, within } from "@testing-library/react";
 import {
   renderWithProviders as render,
@@ -10,15 +10,33 @@ import {
 import "@testing-library/jest-dom/vitest";
 import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalReviewScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+
+// An agreement left open with changes opens again on the next visit.
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 function catalogChipName(label: string) {
   return new RegExp(`^${label}(, missing (words|signals))?$`);
 }
 
-function openMethodStep(dialog: HTMLElement, name: string) {
-  fireEvent.click(within(dialog).getByRole("button", { name }));
+function openSection(name: string) {
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name }),
+  );
+}
+
+/** Types in the first section of Signal and leaves that section open. */
+function typePrinciple(value: string) {
+  openSection("Core principle and scope");
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "What does this cover and why?" }),
+    { target: { value } },
+  );
 }
 
 async function confirmDiscardCustomizeEdits() {
@@ -191,9 +209,8 @@ describe("FinalReviewScreen", () => {
       screen.getByText("No values yet. You can add them any time."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("No agreement yet. You need at least one here to finish.").length,
-    ).toBe(3);
-    expect(screen.getByText("Some kinds of decision have no card yet.")).toBeInTheDocument();
+      screen.getAllByText("No agreement yet. Add one to finish."),
+    ).toHaveLength(4);
     expect(
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
@@ -401,12 +418,12 @@ describe("FinalReviewScreen — chip detail modal", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: catalogChipName("Video meetings") }),
+      await screen.findByRole("button", { name: catalogChipName("Video Meetings") }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryAllByRole("textbox")).toHaveLength(0);
     expect(
-      within(dialog).queryByText("No parts yet."),
+      within(dialog).queryByText("No sections yet."),
     ).not.toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Core principle and scope" }),
@@ -419,20 +436,15 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toBeInTheDocument();
   });
 
-  it("method chip modal kebab offers Customize but not Duplicate", async () => {
+  it("gives an agreement no More options", async () => {
     render(<FinalReviewWithCustomizeSelections />);
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByRole("menuitem", { name: /^customize$/i }),
-      ).toBeInTheDocument();
-    });
     expect(
-      screen.queryByRole("menuitem", { name: /^duplicate$/i }),
+      within(dialog).getByRole("button", { name: "Edit name and summary" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: /more options/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -662,43 +674,43 @@ describe("FinalReviewScreen — chip detail modal", () => {
       await screen.findByRole("menuitem", { name: /^customize$/i }),
     );
     expect(
-      await screen.findByPlaceholderText("Card name"),
+      await screen.findByRole("textbox", { name: "What do you call this value?" }),
     ).toHaveValue("Accessibility");
-    expect(screen.queryByText("Your card’s parts")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your value’s sections")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "How do you want to describe this value?" })).toHaveValue("");
   });
 
-  it("opens a method chip as the deck's routing card, with Cancel until a part changes", async () => {
+  it("opens an agreement as the deck's list of sections, with Cancel until one changes", async () => {
     render(<FinalReviewWithCustomizeSelections />);
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
     const dialog = await screen.findByRole("dialog");
 
     expect(within(dialog).queryAllByRole("textbox")).toHaveLength(0);
-    expect(
-      within(dialog).getByRole("button", { name: "Core principle and scope" }),
-    ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled();
     expect(
       within(dialog).queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
 
-    openMethodStep(dialog, "Core principle and scope");
-    const principleField = within(dialog).getByRole("textbox", {
-      name: /core principle/i,
+    openSection("Core principle and scope");
+    const principleField = screen.getByRole("textbox", {
+      name: "What does this cover and why?",
     });
-    expect(principleField).not.toBeDisabled();
+    expect(principleField).toBeEnabled();
     expect(principleField).toHaveValue("");
 
     fireEvent.change(principleField, { target: { value: "Edited principle" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => {
-      expect(
-        within(dialog).getByRole("button", { name: "Core principle and scope" }),
-      ).toBeInTheDocument();
+    openSection("Done");
+    const row = screen.getByRole("button", {
+      name: "Core principle and scope",
     });
-    expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(row).toHaveAccessibleDescription("Finished. Edited principle");
+    expect(row).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Cancel" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens a core-values chip with the matching preset meaning/signals", async () => {
@@ -964,13 +976,99 @@ describe("FinalReviewScreen — chip detail modal", () => {
     expect(latest.selectedCommunicationMethodIds ?? []).not.toContain("signal");
   });
 
+  it("puts a deselected agreement back with its words", async () => {
+    let latest: CreateFlowState = {};
+    const details = {
+      signal: {
+        corePrinciple: "We talk in the open.",
+        logisticsAdmin: "",
+        codeOfConduct: "",
+      },
+    };
+    render(
+      <CreateFlowToastProvider>
+        <FinalReviewWithStateProbe
+          onState={(s) => {
+            latest = s;
+          }}
+          initial={{
+            title: "Oak Park Commons",
+            selectedCommunicationMethodIds: ["signal", "video-meetings"],
+            communicationMethodDetailsById: details,
+          }}
+        />
+      </CreateFlowToastProvider>,
+    );
+
+    const chip = await screen.findByRole("button", { name: "Signal" });
+    chip.focus();
+    fireEvent.click(chip);
+    openSection("Deselect");
+    expect(latest.selectedCommunicationMethodIds).toEqual(["video-meetings"]);
+    expect(
+      screen.getByText("Signal is not in your Rule now."),
+    ).toBeInTheDocument();
+    const undo = screen.getByRole("button", { name: "Undo" });
+    await waitFor(() => expect(undo).toHaveFocus());
+
+    fireEvent.click(undo);
+    expect(latest.selectedCommunicationMethodIds).toEqual([
+      "signal",
+      "video-meetings",
+    ]);
+    expect(latest.communicationMethodDetailsById).toEqual(details);
+    expect(screen.getByRole("button", { name: "Signal" })).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("puts a deselected agreement back with words that were not saved yet", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        onState={(s) => {
+          latest = s;
+        }}
+        initial={{
+          title: "Oak Park Commons",
+          selectedCommunicationMethodIds: ["signal"],
+        }}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: catalogChipName("Signal") }),
+    );
+    typePrinciple("Edited principle");
+    openSection("Done");
+    openSection("Deselect");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(latest.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(latest.communicationMethodDetailsById?.signal).toBeUndefined();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: catalogChipName("Signal") }),
+    );
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Core principle and scope",
+      }),
+    ).toHaveAccessibleDescription("Finished. Edited principle");
+  });
+
+  it("names what a row's agreements leave open", async () => {
+    render(<FinalReviewWithCustomizeSelections />);
+    expect(
+      (await screen.findAllByText(/^No agreement yet for/)).length,
+    ).toBeGreaterThan(0);
+  });
+
 });
 
 /**
- * Save semantics for {@link FinalReviewChipEditModal}. A method chip opens
- * the deck routing card. Save on a part returns to the rows. Save on the
- * card writes `{group}MethodDetailsById[id]`. Closing without that card
- * Save discards the typed change.
+ * An agreement opened here is a copy. Only Save on its list writes
+ * `{group}MethodDetailsById[id]`; closing without it drops what was typed.
  */
 describe("FinalReviewScreen — chip edit modal save semantics", () => {
   const baseSelections: CreateFlowState = {
@@ -996,18 +1094,9 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
-    openMethodStep(dialog, "Core principle and scope");
-    fireEvent.change(
-      within(dialog).getByRole("textbox", { name: /core principle/i }),
-      { target: { value: "Edited principle" } },
-    );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-
-    await waitFor(() => {
-      expect(
-        within(dialog).getByRole("button", { name: "Save" }),
-      ).toBeEnabled();
-    });
+    typePrinciple("Edited principle");
+    openSection("Done");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("writes edits into communicationMethodDetailsById when Save is clicked", async () => {
@@ -1023,12 +1112,8 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
     const dialog = await screen.findByRole("dialog");
-    openMethodStep(dialog, "Core principle and scope");
-    fireEvent.change(
-      within(dialog).getByRole("textbox", { name: /core principle/i }),
-      { target: { value: "Edited principle" } },
-    );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    typePrinciple("Edited principle");
+    openSection("Done");
     expect(latest.communicationMethodDetailsById?.signal?.corePrinciple).toBeUndefined();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
@@ -1037,6 +1122,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
         latest.communicationMethodDetailsById?.signal?.corePrinciple,
       ).toBe("Edited principle");
     });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("discards typed edits when the modal closes without Save", async () => {
@@ -1051,12 +1137,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
-    const dialog = await screen.findByRole("dialog");
-    openMethodStep(dialog, "Core principle and scope");
-    fireEvent.change(
-      within(dialog).getByRole("textbox", { name: /core principle/i }),
-      { target: { value: "Should NOT persist" } },
-    );
+    typePrinciple("Should NOT persist");
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -1080,17 +1161,12 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
-    const dialog = await screen.findByRole("dialog");
     expect(dispatchBeforeUnload()).toBe(false);
-    openMethodStep(dialog, "Core principle and scope");
-    fireEvent.change(
-      within(dialog).getByRole("textbox", { name: /core principle/i }),
-      { target: { value: "Unsaved on tab close" } },
-    );
+    typePrinciple("Unsaved on tab close");
     expect(dispatchBeforeUnload()).toBe(true);
   });
 
-  it("shows consolidated placeholder for user-authored communication chips", async () => {
+  it("gives a community's own agreement without sections a box to write in", async () => {
     const customId = "550e8400-e29b-41d4-a716-446655440000";
     render(
       <FinalReviewWithStateProbe
@@ -1113,9 +1189,16 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/no parts yet/i),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByRole("textbox")).toBeNull();
+      within(dialog).getByRole("textbox", { name: "Name this agreement" }),
+    ).toHaveValue("Custom Comm");
+    expect(
+      within(dialog).getByRole("textbox", {
+        name: "What does your community do?",
+      }),
+    ).toHaveValue("");
+    expect(
+      within(dialog).getByRole("textbox", { name: "Summary" }),
+    ).toHaveValue("Support line from wizard");
     expect(
       screen.queryByRole("button", { name: "Custom Comm, missing words" }),
     ).not.toBeInTheDocument();
@@ -1184,11 +1267,15 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).queryByText(/no parts yet/i),
-    ).not.toBeInTheDocument();
-    const notesField = within(dialog).getByRole("textbox", { name: /notes/i });
-    expect(notesField).not.toBeDisabled();
-    expect(notesField).toHaveValue("Detail here");
+      within(dialog).getByRole("button", { name: "Notes" }),
+    ).toHaveAccessibleDescription(/Detail here/);
+    openSection("Notes");
+    expect(
+      screen.getByRole("textbox", { name: "Name this section" }),
+    ).toHaveValue("Notes");
+    expect(
+      screen.getByRole("textbox", { name: "What does your community do?" }),
+    ).toHaveValue("Detail here");
   });
 
   it("persists field block edits for user-authored communication chips on Save", async () => {
@@ -1226,8 +1313,12 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
       await screen.findByRole("button", { name: catalogChipName("Custom Comm") }),
     );
     const dialog = await screen.findByRole("dialog");
-    const notesField = within(dialog).getByRole("textbox", { name: /notes/i });
-    fireEvent.change(notesField, { target: { value: "Saved detail" } });
+    openSection("Notes");
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "What does your community do?" }),
+      { target: { value: "Saved detail" } },
+    );
+    openSection("Done");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -1238,147 +1329,77 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
         placeholderText: "Saved detail",
       });
     });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("Customize opens the policy wizard prefilled with the chip title", async () => {
+  it("renames an agreement, and an emptied name goes back to the old one", async () => {
+    let latest: CreateFlowState = {};
     render(
       <FinalReviewWithStateProbe
-        onState={() => {}}
+        onState={(s) => {
+          latest = s;
+        }}
         initial={baseSelections}
       />,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
-    );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: /^customize$/i }),
-    );
-
-    expect(
-      await screen.findByPlaceholderText("Card name"),
-    ).toHaveValue("Signal");
+    openSection("Edit name and summary");
+    const name = () => screen.getByRole("textbox", { name: "Name" });
+    expect(name()).toHaveValue("Signal");
+    fireEvent.change(name(), { target: { value: " " } });
     fireEvent.keyDown(document, { key: "Escape" });
-
-    await waitFor(() => {
-      expect(screen.queryByPlaceholderText("Card name")).not.toBeInTheDocument();
-    });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("dialog")).getByText("Signal"),
+      within(screen.getByRole("dialog")).getByRole("heading", {
+        name: "Signal",
+      }),
+    ).toBeInTheDocument();
+
+    openSection("Edit name and summary");
+    fireEvent.change(name(), { target: { value: "Our Signal group" } });
+    openSection("Done");
+    openSection("Save");
+    expect(latest.customMethodCardMetaById?.signal?.label).toBe(
+      "Our Signal group",
+    );
+    expect(
+      screen.getByRole("button", { name: catalogChipName("Our Signal group") }),
     ).toBeInTheDocument();
   });
 
-  it("Customize wizard Finalize persists a renamed chip title", async () => {
+  it("saves added sections in the order they were moved to", async () => {
     let latest: CreateFlowState = {};
+    const section = (id: string, blockTitle: string) => ({
+      kind: "text" as const,
+      id,
+      blockTitle,
+      placeholderText: `Words of ${blockTitle}`,
+    });
     render(
       <FinalReviewWithStateProbe
         onState={(s) => {
           latest = s;
         }}
-        initial={baseSelections}
-      />,
-    );
-
-    fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
-    );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: /^customize$/i }),
-    );
-
-    expect(
-      await screen.findByPlaceholderText("Card name"),
-    ).toBeInTheDocument();
-    const nameInput = screen.getByPlaceholderText("Card name");
-    fireEvent.change(nameInput, { target: { value: "Custom Signal header" } });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
-
-    await waitFor(() => {
-      expect(latest.customMethodCardMetaById?.signal?.label).toBe(
-        "Custom Signal header",
-      );
-    });
-  });
-
-  it("Customize Finalize shows reordered field blocks in the chip modal", async () => {
-    let latest: CreateFlowState = {};
-    render(
-      <FinalReviewWithStateProbe
-        onState={(s) => {
-          latest = s;
+        initial={{
+          ...baseSelections,
+          customMethodCardFieldBlocksById: {
+            signal: [section("a", "Phones"), section("b", "Quiet hours")],
+          },
         }}
-        initial={baseSelections}
       />,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: catalogChipName("Signal") }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /more options/i }),
-    );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: /^customize$/i }),
-    );
-
-    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    openSection("Quiet hours");
     expect(
-      await screen.findByText("Your card’s parts"),
-    ).toBeInTheDocument();
-
-    const handles = screen.getAllByRole("button", {
-      name: "Drag to reorder this part",
-    });
-    const rows = screen.getAllByRole("listitem");
-    const store: Record<string, string> = {};
-    const dataTransfer = {
-      effectAllowed: "all",
-      dropEffect: "move",
-      setData(type: string, value: string) {
-        store[type] = value;
-      },
-      getData(type: string) {
-        return store[type] ?? "";
-      },
-    };
-    fireEvent.pointerDown(handles[0]);
-    fireEvent.dragStart(rows[0], { dataTransfer });
-    fireEvent.drop(rows[2], { dataTransfer });
-
-    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
-
-    await waitFor(() => {
-      expect(
-        screen.queryByPlaceholderText("Card name"),
-      ).not.toBeInTheDocument();
-    });
-    await waitFor(() => {
-      expect(
-        latest.customMethodCardFieldBlocksById?.signal?.map((b) => b.id),
-      ).toEqual([
-        "facet-logisticsAdmin",
-        "facet-codeOfConduct",
-        "facet-corePrinciple",
-      ]);
-    });
-
-    const result = screen.getByRole("dialog");
-    const labels = within(result)
-      .getAllByRole("textbox")
-      .map((el) =>
-        ((el as HTMLTextAreaElement).labels[0]?.textContent ?? "").trim(),
-      );
-    expect(labels[0]).toMatch(/How it works/);
-    expect(labels[1]).toMatch(/Norms/);
-    expect(labels[2]).toMatch(/Core principle/);
+      screen.getByRole("button", { name: "Move Quiet hours down" }),
+    ).toBeDisabled();
+    openSection("Move Quiet hours up");
+    openSection("Done");
+    openSection("Save");
+    expect(
+      latest.customMethodCardFieldBlocksById?.signal?.map((b) => b.id),
+    ).toEqual(["b", "a"]);
   });
 });
 
@@ -1516,5 +1537,113 @@ describe("FinalReviewScreen — edit published title and description", () => {
       expect(latest.communityContext).toBe("Updated copy");
       expect(latest.summary).toBe("Updated copy");
     });
+  });
+});
+
+describe("FinalReviewScreen — empty sections", () => {
+  const OWN_DECISION = "00000000-0000-4000-8000-000000000201";
+  const OWN_CONFLICT = "00000000-0000-4000-8000-000000000202";
+  const signal = {
+    corePrinciple: "We talk in the open.",
+    logisticsAdmin: "Post in Signal.",
+    codeOfConduct: "",
+  };
+  const oneEmpty: CreateFlowState = {
+    title: "Oak Park Commons",
+    selectedCommunicationMethodIds: ["signal"],
+    selectedMembershipMethodIds: ["open-admission"],
+    selectedDecisionApproachIds: [OWN_DECISION],
+    selectedConflictManagementIds: [OWN_CONFLICT],
+    communicationMethodDetailsById: { signal },
+    membershipMethodDetailsById: {
+      "open-admission": {
+        eligibility: "Anyone who shares the work.",
+        joiningProcess: "Show up.",
+        expectations: "Keep the keys.",
+      },
+    },
+    customMethodCardMetaById: {
+      [OWN_DECISION]: { label: "Show of hands", supportText: "We vote." },
+      [OWN_CONFLICT]: { label: "Tea first", supportText: "We sit down." },
+    },
+  };
+
+  function Review({
+    draft,
+    variant,
+  }: {
+    draft: CreateFlowState;
+    variant?: "editPublished";
+  }) {
+    const { replaceState } = useCreateFlow();
+    useLayoutEffect(() => {
+      replaceState(draft);
+    }, [replaceState, draft]);
+    return <FinalReviewScreen variant={variant} />;
+  }
+
+  it("says once, above the Rule, that one section is empty", () => {
+    render(<Review draft={oneEmpty} />);
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent(
+      "1 section has nothing written yetYou can finish now and write them later: Signal.",
+    );
+    expect(
+      notice.compareDocumentPosition(screen.getByRole("article")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("counts them all and names each agreement", () => {
+    render(
+      <Review
+        draft={{
+          ...oneEmpty,
+          communicationMethodDetailsById: {
+            signal: { ...signal, logisticsAdmin: "" },
+          },
+          membershipMethodDetailsById: {
+            "open-admission": {
+              eligibility: "Anyone who shares the work.",
+              joiningProcess: "",
+              expectations: "Keep the keys.",
+            },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "3 sections have nothing written yetYou can finish now and write them later: Signal, Open admission.",
+    );
+  });
+
+  it("goes away when the section is written", async () => {
+    render(<Review draft={oneEmpty} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Signal/ }));
+    openSection("Norms");
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "What do we always do or never do?",
+      }),
+      { target: { value: "No pile-ons." } },
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("waits while something else stops Finish", () => {
+    render(
+      <Review draft={{ ...oneEmpty, selectedMembershipMethodIds: [] }} />,
+    );
+    expect(screen.getByRole("article")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("is not there while someone edits a finished Rule", () => {
+    render(<Review draft={oneEmpty} variant="editPublished" />);
+    expect(screen.getByRole("article")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

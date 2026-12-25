@@ -83,6 +83,8 @@ export interface MultiSelectProps {
    * fill and no extra height.
    */
   flag?: string;
+  /** A quiet line in its own row under the chips, without the warning icon. */
+  note?: string;
   /**
    * Whether to show form header (label and help icon) above multi-select (Figma prop).
    * @default true
@@ -141,6 +143,7 @@ export interface MultiSelectViewProps {
   addButtonText?: string;
   hasCompactAddButton: boolean;
   flag?: string;
+  note?: string;
   addButtonAriaLabel: string;
   addButtonId: string;
   chipAriaMode: "toggle" | "label";
