@@ -54,7 +54,8 @@ const replace = testRouter.replace;
 const sessionUser = { id: "user-1", email: "maya@example.com" };
 
 function StateProbe() {
-  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, clearState, markCreateFlowInteraction } =
+    useCreateFlow();
   return (
     <div>
       <button
@@ -65,6 +66,9 @@ function StateProbe() {
         }}
       >
         type
+      </button>
+      <button type="button" onClick={() => clearState()}>
+        start over
       </button>
       <span data-testid="summary">{state.summary ?? ""}</span>
       <span data-testid="title">{state.title ?? ""}</span>
@@ -184,9 +188,9 @@ describe("PostLoginDraftTransfer", () => {
         expect(replace).toHaveBeenCalledWith("/create/community-save"),
       );
       expect(saveDraftToServer).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(saveDraftToServer).mock.calls[0]?.[0]).not.toHaveProperty(
-        "summary",
-      );
+      expect(
+        vi.mocked(saveDraftToServer).mock.calls[0]?.[0],
+      ).not.toHaveProperty("summary");
       expect(screen.getByTestId("summary")).toHaveTextContent("");
       expect(hasFlag()).toBe(false);
     });
@@ -280,6 +284,57 @@ describe("PostLoginDraftTransfer", () => {
       );
     });
 
+    it.each([
+      ["and starts typing", true],
+      ["and types nothing", false],
+    ])(
+      "does not bring back a draft someone deletes during the save %s",
+      async (_name, types) => {
+        let finish: (_result: { ok: true }) => void = () => {};
+        vi.mocked(saveDraftToServer).mockReturnValue(
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+        );
+        renderTransfer();
+        await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+
+        fireEvent.click(screen.getByRole("button", { name: "start over" }));
+        if (types)
+          fireEvent.click(screen.getByRole("button", { name: "type" }));
+        finish({ ok: true });
+
+        // The link's marker would keep the account's draft from ever loading.
+        await waitFor(() =>
+          expect(replace).toHaveBeenCalledWith("/create/community-save"),
+        );
+        expect(screen.getByTestId("title")).toHaveTextContent("");
+        expect(screen.getByTestId("summary")).toHaveTextContent(
+          types ? "Typed meanwhile" : "",
+        );
+      },
+    );
+
+    it("does not save a draft someone deletes while its logo uploads", async () => {
+      let finish: (_result: { status: "none" }) => void = () => {};
+      vi.mocked(flushPendingCommunityAvatar).mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      renderTransfer();
+      await waitFor(() =>
+        expect(flushPendingCommunityAvatar).toHaveBeenCalled(),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "start over" }));
+      finish({ status: "none" });
+
+      await waitFor(() => expect(replace).toHaveBeenCalled());
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(screen.getByTestId("title")).toHaveTextContent("");
+    });
+
     it("finishes the transfer when the person moves to the next step during the save", async () => {
       let finish: (_result: { ok: true }) => void = () => {};
       vi.mocked(saveDraftToServer).mockReturnValue(
@@ -309,7 +364,11 @@ describe("PostLoginDraftTransfer", () => {
     it.each([
       ["no link of its own", null, "syncDraft=1&draftSave=save-1"],
       ["a link for another draft", "save-2", "syncDraft=1&draftSave=save-1"],
-      ["a flag from before links had an id", "1", "syncDraft=1&draftSave=save-1"],
+      [
+        "a flag from before links had an id",
+        "1",
+        "syncDraft=1&draftSave=save-1",
+      ],
       ["an old flag and an old link", "1", "syncDraft=1"],
       ["an old flag and a link that copies it", "1", "syncDraft=1&draftSave=1"],
       ["its own link and an old one opened", "save-1", "syncDraft=1"],

@@ -3,12 +3,16 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { InformationalScreen } from "../../app/(app)/create/screens/informational/InformationalScreen";
-import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  setTransferPendingFlag,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
   deleteServerDraft,
   fetchAuthSession,
   loadServerDraft,
+  saveDraftToServer,
 } from "../../lib/create/api";
 import messages from "../../messages/en/index";
 import {
@@ -38,6 +42,7 @@ vi.mock("../../lib/create/api", async (importOriginal) => ({
   fetchAuthSession: vi.fn(),
   loadServerDraft: vi.fn(),
   deleteServerDraft: vi.fn(),
+  saveDraftToServer: vi.fn(),
 }));
 
 const copy = messages.create.community.informational;
@@ -237,6 +242,40 @@ describe("the first step with a draft", () => {
     expect(await heading("Riverside Food Shelf")).toBeInTheDocument();
     expect(await button("Continue")).toBeEnabled();
     expect(screen.queryByText(loadFailedTitle)).not.toBeInTheDocument();
+  });
+
+  it("asks after a login has saved the draft, and deletes what it saved", async () => {
+    logIn();
+    setTransferPendingFlag("save-1");
+    let finish: (_result: { ok: true; revision: string }) => void = () => {};
+    vi.mocked(saveDraftToServer).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    open(draft);
+    await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+    await userEvent.click(await button(copy.startNew));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    vi.mocked(loadServerDraft).mockResolvedValue({
+      ok: true,
+      draft: { ...draft, serverDraftRevision: revision },
+    });
+    finish({ ok: true, revision });
+    const dialog = await screen.findByRole("dialog", {
+      name: createRule.title,
+    });
+    const proceed = (
+      await screen.findAllByRole("button", {
+        name: createRule.proceed,
+      })
+    ).find((node) => dialog.contains(node));
+    await userEvent.click(proceed!);
+
+    expect(await heading(copy.title)).toBeInTheDocument();
+    expect(deleteServerDraft).toHaveBeenCalledWith(revision);
+    expect(stored()).toBeNull();
   });
 
   it("does not delete an account draft it could not read", async () => {

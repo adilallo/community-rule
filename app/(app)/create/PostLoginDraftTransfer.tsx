@@ -10,6 +10,7 @@ import {
   hasTransferPendingFlag,
   isPendingTransfer,
   readAnonymousCreateFlowState,
+  readAnonymousCreateFlowStateUntracked,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
 import {
@@ -17,6 +18,7 @@ import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
 } from "./utils/createFlowPaths";
+import { trackDraftTransfer } from "./utils/draftTransferRun";
 import {
   draftStepToKeep,
   parseCreateFlowScreenFromPathname,
@@ -157,6 +159,13 @@ export function PostLoginDraftTransfer({
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
 
+      const hadFlag = hasTransferPendingFlag();
+      // Someone agreed to delete this draft while it was on its way. The flag
+      // goes with it, and tells even when new answers are stored by now.
+      const isStartedOver = () =>
+        (hadFlag && !hasTransferPendingFlag()) ||
+        !createFlowStateHasProgress(readAnonymousCreateFlowStateUntracked());
+
       if (
         !local ||
         !isFromLink ||
@@ -210,6 +219,10 @@ export function PostLoginDraftTransfer({
         stopWaiting();
         const flushed = await flushPendingCommunityAvatar();
         if (!mountedRef.current) return;
+        if (isStartedOver()) {
+          stripSyncDraft();
+          return;
+        }
         hasStagedAvatar = flushed.status === "failed";
         if (flushed.status === "uploaded") {
           transferred = { ...transferred, communityAvatarUrl: flushed.url };
@@ -218,6 +231,10 @@ export function PostLoginDraftTransfer({
         if (isBackendSyncEnabled()) {
           const saveResult = await saveDraftToServer(transferred);
           if (!mountedRef.current) return;
+          if (isStartedOver()) {
+            stripSyncDraft();
+            return;
+          }
           if (saveResult.ok === false) {
             setHasSaveFailed(true);
             attemptedRef.current = false;
@@ -257,9 +274,11 @@ export function PostLoginDraftTransfer({
       if (mustSendInvites) latestRef.current.onSendInvites?.();
     };
 
-    void transfer().finally(() => {
-      if (stopWaitingRef.current !== stopWaiting) stopWaiting();
-    });
+    trackDraftTransfer(
+      transfer().finally(() => {
+        if (stopWaitingRef.current !== stopWaiting) stopWaiting();
+      }),
+    );
   }, [
     sessionUser,
     pathname,
