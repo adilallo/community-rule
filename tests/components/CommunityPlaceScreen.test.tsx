@@ -223,6 +223,40 @@ describe("CommunityPlaceScreen", () => {
     expect(chips()).toEqual(["Keep Boulder"]);
   });
 
+  it("looks again when the browser is back online", async () => {
+    let online = false;
+    const searchPlaces = vi.fn(async (text: string) => {
+      if (!online) throw new Error("offline");
+      return searchMadeUpPlaces(text);
+    });
+    const { container } = setup({ searchPlaces });
+    type("Bou");
+    await wait();
+    expect(chips()).toEqual(["Keep Bou"]);
+
+    online = true;
+    fireEvent(window, new Event("online"));
+    await wait();
+    expect(chips()).toHaveLength(4);
+    expect(spoken(container)).toBe("4 places match.");
+
+    fireEvent(window, new Event("online"));
+    await wait(1000);
+    expect(searchPlaces).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not look again once the words are kept", async () => {
+    const searchPlaces = vi.fn(() => Promise.reject(new Error("offline")));
+    setup({ searchPlaces });
+    type("Bou");
+    await wait();
+    fireEvent.click(chip("Keep Bou"));
+    fireEvent(window, new Event("online"));
+    await wait(1000);
+    expect(searchPlaces).toHaveBeenCalledOnce();
+    expect(chip("Keep Bou")).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("drops an answer for older letters, in either order", async () => {
     const { asked, searchPlaces } = searchByHand();
     setup({ searchPlaces });
@@ -320,6 +354,17 @@ describe("CommunityPlaceScreen", () => {
       expect(onSubmit).not.toHaveBeenCalled();
     },
   );
+
+  it("reads the reminder out again on a second Enter", () => {
+    const { container } = setup();
+    type("B");
+    enter();
+    const first = container.querySelector("[aria-live] > *");
+    enter();
+    const second = container.querySelector("[aria-live] > *");
+    expect(second).toHaveTextContent(copy.tooShort);
+    expect(second).not.toBe(first);
+  });
 
   it("leaves Enter to a keyboard that is still composing a letter", () => {
     const { container, onSubmit } = setup();

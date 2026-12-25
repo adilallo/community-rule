@@ -40,7 +40,8 @@ function stillFits({ status, text: asked }: PlaceSearchResult, text: string) {
 
 /**
  * Looks up places while someone types. An answer for older letters is dropped,
- * and so is one that arrives after a pick.
+ * and so is one that arrives after a pick. A search that failed is tried again
+ * once the browser is back online.
  *
  * @param text - What stands in the field.
  * @param isPicked - Holds the search, and leaves what it found in place.
@@ -56,7 +57,17 @@ export function usePlaceSearch(
   searchPlaces: SearchPlaces,
 ): PlaceSearch {
   const [found, setFound] = useState<PlaceSearchResult | null>(null);
+  const [timesBackOnline, setTimesBackOnline] = useState(0);
   const asked = text.trim();
+  const hasFailed =
+    !isPicked && found?.status === "failed" && found.text === asked;
+
+  useEffect(() => {
+    if (!hasFailed) return undefined;
+    const searchAgain = () => setTimesBackOnline((times) => times + 1);
+    window.addEventListener("online", searchAgain);
+    return () => window.removeEventListener("online", searchAgain);
+  }, [hasFailed]);
 
   useEffect(() => {
     if (isPicked || asked.length < PLACE_SEARCH_MIN_CHARS) return undefined;
@@ -89,7 +100,7 @@ export function usePlaceSearch(
       clearTimeout(giveUp);
       controller.abort();
     };
-  }, [asked, isPicked, searchPlaces]);
+  }, [asked, isPicked, searchPlaces, timesBackOnline]);
 
   if (!found) return { status: "idle" };
   if (isPicked) return { ...found, isCurrent: true };

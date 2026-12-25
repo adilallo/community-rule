@@ -53,17 +53,17 @@ export function usePlaceField({
   choices: PlaceChoicesProps;
 } {
   const { words, picked } = answer;
-  const [askedToPick, setAskedToPick] = useState(false);
+  const [timesAskedToPick, setTimesAskedToPick] = useState(0);
   const search = usePlaceSearch(words, picked !== null, searchPlaces);
   const text = words.trim();
 
   const change = (next: PlaceAnswer) => {
-    setAskedToPick(false);
+    setTimesAskedToPick(0);
     onChange(next);
   };
 
   let reminder: string | null = null;
-  if (askedToPick) {
+  if (timesAskedToPick > 0) {
     reminder = text.length < PLACE_SEARCH_MIN_CHARS ? tooShort : notPicked;
   }
 
@@ -83,7 +83,7 @@ export function usePlaceField({
       onKeyDown: (event) => {
         if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
         event.preventDefault();
-        if (text && !picked) setAskedToPick(true);
+        if (text && !picked) setTimesAskedToPick((times) => times + 1);
         else onEnter?.(event.currentTarget);
       },
     },
@@ -92,6 +92,7 @@ export function usePlaceField({
       text,
       picked,
       reminder,
+      timesReminded: timesAskedToPick,
       onPick: (place) => change({ words: place.label, picked: place }),
       onKeep: () => change({ words: text, picked: "own" }),
     },

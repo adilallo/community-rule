@@ -12,6 +12,7 @@ export interface PlaceChoicesProps {
   picked: PlaceAnswer["picked"];
   /** Why Enter did nothing. */
   reminder: string | null;
+  timesReminded: number;
   onPick: (_place: CommunityPlace) => void;
   onKeep: () => void;
 }
@@ -21,6 +22,12 @@ const LINE =
 /** Reaches 44 high around a 30 high chip without moving anything. */
 const PRESS_AREA =
   "relative before:absolute before:inset-x-0 before:-inset-y-[7px]";
+
+/**
+ * Whether own words can also be kept while places match. Without it someone
+ * whose town only shares its name with a match has to type on to keep it.
+ */
+const KEEP_BESIDE_MATCHES: boolean = false;
 
 /** A place can hold `$&`, which a plain replacement text would act on. */
 const withWords = (template: string, words: string) =>
@@ -49,6 +56,7 @@ export function PlaceChoices({
   text,
   picked,
   reminder,
+  timesReminded,
   failedMessage = copy.searchFailed,
   onPick,
   onKeep,
@@ -61,7 +69,10 @@ export function PlaceChoices({
   if (search.status === "matches") places = search.places;
   // A place from an earlier visit, before anything is typed.
   else if (picked && picked !== "own") places = [picked];
-  const canKeep = message !== null || picked === "own";
+  const canKeep =
+    message !== null ||
+    picked === "own" ||
+    (KEEP_BESIDE_MATCHES && places.length > 0 && !picked);
 
   return (
     <div className="flex w-full flex-col gap-[var(--space-300)]">
@@ -69,7 +80,10 @@ export function PlaceChoices({
       {reminder ? <p className={LINE}>{reminder}</p> : null}
       {/* The lines above change with every letter. This waits for the answer. */}
       <p aria-live="polite" className="sr-only">
-        {reminder ?? (picked ? "" : spokenFor(search, message))}
+        {/* Words that stay the same are only read again as a new element. */}
+        <span key={timesReminded}>
+          {reminder ?? (picked ? "" : spokenFor(search, message))}
+        </span>
       </p>
       {places.length > 0 || canKeep ? (
         <div
