@@ -25,6 +25,7 @@ const ALLOWED = {
   "asks for the invitation session itself": {
     pattern: /\bgetInviteSession\b/,
     files: [
+      "app/(app)/login/page.tsx",
       "app/api/auth/session/route.ts",
       "app/api/invites/rule-stakeholder/verify/route.ts",
       "lib/server/session.ts",

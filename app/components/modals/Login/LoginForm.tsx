@@ -119,6 +119,8 @@ export type LoginFormProps = {
   variant?: LoginFormVariant;
   /** Overrides URL `next` for `requestMagicLink` (e.g. create-flow exit modal). */
   magicLinkNextPath?: string;
+  /** Fills in the address field before the last address used in this tab. */
+  initialEmail?: string;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
   /** The way on without an email. Its button shows only when this is given. */
@@ -134,6 +136,7 @@ export type LoginFormProps = {
 export default function LoginForm({
   variant = "default",
   magicLinkNextPath,
+  initialEmail,
   wrongAccount = null,
   onDismiss,
   onSent,
@@ -149,7 +152,9 @@ export default function LoginForm({
 
   const generatedHeadingId = useId();
   const titleId = headingId ?? generatedHeadingId;
-  const [email, setEmail] = useState(() => readLastLoginEmail());
+  const [email, setEmail] = useState(
+    () => initialEmail || readLastLoginEmail(),
+  );
   const emailRef = useRef<HTMLInputElement>(null);
   const emailTouchedRef = useRef(false);
   const [sending, setSending] = useState(false);
@@ -287,8 +292,8 @@ export default function LoginForm({
       setEmail(inBox);
       return;
     }
-    setEmail(readLastLoginEmail());
-  }, [searchParams, email]);
+    setEmail(initialEmail || readLastLoginEmail());
+  }, [searchParams, email, initialEmail]);
 
   // "Send a new link" is gone when a failure brings the field back.
   useEffect(() => {
