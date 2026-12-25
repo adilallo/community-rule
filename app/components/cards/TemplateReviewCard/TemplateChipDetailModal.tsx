@@ -152,7 +152,10 @@ function resolveChipContent(
         subtitle: preset.supportText,
         parts: [
           { label: h.corePrinciple, text: s.corePrinciple },
-          { label: h.applicableScope, text: s.applicableScope.join(", ") },
+          {
+            label: h.applicableScope,
+            text: (detail.decisionScopes ?? s.applicableScope).join(", "),
+          },
           { label: h.stepByStepInstructions, text: s.stepByStepInstructions },
           {
             label: h.consensusLevel,

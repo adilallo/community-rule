@@ -200,6 +200,7 @@ export function buildCoreValuesPrefillFromTemplateBody(
  */
 export function templatePresetDetailsFromPrefill(
   prefill: Partial<CreateFlowState>,
+  decisionScopes: TemplateChipSet["decisionScopes"] = {},
 ): Partial<CreateFlowState> {
   const communicationMethodDetailsById: NonNullable<
     CreateFlowState["communicationMethodDetailsById"]
@@ -224,7 +225,7 @@ export function templatePresetDetailsFromPrefill(
       ...preset,
       selectedApplicableScope: decisionApproachScopeForPublish(
         preset.applicableScope,
-        [],
+        decisionScopes[id] ?? [],
       ),
     };
   }
@@ -312,7 +313,10 @@ export function buildAppliedTemplateCreateFlowState(args: {
   fromCreateFlow?: boolean;
 }): CreateFlowState {
   const prefill = buildTemplateCustomizePrefill(args.body, args.slug);
-  const details = templatePresetDetailsFromPrefill(prefill);
+  const details = templatePresetDetailsFromPrefill(
+    prefill,
+    templateChipsForSlug(args.slug)?.decisionScopes,
+  );
   const pinPatch = methodSectionsPinsForHydratedSelections(prefill);
   const title = args.identity?.title?.trim();
   const communityContext = args.identity?.communityContext?.trim();

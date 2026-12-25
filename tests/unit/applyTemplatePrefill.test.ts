@@ -384,8 +384,9 @@ describe("decision scopes of a template draft", () => {
       "consensus-decision-making": [
         "Our purpose and values",
         "Who can be a member",
+        "Changing this Rule",
       ],
-      "modified-consensus": ["Policies"],
+      "modified-consensus": ["Big decisions", "Policies"],
     });
   });
 });
