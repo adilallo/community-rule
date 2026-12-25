@@ -218,7 +218,7 @@ export function PostLoginDraftTransfer({
           // Answers given while the draft was on its way are newer than it.
           if (!local) {
             return hasNewAnswers
-              ? mergeIntoAccountDraft(transferred, prev)
+              ? mergeIntoAccountDraft(transferred, prev, sessionUser.email)
               : transferred;
           }
           const next = { ...transferred, ...prev, serverDraftRevision };

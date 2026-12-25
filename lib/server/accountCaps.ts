@@ -1,3 +1,4 @@
+import { invitedPeople } from "../create/parseInviteEmails";
 import { MAX_STAKEHOLDER_EMAILS } from "../create/stakeholderLimits";
 import { prisma } from "./db";
 import {
@@ -36,6 +37,13 @@ export function capReached(
   code: ApiErrorCode = "rate_limited",
 ) {
   return errorJson(code, message, status);
+}
+
+export function overReaderCap(
+  emails: string[] | undefined,
+  ownerEmail?: string,
+): boolean {
+  return invitedPeople(emails, ownerEmail).length > MAX_RULE_READERS;
 }
 
 export function readerCapReached() {

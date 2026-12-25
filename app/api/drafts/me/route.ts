@@ -6,6 +6,10 @@ import {
   dbUnavailable,
   unauthorized,
 } from "../../../../lib/server/responses";
+import {
+  overReaderCap,
+  readerCapReached,
+} from "../../../../lib/server/accountCaps";
 import { getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
 import {
@@ -63,6 +67,9 @@ export const PUT = apiRoute("drafts.me.put", async (request: NextRequest) => {
   }
 
   const { payload } = validated.data;
+  if (overReaderCap(payload.stakeholderEmails, user.email)) {
+    return readerCapReached();
+  }
 
   const result = await saveRuleDraftForUser(
     user.id,

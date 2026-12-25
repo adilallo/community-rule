@@ -340,6 +340,20 @@ describe("publishRuleBodySchema", () => {
     ).toEqual(read);
   });
 
+  it("still refuses a list of more than 600 entries, good or not", () => {
+    const list = (length: number) => Array.from({ length }, () => "<bad>");
+    const takes = (stakeholderEmails: string[]) => [
+      createFlowStateSchema.safeParse({ stakeholderEmails }).success,
+      publishRuleBodySchema.safeParse({
+        title: "T",
+        document: {},
+        stakeholderEmails,
+      }).success,
+    ];
+    expect(takes(list(600))).toEqual([true, true]);
+    expect(takes(list(601))).toEqual([false, false]);
+  });
+
   it("reads which draft a Rule was made from", () => {
     const parse = (draft: unknown) =>
       publishRuleBodySchema.safeParse({ title: "Ok", document: {}, draft });

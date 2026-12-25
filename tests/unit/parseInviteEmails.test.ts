@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatInviteCountWord,
+  invitedPeople,
   isInviteEmail,
   parseInvitePaste,
 } from "../../lib/create/parseInviteEmails";
@@ -127,6 +128,38 @@ describe("parseInviteEmails", () => {
     expect(result).toEqual({
       added: ["ana@example.org", "bo@example.org"],
       invalid: ["jo@example"],
+      overLimit: ["cy@example.org"],
+      skippedDuplicate: 1,
+    });
+  });
+
+  it("counts each good address once, and never the owner", () => {
+    expect(
+      invitedPeople(
+        [
+          " Ana@example.org ",
+          "ana@example.org",
+          "<dev@example.org>",
+          "",
+          "maya@example.org",
+        ],
+        "Maya@example.org",
+      ),
+    ).toEqual(["ana@example.org"]);
+    expect(invitedPeople(undefined)).toEqual([]);
+  });
+
+  it("gives refused addresses and the owner none of the places", () => {
+    expect(
+      parseInvitePaste(
+        "bo@example.org, maya@example.org, cy@example.org",
+        ["ana@example.org", "<dev@example.org>", "maya@example.org"],
+        2,
+        "maya@example.org",
+      ),
+    ).toEqual({
+      added: ["bo@example.org"],
+      invalid: [],
       overLimit: ["cy@example.org"],
       skippedDuplicate: 1,
     });

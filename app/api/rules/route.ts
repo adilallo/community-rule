@@ -33,7 +33,7 @@ import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders"
 import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
-import { isInviteEmail } from "../../../lib/create/parseInviteEmails";
+import { invitedPeople } from "../../../lib/create/parseInviteEmails";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
 import {
@@ -55,6 +55,8 @@ import {
   capReached,
   consumeAccountInvites,
   consumeAccountNewRule,
+  overReaderCap,
+  readerCapReached,
 } from "../../../lib/server/accountCaps";
 
 /** One anonymous publish per browser per minute. */
@@ -163,6 +165,9 @@ export const POST = apiRoute(
 
     const { title, summary, document, stakeholderEmails, draft } =
       validated.data;
+    if (overReaderCap(stakeholderEmails, user?.email)) {
+      return readerCapReached();
+    }
 
     if (!user) {
       const browserId = await anonymousPublishBrowserId();
@@ -267,7 +272,7 @@ export const POST = apiRoute(
       stakeholderEmails,
       user.email,
     );
-    const inviteEmails = listedEmails.filter(isInviteEmail);
+    const inviteEmails = invitedPeople(listedEmails, user.email);
 
     if (inviteEmails.length > 0) {
       const accountKey = `publish-stakeholders-account:${user.id}`;
@@ -352,7 +357,7 @@ export const POST = apiRoute(
 
     const origin = getPublicOrigin(request);
     const failed = new Set(
-      listedEmails.filter((email) => !isInviteEmail(email)),
+      listedEmails.filter((email) => !inviteEmails.includes(email)),
     );
     const unsettledIds = new Set(invites.map((inv) => inv.id));
     const waiting = [...invites];

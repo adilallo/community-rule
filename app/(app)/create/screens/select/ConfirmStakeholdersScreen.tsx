@@ -22,6 +22,7 @@ import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../../../lib/create/howToSugge
 import { capitalizeCountWord } from "../../../../../lib/create/inviteSendFailedCopy";
 import {
   formatInviteCountWord,
+  invitedPeople,
   parseInvitePaste,
 } from "../../../../../lib/create/parseInviteEmails";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../../lib/create/stakeholderLimits";
@@ -253,10 +254,11 @@ export function ConfirmStakeholdersScreen() {
     (next ?? fieldRef.current)?.focus();
   }, [invitees]);
 
+  const peopleCount = invitedPeople(invitees).length;
   const countLine =
-    invitees.length === 1
+    peopleCount === 1
       ? t("countOne")
-      : t("countMany").replace("{count}", capitalizeCountWord(invitees.length));
+      : t("countMany").replace("{count}", capitalizeCountWord(peopleCount));
 
   const failedInviteEmails = useMemo(() => {
     const raw = state.failedInviteEmails ?? [];
@@ -285,11 +287,11 @@ export function ConfirmStakeholdersScreen() {
 
   const addFrom = (raw: string) => {
     markCreateFlowInteraction();
-    const existing = ownerEmail ? [ownerEmail, ...invitees] : invitees;
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       raw,
-      existing,
-      MAX_STAKEHOLDER_EMAILS + (ownerEmail ? 1 : 0),
+      invitees,
+      MAX_STAKEHOLDER_EMAILS,
+      ownerEmail,
     );
     if (added.length > 0) persistInvitees([...invitees, ...added]);
 
@@ -524,7 +526,7 @@ export function ConfirmStakeholdersScreen() {
           <SuggestChangesField id="suggest-changes" className="lg:hidden" />
         )}
 
-        {invitees.length > 0 ? (
+        {peopleCount > 0 ? (
           <p className="text-medium-label text-[var(--color-content-default-primary)]">
             {countLine}
           </p>
