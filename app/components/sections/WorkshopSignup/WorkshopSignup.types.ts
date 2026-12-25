@@ -28,6 +28,8 @@ export interface WorkshopSignupViewProps {
   /** The server's own words for why the form was not sent. */
   refusal: string | null;
   largeOrganization: boolean;
+  /** Whether the kit page is on. Without it nothing here names the kit. */
+  hasKit: boolean;
   fieldErrors: WorkshopFieldErrors;
   sentTitleRef: RefObject<HTMLHeadingElement | null>;
   /** The answers on their way, `null` when nothing is being sent. */

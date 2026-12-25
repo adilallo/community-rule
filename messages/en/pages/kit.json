@@ -3,10 +3,9 @@
   "banner": {
     "title": "The kit",
     "description": "Everything your community needs to write its Rule together over five short meetings you already hold. Free for volunteer-run groups.",
-    "author": "Media Economies Design Lab",
-    "date": "2026-12-23"
+    "author": "Media Economies Design Lab"
   },
-  "updated": "Last updated December 23, 2026.",
+  "updated": "Last updated {date}.",
   "intro": [
     "The kit is how a community writes its Rule without us in the room. Any member can run it. It spreads the work over five short meetings your community already holds, and it starts on paper."
   ],

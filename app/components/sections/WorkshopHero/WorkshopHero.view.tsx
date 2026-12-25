@@ -22,7 +22,13 @@ const CARD_PLACE_CLASS = [
   "left-[75%] top-[73%] rotate-16",
 ];
 
-function WorkshopHeroView({ className = "" }: { className?: string }) {
+function WorkshopHeroView({
+  className = "",
+  hasKit,
+}: {
+  className?: string;
+  hasKit: boolean;
+}) {
   const copy = useMessages().pages.workshops.hero;
   const href = `#${WORKSHOP_SIGNUP_ANCHOR_ID}`;
 
@@ -52,20 +58,22 @@ function WorkshopHeroView({ className = "" }: { className?: string }) {
             >
               {copy.button}
             </Button>
-            <div className="flex flex-col items-start gap-1">
-              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-large-paragraph">
-                {copy.kitLine}
-              </p>
-              <a
-                href={copy.kitHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={copy.kitLinkLabel}
-                className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4"
-              >
-                {copy.kitLink}
-              </a>
-            </div>
+            {hasKit ? (
+              <div className="flex flex-col items-start gap-1">
+                <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-large-paragraph">
+                  {copy.kitLine}
+                </p>
+                <a
+                  href={copy.kitHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={copy.kitLinkLabel}
+                  className="text-large-paragraph text-[var(--color-content-default-primary)] underline decoration-1 underline-offset-4"
+                >
+                  {copy.kitLink}
+                </a>
+              </div>
+            ) : null}
           </div>
           <p className="border-t border-[var(--color-border-default-secondary)] pt-6 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
             {copy.credit}

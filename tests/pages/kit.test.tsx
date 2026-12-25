@@ -88,9 +88,8 @@ describe("kit page", () => {
     expect(screen.getByText("No form and no account.")).toBeInTheDocument();
   });
 
-  test("does not claim an update that has not happened", () => {
-    const { updated, banner } = messages.pages.kit;
-    expect(updated).toBe("Last updated December 23, 2026.");
-    expect(banner.date).toBe("2026-12-23");
+  test("claims no day until someone says when it went live", async () => {
+    await renderKitPage();
+    expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument();
   });
 });

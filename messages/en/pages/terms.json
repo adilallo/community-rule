@@ -2,11 +2,10 @@
   "_comment": "Interim terms notice while university counsel reviews the policy. No licensing claims about Rules, cards, or templates. Counsel-read copy ships at the 19 Jan 2027 cutover.",
   "banner": {
     "title": "Terms of service",
-    "description": "What you agree to when you use CommunityRule. University counsel reads these terms before they apply.",
-    "author": "Draft for counsel. Not in force.",
-    "date": "2026-11-21"
+    "description": "What you can expect from CommunityRule and what we ask of you.",
+    "author": "Media Economies Design Lab"
   },
-  "updated": "Last updated November 21, 2026.",
+  "updated": "Last updated {date}.",
   "intro": [
     "University counsel is reviewing CommunityRule’s terms of service. The reviewed terms will be posted here before CommunityRule launches. Until then, every Rule starts private, and only the people you invite can read it until you turn on a link that anyone can open. Questions? [Ask an organizer](dialog:ask-organizer)."
   ],
