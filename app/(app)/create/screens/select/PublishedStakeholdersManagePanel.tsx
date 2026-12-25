@@ -13,7 +13,18 @@ import {
   type RuleStakeholderListItem,
   type RuleStakeholderMutationResult,
 } from "../../../../../lib/create/api";
+import {
+  inviteOutcomeUnknown,
+  watchInvites,
+} from "../../../../../lib/create/inviteSync";
 import { isInviteEmail } from "../../../../../lib/create/parseInviteEmails";
+
+const STATUS_KEY = {
+  pending: "managePublished.pending",
+  accepted: "managePublished.accepted",
+  sending: "managePublished.sending",
+  unsent: "managePublished.unsent",
+} as const;
 
 export function PublishedStakeholdersManagePanel({
   ruleId,
@@ -51,6 +62,12 @@ export function PublishedStakeholdersManagePanel({
     void load();
   }, [load]);
 
+  /** Keeps the list on the page when it cannot be read again. */
+  const refresh = async () => {
+    const list = await fetchRuleStakeholders(ruleId);
+    if (list !== null) setItems(list);
+  };
+
   // Without this, focus falls to the page when the removed row goes away.
   useEffect(() => {
     const removedIndex = removedIndexRef.current;
@@ -62,10 +79,11 @@ export function PublishedStakeholdersManagePanel({
     (next ?? fieldRef.current)?.focus();
   }, [items]);
 
-  /** Only a limit is worth the server's own words; it says what to do next. */
+  /** The server's own words only where they say more than "try again". */
   const failureText = (
     res: Extract<RuleStakeholderMutationResult, { ok: false }>,
   ): string => {
+    if (res.status === 409) return res.error;
     if (res.status !== 429) return t("managePublished.actionFailed");
     if (res.retryAfterMs == null || res.retryAfterMs <= 0) return res.error;
     return t("managePublished.rateLimited").replace(
@@ -85,16 +103,28 @@ export function PublishedStakeholdersManagePanel({
     }
     setAddBusy(true);
     const res = await addRuleStakeholder(ruleId, trimmed);
+    const alreadyListed = res.ok === false && res.status === 409;
+    const settled = inviteOutcomeUnknown(res)
+      ? await watchInvites(ruleId, [trimmed], { alreadyListed })
+      : null;
     setAddBusy(false);
-    if (res.ok === true) {
+    if (
+      res.ok === true ||
+      (settled !== null && settled.sent.length > 0 && !alreadyListed)
+    ) {
       setEmail("");
       // An empty field turns Add off, which drops its focus.
       fieldRef.current?.focus();
       void load();
       return;
     }
-    if (res.status === 409) {
-      setFieldError(t("duplicateEmail"));
+    if (settled !== null) {
+      void refresh();
+      if (settled.unknown.length > 0) {
+        setBannerError(t("managePublished.noAnswer"));
+      } else if (settled.sent.length > 0) {
+        setFieldError(t("duplicateEmail"));
+      } else setBannerError(failureText(res));
       return;
     }
     // The reader limit and the owner's own address, both written for the field.
@@ -111,7 +141,8 @@ export function PublishedStakeholdersManagePanel({
     setBusy({ id, action: "remove" });
     const res = await deleteRuleStakeholder(ruleId, id);
     setBusy(null);
-    if (res.ok === true) {
+    // 404: an earlier try that lost its answer already removed them.
+    if (res.ok === true || res.status === 404) {
       removedIndexRef.current =
         items?.findIndex((row) => row.id === id) ?? null;
       void load();
@@ -126,11 +157,16 @@ export function PublishedStakeholdersManagePanel({
     setBusy({ id, action: "resend" });
     const res = await resendRuleStakeholderInvite(ruleId, id);
     setBusy(null);
+    void refresh();
     if (res.ok === true) {
       setSentId(id);
       return;
     }
-    setBannerError(failureText(res));
+    setBannerError(
+      inviteOutcomeUnknown(res) && res.status !== 409
+        ? t("managePublished.noAnswer")
+        : failureText(res),
+    );
   };
 
   return (
@@ -178,13 +214,11 @@ export function PublishedStakeholdersManagePanel({
                 <span className="text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
                   {row.id === sentId
                     ? t("managePublished.sent")
-                    : row.status === "pending"
-                      ? t("managePublished.pending")
-                      : t("managePublished.accepted")}
+                    : t(STATUS_KEY[row.status])}
                 </span>
               </div>
               <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                {row.status === "pending" ? (
+                {row.status === "pending" || row.status === "unsent" ? (
                   <Button
                     type="button"
                     size="small"

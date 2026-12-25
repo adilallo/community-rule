@@ -69,13 +69,16 @@ function saveRefusalCopy(
     return { title: copy.notSavedTitle, message: error };
   }
   const title = copy.publishBannerTitle;
+  if (saveOutcomeUnknown(refusal)) {
+    return { title, message: copy.saveUnanswered };
+  }
   if (status === 429) {
     return {
       title,
       message: isGuest ? copy.anonymousRateLimited : copy.invitesRateLimited,
     };
   }
-  if (!status || status >= 500) {
+  if (status !== undefined && status >= 500) {
     return { title, message: copy.changesNotSaved };
   }
   return { title, message: copy.genericPublishFailed };
@@ -202,6 +205,9 @@ export function useCreateFlowFinalize({
         (email) => email !== ownerEmail,
       );
       const failedBefore = uniqueInviteEmails(state.failedInviteEmails);
+      // Drafts from before `inviteAttempt` can hold rows whose mail failed.
+      // The server cannot tell those from sent ones, so they are made anew.
+      const unmailedRows = state.inviteAttempt === undefined ? failedBefore : [];
       const attemptedBefore = uniqueInviteEmails([
         ...(state.inviteAttempt?.emails ?? []),
         ...failedBefore,
@@ -256,14 +262,15 @@ export function useCreateFlowFinalize({
         const result = await syncRuleInvites({
           ruleId: saved.ruleId,
           removed: attemptedBefore.filter(
-            (email) => !listedEmails.includes(email),
+            (email) =>
+              !listedEmails.includes(email) ||
+              (saved.send && unmailedRows.includes(email)),
           ),
           listed: saved.send ? listedEmails : [],
-          failed: failedBefore,
         });
         if (result.ok === false) {
           setIsPublishing(false);
-          updateState(attempt(attempted));
+          if (unmailedRows.length === 0) updateState(attempt(attempted));
           if (result.reason === "loggedOut") {
             openLogin({ variant: "default", nextPath: loginReturnPath });
             return;
@@ -276,7 +283,9 @@ export function useCreateFlowFinalize({
           );
           return;
         }
-        if (result.failedEmails.length > 0) {
+        const settled =
+          result.failedEmails.length === 0 && result.unknownEmails.length === 0;
+        if (!settled) {
           setIsPublishing(false);
           updateState({
             ...attempt(
@@ -284,6 +293,15 @@ export function useCreateFlowFinalize({
             ),
             failedInviteEmails: result.failedEmails,
           });
+          if (result.unknownEmails.length > 0) {
+            showBanner(
+              publishCopy.publishBannerTitle,
+              result.listLost
+                ? publishCopy.connectionLost
+                : publishCopy.invitesStillSending,
+            );
+            return;
+          }
           showInvitesNotSentBanner(result.failedEmails, result.limitMessage);
           return;
         }

@@ -101,6 +101,8 @@ export const POST = apiRoute(
         inviteTokenHash: newHash,
         inviteExpiresAt: newExp,
         acceptedAt: null,
+        // Whoever holds the link was mailed it.
+        sendingAt: null,
       },
     });
 

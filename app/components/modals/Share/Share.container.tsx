@@ -22,6 +22,10 @@ import {
   patchRuleShare,
   type RuleStakeholderMutationResult,
 } from "../../../../lib/create/api";
+import {
+  inviteOutcomeUnknown,
+  watchInvites,
+} from "../../../../lib/create/inviteSync";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../lib/create/stakeholderLimits";
 import {
   formatInviteCountWord,
@@ -125,6 +129,8 @@ const ShareContainer = memo<ShareProps>((props) => {
   /** Counts closings, so an answer that comes after one is dropped. */
   const closingsRef = useRef(0);
   const retriedLoadRef = useRef(false);
+  /** Sent from here, but nobody could say whether the mail went out. */
+  const unansweredRef = useRef(new Set<string>());
 
   const [settings, setSettings] = useState<RuleShareSettings | null>(
     previewSettings ?? null,
@@ -162,6 +168,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       setJustInvited([]);
       closingsRef.current += 1;
       retriedLoadRef.current = false;
+      unansweredRef.current.clear();
       setLoadNonce(0);
       setLinkCopied(false);
       setCopyFailed(false);
@@ -319,9 +326,14 @@ const ShareContainer = memo<ShareProps>((props) => {
   const handleInvite = useCallback(async () => {
     if (!settings || inviteBusy || inviteValue.trim() === "") return;
     // The owner counts as already there, and not toward the people invited.
+    // Someone whose mail is not known to be out can be sent again: the server
+    // refuses a second mail.
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       inviteValue,
-      [settings.ownerEmail, ...settings.readers.map((r) => r.email)],
+      [
+        settings.ownerEmail,
+        ...settings.readers.filter((r) => !r.invite).map((r) => r.email),
+      ],
       MAX_STAKEHOLDER_EMAILS + 1,
     );
     const isList =
@@ -335,21 +347,36 @@ const ShareContainer = memo<ShareProps>((props) => {
     let tried = 0;
     let repeats = skippedDuplicate;
     let refusal: string | null = null;
+    let listChanged = false;
     for (const email of added) {
       const res: RuleStakeholderMutationResult = ruleId
         ? await addRuleStakeholder(ruleId, email)
         : { ok: true };
-      if (res.ok === false) {
-        if (res.status !== 409) {
+      if (res.ok === false && ruleId && inviteOutcomeUnknown(res)) {
+        const settled = await watchInvites(ruleId, [email], {
+          alreadyListed: res.status === 409,
+        });
+        listChanged = true;
+        if (settled.unknown.length > 0) {
+          unansweredRef.current.add(email);
+          refusal = sent.length > 0 ? copy.inviteRestUnknown : copy.inviteUnknown;
+          break;
+        }
+        const wasUnanswered = unansweredRef.current.delete(email);
+        if (settled.failed.length > 0) {
           refusal = refusalWords(copy, res, sent.length > 0);
           break;
         }
-        repeats += 1;
+        if (res.status === 409 && !wasUnanswered) repeats += 1;
+        else sent.push(email);
+      } else if (res.ok === false) {
+        refusal = refusalWords(copy, res, sent.length > 0);
+        break;
       } else sent.push(email);
       tried += 1;
     }
     const next =
-      ruleId && (sent.length > 0 || repeats > skippedDuplicate)
+      ruleId && (sent.length > 0 || listChanged)
         ? await fetchRuleShare(ruleId)
         : null;
     if (closings !== closingsRef.current) return;
@@ -359,7 +386,10 @@ const ShareContainer = memo<ShareProps>((props) => {
     else if (sent.length > 0) {
       setSettings({
         ...settings,
-        readers: [...settings.readers, ...sent.map(toReader)],
+        readers: [
+          ...settings.readers.filter((r) => !sent.includes(r.email)),
+          ...sent.map(toReader),
+        ],
       });
     }
     setJustInvited(sent);
@@ -457,10 +487,11 @@ const ShareContainer = memo<ShareProps>((props) => {
             ?.id
         : undefined;
     }
-    if (
-      !stakeholderId ||
-      !(await deleteRuleStakeholder(ruleId, stakeholderId)).ok
-    ) {
+    const removal = stakeholderId
+      ? await deleteRuleStakeholder(ruleId, stakeholderId)
+      : null;
+    // 404: an earlier try that lost its answer already removed them.
+    if (!removal || (removal.ok === false && removal.status !== 404)) {
       setRemoveBusy(false);
       setRemoveFailed(true);
       return;
@@ -575,10 +606,16 @@ const ShareContainer = memo<ShareProps>((props) => {
   const selectValue = selectValueFor(settings.visibility, phase);
   const isJustInvited = (reader: SharePerson) =>
     justInvited.includes(reader.email);
-  // Only the first reader has a row, so the person just invited goes first.
+  // Only the first reader has a row, so the person just invited goes first,
+  // then anyone whose invitation still needs the owner.
+  const isUnsent = (reader: SharePerson) =>
+    !isJustInvited(reader) && reader.invite === "unsent";
   const { shown, overflowCount } = visibleShareReaders([
     ...settings.readers.filter(isJustInvited),
-    ...settings.readers.filter((reader) => !isJustInvited(reader)),
+    ...settings.readers.filter(isUnsent),
+    ...settings.readers.filter(
+      (reader) => !isJustInvited(reader) && !isUnsent(reader),
+    ),
   ]);
   const overflowLabel =
     overflowCount === 1

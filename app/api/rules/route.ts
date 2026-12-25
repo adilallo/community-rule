@@ -12,7 +12,10 @@ import {
   hashRuleClaimToken,
   newSessionToken,
 } from "../../../lib/server/hash";
-import { sendRuleStakeholderInviteEmail } from "../../../lib/server/mail";
+import {
+  sendFirstInvite,
+  whileMarkedSending,
+} from "../../../lib/server/inviteSending";
 import { anonymousPublishBrowserId } from "../../../lib/server/anonymousPublish";
 import {
   rateLimitCoolingDown,
@@ -60,6 +63,8 @@ const DRAFT_DELETE_ATTEMPTS = 3;
 const STAKEHOLDER_PUBLISH_MIN_INTERVAL_MS = 60_000;
 /** Each one is its own connection, and a mail server refuses too many. */
 const INVITE_MAILS_AT_ONCE = 5;
+/** Room for 300 people, behind another press doing the same. */
+const PUBLISH_TRANSACTION_TIMEOUT_MS = 20_000;
 
 /** How far back a finish that lost its answer is still recognized. */
 const REPEATED_PUBLISH_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -70,10 +75,11 @@ const REPEATED_PUBLISH_WINDOW_MS = 24 * 60 * 60 * 1000;
  * invite everyone twice.
  */
 async function ruleAlreadySaved(
+  db: Prisma.TransactionClient,
   userId: string,
   body: { title: string; summary: string | null; document: unknown },
 ) {
-  const candidates = await prisma.publishedRule.findMany({
+  const candidates = await db.publishedRule.findMany({
     where: {
       userId,
       title: body.title,
@@ -229,8 +235,12 @@ export const POST = apiRoute(
       });
     }
 
-    const saved = await ruleAlreadySaved(user.id, { title, summary, document });
-    if (saved) {
+    const alreadySavedResponse = async (saved: {
+      id: string;
+      title: string;
+      summary: string | null;
+      createdAt: Date;
+    }) => {
       await deleteDraftAfterPublish(user.id, requestId);
       return NextResponse.json({
         rule: {
@@ -241,7 +251,14 @@ export const POST = apiRoute(
         },
         alreadySaved: true,
       });
-    }
+    };
+
+    const saved = await ruleAlreadySaved(prisma, user.id, {
+      title,
+      summary,
+      document,
+    });
+    if (saved) return alreadySavedResponse(saved);
 
     // Looked at first so that a refused Rule uses up no invitations.
     if (!(await accountMayStartRule(user.id))) {
@@ -271,121 +288,102 @@ export const POST = apiRoute(
       return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
-    if (inviteEmails.length === 0) {
-      const rule = await prisma.publishedRule.create({
-        data: {
-          userId: user.id,
-          title,
-          summary,
-          document: document as Prisma.InputJsonValue,
-          ...publishedRuleAnalyticsColumns(document),
-        },
-      });
-      await linkUploadsToRule({
-        ruleId: rule.id,
-        document,
-        userId: user.id,
-      });
-      await deleteDraftAfterPublish(user.id, requestId);
-
-      return NextResponse.json({
-        rule: {
-          id: rule.id,
-          title: rule.title,
-          summary: rule.summary,
-          createdAt: rule.createdAt,
-        },
-      });
-    }
-
-    let pepper: string;
-    try {
-      pepper = getSessionPepper();
-    } catch (err) {
-      logRouteError("rules.publish", requestId, err, {
-        phase: "getSessionPepper",
-      });
-      return serverMisconfigured();
+    let pepper = "";
+    if (inviteEmails.length > 0) {
+      try {
+        pepper = getSessionPepper();
+      } catch (err) {
+        logRouteError("rules.publish", requestId, err, {
+          phase: "getSessionPepper",
+        });
+        return serverMisconfigured();
+      }
     }
 
     const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
-    const { rule, invites } = await prisma.$transaction(async (tx) => {
-      const created = await tx.publishedRule.create({
-        data: {
-          userId: user.id,
+    const stored = await prisma.$transaction(
+      async (tx) => {
+        // Two presses close together both pass the look above.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
+        const twin = await ruleAlreadySaved(tx, user.id, {
           title,
-          summary,
-          document: document as Prisma.InputJsonValue,
-          ...publishedRuleAnalyticsColumns(document),
-        },
-      });
-      const toSend: { email: string; token: string }[] = [];
-      for (const email of inviteEmails) {
-        const token = newSessionToken();
-        const tokenHash = hashSessionToken(token, pepper);
-        await tx.ruleStakeholder.create({
-          data: {
-            ruleId: created.id,
-            email,
-            invitedByUserId: user.id,
-            inviteTokenHash: tokenHash,
-            inviteExpiresAt: expiresAt,
-          },
-        });
-        toSend.push({ email, token });
-      }
-      return { rule: created, invites: toSend };
-    });
-
-    const origin = getPublicOrigin(request);
-    const unsent = new Set<string>();
-    const sendInvite = async (inv: (typeof invites)[number]) => {
-      const verifyUrl = stakeholderInviteVerifyUrl(origin, inv.token);
-      try {
-        await sendRuleStakeholderInviteEmail({
-          to: inv.email,
-          verifyUrl,
-          origin,
-          communityName: title,
-          inviterEmail: user.email,
           summary,
           document,
         });
-      } catch (err) {
-        unsent.add(inv.email);
-        logRouteError("rules.publish", requestId, err, {
-          phase: "sendRuleStakeholderInviteEmail",
-        });
-        // A row means "invited". Left behind, it would hide the failure from
-        // the next Send, which skips everyone who has one.
-        try {
-          await prisma.ruleStakeholder.deleteMany({
-            where: { ruleId: rule.id, email: inv.email },
-          });
-        } catch (delErr) {
-          logRouteError("rules.publish", requestId, delErr, {
-            phase: "removeUnsentInvite",
-          });
-        }
-      }
-    };
-    const waiting = [...invites];
-    await Promise.all(
-      Array.from({ length: INVITE_MAILS_AT_ONCE }, async () => {
-        for (let inv = waiting.shift(); inv; inv = waiting.shift()) {
-          await sendInvite(inv);
-        }
-      }),
-    );
-    const failedEmails = invites
-      .map((inv) => inv.email)
-      .filter((email) => unsent.has(email));
+        if (twin) return { twin };
 
+        const created = await tx.publishedRule.create({
+          data: {
+            userId: user.id,
+            title,
+            summary,
+            document: document as Prisma.InputJsonValue,
+            ...publishedRuleAnalyticsColumns(document),
+          },
+        });
+        const toSend: { id: string; email: string; token: string }[] = [];
+        for (const email of inviteEmails) {
+          const token = newSessionToken();
+          const row = await tx.ruleStakeholder.create({
+            data: {
+              ruleId: created.id,
+              email,
+              invitedByUserId: user.id,
+              inviteTokenHash: hashSessionToken(token, pepper),
+              inviteExpiresAt: expiresAt,
+              sendingAt: new Date(),
+            },
+          });
+          toSend.push({ id: row.id, email, token });
+        }
+        return { rule: created, invites: toSend };
+      },
+      { timeout: PUBLISH_TRANSACTION_TIMEOUT_MS },
+    );
+    if ("twin" in stored) return alreadySavedResponse(stored.twin);
+    const { rule, invites } = stored;
+
+    // Before the mails, which can take minutes: a server that stops halfway
+    // must not leave the files without their Rule.
     await linkUploadsToRule({
       ruleId: rule.id,
       document,
       userId: user.id,
     });
+
+    const origin = getPublicOrigin(request);
+    const failedIds = new Set<string>();
+    const unsettledIds = new Set(invites.map((inv) => inv.id));
+    const waiting = [...invites];
+    const sendWaiting = async () => {
+      for (let inv = waiting.shift(); inv; inv = waiting.shift()) {
+        const outcome = await sendFirstInvite({
+          id: inv.id,
+          mail: {
+            to: inv.email,
+            verifyUrl: stakeholderInviteVerifyUrl(origin, inv.token),
+            origin,
+            communityName: title,
+            inviterEmail: user.email,
+            summary,
+            document,
+          },
+          scope: "rules.publish",
+          requestId,
+        });
+        if (outcome === "failed") failedIds.add(inv.id);
+        unsettledIds.delete(inv.id);
+      }
+    };
+    if (invites.length > 0) {
+      await whileMarkedSending(unsettledIds, () =>
+        Promise.all(Array.from({ length: INVITE_MAILS_AT_ONCE }, sendWaiting)),
+      );
+    }
+    const failedEmails = invites
+      .filter((inv) => failedIds.has(inv.id))
+      .map((inv) => inv.email);
+
     await deleteDraftAfterPublish(user.id, requestId);
 
     return NextResponse.json({

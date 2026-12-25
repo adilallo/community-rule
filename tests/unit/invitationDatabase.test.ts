@@ -36,7 +36,11 @@ vi.mock("../../lib/server/mail", () => ({
 import { prisma } from "../../lib/server/db";
 import { POST as PUBLISH } from "../../app/api/rules/route";
 import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
-import { POST as INVITE } from "../../app/api/rules/[id]/stakeholders/route";
+import { DELETE as REMOVE } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
+import {
+  GET as LIST,
+  POST as INVITE,
+} from "../../app/api/rules/[id]/stakeholders/route";
 import { POST as RESEND } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/resend/route";
 
 /**
@@ -76,6 +80,39 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       params: Promise.resolve({ id: ruleId }),
     });
   }
+
+  function resend(ruleId: string, stakeholderId: string) {
+    return RESEND(
+      post(`/api/rules/${ruleId}/stakeholders/${stakeholderId}/resend`),
+      { params: Promise.resolve({ id: ruleId, stakeholderId }) },
+    );
+  }
+
+  /** The list Share and the Invite page read, as `{ address: status }`. */
+  async function statuses(ruleId: string): Promise<Record<string, string>> {
+    const res = await LIST(
+      new NextRequest(`https://x.test/api/rules/${ruleId}/stakeholders`),
+      { params: Promise.resolve({ id: ruleId }) },
+    );
+    const { stakeholders } = (await res.json()) as {
+      stakeholders: { email: string; status: string }[];
+    };
+    return Object.fromEntries(stakeholders.map((r) => [r.email, r.status]));
+  }
+
+  /** Holds the mail to one address until the test decides how it went. */
+  function holdMailTo(address: string) {
+    let settle!: { sent: () => void; failed: () => void };
+    const held = new Promise<void>((resolve, reject) => {
+      settle = { sent: resolve, failed: () => reject(new Error("refused")) };
+    });
+    sendInviteMock.mockImplementation(({ to }: { to: string }) =>
+      to === address ? held : Promise.resolve(),
+    );
+    return settle;
+  }
+
+  const mailedTo = () => sendInviteMock.mock.calls.map(([mail]) => mail.to);
 
   function storedRule(readers = 0, invitedAt = new Date()) {
     return prisma.publishedRule.create({
@@ -226,5 +263,150 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       "You can start up to 20 Rules a day. Ask an organizer if your community needs more.",
     );
     expect(sendInviteMock).not.toHaveBeenCalled();
+  });
+
+  describe("while mails are still going out", () => {
+    it("tells a second Finish who is still waiting, then who was not mailed", async () => {
+      const dev = holdMailTo("dev@example.org");
+      const first = publish(["rosa@example.org", "dev@example.org"]);
+      await vi.waitFor(() => expect(sendInviteMock).toHaveBeenCalledTimes(2));
+
+      const second = await (
+        await publish(["rosa@example.org", "dev@example.org"])
+      ).json();
+      expect(second.alreadySaved).toBe(true);
+      await vi.waitFor(async () =>
+        expect(await statuses(second.rule.id)).toEqual({
+          "rosa@example.org": "pending",
+          "dev@example.org": "sending",
+        }),
+      );
+
+      dev.failed();
+      const answered = await (await first).json();
+
+      expect(answered.failedEmails).toEqual(["dev@example.org"]);
+      expect(await statuses(second.rule.id)).toEqual({
+        "rosa@example.org": "pending",
+      });
+      expect(mailedTo().sort()).toEqual(["dev@example.org", "rosa@example.org"]);
+    });
+
+    it("saves one Rule when two presses arrive together", async () => {
+      const answers = await Promise.all([publish([]), publish([])]);
+
+      const bodies = await Promise.all(answers.map((res) => res.json()));
+      expect(bodies[0].rule.id).toBe(bodies[1].rule.id);
+      expect(bodies.filter((body) => body.alreadySaved)).toHaveLength(1);
+      expect(
+        await prisma.publishedRule.count({ where: { userId: owner.id } }),
+      ).toBe(1);
+    });
+
+    it("mails nobody the owner removed before their turn", async () => {
+      const waiting = Array.from({ length: 5 }, (_, i) => `p${i}@example.org`);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      sendInviteMock.mockImplementation(() => held);
+      const finish = publish([...waiting, "last@example.org"]);
+      await vi.waitFor(() => expect(sendInviteMock).toHaveBeenCalledTimes(5));
+
+      const last = await prisma.ruleStakeholder.findFirstOrThrow({
+        where: { email: "last@example.org", rule: { userId: owner.id } },
+      });
+      await REMOVE(
+        new NextRequest("https://x.test/api", { method: "DELETE" }),
+        {
+          params: Promise.resolve({
+            id: last.ruleId,
+            stakeholderId: last.id,
+          }),
+        },
+      );
+      release();
+
+      expect(await (await finish).json()).not.toHaveProperty("failedEmails");
+      expect(mailedTo().sort()).toEqual(waiting);
+    });
+
+    it("refuses a resend until the first mail is settled", async () => {
+      const rule = await storedRule();
+      const rosa = holdMailTo("rosa@example.org");
+      const adding = invite(rule.id, "rosa@example.org");
+      await vi.waitFor(() => expect(sendInviteMock).toHaveBeenCalledTimes(1));
+      const row = await prisma.ruleStakeholder.findFirstOrThrow({
+        where: { ruleId: rule.id },
+      });
+
+      expect((await resend(rule.id, row.id)).status).toBe(409);
+      rosa.sent();
+      expect((await adding).status).toBe(201);
+
+      expect((await resend(rule.id, row.id)).status).toBe(200);
+      expect(sendInviteMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("keeps the first link and mails nobody twice when a lost add is sent again", async () => {
+    const rule = await storedRule();
+    await invite(rule.id, "rosa@example.org");
+    const before = await prisma.ruleStakeholder.findFirstOrThrow({
+      where: { ruleId: rule.id },
+    });
+
+    expect((await invite(rule.id, "rosa@example.org")).status).toBe(409);
+
+    expect(
+      await prisma.ruleStakeholder.findMany({ where: { ruleId: rule.id } }),
+    ).toEqual([before]);
+    expect(sendInviteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("mails a person once when two adds arrive together", async () => {
+    const rule = await storedRule();
+
+    const answers = await Promise.all([
+      invite(rule.id, "rosa@example.org"),
+      invite(rule.id, "rosa@example.org"),
+    ]);
+
+    expect(answers.map((res) => res.status).sort()).toEqual([201, 409]);
+    expect(sendInviteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops calling a mail on its way once its server is gone, and invites again", async () => {
+    const rule = await storedRule(1);
+    const [abandoned] = rule.stakeholders;
+    const markedAgo = (ms: number) =>
+      prisma.ruleStakeholder.update({
+        where: { id: abandoned!.id },
+        data: { sendingAt: new Date(Date.now() - ms) },
+      });
+
+    await markedAgo(30_000);
+    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "sending" });
+    expect((await invite(rule.id, "reader-0@example.org")).status).toBe(409);
+
+    await markedAgo(61_000);
+    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "unsent" });
+    expect((await invite(rule.id, "reader-0@example.org")).status).toBe(201);
+
+    expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "pending" });
+    expect(sendInviteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the earlier link when a resend could not be mailed", async () => {
+    const rule = await storedRule();
+    await invite(rule.id, "rosa@example.org");
+    const before = await prisma.ruleStakeholder.findFirstOrThrow({
+      where: { ruleId: rule.id },
+    });
+    sendInviteMock.mockRejectedValueOnce(new Error("refused"));
+
+    expect((await resend(rule.id, before.id)).status).toBe(502);
+
+    expect(
+      await prisma.ruleStakeholder.findUnique({ where: { id: before.id } }),
+    ).toEqual(before);
   });
 });

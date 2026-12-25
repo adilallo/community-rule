@@ -41,6 +41,8 @@ export type ShareCopy = {
   inviteSentMany: string;
   inviteFailed: string;
   inviteRestFailed: string;
+  inviteUnknown: string;
+  inviteRestUnknown: string;
   inviteRuleLimit: string;
   inviteDayLimit: string;
   inviteAskOrganizer: string;
@@ -50,6 +52,8 @@ export type ShareCopy = {
   you: string;
   holdsThePen: string;
   canRead: string;
+  inviteUnsent: string;
+  inviteSending: string;
   overflowReaders: string;
   overflowReadersOne: string;
   loading: string;

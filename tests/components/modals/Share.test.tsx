@@ -13,6 +13,7 @@ import {
   addRuleStakeholder,
   deleteRuleStakeholder,
   fetchRuleShare,
+  fetchRuleStakeholders,
   patchRuleShare,
 } from "../../../lib/create/api";
 import type { RuleShareSettings } from "../../../lib/ruleShareTypes";
@@ -21,6 +22,7 @@ vi.mock("../../../lib/create/api", () => ({
   patchRuleShare: vi.fn(),
   fetchRuleShare: vi.fn(),
   addRuleStakeholder: vi.fn(),
+  fetchRuleStakeholders: vi.fn(),
   deleteRuleStakeholder: vi.fn(),
 }));
 
@@ -73,6 +75,7 @@ beforeEach(() => {
   writeText.mockResolvedValue(undefined);
   vi.mocked(patchRuleShare).mockReset();
   vi.mocked(addRuleStakeholder).mockReset();
+  vi.mocked(fetchRuleStakeholders).mockReset();
   vi.mocked(fetchRuleShare).mockReset();
   vi.mocked(deleteRuleStakeholder).mockReset();
   Object.defineProperty(window.navigator, "clipboard", {
@@ -894,6 +897,7 @@ describe("Share modal", () => {
           ok: false,
           status: 502,
           error: "Invitations were not sent",
+          mailFailed: true,
         });
       vi.mocked(fetchRuleShare).mockResolvedValue({
         ok: true,
@@ -911,24 +915,29 @@ describe("Share modal", () => {
     });
 
     it.each([
-      [502, "Invitations were not sent"],
-      [500, "internal_error"],
-      [429, "Too many invitations today"],
+      [502, "Invitations were not sent", true],
+      [500, "internal_error", false],
+      [429, "Too many invitations today", false],
     ])(
       "never shows the server's words for a %i",
-      async (status, error) => {
+      async (status, error, mailFailed) => {
         vi.mocked(addRuleStakeholder).mockResolvedValue({
           ok: false,
           status,
           error,
+          ...(mailFailed ? { mailFailed } : {}),
         });
+        vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
         openForRule();
         await invite("pat@example.com");
         const words =
           status === 429
             ? "You can send up to 300 invitations a day. Ask an organizer for more."
             : "The invitation did not send. Check your connection and try again.";
-        expect(await screen.findByText(words)).toBeInTheDocument();
+        // A 500 may have mailed them, so the list is read first.
+        expect(
+          await screen.findByText(words, {}, { timeout: 4000 }),
+        ).toBeInTheDocument();
         expect(screen.queryByText(error)).not.toBeInTheDocument();
         expect(field()).toHaveValue("pat@example.com");
         expect(field()).toBeValid();

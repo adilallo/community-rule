@@ -5,12 +5,18 @@ import {
   isDatabaseConfigured,
 } from "../../../../../../../lib/server/env";
 import { hashSessionToken, newSessionToken } from "../../../../../../../lib/server/hash";
-import { sendRuleStakeholderInviteEmail } from "../../../../../../../lib/server/mail";
+import {
+  inviteStatus,
+  sendMarkedInvite,
+  sendingStoppedBefore,
+  whileMarkedSending,
+} from "../../../../../../../lib/server/inviteSending";
 import { apiRoute } from "../../../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../../../lib/server/requestId";
 import { stakeholderInviteVerifyUrl } from "../../../../../../../lib/server/ruleStakeholderInviteOps";
 import { STAKEHOLDER_INVITE_TTL_MS } from "../../../../../../../lib/server/ruleStakeholders";
 import {
+  conflict,
   dbUnavailable,
   errorJson,
   notFound,
@@ -32,6 +38,8 @@ import {
 import { getPublicOrigin } from "../../../../../../../lib/server/publicOrigin";
 
 type RouteContext = { params: Promise<{ id: string; stakeholderId: string }> };
+
+const STILL_SENDING_MESSAGE = "That invitation is still being sent.";
 
 export const POST = apiRoute<RouteContext>(
   "rules.stakeholders.resend",
@@ -56,6 +64,7 @@ export const POST = apiRoute<RouteContext>(
         inviteExpiresAt: true,
         invitedAt: true,
         acceptedAt: true,
+        sendingAt: true,
         rule: {
           select: {
             ...RULE_READER_SELECT,
@@ -81,6 +90,10 @@ export const POST = apiRoute<RouteContext>(
       );
     }
 
+    if (inviteStatus(row) === "sending") {
+      return conflict(STILL_SENDING_MESSAGE);
+    }
+
     const rl = rateLimitKey(`rule-stakeholders-resend:${row.id}`, 60_000);
     if (rl.ok === false) {
       return rateLimited(rl.retryAfterMs);
@@ -100,46 +113,51 @@ export const POST = apiRoute<RouteContext>(
       return serverMisconfigured();
     }
 
-    const prevHash = row.inviteTokenHash;
-    const prevExp = row.inviteExpiresAt;
-    const prevInvitedAt = row.invitedAt;
     const token = newSessionToken();
     const newHash = hashSessionToken(token, pepper);
-    const newExp = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
-    const resentAt = new Date();
-
-    await prisma.ruleStakeholder.update({
-      where: { id: row.id },
+    const marked = await prisma.ruleStakeholder.updateMany({
+      where: {
+        id: row.id,
+        acceptedAt: null,
+        OR: [{ sendingAt: null }, { sendingAt: { lt: sendingStoppedBefore() } }],
+      },
       data: {
         inviteTokenHash: newHash,
-        inviteExpiresAt: newExp,
-        invitedAt: resentAt,
+        inviteExpiresAt: new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS),
+        invitedAt: new Date(),
+        sendingAt: new Date(),
       },
     });
+    if (marked.count === 0) {
+      return conflict(STILL_SENDING_MESSAGE);
+    }
 
     const origin = getPublicOrigin(request);
-    const verifyUrl = stakeholderInviteVerifyUrl(origin, token);
-    try {
-      await sendRuleStakeholderInviteEmail({
-        to: row.email,
-        verifyUrl,
-        origin,
-        communityName: row.rule.title,
-        inviterEmail: user.email,
-        summary: row.rule.summary,
-        document: row.rule.document,
-      });
-    } catch (err) {
-      logRouteError("rules.stakeholders.resend", requestId, err, {
-        phase: "sendRuleStakeholderInviteEmail",
-      });
+    const outcome = await whileMarkedSending(new Set([row.id]), () =>
+      sendMarkedInvite({
+        id: row.id,
+        mail: {
+          to: row.email,
+          verifyUrl: stakeholderInviteVerifyUrl(origin, token),
+          origin,
+          communityName: row.rule.title,
+          inviterEmail: user.email,
+          summary: row.rule.summary,
+          document: row.rule.document,
+        },
+        scope: "rules.stakeholders.resend",
+        requestId,
+      }),
+    );
+    if (outcome === "failed") {
       await prisma.ruleStakeholder
-        .update({
-          where: { id: row.id },
+        .updateMany({
+          where: { id: row.id, inviteTokenHash: newHash },
           data: {
-            inviteTokenHash: prevHash,
-            inviteExpiresAt: prevExp,
-            invitedAt: prevInvitedAt,
+            inviteTokenHash: row.inviteTokenHash,
+            inviteExpiresAt: row.inviteExpiresAt,
+            invitedAt: row.invitedAt,
+            sendingAt: row.sendingAt,
           },
         })
         .catch(() => {});

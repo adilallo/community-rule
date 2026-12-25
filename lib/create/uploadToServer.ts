@@ -5,6 +5,7 @@ import {
   validateCreateFlowUploadFile,
   type CreateFlowUploadValidationReason,
 } from "./createFlowUploadValidation";
+import { timeLimit } from "./timeLimit";
 
 export type UploadToServerResult = {
   url: string;
@@ -12,6 +13,9 @@ export type UploadToServerResult = {
   mimeType: string;
   byteLength: number;
 };
+
+/** Finish uploads the logo first, and stays locked until this answers. */
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 const VALIDATION_REASONS = new Set<CreateFlowUploadValidationReason>([
   "empty",
@@ -44,17 +48,23 @@ export async function uploadCreateFlowFile(
   formData.append("purpose", purpose);
   formData.append("file", file);
 
-  const res = await fetch("/api/uploads", {
-    method: "POST",
-    body: formData,
-    credentials: "same-origin",
-  });
-
+  const limit = timeLimit(UPLOAD_TIMEOUT_MS);
+  let res: Response;
   let body: unknown;
   try {
-    body = await res.json();
-  } catch {
-    body = {};
+    res = await fetch("/api/uploads", {
+      method: "POST",
+      body: formData,
+      credentials: "same-origin",
+      signal: limit.signal,
+    });
+    try {
+      body = await res.json();
+    } catch {
+      body = {};
+    }
+  } finally {
+    limit.clear();
   }
 
   const errParts = (() => {

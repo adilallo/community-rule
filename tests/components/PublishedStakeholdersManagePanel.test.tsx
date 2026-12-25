@@ -174,8 +174,13 @@ describe("People list of a finished Rule", () => {
     });
     await openPanel();
     await add("ana@example.org");
+    // They may have been mailed, so the list is read first.
     expect(
-      await screen.findByText("Something went wrong. Try again."),
+      await screen.findByText(
+        "Something went wrong. Try again.",
+        {},
+        { timeout: 4000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Database unavailable/)).not.toBeInTheDocument();
   });

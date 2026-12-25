@@ -107,6 +107,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         inviteTokenHash: "hash-new-token",
         inviteExpiresAt: expect.any(Date),
         acceptedAt: null,
+        sendingAt: null,
       },
     });
     expect(sendInviteMock).toHaveBeenCalledWith(

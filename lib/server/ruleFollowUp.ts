@@ -51,7 +51,7 @@ export async function sendDueRuleFollowUpEmails(
       visibility: true,
       createdAt: true,
       updatedAt: true,
-      _count: { select: { stakeholders: true } },
+      _count: { select: { stakeholders: { where: { sendingAt: null } } } },
       user: { select: { email: true } },
     },
   });

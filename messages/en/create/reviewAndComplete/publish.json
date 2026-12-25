@@ -2,6 +2,8 @@
   "publishBannerTitle": "Could not finish",
   "notSavedTitle": "Your Rule was not saved",
   "changesNotSaved": "Your changes did not save. Check your connection and try again.",
+  "saveUnanswered": "No answer came back, so this may already be saved. Your answers are still here. Check your connection and try again.",
+  "invitesStillSending": "Your Rule is saved. Some invitations are still being sent. Try again in a minute to see if they all went out.",
   "connectionLost": "Your Rule is saved. Check your connection and try again.",
   "missingCommunityName": "Add a community name before you finish.",
   "publishButtonPublishing": "Finishing…",

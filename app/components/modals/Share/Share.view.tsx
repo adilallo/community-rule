@@ -390,7 +390,11 @@ export const ShareView = memo(function ShareView({
                         roleLabel={
                           justInvited.includes(reader.email)
                             ? copy.inviteSent
-                            : copy.canRead
+                            : reader.invite === "unsent"
+                              ? copy.inviteUnsent
+                              : reader.invite === "sending"
+                                ? copy.inviteSending
+                                : copy.canRead
                         }
                         removeLabel={copy.remove}
                         removeId={`${titleId}-remove-${reader.email}`}

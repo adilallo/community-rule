@@ -8,6 +8,8 @@ const publishedRuleDeleteMock = vi.fn();
 const publishedRuleFindManyMock = vi.fn();
 const publishedRuleCountMock = vi.fn();
 const stakeholderCountMock = vi.fn();
+const stakeholderCreateMock = vi.fn();
+const stakeholderUpdateManyMock = vi.fn();
 const stakeholderDeleteManyMock = vi.fn();
 const sendInviteMock = vi.fn();
 const rateLimitHitsConsumeMock = vi.fn();
@@ -81,8 +83,7 @@ vi.mock("../../lib/server/ruleDrafts", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
-      transactionMock(fn),
+    $transaction: (...args: unknown[]) => transactionMock(...args),
     publishedRule: {
       create: (...args: unknown[]) => publishedRuleCreateMock(...args),
       delete: (...args: unknown[]) => publishedRuleDeleteMock(...args),
@@ -90,8 +91,8 @@ vi.mock("../../lib/server/db", () => ({
       count: (...args: unknown[]) => publishedRuleCountMock(...args),
     },
     ruleStakeholder: {
-      create: vi.fn().mockResolvedValue({}),
       count: (...args: unknown[]) => stakeholderCountMock(...args),
+      updateMany: (...args: unknown[]) => stakeholderUpdateManyMock(...args),
       deleteMany: (...args: unknown[]) => stakeholderDeleteManyMock(...args),
     },
   },
@@ -99,9 +100,24 @@ vi.mock("../../lib/server/db", () => ({
 
 import { POST } from "../../app/api/rules/route";
 
+const lockMock = vi.fn();
+/** What the route sees inside its transaction. */
+const tx = {
+  $executeRaw: lockMock,
+  publishedRule: {
+    create: publishedRuleCreateMock,
+    findMany: publishedRuleFindManyMock,
+  },
+  ruleStakeholder: { create: stakeholderCreateMock },
+};
+
 beforeEach(() => {
   getSessionUserMock.mockReset();
   transactionMock.mockReset();
+  transactionMock.mockImplementation(
+    (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  );
+  lockMock.mockReset();
   publishedRuleCreateMock.mockReset();
   publishedRuleDeleteMock.mockReset();
   publishedRuleFindManyMock.mockReset();
@@ -110,6 +126,14 @@ beforeEach(() => {
   publishedRuleCountMock.mockResolvedValue(0);
   stakeholderCountMock.mockReset();
   stakeholderCountMock.mockResolvedValue(0);
+  stakeholderCreateMock.mockReset();
+  stakeholderCreateMock.mockImplementation(
+    async ({ data }: { data: { email: string } }) => ({
+      id: `row-${data.email}`,
+    }),
+  );
+  stakeholderUpdateManyMock.mockReset();
+  stakeholderUpdateManyMock.mockResolvedValue({ count: 1 });
   stakeholderDeleteManyMock.mockReset();
   stakeholderDeleteManyMock.mockResolvedValue({ count: 1 });
   rateLimitHitsConsumeMock.mockReset();
@@ -133,7 +157,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/rules", () => {
-  it("creates rule without transaction when there are no stakeholder emails", async () => {
+  it("creates a rule for one press at a time when there are no stakeholder emails", async () => {
     publishedRuleCreateMock.mockResolvedValueOnce({
       id: "rule-solo",
       title: "T",
@@ -155,7 +179,8 @@ describe("POST /api/rules", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(transactionMock).not.toHaveBeenCalled();
+    expect(lockMock).toHaveBeenCalledTimes(1);
+    expect(stakeholderCreateMock).not.toHaveBeenCalled();
     expect(publishedRuleCreateMock).toHaveBeenCalledTimes(1);
     expect(
       (
@@ -267,19 +292,7 @@ describe("POST /api/rules", () => {
       summary: null,
       createdAt: new Date("2026-01-02T00:00:00.000Z"),
     };
-    transactionMock.mockImplementation(
-      async (fn: (tx: { publishedRule: { create: typeof vi.fn }; ruleStakeholder: { create: typeof vi.fn } }) => Promise<unknown>) => {
-        const tx = {
-          publishedRule: {
-            create: vi.fn().mockResolvedValue(created),
-          },
-          ruleStakeholder: {
-            create: vi.fn().mockResolvedValue({}),
-          },
-        };
-        return fn(tx);
-      },
-    );
+    publishedRuleCreateMock.mockResolvedValueOnce(created);
     sendInviteMock.mockResolvedValue(undefined);
 
     const res = await POST(
@@ -308,7 +321,14 @@ describe("POST /api/rules", () => {
         ),
       }),
     );
-    expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+    expect(stakeholderCreateMock.mock.calls[0]?.[0].data).toMatchObject({
+      email: "stakeholder@example.com",
+      sendingAt: expect.any(Date),
+    });
+    expect(stakeholderUpdateManyMock).toHaveBeenLastCalledWith({
+      where: { id: "row-stakeholder@example.com", sendingAt: { not: null } },
+      data: { sendingAt: null },
+    });
     expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
 
@@ -319,19 +339,7 @@ describe("POST /api/rules", () => {
       summary: null,
       createdAt: new Date("2026-01-02T00:00:00.000Z"),
     };
-    transactionMock.mockImplementation(
-      async (fn: (tx: { publishedRule: { create: typeof vi.fn }; ruleStakeholder: { create: typeof vi.fn } }) => Promise<unknown>) => {
-        const tx = {
-          publishedRule: {
-            create: vi.fn().mockResolvedValue(created),
-          },
-          ruleStakeholder: {
-            create: vi.fn().mockResolvedValue({}),
-          },
-        };
-        return fn(tx);
-      },
-    );
+    publishedRuleCreateMock.mockResolvedValueOnce(created);
     sendInviteMock.mockRejectedValueOnce(new Error("smtp down"));
 
     const res = await POST(
@@ -355,7 +363,7 @@ describe("POST /api/rules", () => {
       failedEmails: ["stakeholder@example.com"],
     });
     expect(stakeholderDeleteManyMock).toHaveBeenCalledWith({
-      where: { ruleId: "rule-new", email: "stakeholder@example.com" },
+      where: { id: "row-stakeholder@example.com", sendingAt: { not: null } },
     });
     expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
   });
@@ -367,19 +375,7 @@ describe("POST /api/rules", () => {
       summary: null,
       createdAt: new Date("2026-01-02T00:00:00.000Z"),
     };
-    transactionMock.mockImplementation(
-      async (fn: (tx: { publishedRule: { create: typeof vi.fn }; ruleStakeholder: { create: typeof vi.fn } }) => Promise<unknown>) => {
-        const tx = {
-          publishedRule: {
-            create: vi.fn().mockResolvedValue(created),
-          },
-          ruleStakeholder: {
-            create: vi.fn().mockResolvedValue({}),
-          },
-        };
-        return fn(tx);
-      },
-    );
+    publishedRuleCreateMock.mockResolvedValueOnce(created);
     sendInviteMock
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error("smtp down"));
@@ -409,7 +405,7 @@ describe("POST /api/rules", () => {
     expect(body.failedEmails).toEqual(["second@example.com"]);
     expect(stakeholderDeleteManyMock).toHaveBeenCalledTimes(1);
     expect(stakeholderDeleteManyMock).toHaveBeenCalledWith({
-      where: { ruleId: "rule-partial", email: "second@example.com" },
+      where: { id: "row-second@example.com", sendingAt: { not: null } },
     });
   });
 
@@ -462,9 +458,9 @@ describe("POST /api/rules", () => {
 
     it("saves a new Rule when anything in it differs", async () => {
       publishedRuleFindManyMock.mockResolvedValueOnce([savedRule]);
-      transactionMock.mockResolvedValueOnce({
-        rule: { ...savedRule, id: "rule-second" },
-        invites: [],
+      publishedRuleCreateMock.mockResolvedValueOnce({
+        ...savedRule,
+        id: "rule-second",
       });
 
       const res = await publish({ a: "x", b: { c: [2, 1], d: 1 } });
@@ -472,6 +468,21 @@ describe("POST /api/rules", () => {
       const body = (await res.json()) as Record<string, unknown>;
       expect(body).toMatchObject({ rule: { id: "rule-second" } });
       expect(body).not.toHaveProperty("alreadySaved");
+    });
+
+    it("answers with the Rule another press saved while this one waited", async () => {
+      publishedRuleFindManyMock
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([savedRule]);
+
+      const res = await publish(savedRule.document);
+
+      expect(await res.json()).toMatchObject({
+        rule: { id: "rule-saved" },
+        alreadySaved: true,
+      });
+      expect(publishedRuleCreateMock).not.toHaveBeenCalled();
+      expect(sendInviteMock).not.toHaveBeenCalled();
     });
   });
 
@@ -554,7 +565,11 @@ describe("POST /api/rules", () => {
         summary: null,
         createdAt: new Date("2026-01-02T00:00:00.000Z"),
       },
-      invites: emails.map((email) => ({ email, token: `token-${email}` })),
+      invites: emails.map((email) => ({
+        id: `row-${email}`,
+        email,
+        token: `token-${email}`,
+      })),
     });
     let open = 0;
     let mostOpen = 0;
@@ -587,9 +602,9 @@ describe("POST /api/rules", () => {
     expect((await res.json()).failedEmails).toEqual(refused);
     expect(
       stakeholderDeleteManyMock.mock.calls
-        .map(([args]) => args.where.email)
+        .map(([args]) => args.where.id)
         .sort(),
-    ).toEqual([...refused].sort());
+    ).toEqual(refused.map((email) => `row-${email}`).sort());
   });
 
   it("creates an unlisted rule when there is no session", async () => {

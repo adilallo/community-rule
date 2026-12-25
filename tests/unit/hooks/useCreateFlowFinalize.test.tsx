@@ -62,6 +62,12 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 
 const emptyState = {} as CreateFlowState;
 const signedIn = { id: "user-1", email: "owner@example.com" };
+const MAIL_REFUSED = {
+  ok: false,
+  error: "Invitations were not sent",
+  status: 502,
+  mailFailed: true,
+} as const;
 
 describe("useCreateFlowFinalize", () => {
   const router = { push: vi.fn() };
@@ -548,7 +554,7 @@ describe("useCreateFlowFinalize", () => {
     );
   });
 
-  it("resends mail to failed addresses when Send invitations is retried", async () => {
+  it("invites failed addresses anew when an older draft is sent again", async () => {
     sessionStorage.setItem(
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify({
@@ -574,7 +580,6 @@ describe("useCreateFlowFinalize", () => {
         status: "pending",
       },
     ]);
-    vi.mocked(resendRuleStakeholderInvite).mockResolvedValue({ ok: true });
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
@@ -598,14 +603,15 @@ describe("useCreateFlowFinalize", () => {
 
     expect(updatePublishedRule).not.toHaveBeenCalled();
     expect(publishRule).not.toHaveBeenCalled();
-    expect(resendRuleStakeholderInvite).toHaveBeenCalledWith(
-      "new-rule-id",
-      "s-a",
-    );
-    expect(resendRuleStakeholderInvite).toHaveBeenCalledWith(
-      "new-rule-id",
-      "s-b",
-    );
+    expect(resendRuleStakeholderInvite).not.toHaveBeenCalled();
+    expect(vi.mocked(deleteRuleStakeholder).mock.calls).toEqual([
+      ["new-rule-id", "s-a"],
+      ["new-rule-id", "s-b"],
+    ]);
+    expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+      ["new-rule-id", "a@example.com"],
+      ["new-rule-id", "b@example.com"],
+    ]);
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
       failedInviteEmails: [],
@@ -641,11 +647,8 @@ describe("useCreateFlowFinalize", () => {
         status: "pending",
       },
     ]);
-    vi.mocked(resendRuleStakeholderInvite).mockImplementation(
-      async (_ruleId, stakeholderId) =>
-        stakeholderId === "s-a"
-          ? { ok: true }
-          : { ok: false, error: "mail failed", status: 502 },
+    vi.mocked(addRuleStakeholder).mockImplementation(async (_ruleId, email) =>
+      email === "a@example.com" ? { ok: true } : MAIL_REFUSED,
     );
 
     const { result } = renderHook(() =>
@@ -669,7 +672,8 @@ describe("useCreateFlowFinalize", () => {
     });
 
     expect(updatePublishedRule).not.toHaveBeenCalled();
-    expect(resendRuleStakeholderInvite).toHaveBeenCalledTimes(2);
+    expect(addRuleStakeholder).toHaveBeenCalledTimes(2);
+    expect(resendRuleStakeholderInvite).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: "new-rule-id",
       failedInviteEmails: ["b@example.com"],
@@ -1117,9 +1121,7 @@ describe("useCreateFlowFinalize", () => {
         row("sent@example.org"),
       ]);
       vi.mocked(addRuleStakeholder).mockImplementation(async (_id, email) =>
-        email === "bad@example.org"
-          ? { ok: false, error: "mail failed", status: 502 }
-          : { ok: true },
+        email === "bad@example.org" ? MAIL_REFUSED : { ok: true },
       );
       const result = renderFinalize(
         partlySent(
@@ -1360,7 +1362,7 @@ describe("useCreateFlowFinalize", () => {
         copy.publish.publishBannerTitle,
       );
       expect(first.current.publishBannerMessage).toBe(
-        copy.publish.changesNotSaved,
+        copy.publish.saveUnanswered,
       );
 
       vi.mocked(publishRule).mockResolvedValueOnce({
@@ -1499,8 +1501,8 @@ describe("useCreateFlowFinalize", () => {
 
     it.each([
       [500, "changesNotSaved"],
-      [502, "changesNotSaved"],
-      [504, "changesNotSaved"],
+      [502, "saveUnanswered"],
+      [504, "saveUnanswered"],
       [413, "genericPublishFailed"],
     ] as const)("shows no server text for a %s", async (status, key) => {
       const shown = await finishWith({
