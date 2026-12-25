@@ -42,6 +42,13 @@ describe("clearAnonymousCreateFlowStorage", () => {
     expect(forgetFlushedCommunityAvatarUrl).toHaveBeenCalledTimes(1);
   });
 
+  it("names the next draft only after the old logo is asked for", () => {
+    clearAnonymousCreateFlowStorage();
+    expect(
+      clearPendingCommunityAvatarFile.mock.invocationCallOrder[0],
+    ).toBeLessThan(forgetFlushedCommunityAvatarUrl.mock.invocationCallOrder[0]);
+  });
+
   it("keeps the staged logo when a transfer upload still needs to retry", () => {
     clearAnonymousCreateFlowStorage({ preservePendingAvatar: true });
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();

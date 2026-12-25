@@ -174,8 +174,9 @@ export function clearAnonymousCreateFlowStorage(options?: {
   if (!options?.preserveCardWords) clearCardWords();
   lastSeenRev = 0;
   if (options?.preservePendingAvatar) return;
-  forgetFlushedCommunityAvatarUrl();
+  // In this order, so a logo picked for the next draft is not taken out.
   void clearPendingCommunityAvatarFile();
+  forgetFlushedCommunityAvatarUrl();
 }
 
 export function setTransferPendingFlag(saveId: string): void {

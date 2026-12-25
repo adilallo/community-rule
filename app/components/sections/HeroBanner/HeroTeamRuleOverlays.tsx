@@ -122,10 +122,7 @@ export function TeamRuleFullOverlay({
               </p>
             ) : null}
           </div>
-          <CommunityRule
-            sections={sections}
-            cardAccentColor="var(--color-surface-invert-brand-primary)"
-          />
+          <CommunityRule sections={sections} />
         </div>
       </div>
     </div>

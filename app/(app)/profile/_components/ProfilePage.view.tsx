@@ -20,7 +20,7 @@ import type {
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
-import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
+import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import type { ProfileGreeting } from "../utils/profileGreeting";
 import { EmailChangeDialog } from "./EmailChangeDialog";
 
@@ -505,10 +505,12 @@ export function ProfilePageView({
                           communityLogoUrl(draft.state.communityAvatarUrl) ??
                           undefined
                         }
-                        communityInitials={communityInitialsFromTitle(
-                          draftTitle,
-                        )}
-                        surfaceColor="var(--color-lavender-lavender150)"
+                        communityName={draftTitle}
+                        surfaceColor={
+                          readableSurfaceColor(
+                            draft.state.previewSurfaceColor,
+                          ) ?? "var(--color-lavender-lavender150)"
+                        }
                         className="w-full md:rule-l"
                       />
                     ) : null}
@@ -548,10 +550,11 @@ export function ProfilePageView({
                             },
                           ]}
                           logoUrl={rule.logoUrl ?? undefined}
-                          communityInitials={communityInitialsFromTitle(
-                            rule.title,
-                          )}
-                          surfaceColor="var(--color-surface-invert-brand-teal)"
+                          communityName={rule.title}
+                          surfaceColor={
+                            rule.surfaceColor ??
+                            "var(--color-surface-invert-brand-teal)"
+                          }
                           className="w-full md:rule-l"
                         />
                       </div>
@@ -580,10 +583,10 @@ export function ProfilePageView({
                         size="M"
                         titleHref={`/rules/${encodeURIComponent(rule.id)}`}
                         logoUrl={rule.logoUrl ?? undefined}
-                        communityInitials={communityInitialsFromTitle(
-                          rule.title,
-                        )}
-                        surfaceColor="var(--color-lime-lime100)"
+                        communityName={rule.title}
+                        surfaceColor={
+                          rule.surfaceColor ?? "var(--color-lime-lime100)"
+                        }
                         className="w-full md:rule-l"
                       />
                     ))}

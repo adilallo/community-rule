@@ -4,6 +4,7 @@ import Image from "next/image";
 import { memo } from "react";
 import AddIcon from "./add.svg";
 import ArrowBackIcon from "./arrow_back.svg";
+import ArrowDropDownIcon from "./arrow_drop_down.svg";
 import CheckIcon from "./check.svg";
 import CheckCircleIcon from "./check_circle.svg";
 import ChevronRightIcon from "./chevron_right.svg";
@@ -18,6 +19,7 @@ import ExpandMoreIcon from "./expand_more.svg";
 import HelpIcon from "./help.svg";
 import ImageGlyphIcon from "./image.svg";
 import InfoIcon from "./info.svg";
+import LinkIcon from "./link.svg";
 import LogOutIcon from "./log_out.svg";
 import MailIcon from "./mail.svg";
 import MarkdownCopyIcon from "./markdown_copy.svg";
@@ -37,6 +39,7 @@ import WarningIcon from "./warning.svg";
 export const ICON_NAME_OPTIONS = [
   "add",
   "arrow_back",
+  "arrow_drop_down",
   "check",
   "check_circle",
   "chevron_right",
@@ -51,6 +54,7 @@ export const ICON_NAME_OPTIONS = [
   "help",
   "image",
   "info",
+  "link",
   "log_out",
   "mail",
   "markdown_copy",
@@ -78,6 +82,7 @@ type SvgComponent =
 const iconMap: Record<IconName, SvgComponent> = {
   add: AddIcon,
   arrow_back: ArrowBackIcon,
+  arrow_drop_down: ArrowDropDownIcon,
   check: CheckIcon,
   check_circle: CheckCircleIcon,
   chevron_right: ChevronRightIcon,
@@ -92,6 +97,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   help: HelpIcon,
   image: ImageGlyphIcon,
   info: InfoIcon,
+  link: LinkIcon,
   log_out: LogOutIcon,
   mail: MailIcon,
   markdown_copy: MarkdownCopyIcon,

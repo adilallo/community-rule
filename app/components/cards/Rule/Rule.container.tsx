@@ -42,7 +42,7 @@ const RuleContainer = memo<RuleProps>(
     categories,
     logoUrl,
     logoAlt,
-    communityInitials,
+    communityName,
     hideCategoryAddButton = false,
     interactive,
     hasBottomLinks = false,
@@ -125,7 +125,7 @@ const RuleContainer = memo<RuleProps>(
         categories={categories}
         logoUrl={logoUrl}
         logoAlt={logoAlt}
-        communityInitials={communityInitials}
+        communityName={communityName}
         hideCategoryAddButton={hideCategoryAddButton}
         interactive={isInteractive}
         hasBottomLinks={hasBottomLinks}

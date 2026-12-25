@@ -402,6 +402,20 @@ describe("Order", () => {
     expect(valueNames()[0]).toBe("Accessibility");
   });
 
+  it("puts a template's values first, in the template's order", async () => {
+    openValues({
+      selectedCoreValueIds: ["consensus", "community-care", "horizontalism"],
+      pendingTemplateAction: { slug: "consensus", mode: "customize" },
+    });
+    await screen.findByText("3 of 6 picked");
+    expect(valueNames().slice(0, 4)).toEqual([
+      "Consensus",
+      "Community care",
+      "Horizontalism",
+      "Accessibility",
+    ]);
+  });
+
   it("puts the picks first when the step is opened from Edit your Rule", async () => {
     search.value = "reviewReturn=edit-rule";
     openValues(draft);

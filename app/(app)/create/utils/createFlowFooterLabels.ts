@@ -31,7 +31,7 @@ type FooterMessages = typeof footerMessages;
  * `final-review` uses Continue (gated by {@link isFinalReviewContinueBlocked}).
  * `edit-rule` is handled separately by the caller because its label also
  * depends on the in-flight publish flag (`publishButtonPublishing` vs
- * `publishCommunityRule`).
+ * `saveEdit`).
  */
 const DEFAULT_FOOTER_LABEL_BY_STEP: ReadonlyMap<
   CreateFlowStep,

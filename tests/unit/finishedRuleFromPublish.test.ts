@@ -128,10 +128,10 @@ describe("finished Rule from publish", () => {
     expect(md).not.toContain("We change course when the situation changes");
 
     expect(inviteRuleCountsLabel(published.document)).toBe(
-      "3 VALUES AND 4 CARDS",
+      "3 VALUES AND 4 AGREEMENTS",
     );
     expect(inviteRuleCountsSpoken(published.document)).toBe(
-      "three values and four cards",
+      "three values and four agreements",
     );
   });
 
@@ -161,7 +161,7 @@ describe("finished Rule from publish", () => {
     expect(md).toContain("### S13 comms card");
     expect(md).toContain("### Majority rule");
     expect(inviteRuleCountsLabel(published.document)).toBe(
-      "3 VALUES AND 4 CARDS",
+      "3 VALUES AND 4 AGREEMENTS",
     );
   });
 
