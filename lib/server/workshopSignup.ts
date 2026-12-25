@@ -5,15 +5,18 @@ import {
   sendWorkshopInquiryNotification,
 } from "./mail";
 import {
+  WORKSHOP_SIGNUP_CAP_MESSAGE,
   WORKSHOP_SIGNUP_IP_PER_HOUR,
 } from "./accountCaps";
-import { rateLimitHits, rateLimitKey } from "./rateLimit";
+import { rateLimitHits, rateLimitKey, rateLimitRelease } from "./rateLimit";
 import { logger } from "../logger";
+import { configuredSiteOrigin } from "../siteMetadata";
 import {
   WORKSHOP_MIN_FILL_MS,
   suggestWorkshopRoute,
   type WorkshopFormValues,
 } from "../workshopSignup";
+import type { WorkshopConfirmationMailInput } from "../workshopSignupMail";
 import { deleteExpiredWorkshopInquiries } from "./pruneExpiredRecords";
 import {
   parseWorkshopSignupPayload,
@@ -21,6 +24,8 @@ import {
 } from "./validation/workshopSignupSchemas";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
+
+const SOURCE_PAGE = "/workshops";
 
 export type WorkshopSignupStatus =
   | "sent"
@@ -34,6 +39,8 @@ export interface WorkshopSignupResult {
   largeOrganization: boolean;
   values: WorkshopFormValues;
   fieldErrors: ParsedWorkshopSignup["fieldErrors"];
+  /** Replaces the usual words for `status` when they would mislead. */
+  message?: string;
 }
 
 function inboxAddress(): string | null {
@@ -61,14 +68,16 @@ function resultFromParse(
 /**
  * Save a valid inquiry, then email the inbox and the person who wrote.
  * A filled honeypot or a too-fast submit shows the confirmation and saves nothing.
- * A failed save sends nothing. A failed email keeps the row for a later retry.
+ * A failed save sends nothing and may be tried again at once.
+ * A failed email keeps the row for a later retry.
  */
 export async function submitWorkshopSignup(
   raw: unknown,
   requestId: string,
-  opts: { ip?: string } = {},
+  opts: { ip?: string; origin?: string } = {},
 ): Promise<WorkshopSignupResult> {
   const parsed = parseWorkshopSignupPayload(raw);
+  const origin = opts.origin ?? configuredSiteOrigin();
 
   if (Object.keys(parsed.fieldErrors).length > 0) {
     return resultFromParse(parsed, "invalid");
@@ -82,10 +91,12 @@ export async function submitWorkshopSignup(
     return resultFromParse(parsed, "sent", false);
   }
 
-  const limited = rateLimitKey(
-    `workshop-signup-email:${parsed.values.email}`,
-    EMAIL_MIN_INTERVAL_MS,
-  );
+  if (!isDatabaseConfigured()) {
+    return resultFromParse(parsed, "unavailable");
+  }
+
+  const emailLimitKey = `workshop-signup-email:${parsed.values.email}`;
+  const limited = rateLimitKey(emailLimitKey, EMAIL_MIN_INTERVAL_MS);
   if (limited.ok === false) {
     return resultFromParse(parsed, "rate_limited");
   }
@@ -97,30 +108,37 @@ export async function submitWorkshopSignup(
     60 * 60 * 1000,
   );
   if (ipHits.ok === false) {
-    return resultFromParse(parsed, "rate_limited");
-  }
-
-  if (!isDatabaseConfigured()) {
-    return resultFromParse(parsed, "unavailable");
+    // Otherwise a second try in the same minute says to wait a moment, though
+    // the wait is up to an hour.
+    rateLimitRelease(emailLimitKey);
+    return {
+      ...resultFromParse(parsed, "rate_limited"),
+      message: WORKSHOP_SIGNUP_CAP_MESSAGE,
+    };
   }
 
   const route = suggestWorkshopRoute(parsed.values);
+  const values: WorkshopFormValues = {
+    ...parsed.values,
+    sourcePage: SOURCE_PAGE,
+    sourceUrl: `${origin}${SOURCE_PAGE}`,
+  };
 
   let inquiryId: string;
   try {
     const row = await prisma.workshopInquiry.create({
       data: {
-        challenges: parsed.values.challenges,
-        challengeOther: parsed.values.challengeOther || null,
-        unspokenQuestion: parsed.values.unspokenQuestion || null,
-        organizationName: parsed.values.organizationName,
-        organizationKind: parsed.values.organizationKind,
-        memberCount: parsed.values.memberCount,
-        contactName: parsed.values.contactName,
-        email: parsed.values.email,
-        role: parsed.values.role || null,
-        sourcePage: parsed.values.sourcePage,
-        sourceUrl: parsed.values.sourceUrl || null,
+        challenges: values.challenges,
+        challengeOther: values.challengeOther || null,
+        unspokenQuestion: values.unspokenQuestion || null,
+        organizationName: values.organizationName,
+        organizationKind: values.organizationKind,
+        memberCount: values.memberCount,
+        contactName: values.contactName,
+        email: values.email,
+        role: values.role || null,
+        sourcePage: values.sourcePage,
+        sourceUrl: values.sourceUrl,
         routeSuggestion: route.note,
         largeOrganization: route.largeOrganization,
       },
@@ -128,13 +146,18 @@ export async function submitWorkshopSignup(
     inquiryId = row.id;
   } catch (err) {
     logger.error("workshop-signup.save", err);
+    rateLimitRelease(emailLimitKey);
     return resultFromParse(parsed, "failed");
   }
 
-  await deliverWorkshopInquiryMail(inquiryId, parsed.values, route, requestId, {
-    inbox: true,
-    confirmation: true,
-  });
+  await deliverWorkshopInquiryMail(
+    inquiryId,
+    values,
+    route,
+    requestId,
+    origin,
+    { inbox: true, confirmation: true },
+  );
 
   return resultFromParse(parsed, "sent", route.largeOrganization);
 }
@@ -144,6 +167,7 @@ async function deliverWorkshopInquiryMail(
   values: WorkshopFormValues,
   route: { note: string; largeOrganization: boolean },
   requestId: string,
+  origin: string,
   which: { inbox: boolean; confirmation: boolean },
 ): Promise<void> {
   const to = inboxAddress();
@@ -168,11 +192,14 @@ async function deliverWorkshopInquiryMail(
 
   if (which.confirmation) {
     try {
-      await sendWorkshopInquiryConfirmation({
+      const confirmation: WorkshopConfirmationMailInput & { to: string } = {
         to: values.email,
         largeOrganization: route.largeOrganization,
         schedulingUrl: schedulingUrl(),
-      });
+        organizationName: values.organizationName,
+        origin,
+      };
+      await sendWorkshopInquiryConfirmation(confirmation);
       await prisma.workshopInquiry.update({
         where: { id: inquiryId },
         data: { confirmationSentAt: new Date() },
@@ -189,7 +216,12 @@ export async function retryPendingWorkshopInquiryMail(): Promise<number> {
 
   const pending = await prisma.workshopInquiry.findMany({
     where: {
-      OR: [{ inboxNotifiedAt: null }, { confirmationSentAt: null }],
+      // With no inbox set, every row would wait on it and the 50 oldest would
+      // keep newer unsent confirmations out of the batch.
+      OR: [
+        ...(inboxAddress() ? [{ inboxNotifiedAt: null }] : []),
+        { confirmationSentAt: null },
+      ],
     },
     orderBy: { createdAt: "asc" },
     take: 50,
@@ -217,12 +249,15 @@ export async function retryPendingWorkshopInquiryMail(): Promise<number> {
       values,
       { note: row.routeSuggestion, largeOrganization: row.largeOrganization },
       `retry-${row.id}`,
+      configuredSiteOrigin(),
       {
         inbox: row.inboxNotifiedAt === null,
         confirmation: row.confirmationSentAt === null,
       },
     );
-    const after = await prisma.workshopInquiry.findUnique({ where: { id: row.id } });
+    const after = await prisma.workshopInquiry.findUnique({
+      where: { id: row.id },
+    });
     if (
       after &&
       ((beforeInbox === null && after.inboxNotifiedAt !== null) ||
@@ -235,7 +270,9 @@ export async function retryPendingWorkshopInquiryMail(): Promise<number> {
 }
 
 /** Delete inquiries older than the retention period. */
-export async function purgeExpiredWorkshopInquiries(now = new Date()): Promise<number> {
+export async function purgeExpiredWorkshopInquiries(
+  now = new Date(),
+): Promise<number> {
   if (!isDatabaseConfigured()) return 0;
   return deleteExpiredWorkshopInquiries(prisma, now);
 }

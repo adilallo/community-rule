@@ -138,7 +138,12 @@ function ModalTextAreaFieldComponent({
           <Button
             buttonType="ghost"
             size="small"
-            onClick={() => onChange(draftSource)}
+            className="-ml-[var(--space-250)]"
+            onClick={() => {
+              onChange(draftSource);
+              // This button goes away once the field has words.
+              document.getElementById(fieldId)?.focus();
+            }}
             leadingIcon={
               <Icon
                 name="add"
@@ -161,7 +166,7 @@ function ModalTextAreaFieldComponent({
       {showFilledHint ? (
         <p
           id={`${fieldId}-filled-hint`}
-          className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+          className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
         >
           {filledHint}
         </p>
@@ -169,7 +174,7 @@ function ModalTextAreaFieldComponent({
       {writerNote ? (
         <p
           id={writerNoteId}
-          className="px-[var(--field-text-inset,0px)] text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+          className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
         >
           {writerNote}
         </p>

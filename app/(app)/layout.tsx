@@ -5,7 +5,6 @@ import SkipToContent from "../components/navigation/SkipToContent";
 import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import messages from "../../messages/en/index";
-import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import { isPrivacyPolicyEnabled } from "../../lib/privacyPolicyEnabled";
 import { NO_INDEX_ROBOTS } from "../../lib/siteMetadata";
 
@@ -21,7 +20,8 @@ export const dynamic = "force-dynamic";
 //
 // Signed-in product surfaces (`/create/*`, `/login`) run without the marketing
 // footer. `/profile` adds it via `profile/layout.tsx`. Per-route chrome (e.g.
-// CreateFlow) is composed in nested layouts.
+// CreateFlow) is composed in nested layouts, and so is `<main>`: the wizard's
+// header and footer have to stay outside it.
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <MessagesProvider messages={messages}>
@@ -30,13 +30,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <ConditionalNavigation />
         </Suspense>
-        <main
-          id={MAIN_CONTENT_ID}
-          tabIndex={-1}
-          className="flex-1 outline-none"
-        >
-          {children}
-        </main>
+        {children}
       </AuthModalProvider>
     </MessagesProvider>
   );

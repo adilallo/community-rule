@@ -6,22 +6,18 @@ export interface AskOrganizerInquiryModalProps {
 export interface AskOrganizerInquiryModalCopy {
   title: string;
   description: string;
+  emergencyHint: string;
   emailLabel: string;
   emailPlaceholder: string;
-  emailInvalid: string;
-  emailMissingAt: string;
   questionLabel: string;
   questionPlaceholder: string;
-  questionTooShort: string;
   submitButton: string;
   closeAfterSuccess: string;
   successTitle: string;
   successDescription: string;
-  sendFailedTitle: string;
-  sendFailedDescription: string;
+  sendFailed: string;
   ariaDialog: string;
   honeypotLabel: string;
-  backToHome: string;
 }
 
 export interface AskOrganizerInquiryModalViewProps
@@ -33,11 +29,11 @@ export interface AskOrganizerInquiryModalViewProps
   submitting: boolean;
   success: boolean;
   sendFailed: boolean;
-  emailError: boolean;
-  questionError: boolean;
+  emailError: string | null;
+  questionError: string | null;
+  formRef: import("react").RefObject<HTMLFormElement | null>;
   onEmailChange: (_v: string) => void;
   onMessageChange: (_v: string) => void;
   onHoneypotChange: (_v: string) => void;
   onSubmit: (_e: import("react").FormEvent<HTMLFormElement>) => void;
-  onDismissFailed: () => void;
 }

@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import Create from "../Create";
 import TextInput from "../../controls/TextInput";
 import TextArea from "../../controls/TextArea";
-import Button from "../../buttons/Button";
-import Alert from "../Alert";
 import {
   ASK_ORGANIZER_INQUIRY_FORM_ID,
   ORGANIZER_INQUIRY_HONEYPOT_FIELD,
 } from "../../../../lib/organizerInquiryConstants";
 import type { AskOrganizerInquiryModalViewProps } from "./AskOrganizerInquiryModal.types";
+
+const EMERGENCY_HINT_ID = `${ASK_ORGANIZER_INQUIRY_FORM_ID}-emergency-hint`;
 
 /**
  * Figma: Overlay / Modal / Ask an Organizer (22078:587823)
@@ -20,6 +19,7 @@ export function AskOrganizerInquiryModalView({
   isOpen,
   onClose,
   copy,
+  formRef,
   email,
   message,
   honeypot,
@@ -32,85 +32,33 @@ export function AskOrganizerInquiryModalView({
   onMessageChange,
   onHoneypotChange,
   onSubmit,
-  onDismissFailed,
 }: AskOrganizerInquiryModalViewProps) {
-  const failedToast = sendFailed ? (
-    <Alert
-      type="toast"
-      status="danger"
-      size="s"
-      title={copy.sendFailedTitle}
-      description={copy.sendFailedDescription}
-      hasLeadingIcon
-      hasBodyText
-      hasTrailingIcon={false}
-      onClose={onDismissFailed}
-      className="w-full"
-    />
-  ) : null;
-
-  const footer = (
-    <div className="flex w-full flex-col gap-4">
-      <div className="md:hidden">{failedToast}</div>
-      {success ? (
-        <Button
-          type="button"
-          buttonType="filled"
-          palette="default"
-          size="large"
-          className="w-full"
-          autoFocus
-          onClick={onClose}
-        >
-          {copy.closeAfterSuccess}
-        </Button>
-      ) : (
-        <Button
-          type="submit"
-          form={ASK_ORGANIZER_INQUIRY_FORM_ID}
-          buttonType="filled"
-          palette="default"
-          size="large"
-          className="w-full"
-          disabled={submitting}
-        >
-          {copy.submitButton}
-        </Button>
-      )}
-    </div>
-  );
-
   return (
     <Create
       isOpen={isOpen}
       onClose={onClose}
-      width={546}
       title={success ? copy.successTitle : copy.title}
       description={success ? copy.successDescription : copy.description}
       showBackButton={false}
-      showNextButton={false}
-      stepper={false}
+      nextButtonText={success ? copy.closeAfterSuccess : copy.submitButton}
+      nextButtonForm={success ? undefined : ASK_ORGANIZER_INQUIRY_FORM_ID}
+      nextButtonAutoFocus={success}
+      error={success ? undefined : sendFailed ? copy.sendFailed : null}
+      onNext={onClose}
       ariaLabel={copy.ariaDialog}
-      footerContent={footer}
-      footerClassName="pb-8 pt-1"
-      belowCard={
-        success ? undefined : (
-          <div className="flex w-full max-w-[546px] flex-col items-center gap-6">
-            <div className="hidden w-full md:block">{failedToast}</div>
-            <Link
-              href="/"
-              className="text-small-paragraph text-[var(--color-content-default-primary)] text-center hover:opacity-90"
-              onClick={() => onClose()}
-            >
-              {copy.backToHome}
-            </Link>
-          </div>
-        )
+      // Turning Send off would drop the focus on it, so it only dims.
+      className={submitting ? "[&_button[type=submit]]:opacity-60" : ""}
+      startContent={
+        <span role="status" className="sr-only">
+          {success ? `${copy.successTitle}. ${copy.successDescription}` : null}
+        </span>
       }
     >
       {success ? null : (
         <form
+          ref={formRef}
           id={ASK_ORGANIZER_INQUIRY_FORM_ID}
+          aria-busy={submitting}
           className="relative flex flex-col gap-6"
           onSubmit={onSubmit}
           noValidate
@@ -123,27 +71,33 @@ export function AskOrganizerInquiryModalView({
             placeholder={copy.emailPlaceholder}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
-            error={emailError}
-            textHint={
-              emailError
-                ? email.includes("@")
-                  ? copy.emailInvalid
-                  : copy.emailMissingAt
-                : false
-            }
+            readOnly={submitting}
+            error={emailError !== null}
+            textHint={emailError ?? false}
+            className="max-md:h-11"
             inputSize="medium"
             hasHelpIcon={false}
           />
 
-          <TextArea
-            name="message"
-            label={copy.questionLabel}
-            placeholder={copy.questionPlaceholder}
-            value={message}
-            onChange={(e) => onMessageChange(e.target.value)}
-            error={questionError}
-            textHint={questionError ? copy.questionTooShort : false}
-          />
+          <div className="flex flex-col gap-[var(--space-200)]">
+            <TextArea
+              name="message"
+              label={copy.questionLabel}
+              placeholder={copy.questionPlaceholder}
+              value={message}
+              onChange={(e) => onMessageChange(e.target.value)}
+              readOnly={submitting}
+              error={questionError !== null}
+              textHint={questionError ?? false}
+              aria-describedby={EMERGENCY_HINT_ID}
+            />
+            <p
+              id={EMERGENCY_HINT_ID}
+              className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+            >
+              {copy.emergencyHint}
+            </p>
+          </div>
 
           <div
             aria-hidden="true"

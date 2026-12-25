@@ -11,7 +11,7 @@ const RelatedArticlesContainer = memo<RelatedArticlesProps>(
     relatedPosts,
     currentPostSlug,
     palette = "default",
-    heading = "Related Articles",
+    heading = "Related articles",
   }) => {
     const posts = relatedPosts.filter((post) => post.slug !== currentPostSlug);
     if (posts.length === 0) return null;

@@ -5,40 +5,51 @@
  * Sent 25032:48584, send failed 25032:48642
  */
 
-import { memo, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { AskOrganizerInquiryModalView } from "./AskOrganizerInquiryModal.view";
 import type { AskOrganizerInquiryModalProps } from "./AskOrganizerInquiryModal.types";
-import { ORGANIZER_INQUIRY_HONEYPOT_FIELD } from "../../../../lib/organizerInquiryConstants";
+import {
+  ORGANIZER_INQUIRY_EMAIL_MAX,
+  ORGANIZER_INQUIRY_HONEYPOT_FIELD,
+  ORGANIZER_INQUIRY_MESSAGE_MAX,
+  ORGANIZER_INQUIRY_MESSAGE_MIN,
+} from "../../../../lib/organizerInquiryConstants";
+import { sendForm } from "../../../../lib/sendForm";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
+import { useStayOnBackspace } from "../../../hooks/useStayOnBackspace";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
   ({ isOpen, onClose }) => {
     const t = useTranslation("modals.askOrganizerInquiry");
-    const tLogin = useTranslation("pages.login");
     const copy = useMemo(
       () => ({
         title: t("title"),
-        description: `${t("description")} ${t("emergencyHint")}`,
+        description: t("description"),
+        emergencyHint: t("emergencyHint"),
         emailLabel: t("emailLabel"),
         emailPlaceholder: t("emailPlaceholder"),
-        emailInvalid: t("emailInvalid"),
-        emailMissingAt: t("emailMissingAt"),
         questionLabel: t("questionLabel"),
         questionPlaceholder: t("questionPlaceholder"),
-        questionTooShort: t("questionTooShort"),
         submitButton: t("submitButton"),
         closeAfterSuccess: t("closeAfterSuccess"),
         successTitle: t("successTitle"),
         successDescription: t("successDescription"),
-        sendFailedTitle: t("sendFailedTitle"),
-        sendFailedDescription: t("sendFailedDescription"),
+        sendFailed: t("sendFailed"),
         ariaDialog: t("ariaDialog"),
         honeypotLabel: t("honeypotLabel"),
-        backToHome: tLogin("backToHome"),
       }),
-      [t, tLogin],
+      [t],
     );
     const [email, setEmail] = useState("");
     const [message, setMessage] = useState("");
@@ -46,64 +57,107 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
     const [submitting, setSubmitting] = useState(false);
     const [success, setSuccess] = useState(false);
     const [sendFailed, setSendFailed] = useState(false);
-    const [emailError, setEmailError] = useState(false);
-    const [questionError, setQuestionError] = useState(false);
+    const [emailError, setEmailError] = useState<string | null>(null);
+    const [questionError, setQuestionError] = useState<string | null>(null);
+    const [refusals, setRefusals] = useState(0);
+    const formRef = useRef<HTMLFormElement>(null);
+    const attemptRef = useRef<symbol | null>(null);
+    useStayOnBackspace(submitting);
+
+    const { requestClose, confirmDialog } = useAskBeforeClosing(
+      !success && message.trim() !== "",
+      onClose,
+    );
+    const close = useCallback(() => {
+      if (!submitting) void requestClose();
+    }, [requestClose, submitting]);
+
+    // After the render, so a screen reader hears the field with its error.
+    useEffect(() => {
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+    }, [refusals]);
 
     useEffect(() => {
       if (!isOpen) {
+        attemptRef.current = null;
         setEmail("");
         setMessage("");
         setHoneypot("");
         setSubmitting(false);
         setSuccess(false);
         setSendFailed(false);
-        setEmailError(false);
-        setQuestionError(false);
+        setEmailError(null);
+        setQuestionError(null);
       }
     }, [isOpen]);
 
     const onEmailChange = useCallback((value: string) => {
       setEmail(value);
-      setEmailError(false);
+      setEmailError(null);
     }, []);
 
     const onMessageChange = useCallback((value: string) => {
       setMessage(value);
-      setQuestionError(false);
+      setQuestionError(null);
     }, []);
+
+    const refuse = useCallback(
+      (nextEmailError: string | null, nextQuestionError: string | null) => {
+        setEmailError(nextEmailError);
+        setQuestionError(nextQuestionError);
+        setRefusals((count) => count + 1);
+      },
+      [],
+    );
 
     const onSubmit = useCallback(
       async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (submitting) return;
         setSendFailed(false);
-        setEmailError(false);
-        setQuestionError(false);
 
         const trimmedEmail = email.trim().toLowerCase();
         const trimmedMessage = message.trim();
-        if (!EMAIL_PATTERN.test(trimmedEmail)) {
-          setEmailError(true);
-          return;
-        }
-        if (trimmedMessage.length < 10) {
-          setQuestionError(true);
+        const emailProblem = trimmedEmail.includes("@")
+          ? t("emailInvalid")
+          : t("emailMissingAt");
+        const emailBad =
+          !EMAIL_PATTERN.test(trimmedEmail) ||
+          trimmedEmail.length > ORGANIZER_INQUIRY_EMAIL_MAX;
+        const over = trimmedMessage.length - ORGANIZER_INQUIRY_MESSAGE_MAX;
+        const questionProblem =
+          trimmedMessage.length < ORGANIZER_INQUIRY_MESSAGE_MIN
+            ? t("questionTooShort")
+            : over > 0
+              ? t("questionTooLong")
+                  .replace("{over}", over.toLocaleString("en"))
+                  .replace(
+                    "{max}",
+                    ORGANIZER_INQUIRY_MESSAGE_MAX.toLocaleString("en"),
+                  )
+              : null;
+        if (emailBad || questionProblem) {
+          refuse(emailBad ? emailProblem : null, questionProblem);
           return;
         }
 
+        // Closed and opened again, the dialog holds another question. An answer
+        // to the old one must not touch it.
+        const attempt = Symbol("send");
+        attemptRef.current = attempt;
+        const isCurrent = () => attemptRef.current === attempt;
         setSubmitting(true);
 
         try {
-          const res = await fetch("/api/organizer-inquiry", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              email: trimmedEmail,
-              message: trimmedMessage,
-              [ORGANIZER_INQUIRY_HONEYPOT_FIELD]: honeypot,
-            }),
+          const res = await sendForm("/api/organizer-inquiry", {
+            email: trimmedEmail,
+            message: trimmedMessage,
+            [ORGANIZER_INQUIRY_HONEYPOT_FIELD]: honeypot,
           });
-
-          const data: unknown = await res.json().catch(() => null);
+          if (!isCurrent()) return;
+          const data = res.body;
 
           if (res.ok) {
             setSuccess(true);
@@ -131,43 +185,47 @@ const AskOrganizerInquiryModalContainer = memo<AskOrganizerInquiryModalProps>(
                 nextQuestionError = true;
               }
             }
-            setEmailError(nextEmailError);
-            setQuestionError(nextQuestionError);
-            if (!nextEmailError && !nextQuestionError) {
-              setSendFailed(true);
+            if (nextEmailError || nextQuestionError) {
+              refuse(
+                nextEmailError ? emailProblem : null,
+                nextQuestionError ? t("questionTooShort") : null,
+              );
+              return;
             }
-            return;
           }
 
           setSendFailed(true);
         } catch {
-          setSendFailed(true);
+          if (isCurrent()) setSendFailed(true);
         } finally {
-          setSubmitting(false);
+          if (isCurrent()) setSubmitting(false);
         }
       },
-      [email, message, honeypot],
+      [email, message, honeypot, refuse, submitting, t],
     );
 
     return (
-      <AskOrganizerInquiryModalView
-        isOpen={isOpen}
-        onClose={onClose}
-        copy={copy}
-        email={email}
-        message={message}
-        honeypot={honeypot}
-        submitting={submitting}
-        success={success}
-        sendFailed={sendFailed}
-        emailError={emailError}
-        questionError={questionError}
-        onEmailChange={onEmailChange}
-        onMessageChange={onMessageChange}
-        onHoneypotChange={setHoneypot}
-        onSubmit={onSubmit}
-        onDismissFailed={() => setSendFailed(false)}
-      />
+      <>
+        <AskOrganizerInquiryModalView
+          isOpen={isOpen}
+          onClose={close}
+          copy={copy}
+          formRef={formRef}
+          email={email}
+          message={message}
+          honeypot={honeypot}
+          submitting={submitting}
+          success={success}
+          sendFailed={sendFailed}
+          emailError={emailError}
+          questionError={questionError}
+          onEmailChange={onEmailChange}
+          onMessageChange={onMessageChange}
+          onHoneypotChange={setHoneypot}
+          onSubmit={onSubmit}
+        />
+        {confirmDialog}
+      </>
     );
   },
 );

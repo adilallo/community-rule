@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { clearBrowserRuleData } from "../../app/(app)/create/utils/clearBrowserRuleData";
 import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
+import { LAST_LOGIN_EMAIL_KEY } from "../../app/components/modals/Login/LoginForm";
 import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../lib/create/pendingKeepRuleLogin";
 
@@ -51,5 +52,13 @@ describe("clearBrowserRuleData", () => {
       window.sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
     expect(deleteServerDraft).not.toHaveBeenCalled();
+  });
+
+  it("forgets the address typed at Log in, so the next person here does not see it", () => {
+    window.sessionStorage.setItem(LAST_LOGIN_EMAIL_KEY, "dani@example.com");
+
+    clearBrowserRuleData();
+
+    expect(window.sessionStorage.getItem(LAST_LOGIN_EMAIL_KEY)).toBeNull();
   });
 });

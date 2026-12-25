@@ -4,7 +4,7 @@ import type { RuleAgreement } from "../ruleAgreement";
 import { communityLogoUrl } from "./communityLogoUrl";
 import { communityInviteInitials } from "./ruleInviteCardMeta";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import { sharedTermsSection } from "./sharedTermsSection";
 import { askOrganizerUrl } from "../sharePaths";
 

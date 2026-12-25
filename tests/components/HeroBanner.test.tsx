@@ -1,16 +1,7 @@
 import React from "react";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import userEvent from "@testing-library/user-event";
-
-vi.mock("../../lib/create/api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../lib/create/api")>();
-  return {
-    ...actual,
-    fetchListedPublishedRules: vi.fn(async () => null),
-    fetchPublishedRuleDetail: vi.fn(async () => null),
-  };
-});
 
 import HeroBanner from "../../app/components/sections/HeroBanner";
 import {
@@ -67,9 +58,7 @@ describe("HeroBanner (behavioral tests)", () => {
 
   it("renders the team Rule card instead of a hero photograph", () => {
     render(<HeroBanner title="Test" />);
-    expect(
-      screen.getByText("CommunityRule Creative Team"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("CommunityRule Creative Team")).toBeInTheDocument();
     expect(
       screen.queryByRole("img", { name: "Hero illustration" }),
     ).not.toBeInTheDocument();
@@ -77,7 +66,9 @@ describe("HeroBanner (behavioral tests)", () => {
 
   it("sends Talk to a facilitator to the workshops page", () => {
     render(<HeroBanner title="Test" />);
-    const cta = screen.getAllByRole("link", { name: "Talk to a facilitator" })[0];
+    const cta = screen.getAllByRole("link", {
+      name: "Talk to a facilitator",
+    })[0];
     expect(cta).toHaveAttribute("href", "/workshops");
     expect(cta?.className).toContain(
       "bg-[var(--color-surface-default-secondary)]",
@@ -109,9 +100,7 @@ describe("HeroBanner (behavioral tests)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Back to Home")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Back to Home" }));
-    await user.click(
-      screen.getByRole("button", { name: /forkability/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /forkability/i }));
     expect(
       screen.getByRole("heading", { name: "Forkability" }),
     ).toBeInTheDocument();
@@ -138,7 +127,9 @@ describe("HeroBanner (behavioral tests)", () => {
       ),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/we move together or not at all/i),
+      screen.getByText(
+        "The team makes final decisions by consensus. A proposal passes when every member agrees or stands aside.",
+      ),
     ).toBeInTheDocument();
   });
 });

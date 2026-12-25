@@ -311,6 +311,20 @@ describe("publishRuleBodySchema", () => {
       expect(r.data.stakeholderEmails).toEqual(["a@example.com", "b@example.com"]);
     }
   });
+
+  it("reads which draft a Rule was made from", () => {
+    const parse = (draft: unknown) =>
+      publishRuleBodySchema.safeParse({ title: "Ok", document: {}, draft });
+    const revision = "2026-01-02T00:00:00.000Z";
+    expect(parse({ revision, answers: "v1" }).data?.draft).toEqual({
+      revision: new Date(revision),
+      answers: "v1",
+    });
+    expect(parse({ answers: "v1" }).success).toBe(true);
+    expect(parse(undefined).success).toBe(true);
+    expect(parse({ revision: "yesterday", answers: "v1" }).success).toBe(false);
+    expect(parse({ revision }).success).toBe(false);
+  });
 });
 
 describe("uniqueStakeholderEmailsForPublish", () => {

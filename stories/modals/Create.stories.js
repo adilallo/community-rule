@@ -42,13 +42,8 @@ export default {
     nextButtonDisabled: {
       control: { type: "boolean" },
     },
-    size: {
-      control: { type: "select" },
-      options: ["medium", "small"],
-    },
-    width: {
-      control: { type: "select" },
-      options: [560, 546],
+    changed: {
+      control: { type: "boolean" },
     },
     presentation: {
       control: { type: "select" },
@@ -232,15 +227,29 @@ export const SelectedModuleRemove = {
     children: (
       <div className="space-y-4">
         <p className="text-[var(--color-content-default-primary)]">
-          Selected module: danger Remove on the left, Save on the right.
+          Selected module: danger Remove on the left, Cancel on the right until
+          something changes.
         </p>
       </div>
     ),
     showBackButton: false,
     showRemoveButton: true,
-    showNextButton: true,
+    changed: false,
     nextButtonText: "Save",
-    nextButtonDisabled: false,
+  },
+  render: Template,
+};
+/** One part of a longer dialog: the arrow, Escape and a press outside go back. */
+export const HeaderBack = {
+  args: {
+    isOpen: true,
+    title: decisionApproaches.sectionHeadings.corePrinciple,
+    description: lazyConsensus.label,
+    children: <TextInput label="Label" value="" />,
+    showBackButton: false,
+    nextButtonText: "Done",
+    onHeaderBack: () => {},
+    backAriaLabel: `Back to ${lazyConsensus.label}`,
   },
   render: Template,
 };

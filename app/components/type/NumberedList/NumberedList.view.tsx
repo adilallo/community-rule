@@ -11,7 +11,7 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
       {items.map((item, index) => (
         <li
           key={index}
-          className="flex gap-[12px] items-center relative shrink-0 w-full"
+          className="flex gap-[12px] items-start relative shrink-0 w-full"
         >
           {/* Number Indicator */}
           <div
@@ -20,10 +20,8 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
             }`}
           >
             <span
-              className={`text-[var(--color-content-invert-primary,black)] ${
-                isM
-                  ? "text-x-small-heading"
-                  : "font-bricolage-grotesque text-xx-small-heading"
+              className={`font-bricolage-grotesque text-[color:var(--color-content-invert-primary,black)] ${
+                isM ? "text-x-small-heading" : "text-xx-small-heading"
               }`}
             >
               {index + 1}
@@ -34,22 +32,20 @@ function NumberedListView({ items, size }: NumberedListViewProps) {
           <div className="flex flex-[1_0_0] flex-col gap-[var(--space-100)] items-start justify-center min-h-px min-w-px">
             {/* Title */}
             <div className="flex items-center relative shrink-0 w-full">
-              <h3
-                className={`flex-[1_0_0] min-h-px min-w-px overflow-hidden relative text-[var(--color-content-default-primary,white)] text-ellipsis whitespace-pre-wrap ${
-                  isM
-                    ? "text-x-small-heading"
-                    : "font-bricolage-grotesque text-xx-small-heading"
+              <h2
+                className={`flex-[1_0_0] min-h-px min-w-px overflow-hidden relative font-bricolage-grotesque text-[color:var(--color-content-default-primary,white)] text-ellipsis whitespace-pre-wrap ${
+                  isM ? "text-x-small-heading" : "text-xx-small-heading"
                 }`}
               >
                 {item.title}
-              </h3>
+              </h2>
             </div>
 
             {item.description ? (
               <p
-                className={`max-w-[640px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
+                className={`max-w-[490px] overflow-hidden relative shrink-0 text-[var(--color-content-default-tertiary,#b4b4b4)] text-ellipsis w-full whitespace-pre-wrap ${
                   isM
-                    ? "text-small-paragraph"
+                    ? "text-medium-paragraph"
                     : "text-x-small-paragraph"
                 }`}
               >

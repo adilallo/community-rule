@@ -36,6 +36,17 @@ function migrateCommunityChips(state: CreateFlowState): CreateFlowState {
     chipPresets(communityStructure.organizationTypes),
     resolveOrgChipId,
   );
+  // A typed kind can share a listed kind's name. The snapshot folds it into
+  // that kind, so the picked id has to follow or the answer is lost.
+  const kindLabelById = new Map(
+    snapshots?.organizationTypes?.map((row) => [row.id, row.label]),
+  );
+  const kindNameById = new Map(
+    communityStructure.organizationTypes.map((row) => [row.id, row.label]),
+  );
+  const otherOrganizationTypes = snapshots?.otherOrganizationTypes?.map(
+    (row) => ({ ...row, label: kindNameById.get(row.id) ?? row.label }),
+  );
   const scale = migrateChipSnapshot(
     snapshots?.scale,
     chipPresets(communityStructure.scaleOptions),
@@ -49,7 +60,7 @@ function migrateCommunityChips(state: CreateFlowState): CreateFlowState {
     ),
     selectedOrganizationTypeIds: resolveChipIdList(
       state.selectedOrganizationTypeIds,
-      resolveOrgChipId,
+      (id) => resolveOrgChipId(id, kindLabelById.get(id)),
     ),
     selectedScaleIds: resolveChipIdList(state.selectedScaleIds, resolveScaleChipId),
     selectedMaturityIds: resolveChipIdList(
@@ -61,6 +72,7 @@ function migrateCommunityChips(state: CreateFlowState): CreateFlowState {
           communityStructureChipSnapshots: {
             ...snapshots,
             ...(organizationTypes ? { organizationTypes } : {}),
+            ...(otherOrganizationTypes ? { otherOrganizationTypes } : {}),
             ...(scale ? { scale } : {}),
             ...(maturity ? { maturity } : {}),
           },

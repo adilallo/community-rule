@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { fireEvent } from "@testing-library/react";
+import { cleanup, fireEvent } from "@testing-library/react";
 import {
   renderWithProviders as render,
   screen,
   waitFor,
+  act,
 } from "../../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import Share from "../../../app/components/modals/Share";
@@ -12,6 +13,7 @@ import {
   addRuleStakeholder,
   deleteRuleStakeholder,
   fetchRuleShare,
+  fetchRuleStakeholders,
   patchRuleShare,
 } from "../../../lib/create/api";
 import type { RuleShareSettings } from "../../../lib/ruleShareTypes";
@@ -20,8 +22,14 @@ vi.mock("../../../lib/create/api", () => ({
   patchRuleShare: vi.fn(),
   fetchRuleShare: vi.fn(),
   addRuleStakeholder: vi.fn(),
+  fetchRuleStakeholders: vi.fn(),
   deleteRuleStakeholder: vi.fn(),
 }));
+
+const SAVE_FAILED =
+  "That change did not save. Check your connection and try again.";
+const LOAD_FAILED =
+  "Sharing details did not load. Check your connection and try again.";
 
 const previewSettings: RuleShareSettings = {
   visibility: "private",
@@ -67,6 +75,7 @@ beforeEach(() => {
   writeText.mockResolvedValue(undefined);
   vi.mocked(patchRuleShare).mockReset();
   vi.mocked(addRuleStakeholder).mockReset();
+  vi.mocked(fetchRuleStakeholders).mockReset();
   vi.mocked(fetchRuleShare).mockReset();
   vi.mocked(deleteRuleStakeholder).mockReset();
   Object.defineProperty(window.navigator, "clipboard", {
@@ -106,7 +115,7 @@ describe("Share modal", () => {
     expect(people?.parentElement?.parentElement).toHaveClass("scrollbar-design");
     expect(screen.getByText("N")).toBeInTheDocument();
     expect(screen.getByText("R")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send invitations" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
     expect(
@@ -153,10 +162,10 @@ describe("Share modal", () => {
     expect(writeText).toHaveBeenCalledWith(
       "https://communityrule.info/r/k7f2-9qxm",
     );
-    expect(screen.getByRole("button", { name: /Copied/i })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy link" }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks for community agreement before turning a link on", async () => {
@@ -228,7 +237,7 @@ describe("Share modal", () => {
     await user.click(
       await screen.findByRole("option", { name: "Only people you invite" }),
     );
-    expect(await screen.findByText("That change did not save")).toBeInTheDocument();
+    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
@@ -253,7 +262,11 @@ describe("Share modal", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
-    expect(await screen.findByText("That change did not save")).toBeInTheDocument();
+    const failed = await screen.findByText(SAVE_FAILED);
+    expect(failed.closest("[role=alert]")).toHaveClass("-mb-5");
+    expect(
+      screen.getByRole("button", { name: "Turn off link" }),
+    ).toHaveAccessibleDescription(SAVE_FAILED);
     expect(
       screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
     ).toBeInTheDocument();
@@ -358,6 +371,44 @@ describe("Share modal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("fills Done only while no other button in the dialog is filled", async () => {
+    const user = userEvent.setup();
+    const filled = "bg-[var(--color-surface-invert-primary)]";
+    const done = () => screen.getByRole("button", { name: "Done" });
+    openShare();
+    expect(done()).toHaveClass(filled);
+    await user.click(
+      screen.getByRole("button", { name: /Only people you invite/i }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Anyone with the link" }),
+    );
+    expect(screen.getByRole("button", { name: "Turn on link" })).toBeInTheDocument();
+    expect(done()).not.toHaveClass(filled);
+    cleanup();
+
+    openShare(sharedSettings);
+    expect(screen.getByRole("button", { name: /Copy link/i })).toHaveClass(filled);
+    expect(done()).not.toHaveClass(filled);
+  });
+
+  it("leaves out the line under the select while the link is on", () => {
+    openShare(sharedSettings);
+    expect(
+      screen.queryByText(/Anyone with the link can read it/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Only the people you invite can read it."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("puts what a person can do on the line of their name", () => {
+    openShare();
+    const row = screen.getByText("Holds the pen").parentElement;
+    expect(row).toHaveClass("items-baseline");
+    expect(row).toContainElement(screen.getByText("You"));
+  });
+
   it("asks before removing a reader and drops the row", async () => {
     const user = userEvent.setup();
     openShare();
@@ -369,7 +420,7 @@ describe("Share modal", () => {
     expect(removeHeading).not.toHaveClass("truncate");
     expect(
       screen.getByText(
-        "They can no longer read this Rule. You can invite them again later.",
+        "They can no longer read this Rule unless you have a link turned on. You can invite them again later.",
       ),
     ).not.toHaveClass("truncate");
     expect(
@@ -378,6 +429,22 @@ describe("Share modal", () => {
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument();
     expect(screen.getByText("a@example.org")).toBeInTheDocument();
+  });
+
+  it("moves focus to the Remove question, then back to the row or the title", async () => {
+    const user = userEvent.setup();
+    openShare();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(
+      screen.getByRole("heading", { name: "Remove rosa@example.org?" }),
+    ).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Remove" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
   it("does not offer Remove on the pen holder row", () => {
@@ -422,11 +489,13 @@ describe("Share modal", () => {
       <Share isOpen onClose={vi.fn()} ruleId="rule-1" />,
     );
     expect(
-      await screen.findByText("Sharing details did not load"),
+      await screen.findByText(LOAD_FAILED),
     ).toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Try again" });
     expect(
-      screen.getByText("Check your connection and try again."),
-    ).toBeInTheDocument();
+      screen.getByText(LOAD_FAILED).closest("[role=alert]"),
+    ).not.toBeNull();
+    expect(retry).toHaveAccessibleDescription(LOAD_FAILED);
     expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: /Only people you invite/i }),
@@ -435,15 +504,20 @@ describe("Share modal", () => {
       ok: true,
       share: previewSettings,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(retry);
     expect(await screen.findByText("Juniper Street Food Share")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send invitations" })).toBeEnabled();
+    expect(
+      screen.getByRole("textbox", { name: "Add people by email" }),
+    ).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: "Try again" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("fills the screen below 640 and is 546 wide from it", () => {
+  it("fills the screen below 640 and is 560 wide from it", () => {
     openShare();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[546px]");
+    expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[560px]");
   });
 
   it("lists people and uses the singular leftover line", () => {
@@ -531,19 +605,427 @@ describe("Share modal", () => {
     expect(linkField).toHaveClass("focus-visible:shadow-[var(--shadow-focus-default)]");
     expect(linkField).toHaveClass("text-[16px]");
     expect(linkField).toHaveClass("leading-[20px]");
-    expect(linkField).toHaveClass("font-medium");
+    expect(linkField).not.toHaveClass("font-medium");
   });
 
-  it("sits the copied toast on the dialog margins at phone height 60", async () => {
+  it("says Copied on the button for three seconds, with no toast", async () => {
     render(
       <Share isOpen onClose={vi.fn()} previewSettings={sharedSettings} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Copy link/i }));
-    const toast = await screen.findByRole("alert");
-    expect(toast).toHaveTextContent("Link copied");
-    expect(toast).toHaveClass("w-full");
-    expect(toast).toHaveClass("max-md:h-[60px]");
-    expect(toast.className).not.toMatch(/w-\[\d+px\]/);
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+      });
+      expect(
+        screen.getByRole("button", { name: "Copied" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Link copied")).toHaveClass("sr-only");
+      act(() => vi.advanceTimersByTime(2999));
+      expect(
+        screen.getByRole("button", { name: "Copied" }),
+      ).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1));
+      expect(
+        screen.getByRole("button", { name: "Copy link" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says so under the link when both ways to copy fail, and keeps focus", async () => {
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: vi.fn().mockReturnValue(false),
+    });
+    const user = userEvent.setup();
+    render(
+      <Share isOpen onClose={vi.fn()} previewSettings={sharedSettings} />,
+    );
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const copy = screen.getByRole("button", { name: "Copy link" });
+    await user.click(copy);
+    const words = await screen.findByText(
+      "The link did not copy. Select it and copy it yourself.",
+    );
+    expect(words.closest("[role=alert]")).not.toBeNull();
+    expect(copy).toHaveAccessibleDescription(words.textContent ?? "");
+    expect(copy).toHaveFocus();
+    expect(screen.queryByText("Link copied")).not.toBeInTheDocument();
+  });
+
+  it("offers Copy link and no Turn off link for a Rule everyone can read", () => {
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        previewSettings={{
+          ...sharedSettings,
+          visibility: "public_and_featured",
+          shareSlug: null,
+          shareUrl: "https://communityrule.info/rules/rule-1",
+          shareUrlDisplay: null,
+        }}
+      />,
+    );
+    expect(
+      screen.getByDisplayValue("communityrule.info/rules/rule-1"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy link" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Turn off link" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says beside Turn on link that it failed, and says it again the next time", async () => {
+    vi.mocked(patchRuleShare).mockResolvedValue({
+      ok: false,
+      status: 429,
+      error: "Too many requests",
+    });
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={previewSettings}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Only people you invite/i }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Anyone with the link" }),
+    );
+    await user.click(screen.getByRole("checkbox"));
+    const turnOn = screen.getByRole("button", { name: "Turn on link" });
+    await user.click(turnOn);
+    const words =
+      "The link did not turn on. Check your connection and try again.";
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(turnOn).toHaveAccessibleDescription(words);
+    expect(turnOn).toHaveFocus();
+    expect(screen.queryByText("Too many requests")).not.toBeInTheDocument();
+
+    let finish: (_value: { ok: false; status: number; error: string }) => void =
+      () => undefined;
+    vi.mocked(patchRuleShare).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await user.click(turnOn);
+    expect(screen.queryByText(words)).not.toBeInTheDocument();
+    finish({ ok: false, status: 500, error: "nope" });
+    expect(await screen.findByText(words)).toBeInTheDocument();
+  });
+
+  it("says beside Remove that it failed and keeps the question open", async () => {
+    vi.mocked(deleteRuleStakeholder).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      error: "nope",
+    });
+    const user = userEvent.setup();
+    render(
+      <Share
+        isOpen
+        onClose={vi.fn()}
+        ruleId="rule-1"
+        previewSettings={previewSettings}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    const words =
+      "That person was not removed. Check your connection and try again.";
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    const remove = screen.getByRole("button", { name: "Remove" });
+    expect(remove).toHaveAccessibleDescription(words);
+    expect(remove).toHaveFocus();
+  });
+
+  it("closes without asking while an address is typed in", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Share isOpen onClose={onClose} previewSettings={previewSettings} />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Add people by email" }),
+      "pat@example.com",
+    );
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  describe("inviting people", () => {
+    const field = () =>
+      screen.getByRole("textbox", { name: "Add people by email" });
+    const send = () => screen.getByRole("button", { name: "Send invitations" });
+
+    function openForRule(settings: RuleShareSettings = previewSettings) {
+      return render(
+        <Share
+          isOpen
+          onClose={vi.fn()}
+          ruleId="rule-1"
+          previewSettings={settings}
+        />,
+      );
+    }
+
+    async function invite(value: string) {
+      fireEvent.change(field(), { target: { value } });
+      await userEvent.setup().click(send());
+    }
+
+    function withReaders(...emails: string[]): RuleShareSettings {
+      return {
+        ...previewSettings,
+        readers: [
+          ...previewSettings.readers,
+          ...emails.map((email) => ({
+            id: `st-${email}`,
+            email,
+            initials: "P",
+            role: "reader" as const,
+          })),
+        ],
+      };
+    }
+
+    it("turns on with any text and says what is wrong with it", async () => {
+      openForRule();
+      expect(send()).toBeDisabled();
+      await invite("pat@example");
+      const words = "Not an email address. Fix it or clear it.";
+      expect(screen.getByText(words).closest("[role=status]")).not.toBeNull();
+      expect(field()).toHaveValue("pat@example");
+      expect(field()).toBeInvalid();
+      expect(field()).toHaveAccessibleDescription(words);
+      expect(send()).toHaveAccessibleDescription(words);
+      expect(send()).toHaveFocus();
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      fireEvent.change(field(), { target: { value: "pat@example.com" } });
+      expect(screen.queryByText(words)).not.toBeInTheDocument();
+    });
+
+    it("reads Invite on phones", () => {
+      const width = window.innerWidth;
+      window.innerWidth = 390;
+      try {
+        openForRule();
+        expect(
+          screen.getByRole("button", { name: "Invite" }),
+        ).toBeInTheDocument();
+      } finally {
+        window.innerWidth = width;
+      }
+    });
+
+    it("shows Invitation sent on the row of the person just invited", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: true,
+        share: withReaders("pat@example.com"),
+      });
+      openForRule();
+      expect(screen.getAllByText("Can read")).toHaveLength(1);
+      await invite("Pat@Example.com");
+      const row = (await screen.findByText("pat@example.com")).closest("li");
+      expect(row).toHaveTextContent("Invitation sent");
+      expect(row).not.toHaveTextContent("Can read");
+      expect(field()).toHaveValue("");
+      expect(field()).toHaveFocus();
+      expect(
+        screen
+          .getAllByRole("status")
+          .filter((el) => el.textContent === "Invitation sent"),
+      ).toHaveLength(1);
+    });
+
+    it("sends every address in a list and keeps the ones it could not use", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: true,
+        share: withReaders("pat@example.com", "sam@example.com"),
+      });
+      openForRule();
+      await invite(
+        "pat@example.com, sam@example.com; nonsense, rosa@example.org",
+      );
+      expect(
+        await screen.findByText(
+          "Sent two invitations. One is not an email address. One was already invited.",
+        ),
+      ).toBeInTheDocument();
+      expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+        ["rule-1", "pat@example.com"],
+        ["rule-1", "sam@example.com"],
+      ]);
+      expect(field()).toHaveValue("nonsense");
+    });
+
+    it("keeps a pasted column of addresses apart and waits for the button", () => {
+      openForRule();
+      fireEvent.paste(field(), {
+        clipboardData: {
+          getData: () => "pat@example.com\nsam@example.com\r\n",
+        },
+      });
+      expect(field()).toHaveValue("pat@example.com, sam@example.com");
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+    });
+
+    it("stops a list at the first refusal and keeps the rest to send again", async () => {
+      vi.mocked(addRuleStakeholder)
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 502,
+          error: "Invitations were not sent",
+          mailFailed: true,
+        });
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: true,
+        share: withReaders("pat@example.com"),
+      });
+      openForRule();
+      await invite("pat@example.com, sam@example.com, lee@example.com");
+      expect(
+        await screen.findByText(
+          "Sent one invitation. Check your connection and send the rest again.",
+        ),
+      ).toBeInTheDocument();
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(2);
+      expect(field()).toHaveValue("sam@example.com, lee@example.com");
+    });
+
+    it.each([
+      [502, "Invitations were not sent", true],
+      [500, "internal_error", false],
+      [429, "Too many invitations today", false],
+    ])(
+      "never shows the server's words for a %i",
+      async (status, error, mailFailed) => {
+        vi.mocked(addRuleStakeholder).mockResolvedValue({
+          ok: false,
+          status,
+          error,
+          ...(mailFailed ? { mailFailed } : {}),
+        });
+        vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+        openForRule();
+        await invite("pat@example.com");
+        const words =
+          status === 429
+            ? "You can send up to 300 invitations a day. Ask an organizer for more."
+            : "The invitation did not send. Check your connection and try again.";
+        // A 500 may have mailed them, so the list is read first.
+        expect(
+          await screen.findByText(words, {}, { timeout: 4000 }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(error)).not.toBeInTheDocument();
+        expect(field()).toHaveValue("pat@example.com");
+        expect(field()).toBeValid();
+        expect(send()).toHaveFocus();
+      },
+    );
+
+    it("counts 300 invited people without the owner", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: false,
+        status: 500,
+        error: "internal_error",
+      });
+      const readers = Array.from({ length: 299 }, (_, i) => ({
+        id: `st-${i}`,
+        email: `reader${i}@example.org`,
+        initials: "R",
+        role: "reader" as const,
+      }));
+      openForRule({ ...previewSettings, readers });
+      await invite("pat@example.com");
+      expect(await screen.findByText("pat@example.com")).toBeInTheDocument();
+      await invite("sam@example.com");
+      expect(
+        await screen.findByText(
+          "You can invite up to 300 people to a Rule. Ask an organizer for more.",
+        ),
+      ).toBeInTheDocument();
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the new person even when the list does not load again, and can remove them", async () => {
+      vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+      vi.mocked(fetchRuleShare).mockResolvedValueOnce({
+        ok: false,
+        status: 0,
+        error: "Network",
+      });
+      openForRule({ ...previewSettings, readers: [] });
+      await invite("pat@example.com");
+      expect(
+        (await screen.findByText("pat@example.com")).closest("li"),
+      ).toHaveTextContent("Invitation sent");
+
+      vi.mocked(fetchRuleShare).mockResolvedValue({
+        ok: true,
+        share: { ...withReaders("pat@example.com") },
+      });
+      vi.mocked(deleteRuleStakeholder).mockResolvedValue({ ok: true });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      await waitFor(() => {
+        expect(deleteRuleStakeholder).toHaveBeenCalledWith(
+          "rule-1",
+          "st-pat@example.com",
+        );
+      });
+    });
+
+    it("drops an answer that comes after the dialog closed", async () => {
+      let finish: (_value: { ok: false; status: number; error: string }) => void =
+        () => undefined;
+      vi.mocked(addRuleStakeholder).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const share = (isOpen: boolean) => (
+        <Share
+          isOpen={isOpen}
+          onClose={vi.fn()}
+          ruleId="rule-1"
+          previewSettings={previewSettings}
+        />
+      );
+      const { rerender } = render(share(true));
+      await invite("pat@example.com");
+      rerender(share(false));
+      rerender(share(true));
+      await act(async () => finish({ ok: false, status: 502, error: "no" }));
+      expect(field()).toHaveValue("");
+      expect(
+        screen.queryByText(/The invitation did not send/),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("treats a share payload without shareUrl as a load failure", async () => {
@@ -556,7 +1038,7 @@ describe("Share modal", () => {
       <Share isOpen onClose={vi.fn()} ruleId="rule-1" />,
     );
     expect(
-      await screen.findByText("Sharing details did not load"),
+      await screen.findByText(LOAD_FAILED),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
   });

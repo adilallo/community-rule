@@ -36,7 +36,7 @@ function CustomMethodCardUploadBlockRowViewComponent({
         palette="default"
       />
       {!hasAsset ? (
-        <p className="px-[var(--field-text-inset,0px)] text-medium-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
           {displayName}
         </p>
       ) : null}

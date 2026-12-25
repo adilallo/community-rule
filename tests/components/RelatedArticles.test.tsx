@@ -63,6 +63,13 @@ const mockPosts: BlogPost[] = [
 ];
 
 describe("RelatedArticles", () => {
+  it("heads the list with its default heading", () => {
+    render(<RelatedArticles relatedPosts={mockPosts} currentPostSlug="none" />);
+    expect(
+      screen.getByRole("heading", { name: "Related articles" }),
+    ).toBeVisible();
+  });
+
   it("renders without crashing", () => {
     render(
       <RelatedArticles relatedPosts={mockPosts} currentPostSlug="current" />,

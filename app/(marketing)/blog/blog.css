@@ -40,3 +40,25 @@
 .post-body br {
   display: block;
 }
+
+/* Tailwind's reset strips size, weight and bullets. `:not([class])` keeps these
+   off pages that share this file and style their own headings and lists. */
+.post-body :is(h2, h3):not([class]) {
+  font-family: var(--font-bricolage-grotesque), sans-serif;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.post-body h2:not([class]) {
+  font-size: 1.4em;
+}
+.post-body h3:not([class]) {
+  font-size: 1.15em;
+}
+.post-body ul:not([class]) {
+  list-style: disc;
+  margin-block: 1em;
+  padding-inline-start: 1.25em;
+}
+.post-body ul:not([class]) li + li {
+  margin-block-start: 0.4em;
+}

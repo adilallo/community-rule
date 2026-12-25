@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import LearnPage from "../../app/(marketing)/learn/page";
 
@@ -69,6 +69,24 @@ describe("LearnPage", () => {
     vi.mocked(getAllBlogPosts).mockReturnValue(mockPosts);
   });
 
+  it("offers the guide and an organizer in the phone header", async () => {
+    render(<LearnPage />);
+
+    const header = screen
+      .getByRole("heading", { level: 1 })
+      .closest("section")!;
+    const guide = within(header).getByRole("link", { name: "Read the guide" });
+    expect(guide).toHaveAttribute("href", "/how-it-works");
+    expect(guide.parentElement).toHaveClass("md:hidden");
+
+    fireEvent.click(
+      within(header).getByRole("button", { name: "Ask an organizer" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Ask an organizer" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders the learn sections, with the guide first and the FAQ open", () => {
     render(<LearnPage />);
 
@@ -104,7 +122,9 @@ describe("LearnPage", () => {
     const faq = screen.getByRole("region", {
       name: "Get answers to your questions",
     });
-    expect(faq).toHaveAttribute("id", "faq");
+    expect(
+      within(faq).getByRole("heading", { level: 2 }),
+    ).toHaveAttribute("id", "faq");
     expect(
       within(faq).getByRole("button", {
         name: "Do we have to start from a blank page?",
@@ -113,6 +133,23 @@ describe("LearnPage", () => {
 
     expect(screen.getByTestId("ask-organizer")).toBeInTheDocument();
     expect(screen.getByText("Still have questions?")).toBeInTheDocument();
+  });
+
+  it("marks the guide as the place to start, with its date in full", () => {
+    render(<LearnPage />);
+
+    const cards = within(screen.getByTestId("learn-article-grid"));
+    const [guide, ...articles] = cards.getAllByRole("link");
+    for (const words of [
+      "Start here",
+      "CommunityRule Creative Team",
+      "18 February 2027",
+    ]) {
+      expect(within(guide).getByText(words)).toBeInTheDocument();
+      for (const article of articles) {
+        expect(within(article).queryByText(words)).not.toBeInTheDocument();
+      }
+    }
   });
 
   it("renders the guide and one card per post, without a duplicate grid", () => {

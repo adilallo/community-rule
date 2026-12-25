@@ -6,6 +6,8 @@ export type SharePerson = {
   role: "owner" | "reader";
   /** Stakeholder row id. Present for invited readers from the share API. */
   id?: string;
+  /** Their invitation mail did not go out, or is on its way right now. */
+  invite?: "sending" | "unsent";
 };
 
 export type RuleShareSettings = {

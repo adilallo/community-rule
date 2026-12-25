@@ -1,9 +1,11 @@
 "use client";
 
 import { useId, useRef } from "react";
+import Button from "../../buttons/Button";
 import CommunityRule from "../../type/CommunityRule";
 import type { CommunityRuleSection } from "../../type/CommunityRule";
 import ModalHeader from "../../modals/ModalHeader";
+import CreateModalBody from "../../modals/Create/CreateModalBody.container";
 import CreateModalFrame from "../../modals/Create/CreateModalFrame.container";
 import { useCreateModalA11y } from "../../modals/Create/useCreateModalA11y";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -12,8 +14,6 @@ export type TeamRulePartOverlayModel = {
   part: string;
   title: string;
   body: string;
-  pullsAgainst?: string;
-  signals?: string;
 };
 
 export function TeamRulePartOverlay({
@@ -31,9 +31,6 @@ export function TeamRulePartOverlay({
   useCreateModalA11y(isOpen, onClose, dialogRef);
   if (!part) return null;
 
-  const showPulls = Boolean(part.pullsAgainst?.trim());
-  const showSignals = Boolean(part.signals?.trim());
-
   return (
     <CreateModalFrame
       isOpen
@@ -47,37 +44,25 @@ export function TeamRulePartOverlay({
         showMoreOptionsButton={false}
         closeButtonAriaLabel={t("partOverlayClose")}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-8 pt-5 md:px-6">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-xx-small-label font-medium uppercase tracking-[0.02em] text-[var(--color-content-default-tertiary)]">
-            {part.part}
-          </p>
-          <h2
-            id={titleId}
-            className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)]"
-          >
-            {part.title}
-          </h2>
-          {showPulls ? (
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-              {part.pullsAgainst}
+      <CreateModalBody
+        header={
+          <div className="flex flex-col gap-2">
+            <p className="text-xx-small-label font-medium uppercase tracking-[0.02em] text-[var(--color-content-default-tertiary)]">
+              {part.part}
             </p>
-          ) : null}
-        </div>
+            <h2
+              id={titleId}
+              className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)]"
+            >
+              {part.title}
+            </h2>
+          </div>
+        }
+      >
         <p className="text-medium-paragraph text-[var(--color-content-default-primary)]">
           {part.body}
         </p>
-        {showSignals ? (
-          <div className="flex flex-col gap-1.5 border-t border-[var(--color-border-default-secondary)] pt-4">
-            <p className="text-small-label font-medium text-[var(--color-content-default-primary)]">
-              {t("whenItSlips")}
-            </p>
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-              {part.signals}
-            </p>
-          </div>
-        ) : null}
-      </div>
+      </CreateModalBody>
     </CreateModalFrame>
   );
 }
@@ -96,45 +81,52 @@ export function TeamRuleFullOverlay({
   onClose: () => void;
 }) {
   const t = useTranslation("heroBanner");
+  const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  useCreateModalA11y(open, onClose, dialogRef);
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[9998] overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <div className="page-container flex min-h-[100dvh] flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("backToHome")}
-            className="rounded-full border border-[var(--color-border-invert-primary)] px-[var(--space-400)] py-[var(--space-150)] text-small-label text-[var(--color-content-invert-primary)]"
-          >
-            <span className="md:hidden">{t("back")}</span>
-            <span className="hidden md:inline">{t("backToHome")}</span>
-          </button>
+    // useCreateModalA11y takes Tab stops from the dialog's parent. Without this
+    // box that is the page, and focus lands behind the Rule.
+    <div className="fixed inset-0 z-[9998] overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <div className="page-container flex min-h-[100dvh] flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
+          <div className="flex justify-end">
+            <Button
+              buttonType="outline"
+              palette="inverse"
+              size="small"
+              onClick={onClose}
+              ariaLabel={t("backToHome")}
+            >
+              <span className="md:hidden">{t("back")}</span>
+              <span className="hidden md:inline">{t("backToHome")}</span>
+            </Button>
+          </div>
+          <div className="flex flex-col gap-[var(--space-600)]">
+            <h1
+              id={titleId}
+              className="font-bricolage-grotesque text-large-heading text-[var(--color-content-invert-primary)]"
+            >
+              {title}
+            </h1>
+            {description.trim().length > 0 ? (
+              <p className="max-w-[560px] text-medium-paragraph text-[var(--color-content-invert-primary)]">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          <CommunityRule
+            sections={sections}
+            cardAccentColor="var(--color-surface-invert-brand-primary)"
+          />
         </div>
-        <div className="flex flex-col gap-[var(--space-600)]">
-          <h1
-            id={titleId}
-            className="font-bricolage-grotesque text-large-heading text-[var(--color-content-invert-primary)]"
-          >
-            {title}
-          </h1>
-          {description.trim().length > 0 ? (
-            <p className="max-w-[560px] text-medium-paragraph text-[var(--color-content-invert-primary)]">
-              {description}
-            </p>
-          ) : null}
-        </div>
-        <CommunityRule
-          sections={sections}
-          cardAccentColor="var(--color-surface-invert-brand-primary)"
-        />
       </div>
     </div>
   );

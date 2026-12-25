@@ -1,4 +1,3 @@
-import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
@@ -9,13 +8,17 @@ import {
 } from "../../../../lib/server/responses";
 import { getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { putDraftBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
+import {
+  draftRevisionSchema,
+  putDraftBodySchema,
+} from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
-import { wouldEmptyCreateFlowDraft } from "../../../../lib/create/draftHydrationUtils";
-import { migrateLegacyCreateFlowState } from "../../../../lib/create/migrateLegacyCreateFlowState";
 import type { CreateFlowState } from "../../../(app)/create/types";
-import { deleteRuleDraftForUser } from "../../../../lib/server/ruleDrafts";
+import {
+  deleteRuleDraftForUser,
+  saveRuleDraftForUser,
+} from "../../../../lib/server/ruleDrafts";
 import { linkUploadsToDraft } from "../../../../lib/server/uploads/linkUploads";
 
 export const GET = apiRoute("drafts.me.get", async () => {
@@ -61,36 +64,19 @@ export const PUT = apiRoute("drafts.me.put", async (request: NextRequest) => {
 
   const { payload } = validated.data;
 
-  const existing = await prisma.ruleDraft.findUnique({
-    where: { userId: user.id },
-  });
-  if (
-    existing?.payload &&
-    typeof existing.payload === "object" &&
-    !Array.isArray(existing.payload)
-  ) {
-    const stored = migrateLegacyCreateFlowState(
-      existing.payload as Record<string, unknown>,
+  const result = await saveRuleDraftForUser(
+    user.id,
+    payload as CreateFlowState,
+  );
+  if (result.status === "wouldEmpty") {
+    return conflict(
+      "This save would replace a fuller saved draft with an empty one.",
     );
-    if (wouldEmptyCreateFlowDraft(payload as CreateFlowState, stored)) {
-      return conflict(
-        "This save would replace a fuller saved draft with an empty one.",
-      );
-    }
   }
-
-  const jsonPayload = payload as Prisma.InputJsonValue;
-
-  const draft = await prisma.ruleDraft.upsert({
-    where: { userId: user.id },
-    create: {
-      userId: user.id,
-      payload: jsonPayload,
-    },
-    update: {
-      payload: jsonPayload,
-    },
-  });
+  if (result.status === "alreadyFinished") {
+    return NextResponse.json({ draft: null, alreadyFinished: true });
+  }
+  const { draft } = result;
   await linkUploadsToDraft({
     draftId: draft.id,
     payload,
@@ -102,19 +88,33 @@ export const PUT = apiRoute("drafts.me.put", async (request: NextRequest) => {
   });
 });
 
-export const DELETE = apiRoute("drafts.me.delete", async () => {
-  if (!isDatabaseConfigured()) {
-    return dbUnavailable();
-  }
+/** With `?revision=` only that save is removed; a newer one stays. */
+export const DELETE = apiRoute(
+  "drafts.me.delete",
+  async (request: NextRequest) => {
+    if (!isDatabaseConfigured()) {
+      return dbUnavailable();
+    }
 
-  const user = await getSessionUser();
-  if (!user) {
-    return unauthorized();
-  }
+    const user = await getSessionUser();
+    if (!user) {
+      return unauthorized();
+    }
 
-  // Idempotent: missing draft is a no-op so callers can fire-and-forget after
-  // publish / exit without worrying about prior state.
-  await deleteRuleDraftForUser(user.id);
+    const revision = draftRevisionSchema
+      .optional()
+      .safeParse(request.nextUrl.searchParams.get("revision") ?? undefined);
+    if (!revision.success) {
+      return jsonFromZodError(revision.error);
+    }
 
-  return NextResponse.json({ ok: true });
-});
+    // Idempotent: missing draft is a no-op so callers can fire-and-forget after
+    // publish / exit without worrying about prior state.
+    await deleteRuleDraftForUser(
+      user.id,
+      revision.data ? { revision: revision.data } : undefined,
+    );
+
+    return NextResponse.json({ ok: true });
+  },
+);

@@ -6,7 +6,7 @@
  * template decks.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Button from "../../../components/buttons/Button";
 import Icon from "../../../components/asset/icon";
 import TextInput from "../../../components/controls/TextInput";
@@ -16,7 +16,8 @@ import InputLabel from "../../../components/type/InputLabel";
 import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
 import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContextEditModal";
-import { useAsyncConfirm } from "../../../hooks/useAsyncConfirm";
+import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
+import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
 import type { TemplateCustomizeFields } from "../hooks/useTemplateReviewActions";
 
@@ -97,16 +98,17 @@ export function TemplateCustomizeDialog({
   onContinue: (_fields: TemplateCustomizeFields) => void;
 }) {
   const copy = useMessages().create.templateCustomize;
-  const discardCopy = useMessages().create.customRule.modalKebabMenu;
   const tName = useTranslation("create.community.communityName");
+  const tDialogs = useTranslation("common.dialogs");
   const tContext = useTranslation("create.community.communityContext");
-  const avatar = useCommunityAvatarUpload();
-  const { requestConfirm, confirmDialog } = useAsyncConfirm();
+  const { fileInputRef, ...avatar } = useCommunityAvatarUpload();
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
   const [location, setLocation] = useState(initialLocation);
   const [attempted, setAttempted] = useState(false);
+  const formId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -143,11 +145,20 @@ export function TemplateCustomizeDialog({
     (hideName ? initialTitle.trim().length > 0 : trimmedTitle.length > 0) &&
     !avatar.busy;
 
-  const nameHint = nameError ? copy.nameRequired : copy.nameHint;
+  const nameCount = tName("characterCountTemplate")
+    .replace("{current}", String(title.length))
+    .replace("{max}", String(COMMUNITY_TITLE_FIELD_MAX_LENGTH));
+  const nameHint = nameError
+    ? copy.nameRequired
+    : `${copy.nameHint} ${nameCount}`;
 
-  const handleContinue = () => {
+  const handleContinue = (event: FormEvent) => {
+    event.preventDefault();
     setAttempted(true);
-    if (!canContinue) return;
+    if (!canContinue) {
+      if (trimmedTitle.length === 0) nameRef.current?.focus();
+      return;
+    }
     onContinue({
       title: hideName ? initialTitle.trim() : trimmedTitle,
       communityContext: hideDescription
@@ -159,61 +170,44 @@ export function TemplateCustomizeDialog({
     });
   };
 
-  const requestClose = useCallback(async () => {
-    const dirty =
-      title !== initialTitle ||
-      description !== initialDescription ||
-      location !== initialLocation;
-    if (!dirty) {
-      onClose();
-      return;
-    }
-    const discard = await requestConfirm({
-      title: discardCopy.discardUnsavedCustomizeChangesTitle,
-      description: discardCopy.discardUnsavedCustomizeChangesDescription,
-      proceedText: discardCopy.discardUnsavedCustomizeChangesProceed,
-      cancelText: discardCopy.discardUnsavedCustomizeChangesCancel,
-    });
-    if (discard) onClose();
-  }, [
-    description,
-    discardCopy.discardUnsavedCustomizeChangesCancel,
-    discardCopy.discardUnsavedCustomizeChangesDescription,
-    discardCopy.discardUnsavedCustomizeChangesProceed,
-    discardCopy.discardUnsavedCustomizeChangesTitle,
-    initialDescription,
-    initialLocation,
-    initialTitle,
-    location,
+  const isDirty =
+    title !== initialTitle ||
+    description !== initialDescription ||
+    location !== initialLocation;
+  // A name already given is enough to continue without typing anything.
+  const readyToContinue = isDirty || initialTitle.trim().length > 0;
+  const { requestClose, confirmDialog } = useAskBeforeClosing(
+    isDirty,
     onClose,
-    requestConfirm,
-    title,
-  ]);
+  );
+  useBeforeUnloadGuard(isOpen && isDirty);
 
   return (
     <>
     <Create
       isOpen={isOpen}
-      onClose={() => {
-        void requestClose();
-      }}
+      onClose={requestClose}
       ariaLabel={heading}
       title={heading}
       description={lockupDescription}
       showBackButton={false}
-      showCancelButton
-      showNextButton
+      changed={readyToContinue}
+      changedMessage={tDialogs("canContinue")}
       cancelButtonText={copy.cancel}
       nextButtonText={copy.continue}
-      nextButtonDisabled={!canContinue}
-      onCancel={() => {
-        void requestClose();
-      }}
-      onNext={handleContinue}
+      nextButtonDisabled={avatar.busy}
+      onCancel={requestClose}
+      nextButtonForm={formId}
     >
-      <div className="flex flex-col gap-[16px]">
+      <form
+        id={formId}
+        onSubmit={handleContinue}
+        noValidate
+        className="flex flex-col gap-6"
+      >
         {hideName ? null : (
         <TextInput
+          ref={nameRef}
           type="text"
           label={tName("title")}
           placeholder={tName("placeholder")}
@@ -235,9 +229,9 @@ export function TemplateCustomizeDialog({
             size="s"
             palette="default"
           />
-          <div className="flex items-center gap-[12px] px-[var(--field-text-inset,0px)]">
+          <div className="flex items-center gap-[12px]">
             <input
-              ref={avatar.fileInputRef}
+              ref={fileInputRef}
               type="file"
               className="sr-only"
               tabIndex={-1}
@@ -249,7 +243,7 @@ export function TemplateCustomizeDialog({
               type="button"
               buttonType="outline"
               palette="default"
-              size="xsmall"
+              size="small"
               leadingIcon={<Icon name="image" size={12} />}
               disabled={avatar.busy}
               onClick={avatar.handlePickFile}
@@ -272,9 +266,12 @@ export function TemplateCustomizeDialog({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           hasHelpIcon={false}
-          textHint={tContext("characterCountTemplate")
-            .replace("{current}", String(description.length))
-            .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))}
+          textHint={
+            description.length > 0 &&
+            tContext("characterCountTemplate")
+              .replace("{current}", String(description.length))
+              .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))
+          }
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
         />
         )}
@@ -291,10 +288,10 @@ export function TemplateCustomizeDialog({
           maxLength={COMMUNITY_LOCATION_MAX_LENGTH}
         />
         )}
-        <p className="px-[var(--field-text-inset,0px)] text-small-paragraph text-[color:var(--color-content-default-tertiary)]">
+        <p className="text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
-      </div>
+      </form>
     </Create>
     {confirmDialog}
     </>

@@ -30,10 +30,10 @@ function InputLabelView({
 
   return (
     <div
-      className={`relative flex w-full pl-[var(--field-text-inset,0px)] ${
+      className={`relative flex w-full ${
         isSmall
-          ? "flex-wrap items-baseline gap-[var(--space-100)_var(--space-200)] pr-[max(var(--space-100),var(--field-text-inset,0px))]"
-          : "items-center gap-[var(--space-100)] pr-[var(--field-text-inset,0px)]"
+          ? "flex-wrap items-baseline gap-[var(--space-100)_var(--space-200)] pr-[var(--space-100)]"
+          : "items-center gap-[var(--space-100)]"
       } ${className}`}
       data-figma-node="19832:12274"
     >
@@ -78,7 +78,7 @@ function InputLabelView({
       </div>
       {helperText && (
         <p
-          className={`relative min-w-px flex-[1_0_0] text-right text-[color:var(--color-content-default-tertiary)] ${
+          className={`relative min-w-fit flex-[1_0_0] text-right text-[color:var(--color-content-default-tertiary)] ${
             isSmall ? "text-xx-small-paragraph" : "text-x-small-paragraph"
           }`}
         >

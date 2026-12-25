@@ -32,6 +32,8 @@ export interface Category {
 export interface RuleBottomLink {
   id: string;
   label: string;
+  /** Names the card too, where several cards show the same label. */
+  ariaLabel?: string;
   href?: string;
   onClick?: () => void;
   /** Ignore clicks while the action is already in flight. */
@@ -60,19 +62,23 @@ export interface RuleProps {
   onTitleClick?: () => void;
   /** When {@link onTitleClick} is set, forwarded to the control’s `aria-label`. */
   titleEditAriaLabel?: string;
+  /**
+   * Makes the title a link and leaves the rest of the card inert. For a card
+   * that holds other controls, which cannot sit inside a link.
+   */
+  titleHref?: string;
   icon?: React.ReactNode;
   backgroundColor?: string;
   className?: string;
   onClick?: () => void;
   /**
    * When set, the card is a real link (focusable, Enter, open in a new tab)
-   * instead of a click-only `role="button"` surface. Combined with
-   * {@link hasBottomLinks}, the link is a stretched overlay so Invite /
-   * Duplicate / Delete stay separate controls.
+   * instead of a click-only `role="button"` surface. Ignored with
+   * {@link hasBottomLinks}; use {@link titleHref} there.
    */
   href?: string;
   /**
-   * Accessible name for the card or its overlay link. Defaults to the
+   * Accessible name for a card that is one link or button. Defaults to the
    * visible title. Do not use a “Learn more about … governance pattern” name.
    */
   ariaLabel?: string;
@@ -111,6 +117,13 @@ export interface RuleProps {
   /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
   sizeLabel?: string;
   /**
+   * Title level of a pressable card, `h3` when left out. `h2` when the cards
+   * come right under the page title. On a card without
+   * {@link hasBottomLinks}, a name with `onTitleClick` is a heading only when
+   * this is set.
+   */
+  titleAs?: "h2" | "h3";
+  /**
    * Runtime CSS color for the card fill. When set, it overrides
    * {@link backgroundColor}, and the status tag's words take the same color.
    */
@@ -140,6 +153,7 @@ export interface RuleViewProps {
   descriptionEditAriaLabel?: string;
   onTitleClick?: () => void;
   titleEditAriaLabel?: string;
+  titleHref?: string;
   icon?: React.ReactNode;
   backgroundColor: string;
   className: string;
@@ -159,6 +173,7 @@ export interface RuleViewProps {
   bottomLinks?: RuleBottomLink[];
   hasRecommendedTag?: boolean;
   sizeLabel?: string;
+  titleAs?: "h2" | "h3";
   surfaceColor?: string;
   /** Interactive card aria-label; supplied by the container from `ruleCard` messages. */
   cardAriaLabel: string;

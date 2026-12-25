@@ -1,5 +1,19 @@
 import workshopsMessages from "../messages/en/pages/workshops.json";
+import { ASSETS, getAssetPath } from "./assetUtils";
+import { MEDLAB_LOGO_PATH } from "./server/magicLinkMail";
+import {
+  mailLegalFooterHtml,
+  mailLegalFooterUrls,
+} from "./server/mailLegalFooter";
 import type { WorkshopFormValues } from "./workshopSignup";
+
+/** The address as the kit line in `confirmationMail.kit` prints it. */
+const KIT_ADDRESS = "communityrule.info/kit";
+
+const BODY_TEXT =
+  "font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;";
+const SMALL_TEXT =
+  "font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;";
 
 export interface WorkshopInquiryMailInput {
   values: WorkshopFormValues;
@@ -51,41 +65,119 @@ export function buildWorkshopInboxMail(input: WorkshopInquiryMailInput): {
   };
 }
 
-/** Confirmation to the person who wrote. Promises two working days and names no price. */
-export function buildWorkshopConfirmationMail(input: {
+export interface WorkshopConfirmationMailInput {
   largeOrganization: boolean;
   schedulingUrl: string;
-}): { subject: string; text: string; html: string } {
-  const subject = "We received your workshop note";
-  const { intro, kit, signOff } = workshopsMessages.confirmationMail;
-  const call = input.largeOrganization
-    ? "Organizations of this size start with a call."
-    : "";
-  const schedule =
-    input.largeOrganization && input.schedulingUrl.trim().length > 0
-      ? `Choose a time: ${input.schedulingUrl.trim()}`
-      : "";
-  const text = [intro, call, schedule, kit, signOff]
-    .filter((part) => part.length > 0)
-    .join("\n\n");
-  const html =
-    `<div style="background:#141414;padding:24px 32px;">` +
-    `<p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:14px;letter-spacing:0.08em;color:#ffffff;">COMMUNITYRULE</p>` +
-    `</div>` +
-    `<div style="background:#ffffff;padding:32px;font-family:Inter,Arial,sans-serif;color:#141414;">` +
-    `<p>${escapeHtml(intro)}</p>` +
-    (call ? `<p>${escapeHtml(call)}</p>` : "") +
-    (schedule
-      ? `<p><a href="${escapeHtml(input.schedulingUrl.trim())}">Choose a time</a></p>`
-      : "") +
-    `<p>${escapeHtml(kit)}</p>` +
-    `<p>${escapeHtml(signOff)}</p>` +
-    `</div>`;
-
-  return { subject, text, html };
+  organizationName: string;
+  /** Address of the site the form was sent from. Links in the mail go there. */
+  origin: string;
 }
 
-function escapeHtml(value: string): string {
+/**
+ * Anyone can name any address on the form, so this mail can reach a stranger.
+ * A name that reads as a web address is left out, or the form would send
+ * strangers a link of the writer's choosing.
+ */
+function mailableOrganizationName(name: string): string {
+  const clean = name.replace(/\s+/g, " ").trim();
+  return /:\/\/|\bwww\.|[^\s.]\.[a-z]{2,}/i.test(clean) ? "" : clean;
+}
+
+/**
+ * Confirmation to the person who wrote. Promises two working days and names no
+ * price. Figma: "Workshop confirmation - Email" (25219:138039) and "Workshop
+ * confirmation - Email, 1,000+ members" (25219:138078).
+ */
+export function buildWorkshopConfirmationMail(
+  input: WorkshopConfirmationMailInput,
+): { subject: string; text: string; html: string } {
+  const copy = workshopsMessages.confirmationMail;
+  const origin = input.origin.replace(/\/$/, "");
+  const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
+  const organization = mailableOrganizationName(input.organizationName);
+  const preview = organization
+    ? copy.preview.replace("{organization}", () => organization)
+    : copy.previewUnnamed;
+  const intro = `${preview} ${copy.reply}`;
+  const bookingUrl = input.largeOrganization ? input.schedulingUrl.trim() : "";
+  const why = copy.why.replace("{host}", () => new URL(origin).host);
+
+  const text = [
+    copy.heading,
+    intro,
+    ...(bookingUrl
+      ? [`${copy.scheduleLead}\n${copy.scheduleButton}: ${bookingUrl}`]
+      : []),
+    copy.kit,
+    copy.signOff,
+    why,
+    copy.madeBy,
+    [
+      ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
+      `About CommunityRule ${aboutUrl}`,
+    ].join("\n"),
+  ].join("\n\n");
+
+  const kitHtml = escapeHtml(copy.kit).replace(
+    KIT_ADDRESS,
+    `<a href="${escapeHtml(`${origin}/kit`)}" style="color:#303030;text-decoration:underline;">${KIT_ADDRESS}</a>`,
+  );
+  const divider = `<div style="height:1px;background:#e4e4e4;margin:0 0 32px;"></div>`;
+  const booking = bookingUrl
+    ? `<p style="${SMALL_TEXT}margin:0 0 16px;">${escapeHtml(copy.scheduleLead)}</p>
+            <p style="margin:0 0 32px;"><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.scheduleButton)}</a></p>`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${escapeHtml(copy.subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#e4e4e4;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(preview)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e4e4e4;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;word-break:break-word;">
+        <tr>
+          <td style="background:#000000;padding:24px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:22px;line-height:27px;color:#ffffff;padding-right:6px;">CommunityRule</td>
+                <td><img src="${escapeHtml(`${origin}${getAssetPath(ASSETS.LOGO_MARK)}`)}" width="27" height="27" alt="" style="display:block;border:0;width:27px;height:27px;" /></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:40px 32px 56px;">
+            <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
+            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${escapeHtml(intro)}</p>
+            ${booking}
+            ${divider}
+            <p style="${BODY_TEXT}margin:0 0 20px;">${kitHtml}</p>
+            <p style="${BODY_TEXT}margin:0 0 32px;">${escapeHtml(copy.signOff)}</p>
+            <div style="border-top:1px solid #e4e4e4;padding-top:24px;">
+              <p style="${SMALL_TEXT}margin:0 0 12px;">${escapeHtml(why)}</p>
+              <img src="${escapeHtml(`${origin}${MEDLAB_LOGO_PATH}`)}" width="98" height="24" alt="MEDLab" style="display:block;border:0;width:98px;height:24px;margin:0 0 12px;" />
+              <p style="${SMALL_TEXT}margin:0 0 12px;">${escapeHtml(copy.madeBy)}</p>
+              <p style="${SMALL_TEXT}margin:0;">${mailLegalFooterHtml(origin)}</p>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+
+  return { subject: copy.subject, text, html };
+}
+
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

@@ -1,6 +1,6 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, type ReactElement } from "react";
 import { describe, it, expect } from "vitest";
-import { fireEvent } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import {
   renderWithProviders as render,
   screen,
@@ -164,6 +164,106 @@ describe("CreateFlowTextFieldScreen (community description)", () => {
       screen.getByRole("textbox", { name: "Community description" }),
     ).toHaveValue("");
   });
+});
+
+describe("CreateFlowTextFieldScreen (a stored value that arrives late)", () => {
+  const nameStep = (
+    <CreateFlowTextFieldScreen
+      messageNamespace="create.community.communityName"
+      stateField="title"
+      maxLength={48}
+      required
+      autoFocus
+    />
+  );
+  const descriptionStep = (
+    <CreateFlowTextFieldScreen
+      messageNamespace="create.community.communityContext"
+      stateField="communityContext"
+      maxLength={200}
+      multiline
+      locationField
+      autoFocus
+    />
+  );
+  const fields = [
+    { label: "Community name", field: "title", step: nameStep },
+    {
+      label: "Community description",
+      field: "communityContext",
+      step: descriptionStep,
+    },
+    {
+      label: "Where is your community based?",
+      field: "communityLocation",
+      step: descriptionStep,
+    },
+  ] as const;
+
+  function renderWithLateValue(
+    step: ReactElement,
+    field: (typeof fields)[number]["field"],
+    label: string,
+  ) {
+    let arrive: (_stored: string) => void = () => {};
+    function LateValue() {
+      const { updateState, state } = useCreateFlow();
+      useLayoutEffect(() => {
+        arrive = (stored) => updateState({ [field]: stored });
+      });
+      return <output>{JSON.stringify(state[field] ?? null)}</output>;
+    }
+    render(
+      <>
+        {step}
+        <LateValue />
+      </>,
+    );
+    const input = screen.getByRole("textbox", { name: label }) as
+      | HTMLInputElement
+      | HTMLTextAreaElement;
+    act(() => input.focus());
+    expect(input).toHaveFocus();
+    return { input, arrive: (stored: string) => act(() => arrive(stored)) };
+  }
+
+  it.each(fields)("$label: shows it while focused and untouched", (c) => {
+    const { input, arrive } = renderWithLateValue(c.step, c.field, c.label);
+    arrive("Orchard Lane");
+    expect(input).toHaveValue("Orchard Lane");
+  });
+
+  it.each(fields)("$label: keeps what the person typed", (c) => {
+    const { input, arrive } = renderWithLateValue(c.step, c.field, c.label);
+    fireEvent.change(input, { target: { value: "River" } });
+    arrive("Orchard Lane");
+    expect(input).toHaveValue("River");
+  });
+
+  it.each(fields)("$label: stays empty when typed in and cleared", (c) => {
+    const { input, arrive } = renderWithLateValue(c.step, c.field, c.label);
+    fireEvent.change(input, { target: { value: "River" } });
+    fireEvent.change(input, { target: { value: "" } });
+    arrive("Orchard Lane");
+    expect(input).toHaveValue("");
+  });
+
+  it.each(fields)(
+    "$label: keeps the end space and the cursor while typing",
+    (c) => {
+      const { input, arrive } = renderWithLateValue(c.step, c.field, c.label);
+      fireEvent.change(input, { target: { value: "River " } });
+      input.setSelectionRange(2, 2);
+      arrive("River");
+      expect(input).toHaveValue("River ");
+      expect(input.selectionStart).toBe(2);
+      expect(input.selectionEnd).toBe(2);
+
+      fireEvent.blur(input);
+      expect(input).toHaveValue("River");
+      expect(screen.getByRole("status")).toHaveTextContent('"River"');
+    },
+  );
 });
 
 describe("CreateFlowTextFieldScreen (save progress email)", () => {

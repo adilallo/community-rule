@@ -22,6 +22,7 @@ function UploadView({
   onDragLeave,
   onDrop,
   statusMessage,
+  fullWidth,
   className = "",
 }: UploadViewProps) {
   const isDisabled = state === "disabled";
@@ -36,8 +37,7 @@ function UploadView({
         ? "border-2 border-[var(--color-border-default-negative-primary)]"
         : "";
 
-  const hint =
-    isUploading || isError || !hasPreview || !fileName ? hintText : fileName;
+  const hint = isUploading || isError || !hasPreview ? hintText : fileName;
 
   return (
     <div
@@ -49,8 +49,12 @@ function UploadView({
       ) : null}
 
       <div
-        className={`mx-auto box-border flex w-full max-w-[474px] min-w-0 shrink-0 flex-wrap items-center justify-center gap-[var(--space-600)] rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] px-[var(--space-600)] ${
-          hasPreview ? "min-h-[176px] py-[var(--space-600)]" : "h-[140px]"
+        className={`mx-auto box-border flex w-full ${
+          fullWidth ? "" : "max-w-[474px]"
+        } min-w-0 shrink-0 flex-wrap items-center rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] ${
+          hasPreview
+            ? "min-h-[176px] justify-start gap-[var(--space-300)] px-[var(--space-400)] py-[var(--space-600)] md:gap-[var(--space-600)] md:px-[var(--space-600)]"
+            : "h-[140px] justify-center gap-[var(--space-600)] px-[var(--space-600)]"
         } ${edge}`}
         onDragOver={onDragOver}
         onDragEnter={onDragOver}
@@ -73,14 +77,16 @@ function UploadView({
           onClick={onClick}
           disabled={isDisabled || isUploading}
           aria-describedby={hintId}
-          leadingIcon={hasPreview ? undefined : <Icon name="publish" />}
+          leadingIcon={<Icon name="publish" />}
         >
           {uploadButtonLabel}
         </Button>
 
         <p
           id={hintId}
-          className={`min-w-0 flex-[1_1_160px] whitespace-pre-wrap break-words text-small-paragraph ${
+          className={`min-w-0 ${
+            hasPreview ? "flex-[1_1_80px]" : "flex-[1_1_160px]"
+          } whitespace-pre-wrap break-words text-small-paragraph ${
             isDisabled
               ? "text-[color:var(--color-content-default-tertiary)]"
               : "text-[color:var(--color-content-default-primary)]"

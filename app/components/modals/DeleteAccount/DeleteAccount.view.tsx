@@ -5,12 +5,17 @@ import Avatar from "../../asset/Avatar";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
-import Alert from "../Alert";
-import { CreateModalBody } from "../Create/CreateModalBody.view";
+import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
+import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
 import { communityInviteInitials } from "../../../../lib/create/ruleInviteCardMeta";
 import type { DeleteAccountViewProps } from "./DeleteAccount.types";
+
+/** A function, so a "$&" in a Rule's title is not read as a replacement pattern. */
+function fillTitle(template: string, title: string): string {
+  return template.replace(/\{\{title\}\}/g, () => title);
+}
 
 export const DeleteAccountView = memo(function DeleteAccountView({
   isOpen,
@@ -19,12 +24,16 @@ export const DeleteAccountView = memo(function DeleteAccountView({
   busy,
   error,
   rules,
+  listStatus,
+  onRetryList,
+  listStatusRef,
   onExportPdf,
   onExportMarkdown,
   className,
   dialogRef,
   overlayRef,
   titleId,
+  rulesHeadingId,
   copy,
   understood,
   onUnderstoodChange,
@@ -33,7 +42,6 @@ export const DeleteAccountView = memo(function DeleteAccountView({
     <CreateModalFrame
       isOpen={isOpen}
       onOverlayClick={onClose}
-      width={546}
       className={className}
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
@@ -47,101 +55,132 @@ export const DeleteAccountView = memo(function DeleteAccountView({
       />
 
       <CreateModalBody
-        size="small"
         title={copy.title}
         description={copy.description}
         titleId={titleId}
       >
-        {error ? (
-          <div className="px-[var(--field-text-inset,0px)]">
-            <Alert
-              type="banner"
-              status="danger"
-              size="s"
-              title={error}
-              hasBodyText={false}
-              hasLeadingIcon
-              hasTrailingIcon={false}
-              className="w-full"
-            />
+        {/* Always here: a status that mounts with its words is not announced. */}
+        <div
+          className={
+            listStatus === "ready"
+              ? "sr-only"
+              : "flex flex-wrap items-center gap-3"
+          }
+        >
+          <p
+            ref={listStatusRef}
+            role="status"
+            tabIndex={-1}
+            className={`min-w-0 text-small-paragraph outline-none ${
+              listStatus === "failed"
+                ? "text-[var(--color-content-default-negative-primary)]"
+                : "text-[var(--color-content-default-secondary)]"
+            }`}
+          >
+            {listStatus === "loading" ? copy.listLoading : null}
+            {listStatus === "failed" ? copy.listFailed : null}
+          </p>
+          {listStatus === "failed" ? (
+            <Button
+              type="button"
+              buttonType="outline"
+              palette="default"
+              size="small"
+              onClick={onRetryList}
+            >
+              {copy.listRetry}
+            </Button>
+          ) : null}
+        </div>
+        {rules.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <p
+              id={rulesHeadingId}
+              className="w-full text-small-label text-[var(--color-content-default-secondary)]"
+            >
+              {copy.yourRules}
+            </p>
+            <ul
+              aria-labelledby={rulesHeadingId}
+              className="flex w-full flex-col gap-2"
+            >
+              {rules.map((rule) => (
+                <li
+                  key={rule.id}
+                  className="flex w-full items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-3 py-[7px]"
+                >
+                  <Avatar
+                    alt=""
+                    initials={communityInviteInitials(rule.title)}
+                    size="small"
+                    shape="circle"
+                    variant="filled"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2 pb-[5px]">
+                    {/* Under this width words break apart, so the buttons go below. */}
+                    <div className="flex min-w-[104px] flex-1 flex-col gap-0.5 pt-[5px]">
+                      <p className="text-small-label text-[var(--color-content-default-primary)] wrap-anywhere">
+                        {rule.title}
+                      </p>
+                      <p className="text-x-small-paragraph text-[var(--color-content-default-secondary)]">
+                        {rule.status}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-start gap-2">
+                      <Button
+                        type="button"
+                        buttonType="outline"
+                        palette="default"
+                        size="small"
+                        disabled={busy}
+                        leadingIcon={<Icon name="picture_as_pdf" size={14} />}
+                        ariaLabel={fillTitle(copy.exportPdfNamed, rule.title)}
+                        onClick={() => onExportPdf(rule.id)}
+                      >
+                        {copy.exportPdf}
+                      </Button>
+                      <Button
+                        type="button"
+                        buttonType="outline"
+                        palette="default"
+                        size="small"
+                        disabled={busy}
+                        leadingIcon={<Icon name="markdown_copy" size={14} />}
+                        ariaLabel={fillTitle(
+                          copy.exportMarkdownNamed,
+                          rule.title,
+                        )}
+                        onClick={() => onExportMarkdown(rule.id)}
+                      >
+                        {copy.exportMarkdown}
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
-        <p className="w-full px-[var(--field-text-inset,0px)] text-small-label text-[var(--color-content-default-secondary)]">
-          {copy.yourRules}
-        </p>
-        {rules.map((rule) => (
-          <div
-            key={rule.id}
-            className="flex w-full items-center gap-3 overflow-hidden rounded-[12px] bg-[var(--color-surface-default-secondary)] p-3"
-          >
-            <Avatar
-              alt=""
-              initials={communityInviteInitials(rule.title)}
-              size="large"
-              shape="circle"
-              variant="filled"
-            />
-            <p className="min-w-0 flex-1 truncate text-small-label text-[var(--color-content-default-primary)]">
-              {rule.title}
-            </p>
-            <div className="flex shrink-0 items-start gap-2">
-              <Button
-                type="button"
-                buttonType="outline"
-                palette="default"
-                size="small"
-                disabled={busy}
-                leadingIcon={<Icon name="picture_as_pdf" size={14} />}
-                onClick={() => onExportPdf(rule.id)}
-              >
-                {copy.exportPdf}
-              </Button>
-              <Button
-                type="button"
-                buttonType="outline"
-                palette="default"
-                size="small"
-                disabled={busy}
-                leadingIcon={<Icon name="markdown_copy" size={14} />}
-                onClick={() => onExportMarkdown(rule.id)}
-              >
-                {copy.exportMarkdown}
-              </Button>
-            </div>
-          </div>
-        ))}
-        <div className="px-[var(--field-text-inset,0px)]">
-          <Checkbox
-            checked={understood}
-            disabled={busy}
-            label={copy.confirmLabel}
-            onChange={(data) => onUnderstoodChange(data.checked)}
-          />
-        </div>
+        <Checkbox
+          checked={understood}
+          disabled={busy}
+          label={copy.confirmLabel}
+          onChange={(data) => onUnderstoodChange(data.checked)}
+        />
       </CreateModalBody>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-[var(--color-border-default-secondary)] px-5 py-4 md:px-3">
-        <Button
-          type="button"
-          buttonType="outline"
-          palette="default"
-          size="small"
-          onClick={onClose}
-        >
-          {copy.cancel}
-        </Button>
-        <Button
-          type="button"
-          buttonType="outline"
-          palette="default"
-          size="small"
-          danger
-          disabled={busy || !understood}
-          onClick={onConfirm}
-        >
-          {copy.confirm}
-        </Button>
-      </div>
+      <ModalFooter
+        showCancelButton
+        showNextButton
+        danger
+        cancelButtonText={copy.cancel}
+        nextButtonText={copy.confirm}
+        nextButtonDisabled={busy || !understood || listStatus !== "ready"}
+        error={error ?? null}
+        errorPlace="beside"
+        onCancel={onClose}
+        onNext={onConfirm}
+      />
     </CreateModalFrame>
   );
 });

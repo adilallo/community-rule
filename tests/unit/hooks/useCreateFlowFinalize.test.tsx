@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useCreateFlowFinalize } from "../../../app/(app)/create/hooks/useCreateFlowFinalize";
 import {
+  addRuleStakeholder,
+  deleteRuleStakeholder,
   deleteServerDraft,
   fetchRuleStakeholders,
   publishRule,
@@ -16,6 +18,8 @@ import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
   writeLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
+import { answersVersion } from "../../../lib/create/finishedAnswers";
+import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
@@ -35,6 +39,8 @@ vi.mock("../../../lib/create/buildPublishPayload", () => ({
 vi.mock("../../../lib/create/api", () => ({
   publishRule: vi.fn(),
   updatePublishedRule: vi.fn(),
+  addRuleStakeholder: vi.fn(),
+  deleteRuleStakeholder: vi.fn(),
   deleteServerDraft: vi.fn(),
   fetchRuleStakeholders: vi.fn(),
   resendRuleStakeholderInvite: vi.fn(),
@@ -45,6 +51,7 @@ vi.mock("../../../lib/create/flushPendingCommunityAvatar", () => ({
     ok: true as const,
     state,
   })),
+  forgetFlushedCommunityAvatarUrl: vi.fn(),
 }));
 
 vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
@@ -57,7 +64,14 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 });
 
 const emptyState = {} as CreateFlowState;
+const savedAt = "2026-01-01T00:00:00.000Z";
 const signedIn = { id: "user-1", email: "owner@example.com" };
+const MAIL_REFUSED = {
+  ok: false,
+  error: "Invitations were not sent",
+  status: 502,
+  mailFailed: true,
+} as const;
 
 describe("useCreateFlowFinalize", () => {
   const router = { push: vi.fn() };
@@ -73,6 +87,10 @@ describe("useCreateFlowFinalize", () => {
     vi.mocked(deleteServerDraft).mockResolvedValue(true);
     vi.mocked(fetchRuleStakeholders).mockReset();
     vi.mocked(resendRuleStakeholderInvite).mockReset();
+    vi.mocked(addRuleStakeholder).mockReset();
+    vi.mocked(addRuleStakeholder).mockResolvedValue({ ok: true });
+    vi.mocked(deleteRuleStakeholder).mockReset();
+    vi.mocked(deleteRuleStakeholder).mockResolvedValue({ ok: true });
     vi.mocked(writeLastPublishedRule).mockReset();
     vi.mocked(stateWithPendingCommunityAvatar).mockReset();
     vi.mocked(stateWithPendingCommunityAvatar).mockImplementation(
@@ -99,7 +117,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
-        state: emptyState,
+        state: { serverDraftRevision: savedAt },
         router,
         openLogin,
         updateState,
@@ -127,7 +145,7 @@ describe("useCreateFlowFinalize", () => {
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
-    expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
@@ -143,7 +161,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
-        state: emptyState,
+        state: { serverDraftRevision: savedAt },
         router,
         openLogin,
         updateState,
@@ -199,7 +217,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
-        state: emptyState,
+        state: { serverDraftRevision: savedAt },
         router,
         openLogin,
         updateState,
@@ -446,6 +464,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           stakeholderEmails: ["invitee@example.com"],
+          serverDraftRevision: savedAt,
         },
         router,
         openLogin,
@@ -463,10 +482,14 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      draft: {
+        revision: savedAt,
+        answers: answersVersion({ stakeholderEmails: ["invitee@example.com"] }),
+      },
     });
   });
 
-  it("uses the send-failed banner when invitations do not send", async () => {
+  it("does not blame the invitations when the Rule itself did not save", async () => {
     vi.mocked(publishRule).mockResolvedValue({
       ok: false,
       status: 500,
@@ -491,11 +514,9 @@ describe("useCreateFlowFinalize", () => {
       await result.current.finalize({ skipInvites: false });
     });
 
-    expect(result.current.publishBannerTitle).toBe(
-      "One invitation did not send",
-    );
+    expect(result.current.publishBannerTitle).toBe("Could not finish");
     expect(result.current.publishBannerMessage).toBe(
-      "Check invitee@example.com and send again.",
+      "Your changes did not save. Check your connection and try again.",
     );
   });
 
@@ -529,6 +550,10 @@ describe("useCreateFlowFinalize", () => {
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: "new-rule-id",
       failedInviteEmails: ["a@example.com", "b@example.com"],
+      inviteAttempt: {
+        emails: ["a@example.com", "b@example.com"],
+        newRule: true,
+      },
     });
     expect(result.current.publishBannerTitle).toBe(
       "Two invitations did not send",
@@ -538,7 +563,16 @@ describe("useCreateFlowFinalize", () => {
     );
   });
 
-  it("resends mail to failed addresses when Send invitations is retried", async () => {
+  it("invites failed addresses anew when an older draft is sent again", async () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        id: "new-rule-id",
+        title: "Published title",
+        summary: "Published summary",
+        document: {},
+      }),
+    );
     vi.mocked(fetchRuleStakeholders).mockResolvedValue([
       {
         id: "s-a",
@@ -555,7 +589,6 @@ describe("useCreateFlowFinalize", () => {
         status: "pending",
       },
     ]);
-    vi.mocked(resendRuleStakeholderInvite).mockResolvedValue({ ok: true });
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
@@ -579,14 +612,15 @@ describe("useCreateFlowFinalize", () => {
 
     expect(updatePublishedRule).not.toHaveBeenCalled();
     expect(publishRule).not.toHaveBeenCalled();
-    expect(resendRuleStakeholderInvite).toHaveBeenCalledWith(
-      "new-rule-id",
-      "s-a",
-    );
-    expect(resendRuleStakeholderInvite).toHaveBeenCalledWith(
-      "new-rule-id",
-      "s-b",
-    );
+    expect(resendRuleStakeholderInvite).not.toHaveBeenCalled();
+    expect(vi.mocked(deleteRuleStakeholder).mock.calls).toEqual([
+      ["new-rule-id", "s-a"],
+      ["new-rule-id", "s-b"],
+    ]);
+    expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+      ["new-rule-id", "a@example.com"],
+      ["new-rule-id", "b@example.com"],
+    ]);
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
       failedInviteEmails: [],
@@ -597,6 +631,15 @@ describe("useCreateFlowFinalize", () => {
   });
 
   it("keeps the send-failed banner when a retry still cannot send", async () => {
+    sessionStorage.setItem(
+      CREATE_FLOW_LAST_PUBLISHED_KEY,
+      JSON.stringify({
+        id: "new-rule-id",
+        title: "Published title",
+        summary: "Published summary",
+        document: {},
+      }),
+    );
     vi.mocked(fetchRuleStakeholders).mockResolvedValue([
       {
         id: "s-a",
@@ -613,11 +656,8 @@ describe("useCreateFlowFinalize", () => {
         status: "pending",
       },
     ]);
-    vi.mocked(resendRuleStakeholderInvite).mockImplementation(
-      async (_ruleId, stakeholderId) =>
-        stakeholderId === "s-a"
-          ? { ok: true }
-          : { ok: false, error: "mail failed", status: 502 },
+    vi.mocked(addRuleStakeholder).mockImplementation(async (_ruleId, email) =>
+      email === "a@example.com" ? { ok: true } : MAIL_REFUSED,
     );
 
     const { result } = renderHook(() =>
@@ -641,9 +681,15 @@ describe("useCreateFlowFinalize", () => {
     });
 
     expect(updatePublishedRule).not.toHaveBeenCalled();
-    expect(resendRuleStakeholderInvite).toHaveBeenCalledTimes(2);
+    expect(addRuleStakeholder).toHaveBeenCalledTimes(2);
+    expect(resendRuleStakeholderInvite).not.toHaveBeenCalled();
     expect(updateState).toHaveBeenCalledWith({
+      editingPublishedRuleId: "new-rule-id",
       failedInviteEmails: ["b@example.com"],
+      inviteAttempt: {
+        emails: ["a@example.com", "b@example.com"],
+        newRule: true,
+      },
     });
     expect(result.current.publishBannerTitle).toBe(
       "One invitation did not send",
@@ -882,7 +928,9 @@ describe("useCreateFlowFinalize", () => {
 
     expect(publishRule).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
-    expect(result.current.publishBannerMessage).toBe("Database unavailable");
+    expect(result.current.publishBannerMessage).toBe(
+      "Your changes did not save. Check your connection and try again.",
+    );
   });
 
   it("opens keepRule login when a guest publish is unauthorized", async () => {
@@ -946,5 +994,699 @@ describe("useCreateFlowFinalize", () => {
       messages.create.reviewAndComplete.publish.anonymousRateLimited,
     );
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  describe("sending invitations for a Rule that is already saved", () => {
+    const copy = messages.create.reviewAndComplete;
+    const row = (
+      email: string,
+      status: "pending" | "accepted" = "pending",
+    ) => ({
+      id: `row-${email}`,
+      email,
+      invitedAt: "2026-01-01T00:00:00.000Z",
+      acceptedAt: status === "accepted" ? "2026-01-02T00:00:00.000Z" : null,
+      status,
+    });
+
+    function storeSavedRule(title = "Published title") {
+      sessionStorage.setItem(
+        CREATE_FLOW_LAST_PUBLISHED_KEY,
+        JSON.stringify({
+          id: "new-rule-id",
+          title,
+          summary: "Published summary",
+          document: {},
+          finishedAt: "2026-01-01T00:00:00.000Z",
+        }),
+      );
+    }
+
+    function renderFinalize(
+      state: Partial<CreateFlowState>,
+      sessionUser: typeof signedIn | null = signedIn,
+    ) {
+      return renderHook(() =>
+        useCreateFlowFinalize({
+          state: state as CreateFlowState,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/final-review",
+          sessionUser,
+          onPublished,
+        }),
+      ).result;
+    }
+
+    /** What the draft holds after a first publish left some invitations unsent. */
+    function partlySent(
+      stakeholderEmails: string[],
+      failedInviteEmails: string[],
+      attempted: string[],
+    ): Partial<CreateFlowState> {
+      return {
+        editingPublishedRuleId: "new-rule-id",
+        stakeholderEmails,
+        failedInviteEmails,
+        inviteAttempt: { emails: attempted, newRule: true },
+      };
+    }
+
+    const celebrate = `/create/completed?${CREATE_FLOW_COMPLETED_CELEBRATE_QUERY}=${CREATE_FLOW_COMPLETED_CELEBRATE_VALUE}`;
+
+    beforeEach(() => {
+      storeSavedRule();
+      vi.mocked(resendRuleStakeholderInvite).mockResolvedValue({ ok: true });
+      vi.mocked(updatePublishedRule).mockResolvedValue({ ok: true });
+    });
+
+    it("invites the corrected address when every address was corrected", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      const result = renderFinalize({
+        ...partlySent(
+          ["rosa@example.org", "dev@example.org"],
+          [],
+          ["rosa@exmaple.org", "dev@exmaple.org"],
+        ),
+        serverDraftRevision: savedAt,
+      });
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "rosa@example.org"],
+        ["new-rule-id", "dev@example.org"],
+      ]);
+      expect(publishRule).not.toHaveBeenCalled();
+      expect(updatePublishedRule).not.toHaveBeenCalled();
+      expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+      expect(onPublished).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("sends to a corrected address, a new one and the one still failed, and to nobody twice", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([
+        row("sent@example.org"),
+        row("reading@example.org", "accepted"),
+      ]);
+      const result = renderFinalize(
+        partlySent(
+          [
+            "sent@example.org",
+            "Reading@example.org",
+            "failed@example.org",
+            "corrected@example.org",
+            "new@example.org",
+            "owner@example.com",
+          ],
+          ["failed@example.org"],
+          [
+            "sent@example.org",
+            "reading@example.org",
+            "failed@example.org",
+            "corected@example.org",
+          ],
+        ),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(
+        vi.mocked(addRuleStakeholder).mock.calls.map(([, email]) => email),
+      ).toEqual([
+        "failed@example.org",
+        "corrected@example.org",
+        "new@example.org",
+      ]);
+      expect(resendRuleStakeholderInvite).not.toHaveBeenCalled();
+      expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("names only the addresses that still did not send", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([
+        row("sent@example.org"),
+      ]);
+      vi.mocked(addRuleStakeholder).mockImplementation(async (_id, email) =>
+        email === "bad@example.org" ? MAIL_REFUSED : { ok: true },
+      );
+      const result = renderFinalize(
+        partlySent(
+          ["sent@example.org", "bad@example.org", "good@example.org"],
+          ["bad@example.org"],
+          ["sent@example.org", "bad@example.org"],
+        ),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(updateState).toHaveBeenLastCalledWith({
+        editingPublishedRuleId: "new-rule-id",
+        failedInviteEmails: ["bad@example.org"],
+        inviteAttempt: {
+          emails: ["sent@example.org", "bad@example.org", "good@example.org"],
+          newRule: true,
+        },
+      });
+      expect(result.current.publishBannerTitle).toBe(
+        "One invitation did not send",
+      );
+      expect(result.current.publishBannerMessage).toBe(
+        "Check bad@example.org and send again.",
+      );
+      expect(router.push).not.toHaveBeenCalled();
+      expect(onPublished).not.toHaveBeenCalled();
+    });
+
+    it("takes back the invitation of someone removed after it was sent", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([
+        row("removed@example.org"),
+        row("kept@example.org"),
+        row("from-profile@example.org"),
+      ]);
+      const result = renderFinalize(
+        partlySent(
+          ["kept@example.org"],
+          [],
+          ["removed@example.org", "kept@example.org", "failed@example.org"],
+        ),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: true });
+      });
+
+      expect(vi.mocked(deleteRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "row-removed@example.org"],
+      ]);
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("stays on the page when a removal does not save", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([
+        row("removed@example.org"),
+      ]);
+      vi.mocked(deleteRuleStakeholder).mockResolvedValue({
+        ok: false,
+        error: "Internal error",
+        status: 500,
+      });
+      const result = renderFinalize(
+        partlySent(["new@example.org"], [], ["removed@example.org"]),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(result.current.publishBannerMessage).toBe(
+        copy.publish.changesNotSaved,
+      );
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("finishes without inviting and sends nothing after a partial send", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      const result = renderFinalize(
+        partlySent(
+          ["failed@example.org"],
+          ["failed@example.org"],
+          ["failed@example.org"],
+        ),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: true });
+      });
+
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(resendRuleStakeholderInvite).not.toHaveBeenCalled();
+      expect(publishRule).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("stops at the daily limit, keeps the Rule and shows the limit's own words", async () => {
+      const cap =
+        "You can send up to 300 invitations a day. Ask an organizer if your community needs more.";
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      vi.mocked(addRuleStakeholder)
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValue({ ok: false, error: cap, status: 429 });
+      const result = renderFinalize(
+        partlySent(["a@example.org", "b@example.org", "c@example.org"], [], []),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(2);
+      expect(result.current.publishBannerTitle).toBe(
+        "Two invitations did not send",
+      );
+      expect(result.current.publishBannerMessage).toBe(cap);
+      expect(updateState).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          failedInviteEmails: ["b@example.org", "c@example.org"],
+        }),
+      );
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("waits out a short limit and sends the rest", async () => {
+      vi.useFakeTimers();
+      try {
+        vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+        vi.mocked(addRuleStakeholder)
+          .mockResolvedValueOnce({
+            ok: false,
+            error: "Too many requests",
+            status: 429,
+            retryAfterMs: 900,
+          })
+          .mockResolvedValue({ ok: true });
+        const result = renderFinalize(partlySent(["a@example.org"], [], []));
+        await act(async () => {
+          const done = result.current.finalize({ skipInvites: false });
+          await vi.advanceTimersByTimeAsync(0);
+          expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+          await vi.advanceTimersByTimeAsync(900);
+          await done;
+        });
+
+        expect(addRuleStakeholder).toHaveBeenCalledTimes(2);
+        expect(router.push).toHaveBeenCalledWith(celebrate);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("stops after the first dropped connection and keeps the unsent addresses", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      vi.mocked(addRuleStakeholder).mockResolvedValue({
+        ok: false,
+        error: "Something went wrong. Check your connection and try again.",
+        status: 0,
+      });
+      const result = renderFinalize(
+        partlySent(["a@example.org", "b@example.org"], [], []),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(addRuleStakeholder).toHaveBeenCalledTimes(1);
+      expect(updateState).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          failedInviteEmails: ["a@example.org", "b@example.org"],
+        }),
+      );
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("does not call sent invitations failed when the list cannot be read", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue(null);
+      const result = renderFinalize(
+        partlySent(
+          ["sent@example.org", "failed@example.org"],
+          ["failed@example.org"],
+          ["sent@example.org", "failed@example.org"],
+        ),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(result.current.publishBannerTitle).toBe("Could not finish");
+      expect(result.current.publishBannerMessage).toBe(
+        "Your Rule is saved. Check your connection and try again.",
+      );
+      expect(updateState).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          failedInviteEmails: expect.arrayContaining(["sent@example.org"]),
+        }),
+      );
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("saves an edit made between the failed send and the retry, before inviting", async () => {
+      storeSavedRule("An older title");
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      const result = renderFinalize(
+        partlySent(["a@example.org"], ["a@example.org"], ["a@example.org"]),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(updatePublishedRule).toHaveBeenCalledWith(
+        "new-rule-id",
+        expect.objectContaining({ title: "Published title" }),
+      );
+      expect(
+        vi.mocked(updatePublishedRule).mock.invocationCallOrder[0],
+      ).toBeLessThan(vi.mocked(addRuleStakeholder).mock.invocationCallOrder[0]);
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("remembers who was invited when the publish gets no answer, then finds the saved Rule", async () => {
+      vi.mocked(publishRule).mockResolvedValueOnce({
+        ok: false,
+        error: "Something went wrong. Check your connection and try again.",
+      });
+      const first = renderFinalize({
+        stakeholderEmails: ["wrong@example.org", "kept@example.org"],
+      });
+      await act(async () => {
+        await first.current.finalize({ skipInvites: false });
+      });
+      const inviteAttempt = {
+        emails: ["wrong@example.org", "kept@example.org"],
+        newRule: true,
+      };
+      expect(updateState).toHaveBeenLastCalledWith({ inviteAttempt });
+      expect(first.current.publishBannerTitle).toBe(
+        copy.publish.publishBannerTitle,
+      );
+      expect(first.current.publishBannerMessage).toBe(
+        copy.publish.saveUnanswered,
+      );
+
+      vi.mocked(publishRule).mockResolvedValueOnce({
+        ok: true,
+        id: "new-rule-id",
+        title: "Published title",
+        alreadySaved: true,
+      });
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([
+        row("wrong@example.org"),
+        row("kept@example.org"),
+      ]);
+      const second = renderFinalize({
+        stakeholderEmails: ["kept@example.org", "right@example.org"],
+        inviteAttempt,
+      });
+      await act(async () => {
+        await second.current.finalize({ skipInvites: false });
+      });
+
+      expect(vi.mocked(deleteRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "row-wrong@example.org"],
+      ]);
+      expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "right@example.org"],
+      ]);
+      expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("asks a person who was logged out to log in instead of publishing a second Rule", async () => {
+      storeSavedRule("An older title");
+      vi.mocked(updatePublishedRule).mockResolvedValue({
+        ok: false,
+        error: "Unauthorized",
+        status: 401,
+      });
+      const result = renderFinalize(
+        partlySent(["a@example.org"], ["a@example.org"], ["a@example.org"]),
+        null,
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: true });
+      });
+
+      expect(publishRule).not.toHaveBeenCalled();
+      expect(openLogin).toHaveBeenCalledTimes(1);
+    });
+
+    it("never sends or removes anyone when only an edit is saved", async () => {
+      const result = renderFinalize({
+        editingPublishedRuleId: "new-rule-id",
+        stakeholderEmails: ["leftover@example.org"],
+      });
+      await act(async () => {
+        await result.current.finalize();
+      });
+
+      expect(updatePublishedRule).toHaveBeenCalledTimes(1);
+      expect(fetchRuleStakeholders).not.toHaveBeenCalled();
+      expect(addRuleStakeholder).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith(
+        "/create/completed?ruleId=new-rule-id",
+      );
+    });
+
+    it("sends new invitations for an edited Rule and leaves the account's draft alone", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([
+        row("reading@example.org", "accepted"),
+      ]);
+      const result = renderFinalize({
+        editingPublishedRuleId: "new-rule-id",
+        stakeholderEmails: ["new@example.org"],
+      });
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(updatePublishedRule).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "new@example.org"],
+      ]);
+      expect(deleteRuleStakeholder).not.toHaveBeenCalled();
+      expect(deleteServerDraft).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith(
+        "/create/completed?ruleId=new-rule-id",
+      );
+    });
+  });
+
+  describe("when the first save is refused", () => {
+    const publishCopy = messages.create.reviewAndComplete.publish;
+
+    async function finishWith(
+      answer: Awaited<ReturnType<typeof publishRule>>,
+    ) {
+      vi.mocked(publishRule).mockResolvedValue(answer);
+      const { result } = renderHook(() =>
+        useCreateFlowFinalize({
+          state: { stakeholderEmails: ["a@example.org"] } as CreateFlowState,
+          router,
+          openLogin,
+          updateState,
+          loginReturnPath: "/create/final-review",
+          sessionUser: signedIn,
+        }),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+      expect(router.push).not.toHaveBeenCalled();
+      return result.current;
+    }
+
+    it.each([
+      "You can send up to 300 invitations a day. Ask an organizer if your community needs more.",
+      "You can start up to 20 Rules a day. Ask an organizer if your community needs more.",
+    ])("shows the limit's own words and that nothing was saved: %s", async (error) => {
+      const shown = await finishWith({ ok: false, status: 429, error });
+      expect(shown.publishBannerTitle).toBe(publishCopy.notSavedTitle);
+      expect(shown.publishBannerMessage).toBe(error);
+      expect(updateState).not.toHaveBeenCalledWith(
+        expect.objectContaining({ inviteAttempt: expect.anything() }),
+      );
+    });
+
+    it("names no button when invitations have to wait a minute", async () => {
+      const shown = await finishWith({
+        ok: false,
+        status: 429,
+        error: "Too many requests",
+        retryAfterMs: 30_000,
+      });
+      expect(shown.publishBannerTitle).toBe(publishCopy.publishBannerTitle);
+      expect(shown.publishBannerMessage).toBe(
+        "You can finish one Rule with invitations each minute. Wait a minute and try again. Your Rule is still here.",
+      );
+    });
+
+    it.each([
+      [500, "changesNotSaved"],
+      [502, "saveUnanswered"],
+      [504, "saveUnanswered"],
+      [413, "genericPublishFailed"],
+    ] as const)("shows no server text for a %s", async (status, key) => {
+      const shown = await finishWith({
+        ok: false,
+        status,
+        error: "Database unavailable",
+      });
+      expect(shown.publishBannerMessage).toBe(publishCopy[key]);
+    });
+  });
+
+  describe("when the answer comes after the person went on", () => {
+    const copy = messages.create.reviewAndComplete.publish;
+    const pressed: CreateFlowState = {
+      title: "Juniper Street Food Share",
+      communityContext: "We share meals.",
+      stakeholderEmails: ["rosa@example.org"],
+      serverDraftRevision: savedAt,
+    };
+    const changed = { ...pressed, communityContext: "We share tools." };
+    const saved = {
+      ok: true,
+      id: "new-rule-id",
+      title: "Juniper Street Food Share",
+    } as const;
+
+    function press() {
+      let answer!: (_result: Awaited<ReturnType<typeof publishRule>>) => void;
+      vi.mocked(publishRule).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const view = renderHook(
+        ({ state }) =>
+          useCreateFlowFinalize({
+            state,
+            router,
+            openLogin,
+            updateState,
+            loginReturnPath: "/create/final-review",
+            sessionUser: signedIn,
+            onPublished,
+          }),
+        { initialProps: { state: pressed } },
+      );
+      let done!: Promise<void>;
+      act(() => {
+        done = view.result.current.finalize({ skipInvites: false });
+      });
+      return {
+        ...view,
+        answerWith: async (result: Awaited<ReturnType<typeof publishRule>>) => {
+          await act(async () => {
+            answer(result);
+            await done;
+          });
+        },
+      };
+    }
+
+    const inBrowser = () =>
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null");
+
+    beforeEach(() => localStorage.clear());
+
+    it("tells the server which answers it finishes before asking it to", async () => {
+      const { answerWith } = press();
+      await vi.waitFor(() => expect(publishRule).toHaveBeenCalled());
+      const answers = answersVersion(pressed);
+      expect(updateState).toHaveBeenCalledWith({ lastFinish: answers });
+      expect(vi.mocked(publishRule).mock.calls[0]?.[0].draft).toEqual({
+        revision: savedAt,
+        answers,
+      });
+      await answerWith(saved);
+      expect(onPublished).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps answers changed in the meantime on the page and says so", async () => {
+      const { result, rerender, answerWith } = press();
+      rerender({ state: changed });
+      await answerWith(saved);
+
+      expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+      expect(onPublished).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(result.current.isPublishing).toBe(false);
+      expect(result.current.publishBannerTitle).toBe(
+        copy.savedWithoutChangesTitle,
+      );
+      expect(result.current.publishBannerMessage).toBe(
+        copy.savedWithoutChanges,
+      );
+    });
+
+    it("does not call another step or another save a change", async () => {
+      const { rerender, answerWith } = press();
+      rerender({
+        state: {
+          ...pressed,
+          currentStep: "final-review",
+          serverDraftRevision: "2026-01-03T00:00:00.000Z",
+          lastFinish: answersVersion(pressed),
+        },
+      });
+      await answerWith(saved);
+
+      expect(onPublished).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["the first answer", { ...saved, failedEmails: ["rosa@example.org"] }],
+      ["an answer that it was saved already", { ...saved, alreadySaved: true }],
+    ])(
+      "does not tie changed answers to the saved Rule after failed mails: %s",
+      async (_name, answer) => {
+        vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+        vi.mocked(addRuleStakeholder).mockResolvedValue(MAIL_REFUSED);
+        const { result, rerender, answerWith } = press();
+        rerender({ state: changed });
+        await answerWith(answer);
+
+        expect(updateState).not.toHaveBeenCalledWith(
+          expect.objectContaining({ editingPublishedRuleId: "new-rule-id" }),
+        );
+        expect(result.current.isPublishing).toBe(false);
+        expect(result.current.publishBannerMessage).toBe(
+          copy.savedWithoutChangesInvites,
+        );
+      },
+    );
+
+    it("records no invitations for changed answers when nobody knows if it saved", async () => {
+      const { result, rerender, answerWith } = press();
+      rerender({ state: changed });
+      await answerWith({ ok: false, error: "No connection" });
+
+      expect(updateState).not.toHaveBeenCalledWith(
+        expect.objectContaining({ inviteAttempt: expect.anything() }),
+      );
+      expect(result.current.publishBannerMessage).toBe(copy.saveUnanswered);
+    });
+
+    it("clears the finished answers from the browser after the person left", async () => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(pressed));
+      const { unmount, answerWith } = press();
+      unmount();
+      await answerWith(saved);
+
+      expect(inBrowser()).toBeNull();
+      expect(onPublished).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("leaves newer answers in the browser after the person left", async () => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(changed));
+      const { unmount, answerWith } = press();
+      unmount();
+      await answerWith(saved);
+
+      expect(inBrowser()).toMatchObject({ communityContext: "We share tools." });
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("opens no login after the person left", async () => {
+      const { unmount, answerWith } = press();
+      unmount();
+      await answerWith({ ok: false, status: 401, error: "Unauthorized" });
+
+      expect(openLogin).not.toHaveBeenCalled();
+    });
   });
 });

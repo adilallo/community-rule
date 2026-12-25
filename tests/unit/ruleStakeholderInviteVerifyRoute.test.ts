@@ -271,6 +271,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
       data: {
         userId: "u1",
         acceptedAt: expect.any(Date),
+        sendingAt: null,
       },
     });
   });

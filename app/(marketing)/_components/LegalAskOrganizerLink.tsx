@@ -10,7 +10,7 @@ type LegalAskOrganizerLinkProps = {
   label: string;
 };
 
-/** Inline legal-page control that opens the Ask an organizer dialog. */
+/** Inline control that opens the Ask an organizer dialog. */
 export default function LegalAskOrganizerLink({
   label,
 }: LegalAskOrganizerLinkProps) {

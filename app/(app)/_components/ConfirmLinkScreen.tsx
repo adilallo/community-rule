@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Login from "../../components/modals/Login";
+import { LoginBackLink } from "../../components/modals/Login/LoginBackLink";
+import CreateModalBody from "../../components/modals/Create/CreateModalBody.container";
+import ModalFooter from "../../components/modals/ModalFooter";
 import Button from "../../components/buttons/Button";
-import ContentLockup from "../../components/type/ContentLockup";
 import messages from "../../../messages/en/index";
+import { isWholeLinkToken } from "../../../lib/create/confirmLinkPaths";
 
 const confirmPageBgClass =
   "min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)]";
@@ -44,7 +47,9 @@ export function ConfirmLinkScreen({
 }: ConfirmLinkScreenProps) {
   const router = useRouter();
   const titleId = useId();
-  const hasToken = token.length >= 10;
+  const formId = useId();
+  const [submitting, setSubmitting] = useState(false);
+  const hasToken = isWholeLinkToken(token);
   const heading = hasToken
     ? { title, description }
     : { title: missingTitle, description: missingDescription };
@@ -60,6 +65,15 @@ export function ConfirmLinkScreen({
     };
   }, [heading.title]);
 
+  useEffect(() => {
+    // Back can bring this page out of the browser's cache with the button still off.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setSubmitting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   return (
     <div className={confirmPageBgClass}>
       <Login
@@ -72,48 +86,46 @@ export function ConfirmLinkScreen({
         }}
         ariaLabelledBy={titleId}
         belowCard={
-          <Link
-            href={backHref}
-            className="text-small-paragraph text-[var(--color-content-invert-tertiary,#2d2d2d)] text-center hover:opacity-90"
-          >
+          <Link href={backHref} className="hover:opacity-90">
             {backLabel}
           </Link>
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-6 pt-2">
-          <ContentLockup
-            titleId={titleId}
-            title={heading.title}
-            description={heading.description}
-            variant="login"
-            alignment="left"
-          />
-          {hasToken ? (
-            <form method="POST" action={action} className="mt-auto flex flex-col gap-4">
-              <input type="hidden" name="token" value={token} />
-              <Button
-                type="submit"
-                size="large"
-                buttonType="filled"
-                palette="default"
-                autoFocus
-                className="w-full"
-              >
-                {buttonLabel}
-              </Button>
-            </form>
-          ) : (
-            <Button
-              href={missingHref}
-              size="large"
-              buttonType="filled"
-              palette="default"
-              className="mt-auto w-full"
+        <CreateModalBody
+          titleId={titleId}
+          title={heading.title}
+          description={heading.description}
+        />
+        {hasToken ? (
+          <>
+            <form
+              id={formId}
+              method="POST"
+              action={action}
+              className="hidden"
+              onSubmit={() => setSubmitting(true)}
             >
-              {missingButtonLabel}
-            </Button>
-          )}
-        </div>
+              <input type="hidden" name="token" value={token} />
+            </form>
+            <ModalFooter
+              showNextButton
+              nextButtonText={buttonLabel}
+              nextButtonForm={formId}
+              nextButtonDisabled={submitting}
+              nextButtonAutoFocus
+              startContent={<LoginBackLink />}
+            />
+          </>
+        ) : (
+          <ModalFooter
+            startContent={<LoginBackLink />}
+            footerContent={
+              <Button href={missingHref} size="medium">
+                {missingButtonLabel}
+              </Button>
+            }
+          />
+        )}
       </Login>
     </div>
   );

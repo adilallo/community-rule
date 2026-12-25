@@ -24,6 +24,7 @@ const UploadContainer = memo<UploadProps>(
     onClick,
     onFiles,
     statusMessage,
+    fullWidth,
     className = "",
   }) => {
     const t = useTranslation("controlsChrome");
@@ -32,9 +33,7 @@ const UploadContainer = memo<UploadProps>(
     const hintId = useId();
 
     const visualState: UploadStateValue =
-      dragOver &&
-      state !== "disabled" &&
-      state !== "uploading"
+      dragOver && state !== "disabled" && state !== "uploading"
         ? "dragover"
         : state;
 
@@ -101,6 +100,7 @@ const UploadContainer = memo<UploadProps>(
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         statusMessage={statusMessage}
+        fullWidth={fullWidth}
         className={className}
       />
     );

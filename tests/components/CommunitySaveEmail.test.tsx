@@ -106,7 +106,7 @@ describe("community-save email", () => {
     renderSaveStep();
     expect(
       await screen.findByText(
-        /This is optional. You can finish your Rule without an email. Skip it and your progress stays in this browser only. You can use your community’s shared inbox if it has one/,
+        /^This is optional\..* You can use a shared inbox\. Everyone who can open it can edit the Rule\.$/,
       ),
     ).toBeInTheDocument();
   });

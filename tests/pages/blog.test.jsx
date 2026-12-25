@@ -68,7 +68,7 @@ vi.mock("../../app/components/sections/RelatedArticles", () => {
   return {
     default: ({ relatedPosts }) => (
       <div data-testid="related-articles">
-        <h2>Related Articles</h2>
+        <h2>Related articles</h2>
         {relatedPosts.map((post) => (
           <div key={post.slug} data-testid={`related-${post.slug}`}>
             {post.frontmatter.title}
@@ -207,9 +207,23 @@ describe("BlogPostPage", () => {
       expect(screen.getByTestId("related-articles")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Related Articles")).toBeInTheDocument();
+    expect(screen.getByText("Related articles")).toBeInTheDocument();
     expect(screen.getByTestId("related-related-1")).toBeInTheDocument();
     expect(screen.getByTestId("related-related-2")).toBeInTheDocument();
+  });
+
+  it("ends the article with a way to start a Rule", async () => {
+    render(await BlogPostPage({ params: { slug: "test-article" } }));
+
+    const box = screen.getByRole("region", { name: "Write it down" });
+    expect(box).toHaveTextContent(
+      "Put what your community settles into its Rule, so the next person can read it on day one.",
+    );
+    expect(screen.getByRole("link", { name: "Create rule" })).toHaveAttribute(
+      "href",
+      "/create/informational",
+    );
+    expect(document.querySelector("article")).not.toContainElement(box);
   });
 
   it("renders the ask organizer section", async () => {

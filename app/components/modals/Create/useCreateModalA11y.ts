@@ -1,23 +1,81 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const FOCUSABLE_SELECTOR =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 const FIELD_SELECTOR =
-  'input:not([type="hidden"]):not([type="checkbox"]):not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"])';
+  'input:not([type="hidden"]):not([type="checkbox"]), textarea';
+
+type OpenDialog = {
+  dialogRef: RefObject<HTMLDivElement | null>;
+  onCloseRef: RefObject<() => void>;
+  trigger: HTMLElement | null;
+};
+
+/** Open dialogs, topmost last. Only the last one answers Escape and Tab. */
+const openDialogs: OpenDialog[] = [];
+
+/** Every control Tab can reach in the dialog and in the links under its card. */
+function tabStops(dialog: HTMLElement): HTMLElement[] {
+  const overlay = dialog.parentElement ?? dialog;
+  return Array.from(
+    overlay.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  ).filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(":disabled") &&
+      // jsdom has no checkVisibility.
+      (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
+  );
+}
 
 function initialFocus(dialog: HTMLElement): HTMLElement | undefined {
-  const email = dialog.querySelector<HTMLElement>(
-    'input[type="email"]:not([disabled]):not([tabindex="-1"])',
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && dialog.contains(active)) return active;
+  const stops = tabStops(dialog);
+  return (
+    stops.find((el) => el.matches('input[type="email"]')) ??
+    stops.find((el) => el.matches(FIELD_SELECTOR)) ??
+    stops.find((el) => el.matches('button[type="submit"]')) ??
+    stops[0]
   );
-  if (email) return email;
-  const field = dialog.querySelector<HTMLElement>(FIELD_SELECTOR);
-  if (field) return field;
-  const focusable = dialog.querySelectorAll(FOCUSABLE_SELECTOR);
-  return focusable[0] as HTMLElement | undefined;
+}
+
+function handleEscape(event: KeyboardEvent, { dialogRef, onCloseRef }: OpenDialog) {
+  // Set by a field or list that used Escape itself.
+  if (event.defaultPrevented) return;
+  // The menu closes itself on this same press.
+  const openMenu = dialogRef.current?.querySelector(
+    '[aria-haspopup="menu"][aria-expanded="true"]',
+  );
+  if (openMenu) return;
+  onCloseRef.current();
+}
+
+function handleTab(event: KeyboardEvent, { dialogRef }: OpenDialog) {
+  if (!dialogRef.current) return;
+  const stops = tabStops(dialogRef.current);
+  if (stops.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const active = document.activeElement;
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  const inside = dialogRef.current.parentElement?.contains(active);
+  if (inside && active !== (event.shiftKey ? first : last)) return;
+  event.preventDefault();
+  (event.shiftKey ? last : first).focus();
+}
+
+function handleKeyDown(event: KeyboardEvent) {
+  const top = openDialogs[openDialogs.length - 1];
+  if (!top) return;
+  if (event.key === "Escape") handleEscape(event, top);
+  if (event.key === "Tab") handleTab(event, top);
 }
 
 let lastInteractedFocusable: HTMLElement | null = null;
@@ -62,12 +120,21 @@ function isRestorable(
   return true;
 }
 
+/** `autoFocus` moves focus before the dialog is listed, and is no trigger. */
+function isInOpeningDialog(el: HTMLElement): boolean {
+  const dialog = el.closest('[role="dialog"]');
+  return (
+    dialog != null &&
+    !openDialogs.some(({ dialogRef }) => dialogRef.current === dialog)
+  );
+}
+
 function retainLastInteracted(): void {
   if (interactionTrackingBound || typeof document === "undefined") return;
   interactionTrackingBound = true;
   const save = (event: Event) => {
     const el = stableFocusableFrom(event.target);
-    if (!el) return;
+    if (!el || isInOpeningDialog(el)) return;
     lastInteractedFocusable = el;
   };
   document.addEventListener("pointerdown", save, true);
@@ -87,7 +154,13 @@ function snapshotTrigger(dialog: HTMLElement | null): HTMLElement | null {
   const fromActive = isRestorable(active, dialog)
     ? (menuTriggerFor(active) ?? active)
     : null;
-  if (fromActive && isRestorable(fromActive, dialog)) return fromActive;
+  // A click in Safari focuses not the button but the focusable box around it.
+  const onlyAround =
+    fromActive !== lastInteractedFocusable &&
+    fromActive?.contains(lastInteractedFocusable);
+  if (fromActive && !onlyAround && isRestorable(fromActive, dialog)) {
+    return fromActive;
+  }
   if (isRestorable(lastInteractedFocusable, dialog)) {
     return lastInteractedFocusable;
   }
@@ -101,35 +174,33 @@ function restoreFocus(node: HTMLElement | null): void {
 
 /**
  * Escape-to-close, body scroll lock, focus move-in, tab trap, and restore
- * focus to the control that opened a Create-shell modal.
+ * focus to the control that opened a dialog. With one dialog over another,
+ * the keys go to the top one alone.
  */
 export function useCreateModalA11y(
   isOpen: boolean,
   onClose: () => void,
   dialogRef: RefObject<HTMLDivElement | null>,
 ): void {
-  const previousActiveElementRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [isOpen, onClose]);
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
 
-    previousActiveElementRef.current = snapshotTrigger(dialogRef.current);
-    document.body.style.overflow = "hidden";
+    const entry: OpenDialog = {
+      dialogRef,
+      onCloseRef,
+      trigger: snapshotTrigger(dialogRef.current),
+    };
+    if (openDialogs.length === 0) {
+      document.body.style.overflow = "hidden";
+      document.addEventListener("keydown", handleKeyDown);
+    }
+    openDialogs.push(entry);
 
     if (dialogRef.current) {
       const firstElement = initialFocus(dialogRef.current);
@@ -141,34 +212,65 @@ export function useCreateModalA11y(
       }
     }
 
-    const handleTab = (e: KeyboardEvent) => {
-      if (e.key !== "Tab" || !dialogRef.current) return;
-
-      const focusableElements = dialogRef.current.querySelectorAll(
-        FOCUSABLE_SELECTOR,
-      );
-      const firstElement = focusableElements[0] as HTMLElement | undefined;
-      const lastElement = focusableElements[
-        focusableElements.length - 1
-      ] as HTMLElement | undefined;
-
-      if (e.shiftKey) {
-        if (document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement?.focus();
-        }
-      } else if (document.activeElement === lastElement) {
-        e.preventDefault();
-        firstElement?.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleTab);
-
     return () => {
-      document.body.style.overflow = "";
-      document.removeEventListener("keydown", handleTab);
-      restoreFocus(previousActiveElementRef.current);
+      const index = openDialogs.indexOf(entry);
+      openDialogs.splice(index, 1);
+      const above = openDialogs[index];
+      if (above) {
+        // Its own trigger may leave the page along with this dialog.
+        above.trigger = entry.trigger;
+        return;
+      }
+      if (openDialogs.length === 0) {
+        document.body.style.overflow = "";
+        document.removeEventListener("keydown", handleKeyDown);
+      }
+      restoreFocus(entry.trigger);
     };
   }, [dialogRef, isOpen]);
+}
+
+function focusHeading(dialog: HTMLElement): void {
+  const heading = dialog.querySelector<HTMLElement>("h1, h2") ?? dialog;
+  heading.setAttribute("tabindex", "-1");
+  heading.focus();
+}
+
+/**
+ * Focus for a dialog that opens one part of itself (`onHeaderBack`): into the
+ * part when it opens, and back to the control that opened it.
+ */
+export function useHeaderBackFocus(
+  isOpen: boolean,
+  hasBack: boolean,
+  dialogRef: RefObject<HTMLDivElement | null>,
+): void {
+  const openerIdRef = useRef("");
+  const shownRef = useRef<boolean | null>(null);
+
+  // Read in the cleanup, which runs before `autoFocus` in the part moves focus
+  // and replaces the last control used.
+  useLayoutEffect(() => {
+    if (!isOpen || hasBack) return;
+    return () => {
+      openerIdRef.current = lastInteractedFocusable?.id ?? "";
+    };
+  }, [isOpen, hasBack]);
+
+  useLayoutEffect(() => {
+    const before = shownRef.current;
+    shownRef.current = isOpen ? hasBack : null;
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog || before === null || before === hasBack) return;
+
+    if (hasBack) {
+      const active = document.activeElement;
+      if (active?.matches(FIELD_SELECTOR) && dialog.contains(active)) return;
+      focusHeading(dialog);
+      return;
+    }
+    const opener = document.getElementById(openerIdRef.current);
+    if (opener && dialog.contains(opener)) opener.focus();
+    else focusHeading(dialog);
+  }, [dialogRef, hasBack, isOpen]);
 }

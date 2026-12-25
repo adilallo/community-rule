@@ -348,11 +348,9 @@ describe("Create", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("is 560 wide from md, or 546 for the shorter dialogs", () => {
-    const { rerender } = renderWithProviders(<Create {...defaultProps} />);
+  it("is 560 wide from md", () => {
+    renderWithProviders(<Create {...defaultProps} />);
     expect(screen.getByRole("dialog")).toHaveClass("w-full", "md:w-[560px]");
-    rerender(<Create {...defaultProps} width={546} />);
-    expect(screen.getByRole("dialog")).toHaveClass("w-full", "md:w-[546px]");
   });
 
   it("has proper ARIA attributes", () => {
@@ -387,25 +385,82 @@ describe("Create", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("traps focus within create dialog", async () => {
+  it("restores focus to the clicked button when the click focused the box around it", () => {
     renderWithProviders(
-      <Create {...defaultProps}>
-        <TextInput label="Test Input" />
-      </Create>,
+      <main tabIndex={-1}>
+        <CreateOpenHarness />
+      </main>,
+    );
+    const opener = screen.getByRole("button", { name: "Open create dialog" });
+    // What Safari does on a click.
+    fireEvent.pointerDown(opener);
+    act(() => screen.getByRole("main").focus());
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it("keeps Tab in the dialog and skips buttons that are off", () => {
+    renderWithProviders(
+      <>
+        <a href="#behind">Behind</a>
+        <Create {...defaultProps} showBackButton nextButtonDisabled>
+          <TextInput label="Test Input" />
+        </Create>
+      </>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(screen.getByLabelText("Test Input")).toHaveFocus();
+
+    back.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(back).toHaveFocus();
+
+    screen.getByRole("link", { name: "Behind" }).focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(close).toHaveFocus();
+  });
+
+  it("gives Escape to the top dialog alone and focus back to the one under it", async () => {
+    const user = userEvent.setup();
+    const onCloseLower = vi.fn();
+    function TwoDialogs() {
+      const [asking, setAsking] = useState(false);
+      return (
+        <>
+          <Create {...defaultProps} title="Lower" onClose={onCloseLower}>
+            <button type="button" onClick={() => setAsking(true)}>
+              Ask
+            </button>
+          </Create>
+          <Create
+            {...defaultProps}
+            title="Upper"
+            isOpen={asking}
+            onClose={() => setAsking(false)}
+          />
+        </>
+      );
+    }
+    renderWithProviders(<TwoDialogs />);
+    await user.click(screen.getByRole("button", { name: "Ask" }));
+    expect(screen.getByRole("dialog", { name: "Upper" })).toContainElement(
+      document.activeElement as HTMLElement,
     );
 
-    const input = screen.getByLabelText("Test Input");
+    await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(input).toHaveFocus();
-    });
+    expect(screen.queryByRole("dialog", { name: "Upper" })).toBeNull();
+    expect(onCloseLower).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ask" })).toHaveFocus();
+    expect(document.body.style.overflow).toBe("hidden");
 
-    // Tab should move focus to next element
-    fireEvent.keyDown(document, { key: "Tab" });
-    await waitFor(() => {
-      // Should focus on the more options button or input
-      const focusedElement = document.activeElement;
-      expect(focusedElement).toBeInTheDocument();
-    });
+    await user.keyboard("{Escape}");
+    expect(onCloseLower).toHaveBeenCalledTimes(1);
   });
 });

@@ -54,7 +54,6 @@
     "description": "Enter your email and we will send you a login link. No password needed."
   },
   "loginConfirm": {
-    "title": "Open this login link",
     "description": "Press continue to log in."
   },
   "invite": {
@@ -70,7 +69,6 @@
     "description": "Ask for a new invitation link to read the Rule."
   },
   "emailChangeConfirm": {
-    "title": "Confirm your new email",
     "description": "Press continue to change the login address on this account."
   },
   "profile": {
@@ -166,11 +164,11 @@
   },
   "press": {
     "title": "Press",
-    "description": "Press materials for CommunityRule, licensed CC BY-SA 4.0. Contact, embargo dates, and the story behind the tool.",
+    "description": "Press materials for CommunityRule, licensed CC BY-SA 4.0. Contact, dates and three community stories.",
     "keywords": ["press", "press kit", "communityrule", "media"]
   },
   "howItWorks": {
-    "title": "When your community sits down to write its Rule",
+    "title": "How your community writes its Rule",
     "description": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
     "keywords": [
       "how it works",

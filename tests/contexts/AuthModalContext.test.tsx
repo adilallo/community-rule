@@ -106,6 +106,12 @@ function LoginTrigger() {
   );
 }
 
+/** The id in the link's return path, which the browser has to remember as well. */
+function sentSaveId(): string {
+  const nextPath = vi.mocked(requestMagicLink).mock.calls.at(-1)?.[1] ?? "";
+  return new URLSearchParams(nextPath.split("?")[1]).get("draftSave") ?? "none";
+}
+
 describe("AuthModalProvider (header overlay)", () => {
   beforeEach(() => {
     vi.mocked(requestMagicLink).mockReset();
@@ -128,7 +134,7 @@ describe("AuthModalProvider (header overlay)", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
     const backdrop = screen.getByRole("dialog").parentElement;
-    expect(backdrop).toHaveClass("bg-black/60");
+    expect(backdrop).toHaveClass("before:bg-black/60");
     expect(
       screen.getByRole("heading", { name: /log in to communityrule/i }),
     ).toBeInTheDocument();
@@ -183,11 +189,13 @@ describe("AuthModalProvider (header overlay)", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "guest@example.com",
-        "/create/community-structure?syncDraft=1",
+        expect.stringMatching(
+          /^\/create\/community-structure\?syncDraft=1&draftSave=[\w-]{36}$/,
+        ),
         undefined,
       );
     });
-    expect(setTransferPendingFlag).toHaveBeenCalled();
+    expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
   });
 
   it("keepRule openLogin does not set transfer pending", async () => {
@@ -298,11 +306,13 @@ describe("AuthModalProvider (header overlay)", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "guest@example.com",
-        "/create/confirm-stakeholders?syncDraft=1",
+        expect.stringMatching(
+          /^\/create\/confirm-stakeholders\?syncDraft=1&draftSave=[\w-]{36}$/,
+        ),
         expect.objectContaining({ title: "Guest draft" }),
       );
     });
-    expect(setTransferPendingFlag).toHaveBeenCalled();
+    expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
     window.localStorage.removeItem("create-flow-anonymous");
   });
 });

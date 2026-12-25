@@ -98,10 +98,9 @@ export function CreateFlowTopNavView({
         <Button
           buttonType="outline"
           palette={palette}
-          size="xsmall"
+          size="small"
           onClick={onShare}
           ariaLabel={shareAriaLabel}
-          className="md:button-s"
         >
           {shareLabel}
         </Button>
@@ -112,7 +111,7 @@ export function CreateFlowTopNavView({
           <Button
             buttonType="outline"
             palette={palette}
-            size="xsmall"
+            size="small"
             type="button"
             ariaLabel={exportAriaLabel}
             aria-haspopup="menu"
@@ -120,7 +119,6 @@ export function CreateFlowTopNavView({
             aria-controls={exportMenuId}
             onClick={() => setExportMenuOpen((o) => !o)}
             trailingIcon={<ChevronDownIcon />}
-            className="md:button-s"
           >
             {exportLabel}
           </Button>
@@ -167,12 +165,11 @@ export function CreateFlowTopNavView({
         <Button
           buttonType="outline"
           palette={palette}
-          size="xsmall"
+          size="small"
           onClick={onDuplicate}
           ariaLabel={
             duplicateAriaLabel ?? duplicateLabel ?? editAriaLabel
           }
-          className="md:button-s"
         >
           {duplicateLabel ?? editLabel}
         </Button>
@@ -182,10 +179,9 @@ export function CreateFlowTopNavView({
         <Button
           buttonType="outline"
           palette={palette}
-          size="xsmall"
+          size="small"
           onClick={onEdit}
           ariaLabel={editAriaLabel}
-          className="md:button-s"
         >
           {editLabel}
         </Button>
@@ -195,11 +191,10 @@ export function CreateFlowTopNavView({
         <Button
           buttonType="outline"
           palette={palette}
-          size="xsmall"
+          size="small"
           type="button"
           onClick={onManageStakeholders}
           ariaLabel={manageStakeholdersAriaLabel}
-          className="md:button-s"
         >
           {manageStakeholdersLabel}
         </Button>
@@ -208,11 +203,10 @@ export function CreateFlowTopNavView({
       <Button
         buttonType="outline"
         palette={palette}
-        size="xsmall"
+        size="small"
         type="button"
         onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
         ariaLabel={exitButtonText}
-        className="md:button-s"
       >
         {exitButtonText}
       </Button>
@@ -238,14 +232,13 @@ export function CreateFlowTopNavView({
               <Button
                 buttonType="outline"
                 palette={palette}
-                size="xsmall"
+                size="small"
                 type="button"
                 ariaLabel={moreOptionsAriaLabel}
                 aria-haspopup="menu"
                 aria-expanded={actionsMenuOpen}
                 aria-controls={actionsMenuId}
                 onClick={() => setActionsMenuOpen((open) => !open)}
-                className="md:button-s"
               >
                 <KebabIcon />
               </Button>
@@ -274,11 +267,10 @@ export function CreateFlowTopNavView({
             <Button
               buttonType="outline"
               palette={palette}
-              size="xsmall"
+              size="small"
               type="button"
               onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
               ariaLabel={exitButtonText}
-              className="md:button-s"
             >
               {exitButtonText}
             </Button>

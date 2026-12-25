@@ -72,7 +72,7 @@ describe("Create flow communication-methods page", () => {
     expect(within(partRow).getByText("Chat").className).toContain("tertiary");
   });
 
-  test("re-opening a selected method shows Save and footer Deselect; Remove stays in the kebab", async () => {
+  test("re-opening a selected method shows Cancel and footer Deselect; Remove stays in the kebab", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -92,8 +92,11 @@ describe("Create flow communication-methods page", () => {
       within(dialogAgain).queryByRole("button", { name: "Add to Rule" }),
     ).not.toBeInTheDocument();
     expect(
-      within(dialogAgain).getByRole("button", { name: "Save" }),
+      within(dialogAgain).getByRole("button", { name: "Cancel" }),
     ).toBeInTheDocument();
+    expect(
+      within(dialogAgain).queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
 
     await user.click(within(dialogAgain).getByRole("button", { name: "More options" }));
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();

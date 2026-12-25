@@ -185,6 +185,10 @@ model RuleStakeholder {
   inviteExpiresAt DateTime?
   invitedAt DateTime @default(now())
   acceptedAt DateTime?
+  /// Set while the invitation mail is waiting or going out, and refreshed every
+  /// few seconds. Null once the mail was handed over. An old time means the
+  /// server stopped halfway and the mail never went out.
+  sendingAt DateTime?
 
   @@unique([ruleId, email])
   @@index([userId])

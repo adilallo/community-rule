@@ -1,65 +1,65 @@
 "use client";
 
-import type { ReactNode } from "react";
 import HeaderLockup from "../../type/HeaderLockup";
+import type { CreateModalBodyViewProps } from "./CreateModalBody.types";
 
-export type CreateModalBodySizeValue = "medium" | "small";
+/** No paragraph in a dialog sets its own width. */
+const TEXT_WIDTHS =
+  "[&_p.text-x-small-paragraph]:measure-x-small [&_p.text-small-paragraph]:measure-small [&_p.text-medium-paragraph]:measure-medium";
 
-export interface CreateModalBodyProps {
-  title?: string;
-  description?: string;
-  /**
-   * `medium` is the 28/36 title of the step dialogs, `small` the 20/28 title
-   * of the short dialogs (Share, confirm prompts, Delete account).
-   * @default "medium"
-   */
-  size?: CreateModalBodySizeValue;
-  titleId?: string;
-  /** Replaces the title and description. */
-  header?: ReactNode;
-  children?: ReactNode;
-}
-
-/**
- * Title block and scrolling body of a dialog.
- *
- * On phones everything starts 20px from the edge. From 640px fields start at
- * 12px, and `--field-text-inset` moves their labels and hints in by another
- * 12px, so all text lines up with the title.
- */
-export function CreateModalBody({
+export function CreateModalBodyView({
   title,
   description,
-  size = "medium",
   titleId,
   header,
   children,
-}: CreateModalBodyProps) {
-  const isSmall = size === "small";
-  const hasLockup = Boolean(title || description);
+  hasMore,
+  scrolls,
+  endRef,
+}: CreateModalBodyViewProps) {
+  const heading =
+    header ??
+    (title || description ? (
+      <HeaderLockup
+        title={title ?? ""}
+        description={description}
+        justification="left"
+        size="M"
+        titleId={titleId}
+        className="pt-0 pb-0 [&_h1]:text-balance"
+      />
+    ) : null);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col group-data-short/dialog:overflow-y-auto">
-      {header !== undefined ? (
-        <div className="shrink-0">{header}</div>
-      ) : hasLockup ? (
-        <div className="shrink-0 px-5 py-3 md:px-6 [&_h1]:text-balance">
-          <HeaderLockup
-            title={title ?? ""}
-            description={description}
-            justification="left"
-            size={isSmall ? "S" : "M"}
-            titleId={titleId}
-          />
+    <div
+      className={`peer/body relative flex min-h-0 flex-1 flex-col last:pb-4 md:last:pb-5 group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto ${TEXT_WIDTHS}`}
+      data-more={hasMore ? "" : undefined}
+    >
+      {heading ? (
+        <div
+          className={`shrink-0 px-5 pt-6 md:px-6 [&_h1]:outline-none ${children ? "pb-5" : "pb-1"}`}
+        >
+          {heading}
         </div>
       ) : null}
       {children ? (
+        // The 4px above and below is room for a focus ring, which this box
+        // would otherwise cut off. It takes focus while it scrolls, so the arrow
+        // keys reach text that no field or button brings into view.
         <div
-          className={`scrollbar-design relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 md:px-3 md:[--field-text-inset:12px] ${
-            isSmall ? "gap-3 pb-6" : "gap-[var(--space-600)] pt-2 pb-4"
-          } group-data-short/dialog:flex-none group-data-short/dialog:overflow-visible`}
+          className="scrollbar-design flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto px-5 py-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-border-invert-primary)] group-data-short/dialog:shrink-0 group-data-short/dialog:basis-auto group-data-short/dialog:overflow-visible md:px-6"
+          {...(scrolls
+            ? { tabIndex: 0, role: "group", "aria-labelledby": titleId }
+            : {})}
         >
-          {children}
+          <div className="relative flex shrink-0 grow flex-col gap-6">
+            {children}
+            <div
+              ref={endRef}
+              aria-hidden
+              className="pointer-events-none absolute bottom-0 h-px w-px"
+            />
+          </div>
         </div>
       ) : null}
     </div>

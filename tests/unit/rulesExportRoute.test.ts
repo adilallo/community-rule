@@ -6,7 +6,7 @@ const isDatabaseConfiguredMock = vi.fn();
 const getSessionPepperMock = vi.fn();
 const findUniqueMock = vi.fn();
 const getSessionUserMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -26,7 +26,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 import { GET } from "../../app/api/rules/[id]/export/[format]/route";
@@ -64,11 +64,11 @@ beforeEach(() => {
   getSessionPepperMock.mockReset();
   findUniqueMock.mockReset();
   getSessionUserMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue(PEPPER);
   getSessionUserMock.mockResolvedValue(null);
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
   findUniqueMock.mockResolvedValue(row());
 });
 

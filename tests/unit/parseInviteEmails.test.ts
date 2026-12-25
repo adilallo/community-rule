@@ -1,20 +1,101 @@
 import { describe, expect, it } from "vitest";
 import {
   formatInviteCountWord,
+  isInviteEmail,
   parseInvitePaste,
-  splitInvitePasteTokens,
 } from "../../lib/create/parseInviteEmails";
+import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
 
 describe("parseInviteEmails", () => {
-  it("splits comma, semicolon, and whitespace lists", () => {
+  it("splits comma, semicolon, tab, line and space lists", () => {
     expect(
-      splitInvitePasteTokens("rosa@example.org, dev@example.org; sam@example.org\nlee@example.org"),
-    ).toEqual([
-      "rosa@example.org",
-      "dev@example.org",
-      "sam@example.org",
-      "lee@example.org",
-    ]);
+      parseInvitePaste(
+        "rosa@example.org, dev@example.org; sam@example.org\nlee@example.org\tana@example.org jo@example.org",
+        [],
+        300,
+      ),
+    ).toEqual({
+      added: [
+        "rosa@example.org",
+        "dev@example.org",
+        "sam@example.org",
+        "lee@example.org",
+        "ana@example.org",
+        "jo@example.org",
+      ],
+      invalid: [],
+      overLimit: [],
+      skippedDuplicate: 0,
+    });
+  });
+
+  it("takes the address out of a mail program's name and brackets", () => {
+    expect(
+      parseInvitePaste(
+        'Ana Test <Ana@example.org>, "Smith, Jo" <jo@example.org>; <dev@example.org>\nRosa <rosa@example.org> Lee <lee@example.org>',
+        [],
+        300,
+      ),
+    ).toMatchObject({
+      added: [
+        "ana@example.org",
+        "jo@example.org",
+        "dev@example.org",
+        "rosa@example.org",
+        "lee@example.org",
+      ],
+      invalid: [],
+    });
+  });
+
+  it("keeps an address with a space whole instead of adding a part of it", () => {
+    expect(
+      parseInvitePaste(
+        "jo smith@example.org, Ana <ana@example>, rosa@example.org",
+        [],
+        300,
+      ),
+    ).toMatchObject({
+      added: ["rosa@example.org"],
+      invalid: ["jo smith@example.org", "Ana <ana@example>"],
+    });
+  });
+
+  it.each([
+    "onerror=alert(1)>@example.org",
+    "🙂@example.org",
+    "jo@example",
+    "a..b@example.org",
+    `${"a".repeat(320)}@example.org`,
+  ])("refuses %s", (address) => {
+    expect(isInviteEmail(address)).toBe(false);
+    expect(parseInvitePaste(address, [], 300)).toMatchObject({
+      added: [],
+      invalid: [address],
+    });
+  });
+
+  it("accepts exactly the addresses the server accepts", () => {
+    for (const address of [
+      "ana+share@example.org",
+      "o'neil@example.org",
+      "ANA@Example.org",
+      "josé@example.org",
+      "a@b.c",
+      "jo@example.org.",
+      "not an address",
+    ]) {
+      const { success } = createFlowStateSchema.safeParse({
+        stakeholderEmails: [address],
+      });
+      expect([address, isInviteEmail(address)]).toEqual([address, success]);
+    }
+  });
+
+  it("stays quick on a long line that is almost a list of names", () => {
+    const started = performance.now();
+    parseInvitePaste(`${"Ana <ana@example.org>  ".repeat(2000)}<`, [], 300);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   it("adds valid addresses and leaves invalid tokens in the remainder", () => {
@@ -24,7 +105,7 @@ describe("parseInviteEmails", () => {
       30,
     );
     expect(result.added).toEqual(["rosa@example.org", "sam@example.org"]);
-    expect(result.invalidRemainder).toBe("jo@example");
+    expect(result.invalid).toEqual(["jo@example"]);
   });
 
   it("skips duplicates already on the list", () => {
@@ -37,14 +118,18 @@ describe("parseInviteEmails", () => {
     expect(result.skippedDuplicate).toBe(1);
   });
 
-  it("keeps overflow addresses in the remainder once the max is hit", () => {
+  it("keeps good addresses past the limit apart from bad ones", () => {
     const result = parseInvitePaste(
-      "a@example.org, b@example.org, c@example.org",
+      "ana@example.org, bo@example.org, cy@example.org, jo@example, ana@example.org",
       [],
       2,
     );
-    expect(result.added).toEqual(["a@example.org", "b@example.org"]);
-    expect(result.invalidRemainder).toBe("c@example.org");
+    expect(result).toEqual({
+      added: ["ana@example.org", "bo@example.org"],
+      invalid: ["jo@example"],
+      overLimit: ["cy@example.org"],
+      skippedDuplicate: 1,
+    });
   });
 
   it("uses words for counts through ten", () => {

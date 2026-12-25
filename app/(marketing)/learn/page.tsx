@@ -16,6 +16,7 @@ import TripleTextBlock from "../../components/type/TripleTextBlock";
 import type { TripleTextBlockColumn } from "../../components/type/TripleTextBlock";
 import FaqAccordion from "../../components/sections/Accordion";
 import AskOrganizer from "../../components/sections/AskOrganizer";
+import LearnHeaderButtons from "./_components/LearnHeaderButtons";
 import WorkerCoopMark from "../../../public/assets/vector/worker-coop.svg";
 import MutualAidMark from "../../../public/assets/vector/mutual-aid.svg";
 import OpenSourceMark from "../../../public/assets/vector/open-source.svg";
@@ -92,17 +93,17 @@ export default function LearnPage() {
     frontmatter: {
       title: page.guideCard.title,
       description: page.guideCard.summary,
-      author: "",
-      date: "2026-11-01",
+      author: page.guideCard.author,
+      date: "2027-02-18",
       thumbnail: {
-        vertical: "how-communityrule-works-vertical.svg",
-        horizontal: "how-communityrule-works-horizontal.svg",
+        vertical: "how-communityrule-works-vertical.webp",
+        horizontal: "how-communityrule-works-horizontal.webp",
       },
     },
     content: "",
     htmlContent: "",
     filePath: "messages/en/pages/learn.json#guideCard",
-    lastModified: new Date("2026-11-01"),
+    lastModified: new Date("2027-02-18"),
   };
   const articlePosts = page.articleOrder.flatMap((slug) => {
     const post = postsBySlug.get(slug);
@@ -148,6 +149,13 @@ export default function LearnPage() {
         headingAlign="center"
         sectionMinimal
         singleLineTitleFromLg
+        actions={
+          <LearnHeaderButtons
+            guideText={page.pageHeader.guideText}
+            guideHref={page.contentLockup.ctaHref}
+            askText={page.pageHeader.askText}
+          />
+        }
       />
 
       <UseCasesOrgs>
@@ -204,7 +212,8 @@ export default function LearnPage() {
           post={guidePost}
           variant="responsive"
           href={page.guideCard.href}
-          showByline={false}
+          dateLabel={page.guideCard.date}
+          badge={page.guideCard.badge}
           leadingImageSrc={GUIDE_TAG_SRC}
           leadingImageAlt=""
         />

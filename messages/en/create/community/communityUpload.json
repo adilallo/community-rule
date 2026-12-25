@@ -8,5 +8,5 @@
   "dragOverHint": "Drop your files to add them",
   "previewAlt": "Selected community logo preview",
   "fileTooLarge": "That file is too large. Try a smaller one.",
-  "invalidType": "That file is not a supported image. Renaming the extension is not enough."
+  "invalidType": "That file type is not supported. Use a JPG, PNG, WebP or GIF."
 }

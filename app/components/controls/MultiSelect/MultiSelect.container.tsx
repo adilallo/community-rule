@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useEffect, useId, useRef } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import MultiSelectView from "./MultiSelect.view";
 import type { MultiSelectProps } from "./MultiSelect.types";
@@ -14,6 +14,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     label,
     hasHelpIcon = false,
     size: sizeProp = "m",
+    labelSize = sizeProp,
     palette: paletteProp = "default",
     options,
     onChipClick,
@@ -40,12 +41,24 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     const t = useTranslation("controlsChrome");
     const size = sizeProp;
     const palette = paletteProp;
+    const addButtonId = useId();
+    const isAdding = options.some((option) => option.state === "custom");
+    const wasAdding = useRef(isAdding);
+
+    // The field takes focus with it when it closes.
+    useEffect(() => {
+      if (wasAdding.current && !isAdding) {
+        document.getElementById(addButtonId)?.focus();
+      }
+      wasAdding.current = isAdding;
+    }, [isAdding, addButtonId]);
 
     return (
       <MultiSelectView
         label={label}
         hasHelpIcon={hasHelpIcon}
         size={size}
+        labelSize={labelSize}
         palette={palette}
         options={options}
         onChipClick={onChipClick}
@@ -54,6 +67,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         addButtonText={addButtonText}
         hasCompactAddButton={hasCompactAddButton}
         flag={flag}
+        addButtonId={addButtonId}
         addButtonAriaLabel={
           addButtonAriaLabelProp ||
           addButtonText ||

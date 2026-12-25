@@ -1,4 +1,3 @@
-import type { User } from "@prisma/client";
 import {
   RULE_VISIBILITY,
   canReadPublishedRule,
@@ -17,7 +16,9 @@ import {
   ruleReadAccess,
   type RuleReaderRow,
 } from "./ruleAccess";
-import { isRuleAdminEmail } from "./ruleAdmins";
+import { inviteStatus } from "./inviteSending";
+import { isRuleAdmin } from "./ruleAdmins";
+import type { SessionUser } from "./session";
 import { allocateShareSlug } from "./shareSlug";
 
 type ShareRefusal = "not_found" | "forbidden";
@@ -25,9 +26,9 @@ type ShareRefusal = "not_found" | "forbidden";
 /** Only the owner and named admins pass, so a non-owner here used admin rights. */
 async function shareRefusal(
   row: RuleReaderRow,
-  user: User,
+  user: SessionUser,
 ): Promise<ShareRefusal | null> {
-  if (row.userId === user.id || isRuleAdminEmail(user.email)) return null;
+  if (row.userId === user.id || isRuleAdmin(user)) return null;
   return canReadPublishedRule(await ruleReadAccess(row, user))
     ? "forbidden"
     : "not_found";
@@ -36,7 +37,7 @@ async function shareRefusal(
 /** Run before reading a request body, whose errors would confirm the Rule exists. */
 export async function getRuleShareRefusal(opts: {
   ruleId: string;
-  user: User;
+  user: SessionUser;
 }): Promise<ShareRefusal | null> {
   const row = await prisma.publishedRule.findUnique({
     where: { id: opts.ruleId },
@@ -81,7 +82,7 @@ function toShareSettings(opts: {
 
 export async function getOwnedRuleShareSettings(opts: {
   ruleId: string;
-  user: User;
+  user: SessionUser;
   origin: string;
   requestPath: string;
 }): Promise<RuleShareSettings | ShareRefusal> {
@@ -93,7 +94,13 @@ export async function getOwnedRuleShareSettings(opts: {
       shareSlug: true,
       user: { select: { email: true } },
       stakeholders: {
-        select: { id: true, email: true, userId: true },
+        select: {
+          id: true,
+          email: true,
+          userId: true,
+          acceptedAt: true,
+          sendingAt: true,
+        },
         orderBy: [{ invitedAt: "asc" }, { id: "asc" }],
       },
     },
@@ -116,6 +123,7 @@ export async function getOwnedRuleShareSettings(opts: {
     .map((s) => ({
       id: s.id,
       email: s.email.trim().toLowerCase(),
+      status: inviteStatus(s),
     }))
     .filter((s) => s.email.length > 0 && s.email !== ownerEmail)
     .map((s) => ({
@@ -123,6 +131,9 @@ export async function getOwnedRuleShareSettings(opts: {
       email: s.email,
       initials: emailInitials(s.email),
       role: "reader" as const,
+      ...(s.status === "sending" || s.status === "unsent"
+        ? { invite: s.status }
+        : {}),
     }));
   return toShareSettings({
     visibility: row.visibility,
@@ -137,7 +148,7 @@ export async function getOwnedRuleShareSettings(opts: {
 
 export async function patchOwnedRuleShare(opts: {
   ruleId: string;
-  user: User;
+  user: SessionUser;
   origin: string;
   requestPath: string;
   visibility: RuleVisibility;
@@ -155,7 +166,7 @@ export async function patchOwnedRuleShare(opts: {
   const refusal = await shareRefusal(row, opts.user);
   if (refusal) return { ok: false, reason: refusal };
   const isOwner = row.userId === opts.user.id;
-  const isAdmin = isRuleAdminEmail(opts.user.email);
+  const isAdmin = isRuleAdmin(opts.user);
 
   if (
     opts.visibility === RULE_VISIBILITY.public_and_featured &&

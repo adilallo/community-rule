@@ -6,10 +6,8 @@
   "openRuleAriaLabel": "Open {title}’s Rule",
   "openPartAriaLabel": "Open {label}",
   "partOverlayClose": "Close",
-  "whenItSlips": "When it slips",
   "backToHome": "Back to Home",
   "back": "Back",
-  "forkabilityBody": "Anyone can copy our work and take it somewhere new. Our content is openly licensed and the code runs without our servers.",
   "ruleCard": {
     "title": "CommunityRule Creative Team",
     "description": "We build and maintain CommunityRule for the communities that use it. It is free for every community that wants to write down how it decides.",

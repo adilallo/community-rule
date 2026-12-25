@@ -82,13 +82,15 @@ export function AuthModalProvider({
         usePortal
         ariaLabelledBy={headingId}
         belowCard={
-          opts.variant === "invite" ? (
+          opts.variant === "invite" || opts.variant === "saveProgress" ? (
             <button
               type="button"
               onClick={closeLogin}
-              className="w-full text-center text-small-paragraph text-[var(--color-content-default-primary)]"
+              className="cursor-pointer hover:opacity-90"
             >
-              {tLogin("backToYourRule")}
+              {tLogin(
+                opts.variant === "invite" ? "backToYourRule" : "keepWriting",
+              )}
             </button>
           ) : undefined
         }

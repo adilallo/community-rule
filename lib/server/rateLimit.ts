@@ -55,6 +55,11 @@ export function rateLimitKey(
   return { ok: true };
 }
 
+/** Undo the last allowed {@link rateLimitKey} call when the work it guarded failed. */
+export function rateLimitRelease(key: string): void {
+  windows.delete(key);
+}
+
 function hitsInWindow(key: string, now: number, windowMs: number): number[] {
   const windowStart = now - windowMs;
   return (hitWindows.get(key) ?? []).filter((t) => t > windowStart);

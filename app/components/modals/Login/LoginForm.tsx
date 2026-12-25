@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
 import TextInput from "../../controls/TextInput";
-import ContentLockup from "../../type/ContentLockup";
-import Alert from "../Alert";
+import CreateModalBody from "../Create/CreateModalBody.container";
+import ModalFooter from "../ModalFooter";
+import { useResendWait } from "../../../hooks/useResendWait";
+import { LoginBackLink } from "./LoginBackLink";
+import { MailHeading } from "./MailHeading";
+import { SendAgainButton } from "./SendAgainButton";
 import {
   fetchAuthSession,
   logout,
@@ -22,34 +26,12 @@ import {
   readAnonymousCreateFlowState,
   setTransferPendingFlag,
 } from "../../../(app)/create/utils/anonymousDraftStorage";
-
-/** Mail icon for login modal (inline SVG; same pattern as InfoMessageBox ExclamationIconInline). */
-function MailIconInline() {
-  return (
-    <svg
-      width={22}
-      height={22}
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0"
-      aria-hidden
-      data-name="Asset / Icon / mail"
-    >
-      <path
-        fill="#000000"
-        d="M1.5 8.67v8.58a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3V8.67l-8.928 5.493a3 3 0 0 1-3.144 0L1.5 8.67Z"
-      />
-      <path
-        fill="#000000"
-        d="M22.5 6.908V6.75A2.25 2.25 0 0 0 20.25 4.5h-16.5A2.25 2.25 0 0 0 1.5 6.75v.158l9.714 5.978a1.5 1.5 0 0 0 1.572 0L22.5 6.908Z"
-      />
-    </svg>
-  );
-}
+import { withDraftSaveId } from "../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_FORM_ID = "login-magic-link-form";
+/** Hangs the button's own side space outside, so its words start on the margin. */
+const LEFT_LINK_CLASS = "-ml-[var(--space-300)]";
 export const LAST_LOGIN_EMAIL_KEY = "communityrule.last-login-email";
 
 function readLastLoginEmail(): string {
@@ -161,10 +143,17 @@ export default function LoginForm({
   const generatedHeadingId = useId();
   const titleId = headingId ?? generatedHeadingId;
   const [email, setEmail] = useState(() => readLastLoginEmail());
-  const [submitting, setSubmitting] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const emailTouchedRef = useRef(false);
+  const [sending, setSending] = useState(false);
+  /** The button stays on while a link is sent, so focus stays on it. */
+  const sendingRef = useRef(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [formError, setFormError] = useState("");
   const [sent, setSent] = useState(false);
+  const { waiting: resendWaiting, startWait: startResendWait } =
+    useResendWait();
   const [linkExpired, setLinkExpired] = useState(() =>
     isExpiredLinkError(searchParams.get("error")),
   );
@@ -182,16 +171,16 @@ export default function LoginForm({
         description: t("spentLoggedInDescription"),
       }
     : isWrongAccount
-    ? {
-        title: t("wrongAccountTitle"),
-        description:
-          invitedEmail && signedInEmail
-            ? t("wrongAccountBody")
-                .replace("{invited}", invitedEmail)
-                .replace("{signedIn}", signedInEmail)
-            : t("errors.stakeholderWrongAccount"),
-      }
-    : loginFormHeading(variant, sent, linkExpired, email, t);
+      ? {
+          title: t("wrongAccountTitle"),
+          description:
+            invitedEmail && signedInEmail
+              ? t("wrongAccountBody")
+                  .replace("{invited}", invitedEmail)
+                  .replace("{signedIn}", signedInEmail)
+              : t("errors.stakeholderWrongAccount"),
+        }
+      : loginFormHeading(variant, sent, linkExpired, email, t);
 
   /** Drop `error` from the URL so URL-driven messages don’t linger after a new attempt. */
   const stripErrorQuery = useCallback(() => {
@@ -203,6 +192,7 @@ export default function LoginForm({
   }, [pathname, router, searchParams]);
 
   const sendLink = useCallback(async () => {
+    if (sendingRef.current) return;
     stripErrorQuery();
     setEmailError("");
     setFormError("");
@@ -218,10 +208,12 @@ export default function LoginForm({
       );
       return;
     }
-    setSubmitting(true);
+    sendingRef.current = true;
+    setSending(true);
     try {
       const rawNext = magicLinkNextPath ?? nextParam;
-      const nextPath = safeInternalPath(rawNext);
+      const saveId = crypto.randomUUID();
+      const nextPath = withDraftSaveId(safeInternalPath(rawNext), saveId);
       const shouldAttachDraft = shouldAttachCreateFlowDraft(variant, nextPath);
       const localDraft = readAnonymousCreateFlowState();
       const draft =
@@ -237,31 +229,60 @@ export default function LoginForm({
             t("errors.rateLimited").replace("{seconds}", String(seconds)),
           );
         } else {
-          setFormError(result.error || t("errors.generic"));
+          setFormError(
+            result.status === undefined
+              ? t("errors.network")
+              : t("errors.sendFailed"),
+          );
         }
         return;
       }
       if (shouldAttachDraft) {
-        setTransferPendingFlag();
+        setTransferPendingFlag(saveId);
       }
       setEmail(trimmed);
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
+      startResendWait();
     } catch {
       setSent(false);
       setFormError(t("errors.network"));
     } finally {
-      setSubmitting(false);
+      sendingRef.current = false;
+      setSending(false);
     }
   }, [
     email,
     magicLinkNextPath,
     nextParam,
+    startResendWait,
     stripErrorQuery,
     t,
     variant,
   ]);
+
+  // An open form outlives a change of address bar, and the address can be
+  // stored after the form was first drawn.
+  useEffect(() => {
+    if (emailTouchedRef.current) return;
+    // Text entered before the page was ready fires no `onChange`, so Send
+    // would miss an address the person can see.
+    const inBox = emailRef.current?.value;
+    if (inBox && inBox !== email) {
+      emailTouchedRef.current = true;
+      setEmail(inBox);
+      return;
+    }
+    setEmail(readLastLoginEmail());
+  }, [searchParams, email]);
+
+  // "Send a new link" is gone when a failure brings the field back.
+  useEffect(() => {
+    if ((emailError || formError) && document.activeElement === document.body) {
+      emailRef.current?.focus();
+    }
+  }, [emailError, formError]);
 
   useEffect(() => {
     if (isExpiredLinkError(errorParam)) {
@@ -284,7 +305,7 @@ export default function LoginForm({
 
   const handleLogoutAndContinue = useCallback(async () => {
     setFormError("");
-    setSubmitting(true);
+    setLoggingOut(true);
     try {
       const result = await logout();
       if (!result.ok) {
@@ -296,190 +317,80 @@ export default function LoginForm({
     } catch {
       setFormError(t("errors.network"));
     } finally {
-      setSubmitting(false);
+      setLoggingOut(false);
     }
   }, [nextParam, router, t]);
 
-  const submitLabel = linkExpired ? t("sendNewLink") : t("sendMagicLink");
+  const submitLabel = sending
+    ? t("sending")
+    : linkExpired
+      ? t("sendNewLink")
+      : t("sendMagicLink");
+
+  const fieldError = emailError || formError || urlErrorMessage;
+
+  const asksForEmail = !sent && !isWrongAccount && !loggedInOnSpentLink;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 pt-2">
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto -m-1 p-1">
-        <div className="flex flex-col gap-3">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)]">
-            <MailIconInline />
-          </div>
-          <ContentLockup
-            titleId={titleId}
-            title={heading.title}
-            description={heading.description}
-            variant="login"
-            alignment="left"
-          />
-        </div>
-
-        {(urlErrorMessage || formError) && (
-          <div className="pointer-events-none fixed inset-x-0 top-4 z-[10000] flex justify-center px-4 md:top-6">
-            <div className="pointer-events-auto flex w-full max-w-[560px] flex-col gap-2">
-              {urlErrorMessage ? (
-                <Alert
-                  type="banner"
-                  status="danger"
-                  size="s"
-                  title={urlErrorMessage}
-                  hasBodyText={false}
-                  hasLeadingIcon
-                  onClose={() => {
-                    stripErrorQuery();
-                  }}
-                  className="w-full"
-                />
-              ) : null}
-              {formError ? (
-                <Alert
-                  type="banner"
-                  status="danger"
-                  size="s"
-                  title={formError}
-                  hasBodyText={false}
-                  hasLeadingIcon
-                  onClose={() => {
-                    setFormError("");
-                  }}
-                  className="w-full"
-                />
-              ) : null}
-            </div>
-          </div>
-        )}
-
-        {!sent && !isWrongAccount && !loggedInOnSpentLink ? (
-          <form
-            id={LOGIN_FORM_ID}
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendLink();
-            }}
-            noValidate
-          >
-            <TextInput
-              label={t("emailLabel")}
-              placeholder={t("emailPlaceholder")}
-              type="email"
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setEmailError("");
-                stripErrorQuery();
-              }}
-              disabled={submitting}
-              error={Boolean(emailError)}
-              textHint={
-                emailError ||
-                (variant === "saveProgress"
-                  ? t("saveProgressEmailHint")
-                  : variant === "invite"
-                    ? t("inviteEmailHint")
-                    : false)
-              }
-              hasHelpIcon={false}
-              maxLength={EMAIL_MAX_LEN}
+    <>
+      <CreateModalBody
+        header={
+          // Reads out "Check your email" when it takes the form's place.
+          <div aria-live="polite">
+            <MailHeading
+              titleId={titleId}
+              title={heading.title}
+              description={heading.description}
             />
-          </form>
-        ) : null}
-      </div>
-
-      <div className="flex shrink-0 flex-col gap-4">
-        {sent ? (
+          </div>
+        }
+      >
+        <p role="status" className="sr-only">
+          {sending ? t("sending") : ""}
+        </p>
+        {asksForEmail ? (
           <>
-            <Button
-              type="button"
-              size="large"
-              buttonType="filled"
-              palette="default"
-              autoFocus
-              onClick={() => onClose?.()}
-              className="w-full"
-            >
-              {t("close")}
-            </Button>
-            <button
-              type="button"
-              onClick={() => {
+            <form
+              id={LOGIN_FORM_ID}
+              aria-live="polite"
+              onSubmit={(e) => {
+                e.preventDefault();
                 void sendLink();
               }}
-              disabled={submitting}
-              className="text-center text-small-paragraph text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+              noValidate
             >
-              {t("sendAgain")}
-            </button>
-          </>
-        ) : isWrongAccount ? (
-          <Button
-            type="button"
-            size="large"
-            buttonType="filled"
-            palette="default"
-            disabled={submitting}
-            onClick={() => {
-              void handleLogoutAndContinue();
-            }}
-            className="w-full"
-          >
-            {t("logoutAndContinue")}
-          </Button>
-        ) : loggedInOnSpentLink ? (
-          <>
-            <Button
-              href="/profile"
-              size="large"
-              buttonType="filled"
-              palette="default"
-              className="w-full"
-            >
-              {t("spentLoggedInProfile")}
-            </Button>
-            <Button
-              href="/create/informational"
-              size="large"
-              buttonType="outline"
-              palette="default"
-              className="w-full"
-            >
-              {t("spentLoggedInCreate")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              type="submit"
-              form={LOGIN_FORM_ID}
-              size="large"
-              buttonType="filled"
-              palette="default"
-              disabled={submitting}
-              className="w-full"
-            >
-              {submitLabel}
-            </Button>
-            {onDismiss ? (
-              <Button
-                type="button"
-                size="large"
-                buttonType="ghost"
-                palette="default"
-                disabled={submitting}
-                onClick={onDismiss}
-                className="w-full"
-              >
-                {t("continueWithoutSaving")}
-              </Button>
-            ) : null}
-            <p className="text-center text-small-paragraph text-[var(--color-content-default-tertiary)]">
+              <TextInput
+                ref={emailRef}
+                label={t("emailLabel")}
+                placeholder={t("emailPlaceholder")}
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => {
+                  emailTouchedRef.current = true;
+                  setEmail(e.target.value);
+                  setEmailError("");
+                  setFormError("");
+                  stripErrorQuery();
+                }}
+                readOnly={sending}
+                error={Boolean(fieldError)}
+                textHint={
+                  fieldError ||
+                  (variant === "saveProgress"
+                    ? t("saveProgressEmailHint")
+                    : variant === "invite"
+                      ? t("inviteEmailHint")
+                      : false)
+                }
+                hasHelpIcon={false}
+                maxLength={EMAIL_MAX_LEN}
+                className="max-md:h-11"
+              />
+            </form>
+            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
               {t("legalPrefix")}
               <Link
                 href={tFooter("legal.termsOfServiceHref")}
@@ -501,8 +412,71 @@ export default function LoginForm({
               {t("legalSuffix")}
             </p>
           </>
-        )}
-      </div>
-    </div>
+        ) : null}
+        {sent ? (
+          <SendAgainButton
+            label={sending ? t("sending") : t("sendAgain")}
+            waiting={resendWaiting}
+            onClick={() => void sendLink()}
+          />
+        ) : null}
+        {loggedInOnSpentLink ? null : <LoginBackLink />}
+      </CreateModalBody>
+
+      {sent ? (
+        <ModalFooter
+          // New on the page, or Close would not take focus from the lost field.
+          key="sent"
+          showNextButton
+          nextButtonText={t("close")}
+          nextButtonAutoFocus
+          onNext={onClose}
+        />
+      ) : isWrongAccount ? (
+        <ModalFooter
+          showNextButton
+          nextButtonText={t("logoutAndContinue")}
+          nextButtonDisabled={loggingOut}
+          onNext={() => void handleLogoutAndContinue()}
+          error={formError || null}
+        />
+      ) : loggedInOnSpentLink ? (
+        <ModalFooter
+          footerContent={
+            <>
+              <Button
+                href="/create/informational"
+                size="medium"
+                buttonType="outline"
+              >
+                {t("spentLoggedInCreate")}
+              </Button>
+              <Button href="/profile" size="medium">
+                {t("spentLoggedInProfile")}
+              </Button>
+            </>
+          }
+        />
+      ) : (
+        <ModalFooter
+          showNextButton
+          nextButtonText={submitLabel}
+          nextButtonForm={LOGIN_FORM_ID}
+          startContent={
+            onDismiss ? (
+              <Button
+                buttonType="ghost"
+                size="medium"
+                disabled={sending}
+                onClick={onDismiss}
+                className={LEFT_LINK_CLASS}
+              >
+                {t("continueWithoutSaving")}
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+    </>
   );
 }

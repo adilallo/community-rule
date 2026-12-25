@@ -86,9 +86,22 @@ export function CreateFlowProvider({
   // `mount-once` effect below replays the read on the client.
   const [state, setState] = useState<CreateFlowState>({});
   const [interactionTouched, setInteractionTouched] = useState(false);
+  const [draftRead, setDraftRead] = useState(false);
+  const [accountDraftWaits, setAccountDraftWaits] = useState(0);
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
+  /** False until the stored draft has been read; writing before that loses it. */
+  const storedDraftReadRef = useRef(false);
+  /**
+   * Words typed before the stored draft was read; without this the read loses
+   * them. Only what a person typed: a step also sets fields itself as it
+   * appears, the name from a finished Rule among them, and there the stored
+   * draft has to win.
+   */
+  const typedBeforeReadRef = useRef<Partial<CreateFlowState>>({});
+  const earlyTextRef = useRef<Partial<CreateFlowState> | null>(null);
+  const otherEditsRef = useRef(false);
   const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
   /** True after applying a draft from storage so persist does not write it back. */
@@ -168,6 +181,12 @@ export function CreateFlowProvider({
       appliedFromStorageRef.current = false;
       return;
     }
+    // A screen that updates state as mirroring turns on clears the skip below,
+    // while `state` here is still the one from before the draft was read.
+    if (!storedDraftReadRef.current) {
+      persistWriteSkipRef.current = false;
+      return;
+    }
     const stored = readAnonymousCreateFlowStateUntracked();
     // Skip the very first write that runs on the same render where mirroring
     // turned ON — the hydrate effect (above) is racing to setState the loaded
@@ -240,13 +259,20 @@ export function CreateFlowProvider({
     if (!enableLocalDraftMirroring) return;
 
     const applyStoredDraft = () => {
+      const typed = typedBeforeReadRef.current;
+      typedBeforeReadRef.current = {};
+      const hasTyped = Object.keys(typed).length > 0;
       const from = readAnonymousCreateFlowState();
       const storedDetails = readCoreValueDetailsFromLocalStorage();
       const detailsEmpty = Object.keys(storedDetails).length === 0;
-      if (!createFlowStateHasProgress(from) && detailsEmpty) return;
-      appliedFromStorageRef.current = true;
-      persistWriteSkipRef.current = true;
-      setState(() => mergeStoredDraftIntoState(from, {}, storedDetails));
+      if (!createFlowStateHasProgress(from) && detailsEmpty) {
+        // A new object, so the typed words are written now, not at the next change.
+        if (hasTyped) setState((prev) => ({ ...prev }));
+        return;
+      }
+      appliedFromStorageRef.current = !hasTyped;
+      persistWriteSkipRef.current = !hasTyped;
+      setState(() => mergeStoredDraftIntoState(from, typed, storedDetails));
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -261,9 +287,13 @@ export function CreateFlowProvider({
     };
 
     applyStoredDraft();
+    storedDraftReadRef.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- must land in the same paint as the draft
+    setDraftRead(true);
     window.addEventListener(CREATE_FLOW_DRAFT_SEEDED_EVENT, applyStoredDraft);
     window.addEventListener("storage", onStorage);
     return () => {
+      storedDraftReadRef.current = false;
       window.removeEventListener(
         CREATE_FLOW_DRAFT_SEEDED_EVENT,
         applyStoredDraft,
@@ -273,8 +303,14 @@ export function CreateFlowProvider({
   }, [enableLocalDraftMirroring]);
 
   const markCreateFlowInteraction = useCallback(() => {
+    otherEditsRef.current = true;
     setInteractionTouched(true);
   }, []);
+
+  const readEarlyText = useCallback(
+    () => (otherEditsRef.current ? null : earlyTextRef.current),
+    [],
+  );
 
   const setMethodSectionsPinCommitted = useCallback(
     (section: CreateFlowMethodCardFacetSection, committed: boolean) => {
@@ -289,26 +325,36 @@ export function CreateFlowProvider({
     [],
   );
 
-  const updateState = useCallback((updates: Partial<CreateFlowState>) => {
-    appliedFromStorageRef.current = false;
-    persistWriteSkipRef.current = false;
-    setState((prevState) => {
-      const merged: CreateFlowState = { ...prevState, ...updates };
-      if (updates.communityStructureChipSnapshots !== undefined) {
-        merged.communityStructureChipSnapshots = {
-          ...(prevState.communityStructureChipSnapshots ?? {}),
-          ...updates.communityStructureChipSnapshots,
-        };
+  const updateState = useCallback<CreateFlowContextValue["updateState"]>(
+    (updates, options) => {
+      appliedFromStorageRef.current = false;
+      persistWriteSkipRef.current = false;
+      if (options?.typed && !storedDraftReadRef.current) {
+        Object.assign(typedBeforeReadRef.current, updates);
       }
-      if (updates.coreValueDetailsByChipId !== undefined) {
-        merged.coreValueDetailsByChipId = {
-          ...(prevState.coreValueDetailsByChipId ?? {}),
-          ...updates.coreValueDetailsByChipId,
-        };
+      if (options?.early) {
+        earlyTextRef.current = { ...earlyTextRef.current, ...updates };
+        setInteractionTouched(true);
       }
-      return merged;
-    });
-  }, []);
+      setState((prevState) => {
+        const merged: CreateFlowState = { ...prevState, ...updates };
+        if (updates.communityStructureChipSnapshots !== undefined) {
+          merged.communityStructureChipSnapshots = {
+            ...(prevState.communityStructureChipSnapshots ?? {}),
+            ...updates.communityStructureChipSnapshots,
+          };
+        }
+        if (updates.coreValueDetailsByChipId !== undefined) {
+          merged.coreValueDetailsByChipId = {
+            ...(prevState.coreValueDetailsByChipId ?? {}),
+            ...updates.coreValueDetailsByChipId,
+          };
+        }
+        return merged;
+      });
+    },
+    [],
+  );
 
   const replaceState = useCallback(
     (next: CreateFlowState | ((prev: CreateFlowState) => CreateFlowState)) => {
@@ -320,6 +366,9 @@ export function CreateFlowProvider({
   );
 
   const clearState = useCallback(() => {
+    typedBeforeReadRef.current = {};
+    earlyTextRef.current = null;
+    otherEditsRef.current = false;
     setState({});
     setInteractionTouched(false);
     clearAnonymousCreateFlowStorage();
@@ -335,6 +384,16 @@ export function CreateFlowProvider({
     // touch `clearCoreValueDetailsLocalStorage()` directly here.
   }, []);
 
+  const waitForAccountDraft = useCallback(() => {
+    let waiting = true;
+    setAccountDraftWaits((n) => n + 1);
+    return () => {
+      if (!waiting) return;
+      waiting = false;
+      setAccountDraftWaits((n) => n - 1);
+    };
+  }, []);
+
   const contextValue: CreateFlowContextValue = {
     state,
     currentStep,
@@ -345,6 +404,9 @@ export function CreateFlowProvider({
     setMethodSectionsPinCommitted,
     interactionTouched,
     markCreateFlowInteraction,
+    readEarlyText,
+    draftRead: draftRead && accountDraftWaits === 0,
+    waitForAccountDraft,
   };
 
   return (
