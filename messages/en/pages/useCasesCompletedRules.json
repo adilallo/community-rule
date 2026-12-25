@@ -408,7 +408,7 @@
   },
   "boulderCountyStreetMedics": {
     "pageBackground": "var(--color-surface-invert-brand-red)",
-    "title": "Boulder Street Medics",
+    "title": "Boulder County Street Medics",
     "summary": "We teach first aid skills in Boulder, free, so people can look after each other. In an emergency, call 911.",
     "document": {
       "sections": [
@@ -437,7 +437,7 @@
             },
             {
               "title": "Shared power",
-              "body": "The core has the final say for now. We share more of it as people do the work and finish trials."
+              "body": "We share more of the decisions as people do the work and finish trials."
             },
             {
               "title": "Joy",
@@ -530,7 +530,7 @@
           "entries": [
             {
               "title": "Danger",
-              "body": "Call 911. Serious harm, or anything involving a child, can go straight to 911 or the child abuse hotline, 1-844-CO-4-KIDS. Ask nobody first, whoever it is about, the core included. If your job requires you to report, telling us does not count."
+              "body": "Call 911. Serious harm, or anything involving a child, can go straight to 911. Ask nobody first, whoever it is about, the core included. If your job requires you to report, telling us does not count."
             },
             {
               "title": "Precautionary suspension",

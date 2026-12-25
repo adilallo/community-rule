@@ -17,7 +17,7 @@ describe("LogoWall Component", () => {
       "Food Not Bombs",
       "START.COOP",
       "Metagov",
-      "Boulder Street Medics",
+      "Boulder County Street Medics",
       "Mutual Aid Colorado",
       "University of Colorado Boulder",
     ]);

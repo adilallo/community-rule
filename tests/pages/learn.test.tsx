@@ -94,7 +94,9 @@ describe("LearnPage", () => {
       screen.getByRole("heading", { name: /See how communities use/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "View Boulder Street Medics use case" }),
+      screen.getByRole("link", {
+        name: "View Boulder County Street Medics use case",
+      }),
     ).toHaveAttribute("href", "/use-cases/boulder-county-street-medics");
     expect(
       screen.getByRole("heading", { name: "Who is this for?" }),

@@ -28,6 +28,16 @@ export function generateStaticParams() {
   return USE_CASE_DETAIL_SLUGS.map((slug) => ({ slug }));
 }
 
+type ContentKey = ReturnType<typeof useCaseContentKeyForSlug>;
+
+/** Search and link previews. A banner line that misleads on its own has another here. */
+function previewDescription(contentKey: ContentKey): string {
+  const meta = messages.metadata.useCasesDetail[contentKey];
+  return "description" in meta
+    ? meta.description
+    : messages.pages.useCasesDetail[contentKey].banner.description;
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -38,7 +48,7 @@ export async function generateMetadata({
 
   const contentKey = useCaseContentKeyForSlug(slug);
   const meta = messages.metadata.useCasesDetail[contentKey];
-  const { description } = messages.pages.useCasesDetail[contentKey].banner;
+  const description = previewDescription(contentKey);
 
   return routeMetadata(`/use-cases/${slug}`, {
     title: meta.title,
@@ -70,7 +80,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: entry.banner.title,
-    description: entry.banner.description,
+    description: previewDescription(useCaseContentKeyForSlug(slug)),
     url: absoluteSiteUrl(`/use-cases/${slug}`, origin),
     publisher: {
       "@type": "Organization",

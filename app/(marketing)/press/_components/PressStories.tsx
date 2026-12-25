@@ -23,6 +23,9 @@ const ART: Record<string, { src: string; tile: string; fit: string }> = {
   },
 };
 
+/** Communities whose card offers no interview. */
+const NO_INTERVIEW = new Set(["boulder-county-street-medics"]);
+
 /** Figma: "Section / Press Stories" (24808:44996). */
 export default function PressStories() {
   return (
@@ -80,14 +83,16 @@ export default function PressStories() {
                 >
                   {stories.readLink}
                 </NavLink>
-                <NavLink
-                  href={PRESS_MAILTO}
-                  variant="paragraph"
-                  palette="inverse"
-                  aria-label={`${stories.interviewLink}, ${story.name}`}
-                >
-                  {stories.interviewLink}
-                </NavLink>
+                {NO_INTERVIEW.has(story.slug) ? null : (
+                  <NavLink
+                    href={PRESS_MAILTO}
+                    variant="paragraph"
+                    palette="inverse"
+                    aria-label={`${stories.interviewLink}, ${story.name}`}
+                  >
+                    {stories.interviewLink}
+                  </NavLink>
+                )}
               </div>
             </li>
           );
