@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import ReviewTemplatePage from "../../app/(app)/create/review-template/[slug]/page";
-import ReviewTemplateLoading from "../../app/(app)/create/review-template/[slug]/loading";
+import ReviewTemplateLoading from "../../app/(app)/create/review-template/loading";
 import ReviewTemplateNotFound from "../../app/(app)/create/review-template/[slug]/not-found";
 import { getRuleTemplateBySlug } from "../../lib/server/ruleTemplates";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
