@@ -1,9 +1,11 @@
-# Gitea issue template config — see https://docs.gitea.com/usage/issue-pull-request-templates
 blank_issues_enabled: false
 contact_links:
+  - name: What is safe to post in a public issue?
+    url: https://git.medlab.host/CommunityRule/community-rule/src/branch/main/CONTRIBUTING.md#public-reports
+    about: Use fictional examples. Keep sensitive problems, private links and personal details out of public reports.
   - name: Open the staging site
     url: https://staging.communityrule.info
-    about: Preview version of Community Rule, test here before reporting
-  - name: How to sign in (read first)
+    about: Preview Community Rule using test data.
+  - name: How to sign in
     url: https://staging.communityrule.info/login
-    about: Use your email to recieve a link to click
+    about: Request a sign-in link and keep it private.

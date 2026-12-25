@@ -15,12 +15,11 @@ notation). Never hard-code user-facing strings in components.
 - `messages/en/<area>.json` for single-file areas (`common.json`,
   `navigation.json`, `metadata.json`).
 - `messages/en/<folder>/<entry>.json` for areas with multiple buckets:
-  `components/*.json`, `pages/*.json`. One JSON per component / page —
+  `components/*.json`, `modals/*.json`, `pages/*.json`. One JSON per component / page —
   don't shoehorn unrelated copy into a shared file.
 - `messages/en/create/<stage>/<step>.json` — wizard steps grouped by Figma
-  stage (`community`, `customRule`, `reviewAndComplete`). Cross-cutting
-  chrome (footer, top nav, draft hydration, template review) and shared
-  layout-shell strings (`select.json`, `text.json`, `upload.json`) live at
+  stage (`community`, `customRule`, `reviewAndComplete`). Shared wizard copy
+  such as `footer.json`, `draftHydration.json` and `upload.json` lives at
   the `create/` root.
 - Optional `"_comment"` at the top of a JSON documents the bundle's purpose.
 
@@ -41,8 +40,16 @@ export default {
 };
 ```
 
-The default export **is** the type source for `useMessages()`; skipping this
-step means consumers can't read your strings and TypeScript won't flag the gap.
+The default export supplies the type for `useMessages()`. Follow the
+registered key, which may differ from the folder name. For example,
+`components/footer.json` is `m.footer`, and `pages/login.json` is
+`m.pages.login`.
+
+Both marketing layouts use the smaller `messages/en/marketing.ts` bundle.
+Register any messages needed there under the same keys, including those
+used by shared components. Keep wizard-only copy out of that bundle.
+Its cast to the full type can hide missing keys, so exercise the affected
+marketing route too.
 
 ## Access pattern
 

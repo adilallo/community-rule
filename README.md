@@ -9,28 +9,15 @@ Cloudron app for MEDLab; see
 [docs/guides/ops-backend-deploy.md](docs/guides/ops-backend-deploy.md)
 for the deployment handoff.
 
-## Requirements
-
-- Node.js **20+** (LTS)
-- npm **10+**
-- Docker (for local Postgres and Mailhog)
-
 ## Quick start
 
-```bash
-cp .env.example .env             # then set SESSION_SECRET (≥16 chars)
-docker compose up -d postgres    # add `mailhog` for a local inbox
-npm ci
-npx prisma migrate dev
-npm run dev
-```
+1. Follow [local setup](CONTRIBUTING.md#local-setup) to choose the runtime,
+   configure `.env` and start Postgres on your machine.
+2. [Install dependencies and load the sample Rules](CONTRIBUTING.md#install-and-run).
+3. Open [Community Rule](http://127.0.0.1:3000). Try
+   [sign-in without sending mail](CONTRIBUTING.md#try-sign-in-and-drafts).
 
-Open [http://localhost:3000](http://localhost:3000). Without
-`CLOUDRON_MAIL_SMTP_*` set, magic-link sign-in URLs are printed to the
-dev-server log instead of emailed.
-
-Full local backend, API reference, and PR workflow:
-[CONTRIBUTING.md](CONTRIBUTING.md).
+Before posting an issue, [check what is safe to share](CONTRIBUTING.md#public-reports).
 
 ## Scripts
 
@@ -52,8 +39,8 @@ bundle analysis, seeding, etc.).
 ## Project layout
 
 ```text
-app/             Next.js app router — route groups (marketing), (app),
-                 (admin), (dev); shared components under app/components/;
+app/             Next.js app router — route groups (marketing), (marketing-case-study),
+                 (app), (admin), (dev); shared components under app/components/;
                  admin-only widgets under app/(admin)/<route>/_components/
 lib/             Shared library code (server, validation, create-flow logic)
 prisma/          Schema, migrations, seed
@@ -73,12 +60,12 @@ PostgreSQL · Vitest · Playwright · Storybook 10 · Lighthouse CI.
 
 ## Documentation
 
-- [docs/README.md](docs/README.md) — index of guides and rules.
+- [docs/README.md](docs/README.md) — API reference and guides.
 - [docs/create-flow.md](docs/create-flow.md) — create-rule wizard canon.
 - [docs/testing-guide.md](docs/testing-guide.md) — testing philosophy.
 - [docs/guides/ops-backend-deploy.md](docs/guides/ops-backend-deploy.md)
   — Cloudron deploy + cutover plan.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — local backend, API routes, PR workflow.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, verification and Gitea workflow.
 - [AGENTS.md](AGENTS.md) — orientation for AI coding agents.
 
 ## License

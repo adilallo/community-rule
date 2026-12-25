@@ -8,21 +8,23 @@ alwaysApply: false
 
 ## Runner split
 
-- **Vitest** for unit, component, and page-level tests (`tests/components`,
-  `tests/pages`, `tests/unit`, `tests/contexts`, `tests/accessibility`).
-  Run via `npm test` or `npx vitest run`.
-- **Playwright** for browser e2e and visual regression (`tests/e2e`).
-  Run via `npm run e2e`. Never put Playwright specs outside `tests/e2e/`.
+`vitest.config.mjs` discovers `*.test.{js,jsx,ts,tsx}` under the configured
+test folders. Keep component-level `jest-axe` checks in those suites.
+`playwright.config.ts` discovers journeys and visual tests in `tests/e2e/`
+and accessibility specs in `tests/accessibility/`. Follow the
+[verification steps](../../CONTRIBUTING.md#verification) and check browser
+discovery with `npx playwright test --list`.
 
 ## File layout
 
 | Path | Use |
 | --- | --- |
 | `tests/components/<Name>.test.tsx` | Design-system component tests. |
-| `tests/pages/<step>.test.jsx` | Page / screen integration tests. |
+| `tests/pages/<step>.test.tsx` | Page / screen integration tests. |
 | `tests/unit/<fn>.test.{ts,js}` | Pure logic — utilities, reducers, hooks without DOM. |
 | `tests/contexts/<Ctx>.test.tsx` | Context provider tests. |
-| `tests/accessibility/` | `jest-axe` suites (unit) and `wcag-compliance.spec.ts` (e2e). |
+| `tests/utils/` | Shared harnesses and their Vitest tests. |
+| `tests/accessibility/e2e/*.spec.{js,ts}` | Playwright page checks such as `wcag-compliance.spec.ts`. |
 | `tests/e2e/` | Playwright specs (user journeys, visual, performance). |
 
 ## Providers — always use `renderWithProviders`
