@@ -5,7 +5,9 @@
  *
  * First-stage screens are statically imported so name → kind has no blank
  * gap. So are the four decks: a lazy one shows a gray bar before its title and
- * loading cards. The other wizard screens stay lazy-loaded.
+ * loading cards. And Invite: a lazy screen can be drawn again while the page
+ * loads, and an address already typed is lost. The other wizard screens stay
+ * lazy-loaded.
  */
 
 import dynamic from "next/dynamic";
@@ -16,6 +18,7 @@ import { CreateFlowTextFieldScreen } from "./text/CreateFlowTextFieldScreen";
 import { CommunitySizeSelectScreen } from "./select/CommunitySizeSelectScreen";
 import { SetupQuestionsScreen } from "./select/SetupQuestionsScreen";
 import { CommunityStructureSelectScreen } from "./select/CommunityStructureSelectScreen";
+import { ConfirmStakeholdersScreen } from "./select/ConfirmStakeholdersScreen";
 import { CommunityReviewScreen } from "./review/CommunityReviewScreen";
 import { CommunicationMethodsScreen } from "./card/CommunicationMethodsScreen";
 import { MembershipMethodsScreen } from "./card/MembershipMethodsScreen";
@@ -33,13 +36,6 @@ const CoreValuesSelectScreen = dynamic(
   () =>
     import("./select/CoreValuesSelectScreen").then((m) => ({
       default: m.CoreValuesSelectScreen,
-    })),
-  { loading: loadingPlaceholder },
-);
-const ConfirmStakeholdersScreen = dynamic(
-  () =>
-    import("./select/ConfirmStakeholdersScreen").then((m) => ({
-      default: m.ConfirmStakeholdersScreen,
     })),
   { loading: loadingPlaceholder },
 );

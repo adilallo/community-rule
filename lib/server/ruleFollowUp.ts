@@ -7,6 +7,7 @@ import { sendRuleFollowUpEmail } from "./mail";
 import { ruleExportToken } from "./ruleExportToken";
 
 export const RULE_FOLLOW_UP_AFTER_MS = 48 * 60 * 60 * 1000;
+const RULE_FOLLOW_UP_LATE_MS = 72 * 60 * 60 * 1000;
 
 export type RuleFollowUpResult = {
   sent: number;
@@ -42,11 +43,16 @@ export async function sendDueRuleFollowUpEmails(
       followUpEmailSentAt: null,
       userId: { not: null },
       createdAt: { lte: dueBy },
+      uneditedCopy: false,
     },
     select: {
       id: true,
       title: true,
       exportTokenVersion: true,
+      visibility: true,
+      createdAt: true,
+      updatedAt: true,
+      _count: { select: { stakeholders: { where: { sendingAt: null } } } },
       user: { select: { email: true } },
     },
   });
@@ -58,9 +64,13 @@ export async function sendDueRuleFollowUpEmails(
       continue;
     }
 
+    // Prisma moves updatedAt on every write, and Profile and the reader's page
+    // show it as the last change. A Rule saved since it was read does not
+    // match and waits for the next run.
+    const { updatedAt } = row;
     const claimed = await db.publishedRule.updateMany({
-      where: { id: row.id, followUpEmailSentAt: null },
-      data: { followUpEmailSentAt: now },
+      where: { id: row.id, followUpEmailSentAt: null, updatedAt },
+      data: { followUpEmailSentAt: now, updatedAt },
     });
     if (claimed.count !== 1) {
       result.skipped += 1;
@@ -75,6 +85,9 @@ export async function sendDueRuleFollowUpEmails(
         communityName: row.title,
         pdfUrl: ruleExportPdfUrl(origin, row.id, token),
         markdownUrl: ruleExportMarkdownUrl(origin, row.id, token),
+        invited: row._count.stakeholders > 0,
+        linkOn: row.visibility !== "private",
+        late: now.getTime() - row.createdAt.getTime() > RULE_FOLLOW_UP_LATE_MS,
       });
       result.sent += 1;
     } catch (err) {
@@ -84,10 +97,17 @@ export async function sendDueRuleFollowUpEmails(
         message: err instanceof Error ? err.message : "send failed",
       });
       try {
-        await db.publishedRule.updateMany({
-          where: { id: row.id, followUpEmailSentAt: now },
-          data: { followUpEmailSentAt: null },
+        const claim = { id: row.id, followUpEmailSentAt: now };
+        const released = await db.publishedRule.updateMany({
+          where: { ...claim, updatedAt },
+          data: { followUpEmailSentAt: null, updatedAt },
         });
+        if (released.count === 0) {
+          await db.publishedRule.updateMany({
+            where: claim,
+            data: { followUpEmailSentAt: null },
+          });
+        }
       } catch (releaseErr) {
         logger.error({
           scope: "ruleFollowUp",

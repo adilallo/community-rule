@@ -42,3 +42,42 @@ export function publishedRuleAnalyticsFromDocument(document: unknown): {
   const orgType = isKind(orgTypeRaw) ? orgTypeRaw : null;
   return { communityLocation, orgType };
 }
+
+/**
+ * A Duplicate made before copies were marked. Duplicate copies the document but
+ * not the type and place columns, and every other write fills those from the
+ * document. A save fills them too, so ask before saving.
+ */
+export function isOlderDuplicate(stored: {
+  orgType: string | null;
+  communityLocation: string | null;
+  document: unknown;
+}): boolean {
+  if (stored.orgType !== null || stored.communityLocation !== null) {
+    return false;
+  }
+  const { orgType, communityLocation } = publishedRuleAnalyticsFromDocument(
+    stored.document,
+  );
+  return orgType !== null || communityLocation !== null;
+}
+
+/**
+ * The edit flow opens a finished Rule without its type and place, so a save
+ * that leaves them out has not cleared them. Without this, every edit would
+ * drop the Rule out of its cell in the launch counts.
+ */
+export function keepStoredTypeAndPlace(
+  document: Record<string, unknown>,
+  storedDocument: unknown,
+): Record<string, unknown> {
+  const sent = publishedRuleAnalyticsFromDocument(document);
+  const stored = publishedRuleAnalyticsFromDocument(storedDocument);
+  const orgType = sent.orgType ?? stored.orgType;
+  const communityLocation = sent.communityLocation ?? stored.communityLocation;
+  return {
+    ...document,
+    ...(orgType ? { orgType } : {}),
+    ...(communityLocation ? { communityLocation } : {}),
+  };
+}

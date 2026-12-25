@@ -21,6 +21,11 @@ import { publishRuleBodySchema } from "../../../../lib/server/validation/createF
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
+import { publishedRuleSaveIsEdit } from "../../../../lib/create/beginEditingPublishedRule";
+import {
+  isOlderDuplicate,
+  keepStoredTypeAndPlace,
+} from "../../../../lib/create/publishedRuleAnalytics";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -66,7 +71,14 @@ export const PATCH = apiRoute<RouteContext>(
 
     const row = await prisma.publishedRule.findUnique({
       where: { id },
-      select: RULE_READER_SELECT,
+      select: {
+        ...RULE_READER_SELECT,
+        summary: true,
+        document: true,
+        orgType: true,
+        communityLocation: true,
+        uneditedCopy: true,
+      },
     });
     // This browser published the Rule and nobody has claimed it yet.
     const claimUpdate =
@@ -98,7 +110,11 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document } = validated.data;
+    const { title, summary } = validated.data;
+    const document = keepStoredTypeAndPlace(
+      validated.data.document,
+      row.document,
+    );
 
     await prisma.publishedRule.update({
       where: { id: row.id },
@@ -107,6 +123,15 @@ export const PATCH = apiRoute<RouteContext>(
         summary,
         document: document as Prisma.InputJsonValue,
         ...publishedRuleAnalyticsColumns(document),
+        ...(row.uneditedCopy || isOlderDuplicate(row)
+          ? {
+              uneditedCopy: !publishedRuleSaveIsEdit(row, {
+                title,
+                summary,
+                document,
+              }),
+            }
+          : {}),
       },
     });
     await linkUploadsToRule({

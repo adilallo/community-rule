@@ -50,13 +50,15 @@ beforeEach(() => {
   getRuleAdminEmailsMock.mockReturnValue(["ops@example.org"]);
   getSessionUserMock.mockResolvedValue(null);
   isRuleAdminMock.mockReturnValue(false);
-  findManyMock.mockResolvedValue([
-    { orgType: "mutualAid", communityLocation: "Boulder" },
-    { orgType: "mutualAid", communityLocation: "Boulder" },
-    { orgType: "mutualAid", communityLocation: "Boulder" },
-    { orgType: "mutualAid", communityLocation: "Boulder" },
-    { orgType: "mutualAid", communityLocation: "Boulder" },
-  ]);
+  findManyMock.mockResolvedValue(
+    Array.from({ length: 5 }, (_, index) => ({
+      id: `rule-${index}`,
+      userId: `account-${index}`,
+      orgType: "mutualAid",
+      communityLocation: "Boulder",
+      document: {},
+    })),
+  );
 });
 
 describe("GET /api/ops/rule-counts", () => {

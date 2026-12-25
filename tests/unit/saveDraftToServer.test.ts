@@ -101,4 +101,21 @@ describe("saveDraftToServer", () => {
       message: "Something went wrong. Check your connection and try again.",
     });
   });
+
+  it("passes on which save it was, and no save when nothing was stored", async () => {
+    const updatedAt = "2026-01-02T00:00:00.000Z";
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ draft: { payload: {}, updatedAt } })),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ draft: null, alreadyFinished: true })),
+      );
+    expect(await saveDraftToServer(minimalState)).toEqual({
+      ok: true,
+      revision: updatedAt,
+    });
+    expect(await saveDraftToServer(minimalState)).toEqual({ ok: true });
+  });
 });

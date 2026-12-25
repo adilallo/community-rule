@@ -1,10 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MAIL_MEDLAB_LOGO_PATH,
   RULE_STAKEHOLDER_INVITE_LOGO_PATH,
-  RULE_STAKEHOLDER_INVITER_FALLBACK,
   buildRuleStakeholderInviteMail,
   ruleStakeholderInviteCopyUrl,
-  stakeholderInviteInviterLabel,
   stakeholderInviteReplyTo,
 } from "../../lib/server/ruleStakeholderInviteMail";
 
@@ -16,29 +15,7 @@ describe("stakeholder invite reply address", () => {
     expect(stakeholderInviteReplyTo("  Maya@Example.org ")).toBe(
       "maya@example.org",
     );
-    expect(stakeholderInviteReplyTo(RULE_STAKEHOLDER_INVITER_FALLBACK)).toBe(
-      undefined,
-    );
     expect(stakeholderInviteReplyTo("CommunityRule")).toBe(undefined);
-  });
-
-  it("names a missing inviter without turning the label into an address", () => {
-    expect(stakeholderInviteInviterLabel("")).toBe(
-      RULE_STAKEHOLDER_INVITER_FALLBACK,
-    );
-    expect(stakeholderInviteInviterLabel("Maya@Example.org")).toBe(
-      "maya@example.org",
-    );
-    const mail = buildRuleStakeholderInviteMail({
-      to: "rosa@example.org",
-      verifyUrl: VERIFY_URL,
-      origin: "https://communityrule.info",
-      communityName: "Juniper Street Food Share",
-      inviterEmail: RULE_STAKEHOLDER_INVITER_FALLBACK,
-    });
-    expect(mail.text).toContain(
-      `${RULE_STAKEHOLDER_INVITER_FALLBACK} sent the invitation.`,
-    );
   });
 });
 
@@ -51,6 +28,8 @@ describe("ruleStakeholderInviteCopyUrl", () => {
 });
 
 describe("buildRuleStakeholderInviteMail", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   const mail = buildRuleStakeholderInviteMail({
     to: "rosa@example.org",
     verifyUrl: VERIFY_URL,
@@ -82,22 +61,22 @@ describe("buildRuleStakeholderInviteMail", () => {
 
   it("uses the launch subject, preview, and privacy line", () => {
     expect(mail.subject).toBe(
-      "Juniper Street Food Share invited you to read their Rule",
+      "Read the Rule of Juniper Street Food Share",
     );
     expect(mail.previewText).toBe(
-      "It covers how they talk, who belongs, how they decide and what happens when they disagree.",
+      "It covers how the community talks, who belongs, how it decides and what happens when people disagree.",
     );
     expect(mail.text).toContain(
-      "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.",
+      "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.",
     );
     expect(mail.html).toContain("Every Rule starts private.");
   });
 
   it("names the inviter by email and points replies at that address in copy", () => {
-    expect(mail.text).toContain("maya@example.org sent the invitation.");
-    expect(mail.text).toContain(
-      "how they talk, who belongs, how they decide and what happens when they disagree.",
-    );
+    const intro =
+      "maya@example.org invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree.";
+    expect(mail.text).toContain(intro);
+    expect(mail.html).toContain(intro);
     expect(mail.html).not.toContain("Maya Ortiz");
   });
 
@@ -117,15 +96,47 @@ describe("buildRuleStakeholderInviteMail", () => {
     );
     expect(mail.html).toContain("https://communityrule.info/privacy");
     expect(mail.html).toContain("https://communityrule.info/about");
-    expect(mail.text).toContain(
-      "You got this email because maya@example.org invited this address to read Juniper Street Food Share’s Rule.",
-    );
+  });
+
+  it("carries the approved lead-ins and footer in the HTML and the plain text", () => {
+    const visible = mail.html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    for (const line of [
+      "Your own link. It works once and logs in whoever opens it, so keep this email to yourself. To read the Rule again, log in at communityrule.info with this address.",
+      "Writing a Rule for another community? Make a copy of this one and change what does not fit.",
+      "You got this email because maya@example.org invited this address to read Juniper Street Food Share’s Rule. If you do not know the community, you can ignore this email.",
+      "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309",
+      "About CommunityRule",
+    ]) {
+      expect(mail.text).toContain(line);
+      expect(visible).toContain(line);
+    }
+    expect(mail.html).toContain("<strong style=\"color:#000000;\">Your own link.</strong>");
     expect(mail.html).toContain(
-      "invited this address to read Juniper Street Food Share’s Rule",
+      `https://communityrule.info${MAIL_MEDLAB_LOGO_PATH}`,
     );
-    expect(mail.text).toContain(
-      "Your own link. It works once and logs in whoever opens it. Keep this email to yourself.",
+    for (const part of [mail.text, visible]) {
+      expect(part).not.toContain("Ask the community to invite");
+      expect(part).not.toContain("sent the invitation");
+    }
+  });
+
+  it("names the privacy page Privacy", () => {
+    vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
+    const { html, text } = buildRuleStakeholderInviteMail({
+      to: "rosa@example.org",
+      verifyUrl: VERIFY_URL,
+      origin: "https://communityrule.info",
+      communityName: "Juniper Street Food Share",
+      inviterEmail: "maya@example.org",
+    });
+    expect(html).toContain(">Privacy</a>");
+    expect(text).toContain("\nPrivacy https://communityrule.info/privacy\n");
+  });
+
+  it("heads the letter with its subject", () => {
+    expect(mail.text.split("\n")[0]).toBe(mail.subject);
+    expect(mail.html).toMatch(
+      /<h1[^>]*>Read the Rule of Juniper Street Food Share<\/h1>/,
     );
-    expect(mail.html).toContain("It works once and logs in whoever opens it.");
   });
 });

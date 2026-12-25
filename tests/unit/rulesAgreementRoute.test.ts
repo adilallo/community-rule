@@ -87,6 +87,7 @@ describe("PATCH /api/rules/[id]/agreement", () => {
         }),
       }),
     );
+    expect(updateMock.mock.calls[0][0].data).not.toHaveProperty("uneditedCopy");
     const body = (await res.json()) as {
       agreement: { recorded: boolean; date: string | null; how: string | null };
     };

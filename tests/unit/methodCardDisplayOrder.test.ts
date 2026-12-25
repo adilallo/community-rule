@@ -3,18 +3,13 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildFinalReviewCategoryRowsDetailed } from "../../lib/create/buildFinalReviewCategories";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import type { PublishedMethodSelections } from "../../lib/create/buildPublishPayload";
-import { membershipInvitePreview } from "../../lib/create/membershipInvitePreview";
 import {
   compactCardIdsWithPicked,
   orderCardIdsLikeDeck,
   pickedCardIdsInDeckOrder,
 } from "../../lib/create/methodCardDisplayOrder";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
-import {
-  NAMED_ONLY_CARD,
-  savedCardsInDeckOrder,
-  savedCardsState,
-} from "../fixtures/savedCards";
+import { savedCardsInDeckOrder, savedCardsState } from "../fixtures/savedCards";
 
 const SECTIONS = [
   "communication",
@@ -101,13 +96,16 @@ describe("a saved draft whose picks are out of deck order", () => {
     expect(savedCardsState).toEqual(before);
   });
 
-  it.each(SECTIONS)("lists %s in deck order in the finished Rule", (section) => {
-    const selections = publishedDocument(savedCardsState)
-      .methodSelections as PublishedMethodSelections;
-    expect(selections[section]?.map((row) => row.id)).toEqual(
-      savedCardsInDeckOrder[section],
-    );
-  });
+  it.each(SECTIONS)(
+    "lists %s in deck order in the finished Rule",
+    (section) => {
+      const selections = publishedDocument(savedCardsState)
+        .methodSelections as PublishedMethodSelections;
+      expect(selections[section]?.map((row) => row.id)).toEqual(
+        savedCardsInDeckOrder[section],
+      );
+    },
+  );
 
   it("lists the same names in the same order on final review and the finished Rule", () => {
     const review = buildFinalReviewCategoryRowsDetailed(
@@ -129,15 +127,6 @@ describe("a saved draft whose picks are out of deck order", () => {
         )
         .map((section) => section.entries.map((entry) => entry.title)),
     ).toEqual(review);
-  });
-
-  it("invites members with the section's first card in deck order", () => {
-    expect(savedCardsState.selectedMembershipMethodIds?.[0]).toBe(
-      NAMED_ONLY_CARD,
-    );
-    expect(membershipInvitePreview(savedCardsState)?.title).toBe(
-      "Open admission",
-    );
   });
 
   it("keeps a template's own order in the finished Rule", () => {

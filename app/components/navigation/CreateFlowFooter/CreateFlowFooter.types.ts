@@ -34,6 +34,11 @@ export interface CreateFlowFooterProps {
    */
   onBackClick?: () => void;
   /**
+   * Keeps Back in its place, turned off.
+   * @default false
+   */
+  backDisabled?: boolean;
+  /**
    * Additional CSS classes
    */
   className?: string;

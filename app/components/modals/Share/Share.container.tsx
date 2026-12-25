@@ -4,14 +4,28 @@
  * Figma: Overlay / Modal / Share (24972:2094)
  * https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=24972-2094
  */
-import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ClipboardEvent,
+} from "react";
 import { useMessages } from "../../../contexts/MessagesContext";
+import { useMediaQuery } from "../../../hooks";
 import {
   addRuleStakeholder,
   deleteRuleStakeholder,
   fetchRuleShare,
   patchRuleShare,
+  type RuleStakeholderMutationResult,
 } from "../../../../lib/create/api";
+import {
+  inviteOutcomeUnknown,
+  watchInvites,
+} from "../../../../lib/create/inviteSync";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../lib/create/stakeholderLimits";
 import {
   formatInviteCountWord,
@@ -24,9 +38,22 @@ import {
   type SharePerson,
 } from "../../../../lib/ruleShareTypes";
 import { RULE_VISIBILITY } from "../../../../lib/ruleVisibility";
-import { useCreateModalA11y } from "../Create/useCreateModalA11y";
+import {
+  useCreateModalA11y,
+  useHeaderBackFocus,
+} from "../Create/useCreateModalA11y";
 import { ShareView } from "./Share.view";
-import type { SharePhase, ShareProps } from "./Share.types";
+import type {
+  ShareCopy,
+  ShareInviteMessage,
+  SharePhase,
+  ShareProps,
+} from "./Share.types";
+
+const COPIED_MS = 3000;
+
+/** An email field drops line breaks, which would run pasted addresses together. */
+const LINE_BREAKS = /\s*[\r\n\t]+\s*/g;
 
 function selectValueFor(
   visibility: RuleShareSettings["visibility"],
@@ -42,6 +69,48 @@ function titleCountWord(n: number): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
+function countWords(count: number, one: string, many: string): string[] {
+  if (count === 0) return [];
+  return [count === 1 ? one : many.replace("{count}", titleCountWord(count))];
+}
+
+function sentWords(copy: ShareCopy, count: number): string[] {
+  if (count === 0) return [];
+  return [
+    count === 1
+      ? copy.inviteSentOne
+      : copy.inviteSentMany.replace("{count}", formatInviteCountWord(count)),
+  ];
+}
+
+/** After some went out, the short words keep the message on one line. */
+function limitWords(copy: ShareCopy, limit: string, someSent: boolean): string {
+  return someSent ? limit : `${limit} ${copy.inviteAskOrganizer}`;
+}
+
+function refusalWords(
+  copy: ShareCopy,
+  res: Extract<RuleStakeholderMutationResult, { ok: false }>,
+  someSent: boolean,
+): string {
+  if (res.status === 429) {
+    if (res.retryAfterMs == null || res.retryAfterMs <= 0) {
+      return limitWords(copy, copy.inviteDayLimit, someSent);
+    }
+    const seconds = Math.ceil(res.retryAfterMs / 1000);
+    return seconds === 1
+      ? copy.inviteRateLimitedOne
+      : copy.inviteRateLimited.replace("{seconds}", String(seconds));
+  }
+  // The limit for a Rule and the owner's own address, both written for people.
+  if (res.status === 400) return res.error;
+  return someSent ? copy.inviteRestFailed : copy.inviteFailed;
+}
+
+function toReader(email: string): SharePerson {
+  return { email, initials: emailInitials(email), role: "reader" };
+}
+
 const ShareContainer = memo<ShareProps>((props) => {
   const {
     isOpen,
@@ -55,6 +124,13 @@ const ShareContainer = memo<ShareProps>((props) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const copy = useMessages().modals.share;
+  const isWide = useMediaQuery("md");
+  const inviteFieldRef = useRef<HTMLInputElement>(null);
+  /** Counts closings, so an answer that comes after one is dropped. */
+  const closingsRef = useRef(0);
+  const retriedLoadRef = useRef(false);
+  /** Sent from here, but nobody could say whether the mail went out. */
+  const unansweredRef = useRef(new Set<string>());
 
   const [settings, setSettings] = useState<RuleShareSettings | null>(
     previewSettings ?? null,
@@ -63,9 +139,13 @@ const ShareContainer = memo<ShareProps>((props) => {
   const [communityAgreed, setCommunityAgreed] = useState(false);
   const [inviteValue, setInviteValue] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteMessage, setInviteMessage] = useState<ShareInviteMessage | null>(
+    null,
+  );
+  const [justInvited, setJustInvited] = useState<string[]>([]);
   const [turnOnBusy, setTurnOnBusy] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadNonce, setLoadNonce] = useState(0);
@@ -76,14 +156,22 @@ const ShareContainer = memo<ShareProps>((props) => {
   const [removeFailed, setRemoveFailed] = useState(false);
 
   useCreateModalA11y(isOpen, onClose, dialogRef);
+  useHeaderBackFocus(isOpen, phase === "remove", dialogRef);
 
   useEffect(() => {
     if (!isOpen) {
       setPhase("idle");
       setCommunityAgreed(false);
       setInviteValue("");
-      setInviteError(null);
+      setInviteBusy(false);
+      setInviteMessage(null);
+      setJustInvited([]);
+      closingsRef.current += 1;
+      retriedLoadRef.current = false;
+      unansweredRef.current.clear();
+      setLoadNonce(0);
       setLinkCopied(false);
+      setCopyFailed(false);
       setTurnOnBusy(false);
       setSaveFailed(false);
       setLoadFailed(false);
@@ -121,11 +209,26 @@ const ShareContainer = memo<ShareProps>((props) => {
     };
   }, [isOpen, loadNonce, onClose, onRequestLogin, previewSettings, ruleId]);
 
+  useEffect(() => {
+    if (!linkCopied) return;
+    const timer = setTimeout(() => setLinkCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [linkCopied]);
+
+  // Try again leaves the page once the details load, and takes focus with it.
+  useEffect(() => {
+    if (!settings || !retriedLoadRef.current) return;
+    retriedLoadRef.current = false;
+    inviteFieldRef.current?.focus();
+  }, [settings]);
+
   const applySettings = useCallback((next: RuleShareSettings) => {
     setSettings(next);
     setPhase("idle");
     setCommunityAgreed(false);
     setSaveFailed(false);
+    setLinkCopied(false);
+    setCopyFailed(false);
   }, []);
 
   const handleSelectValue = useCallback(
@@ -150,6 +253,7 @@ const ShareContainer = memo<ShareProps>((props) => {
           });
           return;
         }
+        setSaveFailed(false);
         void (async () => {
           const res = await patchRuleShare(ruleId, "private");
           if (res.ok) {
@@ -189,6 +293,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       return;
     }
     setTurnOnBusy(true);
+    setPhase("confirm");
     const res = await patchRuleShare(ruleId, "shared_by_link", true);
     setTurnOnBusy(false);
     if (res.ok === false) {
@@ -209,6 +314,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       });
       return;
     }
+    setSaveFailed(false);
     const res = await patchRuleShare(ruleId, "private");
     if (res.ok) {
       applySettings(res.share);
@@ -218,79 +324,136 @@ const ShareContainer = memo<ShareProps>((props) => {
   }, [applySettings, ruleId, settings]);
 
   const handleInvite = useCallback(async () => {
-    if (!settings || inviteBusy) return;
-    const existing = [
-      settings.ownerEmail,
-      ...settings.readers.map((r) => r.email),
-    ];
-    const parsed = parseInvitePaste(
+    if (!settings || inviteBusy || inviteValue.trim() === "") return;
+    // The owner counts as already there, and not toward the people invited.
+    // Someone whose mail is not known to be out can be sent again: the server
+    // refuses a second mail.
+    const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       inviteValue,
-      existing,
-      MAX_STAKEHOLDER_EMAILS,
+      [
+        settings.ownerEmail,
+        ...settings.readers.filter((r) => !r.invite).map((r) => r.email),
+      ],
+      MAX_STAKEHOLDER_EMAILS + 1,
     );
-    const email = parsed.added[0];
-    if (!email) {
-      setInviteError(copy.inviteInvalid);
-      return;
+    const isList =
+      added.length + invalid.length + overLimit.length + skippedDuplicate > 1;
+
+    setInviteMessage(null);
+    setJustInvited([]);
+    setInviteBusy(true);
+    const closings = closingsRef.current;
+    const sent: string[] = [];
+    let tried = 0;
+    let repeats = skippedDuplicate;
+    let refusal: string | null = null;
+    let listChanged = false;
+    for (const email of added) {
+      const res: RuleStakeholderMutationResult = ruleId
+        ? await addRuleStakeholder(ruleId, email)
+        : { ok: true };
+      if (res.ok === false && ruleId && inviteOutcomeUnknown(res)) {
+        const settled = await watchInvites(ruleId, [email], {
+          alreadyListed: res.status === 409,
+        });
+        listChanged = true;
+        if (settled.unknown.length > 0) {
+          unansweredRef.current.add(email);
+          refusal = sent.length > 0 ? copy.inviteRestUnknown : copy.inviteUnknown;
+          break;
+        }
+        const wasUnanswered = unansweredRef.current.delete(email);
+        if (settled.failed.length > 0) {
+          refusal = refusalWords(copy, res, sent.length > 0);
+          break;
+        }
+        if (res.status === 409 && !wasUnanswered) repeats += 1;
+        else sent.push(email);
+      } else if (res.ok === false) {
+        refusal = refusalWords(copy, res, sent.length > 0);
+        break;
+      } else sent.push(email);
+      tried += 1;
     }
-    setInviteError(null);
-    if (!ruleId) {
+    const next =
+      ruleId && (sent.length > 0 || listChanged)
+        ? await fetchRuleShare(ruleId)
+        : null;
+    if (closings !== closingsRef.current) return;
+
+    setInviteBusy(false);
+    if (next?.ok) setSettings(next.share);
+    else if (sent.length > 0) {
       setSettings({
         ...settings,
         readers: [
-          ...settings.readers,
-          {
-            id: `preview:${email}`,
-            email,
-            initials: emailInitials(email),
-            role: "reader",
-          },
+          ...settings.readers.filter((r) => !sent.includes(r.email)),
+          ...sent.map(toReader),
         ],
       });
-      setInviteValue("");
+    }
+    setJustInvited(sent);
+
+    if (!isList && sent.length === 0) {
+      const text =
+        refusal ??
+        (overLimit.length > 0
+          ? limitWords(copy, copy.inviteRuleLimit, false)
+          : repeats > 0
+            ? copy.inviteDuplicate
+            : copy.inviteInvalid);
+      setInviteMessage({ kind: refusal ? "send" : "field", text });
       return;
     }
-    setInviteBusy(true);
-    const res = await addRuleStakeholder(ruleId, email);
-    if (res.ok === false) {
-      setInviteBusy(false);
-      if (res.retryAfterMs != null && res.retryAfterMs > 0) {
-        const seconds = Math.ceil(res.retryAfterMs / 1000);
-        setInviteError(
-          seconds === 1
-            ? copy.inviteRateLimitedOne
-            : copy.inviteRateLimited.replace("{seconds}", String(seconds)),
-        );
-        return;
-      }
-      setInviteError(res.error);
-      return;
-    }
-    const next = await fetchRuleShare(ruleId);
-    setInviteBusy(false);
-    if (next.ok) {
-      setSettings(next.share);
-      setInviteValue("");
-    }
-  }, [
-    copy.inviteInvalid,
-    copy.inviteRateLimited,
-    copy.inviteRateLimitedOne,
-    inviteBusy,
-    inviteValue,
-    ruleId,
-    settings,
-  ]);
+
+    const left = [...added.slice(tried), ...invalid, ...overLimit];
+    setInviteValue(left.join(", "));
+    // An empty field turns the button off, which drops its focus.
+    if (left.length === 0) inviteFieldRef.current?.focus();
+    if (!isList) return;
+    const reason = refusal
+      ? [refusal]
+      : overLimit.length > 0
+        ? [limitWords(copy, copy.inviteRuleLimit, sent.length > 0)]
+        : [
+            ...countWords(
+              invalid.length,
+              copy.inviteInvalidOne,
+              copy.inviteInvalidMany,
+            ),
+            ...countWords(repeats, copy.inviteRepeatOne, copy.inviteRepeatMany),
+          ];
+    setInviteMessage({
+      kind: refusal ? "send" : left.length > 0 ? "field" : "sent",
+      text: [...sentWords(copy, sent.length), ...reason].join(" "),
+    });
+  }, [copy, inviteBusy, inviteValue, ruleId, settings]);
+
+  const handleInvitePaste = useCallback(
+    (event: ClipboardEvent<HTMLElement>) => {
+      const text = event.clipboardData.getData("text").trim();
+      if (inviteBusy || !/[\r\n\t]/.test(text)) return;
+      event.preventDefault();
+      const list = text.replace(LINE_BREAKS, ", ");
+      setInviteValue((typed) => (typed.trim() ? `${typed}, ${list}` : list));
+      setInviteMessage(null);
+    },
+    [inviteBusy],
+  );
 
   const handleRetryLoad = useCallback(() => {
+    if (!loadFailed) return;
+    retriedLoadRef.current = true;
     setLoadFailed(false);
     setSettings(null);
     setLoadNonce((n) => n + 1);
-  }, []);
+  }, [loadFailed]);
 
   const handleRemoveReader = useCallback((reader: SharePerson) => {
     setRemovingReader(reader);
     setRemoveFailed(false);
+    setInviteMessage(null);
+    setJustInvited([]);
     setPhase("remove");
   }, []);
 
@@ -306,22 +469,29 @@ const ShareContainer = memo<ShareProps>((props) => {
       setSettings({
         ...settings,
         readers: settings.readers.filter(
-          (r) =>
-            r.email !== removingReader.email && r.id !== removingReader.id,
+          (r) => r.email !== removingReader.email && r.id !== removingReader.id,
         ),
       });
       setRemovingReader(null);
       setPhase("idle");
       return;
     }
-    const stakeholderId = removingReader.id;
-    if (!stakeholderId) {
-      setRemoveFailed(true);
-      return;
-    }
     setRemoveBusy(true);
-    const res = await deleteRuleStakeholder(ruleId, stakeholderId);
-    if (res.ok === false) {
+    setRemoveFailed(false);
+    let stakeholderId = removingReader.id;
+    if (!stakeholderId) {
+      // Added while the list could not be read again.
+      const current = await fetchRuleShare(ruleId);
+      stakeholderId = current.ok
+        ? current.share.readers.find((r) => r.email === removingReader.email)
+            ?.id
+        : undefined;
+    }
+    const removal = stakeholderId
+      ? await deleteRuleStakeholder(ruleId, stakeholderId)
+      : null;
+    // 404: an earlier try that lost its answer already removed them.
+    if (!removal || (removal.ok === false && removal.status !== 404)) {
       setRemoveBusy(false);
       setRemoveFailed(true);
       return;
@@ -331,7 +501,9 @@ const ShareContainer = memo<ShareProps>((props) => {
     if (next.ok === false) {
       setSettings({
         ...settings,
-        readers: settings.readers.filter((r) => r.id !== stakeholderId),
+        readers: settings.readers.filter(
+          (r) => r.email !== removingReader.email,
+        ),
       });
     } else {
       setSettings(next.share);
@@ -344,6 +516,8 @@ const ShareContainer = memo<ShareProps>((props) => {
   const handleCopyLink = useCallback(async () => {
     if (!settings) return;
     const text = settings.shareUrl;
+    setLinkCopied(false);
+    setCopyFailed(false);
     try {
       await navigator.clipboard.writeText(text);
       setLinkCopied(true);
@@ -351,21 +525,27 @@ const ShareContainer = memo<ShareProps>((props) => {
     } catch {
       // Some browsers deny clipboard without a secure context; fall back.
     }
+    const pressed = document.activeElement;
+    const field = document.createElement("textarea");
+    let copied = false;
     try {
-      const field = document.createElement("textarea");
       field.value = text;
       field.setAttribute("readonly", "");
       field.style.position = "fixed";
       field.style.left = "-9999px";
       document.body.appendChild(field);
       field.select();
-      const copied = document.execCommand("copy");
-      field.remove();
-      setLinkCopied(copied);
+      copied = document.execCommand("copy");
     } catch {
-      setLinkCopied(false);
+      // Said below the link.
     }
+    field.remove();
+    if (pressed instanceof HTMLElement) pressed.focus();
+    setLinkCopied(copied);
+    setCopyFailed(!copied);
   }, [settings]);
+
+  const inviteLabel = isWide ? copy.invite : copy.inviteShort;
 
   if (!settings) {
     return (
@@ -378,11 +558,15 @@ const ShareContainer = memo<ShareProps>((props) => {
         titleId={titleId}
         copy={copy}
         communityName=""
+        inviteFieldRef={inviteFieldRef}
+        inviteLabel={inviteLabel}
         inviteValue=""
         onInviteValueChange={setInviteValue}
+        onInvitePaste={() => undefined}
         onInvite={() => undefined}
         inviteBusy={false}
-        inviteError={null}
+        inviteMessage={null}
+        justInvited={[]}
         ownerEmail=""
         ownerInitials="?"
         shownReaders={[]}
@@ -390,6 +574,7 @@ const ShareContainer = memo<ShareProps>((props) => {
         selectValue="private"
         onSelectValue={() => undefined}
         showLinkField={false}
+        showTurnOffLink={false}
         shareUrlDisplay=""
         onTurnOffLink={() => undefined}
         showConfirm={false}
@@ -400,13 +585,13 @@ const ShareContainer = memo<ShareProps>((props) => {
         turnOnBusy={false}
         showError={false}
         showSaveError={false}
-        copyEnabled={false}
-        showCopyLink={false}
         linkCopied={false}
+        copyFailed={false}
         onCopyLink={() => undefined}
         controlsDisabled
         isLoading={!loadFailed}
         showLoadError={loadFailed}
+        showRetryLoad={loadFailed || loadNonce > 0}
         onRetryLoad={handleRetryLoad}
         onRemoveReader={() => undefined}
         removingReader={null}
@@ -419,7 +604,19 @@ const ShareContainer = memo<ShareProps>((props) => {
   }
 
   const selectValue = selectValueFor(settings.visibility, phase);
-  const { shown, overflowCount } = visibleShareReaders(settings.readers);
+  const isJustInvited = (reader: SharePerson) =>
+    justInvited.includes(reader.email);
+  // Only the first reader has a row, so the person just invited goes first,
+  // then anyone whose invitation still needs the owner.
+  const isUnsent = (reader: SharePerson) =>
+    !isJustInvited(reader) && reader.invite === "unsent";
+  const { shown, overflowCount } = visibleShareReaders([
+    ...settings.readers.filter(isJustInvited),
+    ...settings.readers.filter(isUnsent),
+    ...settings.readers.filter(
+      (reader) => !isJustInvited(reader) && !isUnsent(reader),
+    ),
+  ]);
   const overflowLabel =
     overflowCount === 1
       ? copy.overflowReadersOne
@@ -430,14 +627,8 @@ const ShareContainer = memo<ShareProps>((props) => {
           )
         : null;
   const showLinkField =
-    settings.visibility === RULE_VISIBILITY.shared_by_link && phase === "idle";
+    settings.visibility !== RULE_VISIBILITY.private && phase === "idle";
   const showConfirm = phase === "confirm" || phase === "error";
-  const copyEnabled = phase === "idle";
-  const showCopyLink =
-    settings.visibility !== RULE_VISIBILITY.private &&
-    phase !== "remove" &&
-    phase !== "confirm" &&
-    phase !== "error";
 
   return (
     <ShareView
@@ -449,14 +640,18 @@ const ShareContainer = memo<ShareProps>((props) => {
       titleId={titleId}
       copy={copy}
       communityName={settings.title}
+      inviteFieldRef={inviteFieldRef}
+      inviteLabel={inviteLabel}
       inviteValue={inviteValue}
       onInviteValueChange={(value) => {
         setInviteValue(value);
-        if (inviteError) setInviteError(null);
+        setInviteMessage(null);
       }}
+      onInvitePaste={handleInvitePaste}
       onInvite={() => void handleInvite()}
       inviteBusy={inviteBusy}
-      inviteError={inviteError}
+      inviteMessage={inviteMessage}
+      justInvited={justInvited}
       ownerEmail={settings.ownerEmail}
       ownerInitials={settings.ownerInitials}
       shownReaders={shown}
@@ -464,7 +659,13 @@ const ShareContainer = memo<ShareProps>((props) => {
       selectValue={selectValue}
       onSelectValue={handleSelectValue}
       showLinkField={showLinkField}
-      shareUrlDisplay={settings.shareUrlDisplay ?? ""}
+      showTurnOffLink={
+        showLinkField && settings.visibility === RULE_VISIBILITY.shared_by_link
+      }
+      shareUrlDisplay={
+        settings.shareUrlDisplay ??
+        settings.shareUrl.replace(/^https?:\/\//, "")
+      }
       onTurnOffLink={() => void handleTurnOffLink()}
       showConfirm={showConfirm}
       communityAgreed={communityAgreed}
@@ -474,13 +675,13 @@ const ShareContainer = memo<ShareProps>((props) => {
       turnOnBusy={turnOnBusy}
       showError={phase === "error"}
       showSaveError={saveFailed}
-      copyEnabled={copyEnabled}
-      showCopyLink={showCopyLink}
       linkCopied={linkCopied}
+      copyFailed={copyFailed}
       onCopyLink={() => void handleCopyLink()}
       controlsDisabled={false}
       isLoading={false}
       showLoadError={false}
+      showRetryLoad={false}
       onRetryLoad={handleRetryLoad}
       onRemoveReader={handleRemoveReader}
       removingReader={phase === "remove" ? removingReader : null}

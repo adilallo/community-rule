@@ -3,7 +3,9 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ClipboardEvent,
 } from "react";
@@ -15,17 +17,16 @@ import Icon from "../../../../components/asset/icon";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { fetchAuthSession } from "../../../../../lib/create/api";
 import { capitalizeCountWord } from "../../../../../lib/create/inviteSendFailedCopy";
-import { membershipInvitePreview } from "../../../../../lib/create/membershipInvitePreview";
 import {
-  INVITE_EMAIL_PATTERN,
   formatInviteCountWord,
   parseInvitePaste,
 } from "../../../../../lib/create/parseInviteEmails";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../../lib/create/stakeholderLimits";
 import { useCreateFlow } from "../../context/CreateFlowContext";
-import { MembershipInvitePreviewCard } from "../../components/MembershipInvitePreviewCard";
+import { useCreateFlowFinishing } from "../../context/CreateFlowFinishingContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
+import { InviteRulePreview } from "../../components/InviteRulePreview";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
@@ -34,17 +35,31 @@ import { PublishedStakeholdersManagePanel } from "./PublishedStakeholdersManageP
 
 const VISIBLE_WHEN_COLLAPSED = 6;
 
+/**
+ * From `lg` the field stops 24 under the top bar and the names pass under it.
+ * Without this class it scrolls away with them. The browser counts `top` from
+ * inside the shell's 40 of padding, so it is negative. The first shadow covers
+ * a focus ring's width around the box, the second that padding above it.
+ */
+const PINNED_FIELD_CLASS =
+  "tall:lg:sticky tall:lg:-top-[var(--space-400)] tall:lg:z-[1] tall:lg:-mb-[var(--space-300)] tall:lg:bg-[var(--color-surface-default-primary)] tall:lg:pb-[var(--space-300)] tall:lg:shadow-[0_0_0_4px_var(--color-surface-default-primary),0_calc(var(--space-1000)*-1)_0_4px_var(--color-surface-default-primary)]";
+
+/** A single pasted address goes into the field like any other text. */
+const LIST_PATTERN = /[\s,;<]/;
+
 function InvitePersonRow({
   email,
   youLabel,
   notSentLabel,
   removeAria,
+  disabled,
   onRemove,
 }: {
   email: string;
   youLabel?: string;
   notSentLabel?: string;
   removeAria: string;
+  disabled: boolean;
   onRemove?: () => void;
 }) {
   return (
@@ -67,9 +82,11 @@ function InvitePersonRow({
       {onRemove ? (
         <button
           type="button"
+          data-remove-invite
+          disabled={disabled}
           onClick={onRemove}
           aria-label={removeAria}
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+          className="flex h-[30px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-default-secondary)] text-[color:var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-not-allowed disabled:text-[color:var(--color-content-default-tertiary)]"
         >
           <Icon name="close" size={14} />
         </button>
@@ -80,8 +97,10 @@ function InvitePersonRow({
 
 export function ConfirmStakeholdersScreen() {
   const searchParams = useSearchParams();
-  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, markCreateFlowInteraction, draftRead } =
+    useCreateFlow();
   const t = useTranslation("create.reviewAndComplete.confirmStakeholders");
+  const finishing = useCreateFlowFinishing();
 
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
@@ -93,6 +112,27 @@ export function ConfirmStakeholdersScreen() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [pasteResult, setPasteResult] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const removedIndexRef = useRef<number | null>(null);
+
+  /**
+   * An account draft may still be on its way, and opening it moves the person
+   * to the step it was left on. Not while someone is typing here.
+   */
+  const stayOnThisStep = useCallback(
+    () => updateState({}, { early: true }),
+    [updateState],
+  );
+
+  // Text typed before the page's scripts arrive fires no `onChange`, and the
+  // next render empties the box. A plain effect can run after that render.
+  useLayoutEffect(() => {
+    const typed = fieldRef.current?.value;
+    if (!typed) return;
+    setDraftEmail(typed);
+    stayOnThisStep();
+  }, [stayOnThisStep]);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,22 +165,31 @@ export function ConfirmStakeholdersScreen() {
     return list;
   }, [ownerEmail, invitees]);
 
-  const visibleRows = expanded
-    ? rows
-    : rows.slice(0, VISIBLE_WHEN_COLLAPSED);
+  const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_WHEN_COLLAPSED);
   const hiddenCount = Math.max(0, rows.length - visibleRows.length);
 
-  const preview = membershipInvitePreview(state);
+  // Without this, focus falls to the page when the pressed button goes away.
+  useEffect(() => {
+    const removedIndex = removedIndexRef.current;
+    if (removedIndex === null) return;
+    removedIndexRef.current = null;
+    const next = listRef.current?.querySelectorAll<HTMLButtonElement>(
+      "[data-remove-invite]",
+    )[removedIndex];
+    (next ?? fieldRef.current)?.focus();
+  }, [invitees]);
 
   const countLine =
-    rows.length === 1
+    invitees.length === 1
       ? t("countOne")
-      : t("countMany").replace("{count}", capitalizeCountWord(rows.length));
+      : t("countMany").replace("{count}", capitalizeCountWord(invitees.length));
 
   const failedInviteEmails = useMemo(() => {
     const raw = state.failedInviteEmails ?? [];
     return new Set(
-      raw.map((email) => email.trim().toLowerCase()).filter((email) => email.length > 0),
+      raw
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email.length > 0),
     );
   }, [state.failedInviteEmails]);
 
@@ -157,179 +206,210 @@ export function ConfirmStakeholdersScreen() {
     [state.failedInviteEmails, updateState],
   );
 
-  const addOne = useCallback(
-    (raw: string): boolean => {
-      const trimmed = raw.trim().toLowerCase();
-      if (!INVITE_EMAIL_PATTERN.test(trimmed)) {
-        setFieldError(t("invalidEmail"));
-        return false;
-      }
-      if (ownerEmail && trimmed === ownerEmail) {
-        setFieldError(t("duplicateEmail"));
-        return false;
-      }
-      if (invitees.includes(trimmed)) {
-        setFieldError(t("duplicateEmail"));
-        return false;
-      }
-      if (invitees.length >= MAX_STAKEHOLDER_EMAILS) {
-        setFieldError(t("maxStakeholders"));
-        return false;
-      }
-      persistInvitees([...invitees, trimmed]);
-      return true;
-    },
-    [invitees, ownerEmail, persistInvitees, t],
-  );
+  // The draft on its way brings its own list and would replace this one.
+  const addWaits = finishing || !draftRead;
 
-  const handleAdd = () => {
+  const addFrom = (raw: string) => {
     markCreateFlowInteraction();
-    setPasteResult(null);
-    if (addOne(draftEmail)) {
-      setDraftEmail("");
-      setFieldError(null);
-    }
-  };
+    const existing = ownerEmail ? [ownerEmail, ...invitees] : invitees;
+    const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
+      raw,
+      existing,
+      MAX_STAKEHOLDER_EMAILS + (ownerEmail ? 1 : 0),
+    );
+    if (added.length > 0) persistInvitees([...invitees, ...added]);
 
-  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
-    const text = event.clipboardData.getData("text");
-    const tokens = text
-      .split(/[\s,;]+/)
-      .map((token) => token.trim())
-      .filter((token) => token.length > 0);
-    if (tokens.length <= 1) return;
-
-    event.preventDefault();
-    markCreateFlowInteraction();
-    setFieldError(null);
-
-    const existing = ownerEmail ? [ownerEmail, ...invitees] : [...invitees];
-    const parsed = parseInvitePaste(text, existing, MAX_STAKEHOLDER_EMAILS);
-    if (parsed.added.length > 0) {
-      persistInvitees([...invitees, ...parsed.added]);
+    const entryCount =
+      added.length + invalid.length + overLimit.length + skippedDuplicate;
+    if (entryCount <= 1) {
+      setPasteResult(null);
+      if (added.length === 1) {
+        setDraftEmail("");
+        setFieldError(null);
+        return;
+      }
+      setDraftEmail(raw.trim());
+      if (overLimit.length > 0) setFieldError(t("maxStakeholders"));
+      else if (skippedDuplicate > 0) setFieldError(t("duplicateEmail"));
+      else setFieldError(t("invalidEmail"));
+      return;
     }
-    setDraftEmail(parsed.invalidRemainder);
-    if (parsed.invalidRemainder.length > 0) {
-      setFieldError(t("invalidEmail"));
-    }
+
+    setDraftEmail([...invalid, ...overLimit].join(", "));
+    if (overLimit.length > 0) setFieldError(t("maxStakeholders"));
+    else setFieldError(invalid.length > 0 ? t("invalidEmail") : null);
 
     const parts: string[] = [];
-    if (parsed.added.length > 0) {
-      const people =
-        parsed.added.length === 1 ? t("peopleNounOne") : t("peopleNounMany");
+    if (added.length > 0) {
       parts.push(
         t("pasteAdded")
-          .replace("{count}", formatInviteCountWord(parsed.added.length))
-          .replace("{people}", people),
+          .replace("{count}", formatInviteCountWord(added.length))
+          .replace(
+            "{people}",
+            added.length === 1 ? t("peopleNounOne") : t("peopleNounMany"),
+          ),
       );
     }
-    const invalidCount = parsed.invalidRemainder
-      .split(",")
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0).length;
-    if (invalidCount === 1) {
+    if (invalid.length === 1) {
       parts.push(t("pasteInvalidOne"));
-    } else if (invalidCount > 1) {
+    } else if (invalid.length > 1) {
       parts.push(
         t("pasteInvalidMany").replace(
           "{count}",
-          formatInviteCountWord(invalidCount),
+          capitalizeCountWord(invalid.length),
+        ),
+      );
+    }
+    if (skippedDuplicate === 1) {
+      parts.push(t("pasteRepeatOne"));
+    } else if (skippedDuplicate > 1) {
+      parts.push(
+        t("pasteRepeatMany").replace(
+          "{count}",
+          capitalizeCountWord(skippedDuplicate),
         ),
       );
     }
     setPasteResult(parts.length > 0 ? parts.join(" ") : null);
   };
 
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    const text = event.clipboardData.getData("text");
+    if (addWaits || !LIST_PATTERN.test(text.trim())) return;
+    event.preventDefault();
+    addFrom(draftEmail.trim() ? `${draftEmail}, ${text}` : text);
+  };
+
   const handleRemove = (email: string) => {
     markCreateFlowInteraction();
     setPasteResult(null);
+    removedIndexRef.current = invitees.indexOf(email);
     persistInvitees(invitees.filter((item) => item !== email));
   };
 
   const header = (
-    <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)]">
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-300)]">
       <CreateFlowHeaderLockup
         title={t("title")}
         description={t("description")}
         justification="left"
       />
-      {preview ? (
-        <MembershipInvitePreviewCard
-          preview={preview}
-          fromYourRuleLabel={t("fromYourRule")}
-          whoBelongsLabel={t("whoBelongsLabel")}
-          joiningLabel={t("joiningLabel")}
-        />
-      ) : null}
+      <InviteRulePreview className="hidden lg:flex" />
     </div>
   );
 
   if (manageStakeholdersIntent) {
     return (
-      <CreateFlowTwoColumnSelectShell header={header} lgVerticalAlign="start">
+      <CreateFlowTwoColumnSelectShell
+        header={header}
+        lgVerticalAlign="start"
+        lgScrollHeaderLabel={t("previewCaption")}
+      >
         {editingPublishedRuleId.length > 0 ? (
           <PublishedStakeholdersManagePanel ruleId={editingPublishedRuleId} />
         ) : null}
+        <InviteRulePreview className="flex lg:hidden" />
       </CreateFlowTwoColumnSelectShell>
     );
   }
 
   return (
-    <CreateFlowTwoColumnSelectShell header={header} lgVerticalAlign="start">
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)]">
+    <CreateFlowTwoColumnSelectShell
+      header={header}
+      lgVerticalAlign="start"
+      lgScrollHeaderLabel={t("previewCaption")}
+    >
+      {/* Holds the field at the middle of the column however long the list gets.
+          78px is what the shell's paddings, its gap and the field's own height
+          leave to take off half the column. */}
+      <div
+        aria-hidden
+        className="hidden shrink-0 lg:block lg:h-[calc(50%-78px)]"
+      />
+      {/* The shell leaves 48 under the last line. The margin takes that down
+          to 24 above the progress bar. */}
+      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:-mb-[var(--space-600)]">
         <div
-          className="flex w-full items-start gap-[var(--space-200)]"
-          onPasteCapture={handlePaste}
+          className={`flex w-full flex-col gap-[var(--space-600)] ${PINNED_FIELD_CLASS}`}
         >
-          <div className="min-w-0 flex-1">
-            <TextInput
-              id="invite-member-email"
-              type="email"
-              inputSize="medium"
-              hasHelpIcon={false}
-              label={t("emailLabel")}
-              placeholder={t("emailPlaceholder")}
-              value={draftEmail}
-              autoComplete="off"
-              autoFocus
-              error={Boolean(fieldError)}
-              textHint={fieldError || false}
-              onChange={(event) => {
-                setDraftEmail(event.target.value);
-                setFieldError(null);
-                setPasteResult(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                handleAdd();
-              }}
-            />
+          <div
+            className="flex w-full items-start gap-[var(--space-200)]"
+            onPasteCapture={handlePaste}
+          >
+            <div className="min-w-0 flex-1">
+              <TextInput
+                ref={fieldRef}
+                id="invite-member-email"
+                type="email"
+                inputSize="medium"
+                className="min-h-11"
+                hasHelpIcon={false}
+                label={t("emailLabel")}
+                placeholder={t("emailPlaceholder")}
+                value={draftEmail}
+                autoComplete="off"
+                autoFocus
+                disabled={finishing}
+                error={Boolean(fieldError)}
+                textHint={fieldError || false}
+                onChange={(event) => {
+                  setDraftEmail(event.target.value);
+                  if (!draftRead) stayOnThisStep();
+                  setFieldError(null);
+                  setPasteResult(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  if (!addWaits) addFrom(draftEmail);
+                }}
+              />
+            </div>
+            <div className="shrink-0 pt-[28px]">
+              <Button
+                type="button"
+                size="large"
+                buttonType="outline"
+                palette="default"
+                disabled={addWaits || draftEmail.trim() === ""}
+                onClick={() => {
+                  addFrom(draftEmail);
+                  // An empty field turns this button off, which drops its focus.
+                  fieldRef.current?.focus();
+                }}
+              >
+                {t("add")}
+              </Button>
+            </div>
           </div>
-          <div className="shrink-0 pt-[33px] md:pt-[35px]">
-            <Button
-              type="button"
-              size="small"
-              buttonType="outline"
-              palette="default"
-              onClick={handleAdd}
-            >
-              {t("add")}
-            </Button>
+
+          {/* Stays on the page while empty, or the first result is not read out. */}
+          <div
+            role="status"
+            className={pasteResult ? "" : "-mt-[var(--space-600)]"}
+          >
+            {pasteResult ? (
+              <div className="flex items-center gap-[var(--space-200)]">
+                <span className="shrink-0 text-[color:var(--color-content-default-primary)]">
+                  <Icon name="warning" size={24} />
+                </span>
+                <p className="min-w-0 text-medium-paragraph text-[var(--color-content-default-primary)]">
+                  {pasteResult}
+                </p>
+              </div>
+            ) : null}
           </div>
         </div>
 
-        {pasteResult ? (
-          <div className="flex items-center gap-2" role="status">
-            <Icon name="warning" size={24} />
-            <p className="text-medium-label text-[var(--color-content-default-primary)]">
-              {pasteResult}
-            </p>
-          </div>
-        ) : null}
-
         {rows.length > 0 ? (
-          <div className="flex w-full flex-col border-t border-[var(--color-border-default-secondary)]">
+          <div
+            ref={listRef}
+            className={`flex w-full flex-col border-t border-[var(--color-border-default-secondary)] ${
+              fieldError || pasteResult
+                ? "[&_button]:scroll-mt-60"
+                : "[&_button]:scroll-mt-32"
+            } [&_button]:scroll-mb-4`}
+          >
             {visibleRows.map((row) => (
               <InvitePersonRow
                 key={row.isYou ? `you:${row.email}` : row.email}
@@ -341,9 +421,8 @@ export function ConfirmStakeholdersScreen() {
                     : undefined
                 }
                 removeAria={t("removeAria").replace("{email}", row.email)}
-                onRemove={
-                  row.isYou ? undefined : () => handleRemove(row.email)
-                }
+                disabled={finishing}
+                onRemove={row.isYou ? undefined : () => handleRemove(row.email)}
               />
             ))}
             {hiddenCount > 0 ? (
@@ -361,14 +440,15 @@ export function ConfirmStakeholdersScreen() {
           </div>
         ) : null}
 
-        {rows.length > 0 ? (
+        {invitees.length > 0 ? (
           <p className="text-medium-label text-[var(--color-content-default-primary)]">
             {countLine}
           </p>
         ) : null}
-        <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="measure-small text-small-paragraph text-[var(--color-content-default-secondary)]">
           {t("privacy")}
         </p>
+        <InviteRulePreview className="flex lg:hidden" />
       </div>
     </CreateFlowTwoColumnSelectShell>
   );
