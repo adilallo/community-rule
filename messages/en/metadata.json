@@ -96,7 +96,6 @@
   "useCasesDetail": {
     "mutualAidColorado": {
       "title": "How Mutual Aid Colorado wrote its Rule",
-      "description": "How Mutual Aid Colorado used CommunityRule to clarify resource sharing, volunteer coordination, and decision-making.",
       "keywords": [
         "mutual aid",
         "use case",
@@ -106,7 +105,6 @@
     },
     "foodNotBombs": {
       "title": "How Boulder Food Not Bombs wrote its Rule",
-      "description": "How Boulder Food Not Bombs used CommunityRule to translate implicit organizing norms into explicit democratic processes.",
       "keywords": [
         "food not bombs",
         "use case",
@@ -116,7 +114,6 @@
     },
     "boulderCountyStreetMedics": {
       "title": "How Boulder Street Medics wrote its Rule",
-      "description": "How CommunityRule helped Boulder Street Medics define operational process on the streets and off.",
       "keywords": [
         "street medics",
         "use case",
@@ -161,6 +158,10 @@
     "title": "The kit",
     "description": "Everything your community needs to write its Rule together over five short meetings you already hold. Free for volunteer-run groups.",
     "keywords": ["kit", "facilitator guide", "office hours", "communityrule"]
+  },
+  "siteMap": {
+    "title": "Site map",
+    "description": "Find every template, workshop, guide and community story on CommunityRule."
   },
   "press": {
     "title": "Press",

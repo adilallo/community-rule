@@ -27,7 +27,8 @@ const PORTRAIT: VariantConfig = {
     "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
   shapes: "portrait",
   hasAvatar: true,
-  isSourceQuoted: true,
+  quoteIndent: "pl-[0.6em] -indent-[0.6em]",
+  isCaps: false,
 };
 
 const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
@@ -43,7 +44,8 @@ const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
     decor: "text-[color:var(--color-surface-invert-brand-lavender)]",
     shapes: "citation",
     hasAvatar: false,
-    isSourceQuoted: false,
+    quoteIndent: "-indent-[0.45em]",
+    isCaps: true,
   },
   statement: {
     figmaNode: "21967-24638",
@@ -60,7 +62,8 @@ const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
     source: "",
     shapes: "none",
     hasAvatar: false,
-    isSourceQuoted: false,
+    quoteIndent: "",
+    isCaps: false,
     statementLayout: true,
   },
 };

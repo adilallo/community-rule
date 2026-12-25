@@ -1,5 +1,5 @@
 import React from "react";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import { renderWithProviders as render, screen, within } from "../utils/test-utils";
 import { describe, it, expect } from "vitest";
 import Footer from "../../app/components/navigation/Footer";
 import {
@@ -61,23 +61,48 @@ describe("Footer (behavioral tests)", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("renders navigation links", () => {
+  it("lists its five pages in order", () => {
     render(<Footer />);
+    const nav = screen.getByRole("navigation", { name: "Footer" });
     expect(
-      screen.getAllByRole("link", { name: "Use cases" }).length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByRole("link", { name: "Learn" }).length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByRole("link", { name: "About" }).length,
-    ).toBeGreaterThan(0);
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Templates", "/templates"],
+      ["Workshops", "/workshops"],
+      ["Learn", "/learn"],
+      ["About", "/about"],
+      ["The kit", "/kit"],
+    ]);
+  });
+
+  it("asks for changed Rules after the contact details and before the links", () => {
+    render(<Footer />);
+    const changed = screen.getByRole("link", {
+      name: "Tell an organizer what changed.",
+    });
+    expect(changed).toHaveAttribute("href", "/#ask-organizer");
+    expect(changed.parentElement).toHaveTextContent(
+      "Has your Rule changed how your community works? Tell an organizer what changed.",
+    );
+    const order = [
+      screen.getByRole("link", { name: "Follow us on Mastodon" }),
+      changed,
+      screen.getByRole("link", { name: "Templates" }),
+    ];
+    for (const [index, element] of order.slice(1).entries()) {
+      expect(
+        order[index].compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   it("renders navigation links with baseline width-fit focus targets", () => {
     render(<Footer />);
-    const useCases = screen.getAllByRole("link", { name: "Use cases" })[0];
-    expect(useCases).toHaveClass(
+    const templates = screen.getByRole("link", { name: "Templates" });
+    expect(templates).toHaveClass(
       "w-fit",
       "self-start",
       "text-left",
@@ -86,7 +111,7 @@ describe("Footer (behavioral tests)", () => {
       "md:text-right",
       "md:justify-end",
     );
-    expect(useCases).not.toHaveClass("w-full");
+    expect(templates).not.toHaveClass("w-full");
     const nav = screen.getByRole("navigation", { name: "Footer" });
     expect(nav).toHaveClass(
       "items-start",
@@ -110,13 +135,15 @@ describe("Footer (behavioral tests)", () => {
     expect(screen.queryByText(/all right reserved/i)).not.toBeInTheDocument();
   });
 
-  it("renders the takeaway line to Ask an organizer", () => {
+  it("says when a Rule stops being private, in plain text", () => {
     render(<Footer />);
     expect(
-      screen.getAllByRole("link", {
-        name: "Rules stay private until you share them.",
-      })[0],
-    ).toHaveAttribute("href", "/#ask-organizer");
+      screen
+        .getByText(
+          "Rules stay private until you turn on a link that anyone can open.",
+        )
+        .closest("a"),
+    ).toBeNull();
   });
 
   it("renders legal links to privacy and terms pages", () => {
@@ -133,6 +160,14 @@ describe("Footer (behavioral tests)", () => {
     expect(
       screen.getAllByRole("link", { name: "Cookies" })[0],
     ).toHaveAttribute("href", "/cookies");
+    expect(screen.getByRole("link", { name: "Press" })).toHaveAttribute(
+      "href",
+      "/press",
+    );
+    expect(screen.getByRole("link", { name: "Site map" })).toHaveAttribute(
+      "href",
+      "/site-map",
+    );
   });
 
   it("omits the privacy link when the policy is off", () => {

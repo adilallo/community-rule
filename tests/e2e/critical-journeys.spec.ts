@@ -42,7 +42,7 @@ test.describe("Critical User Journeys", () => {
     ).toBeVisible();
     await expect(
       page.locator(
-        "text=Invite your members and change it together as you grow",
+        "text=Invite your members to read it and agree on changes as you grow",
       ),
     ).toBeVisible();
 
@@ -118,7 +118,7 @@ test.describe("Critical User Journeys", () => {
     ).toBeVisible();
     await expect(
       page.locator(
-        "text=Every community runs into the same knots. Your community can agree on a way through"
+        "text=Every community runs into the same problems. Your community can agree on how to handle them"
       ),
     ).toBeVisible();
 

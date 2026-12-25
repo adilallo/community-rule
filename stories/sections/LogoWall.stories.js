@@ -7,17 +7,17 @@ export default {
     layout: "fullscreen",
     docs: {
       description: {
-        component: `Home Logo Wall: three pilot marks (Boulder Street Medics, Food Not Bombs, Mutual Aid Colorado) with no heading.
+        component: `Home Logo Wall: six marks (Food Not Bombs, START.COOP, Metagov, Boulder Street Medics, Mutual Aid Colorado, University of Colorado Boulder) with no heading.
 
 ## Responsive Behavior
 
-- **Mobile**: stacked, centered
-- **SM+**: centered wrapping cluster
-- **MD+**: single centered row with a fixed gap
+- **Mobile**: two columns
+- **SM+**: three columns
+- **MD+**: one row across the page
 
 ## Props
 
-- **logos** (optional): Array of logo objects with src, alt, and size properties. If not provided, uses the three pilot marks.`,
+- **logos** (optional): Array of logo objects with src, alt, and size properties. If not provided, uses the six marks.`,
       },
     },
   },
@@ -26,7 +26,7 @@ export default {
     logos: {
       control: "object",
       description:
-        "Array of logo objects with src, alt, and size properties. If not provided, uses the three pilot marks.",
+        "Array of logo objects with src, alt, and size properties. If not provided, uses the six marks.",
     },
   },
 };
@@ -37,7 +37,7 @@ export const Default = {
     docs: {
       description: {
         story:
-          "Default LogoWall with the three pilot marks at Figma 60% opacity.",
+          "Default LogoWall with the six marks at Figma 60% opacity.",
       },
     },
   },

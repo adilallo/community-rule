@@ -24,6 +24,8 @@ export interface TopLink {
   label: string;
   ariaLabel: string;
   selected: boolean;
+  /** Left out below 640, where the row has no room for it. */
+  fromTablet?: boolean;
   onClick?: (_event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 

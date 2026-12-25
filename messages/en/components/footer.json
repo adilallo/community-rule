@@ -23,9 +23,11 @@
     }
   },
   "navigation": {
-    "useCases": "Use cases",
+    "templates": "Templates",
+    "workshops": "Workshops",
     "learn": "Learn",
-    "about": "About"
+    "about": "About",
+    "kit": "The kit"
   },
   "legal": {
     "privacyPolicy": "Privacy policy",
@@ -33,10 +35,18 @@
     "termsOfService": "Terms of service",
     "termsOfServiceHref": "/terms",
     "cookies": "Cookies",
-    "cookiesHref": "/cookies"
+    "cookiesHref": "/cookies",
+    "press": "Press",
+    "pressHref": "/press",
+    "siteMap": "Site map",
+    "siteMapHref": "/site-map"
   },
-  "takeaway": "Rules stay private until you share them.",
-  "takeawayHref": "/#ask-organizer",
+  "changed": {
+    "question": "Has your Rule changed how your community works?",
+    "link": "Tell an organizer what changed.",
+    "href": "/#ask-organizer"
+  },
+  "privacyLine": "Rules stay private until you turn on a link that anyone can open.",
   "license": {
     "_comment": "Replaces Figma's '© All right reserved'. Covers user-facing content (guides, template copy, marketing) per README — not GPL-3.0 application source. Published user-authored rules are a separate grant.",
     "label": "Content licensed under CC BY-SA 4.0",

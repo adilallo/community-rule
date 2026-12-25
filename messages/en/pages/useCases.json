@@ -1,4 +1,8 @@
 {
+  "storyActions": {
+    "readRule": "Read the Rule",
+    "createRule": "Create rule"
+  },
   "pageHeader": {
     "title": ["See how groups use", "CommunityRule"]
   },

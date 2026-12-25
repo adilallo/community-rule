@@ -46,7 +46,7 @@ export default {
 const sized = {
   title: "Tools for the parts that get hard",
   description:
-    "Every group runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+    "Every group runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
   icon: <Icon name="tags" />,
 };
 

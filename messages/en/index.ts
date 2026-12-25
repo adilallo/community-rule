@@ -27,6 +27,7 @@ import useCasesCompletedRules from "./pages/useCasesCompletedRules.json";
 import useCasesCompletedRule from "./pages/useCasesCompletedRule.json";
 import howItWorks from "./pages/howItWorks.json";
 import kit from "./pages/kit.json";
+import siteMap from "./pages/siteMap.json";
 import press from "./pages/press.json";
 import privacy from "./pages/privacy.json";
 import terms from "./pages/terms.json";
@@ -118,6 +119,7 @@ export default {
     useCasesCompletedRule,
     howItWorks,
     kit,
+    siteMap,
     press,
     privacy,
     terms,

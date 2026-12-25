@@ -1,0 +1,29 @@
+{
+  "_comment": "Site map. Names of templates, articles and stories come from their own pages.",
+  "title": "Site map",
+  "description": "Every page on CommunityRule in one list.",
+  "groups": {
+    "startARule": "Start a Rule",
+    "templates": "Templates",
+    "writeItTogether": "Write it together",
+    "learn": "Learn",
+    "communities": "Communities using CommunityRule",
+    "about": "About"
+  },
+  "links": {
+    "home": "Home",
+    "createRule": "Create rule",
+    "howItWorks": "How your community writes its Rule",
+    "logIn": "Log in",
+    "allTemplates": "All templates",
+    "workshops": "Workshops",
+    "kit": "The kit",
+    "allGuides": "All guides",
+    "about": "About",
+    "press": "Press",
+    "askOrganizer": "Ask an organizer",
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "cookies": "Cookies"
+  }
+}

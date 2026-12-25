@@ -34,4 +34,14 @@ describe("ContentContainer date", () => {
       );
     },
   );
+
+  it.each(["America/Denver", "UTC", "Pacific/Kiritimati"])(
+    "prints a story's day for a reader in %s",
+    (zone) => {
+      process.env.TZ = zone;
+      expect(
+        renderToString(<ContentContainer post={post} size="useCase" />),
+      ).toContain("1 August 2025");
+    },
+  );
 });
