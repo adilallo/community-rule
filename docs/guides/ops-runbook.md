@@ -269,7 +269,8 @@ persist across image updates unless changed:
 | -------- | ------- |
 | `SESSION_SECRET` | Session cookie signing (≥ 16 chars). Rotating logs everyone out. |
 | `SMTP_FROM` | Visible From on sign-in emails (e.g. `CommunityRule <hello@communityrule.info>`). The app rewrites a leftover `Community Rule` display name to one word. |
-| `RULE_FOLLOW_UP_FROM` | From and Reply-To on the 48-hour print mail. Unset: `SMTP_FROM` with no Reply-To. Set it only once the mailbox exists, or replies bounce. |
+| `RULE_FOLLOW_UP_ENABLED` | Only the exact value `true` enables 48-hour print mail. Unset or any other value pauses it. Review the [pending volume](#91-unused-links-and-sessions) before enabling. |
+| `RULE_FOLLOW_UP_FROM` | Sets From and Reply-To for print mail only. Leave unset for the usual sender and no explicit Reply-To. Set it only once the mailbox exists. It never enables or pauses delivery. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
 | `ENABLE_TERMS`, `ENABLE_KIT`, `ENABLE_PRESS` | The same for `/terms`, `/kit` and `/press`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
 | `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
@@ -382,27 +383,58 @@ node --env-file=.env --import tsx scripts/prune-sessions.ts
 If the scheduler addon is missing after an image update, add the same
 command under the app **Cron** tab (`20 7 * * *`, UTC).
 
-The same scheduler addon also runs **`follow-up-mail`** at **15 minutes
-past every hour**. It sends one print follow-up to the address that holds
-the pen, 48 hours after the Rule was finished, with PDF and RULE.md
-links. Guest Rules with no account are skipped until claimed. Rules
-finished more than seven days before this mail existed are closed in the
-migration and are not sent. A Rule that is already due stays eligible
-until the job claims it, including after a scheduler outage longer than
-seven days. The claim is written before the message is sent, and cleared
-again if sending fails, so overlapping runs cannot deliver it twice. A Rule
+**48-hour print mail** runs through `follow-up-mail` at 15 minutes
+past every hour. Unless `RULE_FOLLOW_UP_ENABLED` is exactly `true`, the
+follow-up returns before reading or marking any Rules. Leave the scheduler
+running. This switch affects only print follow-ups.
+
+**Hold rollout to existing installations** until Andy decides whether each
+should pause or continue sending. Earlier images can send with the flag
+unset. Before enabling, check the setting in the scheduler's runtime
+environment without running the job (`false` means paused on this version).
+
+```sh
+node -p 'process.env.RULE_FOLLOW_UP_ENABLED === "true"'
+```
+
+Review the backlog with this read-only query in an authorized PostgreSQL
+session. It returns counts only.
+
+```sql
+SELECT count(*) AS eligible_rules,
+       count(*) FILTER (WHERE u.email LIKE '%@%') AS with_owner_address,
+       count(*) FILTER (
+         WHERE r."createdAt" < (CURRENT_TIMESTAMP(3) AT TIME ZONE 'UTC') - interval '72 hours'
+       ) AS over_72_hours
+FROM "PublishedRule" r
+LEFT JOIN "User" u ON u.id = r."userId"
+WHERE r."followUpEmailSentAt" IS NULL
+  AND r."userId" IS NOT NULL
+  AND NOT r."uneditedCopy"
+  AND r."createdAt" <= (CURRENT_TIMESTAMP(3) AT TIME ZONE 'UTC') - interval '48 hours';
+```
+
+The next enabled run considers **all** eligible Rules, including those
+overdue by weeks. Each Rule counts separately. The two subsets can overlap.
+The job rechecks each owner and requires an address containing `@`, so these
+counts do not predict successful deliveries. Mail for Rules older than 72
+hours omits the two-day wording.
+
+At 48 hours the current owner is due a print follow-up with PDF and RULE.md
+links. Guest Rules wait for an owner and unedited copies wait for an edit.
+The original migration marked Rules already older than seven days at that
+time. There is no rolling seven-day cutoff. The job marks each Rule before
+sending to prevent overlapping claims and tries to clear the mark if sending
+fails. A mark alone does not prove delivery. A Rule
 saved during the run waits for the next one. The mail leads with inviting
 members when nobody was invited, and with the PDF otherwise.
 
 Manual run:
 
-```bash
-cloudron exec --app staging.communityrule.info -- \
-  node /app/follow-up-mail.bundle.cjs
-
-# local
-node --env-file=.env --import tsx scripts/send-rule-follow-up.ts
-```
+Both `/app/follow-up-mail.bundle.cjs` and the local
+[`scripts/send-rule-follow-up.ts`](../../scripts/send-rule-follow-up.ts)
+can send mail. Use the read-only checks above for status and volume.
+Obtain separate authorization before running either.
 
 Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or

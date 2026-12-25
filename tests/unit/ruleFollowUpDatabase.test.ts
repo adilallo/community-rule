@@ -106,6 +106,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
       throw new Error("TEST_DATABASE_URL must point at this machine.");
     }
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", databaseUrl);
+    vi.stubEnv("RULE_FOLLOW_UP_ENABLED", "true");
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     accountIds = [];
     ruleIds = [];
@@ -122,6 +123,28 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
   });
 
   afterAll(() => prisma.$disconnect());
+
+  it("leaves a due Rule untouched while paused and sends it once when resumed late", async () => {
+    const rule = await storedRule({});
+    const stored = () =>
+      prisma.publishedRule.findUniqueOrThrow({ where: { id: rule.id } });
+
+    vi.stubEnv("RULE_FOLLOW_UP_ENABLED", undefined);
+    await sendDueRuleFollowUpEmails(prisma, due);
+    expect(sendFollowUpMock).not.toHaveBeenCalled();
+    expect(await stored()).toEqual(rule);
+
+    const resumed = new Date("2001-03-15T12:00:00.000Z");
+    vi.stubEnv("RULE_FOLLOW_UP_ENABLED", "true");
+    await sendDueRuleFollowUpEmails(prisma, resumed);
+    expect(sendFollowUpMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: owner.email, late: true }),
+    );
+    expect(await stored()).toEqual({ ...rule, followUpEmailSentAt: resumed });
+
+    await sendDueRuleFollowUpEmails(prisma, resumed);
+    expect(sendFollowUpMock).toHaveBeenCalledTimes(1);
+  });
 
   it("writes to the owner at 48 hours, and never for a guest's Rule", async () => {
     await storedRule({ invited: true });

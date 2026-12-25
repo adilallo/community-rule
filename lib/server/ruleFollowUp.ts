@@ -60,6 +60,7 @@ export async function sendDueRuleFollowUpEmails(
   now = new Date(),
 ): Promise<RuleFollowUpResult> {
   const result: RuleFollowUpResult = { sent: 0, failed: 0, skipped: 0 };
+  if (process.env.RULE_FOLLOW_UP_ENABLED !== "true") return result;
 
   let pepper: string;
   try {

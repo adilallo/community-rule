@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSessionPepperMock = vi.fn();
 const sendFollowUpMock = vi.fn();
@@ -61,6 +61,7 @@ function isDue(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  vi.stubEnv("RULE_FOLLOW_UP_ENABLED", "true");
   getSessionPepperMock.mockReset();
   sendFollowUpMock.mockReset();
   findManyMock.mockReset();
@@ -74,7 +75,28 @@ beforeEach(() => {
   updateManyMock.mockResolvedValue({ count: 1 });
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("sendDueRuleFollowUpEmails", () => {
+  it.each([undefined, "", "false", "1", "TRUE", " true "])(
+    "does no work with RULE_FOLLOW_UP_ENABLED set to %j, even with a sender",
+    async (value) => {
+      vi.stubEnv("RULE_FOLLOW_UP_ENABLED", value);
+      vi.stubEnv("RULE_FOLLOW_UP_FROM", "hello@example.org");
+      isDue();
+
+      expect(await sendDueRuleFollowUpEmails(db as never)).toEqual({
+        sent: 0,
+        failed: 0,
+        skipped: 0,
+      });
+      expect(getSessionPepperMock).not.toHaveBeenCalled();
+      expect(findManyMock).not.toHaveBeenCalled();
+      expect(updateMock).not.toHaveBeenCalled();
+      expect(sendFollowUpMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("sends once to the pen-holder and records sentAt", async () => {
     isDue();
 
