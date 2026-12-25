@@ -203,6 +203,36 @@ Use the [smoke checklist](ops-backend-deploy.md#smoke-checklist)
 for the approved target. Obtain explicit permission for test mail and
 writes. Never use the live smoke procedure on a restored copy.
 
+### 3.6 Load the list of places
+
+The place question searches the `Place` table. The data comes from
+[GeoNames](https://www.geonames.org/) and is not in the repository, so load it
+once per database, and again when you want a newer list. Until then the search
+answers 503 and people can keep the place as they typed it.
+
+```bash
+cloudron exec --app staging.communityrule.info -- \
+  node --max-old-space-size=256 load-places.bundle.cjs
+```
+
+It downloads four files from `download.geonames.org` and prints how many places
+are new or changed. It needs about 320 MB of memory beside the running site, so
+choose a quiet hour.
+
+The new list replaces the old one in one step. After any error, a lost
+connection or a stop half way, the old list stays in use and you can run it
+again. A second run with the same data changes nothing. It never touches Rules
+or drafts. A place that a newer list no longer has is not offered any more, but
+its row stays for drafts that hold its number.
+
+- **The site cannot be reached.** Download `cities500.zip`,
+  `admin1CodesASCII.txt`, `admin2Codes.txt` and `countryInfo.txt` from
+  <https://download.geonames.org/export/dump/> elsewhere, copy them to a folder
+  under `/tmp` in the container and add `--from /tmp/<folder>`.
+- **The new list is much shorter.** The script refuses a list with less than
+  80% of the places in use, because a file may be incomplete. Compare the two
+  numbers it prints. Add `--allow-smaller` only if the shorter list is right.
+
 ## 4. Roll back (code-only)
 
 To revert application code without touching the database:
@@ -289,6 +319,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | Publish with stakeholder invites | per IP | 60 s |
 | Stakeholder add / resend | per IP / invite | 60 s |
 | File upload | per user | 5 s |
+| Place search | per IP | 2,000 an hour, counted in the route itself without times |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
 rate limits.

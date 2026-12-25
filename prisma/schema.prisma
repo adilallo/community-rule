@@ -110,6 +110,10 @@ model PublishedRule {
   shareSlug      String?        @unique
   /// Optional city or region from the description step. Used for launch counts.
   communityLocation String?
+  /// The place picked from the list, as the server knew it then: number, label,
+  /// name, county, state and country. Counts only while its label equals
+  /// `communityLocation`. Only the owner may receive it.
+  communityPlace    Json?
   /// Canonical group type id (`workersCoop`, `mutualAid`, …). Used for launch counts.
   orgType           String?
   /// Set when the 48-hour print follow-up has been sent, or when a Rule
@@ -275,4 +279,26 @@ model TemplateFacet {
   @@unique([templateSlug, group, value])
   @@index([templateSlug])
   @@index([group, value, matches])
+}
+
+/// Places a community can pick, from GeoNames (CC BY 4.0). An operator loads
+/// them with `scripts/load-places.ts`.
+model Place {
+  /// GeoNames number.
+  id         Int     @id
+  /// The words to show. No two listed places share them.
+  label      String
+  name       String
+  county     String?
+  state      String?
+  country    String
+  population Int
+  /// The name without capitals, accents and punctuation. The migration gives
+  /// it `COLLATE "C"`, which Prisma cannot show: without it, the search for
+  /// first letters compares by language rules and misses places.
+  search     String
+  /// False once a newer list no longer has the place.
+  listed     Boolean @default(true)
+
+  @@index([search])
 }

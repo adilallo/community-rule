@@ -53,6 +53,9 @@ leaves a Rule alone when someone claims it between the read and the write.
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.
 
+**Place list** (`tests/unit/placesDatabase.test.ts`): the same setup. It empties
+the `Place` table, and proves that a load that fails leaves the old list in use.
+
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
