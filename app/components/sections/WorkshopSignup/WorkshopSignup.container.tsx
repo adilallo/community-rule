@@ -66,6 +66,11 @@ function WorkshopSignupContainer({
     const first = FIELD_ORDER.find((name) => fieldErrors[name]);
     if (first) {
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      // Safari does not scroll to a focused checkbox, and other browsers can
+      // leave the words under the choices off a phone screen.
+      document
+        .getElementById(`workshop-${first}-error`)
+        ?.parentElement?.scrollIntoView?.({ block: "nearest" });
     }
   }, [fieldErrors]);
 

@@ -166,7 +166,7 @@ function WorkshopSignupView({
                       Boolean(fieldErrors.challenges) &&
                         "workshop-challenges-error",
                     )}
-                    className="flex flex-col gap-3"
+                    className="flex scroll-my-6 flex-col gap-3"
                   >
                     <p
                       id="workshop-challenges-label"
@@ -225,7 +225,7 @@ function WorkshopSignupView({
                       )}
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex scroll-my-6 flex-col gap-2">
                     <label
                       htmlFor="workshop-unspokenQuestion"
                       className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -484,7 +484,7 @@ function Field({
 }) {
   const id = `workshop-${name}`;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex scroll-my-6 flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -541,7 +541,7 @@ function SelectField({
   const id = `workshop-${name}`;
   const isOff = (value: string) => held !== undefined && value !== held;
   return (
-    <div className="group flex flex-col gap-2">
+    <div className="group flex scroll-my-6 flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"

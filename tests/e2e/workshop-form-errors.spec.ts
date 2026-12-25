@@ -63,6 +63,9 @@ for (const width of [390, 1280]) {
     const first = page.getByLabel(copy.challenges.options[0].label);
     await expect(first).toBeFocused();
     await expect(first).toBeInViewport();
+    await expect(page.getByText(copy.errors.challenges)).toBeInViewport({
+      ratio: 1,
+    });
     await expect(page.getByText(copy.errors.organizationName)).toBeVisible();
     await expect(page.getByText(copy.errors.email)).toBeVisible();
     expect(requests).toBe(0);
