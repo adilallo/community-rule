@@ -55,4 +55,27 @@ describe("Community type", () => {
     ).toBeInTheDocument();
     expect(document.activeElement).not.toBe(document.body);
   });
+
+  it.each([
+    ["What kind of community are you, mainly? Pick one", "DAO", "Collective"],
+    [
+      "How long your community has existed. Pick one",
+      "Just starting",
+      "Established",
+    ],
+  ])("keeps the answer to %s on a second press", async (name, first, next) => {
+    renderWithProviders(<CommunityStructureSelectScreen />);
+    const group = within(screen.getByRole("radiogroup", { name }));
+    await userEvent.click(group.getByRole("radio", { name: `Select ${first}` }));
+    await userEvent.click(
+      group.getByRole("radio", { name: `Deselect ${first}` }),
+    );
+    expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName(
+      `Deselect ${first}`,
+    );
+    await userEvent.click(group.getByRole("radio", { name: `Select ${next}` }));
+    expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName(
+      `Deselect ${next}`,
+    );
+  });
 });

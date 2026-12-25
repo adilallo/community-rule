@@ -4,8 +4,8 @@
   "description": "Your Rule starts with the {template} template’s {valuesPhrase} and {cardsPhrase}. Next you can add, remove or rewrite any of them.",
   "valuesOne": "one value",
   "valuesMany": "{word} values",
-  "cardsOne": "one card",
-  "cardsMany": "{word} cards",
+  "cardsOne": "one agreement",
+  "cardsMany": "{word} agreements",
   "countWords": {
     "1": "one",
     "2": "two",
@@ -33,7 +33,7 @@
   "logoHint": "Optional. A simple logo or graphic works best.",
   "upload": "Upload",
   "descriptionPlaceholder": "Say what your community does in one short sentence",
-  "privacyNote": "Only you can see your Rule until you invite your members.",
+  "privacyNote": "Only you can see your Rule until you invite people or turn on a link.",
   "cancel": "Cancel",
   "continue": "Continue",
   "nameRequired": "Add your community’s name to continue."

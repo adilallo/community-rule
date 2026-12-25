@@ -61,5 +61,8 @@ for (const width of [640, 1280]) {
     expect(box.height).toBeCloseTo(30, 0);
     expect((await look(add)).edge).toBe((await look(chip)).edge);
     expect((await look(add)).fill).toBe("rgba(0, 0, 0, 0)");
+    expect(
+      await add.locator("svg").evaluate((el) => getComputedStyle(el).color),
+    ).toBe((await look(chip)).color);
   });
 }

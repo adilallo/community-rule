@@ -29,7 +29,7 @@ function bandsForCount(count: number): string[] {
 describe("community size bands", () => {
   it("offers the five engine bands, with exclusive labels", () => {
     expect(communitySize.header.description).toBe(
-      "Count everyone who votes on the big questions. The cards suggested for a community your size come first.",
+      "Count the people who have a say in your big decisions. If others take part without a vote, you can say so later in setup.",
     );
     expect(communitySize.communitySizes).toEqual([
       { id: "oneMember", label: "1 member" },

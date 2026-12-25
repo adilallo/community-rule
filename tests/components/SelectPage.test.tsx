@@ -26,7 +26,7 @@ describe("CommunitySizeSelectScreen", () => {
     render(<CommunitySizeSelectScreen />);
     expect(
       screen.getByText(
-        "Count everyone who votes on the big questions. The cards suggested for a community your size come first.",
+        "Count the people who have a say in your big decisions. If others take part without a vote, you can say so later in setup.",
       ),
     ).toBeInTheDocument();
   });
