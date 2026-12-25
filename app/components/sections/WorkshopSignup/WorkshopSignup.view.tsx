@@ -10,7 +10,7 @@ import {
   WORKSHOP_HONEYPOT_FIELD,
   WORKSHOP_SIGNUP_ANCHOR_ID,
   WORKSHOP_STARTED_AT_FIELD,
-  type WorkshopFieldErrors,
+  workshopErrorText as errorText,
 } from "../../../../lib/workshopSignup";
 import type { WorkshopSignupViewProps } from "./WorkshopSignup.types";
 
@@ -32,18 +32,6 @@ function describedBy(...ids: Array<string | false | undefined>) {
   return ids.filter(Boolean).join(" ") || undefined;
 }
 
-function errorText(
-  errors: WorkshopFieldErrors,
-  key: keyof WorkshopFieldErrors,
-  messages: Record<string, string>,
-): string | undefined {
-  const code = errors[key];
-  if (!code) return undefined;
-  return messages[key];
-}
-
-const NOT_SENT_ID = "workshop-not-sent";
-
 function WorkshopSignupView({
   className,
   issuedAt,
@@ -55,6 +43,7 @@ function WorkshopSignupView({
   fieldErrors,
   sentTitleRef,
   sentValues,
+  sendWidth,
   onSubmit,
   onFormClick,
 }: WorkshopSignupViewProps) {
@@ -372,25 +361,24 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  {notSent ? (
-                    <div id={NOT_SENT_ID} className="w-full">
-                      <Alert
-                        type="banner"
-                        status="danger"
-                        size="s"
-                        title={notSent}
-                        hasBodyText={false}
-                      />
-                    </div>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    size="large"
-                    loading={sending}
-                    aria-describedby={notSent ? NOT_SENT_ID : undefined}
-                  >
-                    {sending ? copy.sending : copy.send}
-                  </Button>
+                  <div className="flex flex-col items-start gap-3">
+                    <Button
+                      type="submit"
+                      size="large"
+                      loading={sending}
+                      style={{ minWidth: sendWidth }}
+                    >
+                      {sending ? copy.sending : copy.send}
+                    </Button>
+                    {/* Always here: an alert added together with its words is
+                        not read out, and the space keeps the page still. */}
+                    <p
+                      role="alert"
+                      className="min-h-[1lh] text-small-paragraph text-[var(--color-content-default-utility-negative)]"
+                    >
+                      {notSent}
+                    </p>
+                  </div>
                   <p className="text-small-paragraph text-[var(--color-content-default-tertiary)] lg:text-x-small-paragraph">
                     {copy.assurance}
                   </p>

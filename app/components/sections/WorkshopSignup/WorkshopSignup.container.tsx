@@ -38,6 +38,10 @@ const FIELD_ORDER = [
   "role",
 ] as const;
 
+function submitButton(form: HTMLFormElement | null) {
+  return form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+}
+
 /** Figma: "Section / Workshop Signup" (24323:55538). Full field set at every width. */
 function WorkshopSignupContainer({
   className,
@@ -52,6 +56,7 @@ function WorkshopSignupContainer({
   const [largeOrganization, setLargeOrganization] = useState(initialLarge);
   const [fieldErrors, setFieldErrors] = useState<WorkshopFieldErrors>({});
   const [sentValues, setSentValues] = useState<WorkshopFormValues | null>(null);
+  const [sendWidth, setSendWidth] = useState<number>();
   const formRef = useRef<HTMLFormElement | null>(null);
   const sentTitleRef = useRef<HTMLHeadingElement>(null);
   const sendingRef = useRef(false);
@@ -66,6 +71,9 @@ function WorkshopSignupContainer({
 
   useEffect(() => {
     if (status === "sent" && formRef.current) sentTitleRef.current?.focus();
+    if (status === "failed" || status === "rate_limited") {
+      submitButton(formRef.current)?.focus();
+    }
   }, [status]);
 
   const showErrors = (errors: WorkshopFieldErrors) => {
@@ -104,6 +112,7 @@ function WorkshopSignupContainer({
     setRefusal(null);
     sendingRef.current = true;
     setSentValues(values);
+    setSendWidth(submitButton(event.currentTarget)?.offsetWidth);
     setStatus("sending");
     try {
       const response = await sendForm("/api/workshop-signup", answers);
@@ -159,6 +168,7 @@ function WorkshopSignupContainer({
       fieldErrors={fieldErrors}
       sentTitleRef={sentTitleRef}
       sentValues={sentValues}
+      sendWidth={sendWidth}
       onSubmit={onSubmit}
       onFormClick={onFormClick}
     />

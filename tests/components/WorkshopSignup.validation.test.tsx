@@ -69,7 +69,8 @@ describe("Workshop form checks its answers in the browser", () => {
     fill({ ...COMPLETE, email: "not-an-email" });
     submit();
 
-    expect(screen.getByText(errors.email)).toBeInTheDocument();
+    expect(screen.getByText(errors.emailInvalid)).toBeInTheDocument();
+    expect(screen.queryByText(errors.email)).not.toBeInTheDocument();
     expect(screen.queryByText(errors.contactName)).not.toBeInTheDocument();
     expect(field("organizationName")).toHaveValue("Test Housing Co-op");
     expect(send).not.toHaveBeenCalled();

@@ -352,7 +352,7 @@ describe("POST /api/workshop-signup", () => {
     const { doc, sent } = await readForm(failed);
     expect(sent.get("contactName")).toBe("Ada Lovelace");
     expect(doc.querySelector('[role="alert"]')?.textContent).toContain(
-      "Your answers are still here",
+      "We could not send that. Try again in a moment.",
     );
     expect(sendConfirmationMock).not.toHaveBeenCalled();
   });
