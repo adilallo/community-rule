@@ -470,6 +470,30 @@ for (const viewport of [
         expect(place.covered).toBe(false);
       });
     }
+
+    test("the gray words fit in the empty field", async ({ page }) => {
+      await openDeck(page, DECKS[0], null);
+      await seeAll(page);
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      const spare = await page.getByRole("searchbox").evaluate((element) => {
+        const input = element as HTMLInputElement;
+        const { font, letterSpacing, paddingLeft, paddingRight } =
+          getComputedStyle(input);
+        const words = document.createElement("span");
+        words.textContent = input.placeholder;
+        words.style.cssText = `position:absolute;white-space:nowrap;font:${font};letter-spacing:${letterSpacing}`;
+        document.body.append(words);
+        const needed = words.getBoundingClientRect().width;
+        words.remove();
+        return (
+          input.getBoundingClientRect().width -
+          parseFloat(paddingLeft) -
+          parseFloat(paddingRight) -
+          needed
+        );
+      });
+      expect(spare).toBeGreaterThanOrEqual(0);
+    });
   });
 }
 
