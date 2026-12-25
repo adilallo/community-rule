@@ -52,6 +52,21 @@ describe("mergeIntoAccountDraft", () => {
     });
   });
 
+  it("never moves the save or the finish of one draft to another", () => {
+    const own = { serverDraftRevision: "2026-01-02T00:00:00.000Z" };
+    const page = {
+      title: "River",
+      serverDraftRevision: "2026-01-01T00:00:00.000Z",
+      lastFinish: "abc",
+    };
+    expect(mergeIntoAccountDraft({ ...account, ...own }, page)).toEqual({
+      ...account,
+      ...own,
+      title: "River",
+    });
+    expect(mergeIntoAccountDraft({}, page)).toEqual({ title: "River" });
+  });
+
   it("stays on the step the person is on", () => {
     expect(
       mergeIntoAccountDraft(account, { currentStep: "community-size" })
