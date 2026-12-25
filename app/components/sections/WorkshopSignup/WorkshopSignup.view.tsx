@@ -2,7 +2,6 @@
 
 import { Fragment, memo } from "react";
 import Icon from "../../asset/icon";
-import Alert from "../../modals/Alert";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
 import { useMessages } from "../../../contexts/MessagesContext";
@@ -154,16 +153,6 @@ function WorkshopSignupView({
                     />
                   </label>
                 </div>
-
-                {status === "invalid" ? (
-                  <Alert
-                    type="banner"
-                    status="danger"
-                    size="s"
-                    title={copy.errors.summary}
-                    hasBodyText={false}
-                  />
-                ) : null}
 
                 <fieldset className="flex flex-col gap-6">
                   <legend className="mb-[var(--space-400)] text-small-label text-[var(--color-content-default-tertiary)]">
@@ -361,20 +350,21 @@ function WorkshopSignupView({
                 </fieldset>
 
                 <div className="flex flex-col items-start gap-4">
-                  <div className="flex flex-col items-start gap-3">
+                  <div className="flex items-center gap-4">
                     <Button
                       type="submit"
                       size="large"
+                      className="shrink-0"
                       loading={sending}
                       style={{ minWidth: sendWidth }}
                     >
                       {sending ? copy.sending : copy.send}
                     </Button>
                     {/* Always here: an alert added together with its words is
-                        not read out, and the space keeps the page still. */}
+                        not read out. */}
                     <p
                       role="alert"
-                      className="min-h-[1lh] text-small-paragraph text-[var(--color-content-default-utility-negative)]"
+                      className="text-small-paragraph text-[var(--color-content-default-utility-negative)]"
                     >
                       {notSent}
                     </p>

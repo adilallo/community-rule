@@ -19,7 +19,7 @@ async function fill(page: Page) {
 }
 
 for (const width of [390, 1280]) {
-  test(`a failed send says so under the button at ${width}`, async ({
+  test(`a failed send says so beside the button at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -42,10 +42,10 @@ for (const width of [390, 1280]) {
     await expect(button).toBeFocused();
     await expect(button).toHaveText(copy.send);
     const after = (await button.boundingBox())!;
-    expect(after.y).toBeCloseTo(before.y, 0);
     expect(after.width).toBeCloseTo(before.width, 0);
     const line = (await words.boundingBox())!;
-    expect(line.y - after.y - after.height).toBeCloseTo(12, 0);
+    expect(line.x - after.x - after.width).toBeCloseTo(16, 0);
+    expect(line.y + line.height / 2).toBeCloseTo(after.y + after.height / 2, 0);
     await expect(page.locator('[name="email"]')).toHaveValue(
       "person@example.org",
     );

@@ -52,7 +52,6 @@ describe("Workshop form checks its answers in the browser", () => {
     submit();
 
     for (const line of [
-      errors.summary,
       errors.challenges,
       errors.organizationName,
       errors.organizationKind,
@@ -62,6 +61,7 @@ describe("Workshop form checks its answers in the browser", () => {
     ]) {
       expect(screen.getByText(line)).toBeInTheDocument();
     }
+    expect(screen.queryByText(errors.summary)).not.toBeInTheDocument();
     expect(send).not.toHaveBeenCalled();
   });
 
