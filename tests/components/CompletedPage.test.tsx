@@ -9,10 +9,11 @@ import {
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { CompletedScreen } from "../../app/(app)/create/screens/completed/CompletedScreen";
+import { CompletedNoticeContext } from "../../app/(app)/create/context/CompletedNoticeContext";
 import {
-  CompletedNoticeContext,
-  type CompletedNotice,
-} from "../../app/(app)/create/context/CompletedNoticeContext";
+  CreateFlowToast,
+  CreateFlowToastProvider,
+} from "../../app/(app)/create/context/CreateFlowToastContext";
 import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -543,7 +544,7 @@ describe("CompletedScreen", () => {
       agreement: { recorded: true, date: "25 April 2027", how: null },
     });
     render(
-      <CompletedNoticeContext.Provider value={{ notice: null, showNotice }}>
+      <CompletedNoticeContext.Provider value={{ showNotice }}>
         <CompletedScreen />
       </CompletedNoticeContext.Provider>,
     );
@@ -556,6 +557,7 @@ describe("CompletedScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Agreed 25 April 2027");
     expect(showNotice).toHaveBeenLastCalledWith(
+      "agreement",
       expect.objectContaining({
         title: "Date saved",
         description:
@@ -573,22 +575,24 @@ describe("CompletedScreen", () => {
     fireEvent.change(agreementField("date"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Not yet agreed");
-    expect(showNotice).toHaveBeenLastCalledWith(null);
+    expect(showNotice).toHaveBeenLastCalledWith("agreement", null);
   });
 
   it("puts its own notice away once the layout shows a newer one", () => {
     storeRule();
     mockSearchParams({ celebrate: "1" });
-    const page = (notice: CompletedNotice | null) => (
-      <CompletedNoticeContext.Provider value={{ notice, showNotice: vi.fn() }}>
+    const page = (title?: string) => (
+      <CreateFlowToastProvider>
         <CompletedScreen />
-      </CompletedNoticeContext.Provider>
+        {title ? <CreateFlowToast status="positive" title={title} /> : null}
+      </CreateFlowToastProvider>
     );
-    const view = render(page(null));
+    const view = render(page());
     expect(screen.getByText("Your sketch is ready")).toBeInTheDocument();
-    view.rerender(page({ key: "k", status: "positive", title: "Date saved" }));
+    view.rerender(page("Date saved"));
+    expect(screen.getByText("Date saved")).toBeInTheDocument();
     expect(screen.queryByText("Your sketch is ready")).not.toBeInTheDocument();
-    view.rerender(page(null));
+    view.rerender(page());
     expect(screen.queryByText("Your sketch is ready")).not.toBeInTheDocument();
   });
 

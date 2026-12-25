@@ -9,14 +9,18 @@ export type CompletedNotice = {
   description?: string;
 };
 
-type CompletedNoticeValue = {
-  notice: CompletedNotice | null;
-  showNotice: (_notice: CompletedNotice | null) => void;
-};
+/** A notice replaces only one about the same thing, so an error stays until that is solved. */
+export type CompletedNoticeAbout = "share" | "export" | "agreement";
 
-/** The one notice at the foot of the finished Rule, which the layout draws. */
+export type ShowCompletedNotice = (
+  _about: CompletedNoticeAbout,
+  _notice: CompletedNotice | null,
+) => void;
+
+type CompletedNoticeValue = { showNotice: ShowCompletedNotice };
+
+/** The notices at the foot of the finished Rule, which the layout draws. */
 export const CompletedNoticeContext = createContext<CompletedNoticeValue>({
-  notice: null,
   showNotice: () => {},
 });
 

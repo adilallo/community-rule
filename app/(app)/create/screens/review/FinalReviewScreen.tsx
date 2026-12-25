@@ -144,7 +144,7 @@ export function FinalReviewScreen({
         isEmpty && effectiveGroupKey === "coreValues"
           ? copy.flags.noValues
           : isEmpty && effectiveGroupKey != null
-            ? copy.flags.noAgreement
+            ? copy.flags.noCard
             : undefined;
       const note =
         effectiveGroupKey && effectiveGroupKey !== "coreValues"

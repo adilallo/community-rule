@@ -10,6 +10,7 @@ import {
 import "@testing-library/jest-dom/vitest";
 import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalReviewScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
@@ -992,16 +993,18 @@ describe("FinalReviewScreen — chip detail modal", () => {
       },
     };
     render(
-      <FinalReviewWithStateProbe
-        onState={(s) => {
-          latest = s;
-        }}
-        initial={{
-          title: "Oak Park Commons",
-          selectedCommunicationMethodIds: ["signal", "video-meetings"],
-          communicationMethodDetailsById: details,
-        }}
-      />,
+      <CreateFlowToastProvider>
+        <FinalReviewWithStateProbe
+          onState={(s) => {
+            latest = s;
+          }}
+          initial={{
+            title: "Oak Park Commons",
+            selectedCommunicationMethodIds: ["signal", "video-meetings"],
+            communicationMethodDetailsById: details,
+          }}
+        />
+      </CreateFlowToastProvider>,
     );
 
     const chip = await screen.findByRole("button", { name: "Signal" });

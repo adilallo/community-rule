@@ -88,6 +88,7 @@ describe("useCompletedRuleShareExport", () => {
       "noopener,noreferrer",
     );
     expect(setBanner).not.toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({
         key: "completedShareCopyFailed",
         status: "danger",
@@ -129,6 +130,7 @@ describe("useCompletedRuleShareExport", () => {
 
     expect(writeText).not.toHaveBeenCalled();
     expect(setBanner).not.toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({ key: "completedShareCopyFailed" }),
     );
     hasFocusSpy.mockRestore();
@@ -172,6 +174,7 @@ describe("useCompletedRuleShareExport", () => {
 
     expect(writeText).toHaveBeenCalled();
     expect(setBanner).not.toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({ key: "completedShareCopyFailed" }),
     );
     hasFocusSpy.mockRestore();
@@ -212,6 +215,7 @@ describe("useCompletedRuleShareExport", () => {
       `${window.location.origin}/rules/rule-1`,
     );
     expect(setBanner).toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({
         key: "completedShareSlackFallback",
         status: "positive",
@@ -293,6 +297,7 @@ describe("useCompletedRuleShareExport", () => {
       `${window.location.origin}/rules/rule-1`,
     );
     expect(setBanner).toHaveBeenCalledWith(
+      "share",
       expect.objectContaining({
         key: "completedShareDiscordPaste",
         status: "positive",
@@ -353,7 +358,7 @@ describe("useCompletedRuleShareExport", () => {
       const anchorEl = anchorUnknown as HTMLAnchorElement;
       expect(anchorEl.getAttribute("download")).toBe("Garden norms Rule.pdf");
       expect(anchorEl.getAttribute("href")).toBe("blob:unit-test");
-      expect(setBanner).toHaveBeenCalledExactlyOnceWith({
+      expect(setBanner).toHaveBeenCalledExactlyOnceWith("export", {
         key: "completedPdfDownloaded",
         status: "positive",
         title: "Your PDF is downloaded",
@@ -363,7 +368,7 @@ describe("useCompletedRuleShareExport", () => {
       await act(async () => {
         await result.current.onSelectExportFormat("markdown");
       });
-      expect(setBanner).toHaveBeenLastCalledWith({
+      expect(setBanner).toHaveBeenLastCalledWith("export", {
         key: "completedMarkdownDownloaded",
         status: "positive",
         title: "Markdown is downloaded",
@@ -393,6 +398,7 @@ describe("useCompletedRuleShareExport", () => {
     });
 
     expect(setBanner).toHaveBeenCalledWith(
+      "export",
       expect.objectContaining({ key: "completedExportFailed" }),
     );
   });
@@ -419,13 +425,14 @@ describe("useCompletedRuleShareExport", () => {
       await result.current.onSelectExportFormat("print");
     });
     expect(setBanner).toHaveBeenLastCalledWith(
+      "export",
       expect.objectContaining({ key: "completedPrintBlocked" }),
     );
 
     await act(async () => {
       await result.current.onSelectExportFormat("print");
     });
-    expect(setBanner).toHaveBeenLastCalledWith(null);
+    expect(setBanner).toHaveBeenLastCalledWith("export", null);
     expect(openSpy).toHaveBeenLastCalledWith(
       "blob:http://localhost/print",
       "_blank",

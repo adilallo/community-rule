@@ -1,13 +1,13 @@
 {
   "title": "Save your progress",
-  "description": "We will email a link so you can come back to your Rule. Only the person with this email can edit it.",
+  "description": "We will email a link so you can come back to your Rule. Anyone who can open this inbox can edit it.",
   "inputLabel": "Email address",
   "placeholder": "name@example.org",
-  "skipHint": "This is optional. You can finish your Rule without an email. Skip it and your progress stays in this browser only. You can use a shared inbox. Everyone who can open it can edit the Rule.",
+  "skipHint": "This is optional. You can finish your Rule without an email. If you skip it you can only open your Rule in this browser. You can use a shared inbox. Everyone who can open it can edit the Rule.",
   "emptyErrorMessage": "Add an email address.",
-  "errorMessage": "Enter an email address like name@example.org.",
+  "errorMessage": "Check your email address. We need it to send your link.",
   "sendError": "We could not send that. Your answers are still here. Try again.",
-  "lengthError": "A field is too long. Shorten the city or region, description or card text and try again.",
+  "lengthError": "A field is too long. Shorten the city or region, description or agreement text and try again.",
   "message": {
     "checkTitle": "Check your email",
     "sentAgainTitle": "Sent again",

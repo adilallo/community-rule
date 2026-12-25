@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Alert from "../../../components/modals/Alert";
 import { useMessages } from "../../../contexts/MessagesContext";
+import { CreateFlowToast } from "../context/CreateFlowToastContext";
 import type { SaveLinkMessage } from "../hooks/useSaveLinkMessage";
 
 const FILL = /\{(email|link)\}/;
@@ -56,8 +56,7 @@ export function CreateFlowSaveLinkAlert({
 
   return (
     <div ref={rootRef}>
-      <Alert
-        type="toast"
+      <CreateFlowToast
         status={failed ? "danger" : "default"}
         leadingIconName={failed ? undefined : "mail"}
         title={

@@ -67,7 +67,7 @@ describe("CommunityReviewScreen", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(
       screen.getByText(
-        /Next your community picks its values, then cards for how you talk, who belongs, how you decide and what happens when you disagree\./i,
+        /Next your community picks its values, then its agreements\. Each agreement is a ready-made rule you can reword\./i,
       ),
     ).toBeInTheDocument();
   });

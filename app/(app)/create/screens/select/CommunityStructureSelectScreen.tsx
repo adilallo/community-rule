@@ -290,11 +290,8 @@ export function CommunityStructureSelectScreen() {
     });
   };
 
-  const handleMainKindClick = (chipId: string) => {
-    const current = firstSelectedId(mainKindOptions);
-    const nextId = current === chipId ? null : chipId;
-    persistKinds(withSoleSelection(mainKindOptions, nextId), otherKindOptions);
-  };
+  const handleMainKindClick = (chipId: string) =>
+    persistKinds(withSoleSelection(mainKindOptions, chipId), otherKindOptions);
 
   const mainKindCustomHandlers = {
     onAddClick: () => setMainKindOptions(withOpenField),
@@ -354,11 +351,8 @@ export function CommunityStructureSelectScreen() {
     );
   };
 
-  const handleMaturityClick = (chipId: string) => {
-    const current = firstSelectedId(maturityOptions);
-    const nextId = current === chipId ? null : chipId;
-    persistMaturity(withSoleSelection(maturityOptions, nextId));
-  };
+  const handleMaturityClick = (chipId: string) =>
+    persistMaturity(withSoleSelection(maturityOptions, chipId));
 
   const showMainError = attempted && firstSelectedId(mainKindOptions) == null;
   const showMaturityError =

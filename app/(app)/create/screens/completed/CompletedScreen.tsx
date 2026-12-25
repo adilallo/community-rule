@@ -39,6 +39,7 @@ import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useEditFinishedRule } from "../../hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "../../hooks/useLastPublishedRule";
 import { useCompletedNotice } from "../../context/CompletedNoticeContext";
+import { CreateFlowToast } from "../../context/CreateFlowToastContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
 import { createFlowStepPath } from "../../utils/createFlowPaths";
@@ -92,8 +93,7 @@ export function CompletedScreen() {
   /** Latch: toast copy should survive `router.replace` after we strip `?celebrate=1`. */
   const [showCelebrateToast] = useState(celebrateInUrl);
   const [showCopiedReady] = useState(copiedInUrl);
-  const { notice, showNotice } = useCompletedNotice();
-  if (notice && !toastDismissed) setToastDismissed(true);
+  const { showNotice } = useCompletedNotice();
 
   const headerTitle = rule?.title ?? "";
   const headerDescription = rule?.summary?.trim() || undefined;
@@ -201,6 +201,7 @@ export function CompletedScreen() {
     writeLastPublishedRule({ ...rule, agreement: result.agreement });
     setRecordOpen(false);
     showNotice(
+      "agreement",
       result.agreement.recorded
         ? {
             key: "agreementSaved",
@@ -248,8 +249,7 @@ export function CompletedScreen() {
         role="status"
         aria-live="polite"
       >
-        <Alert
-          type="toast"
+        <CreateFlowToast
           status="positive"
           title={
             showCopiedReady

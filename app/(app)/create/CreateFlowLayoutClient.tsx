@@ -22,6 +22,8 @@ import { CreateFlowFinishingProvider } from "./context/CreateFlowFinishingContex
 import {
   CompletedNoticeContext,
   type CompletedNotice,
+  type CompletedNoticeAbout,
+  type ShowCompletedNotice,
 } from "./context/CompletedNoticeContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import {
@@ -135,7 +137,6 @@ import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
-import Alert from "../../components/modals/Alert";
 import Create from "../../components/modals/Create";
 import Share, { ShareGuest } from "../../components/modals/Share";
 import {
@@ -147,6 +148,10 @@ import {
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
 import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
+import {
+  CreateFlowToast,
+  CreateFlowToastProvider,
+} from "./context/CreateFlowToastContext";
 
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
@@ -185,6 +190,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         <CreateFlowContinueAttemptProvider>
         <CreateFlowUploadBusyProvider>
         <TemplateShownProvider>
+        <CreateFlowToastProvider>
         {/* No Suspense here and no loading.tsx for the steps. The step's scripts
             can arrive after the layout's; React would then replace the
             server-drawn step, and text already typed into it is lost. */}
@@ -202,6 +208,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         >
           {children}
         </CreateFlowLayoutContent>
+        </CreateFlowToastProvider>
         </TemplateShownProvider>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
@@ -285,18 +292,28 @@ function CreateFlowLayoutContent({
     hasTransferPendingFlag,
     () => false,
   );
-  const [completedFlowBanner, setCompletedFlowBanner] =
-    useState<CompletedNotice | null>(null);
+  const [completedNotices, setCompletedNotices] = useState<
+    Partial<Record<CompletedNoticeAbout, CompletedNotice & { shown: number }>>
+  >({});
+  const noticesShown = useRef(0);
+  // Numbered, since one that another toast replaced comes back only as a new one.
+  const showCompletedNotice = useCallback<ShowCompletedNotice>(
+    (about, notice) => {
+      const shown = (noticesShown.current += 1);
+      setCompletedNotices((notices) => ({
+        ...notices,
+        [about]: notice ? { ...notice, shown } : undefined,
+      }));
+    },
+    [],
+  );
   const completedNotice = useMemo(
-    () => ({
-      notice: completedFlowBanner,
-      showNotice: setCompletedFlowBanner,
-    }),
-    [completedFlowBanner],
+    () => ({ showNotice: showCompletedNotice }),
+    [showCompletedNotice],
   );
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
-  const [tabConflictBanner, setTabConflictBanner] = useState(false);
+  const [tabConflictBanner, setTabConflictBanner] = useState(0);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const editFinishedRule = useEditFinishedRule(requestConfirm);
   const storedFinishedRule = useLastPublishedRule();
@@ -332,12 +349,12 @@ function CreateFlowLayoutContent({
 
   const { onSelectExportFormat: onCompletedExportFormat } =
     useCompletedRuleShareExport({
-      setActionBanner: setCompletedFlowBanner,
+      setActionBanner: showCompletedNotice,
     });
 
   const handleOpenCompletedShareModal = () => {
     if (!readLastPublishedRule()) {
-      setCompletedFlowBanner({
+      showCompletedNotice("share", {
         key: "completedShareNoRule",
         status: "danger",
         title: create.reviewAndComplete.completed.shareNoRuleTitle,
@@ -562,7 +579,7 @@ function CreateFlowLayoutContent({
   }, [currentStep, clearAttempted]);
 
   useEffect(() => {
-    const onConflict = () => setTabConflictBanner(true);
+    const onConflict = () => setTabConflictBanner((n) => n + 1);
     window.addEventListener(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT, onConflict);
     return () => {
       window.removeEventListener(
@@ -699,7 +716,7 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "completed") setCompletedFlowBanner(null);
+    if (currentStep !== "completed") setCompletedNotices({});
   }, [currentStep]);
 
   const saveLinkErrorCopy = useCallback(
@@ -921,7 +938,7 @@ function CreateFlowLayoutContent({
     ? CREATE_FLOW_FOOTER_MESSAGE_ID
     : undefined;
 
-  /** Toast stack above the footer; order is top → bottom. */
+  /** Only the newest is on screen (`CreateFlowToast`). */
   const toasts: Array<{
     key: string;
     status: "default" | "danger" | "positive" | "warning";
@@ -960,11 +977,11 @@ function CreateFlowLayoutContent({
       : null,
     tabConflictBanner
       ? {
-          key: "tabConflict",
+          key: `tabConflict-${tabConflictBanner}`,
           status: "warning" as const,
           title: messages.create.draftHydration.tabConflictTitle,
           description: messages.create.draftHydration.tabConflictDescription,
-          onClose: () => setTabConflictBanner(false),
+          onClose: () => setTabConflictBanner(0),
         }
       : null,
     connection === "offline"
@@ -985,15 +1002,18 @@ function CreateFlowLayoutContent({
           onClose: () => setConnection(null),
         }
       : null,
-    completedFlowBanner
-      ? {
-          key: `completedFlow-${completedFlowBanner.key}`,
-          status: completedFlowBanner.status,
-          title: completedFlowBanner.title,
-          description: completedFlowBanner.description,
-          onClose: () => setCompletedFlowBanner(null),
-        }
-      : null,
+    ...(["share", "export", "agreement"] as const).map((about) => {
+      const notice = completedNotices[about];
+      return notice
+        ? {
+            key: `completedFlow-${notice.key}-${notice.shown}`,
+            status: notice.status,
+            title: notice.title,
+            description: notice.description,
+            onClose: () => showCompletedNotice(about, null),
+          }
+        : null;
+    }),
   ].filter((b): b is NonNullable<typeof b> => b !== null);
 
   const lastPublishedRuleId = readLastPublishedRule()?.id ?? null;
@@ -1210,8 +1230,7 @@ function CreateFlowLayoutContent({
               tabIndex={toast.key === "publish" ? -1 : undefined}
               className="outline-none"
             >
-              <Alert
-                type="toast"
+              <CreateFlowToast
                 status={toast.status}
                 title={toast.title}
                 description={toast.description}

@@ -30,7 +30,7 @@ import {
 } from "./utils/unreadAccountDraft";
 import type { CreateFlowState } from "./types";
 import messages from "../../../messages/en/index";
-import Alert from "../../components/modals/Alert";
+import { CreateFlowToast } from "./context/CreateFlowToastContext";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
 import { flushPendingCommunityAvatar } from "../../../lib/create/flushPendingCommunityAvatar";
@@ -246,8 +246,7 @@ export function PostLoginDraftTransfer({
 
   if (isLoadingAccount) {
     return (
-      <Alert
-        type="toast"
+      <CreateFlowToast
         status="default"
         title={messages.create.draftHydration.loadingSavedProgress}
         hasBodyText={false}
@@ -260,8 +259,7 @@ export function PostLoginDraftTransfer({
   if (!hasSaveFailed) return null;
 
   return (
-    <Alert
-      type="toast"
+    <CreateFlowToast
       status="danger"
       title={messages.create.topNav.draftSaveBannerTitle}
       description={messages.create.topNav.draftSaveBannerDescription}

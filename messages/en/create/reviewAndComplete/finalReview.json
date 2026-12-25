@@ -11,7 +11,7 @@
   "noSignalsFlag": "You have not said what breaking this value looks like. Add it so members can tell when it happens.",
   "flags": {
     "noValues": "No values yet. You can add them any time.",
-    "noAgreement": "No agreement yet. Add one to finish."
+    "noCard": "No agreement yet. Add one to finish."
   },
   "chipEditModal": {
     "saveButton": "Save",

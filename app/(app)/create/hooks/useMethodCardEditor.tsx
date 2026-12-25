@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
-import Alert from "../../../components/modals/Alert";
 import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
@@ -36,6 +35,7 @@ import MethodCardEditor, {
 } from "../components/MethodCardEditor";
 import { CREATE_FLOW_NOTICES_ID } from "../components/createFlowLayoutTokens";
 import { useCreateFlow } from "../context/CreateFlowContext";
+import { CreateFlowToast } from "../context/CreateFlowToastContext";
 import type { CreateFlowState } from "../types";
 import {
   clearOpenCard,
@@ -288,10 +288,16 @@ export function useMethodCardEditor(
   };
 
   // Final review no longer shows the button that opened the card, so nothing
-  // would hold the focus.
+  // would hold the focus. While an error is in front, the notice has no button.
   useEffect(() => {
     if (removed && document.activeElement === document.body) {
-      noticeRef.current?.querySelector("button")?.focus();
+      const undo = noticeRef.current?.querySelector("button");
+      if (undo) undo.focus();
+      else {
+        document
+          .getElementById(MAIN_CONTENT_ID)
+          ?.focus({ preventScroll: true });
+      }
     }
   }, [removed]);
 
@@ -317,8 +323,7 @@ export function useMethodCardEditor(
 
   const notice = removed ? (
     <div ref={noticeRef} className="contents">
-      <Alert
-        type="toast"
+      <CreateFlowToast
         title={words.removed.title.replace("{card}", removed.name)}
         hasBodyText={false}
         actionLabel={words.removed.undo}

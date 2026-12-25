@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
@@ -6,6 +14,7 @@ import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymou
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import {
   cleanup,
+  fireEvent,
   renderWithProviders as render,
   screen,
   waitFor,
@@ -122,5 +131,66 @@ describe("header of the finished Rule page", () => {
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
       "Oak Park Commons",
     );
+  });
+
+  describe("messages", () => {
+    const TITLES = [
+      "Markdown is downloaded",
+      "Could not export",
+      "You are offline",
+    ];
+    let clicked: MockInstance;
+    let refused: MockInstance | undefined;
+    const shown = () => TITLES.filter((title) => screen.queryByText(title));
+    const download = async (
+      user: ReturnType<typeof userEvent.setup>,
+      item: string,
+    ) => {
+      await user.click(await screen.findByRole("button", { name: /^Export/ }));
+      await user.click(screen.getByRole("menuitem", { name: item }));
+    };
+
+    beforeEach(() => {
+      Object.assign(URL, {
+        createObjectURL: () => "blob:unit-test",
+        revokeObjectURL: () => {},
+      });
+      clicked = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => {});
+      writeLastPublishedRule(rule);
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+      clicked.mockRestore();
+      refused?.mockRestore();
+    });
+
+    it("shows one at a time, and says each time that a file is downloaded", async () => {
+      const user = userEvent.setup();
+      renderFlow();
+      await download(user, "Download Markdown");
+      expect(shown()).toEqual(["Markdown is downloaded"]);
+      fireEvent(window, new Event("offline"));
+      expect(shown()).toEqual(["You are offline"]);
+      await download(user, "Download Markdown");
+      expect(shown()).toEqual(["Markdown is downloaded"]);
+    });
+
+    it("keeps a failed download in front until a download works", async () => {
+      const user = userEvent.setup();
+      refused = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response(null, { status: 503 }));
+      renderFlow();
+      await download(user, "Download PDF");
+      await screen.findByText("Could not export");
+      fireEvent(window, new Event("offline"));
+      expect(shown()).toEqual(["Could not export"]);
+      await download(user, "Download Markdown");
+      expect(shown()).toEqual(["Markdown is downloaded"]);
+    });
   });
 });

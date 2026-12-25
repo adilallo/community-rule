@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
-import type { CompletedNotice } from "../context/CompletedNoticeContext";
+import type { ShowCompletedNotice } from "../context/CompletedNoticeContext";
 import {
   readLastPublishedRule,
   storedRuleToExportSource,
@@ -90,7 +90,7 @@ function resolvePublishedRuleShareContext(windowObj: Window): {
 export function useCompletedRuleShareExport({
   setActionBanner,
 }: {
-  setActionBanner: (_: CompletedNotice | null) => void;
+  setActionBanner: ShowCompletedNotice;
 }): {
   copyPublishedRuleLink: () => Promise<boolean>;
   mailtoPublishedRule: () => void;
@@ -102,7 +102,7 @@ export function useCompletedRuleShareExport({
   const t = useTranslation("create.reviewAndComplete.completed");
 
   const bannerNoRule = useCallback(() => {
-    setActionBanner({
+    setActionBanner("share", {
       key: "completedShareNoRule",
       status: "danger",
       title: t("shareNoRuleTitle"),
@@ -111,7 +111,7 @@ export function useCompletedRuleShareExport({
   }, [setActionBanner, t]);
 
   const bannerCopied = useCallback(() => {
-    setActionBanner({
+    setActionBanner("share", {
       key: "completedShareCopied",
       status: "positive",
       title: t("shareLinkCopiedTitle"),
@@ -120,7 +120,7 @@ export function useCompletedRuleShareExport({
   }, [setActionBanner, t]);
 
   const bannerCopyFailed = useCallback(() => {
-    setActionBanner({
+    setActionBanner("share", {
       key: "completedShareCopyFailed",
       status: "danger",
       title: t("shareCopyFailedTitle"),
@@ -248,7 +248,7 @@ export function useCompletedRuleShareExport({
       await copyUrlToClipboard(
         ctx.url,
         () =>
-          setActionBanner({
+          setActionBanner("share", {
             key: "completedShareSlackFallback",
             status: "positive",
             title: t("shareSlackFallbackTitle"),
@@ -284,7 +284,7 @@ export function useCompletedRuleShareExport({
 
     try {
       await navigator.clipboard.writeText(ctx.url);
-      setActionBanner({
+      setActionBanner("share", {
         key: "completedShareDiscordPaste",
         status: "positive",
         title: t("shareDiscordPasteTitle"),
@@ -318,7 +318,7 @@ export function useCompletedRuleShareExport({
       if (typeof window === "undefined") return;
       const rule = readLastPublishedRule();
       if (!rule) {
-        setActionBanner({
+        setActionBanner("export", {
           key: "completedExportNoRule",
           status: "danger",
           title: t("shareNoRuleTitle"),
@@ -332,7 +332,7 @@ export function useCompletedRuleShareExport({
       try {
         if (format === "pdf") {
           await downloadStoredRuleAsPdf(exportSource, origin);
-          setActionBanner({
+          setActionBanner("export", {
             key: "completedPdfDownloaded",
             status: "positive",
             title: t("pdfDownloadedTitle"),
@@ -341,6 +341,7 @@ export function useCompletedRuleShareExport({
         } else if (format === "print") {
           const opened = printStoredRule(exportSource, origin);
           setActionBanner(
+            "export",
             opened
               ? null
               : {
@@ -352,7 +353,7 @@ export function useCompletedRuleShareExport({
           );
         } else {
           downloadStoredRuleAsMarkdown(exportSource, origin);
-          setActionBanner({
+          setActionBanner("export", {
             key: "completedMarkdownDownloaded",
             status: "positive",
             title: t("markdownDownloadedTitle"),
@@ -360,7 +361,7 @@ export function useCompletedRuleShareExport({
           });
         }
       } catch {
-        setActionBanner({
+        setActionBanner("export", {
           key: "completedExportFailed",
           status: "danger",
           title: t("exportFailedTitle"),
