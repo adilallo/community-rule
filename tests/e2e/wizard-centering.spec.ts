@@ -52,6 +52,98 @@ for (const height of [540, 460]) {
   });
 }
 
+const values = (page: Page) =>
+  page.locator("main [data-create-flow-keep-place-scroll]");
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+for (const [width, height, scrolls] of [
+  [1024, 768, true],
+  [1280, 800, false],
+  [1440, 900, false],
+  [1920, 1080, false],
+  [1280, 560, true],
+] as const) {
+  test(`the values title stays in the middle at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await open(page, "core-values", width, height);
+    const { middle } = await edges(page.getByRole("main"));
+    const expectCentered = async () =>
+      expect(
+        Math.abs((await edges(heading(page))).middle - middle),
+      ).toBeLessThan(1);
+    await expectCentered();
+
+    const scrolled = await values(page).evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    if (scrolls) expect(scrolled).toBeGreaterThan(0);
+    await expectCentered();
+
+    await button(page, "Search").click();
+    await expectCentered();
+    await page.getByRole("searchbox").fill("rest");
+    await expect(button(page, "Empathy")).toHaveCount(0);
+    await expectCentered();
+    await page.getByRole("searchbox").fill("zzz");
+    await expectCentered();
+    await page.keyboard.press("Escape");
+    await button(page, "Write a value").click();
+    await expectCentered();
+    await page.keyboard.press("Escape");
+
+    await button(page, "Empathy").click();
+    await button(page, "Add to Rule").click();
+    await expect(page.getByText("1 of 6 picked")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectCentered();
+  });
+}
+
+test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
+  await open(page, "core-values", 1280, 800);
+  expect(await values(page).getByRole("listitem").count()).toBeGreaterThan(73);
+  const list = (await values(page).getByRole("list").boundingBox())!;
+  const main = (await page.getByRole("main").boundingBox())!;
+  expect(list.y + list.height).toBeLessThanOrEqual(main.y + main.height);
+  expect(
+    await values(page).evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(0);
+});
+
+for (const [step, width, height] of [
+  ["core-values", 1023, 800],
+  ["core-values", 1280, 460],
+  ["confirm-stakeholders", 1280, 800],
+] as const) {
+  test(`the title on ${step} starts at the top at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await open(page, step, width, height);
+    const { top } = await edges(page.getByRole("main"));
+    expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+  });
+}
+
+test("a values title taller than its half starts at the top and scrolls", async ({
+  page,
+}) => {
+  await open(page, "core-values", 1024, 500);
+  await page.getByRole("heading", { level: 1 }).evaluate((el) => {
+    el.textContent = "Choose up to six core values ".repeat(12);
+  });
+  const { top } = await edges(page.getByRole("main"));
+  expect(Math.round((await edges(heading(page))).top - top)).toBe(28);
+  await heading(page).evaluate((el) => {
+    el.parentElement!.scrollTop = el.parentElement!.scrollHeight;
+  });
+  const main = (await page.getByRole("main").boundingBox())!;
+  const box = (await heading(page).boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(main.y + main.height);
+});
+
 for (const width of [390, 1280]) {
   test(`each setup checkbox is centered on its words at ${width}`, async ({
     page,

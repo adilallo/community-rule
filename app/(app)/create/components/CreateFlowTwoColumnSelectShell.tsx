@@ -15,10 +15,11 @@ interface CreateFlowTwoColumnSelectShellProps {
   children: ReactNode;
   contentTopBelowMd?: CreateFlowContentTopBelowMd;
   /**
-   * `start` keeps the heading at the top beside a scrolling list; `center`
-   * centers both halves on short steps.
+   * `start` keeps the heading at the top beside a scrolling list;
+   * `center-heading` centers it there while the list still starts at the top;
+   * `center` centers both halves on short steps.
    */
-  lgVerticalAlign?: "center" | "start";
+  lgVerticalAlign?: "center" | "center-heading" | "start";
 }
 
 /**
@@ -32,7 +33,8 @@ export function CreateFlowTwoColumnSelectShell({
   contentTopBelowMd = "space-1400",
   lgVerticalAlign = "center",
 }: CreateFlowTwoColumnSelectShellProps) {
-  const start = lgVerticalAlign === "start";
+  const start = lgVerticalAlign !== "center";
+  const centerHeading = lgVerticalAlign === "center-heading";
 
   return (
     <CreateFlowStepShell
@@ -47,9 +49,18 @@ export function CreateFlowTwoColumnSelectShell({
         <div
           className={`flex w-full min-w-0 shrink-0 flex-col lg:flex-1 ${
             start ? "lg:pt-[28px]" : ""
+          } ${
+            centerHeading
+              ? `tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pb-[28px] ${CREATE_FLOW_SCROLL_REGION_CLASS}`
+              : ""
           }`}
         >
-          <div className="title-column flex w-full flex-col items-start gap-[var(--space-200)]">
+          {/* Auto margins, not `justify-center`, which would cut off the top of a tall heading. */}
+          <div
+            className={`title-column flex w-full flex-col items-start gap-[var(--space-200)] ${
+              centerHeading ? "tall:lg:my-auto" : ""
+            }`}
+          >
             {header}
           </div>
         </div>
