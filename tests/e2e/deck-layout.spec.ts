@@ -626,6 +626,48 @@ for (const { decks, ...viewport } of [
   });
 }
 
+for (const [width, height] of [
+  [1024, 800],
+  [1280, 800],
+]) {
+  test.describe(`the Undo message at ${width} by ${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("adds no scroll bar to Decisions and moves nothing", async ({
+      page,
+    }) => {
+      await openDeck(page, DECKS[2], null);
+      const before = await readCorners(page);
+      const expectSame = async () => {
+        expect(await readCorners(page)).toEqual(before);
+        expect(
+          await page.evaluate(() =>
+            [
+              document.documentElement,
+              document.querySelector("[data-create-flow-main]")!,
+            ].map((part) => part.scrollHeight - part.clientHeight),
+          ),
+        ).toEqual([0, 0]);
+      };
+      await expectSame();
+
+      const press = (name: string) =>
+        page.getByRole("button", { name, exact: true }).click();
+      const card = page.locator("[data-card-id]").first();
+      await card.click();
+      await press("Add to Rule");
+      await card.click();
+      await press("Deselect");
+      const message = page.getByText("is not in your Rule now.");
+      await expect(message).toBeVisible();
+      await expectSame();
+      await press("Undo");
+      await expect(message).toHaveCount(0);
+      await expectSame();
+    });
+  });
+}
+
 test("the Undo message has only Undo and goes away when the person moves on", async ({
   page,
 }) => {

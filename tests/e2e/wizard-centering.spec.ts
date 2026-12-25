@@ -213,6 +213,102 @@ test("the values title starts at 244 at 768 by 1024", async ({ page }) => {
   expect(Math.abs(title - 244)).toBeLessThanOrEqual(1);
 });
 
+for (const [width, height] of [
+  [768, 1024],
+  [1024, 800],
+  [1280, 800],
+]) {
+  test(`a message above the footer moves no value at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await open(page, "core-values", width, height);
+    const read = () =>
+      page.evaluate(() => ({
+        parts: [
+          ...document.querySelectorAll("main h1, main li, footer button"),
+        ].map((part) => {
+          const { left, top } = part.getBoundingClientRect();
+          return [left, top];
+        }),
+        extra: [
+          document.documentElement,
+          document.querySelector("[data-create-flow-main]")!,
+        ].map((part) => part.scrollHeight - part.clientHeight),
+      }));
+    const before = await read();
+    expect(before.extra).toEqual([0, 0]);
+
+    const footerTop = (await edges(page.getByRole("contentinfo"))).top;
+    // No message of this step can be called up here, so one of the usual height.
+    const message = await page.evaluateHandle(() => {
+      const row = document.createElement("div");
+      row.style.height = "60px";
+      document.getElementById("create-flow-notices")!.append(row);
+      return row;
+    });
+    await expect
+      .poll(async () => (await edges(page.getByRole("main"))).middle)
+      .toBeLessThan((footerTop + 72) / 2);
+    const during = await read();
+    expect(during.parts).toEqual(before.parts);
+    // Below 1024 the end of the step can be scrolled out from under it.
+    expect(during.extra).toEqual([0, width < 1024 ? 60 : 0]);
+
+    await message.evaluate((row) => row.remove());
+    await expect.poll(read).toEqual(before);
+  });
+}
+
+test("a new value moves the title once and never while someone types", async ({
+  page,
+}) => {
+  await open(page, "core-values", 768, 1024);
+  const before = await valuesPlaces(page);
+  const expectAt = async (place: typeof before) => {
+    const now = await valuesPlaces(page);
+    expect(Math.abs(now.above - place.above)).toBeLessThan(0.1);
+    expect(Math.abs(now.gap - place.gap)).toBeLessThan(0.1);
+  };
+  const name = "Looking after the tools we share with each other";
+
+  await button(page, "Search").click();
+  await page.keyboard.type("rest");
+  await expectAt(before);
+  await page.keyboard.press("Escape");
+  await expectAt(before);
+
+  await button(page, "Write a value").click();
+  await expectAt(before);
+  await page.keyboard.type(name);
+  await expectAt(before);
+  await page.keyboard.press("Enter");
+  await button(page, "Add to Rule").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button(page, name)).toBeVisible();
+  const after = await valuesPlaces(page);
+  // One row is 30 with 8 above it, and half of that goes above the title.
+  expect(before.above - after.above).toBeCloseTo(19, 0);
+  expect(Math.abs(after.above - after.below)).toBeLessThanOrEqual(1);
+
+  await button(page, "Search").click();
+  await page.keyboard.type("looking");
+  await expect(button(page, "Empathy")).toHaveCount(0);
+  await expectAt(after);
+  await page.keyboard.press("Escape");
+  await expectAt(after);
+});
+
+for (const step of ["core-values", "decision-approaches"]) {
+  test(`${step} has no empty strip above its title at 1024 by 440`, async ({
+    page,
+  }) => {
+    await open(page, step, 1024, 440);
+    const { top } = await edges(page.getByRole("main"));
+    const title = page.getByRole("heading", { level: 1 });
+    expect(Math.round((await edges(title)).top - top)).toBe(28);
+  });
+}
+
 for (const [width, top, gap] of [
   [390, 93, 24],
   [639, 93, 24],
