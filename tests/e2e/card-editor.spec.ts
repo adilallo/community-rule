@@ -122,6 +122,31 @@ for (const viewport of windows) {
       });
     }
 
+    test("Deselect is plain text and Remove is red", async ({ page }) => {
+      const look = (name: string) =>
+        button(page, name).evaluate((el) => {
+          const { color, borderTopColor, backgroundColor } =
+            getComputedStyle(el);
+          return { color, borderTopColor, backgroundColor };
+        });
+      const clear = "rgba(0, 0, 0, 0)";
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      await button(page, "Add to Rule").click();
+      await cardOnDeck(page).click();
+      expect(await look("Deselect")).toEqual({
+        color: "rgb(255, 255, 255)",
+        borderTopColor: clear,
+        backgroundColor: clear,
+      });
+
+      await button(page, "Add your own section").click();
+      await button(page, "Text").click();
+      const { color, borderTopColor } = await look("Remove");
+      expect(color).toBe("rgb(255, 106, 98)");
+      expect(borderTopColor).toBe(color);
+    });
+
     test("Escape leaves the section, then asks before new words are lost", async ({
       page,
     }) => {

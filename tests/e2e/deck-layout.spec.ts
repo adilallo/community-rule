@@ -283,11 +283,14 @@ const titleTop = (width: number) => (width < 640 ? 93 : 115);
 const leastGap = (width: number) => (width < 640 ? 24 : width < 1024 ? 32 : 48);
 
 /** Where every agreement and the title are. */
-const readTops = (page: Page) =>
+const readCorners = (page: Page) =>
   page
     .locator("main h1, [data-card-id], footer button, [role=progressbar]")
     .evaluateAll((parts) =>
-      parts.map((part) => part.getBoundingClientRect().top),
+      parts.map((part) => {
+        const { left, top } = part.getBoundingClientRect();
+        return { left, top };
+      }),
     );
 
 const TALK_AND_CONFLICT = THREE_DECKS.filter(
@@ -542,7 +545,7 @@ for (const { decks, ...viewport } of [
         page,
       }) => {
         await openDeck(page, deck, null);
-        const before = await readTops(page);
+        const before = await readCorners(page);
         const footer = page.getByRole("contentinfo").getByRole("status");
         await expect(footer).toHaveText("");
 
@@ -555,7 +558,8 @@ for (const { decks, ...viewport } of [
         await expect(dialog).toHaveCount(0);
         await expect(card).toHaveAttribute("aria-pressed", "true");
         await expect(footer).toContainText("No agreement yet");
-        expect(await readTops(page)).toEqual(before);
+        const sentence = (await footer.textContent())!;
+        expect(await readCorners(page)).toEqual(before);
 
         await card.click();
         await dialog
@@ -563,11 +567,13 @@ for (const { decks, ...viewport } of [
           .click();
         const undo = page.getByRole("button", { name: "Undo", exact: true });
         await expect(undo).toBeVisible();
-        expect(await readTops(page)).toEqual(before);
+        await expect(footer).toHaveText("");
+        expect(await readCorners(page)).toEqual(before);
 
         await undo.click();
         await expect(card).toHaveAttribute("aria-pressed", "true");
-        expect(await readTops(page)).toEqual(before);
+        await expect(footer).toHaveText(sentence);
+        expect(await readCorners(page)).toEqual(before);
       });
     }
   });

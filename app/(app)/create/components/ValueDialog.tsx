@@ -14,6 +14,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Button from "../../../components/buttons/Button";
 import HelpTip from "../../../components/controls/HelpTip";
 import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
@@ -151,13 +152,17 @@ function ValueDialogComponent({
         }
         showBackButton={false}
         changed={addOnly ? undefined : onStep ? stepChanged : changed}
-        showRemoveButton={editing && activeStep == null}
+        startContent={
+          editing && !onStep ? (
+            <Button buttonType="ghost" size="medium" onClick={onDeselect}>
+              {t.deselect}
+            </Button>
+          ) : undefined
+        }
         onCancel={handleRequestClose}
         onNext={onStep ? returnToList : onConfirm}
-        onRemove={onDeselect}
         cancelButtonText={t.cancel}
         nextButtonText={primaryLabel}
-        removeButtonText={t.deselect}
         stepper={false}
         kebabTriggerAriaLabel={kebabTriggerAriaLabel}
         kebabMenuAriaLabel={kebabMenuAriaLabel}
