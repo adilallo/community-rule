@@ -336,10 +336,10 @@ describe("MultiSelect – behaviour specifics", () => {
         options={[]}
         hasAddButton
         addButtonText="Add card"
-        flag="No card yet. Add one before you finish."
+        flag="No agreement yet. Add one to finish."
       />,
     );
-    const flag = screen.getByText("No card yet. Add one before you finish.");
+    const flag = screen.getByText("No agreement yet. Add one to finish.");
     expect(flag.parentElement).toHaveClass("flex-nowrap");
     expect(
       screen.getByRole("button", { name: "Add card" }),

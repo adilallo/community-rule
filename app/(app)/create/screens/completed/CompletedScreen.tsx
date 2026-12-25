@@ -28,6 +28,7 @@ import {
 } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { CreateFlowToast } from "../../context/CreateFlowToastContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
 import {
@@ -266,8 +267,7 @@ export function CompletedScreen() {
       role="status"
       aria-live="polite"
     >
-      <Alert
-        type="toast"
+      <CreateFlowToast
         status={showCopiedReady ? "default" : "positive"}
         title={
           showCopiedReady

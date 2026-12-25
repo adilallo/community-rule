@@ -15,9 +15,9 @@ describe("CommunityStructureSelectScreen", () => {
       screen.getAllByText("Anything else that fits?").length,
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Where you work").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("How long you have been going").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("How long your community has existed").length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText(/Your answers shape which cards we suggest/i),
+      screen.getByText(/Your answers decide which agreements we show first/i),
     ).toBeInTheDocument();
     expect(screen.queryByAltText("Help")).not.toBeInTheDocument();
     expect(screen.getAllByText("Pick one").length).toBeGreaterThanOrEqual(2);
@@ -56,7 +56,7 @@ describe("CommunityStructureSelectScreen", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("radiogroup", {
-        name: "How long you have been going. Pick one",
+        name: "How long your community has existed. Pick one",
       }),
     ).toBeInTheDocument();
   });

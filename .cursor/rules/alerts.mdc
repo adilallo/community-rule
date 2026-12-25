@@ -40,6 +40,8 @@ Valid enum slices for Storybook / guards: `ALERT_*_OPTIONS` in `lib/propNormaliz
 
 At the **bottom of the page, from one edge of the screen to the other**, touching the top of the footer when there is one. The toast sets its own page margins, so give its row no `page-container`, side margins or gap. Keep the wrapper **in the page's flow** (`tall:sticky tall:bottom-0`, or a row above the footer) instead of `fixed`: in windows under 480px tall the message then scrolls with the page, and it never covers buttons. Examples: `CreateFlowLayoutClient`, `CompletedScreen`, `UseCaseCompletedRule.view`.
 
+In the create flow use `CreateFlowToast` for these instead of `Alert`. It shows one at a time: a new one takes the place of the one before it. An error (`status="danger"`) stays until it is closed or solved, and anything newer that is not an error waits behind it.
+
 ## Exemptions (do not force `Alert`)
 
 1. **Single-field validation** under a control — keep `TextInput` / `TextArea` `error` and helper text (e.g. invalid email on the login form) unless design explicitly moves that line into `Alert`.

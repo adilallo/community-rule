@@ -161,6 +161,9 @@ test("a failed load keeps the account's draft, and Try again brings it in", asyn
   await expect(page).toHaveURL(/community-size$/);
   expect(puts).toHaveLength(0);
 
+  // One message at a time: the failed load is still there under this one.
+  await expect(tryAgain).toBeHidden();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await tryAgain.click();
   await expect.poll(async () => (await stored(page)).title).toBe(account.title);
   await expect(page.getByRole("radio", { name: "1 member" })).toBeChecked();

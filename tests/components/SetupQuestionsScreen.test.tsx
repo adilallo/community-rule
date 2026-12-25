@@ -13,7 +13,7 @@ describe("SetupQuestionsScreen", () => {
     const describedBy = box.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
     expect(document.getElementById(describedBy!)).toHaveTextContent(
-      "Such as crews in a network, organizations in a coalition or businesses in a co-op.",
+      "Such as crews in a network, organizations in a coalition or businesses in a co-op",
     );
   });
 });

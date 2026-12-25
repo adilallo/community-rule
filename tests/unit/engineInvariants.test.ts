@@ -389,7 +389,7 @@ describe("recommendation engine invariants", () => {
 
   it("keeps the setup help line next to the why lines", () => {
     expect(copy.setupHelp).toBe(
-      "Choose any that are true. Each one can add or change a suggested card. We keep your answers with your draft and never publish them.",
+      "Choose any that are true. Each one can add or change a suggested agreement. We keep your answers with your draft and never publish them.",
     );
   });
 });

@@ -16,7 +16,7 @@ import {
 import { useCreateFlow } from "./context/CreateFlowContext";
 import { loadServerDraft } from "../../../lib/create/api";
 import messages from "../../../messages/en/index";
-import Alert from "../../components/modals/Alert";
+import { CreateFlowToast } from "./context/CreateFlowToastContext";
 import {
   isValidStep,
   isCreateFlowTemplatesPickerPath,
@@ -239,8 +239,7 @@ export function SignedInDraftHydration({
   if (loadFailed) {
     const copy = messages.create.draftHydration;
     return (
-      <Alert
-        type="toast"
+      <CreateFlowToast
         status="danger"
         title={copy.loadFailedTitle}
         description={copy.loadFailedDescription}
@@ -254,8 +253,7 @@ export function SignedInDraftHydration({
   if (!loadingHydration) return null;
 
   return (
-    <Alert
-      type="toast"
+    <CreateFlowToast
       status="default"
       title={messages.create.draftHydration.loadingSavedProgress}
       hasBodyText={false}

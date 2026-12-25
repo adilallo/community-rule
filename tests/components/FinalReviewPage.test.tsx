@@ -10,6 +10,7 @@ import {
 import "@testing-library/jest-dom/vitest";
 import { FinalReviewScreen } from "../../app/(app)/create/screens/review/FinalReviewScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
@@ -208,7 +209,7 @@ describe("FinalReviewScreen", () => {
       screen.getByText("No values yet. You can add them any time."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("No card yet. Add one before you finish."),
+      screen.getAllByText("No agreement yet. Add one to finish."),
     ).toHaveLength(4);
     expect(
       screen.getByRole("button", { name: "Add a value" }),
@@ -985,16 +986,18 @@ describe("FinalReviewScreen — chip detail modal", () => {
       },
     };
     render(
-      <FinalReviewWithStateProbe
-        onState={(s) => {
-          latest = s;
-        }}
-        initial={{
-          title: "Oak Park Commons",
-          selectedCommunicationMethodIds: ["signal", "video-meetings"],
-          communicationMethodDetailsById: details,
-        }}
-      />,
+      <CreateFlowToastProvider>
+        <FinalReviewWithStateProbe
+          onState={(s) => {
+            latest = s;
+          }}
+          initial={{
+            title: "Oak Park Commons",
+            selectedCommunicationMethodIds: ["signal", "video-meetings"],
+            communicationMethodDetailsById: details,
+          }}
+        />
+      </CreateFlowToastProvider>,
     );
 
     const chip = await screen.findByRole("button", { name: "Signal" });

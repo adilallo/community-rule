@@ -1,7 +1,7 @@
 {
   "header": {
     "title": "What kind of community is this?",
-    "description": "Your answers shape which cards we suggest for your Rule."
+    "description": "Your answers decide which agreements we show first. Each agreement is a ready-made rule you can reword."
   },
   "mainKindMultiSelect": {
     "label": "What kind of community are you, mainly?",
@@ -16,7 +16,7 @@
     "label": "Where you work"
   },
   "maturityMultiSelect": {
-    "label": "How long you have been going",
+    "label": "How long your community has existed",
     "helperText": "Pick one"
   },
   "pickOneError": "Pick one to continue.",
