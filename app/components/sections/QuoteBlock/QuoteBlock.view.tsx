@@ -94,10 +94,7 @@ function QuoteBlockView({
         ) : null}
         {config.shapes === "portrait" && (
           <QuoteDecor
-            className={`pointer-events-none absolute z-0
-                        left-0 top-0
-                        w-full h-full ${config.decor}`}
-            aria-hidden="true"
+            className={`pointer-events-none absolute left-0 top-0 ${config.decor}`}
           />
         )}
 

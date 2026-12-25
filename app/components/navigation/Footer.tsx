@@ -42,7 +42,7 @@ const Footer = memo(({
 
   const primaryLinkClass = `inline-flex w-fit max-w-full shrink-0 whitespace-nowrap self-start md:ml-auto md:self-end text-left md:text-right md:justify-end text-[var(--color-content-default-primary)] text-medium-label ${linkFocusClass} p-3 -m-3 cursor-pointer md:p-2 md:-m-2 lg:text-x-large-label`;
 
-  const legalLinkClass = `inline-flex w-fit max-w-full self-start text-[var(--color-content-default-secondary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer underline decoration-solid [text-decoration-skip-ink:none] md:self-auto md:px-0 md:py-1 md:mx-0 md:text-x-small-paragraph md:whitespace-nowrap md:no-underline md:text-[var(--color-content-default-primary)] lg:text-small-paragraph lg:text-[var(--color-content-default-primary)]`;
+  const legalLinkClass = `inline-flex w-fit max-w-full whitespace-nowrap text-[var(--color-content-default-primary)] text-small-paragraph ${linkFocusClass} p-2 -m-2 cursor-pointer md:px-0 md:py-1 md:mx-0 md:text-x-small-paragraph lg:text-small-paragraph`;
 
   // Schema markup for organization information
   const schemaData = {
@@ -216,11 +216,10 @@ const Footer = memo(({
               </a>
             </p>
             <div
-              className="flex w-full min-w-0 flex-col
-              gap-[var(--space-800)]
+              className="flex w-full min-w-0 flex-wrap items-center
+              gap-x-[var(--space-600)] gap-y-[28px]
               text-small-paragraph
               text-[var(--color-content-default-primary)]
-              md:flex-row md:flex-wrap md:items-center
               md:gap-x-[var(--space-800)] md:gap-y-0
               md:text-x-small-paragraph
               lg:w-auto lg:justify-end

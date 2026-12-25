@@ -26,8 +26,8 @@ export function buildSiteMapGroups(options: {
       id: "start-a-rule",
       title: groups.startARule,
       links: [
+        { href: "/", label: links.home },
         { href: "/create", label: links.createRule },
-        { href: "/how-it-works", label: links.howItWorks },
         { href: "/login", label: links.logIn },
       ],
     },
@@ -48,24 +48,25 @@ export function buildSiteMapGroups(options: {
       links: [
         { href: "/workshops", label: links.workshops },
         { href: "/kit", label: links.kit },
+        { href: `/#${ASK_ORGANIZER_HASH}`, label: links.askOrganizer },
       ],
     },
     {
       id: "learn",
       title: groups.learn,
       links: [
-        { href: "/learn", label: links.learn },
+        { href: "/learn", label: links.allGuides },
+        { href: "/how-it-works", label: links.howItWorks },
         ...articleOrder.map((slug) => ({
           href: `/blog/${slug}`,
           label: articleTitles[slug as keyof typeof articleTitles],
         })),
-        { href: "/learn#faq", label: links.faq },
       ],
     },
     {
       id: "communities",
       title: groups.communities,
-      links: USE_CASE_DETAIL_SLUGS.map((slug) => ({
+      links: [...USE_CASE_DETAIL_SLUGS].reverse().map((slug) => ({
         href: `/use-cases/${slug}`,
         label: getUseCaseDetailEntry(slug, messages.pages.useCasesDetail)
           .ruleCard.title,
@@ -76,7 +77,6 @@ export function buildSiteMapGroups(options: {
       title: groups.about,
       links: [
         { href: "/about", label: links.about },
-        { href: `/#${ASK_ORGANIZER_HASH}`, label: links.askOrganizer },
         ...(options.privacyEnabled
           ? [{ href: "/privacy", label: links.privacy }]
           : []),

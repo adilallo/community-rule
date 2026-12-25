@@ -26,7 +26,7 @@
     "features": {
       "decisionMaking": {
         "title": "Choose how you decide",
-        "description": "Compare ways to decide, such as everyone agreeing or a majority vote, then pick one."
+        "description": "Compare ways to decide, such as everyone agreeing or a majority vote."
       },
       "valuesAlignment": {
         "title": "Name your values",
@@ -38,7 +38,7 @@
       },
       "conflictResolution": {
         "title": "Plan for conflict",
-        "description": "Agree on how you will handle disagreement while everyone is still calm."
+        "description": "Agree on how to handle disagreement while everyone is calm."
       }
     }
   },

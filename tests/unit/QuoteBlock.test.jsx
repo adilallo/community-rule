@@ -136,11 +136,16 @@ describe("QuoteBlock Component", () => {
       <QuoteBlock quote="Test quote" author="Test Author" variant="standard" />,
     );
 
-    // Should render QuoteDecor for standard variant
-    const decor = document.querySelector(
-      '[class*="pointer-events-none absolute z-0"]',
-    );
-    expect(decor).toBeInTheDocument();
+    // One petal shape: a phone drawing and a wide one, never both at once.
+    const [phone, wide, ...rest] = document.querySelectorAll("section svg");
+    expect(rest).toEqual([]);
+    expect(phone).toHaveClass("md:hidden");
+    expect(wide).toHaveClass("hidden", "md:block");
+    for (const drawing of [phone, wide]) {
+      expect(drawing).toHaveAttribute("aria-hidden", "true");
+      expect(drawing.querySelectorAll("path")).toHaveLength(1);
+      expect(drawing.querySelector("ellipse")).toBeNull();
+    }
   });
 
   test("renders with proper semantic structure", () => {
