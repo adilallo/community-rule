@@ -94,6 +94,11 @@ function renderWaitingForAccountDraft() {
   return (value: CreateFlowState) => arrive(value);
 }
 
+const suggestBox = () =>
+  screen.getByRole("textbox", {
+    name: "How people can suggest changes, optional",
+  });
+
 async function pressWhenReady(name: string) {
   const button = await screen.findByRole("button", { name });
   await waitFor(() => expect(button).toBeEnabled());
@@ -138,6 +143,27 @@ describe("Invite your members footer", () => {
 
     await userEvent.click(send);
     expect(publishRule).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts how people can suggest changes into the Rule", async () => {
+    vi.mocked(publishRule).mockReturnValue(new Promise(() => {}));
+    renderInvitePage();
+    await userEvent.type(suggestBox(), "Email Maya ");
+    await pressWhenReady("Send invitations");
+    await waitFor(() =>
+      expect(vi.mocked(publishRule).mock.calls[0]?.[0].document).toMatchObject({
+        howToSuggestChanges: "Email Maya",
+      }),
+    );
+    expect(suggestBox()).toBeDisabled();
+  });
+
+  it("keeps words typed while the account draft is on its way", async () => {
+    const arrive = renderWaitingForAccountDraft();
+    await userEvent.type(suggestBox(), "Email Maya");
+    arrive({ ...draft, howToSuggestChanges: "Come on Sunday" });
+    expect(await screen.findByText("rosa@example.org")).toBeInTheDocument();
+    expect(suggestBox()).toHaveValue("Email Maya");
   });
 
   it("marks Finish without inviting when that is the button pressed", async () => {

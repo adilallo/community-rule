@@ -18,6 +18,7 @@ import {
 import { getSessionUser } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
+import { withoutHowToSuggestChanges } from "../../../../../lib/create/howToSuggestChanges";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -65,7 +66,7 @@ export const POST = apiRoute<RouteContext>(
         userId: user.id,
         title: `${source.title} (Copy)`,
         summary: source.summary,
-        document: source.document,
+        document: withoutHowToSuggestChanges(source.document),
         uneditedCopy: true,
       },
     });

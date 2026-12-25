@@ -120,6 +120,46 @@ describe("buildRuleStakeholderInviteMail", () => {
     }
   });
 
+  const suggestLine = (howToSuggestChanges?: string) => {
+    const { html, text } = buildRuleStakeholderInviteMail({
+      to: "rosa@example.org",
+      verifyUrl: VERIFY_URL,
+      origin: "https://communityrule.info",
+      communityName: "Juniper Street Food Share",
+      inviterEmail: "maya@example.org",
+      document: { sections: [], howToSuggestChanges },
+    });
+    const line = (from: string) =>
+      from.split("\n").find((l) => l.includes("Something does not fit?"));
+    return { html: line(html), text: line(text) };
+  };
+
+  it("says how to suggest changes in the owner's words", () => {
+    const { html, text } = suggestLine("Come to the Sunday meeting");
+    expect(text).toBe("Something does not fit? Come to the Sunday meeting.");
+    expect(html).toContain(
+      '<strong style="color:#000000;">Something does not fit?</strong> Come to the Sunday meeting.</p>',
+    );
+  });
+
+  it.each([[undefined], ["  "]])("says the next meeting for %j", (words) => {
+    const { html, text } = suggestLine(words);
+    expect(text).toBe("Something does not fit? Bring it to the next meeting.");
+    expect(html).toContain("</strong> Bring it to the next meeting.</p>");
+  });
+
+  it("sends typed tags and addresses as plain text", () => {
+    const typed =
+      'See <a href="https://x.test">this</a>\n& https://x.test $& "now"';
+    const { html, text } = suggestLine(typed);
+    expect(text).toBe(
+      'Something does not fit? See <a href="https://x.test">this</a> & https://x.test $& "now".',
+    );
+    expect(html).toContain("See &lt;a href=");
+    expect(html).toContain("&amp; https://x.test $&amp; ");
+    expect(html).not.toContain("<a ");
+  });
+
   it("names the privacy page Privacy", () => {
     vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
     const { html, text } = buildRuleStakeholderInviteMail({

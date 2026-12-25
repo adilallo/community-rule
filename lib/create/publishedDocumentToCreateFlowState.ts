@@ -8,6 +8,7 @@ import {
 } from "./customRuleFacets";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { withLibraryDecisionSteps } from "./finishedCardWording";
+import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor } from "./finalReviewChipPresets";
@@ -188,6 +189,10 @@ export function createFlowStateFromPublishedRule(
   if (avatarUrl.length > 0) {
     out.communityAvatarUrl = avatarUrl;
   }
+
+  // Written even when empty: this is laid over a draft that may have its own.
+  out.howToSuggestChanges =
+    tidyHowToSuggestChanges(doc.howToSuggestChanges) || undefined;
 
   const blocksRaw = doc.customMethodCardFieldBlocksById;
   if (

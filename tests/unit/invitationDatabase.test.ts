@@ -210,6 +210,23 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
     expect(rows.map((row) => row.email)).toEqual(["rosa@example.org"]);
   });
 
+  it("saves the Rule and mails the good addresses when one is refused", async () => {
+    const res = await publish([
+      "rosa@example.org",
+      "<dev@example.org>",
+      "kai@example.org",
+    ]);
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.failedEmails).toEqual(["<dev@example.org>"]);
+    expect(mailedTo().sort()).toEqual(["kai@example.org", "rosa@example.org"]);
+    expect(await statuses(body.rule.id)).toEqual({
+      "rosa@example.org": "pending",
+      "kai@example.org": "pending",
+    });
+  });
+
   it("invites reader 300 and refuses reader 301", async () => {
     const rule = await storedRule(299, new Date("2026-01-01T00:00:00Z"));
 

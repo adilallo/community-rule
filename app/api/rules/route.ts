@@ -33,6 +33,7 @@ import { STAKEHOLDER_INVITE_TTL_MS } from "../../../lib/server/ruleStakeholders"
 import { getSessionUser } from "../../../lib/server/session";
 import { issueGuestRuleClaimCookie } from "../../../lib/server/guestRuleClaim";
 import { linkUploadsToRule } from "../../../lib/server/uploads/linkUploads";
+import { isInviteEmail } from "../../../lib/create/parseInviteEmails";
 import { apiRoute } from "../../../lib/server/apiRoute";
 import { getPublicOrigin } from "../../../lib/server/publicOrigin";
 import {
@@ -262,10 +263,11 @@ export const POST = apiRoute(
       return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
-    const inviteEmails = uniqueStakeholderEmailsForPublish(
+    const listedEmails = uniqueStakeholderEmailsForPublish(
       stakeholderEmails,
       user.email,
     );
+    const inviteEmails = listedEmails.filter(isInviteEmail);
 
     if (inviteEmails.length > 0) {
       const accountKey = `publish-stakeholders-account:${user.id}`;
@@ -349,7 +351,9 @@ export const POST = apiRoute(
     });
 
     const origin = getPublicOrigin(request);
-    const failedIds = new Set<string>();
+    const failed = new Set(
+      listedEmails.filter((email) => !isInviteEmail(email)),
+    );
     const unsettledIds = new Set(invites.map((inv) => inv.id));
     const waiting = [...invites];
     const sendWaiting = async () => {
@@ -368,7 +372,7 @@ export const POST = apiRoute(
           scope: "rules.publish",
           requestId,
         });
-        if (outcome === "failed") failedIds.add(inv.id);
+        if (outcome === "failed") failed.add(inv.email);
         unsettledIds.delete(inv.id);
       }
     };
@@ -377,9 +381,7 @@ export const POST = apiRoute(
         Promise.all(Array.from({ length: INVITE_MAILS_AT_ONCE }, sendWaiting)),
       );
     }
-    const failedEmails = invites
-      .filter((inv) => failedIds.has(inv.id))
-      .map((inv) => inv.email);
+    const failedEmails = listedEmails.filter((email) => failed.has(email));
 
     await deleteDraftAfterPublish(user.id, requestId, draft, document);
 

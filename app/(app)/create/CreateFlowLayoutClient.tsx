@@ -1407,7 +1407,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="medium"
+                  size="small"
+                  className="md:button-m"
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1427,7 +1428,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="medium"
+                  size="small"
+                  className="md:button-m"
                   disabled={
                     !sessionResolved ||
                     !draftRead ||

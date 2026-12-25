@@ -358,6 +358,34 @@ describe("ConfirmStakeholdersScreen", () => {
     expect(addButton()).toBeDisabled();
   });
 
+  it.each([
+    ["before the address in two columns", true],
+    ["after the list in one", false],
+  ])("asks how people can suggest changes %s", async (_, twoColumns) => {
+    const { matchMedia } = window;
+    window.matchMedia = (query) => ({
+      ...matchMedia(query),
+      matches: twoColumns,
+    });
+    try {
+      render(<ConfirmStakeholdersScreen />);
+      const suggest = screen.getByRole("textbox", {
+        name: "How people can suggest changes, optional",
+      });
+      const order = field().compareDocumentPosition(suggest);
+      expect(order).toBe(
+        twoColumns
+          ? Node.DOCUMENT_POSITION_PRECEDING
+          : Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(suggest).toHaveAttribute("maxlength", "200");
+      await userEvent.type(suggest, "Come on Sunday");
+      expect(suggest).toHaveValue("Come on Sunday");
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
   it("previews the start of the Rule and nothing in it can be pressed", async () => {
     render(
       <>

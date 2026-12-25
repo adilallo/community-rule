@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const inviteEmailSchema = z.string().max(320).trim().toLowerCase().email();
 
-/** Same rule as the server, which refuses the whole send over one bad address. */
+/** The server sends to no other address: it saves the Rule and names the rest. */
 export function isInviteEmail(value: string): boolean {
   return inviteEmailSchema.safeParse(value).success;
 }

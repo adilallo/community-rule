@@ -4,7 +4,7 @@ import {
   isInviteEmail,
   parseInvitePaste,
 } from "../../lib/create/parseInviteEmails";
-import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
+import { postRuleStakeholderBodySchema } from "../../lib/server/validation/createFlowSchemas";
 
 describe("parseInviteEmails", () => {
   it("splits comma, semicolon, tab, line and space lists", () => {
@@ -85,8 +85,8 @@ describe("parseInviteEmails", () => {
       "jo@example.org.",
       "not an address",
     ]) {
-      const { success } = createFlowStateSchema.safeParse({
-        stakeholderEmails: [address],
+      const { success } = postRuleStakeholderBodySchema.safeParse({
+        email: address,
       });
       expect([address, isInviteEmail(address)]).toEqual([address, success]);
     }
