@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 describe("the mark on a copy its owner has not edited", () => {
   // Every other write to a Rule must leave the mark alone, and no page, API
   // answer or export may send it to a browser.
-  it("is only named where it is set, cleared or counted", () => {
+  it("is only named where it is set, cleared or filtered on", () => {
     const files = ["app", "lib", "messages"].flatMap((folder) =>
       readdirSync(path.join(process.cwd(), folder), {
         recursive: true,
@@ -25,6 +25,7 @@ describe("the mark on a copy its owner has not edited", () => {
       "app/api/rules/[id]/make-copy/route.ts",
       "app/api/rules/[id]/route.ts",
       "app/api/use-cases/[slug]/duplicate/route.ts",
+      "lib/server/ruleFollowUp.ts",
       "lib/server/ruleLaunchCounts.ts",
     ]);
   });

@@ -51,6 +51,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     createdAt?: Date;
     invited?: boolean;
     visibility?: "private" | "shared_by_link";
+    uneditedCopy?: boolean;
   }) {
     const rule = await prisma.publishedRule.create({
       data: {
@@ -59,6 +60,7 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
         document: { sections: [] },
         createdAt: data.createdAt ?? finished,
         updatedAt: finished,
+        uneditedCopy: data.uneditedCopy ?? false,
         ...(data.visibility ? { visibility: data.visibility } : {}),
         ...(data.invited
           ? {
@@ -142,6 +144,30 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     expect(told()).toEqual([
       [false, false],
       [true, true],
+    ]);
+  });
+
+  it("waits with a copy until its owner has edited it", async () => {
+    const copy = await storedRule({ uneditedCopy: true });
+    expect(await sendDueRuleFollowUpEmails(prisma, due)).toEqual({
+      sent: 0,
+      failed: 0,
+      skipped: 0,
+    });
+    expect(
+      await prisma.publishedRule.findUniqueOrThrow({ where: { id: copy.id } }),
+    ).toMatchObject({ followUpEmailSentAt: null });
+
+    await prisma.publishedRule.update({
+      where: { id: copy.id },
+      data: { uneditedCopy: false },
+    });
+    await sendDueRuleFollowUpEmails(
+      prisma,
+      new Date(due.getTime() + 60 * 60 * 1000),
+    );
+    expect(sendFollowUpMock.mock.calls.map(([mail]) => mail.to)).toEqual([
+      owner.email,
     ]);
   });
 
