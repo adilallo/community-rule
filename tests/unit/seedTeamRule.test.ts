@@ -8,7 +8,6 @@ import {
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
 const findManyMock = vi.fn();
-const updateMock = vi.fn();
 const updateManyMock = vi.fn();
 const createMock = vi.fn();
 
@@ -18,7 +17,6 @@ function prismaStub() {
   return {
     publishedRule: {
       findMany: findManyMock,
-      update: updateMock,
       updateMany: updateManyMock,
       create: createMock,
     },
@@ -43,10 +41,8 @@ function staleRow(
 
 beforeEach(() => {
   findManyMock.mockReset();
-  updateMock.mockReset();
   updateManyMock.mockReset();
   createMock.mockReset();
-  updateMock.mockResolvedValue({});
   updateManyMock.mockResolvedValue({ count: 1 });
 });
 
@@ -81,8 +77,8 @@ describe("seedTeamRule", () => {
         seeded: true,
       },
     });
-    expect(updateMock).toHaveBeenCalledWith({
-      where: { id: "draft-1" },
+    expect(updateManyMock).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "draft-1", deletingSince: null },
       data: {
         title: adopted.title,
         summary: adopted.summary,
@@ -92,7 +88,6 @@ describe("seedTeamRule", () => {
         seeded: true,
       },
     });
-    expect(updateManyMock).not.toHaveBeenCalled();
     expect(createMock).not.toHaveBeenCalled();
   });
 
@@ -104,8 +99,10 @@ describe("seedTeamRule", () => {
     const result = await seedTeamRule(prismaStub() as never);
 
     expect(result.action).toBe("updated");
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "adopted-1" } }),
+    expect(updateManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "adopted-1", deletingSince: null },
+      }),
     );
   });
 
@@ -155,11 +152,13 @@ describe("seedTeamRule", () => {
       id: "draft-1",
       title: TEAM_RULE_TITLE,
     });
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "draft-1" } }),
+    expect(updateManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "draft-1", deletingSince: null },
+      }),
     );
     expect(updateManyMock).toHaveBeenCalledWith({
-      where: { id: { in: ["adopted-1"] } },
+      where: { id: { in: ["adopted-1"] }, deletingSince: null },
       data: { visibility: RULE_VISIBILITY.private },
     });
   });
@@ -186,7 +185,7 @@ describe("seedTeamRule", () => {
     const result = await seedTeamRule(prismaStub() as never);
 
     expect(result.action).toBe("updated");
-    expect(updateMock).toHaveBeenCalledWith(
+    expect(updateManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ document: adopted.document }),
       }),
@@ -212,7 +211,43 @@ describe("seedTeamRule", () => {
     const result = await seedTeamRule(prismaStub() as never);
 
     expect(result.action).toBe("unchanged");
-    expect(updateMock).not.toHaveBeenCalled();
     expect(updateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("does not count an extra row it lost as a change", async () => {
+    const adopted = buildAdoptedTeamRule();
+    const current = {
+      ...staleRow(
+        "adopted-1",
+        TEAM_RULE_TITLE,
+        RULE_VISIBILITY.public_and_featured,
+      ),
+      summary: adopted.summary,
+      document: adopted.document,
+      seeded: true,
+    };
+    findManyMock.mockResolvedValueOnce([
+      current,
+      { ...current, id: "adopted-2" },
+    ]);
+    updateManyMock.mockResolvedValueOnce({ count: 0 });
+
+    const result = await seedTeamRule(prismaStub() as never);
+
+    expect(result).toMatchObject({ action: "unchanged", id: "adopted-1" });
+    expect(updateManyMock).toHaveBeenCalledOnce();
+  });
+
+  it("stops after three lost rows and names none of them", async () => {
+    findManyMock.mockResolvedValue([
+      staleRow("draft-1", TEAM_RULE_DRAFT_TITLE),
+    ]);
+    updateManyMock.mockResolvedValue({ count: 0 });
+
+    await expect(seedTeamRule(prismaStub() as never)).rejects.toThrow(
+      "changed hands 3 times",
+    );
+    expect(findManyMock).toHaveBeenCalledTimes(3);
+    expect(createMock).not.toHaveBeenCalled();
   });
 });

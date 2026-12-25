@@ -129,7 +129,8 @@ runs the team and [pilot Rule writers](../../prisma/seed/pilotRules.ts).
 The pilot writer matches title aliases on Rules without an account owner.
 It skips a guest Rule that a browser can still claim, but those matches can
 include an older guest Rule stored without a claim. It can replace content, feature a
-Rule or make other featured matches private.
+Rule or make other featured matches private. It never writes a Rule that is
+being deleted.
 
 **Hold the first seed and every rerun** until the operator explicitly
 authorizes that run, verifies a current backup and completes the
@@ -140,7 +141,8 @@ before proceeding. Missing recommendations alone do not justify a rerun.
 After the backup and before the seed, have the operator look for Rules the
 pilot writer could mistake for a pilot's. These have no owner (`userId` is
 empty), no claim (`claimTokenHash` is empty), are not marked as seeded
-(`seeded` is false) and carry one of the pilots' present or former names:
+(`seeded` is false), are not being deleted (`deletingSince` is empty) and
+carry one of the pilots' present or former names:
 
 - Mutual Aid Colorado
 - Boulder Food Not Bombs, Food Not Bombs Boulder
@@ -153,10 +155,15 @@ Also record every Rule under these five names, whoever owns it. This query
 only reads. It shows yes or no for the owner and the claim, never an email
 address or a token hash. Keep the result in private operator records.
 
+The query needs the migration `20261225120000_deleted_rule_copies`, which comes
+with this version. Run it after the deploy and before the seed. On an older
+version it fails because `deletingSince` does not exist yet.
+
 ```sql
 SELECT id, title,
        "userId" IS NOT NULL AS has_owner,
        "claimTokenHash" IS NOT NULL AS has_claim,
+       "deletingSince" IS NOT NULL AS is_deleting,
        seeded, visibility, "createdAt", "updatedAt"
 FROM "PublishedRule"
 WHERE title IN (
@@ -166,6 +173,11 @@ WHERE title IN (
 )
 ORDER BY title, "createdAt";
 ```
+
+A Rule with `is_deleting` true was deleted by its owner and stays only until
+the people they invited have their PDF ([§9.1](#91-unused-links-and-sessions)).
+It has no owner and no claim either, and can be `seeded`, but it is not one of
+the Rules to look for above and the seed may not write it.
 
 After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
@@ -181,14 +193,26 @@ a group has only one.
 The check that counts is the database. Run the query above again and compare
 it with the first result. The seed prints titles and no ids, so go by these fields:
 
-- Each pilot group has exactly one Rule that is `seeded` and
-  `public_and_featured`. It carries the group's present name and has no owner
-  and no claim. If the first result had Rules for this group that the seed may
-  write (no owner, and either seeded or without a claim), its id is one of
-  theirs. Otherwise it is new.
+- Leaving out every Rule with `is_deleting` true, each pilot group has exactly
+  one Rule that is `seeded` and `public_and_featured`. It carries the group's
+  present name and has no owner and no claim. If the first result had Rules for
+  this group that the seed may write (no owner, not being deleted, and either
+  seeded or without a claim), its id is one of theirs. Otherwise it is new.
 - No other Rule under the group's names is `public_and_featured`.
 - Every Rule that had an owner, or had a claim and was not seeded, is
   unchanged, `updatedAt` included.
+- Every Rule that had `is_deleting` true still has it, is still `private` and
+  has the same `updatedAt`.
+
+People can delete Rules between the two queries. The seed never deletes a Rule
+or starts a deletion, so these two differences do not count as a failed check:
+
+- A Rule that was being deleted is gone. Nobody was waiting for its PDF any
+  more, so the app or the hourly job removed it.
+- A Rule that had an owner is gone, or now has `is_deleting` true. Its owner
+  deleted it or their account. It is gone if nobody was waiting for a PDF.
+  Otherwise it is `private` without an owner or a claim, and deleting it did
+  not change `updatedAt`.
 
 If a group is listed twice or any of these checks fails, stop and ask. Someone
 may have claimed the old Rule before the seed ran, so the seed left it alone and
