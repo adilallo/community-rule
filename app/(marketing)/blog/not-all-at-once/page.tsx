@@ -36,7 +36,7 @@ const BAND = "bg-[#12110e] text-[#f8e45c]";
 const TWO = "grid gap-x-6 gap-y-3.5 lg:col-span-full lg:grid-cols-2 lg:gap-y-0";
 const NARROW = `${TWO} lg:[&>*]:max-w-[466px]`;
 const WIDE = `${TWO} lg:text-[24px] lg:leading-[34px] [&>div>p+p]:indent-[1.5em]`;
-const BUTTON = `w-fit bg-[#12110e] px-[18px] text-[17px] text-[#f8e45c] ${SANS}`;
+const BUTTON = `w-fit bg-[#12110e] px-[calc(18*var(--px))] text-[length:calc(17*var(--px))] text-[#f8e45c] lg:px-[18px] lg:text-[17px] ${SANS}`;
 const RING =
   "size-[18px] shrink-0 rounded-full border-2 border-current lg:size-[22px]";
 const HEAD = `text-[17px] leading-[26px] ${SANS}`;
@@ -615,7 +615,7 @@ export default function NotAllAtOnce() {
         </h2>
         <ul
           aria-label="Hold hard"
-          className={`mt-14 flex flex-col gap-1 text-[25px] leading-[48px] tracking-[-0.01em] lg:col-span-6 lg:text-[34px] lg:leading-[62px] ${SANS} [&>li]:bg-[#12110e] [&>li]:px-3.5 [&>li]:text-[#f8e45c] lg:[&>li]:px-5`}
+          className={`mt-14 flex flex-col gap-1 text-[length:calc(25*var(--px))] leading-[48px] tracking-[-0.01em] lg:col-span-6 lg:text-[34px] lg:leading-[62px] ${SANS} [&>li]:bg-[#12110e] [&>li]:px-3.5 [&>li]:text-[#f8e45c] lg:[&>li]:px-5`}
         >
           <li>See the money.</li>
           <li>See the decisions.</li>
@@ -804,7 +804,7 @@ export default function NotAllAtOnce() {
       </ZineGrid>
 
       <ZineGrid className="pt-18 pb-18 lg:pt-32 lg:pb-32">
-        <p className="max-w-[314px] text-[26px] leading-[31px] tracking-[-0.02em] lg:col-span-11 lg:max-w-none lg:text-[38px] lg:leading-[44px]">
+        <p className="max-w-[314px] text-[26px] leading-[31px] tracking-[-0.02em] md:max-w-none lg:col-span-11 lg:text-[38px] lg:leading-[44px]">
           Write the step in the margin of the Rule with the check date
           underneath. Then take the step together. If it breaks, undo it at the
           check and write down what went wrong, so the next try starts from what
