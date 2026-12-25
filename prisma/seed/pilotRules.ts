@@ -61,6 +61,7 @@ function dataFor(pilot: PilotSeed) {
     communityLocation: pilot.communityLocation,
     orgType: pilot.orgType,
     seeded: true,
+    claimTokenHash: null,
   };
 }
 
@@ -70,8 +71,12 @@ async function upsertPilot(
 ): Promise<{ action: SeedPilotRulesResult["action"]; id: string }> {
   const data = dataFor(pilot);
   const rows = await prisma.publishedRule.findMany({
-    where: { title: { in: pilot.aliases }, userId: null },
-    orderBy: { createdAt: "asc" },
+    where: {
+      title: { in: pilot.aliases },
+      userId: null,
+      OR: [{ seeded: true }, { claimTokenHash: null }],
+    },
+    orderBy: [{ seeded: "desc" }, { createdAt: "asc" }],
     select: {
       id: true,
       title: true,
@@ -81,6 +86,7 @@ async function upsertPilot(
       communityLocation: true,
       orgType: true,
       seeded: true,
+      claimTokenHash: true,
     },
   });
 
@@ -103,6 +109,7 @@ async function upsertPilot(
     canonical.communityLocation === data.communityLocation &&
     canonical.orgType === data.orgType &&
     canonical.seeded === true &&
+    canonical.claimTokenHash === null &&
     isDeepStrictEqual(canonical.document, data.document);
 
   let action: SeedPilotRulesResult["action"] = "unchanged";
@@ -135,7 +142,9 @@ async function upsertPilot(
 /**
  * Upserts the three consenting pilot Rules as public and featured.
  * Other titles are left alone. Only catalog rows (userId null) are
- * matched — a member-owned Rule with a pilot name is never overwritten.
+ * matched — a member-owned Rule with a pilot name is never overwritten, nor is
+ * one a guest's browser can still claim. A claim left on a seeded row is
+ * cleared, or the browser that made it could edit, delete or keep the pilot.
  * Extra catalog copies of a pilot title are taken out of the catalog so
  * two featured rows cannot share a name.
  */

@@ -48,6 +48,7 @@ describe("seedPilotRules", () => {
         where: {
           title: { in: [PILOT_RULE_TITLES[0]] },
           userId: null,
+          OR: [{ seeded: true }, { claimTokenHash: null }],
         },
       }),
     );
@@ -113,6 +114,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Colorado",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
       ])
       .mockResolvedValueOnce([
@@ -125,6 +127,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Boulder",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
       ])
       .mockResolvedValueOnce([
@@ -137,6 +140,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Boulder",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
       ]);
 
@@ -146,6 +150,33 @@ describe("seedPilotRules", () => {
     expect(createMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
     expect(updateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("clears a browser's claim on a pilot whose words already match", async () => {
+    findManyMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: "bsm-1",
+          title: PILOT_RULE_TITLES[2],
+          summary: completedRules.boulderCountyStreetMedics.summary,
+          document: completedRules.boulderCountyStreetMedics.document,
+          visibility: RULE_VISIBILITY.public_and_featured,
+          communityLocation: "Boulder",
+          orgType: "mutualAid",
+          seeded: true,
+          claimTokenHash: "hash-of-the-first-browser",
+        },
+      ]);
+    createMock.mockResolvedValue({ id: "other" });
+
+    await seedPilotRules(prismaStub() as never);
+
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "bsm-1" },
+      data: expect.objectContaining({ claimTokenHash: null }),
+    });
   });
 
   it("unpublishes a second featured copy of the same pilot title", async () => {
@@ -160,6 +191,7 @@ describe("seedPilotRules", () => {
           communityLocation: "Colorado",
           orgType: "mutualAid",
           seeded: true,
+          claimTokenHash: null,
         },
         {
           id: "mac-extra",
@@ -209,5 +241,99 @@ describe("seedPilotRules", () => {
         data: expect.objectContaining({ userId: null }),
       }),
     );
+  });
+
+  describe("with a guest's own Rule named Boulder Street Medics", () => {
+    const guestRule = {
+      id: "guest-1",
+      title: PILOT_RULE_TITLES[2],
+      userId: null,
+      summary: "Ours",
+      document: { sections: [] },
+      visibility: RULE_VISIBILITY.private,
+      communityLocation: null,
+      orgType: null,
+      seeded: false,
+      claimTokenHash: "a-guest-browser",
+      createdAt: 1,
+    };
+    type Row = Omit<typeof guestRule, "claimTokenHash" | "visibility"> & {
+      claimTokenHash: string | null;
+      visibility: string;
+    };
+
+    /** Answers the seed's own query, so a looser one would find the guest's row. */
+    function storeRows(rows: Row[]) {
+      findManyMock.mockImplementation(({ where, orderBy }) => {
+        const matches = (row: Row, conditions: Record<string, unknown>) =>
+          Object.entries(conditions).every(
+            ([key, value]) => row[key as keyof Row] === value,
+          );
+        return Promise.resolve(
+          rows
+            .filter(
+              (row) =>
+                where.title.in.includes(row.title) &&
+                row.userId === where.userId &&
+                where.OR.some((either: Record<string, unknown>) =>
+                  matches(row, either),
+                ),
+            )
+            .sort((a, b) => {
+              for (const order of orderBy as Record<string, string>[]) {
+                const [key, direction] = Object.entries(order)[0];
+                const gap =
+                  Number(a[key as keyof Row]) - Number(b[key as keyof Row]);
+                if (gap !== 0) return direction === "asc" ? gap : -gap;
+              }
+              return 0;
+            }),
+        );
+      });
+      createMock.mockResolvedValue({ id: "new" });
+    }
+
+    const writtenIds = () => [
+      ...updateMock.mock.calls.map(([{ where }]) => where.id),
+      ...updateManyMock.mock.calls.flatMap(([{ where }]) => where.id.in),
+    ];
+
+    it("makes its own row and leaves the guest's alone", async () => {
+      storeRows([guestRule]);
+      await seedPilotRules(prismaStub() as never);
+      expect(createMock).toHaveBeenCalledTimes(3);
+      expect(writtenIds()).toEqual([]);
+    });
+
+    it("picks the seeded row before an older one without a claim", async () => {
+      storeRows([
+        { ...guestRule, id: "older", claimTokenHash: null },
+        { ...guestRule, id: "pilot", seeded: true, createdAt: 2 },
+      ]);
+      const result = await seedPilotRules(prismaStub() as never);
+      expect(result.ids[2]).toBe("pilot");
+      expect(writtenIds()).toEqual(["pilot"]);
+    });
+
+    it("writes the seeded row, clears its claim and leaves the guest's alone", async () => {
+      storeRows([
+        guestRule,
+        {
+          ...guestRule,
+          id: "pilot",
+          seeded: true,
+          visibility: RULE_VISIBILITY.public_and_featured,
+          claimTokenHash: "the-first-browser",
+          createdAt: 2,
+        },
+      ]);
+      const result = await seedPilotRules(prismaStub() as never);
+      expect(result.ids[2]).toBe("pilot");
+      expect(writtenIds()).toEqual(["pilot"]);
+      expect(updateMock.mock.calls[0][0].data).toMatchObject({
+        claimTokenHash: null,
+        document: completedRules.boulderCountyStreetMedics.document,
+      });
+    });
   });
 });
