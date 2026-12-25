@@ -7,6 +7,7 @@ import {
 } from "../publishedRuleAccess";
 import { communityLogoUrl } from "../create/communityLogoUrl";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
+import { readableSurfaceColor } from "../create/previewSurfaceColor";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
@@ -236,6 +237,8 @@ export type OwnerPublishedRuleListItem = {
 
 type OwnedOrInvitedRuleListItem = OwnerPublishedRuleListItem & {
   logoUrl: string | null;
+  /** `null` for a Rule finished before colors were saved. */
+  surfaceColor: string | null;
 };
 
 const PROFILE_RULE_SELECT = {
@@ -243,20 +246,24 @@ const PROFILE_RULE_SELECT = {
   document: true,
 } as const;
 
-/** Profile shows only the logo, so the rest of the document stays on the server. */
-function withLogoOnly({
+/** Profile shows only the logo and color, so the rest of the document stays on the server. */
+function withLogoAndColor({
   document,
   ...item
 }: OwnerPublishedRuleListItem & {
   document: Prisma.JsonValue;
 }): OwnedOrInvitedRuleListItem {
-  const logo =
+  const saved =
     document !== null &&
     typeof document === "object" &&
     !Array.isArray(document)
-      ? document.communityAvatarUrl
+      ? document
       : null;
-  return { ...item, logoUrl: communityLogoUrl(logo) };
+  return {
+    ...item,
+    logoUrl: communityLogoUrl(saved?.communityAvatarUrl),
+    surfaceColor: readableSurfaceColor(saved?.surfaceColor) ?? null,
+  };
 }
 
 /**
@@ -307,7 +314,7 @@ export async function listPublishedRulesForUser(
       take: clamped,
       select: PROFILE_RULE_SELECT,
     });
-    return rows.map(withLogoOnly);
+    return rows.map(withLogoAndColor);
   } catch {
     return null;
   }
@@ -338,7 +345,7 @@ export async function listStakeholderRulesForUser(
         rule: { select: PROFILE_RULE_SELECT },
       },
     });
-    return rows.map((r) => withLogoOnly(r.rule));
+    return rows.map((r) => withLogoAndColor(r.rule));
   } catch {
     return null;
   }

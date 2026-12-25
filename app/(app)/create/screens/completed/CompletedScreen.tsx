@@ -203,7 +203,7 @@ export function CompletedScreen() {
   };
 
   const handleInviteMembers = async () => {
-    if (!(await editFinishedRule())) return;
+    if (!(await editFinishedRule("invite"))) return;
     router.push(
       createFlowStepPath("confirm-stakeholders", {
         [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:

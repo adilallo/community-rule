@@ -419,6 +419,7 @@ export type MyPublishedRule = {
   /** `owner` = authored rule; `stakeholder` = accepted invite (view only). */
   role: "owner" | "stakeholder";
   logoUrl: string | null;
+  surfaceColor: string | null;
 };
 
 /**

@@ -9,6 +9,7 @@ const rule = (id: string, title: string, role: string) => ({
   updatedAt: at,
   role,
   logoUrl: null,
+  surfaceColor: null,
 });
 const OWNED = "Oak Street Garden";
 const INVITED = "Hawthorn Row Seed Library";

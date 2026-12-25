@@ -39,7 +39,7 @@ vi.mock("../../lib/server/session", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: () => false,
+  isRuleAdmin: () => false,
 }));
 
 vi.mock("../../lib/server/publicOrigin", () => ({

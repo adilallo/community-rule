@@ -29,7 +29,6 @@ import {
   clearLastPublishedRule,
   finishedAtIso,
   readLastPublishedRule,
-  writeLastPublishedRule,
   type StoredLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
 import {
@@ -42,7 +41,10 @@ import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftS
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
 import { createRuleEntryPath } from "../create/utils/createRuleEntry";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
-import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
+import {
+  continueSavedDraftFromProfile,
+  openRuleForInvitesFromProfile,
+} from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useResendWait } from "../../hooks/useResendWait";
@@ -479,28 +481,39 @@ export default function ProfilePageClient() {
     }
   }, [load, ruleDeleteBusy, ruleDeleteTarget, t]);
 
+  const toStoredRule = useCallback(
+    (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
+      if (
+        rule.document === null ||
+        typeof rule.document !== "object" ||
+        Array.isArray(rule.document)
+      ) {
+        return null;
+      }
+      const finishedAt = finishedAtIso(rule.createdAt);
+      return {
+        id: rule.id,
+        title: rule.title,
+        summary: rule.summary,
+        document: rule.document as Record<string, unknown>,
+        ...(finishedAt ? { finishedAt } : {}),
+      };
+    },
+    [],
+  );
+
   const handleInviteMembers = useCallback(
     async (id: string) => {
       setActionError(null);
       const detail = await fetchPublishedRuleDetail(id);
-      if (
-        !detail ||
-        !detail.viewerIsOwner ||
-        detail.rule.document === null ||
-        typeof detail.rule.document !== "object" ||
-        Array.isArray(detail.rule.document)
-      ) {
+      const stored = detail?.viewerIsOwner ? toStoredRule(detail.rule) : null;
+      if (!stored) {
         setActionError(t("actionError"));
         return;
       }
-      const finishedAt = finishedAtIso(detail.rule.createdAt);
-      writeLastPublishedRule({
-        id: detail.rule.id,
-        title: detail.rule.title,
-        summary: detail.rule.summary,
-        document: detail.rule.document as Record<string, unknown>,
-        ...(finishedAt ? { finishedAt } : {}),
-      });
+      if (!(await openRuleForInvitesFromProfile(stored, requestConfirm))) {
+        return;
+      }
       router.push(
         createFlowStepPath("confirm-stakeholders", {
           [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
@@ -509,7 +522,7 @@ export default function ProfilePageClient() {
         }),
       );
     },
-    [router, t],
+    [requestConfirm, router, t, toStoredRule],
   );
 
   const handleDuplicateRule = useCallback(
@@ -606,27 +619,6 @@ export default function ProfilePageClient() {
     setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
   }, [draftDeleteBusy, load, t]);
-
-  const toStoredRule = useCallback(
-    (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
-      if (
-        rule.document === null ||
-        typeof rule.document !== "object" ||
-        Array.isArray(rule.document)
-      ) {
-        return null;
-      }
-      const finishedAt = finishedAtIso(rule.createdAt);
-      return {
-        id: rule.id,
-        title: rule.title,
-        summary: rule.summary,
-        document: rule.document as Record<string, unknown>,
-        ...(finishedAt ? { finishedAt } : {}),
-      };
-    },
-    [],
-  );
 
   const storedRuleForExport = useCallback(
     async (id: string): Promise<StoredLastPublishedRule | null> => {

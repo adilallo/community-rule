@@ -539,7 +539,10 @@ export function ProfilePageView({
                           ]}
                           logoUrl={rule.logoUrl ?? undefined}
                           communityName={rule.title}
-                          surfaceColor="var(--color-surface-invert-brand-teal)"
+                          surfaceColor={
+                            rule.surfaceColor ??
+                            "var(--color-surface-invert-brand-teal)"
+                          }
                           className="w-full md:rule-l"
                         />
                       </div>
@@ -569,7 +572,9 @@ export function ProfilePageView({
                         titleHref={`/rules/${encodeURIComponent(rule.id)}`}
                         logoUrl={rule.logoUrl ?? undefined}
                         communityName={rule.title}
-                        surfaceColor="var(--color-lime-lime100)"
+                        surfaceColor={
+                          rule.surfaceColor ?? "var(--color-lime-lime100)"
+                        }
                         className="w-full md:rule-l"
                       />
                     ))}

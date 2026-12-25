@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import messages from "../../../messages/en/index";
+import { communityMark } from "../../../lib/create/communityMark";
 import DeleteAccount from "../../../app/components/modals/DeleteAccount";
 
 describe("DeleteAccount modal", () => {
@@ -66,6 +67,11 @@ describe("DeleteAccount modal", () => {
       screen.getByRole("heading", { level: 1, name: "Delete your account" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Juniper Street Food Share")).toBeInTheDocument();
+    expect(
+      document.querySelector(
+        `path[d="${communityMark("Juniper Street Food Share").shape}"]`,
+      ),
+    ).toBeInTheDocument();
     const confirm = screen.getByRole("button", { name: "Delete account" });
     expect(confirm).toBeDisabled();
     await user.click(

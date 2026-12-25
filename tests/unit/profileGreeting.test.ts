@@ -22,6 +22,7 @@ function rule(
     createdAt: ago(hoursAgo),
     updatedAt: ago(hoursAgo),
     logoUrl: null,
+    surfaceColor: null,
   };
 }
 

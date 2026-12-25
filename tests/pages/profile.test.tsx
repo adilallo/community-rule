@@ -134,6 +134,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -301,6 +302,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -350,6 +352,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
             {
               id: "rule-invited",
@@ -359,6 +362,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-10-01T00:00:00.000Z",
               role: "stakeholder",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -406,6 +410,7 @@ describe("ProfilePageView", () => {
               updatedAt: "2026-11-01T00:00:00.000Z",
               role: "owner",
               logoUrl: null,
+              surfaceColor: null,
             },
           ],
         })}
@@ -444,6 +449,7 @@ describe("ProfilePageView", () => {
                     updatedAt: "2026-11-01T00:00:00.000Z",
                     role: card === "owned" ? "owner" : "stakeholder",
                     logoUrl: logo,
+                    surfaceColor: null,
                   },
                 ],
               },
@@ -462,6 +468,41 @@ describe("ProfilePageView", () => {
         screen.queryByRole("img", { name: "Garden Coop" }),
       ).not.toBeInTheDocument();
       expect(screen.getByText("G")).toBeInTheDocument();
+    },
+  );
+
+  test.each([
+    ["owner", "var(--color-surface-invert-brand-teal)"],
+    ["stakeholder", "var(--color-lime-lime100)"],
+  ] as const)(
+    "a %s's finished Rule keeps its own color, and an older one the usual color",
+    (role, usual) => {
+      const rule = (id: string, surfaceColor: string | null) => ({
+        id,
+        title: `Rule ${id}`,
+        summary: null,
+        createdAt: "2026-11-01T00:00:00.000Z",
+        updatedAt: "2026-11-01T00:00:00.000Z",
+        role,
+        logoUrl: null,
+        surfaceColor,
+      });
+      render(
+        <ProfilePageView
+          {...viewProps({
+            rules: [rule("new", "hsl(72, 92%, 89%)"), rule("old", null)],
+          })}
+        />,
+      );
+      const styleOf = (name: string) =>
+        screen
+          .getByRole("link", { name })
+          .closest("[style]")
+          ?.getAttribute("style") ?? "";
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "hsl(72, 92%, 89%)";
+      expect(styleOf("Rule new")).toContain(probe.style.backgroundColor);
+      expect(styleOf("Rule old")).toContain(usual);
     },
   );
 
@@ -533,6 +574,7 @@ describe("ProfilePageView", () => {
       updatedAt: "2026-10-01T00:00:00.000Z",
       role: "stakeholder" as const,
       logoUrl: null,
+      surfaceColor: null,
     };
     const { rerender } = render(
       <ProfilePageView {...viewProps({ greeting: "first", rules: [invited] })} />,

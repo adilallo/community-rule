@@ -8,6 +8,11 @@ import {
   within,
 } from "../utils/test-utils";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
+import {
+  readAnonymousCreateFlowState,
+  writeAnonymousCreateFlowState,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { testRouter } from "../mocks/navigation";
 import messages from "../../messages/en/index";
 
 const duplicatePublishedRule = vi.hoisted(() => vi.fn());
@@ -21,7 +26,10 @@ const rule = {
   updatedAt: "2026-11-01T00:00:00.000Z",
   role: "owner",
   logoUrl: null,
+  surfaceColor: null,
 };
+
+const named = (template: string) => template.replace("{{title}}", rule.title);
 
 vi.mock("../../lib/create/api", () => ({
   deleteAccount: vi.fn(),
@@ -34,6 +42,7 @@ vi.mock("../../lib/create/api", () => ({
   fetchMyPublishedRules: async () => [rule],
   fetchPublishedRuleDetail: async () => ({
     rule: { ...rule, document: { sections: [] } },
+    viewerIsOwner: true,
   }),
   fetchServerDraftForProfile: async () => ({ hasDraft: false }),
   logout: vi.fn(),
@@ -49,6 +58,8 @@ vi.mock("../../lib/create/ruleExport", async (importOriginal) => ({
 beforeEach(() => {
   duplicatePublishedRule.mockReset();
   downloadStoredRuleAsPdf.mockReset();
+  testRouter.push.mockReset();
+  localStorage.clear();
 });
 
 afterEach(cleanup);
@@ -61,7 +72,7 @@ describe("Profile Rule actions", () => {
     );
     render(<ProfilePageClient />);
     const duplicate = await screen.findByRole("button", {
-      name: messages.pages.profile.duplicate,
+      name: named(messages.pages.profile.duplicateNamed),
     });
 
     fireEvent.click(duplicate);
@@ -81,6 +92,47 @@ describe("Profile Rule actions", () => {
     );
   });
 
+  test("Invite your members asks before it takes the place of another draft", async () => {
+    const draft = {
+      title: "Seed Library",
+      communityContext: "We lend seeds.",
+    };
+    writeAnonymousCreateFlowState(draft);
+    render(<ProfilePageClient />);
+    const { topNav } = messages.create;
+    const invite = await screen.findByRole("button", {
+      name: named(messages.pages.profile.inviteMembersNamed),
+    });
+
+    fireEvent.click(invite);
+    const question = await screen.findByRole("dialog", {
+      name: topNav.editReplaceDraftTitle,
+    });
+    expect(
+      within(question).getByText(topNav.inviteReplaceDraftDescription),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(question).getByRole("button", {
+        name: topNav.editReplaceDraftCancel,
+      }),
+    );
+    await waitFor(() => expect(question).not.toBeInTheDocument());
+    expect(readAnonymousCreateFlowState()).toMatchObject(draft);
+    expect(testRouter.push).not.toHaveBeenCalled();
+
+    fireEvent.click(invite);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: topNav.inviteReplaceDraftProceed,
+      }),
+    );
+    await waitFor(() => expect(testRouter.push).toHaveBeenCalledTimes(1));
+    expect(readAnonymousCreateFlowState()).toMatchObject({
+      title: rule.title,
+      editingPublishedRuleId: rule.id,
+    });
+  });
+
   test("says so when the PDF cannot be made", async () => {
     downloadStoredRuleAsPdf.mockRejectedValue(new Error("no font"));
     render(<ProfilePageClient />);
@@ -94,7 +146,7 @@ describe("Profile Rule actions", () => {
     });
     fireEvent.click(
       within(dialog).getByRole("button", {
-        name: messages.modals.deleteAccount.exportPdf,
+        name: named(messages.modals.deleteAccount.exportPdfNamed),
       }),
     );
     expect(
