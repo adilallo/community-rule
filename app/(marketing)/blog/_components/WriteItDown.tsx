@@ -1,5 +1,5 @@
-import Button from "../../../../components/buttons/Button";
-import messages from "../../../../../messages/en/index";
+import Button from "../../../components/buttons/Button";
+import messages from "../../../../messages/en/index";
 
 const { heading, line, button, href } = messages.pages.blogPost.writeItDown;
 
