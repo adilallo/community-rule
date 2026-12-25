@@ -73,11 +73,11 @@ describe("header of the finished Rule page", () => {
     sessionStorage.clear();
   });
 
-  it("offers Share, Export, Edit and Exit with a finished Rule", async () => {
+  it("offers Share, Export, Edit and Done with a finished Rule", async () => {
     writeLastPublishedRule(rule);
     renderFlow();
     expect(
-      await screen.findByRole("button", { name: "Exit" }),
+      await screen.findByRole("button", { name: "Done" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Share/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Export/ })).toBeInTheDocument();
@@ -87,18 +87,18 @@ describe("header of the finished Rule page", () => {
   it("offers only the way out when there is no finished Rule", async () => {
     renderFlow();
     expect(
-      await screen.findByRole("button", { name: "Exit" }),
+      await screen.findByRole("button", { name: "Done" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Share/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Export/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
   });
 
-  it("keeps a fresh copy to Edit and Exit", async () => {
+  it("keeps a fresh copy to Edit and Save and exit", async () => {
     writeLastPublishedRule({ ...rule, copiedFromTitle: "Another community" });
     renderFlow();
     expect(
-      await screen.findByRole("button", { name: "Exit" }),
+      await screen.findByRole("button", { name: "Save and exit" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Edit/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Share/ })).toBeNull();

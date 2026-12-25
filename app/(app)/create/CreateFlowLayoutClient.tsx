@@ -1128,6 +1128,13 @@ function CreateFlowLayoutContent({
             : undefined
         }
         onExit={handleExit}
+        exitLabel={
+          !isCompletedStep
+            ? undefined
+            : isCopyReady
+              ? messages.create.topNav.saveAndExit
+              : create.reviewAndComplete.completed.done
+        }
         palette={isCompletedStep ? "inverse" : undefined}
         className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />
