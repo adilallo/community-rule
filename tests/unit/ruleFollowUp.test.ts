@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getSessionPepperMock = vi.fn();
 const sendFollowUpMock = vi.fn();
 const findManyMock = vi.fn();
+const findFirstMock = vi.fn();
+const updateMock = vi.fn();
 const updateManyMock = vi.fn();
 const originFromHostMock = vi.fn();
 
@@ -25,8 +27,12 @@ vi.mock("../../lib/logger", () => ({
 import { sendDueRuleFollowUpEmails } from "../../lib/server/ruleFollowUp";
 
 const db = {
+  $transaction: (work: (_tx: unknown) => Promise<unknown>) => work(db),
+  $queryRaw: async () => [],
   publishedRule: {
     findMany: (...args: unknown[]) => findManyMock(...args),
+    findFirst: (...args: unknown[]) => findFirstMock(...args),
+    update: (...args: unknown[]) => updateMock(...args),
     updateMany: (...args: unknown[]) => updateManyMock(...args),
   },
 };
@@ -47,10 +53,19 @@ function dueRule(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** Listed as due, and still so when its turn comes. */
+function isDue(overrides: Record<string, unknown> = {}) {
+  const { id, updatedAt, ...rule } = dueRule(overrides);
+  findManyMock.mockResolvedValueOnce([{ id, updatedAt }]);
+  findFirstMock.mockResolvedValueOnce(rule);
+}
+
 beforeEach(() => {
   getSessionPepperMock.mockReset();
   sendFollowUpMock.mockReset();
   findManyMock.mockReset();
+  findFirstMock.mockReset();
+  updateMock.mockReset();
   updateManyMock.mockReset();
   originFromHostMock.mockReset();
   getSessionPepperMock.mockReturnValue("test-pepper-16chars");
@@ -61,7 +76,7 @@ beforeEach(() => {
 
 describe("sendDueRuleFollowUpEmails", () => {
   it("sends once to the pen-holder and records sentAt", async () => {
-    findManyMock.mockResolvedValueOnce([dueRule()]);
+    isDue();
 
     const now = new Date("2026-11-10T12:00:00.000Z");
     const result = await sendDueRuleFollowUpEmails(db as never, now);
@@ -77,67 +92,83 @@ describe("sendDueRuleFollowUpEmails", () => {
         markdownUrl: expect.stringContaining("/export/md?t="),
       }),
     );
-    expect(updateManyMock).toHaveBeenCalledTimes(1);
-    expect(updateManyMock).toHaveBeenCalledWith({
-      where: { id: "rule-1", followUpEmailSentAt: null, updatedAt: lastSaved },
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "rule-1" },
       data: { followUpEmailSentAt: now, updatedAt: lastSaved },
     });
+    expect(updateManyMock).not.toHaveBeenCalled();
+    const due = {
+      followUpEmailSentAt: null,
+      userId: { not: null },
+      createdAt: { lte: new Date("2026-11-08T12:00:00.000Z") },
+      uneditedCopy: false,
+    };
     expect(findManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: due }),
+    );
+    expect(findFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          followUpEmailSentAt: null,
-          userId: { not: null },
-          createdAt: { lte: new Date("2026-11-08T12:00:00.000Z") },
-          uneditedCopy: false,
-        },
+        where: { ...due, id: "rule-1", updatedAt: lastSaved },
       }),
     );
   });
 
   it("skips rows with no mailbox and does not mark them sent", async () => {
-    findManyMock.mockResolvedValueOnce([dueRule({ user: { email: "" } })]);
+    isDue({ user: { email: "" } });
     const result = await sendDueRuleFollowUpEmails(db as never);
     expect(result.skipped).toBe(1);
     expect(sendFollowUpMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
     expect(updateManyMock).not.toHaveBeenCalled();
   });
 
   it("does not send when another run already claimed the row", async () => {
     findManyMock.mockResolvedValueOnce([dueRule()]);
-    updateManyMock.mockResolvedValueOnce({ count: 0 });
+    findFirstMock.mockResolvedValueOnce(null);
     const result = await sendDueRuleFollowUpEmails(db as never);
     expect(result).toEqual({ sent: 0, failed: 0, skipped: 1 });
     expect(sendFollowUpMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("goes on with the next owner when one Rule cannot be claimed", async () => {
+    findManyMock.mockResolvedValueOnce([dueRule({ id: "rule-0" }), dueRule()]);
+    findFirstMock
+      .mockRejectedValueOnce(new Error("the transaction ran out of time"))
+      .mockResolvedValueOnce(dueRule());
+    const result = await sendDueRuleFollowUpEmails(db as never);
+    expect(result).toEqual({ sent: 1, failed: 1, skipped: 0 });
+    expect(sendFollowUpMock).toHaveBeenCalledTimes(1);
+    expect(updateManyMock).not.toHaveBeenCalled();
   });
 
   it("clears the claim when mail fails so the hourly job can retry", async () => {
-    findManyMock.mockResolvedValueOnce([dueRule({ id: "rule-3" })]);
+    isDue({ id: "rule-3" });
     sendFollowUpMock.mockRejectedValueOnce(new Error("smtp down"));
     const now = new Date("2026-11-10T12:00:00.000Z");
     const result = await sendDueRuleFollowUpEmails(db as never, now);
     expect(result.failed).toBe(1);
     expect(sendFollowUpMock).toHaveBeenCalledTimes(1);
-    expect(updateManyMock).toHaveBeenNthCalledWith(1, {
-      where: { id: "rule-3", followUpEmailSentAt: null, updatedAt: lastSaved },
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: "rule-3" },
       data: { followUpEmailSentAt: now, updatedAt: lastSaved },
     });
-    expect(updateManyMock).toHaveBeenNthCalledWith(2, {
+    expect(updateManyMock).toHaveBeenNthCalledWith(1, {
       where: { id: "rule-3", followUpEmailSentAt: now, updatedAt: lastSaved },
       data: { followUpEmailSentAt: null, updatedAt: lastSaved },
     });
   });
 
   it("releases a claim on a Rule that was saved while its mail failed", async () => {
-    findManyMock.mockResolvedValueOnce([dueRule()]);
+    isDue();
     sendFollowUpMock.mockRejectedValueOnce(new Error("smtp down"));
-    updateManyMock
-      .mockResolvedValueOnce({ count: 1 })
-      .mockResolvedValueOnce({ count: 0 });
+    updateManyMock.mockResolvedValueOnce({ count: 0 });
     const now = new Date("2026-11-10T12:00:00.000Z");
 
     await sendDueRuleFollowUpEmails(db as never, now);
 
-    expect(updateManyMock).toHaveBeenNthCalledWith(3, {
+    expect(updateManyMock).toHaveBeenNthCalledWith(2, {
       where: { id: "rule-1", followUpEmailSentAt: now },
       data: { followUpEmailSentAt: null },
     });
@@ -147,7 +178,7 @@ describe("sendDueRuleFollowUpEmails", () => {
     [0, false],
     [1, true],
   ])("with %i people invited, invited is %s", async (stakeholders, invited) => {
-    findManyMock.mockResolvedValueOnce([dueRule({ _count: { stakeholders } })]);
+    isDue({ _count: { stakeholders } });
     await sendDueRuleFollowUpEmails(db as never);
     expect(sendFollowUpMock).toHaveBeenCalledWith(
       expect.objectContaining({ invited }),
@@ -159,7 +190,7 @@ describe("sendDueRuleFollowUpEmails", () => {
     ["shared_by_link", true],
     ["public_and_featured", true],
   ])("with visibility %s, linkOn is %s", async (visibility, linkOn) => {
-    findManyMock.mockResolvedValueOnce([dueRule({ visibility })]);
+    isDue({ visibility });
     await sendDueRuleFollowUpEmails(db as never);
     expect(sendFollowUpMock).toHaveBeenCalledWith(
       expect.objectContaining({ linkOn }),
@@ -170,7 +201,7 @@ describe("sendDueRuleFollowUpEmails", () => {
     ["2026-11-11T09:00:00.000Z", false],
     ["2026-11-11T09:00:00.001Z", true],
   ])("run at %s, three days after finishing, late is %s", async (at, late) => {
-    findManyMock.mockResolvedValueOnce([dueRule()]);
+    isDue();
     await sendDueRuleFollowUpEmails(db as never, new Date(at));
     expect(sendFollowUpMock).toHaveBeenCalledWith(
       expect.objectContaining({ late }),
