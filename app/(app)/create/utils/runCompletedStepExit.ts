@@ -20,7 +20,9 @@ function whoseDraft(): "nobody" | "shown" | "same" | "another" {
   if (!createFlowStateHasAnswers(draft)) return "nobody";
   const shown = readLastPublishedRule();
   if (!shown) return "another";
-  if (draft.editingPublishedRuleId?.trim() === shown.id) return "shown";
+  // An edit of another Rule can read the same as this one, so the id decides.
+  const editingId = draft.editingPublishedRuleId?.trim();
+  if (editingId) return editingId === shown.id ? "shown" : "another";
   return !publishedRuleEditWouldReplaceDraft(draft, shown) ||
     publishedRuleWasMadeFrom(draft, shown)
     ? "same"

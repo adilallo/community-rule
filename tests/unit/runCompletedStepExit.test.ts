@@ -126,6 +126,15 @@ describe("runCompletedStepExit", () => {
     expect(await exitWith(draft)).toBe("kept");
   });
 
+  it.each([
+    ["keeps the edit of another Rule that reads the same", "rule-2", "kept"],
+    ["clears the same draft when it is no edit", undefined, "cleared"],
+    ["takes an id of only spaces as no id", "  ", "cleared"],
+  ])("%s", async (_name, editingPublishedRuleId, result) => {
+    const draft = { ...answers, editingPublishedRuleId };
+    expect(await exitWith(draft, finish(answers))).toBe(result);
+  });
+
   it("keeps a draft when no finished Rule is known", async () => {
     expect(await exitWith({ title: "River Repair Club" }, null)).toBe("kept");
   });
