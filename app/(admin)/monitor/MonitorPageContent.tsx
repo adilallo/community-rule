@@ -13,7 +13,7 @@ export default function MonitorPageContent() {
     <div className="min-h-screen bg-[var(--color-surface-default-primary)]">
       <Top folderTop={false} />
 
-      <main className="page-container py-[var(--space-800)]">
+      <div className="page-container py-[var(--space-800)]">
         <div className="mb-[var(--space-800)]">
           <h1 className="text-4xl font-bold text-[var(--color-content-default-primary)] mb-[var(--space-400)]">
             {p.title}
@@ -158,7 +158,7 @@ export default function MonitorPageContent() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <Footer />
     </div>
