@@ -374,6 +374,11 @@ and when the mail server refused an address, less and less often, down to once
 a day. It never gives up, so a Rule can wait for days. Its owner already sees
 it as deleted.
 
+The link in each email ends 30 days after that email. A later attempt for
+somebody else does not change it. The stored PDF stays while anyone is waiting
+and until 30 days after the last email that was accepted, so one address that
+is always refused keeps the PDF, but keeps nobody's link open.
+
 Each run prints `waitingRules` and `waitingPeople`, and logs an error with the
 Rule ids while anyone is waiting. To count the Rules without sending anything:
 

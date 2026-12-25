@@ -5,11 +5,11 @@ import {
 } from "./deletedRuleCopies";
 import { loadInvitedReaders } from "./invitedReaders";
 import {
-  DELETE_TRANSACTION,
   makeRuleCopies,
   markRuleDeleting,
   untilUnchanged,
 } from "./ruleDeletion";
+import { RULE_LOCK_TRANSACTION } from "./ruleLock";
 import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
 
 type Outcome = { uploads: string[]; waitingIds: string[]; leftIds: string[] };
@@ -57,7 +57,17 @@ export async function deleteAccount(
           { id: string }[]
         >`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
         if (locked.length === 0) return GONE;
-        await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
+        // Also other people's Rules with an invitation this delete changes: it
+        // takes the account's id out of them, or the whole row further down.
+        await tx.$queryRaw`
+          SELECT "id" FROM "PublishedRule"
+          WHERE "userId" = ${userId} OR "id" IN (
+            SELECT "ruleId" FROM "RuleStakeholder"
+            WHERE "userId" = ${userId}
+              OR "invitedByUserId" = ${userId}
+              OR "email" = ${owner.email}
+          )
+          ORDER BY "id" FOR UPDATE`;
         const rules = await tx.publishedRule.findMany({
           where: { userId },
           select: { id: true, updatedAt: true },
@@ -107,7 +117,7 @@ export async function deleteAccount(
           waitingIds,
           leftIds: left.map((row) => row.ruleId),
         };
-      }, DELETE_TRANSACTION);
+      }, RULE_LOCK_TRANSACTION);
     },
   );
 

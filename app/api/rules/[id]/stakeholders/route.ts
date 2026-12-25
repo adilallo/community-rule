@@ -7,10 +7,7 @@ import {
 import { rateLimitHits } from "../../../../../lib/server/rateLimit";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
-import {
-  inviteStatus,
-  sendingStoppedBefore,
-} from "../../../../../lib/server/inviteSending";
+import { inviteStatus } from "../../../../../lib/server/inviteSending";
 import { createRuleStakeholderInviteAndSendMail } from "../../../../../lib/server/ruleStakeholderInviteOps";
 import {
   conflict,
@@ -170,19 +167,6 @@ export const POST = apiRoute<RouteContext>(
       return serverMisconfigured();
     }
 
-    if (existing) {
-      const cleared = await prisma.ruleStakeholder.deleteMany({
-        where: {
-          id: existing.id,
-          acceptedAt: null,
-          sendingAt: { lt: sendingStoppedBefore() },
-        },
-      });
-      if (cleared.count === 0) {
-        return conflict(ALREADY_LISTED_MESSAGE);
-      }
-    }
-
     const origin = getPublicOrigin(request);
     const sent = await createRuleStakeholderInviteAndSendMail({
       scope: "rules.stakeholders.add",
@@ -193,6 +177,7 @@ export const POST = apiRoute<RouteContext>(
       summary: rule.summary,
       document: rule.document,
       email,
+      replacesUnsentId: existing?.id,
       invitedByUserId: user.id,
       inviterEmail: user.email,
       pepper,
@@ -201,6 +186,9 @@ export const POST = apiRoute<RouteContext>(
     if (sent.ok === false) {
       if (sent.reason === "taken") {
         return conflict(ALREADY_LISTED_MESSAGE);
+      }
+      if (sent.reason === "ruleGone") {
+        return notFound();
       }
       return errorJson(
         "mail_failed",

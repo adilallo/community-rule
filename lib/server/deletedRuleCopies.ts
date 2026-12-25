@@ -14,6 +14,7 @@ import {
 } from "./invitedReaders";
 import { sendDeletedRuleEmail } from "./mail";
 import { mailFailure } from "./mailFailure";
+import { changeInvitations } from "./ruleLock";
 import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
 
 const SCOPE = "deletedRuleCopies";
@@ -39,11 +40,26 @@ function message(err: unknown): string {
   return err instanceof Error ? err.message : "failed";
 }
 
-/** The person's access ends with this row. */
-async function takeOffList(db: PrismaClient, id: string): Promise<void> {
+/**
+ * The person's access ends with this row. `linkEndsAt` is for someone whose
+ * mail went out: the PDF has to stay for as long as their link.
+ */
+async function takeOffList(
+  db: PrismaClient,
+  { id, ruleId }: WaitingRow,
+  linkEndsAt?: Date,
+): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      await db.ruleStakeholder.deleteMany({ where: { id } });
+      await changeInvitations(db, ruleId, async (tx) => {
+        if (linkEndsAt) {
+          await tx.deletedRuleCopy.updateMany({
+            where: { ruleId, expiresAt: { lt: linkEndsAt } },
+            data: { expiresAt: linkEndsAt },
+          });
+        }
+        await tx.ruleStakeholder.deleteMany({ where: { id } });
+      });
       return;
     } catch (err) {
       if (attempt === REMOVE_ATTEMPTS) throw err;
@@ -51,16 +67,16 @@ async function takeOffList(db: PrismaClient, id: string): Promise<void> {
   }
 }
 
+/** Gives the end of the link in this mail: 30 days from now, as it promises. */
 async function sendCopy(
   db: PrismaClient,
   row: WaitingRow,
   origin: string,
   pepper: string,
-): Promise<void> {
-  // Counted from this mail, so the 30 days it promises are true after a delay.
-  const copy = await db.deletedRuleCopy.update({
+): Promise<Date> {
+  const endsAt = Date.now() + DELETED_RULE_COPY_TTL_MS;
+  const copy = await db.deletedRuleCopy.findUniqueOrThrow({
     where: { ruleId: row.ruleId },
-    data: { expiresAt: new Date(Date.now() + DELETED_RULE_COPY_TTL_MS) },
     select: { id: true, title: true, filename: true, pdf: true },
   });
   await sendDeletedRuleEmail({
@@ -70,10 +86,12 @@ async function sendCopy(
     pdfUrl: deletedRuleCopyUrl(
       origin,
       copy.id,
-      deletedRuleCopyToken(copy.id, pepper),
+      endsAt,
+      deletedRuleCopyToken(copy.id, endsAt, pepper),
     ),
     pdf: { filename: copy.filename, content: copy.pdf },
   });
+  return new Date(endsAt);
 }
 
 /**
@@ -107,16 +125,19 @@ export async function sendDeletedRuleCopies(
     for (const row of next) {
       if (mailIsDown) return;
       if (!owed.has(row)) {
-        await takeOffList(db, row.id);
+        await takeOffList(db, row);
         continue;
       }
-      const claimed = await db.ruleStakeholder.updateMany({
-        where: { id: row.id, copyTryAt: row.copyTryAt },
-        data: { copyTryAt: afterHours(1) },
-      });
-      if (claimed.count === 0) continue;
+      const claimed = await changeInvitations(db, row.ruleId, (tx) =>
+        tx.ruleStakeholder.updateMany({
+          where: { id: row.id, copyTryAt: row.copyTryAt },
+          data: { copyTryAt: afterHours(1) },
+        }),
+      );
+      if (!claimed?.count) continue;
+      let linkEndsAt: Date;
       try {
-        await sendCopy(db, row, origin, pepper);
+        linkEndsAt = await sendCopy(db, row, origin, pepper);
       } catch (err) {
         result.failed += 1;
         const failure = mailFailure(err);
@@ -127,22 +148,24 @@ export async function sendDeletedRuleCopies(
           failure,
           code: (err as { responseCode?: number }).responseCode,
         });
-        await db.ruleStakeholder.updateMany({
-          where: { id: row.id },
-          data:
-            failure === "refused"
-              ? {
-                  copyRefusals: { increment: 1 },
-                  copyTryAt: afterHours(
-                    Math.min(MAX_REFUSED_WAIT_HOURS, 2 ** row.copyRefusals),
-                  ),
-                }
-              : { copyTryAt: null },
-        });
+        await changeInvitations(db, row.ruleId, (tx) =>
+          tx.ruleStakeholder.updateMany({
+            where: { id: row.id },
+            data:
+              failure === "refused"
+                ? {
+                    copyRefusals: { increment: 1 },
+                    copyTryAt: afterHours(
+                      Math.min(MAX_REFUSED_WAIT_HOURS, 2 ** row.copyRefusals),
+                    ),
+                  }
+                : { copyTryAt: null },
+          }),
+        );
         continue;
       }
       result.sent += 1;
-      await takeOffList(db, row.id);
+      await takeOffList(db, row, linkEndsAt);
     }
   }
 
@@ -174,7 +197,6 @@ export async function finishRuleDeletions(
     try {
       const uploads = await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "id" = ${id} FOR UPDATE`;
-        // An invitation that was on its way can add its row until here.
         const waiting = await tx.ruleStakeholder.count({
           where: { ruleId: id },
         });

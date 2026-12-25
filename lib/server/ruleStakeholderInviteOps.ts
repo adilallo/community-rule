@@ -1,7 +1,12 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { hashSessionToken, newSessionToken } from "./hash";
-import { sendFirstInvite, whileMarkedSending } from "./inviteSending";
+import {
+  sendFirstInvite,
+  sendingStoppedBefore,
+  whileMarkedSending,
+} from "./inviteSending";
+import { changeOwnInvitations } from "./ruleLock";
 import { STAKEHOLDER_INVITE_TTL_MS } from "./ruleStakeholders";
 
 export function stakeholderInviteVerifyUrl(origin: string, token: string): string {
@@ -11,7 +16,8 @@ export function stakeholderInviteVerifyUrl(origin: string, token: string): strin
 /**
  * Creates a {@link RuleStakeholder} row and sends the invite email. On mail
  * failure the row is gone again. `taken` means another request added the same
- * person first.
+ * person first, `ruleGone` that the Rule was deleted in the meantime.
+ * `replacesUnsentId` is an earlier row of this person whose mail never left.
  */
 export async function createRuleStakeholderInviteAndSendMail(opts: {
   scope: string;
@@ -22,27 +28,46 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
   summary?: string | null;
   document?: unknown;
   email: string;
+  replacesUnsentId?: string;
   invitedByUserId: string;
   inviterEmail: string;
   pepper: string;
-}): Promise<{ ok: true } | { ok: false; reason: "mail_failed" | "taken" }> {
+}): Promise<
+  { ok: true } | { ok: false; reason: "mail_failed" | "taken" | "ruleGone" }
+> {
   const token = newSessionToken();
   const tokenHash = hashSessionToken(token, opts.pepper);
   const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
 
-  let id: string;
+  let added: { id: string } | "taken" | null;
   try {
-    const row = await prisma.ruleStakeholder.create({
-      data: {
-        ruleId: opts.ruleId,
-        email: opts.email,
-        invitedByUserId: opts.invitedByUserId,
-        inviteTokenHash: tokenHash,
-        inviteExpiresAt: expiresAt,
-        sendingAt: new Date(),
+    added = await changeOwnInvitations(
+      prisma,
+      { ruleId: opts.ruleId, ownerId: opts.invitedByUserId },
+      async (tx) => {
+        if (opts.replacesUnsentId) {
+          const cleared = await tx.ruleStakeholder.deleteMany({
+            where: {
+              id: opts.replacesUnsentId,
+              acceptedAt: null,
+              sendingAt: { lt: sendingStoppedBefore() },
+            },
+          });
+          if (cleared.count === 0) return "taken" as const;
+        }
+        return tx.ruleStakeholder.create({
+          data: {
+            ruleId: opts.ruleId,
+            email: opts.email,
+            invitedByUserId: opts.invitedByUserId,
+            inviteTokenHash: tokenHash,
+            inviteExpiresAt: expiresAt,
+            sendingAt: new Date(),
+          },
+          select: { id: true },
+        });
       },
-    });
-    id = row.id;
+    );
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -53,9 +78,14 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
     throw err;
   }
 
-  const outcome = await whileMarkedSending(new Set([id]), () =>
+  if (!added) return { ok: false, reason: "ruleGone" };
+  if (added === "taken") return { ok: false, reason: "taken" };
+  const { id } = added;
+
+  const outcome = await whileMarkedSending(opts.ruleId, new Set([id]), () =>
     sendFirstInvite({
       id,
+      ruleId: opts.ruleId,
       mail: {
         to: opts.email,
         verifyUrl: stakeholderInviteVerifyUrl(opts.origin, token),
@@ -69,6 +99,7 @@ export async function createRuleStakeholderInviteAndSendMail(opts: {
       requestId: opts.requestId,
     }),
   );
+  if (outcome === "ruleDeleted") return { ok: false, reason: "ruleGone" };
   return outcome === "failed"
     ? { ok: false, reason: "mail_failed" }
     : { ok: true };

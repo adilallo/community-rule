@@ -10,9 +10,17 @@ const setCookieMock = vi.fn();
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: (change: (_tx: object) => Promise<unknown>) =>
+      change({
+        $queryRaw: async () => [
+          { id: "u1", userId: "owner-1", deletingSince: null },
+        ],
+        ruleStakeholder: {
+          updateMany: (...args: unknown[]) => updateMock(...args),
+        },
+      }),
     ruleStakeholder: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      updateMany: (...args: unknown[]) => updateMock(...args),
     },
     user: {
       upsert: (...args: unknown[]) => upsertMock(...args),

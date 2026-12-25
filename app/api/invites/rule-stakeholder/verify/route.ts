@@ -18,6 +18,7 @@ import {
   setSessionCookie,
 } from "../../../../../lib/server/session";
 import { refuseCrossSiteWrite } from "../../../../../lib/server/crossSiteRequest";
+import { changeInvitations } from "../../../../../lib/server/ruleLock";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
 import {
@@ -159,16 +160,24 @@ async function handleStakeholderInviteVerify(
       update: {},
     });
 
-    const accepted = await prisma.ruleStakeholder.updateMany({
-      where: { id: row.id },
-      data: {
-        userId: user.id,
-        acceptedAt: new Date(),
-        sendingAt: null,
-      },
-    });
+    // Also while the Rule is being deleted: it stays readable for everyone on
+    // the list until their PDF is out, and accepting takes nobody off it.
+    const accepted = await changeInvitations(
+      prisma,
+      row.ruleId,
+      (tx) =>
+        tx.ruleStakeholder.updateMany({
+          where: { id: row.id },
+          data: {
+            userId: user.id,
+            acceptedAt: new Date(),
+            sendingAt: null,
+          },
+        }),
+      { linkedUserId: user.id },
+    );
     // Taken off the list since the read above.
-    if (accepted.count === 0) {
+    if (!accepted?.count) {
       return redirectWithRequestId(
         request,
         inviteExpiredPath(token),

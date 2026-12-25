@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
+const lockedRuleMock = vi.fn();
 const sendInviteMock = vi.fn();
 const getSessionPepperMock = vi.fn(() => "pepper");
 const rateLimitKeyMock = vi.fn(
@@ -19,9 +20,15 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: (change: (_tx: object) => Promise<unknown>) =>
+      change({
+        $queryRaw: async () => [lockedRuleMock()],
+        ruleStakeholder: {
+          updateMany: (...args: unknown[]) => updateMock(...args),
+        },
+      }),
     ruleStakeholder: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      update: (...args: unknown[]) => updateMock(...args),
     },
   },
 }));
@@ -51,7 +58,9 @@ beforeEach(() => {
   rateLimitKeyMock.mockReset();
   getSessionPepperMock.mockReturnValue("pepper");
   rateLimitKeyMock.mockReturnValue({ ok: true as const });
-  updateMock.mockResolvedValue({});
+  updateMock.mockResolvedValue({ count: 1 });
+  lockedRuleMock.mockReset();
+  lockedRuleMock.mockReturnValue({ userId: "owner-1", deletingSince: null });
   sendInviteMock.mockResolvedValue(undefined);
 });
 
@@ -76,6 +85,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
   it("rotates the token and sends mail after the original link was used", async () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "st-1",
+      ruleId: "rule-1",
       email: "inv@example.com",
       inviteTokenHash: "hash-old",
       inviteExpiresAt: null,
@@ -102,7 +112,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     );
     expect(res.status).toBe(200);
     expect(updateMock).toHaveBeenCalledWith({
-      where: { id: "st-1" },
+      where: { id: "st-1", inviteTokenHash: "hash-old" },
       data: {
         inviteTokenHash: "hash-new-token",
         inviteExpiresAt: expect.any(Date),
@@ -120,6 +130,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
   it("rotates the token and sends mail when email matches", async () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "st-1",
+      ruleId: "rule-1",
       email: "inv@example.com",
       inviteTokenHash: "hash-old",
       inviteExpiresAt: new Date(Date.now() - 60_000),
@@ -158,6 +169,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     const acceptedAt = new Date("2026-01-03T00:00:00Z");
     findUniqueMock.mockResolvedValueOnce({
       id: "st-1",
+      ruleId: "rule-1",
       email: "inv@example.com",
       inviteTokenHash: "hash-old",
       inviteExpiresAt: null,
@@ -186,7 +198,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
 
     expect(res.status).toBe(502);
     expect(updateMock).toHaveBeenNthCalledWith(2, {
-      where: { id: "st-1" },
+      where: { id: "st-1", inviteTokenHash: "hash-new-token" },
       data: {
         inviteTokenHash: "hash-old",
         inviteExpiresAt: null,
@@ -195,9 +207,46 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     });
   });
 
+  it("answers the same and sends nothing once the Rule is being deleted", async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      id: "st-1",
+      ruleId: "rule-1",
+      email: "inv@example.com",
+      inviteTokenHash: "hash-old",
+      inviteExpiresAt: null,
+      acceptedAt: null,
+      invitedBy: { email: "owner@example.com" },
+      rule: {
+        title: "Juniper Street Food Share",
+        summary: null,
+        document: {},
+        user: { email: "owner@example.com" },
+      },
+    });
+    lockedRuleMock.mockReturnValue({ userId: null, deletingSince: new Date() });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/invites/rule-stakeholder/resend", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "a".repeat(12),
+          email: "inv@example.com",
+        }),
+        headers: { "content-type": "application/json" },
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(sendInviteMock).not.toHaveBeenCalled();
+  });
+
   it("sends nothing and keeps the old link when nobody is left to name as the inviter", async () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "st-1",
+      ruleId: "rule-1",
       email: "inv@example.com",
       inviteTokenHash: "hash-old",
       inviteExpiresAt: new Date(Date.now() - 60_000),

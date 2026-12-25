@@ -148,8 +148,9 @@ model DeletedRuleCopy {
   filename  String
   pdf       Bytes
   createdAt DateTime @default(now())
-  /// Moves with every email that goes out. The daily cleanup deletes the row
-  /// after this, unless the Rule still exists because somebody waits.
+  /// When the last link that was mailed ends. Links carry their own end date,
+  /// so this only says when the daily cleanup may delete the row. It also waits
+  /// while the Rule still exists because somebody has no mail yet.
   expiresAt DateTime
 
   @@index([expiresAt])

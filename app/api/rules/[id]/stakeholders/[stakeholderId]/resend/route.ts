@@ -28,6 +28,10 @@ import {
   RULE_READER_SELECT,
   refuseRuleRequest,
 } from "../../../../../../../lib/server/ruleAccess";
+import {
+  changeInvitations,
+  changeOwnInvitations,
+} from "../../../../../../../lib/server/ruleLock";
 import { getSessionUser } from "../../../../../../../lib/server/session";
 import { rateLimitKey } from "../../../../../../../lib/server/rateLimit";
 import {
@@ -115,27 +119,39 @@ export const POST = apiRoute<RouteContext>(
 
     const token = newSessionToken();
     const newHash = hashSessionToken(token, pepper);
-    const marked = await prisma.ruleStakeholder.updateMany({
-      where: {
-        id: row.id,
-        acceptedAt: null,
-        OR: [{ sendingAt: null }, { sendingAt: { lt: sendingStoppedBefore() } }],
-      },
-      data: {
-        inviteTokenHash: newHash,
-        inviteExpiresAt: new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS),
-        invitedAt: new Date(),
-        sendingAt: new Date(),
-      },
-    });
+    const marked = await changeOwnInvitations(
+      prisma,
+      { ruleId, ownerId: user.id },
+      (tx) =>
+        tx.ruleStakeholder.updateMany({
+          where: {
+            id: row.id,
+            acceptedAt: null,
+            OR: [
+              { sendingAt: null },
+              { sendingAt: { lt: sendingStoppedBefore() } },
+            ],
+          },
+          data: {
+            inviteTokenHash: newHash,
+            inviteExpiresAt: new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS),
+            invitedAt: new Date(),
+            sendingAt: new Date(),
+          },
+        }),
+    );
+    if (!marked) {
+      return notFound();
+    }
     if (marked.count === 0) {
       return conflict(STILL_SENDING_MESSAGE);
     }
 
     const origin = getPublicOrigin(request);
-    const outcome = await whileMarkedSending(new Set([row.id]), () =>
+    const outcome = await whileMarkedSending(ruleId, new Set([row.id]), () =>
       sendMarkedInvite({
         id: row.id,
+        ruleId,
         mail: {
           to: row.email,
           verifyUrl: stakeholderInviteVerifyUrl(origin, token),
@@ -149,9 +165,11 @@ export const POST = apiRoute<RouteContext>(
         requestId,
       }),
     );
-    if (outcome === "failed") {
-      await prisma.ruleStakeholder
-        .updateMany({
+    if (outcome === "failed" || outcome === "ruleDeleted") {
+      // Also for a deleted Rule: with the new `sendingAt` this person would
+      // count as never invited and miss their PDF.
+      await changeInvitations(prisma, ruleId, (tx) =>
+        tx.ruleStakeholder.updateMany({
           where: { id: row.id, inviteTokenHash: newHash },
           data: {
             inviteTokenHash: row.inviteTokenHash,
@@ -159,8 +177,11 @@ export const POST = apiRoute<RouteContext>(
             invitedAt: row.invitedAt,
             sendingAt: row.sendingAt,
           },
-        })
-        .catch(() => {});
+        }),
+      ).catch(() => {});
+      if (outcome === "ruleDeleted") {
+        return notFound();
+      }
       return errorJson(
         "mail_failed",
         "Invitations were not sent",

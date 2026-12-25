@@ -262,7 +262,7 @@ describe("pruneExpiredRecords", () => {
 
     expect(result.ownerlessRules).toBe(1);
     expect(ruleDeleteMany).toHaveBeenCalledWith({
-      where: { id: { in: ["guest-old"] } },
+      where: { id: { in: ["guest-old"] }, userId: null, deletingSince: null },
     });
     expect(ruleDeleteMany.mock.calls[0][0].where.id.in).not.toContain(
       "pilot-featured",

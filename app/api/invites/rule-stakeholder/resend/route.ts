@@ -16,6 +16,7 @@ import {
   rateLimited,
   serverMisconfigured,
 } from "../../../../../lib/server/responses";
+import { changeInvitations } from "../../../../../lib/server/ruleLock";
 import { rateLimitKey } from "../../../../../lib/server/rateLimit";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
@@ -66,6 +67,7 @@ export const POST = apiRoute(
       where: { inviteTokenHash: tokenHash },
       select: {
         id: true,
+        ruleId: true,
         email: true,
         inviteTokenHash: true,
         inviteExpiresAt: true,
@@ -96,16 +98,27 @@ export const POST = apiRoute(
     const newHash = hashSessionToken(nextToken, pepper);
     const newExp = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
 
-    await prisma.ruleStakeholder.update({
-      where: { id: row.id },
-      data: {
-        inviteTokenHash: newHash,
-        inviteExpiresAt: newExp,
-        acceptedAt: null,
-        // Whoever holds the link was mailed it.
-        sendingAt: null,
+    const marked = await changeInvitations(
+      prisma,
+      row.ruleId,
+      async (tx, rule) => {
+        if (rule.deletingSince) return false;
+        const { count } = await tx.ruleStakeholder.updateMany({
+          where: { id: row.id, inviteTokenHash: prevHash },
+          data: {
+            inviteTokenHash: newHash,
+            inviteExpiresAt: newExp,
+            acceptedAt: null,
+            // Whoever holds the link was mailed it.
+            sendingAt: null,
+          },
+        });
+        return count > 0;
       },
-    });
+    );
+    if (!marked) {
+      return NextResponse.json({ ok: true });
+    }
 
     const origin = getPublicOrigin(request);
     const verifyUrl = stakeholderInviteVerifyUrl(origin, nextToken);
@@ -123,16 +136,16 @@ export const POST = apiRoute(
       logRouteError("invites.ruleStakeholder.resendExpired", requestId, err, {
         phase: "sendRuleStakeholderInviteEmail",
       });
-      await prisma.ruleStakeholder
-        .update({
-          where: { id: row.id },
+      await changeInvitations(prisma, row.ruleId, (tx) =>
+        tx.ruleStakeholder.updateMany({
+          where: { id: row.id, inviteTokenHash: newHash },
           data: {
             inviteTokenHash: prevHash,
             inviteExpiresAt: prevExp,
             acceptedAt: prevAcceptedAt,
           },
-        })
-        .catch(() => {});
+        }),
+      ).catch(() => {});
       return errorJson(
         "mail_failed",
         "Invitations were not sent",

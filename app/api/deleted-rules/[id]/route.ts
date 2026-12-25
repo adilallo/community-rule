@@ -29,14 +29,18 @@ export const GET = apiRoute<RouteContext>(
     if (!isDatabaseConfigured()) return dbUnavailable();
 
     const { id } = await context.params;
-    const token = request.nextUrl.searchParams.get("t") ?? "";
-    if (!deletedRuleCopyTokenMatches(id, token, getSessionPepper())) {
+    const { searchParams } = request.nextUrl;
+    const endsAt = Number(searchParams.get("until"));
+    const token = searchParams.get("t") ?? "";
+    if (
+      !deletedRuleCopyTokenMatches(id, endsAt, token, getSessionPepper()) ||
+      endsAt <= Date.now()
+    ) {
       return noLongerHere();
     }
 
-    // The daily cleanup can be late. The link is not.
-    const stored = await prisma.deletedRuleCopy.findFirst({
-      where: { id, expiresAt: { gt: new Date() } },
+    const stored = await prisma.deletedRuleCopy.findUnique({
+      where: { id },
       select: { filename: true, pdf: true },
     });
     if (!stored) return noLongerHere();

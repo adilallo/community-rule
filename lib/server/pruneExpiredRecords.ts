@@ -54,7 +54,7 @@ export interface PruneStore extends Partial<NamedUploadReader> {
       select: { id: true };
     }) => Promise<Array<{ id: string }>>;
     deleteMany: (args: {
-      where: { id: { in: string[] } };
+      where: { id: { in: string[] }; userId: null; deletingSince: null };
     }) => Promise<{ count: number }>;
   };
 }
@@ -132,7 +132,7 @@ async function pruneDeletedRuleCopies(
 ): Promise<number> {
   if (!db.deletedRuleCopy || !db.publishedRule) return 0;
   // Someone may still wait for the mail with this PDF, for example while mail
-  // is down. That mail starts the 30 days again.
+  // is down. Each mail that is taken moves `expiresAt` to the end of its link.
   const waiting = await db.publishedRule.findMany({
     where: { deletingSince: { not: null } },
     select: { id: true },
@@ -221,7 +221,8 @@ async function pruneOwnerlessGuestRules(
     }
   }
   const deleted = await db.publishedRule.deleteMany({
-    where: { id: { in: ids } },
+    // Claimed or deleted since the read above: not this job's any more.
+    where: { id: { in: ids }, userId: null, deletingSince: null },
   });
   return deleted.count;
 }

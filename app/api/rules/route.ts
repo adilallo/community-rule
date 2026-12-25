@@ -365,6 +365,7 @@ export const POST = apiRoute(
       for (let inv = waiting.shift(); inv; inv = waiting.shift()) {
         const outcome = await sendFirstInvite({
           id: inv.id,
+          ruleId: rule.id,
           mail: {
             to: inv.email,
             verifyUrl: stakeholderInviteVerifyUrl(origin, inv.token),
@@ -382,7 +383,7 @@ export const POST = apiRoute(
       }
     };
     if (invites.length > 0) {
-      await whileMarkedSending(unsettledIds, () =>
+      await whileMarkedSending(rule.id, unsettledIds, () =>
         Promise.all(Array.from({ length: INVITE_MAILS_AT_ONCE }, sendWaiting)),
       );
     }

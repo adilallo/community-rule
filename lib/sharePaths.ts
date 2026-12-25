@@ -57,9 +57,10 @@ export function ruleExportMarkdownUrl(
 export function deletedRuleCopyUrl(
   origin: string,
   copyId: string,
+  endsAt: number,
   token: string,
 ): string {
-  return `${origin.replace(/\/$/, "")}/api/deleted-rules/${encodeURIComponent(copyId)}?t=${encodeURIComponent(token)}`;
+  return `${origin.replace(/\/$/, "")}/api/deleted-rules/${encodeURIComponent(copyId)}?until=${endsAt}&t=${encodeURIComponent(token)}`;
 }
 
 export function buildShareRuleUrl(origin: string, shareSlug: string): string {

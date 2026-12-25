@@ -1,12 +1,10 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { buildStoredRulePdfBytes, exportPdfFilename } from "../create/ruleExport";
-import { DELETED_RULE_COPY_TTL_MS } from "../privacyRetention";
 import { startDeletedRuleCopies } from "./deletedRuleCopies";
 import { loadInvitedReaders, type InvitedReader } from "./invitedReaders";
+import { RULE_LOCK_TRANSACTION } from "./ruleLock";
 import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
 
-/** Prisma ends a transaction after 5 seconds unless told otherwise. */
-export const DELETE_TRANSACTION = { timeout: 30_000, maxWait: 10_000 } as const;
 const ATTEMPTS = 3;
 
 const RULE_TO_DELETE_SELECT = {
@@ -83,13 +81,7 @@ export async function markRuleDeleting(
   const now = new Date();
   const { ruleId, updatedAt, title, filename, pdf } = copy;
   await tx.deletedRuleCopy.create({
-    data: {
-      ruleId,
-      title,
-      filename,
-      pdf,
-      expiresAt: new Date(now.getTime() + DELETED_RULE_COPY_TTL_MS),
-    },
+    data: { ruleId, title, filename, pdf, expiresAt: now },
   });
   await tx.ruleStakeholder.deleteMany({
     where: { ruleId, id: { notIn: readers.map((reader) => reader.id) } },
@@ -178,7 +170,7 @@ export async function deleteFinishedRule(
       if (copy?.updatedAt.getTime() !== rule.updatedAt.getTime()) return null;
       await markRuleDeleting(tx, copy, waiting);
       return { state: "waiting" };
-    }, DELETE_TRANSACTION);
+    }, RULE_LOCK_TRANSACTION);
   });
 
   if (outcome.state === "deleted") {
