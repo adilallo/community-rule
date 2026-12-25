@@ -87,9 +87,6 @@ export function CreateFlowTextFieldScreen({
   const locationTypingRef = useRef(false);
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const locationRef = useRef<HTMLInputElement>(null);
-  /** The box held text before the page was ready. Later edits of it count too. */
-  const fieldEarlyRef = useRef(false);
-  const locationEarlyRef = useRef(false);
 
   useEffect(() => {
     if (fieldTypingRef.current) return;
@@ -105,23 +102,38 @@ export function CreateFlowTextFieldScreen({
   const persistValue = (next: string) => {
     const clamped = clampCreateFlowField(next, maxLength);
     setValue(clamped);
-    if (!fieldEarlyRef.current) markCreateFlowInteraction();
+    markCreateFlowInteraction();
     updateState({ [stateField]: clamped } as Record<string, string>, {
       typed: true,
-      early: fieldEarlyRef.current,
     });
   };
   const persistLocation = (next: string) => {
     const clamped = clampCreateFlowField(next, CREATE_FLOW_CITY_MAX_CHARS);
     setLocationValue(clamped);
-    if (!locationEarlyRef.current) markCreateFlowInteraction();
-    updateState(
-      { communityLocation: clamped },
-      { typed: true, early: locationEarlyRef.current },
-    );
+    markCreateFlowInteraction();
+    updateState({ communityLocation: clamped }, { typed: true });
   };
   const tidyValue = (text: string) =>
     isEmail ? text.trim().toLowerCase() : text.trim();
+  // A draft that arrived while the box stood empty was held back until now.
+  const leaveField = () => {
+    fieldTypingRef.current = false;
+    if (value !== persistedValue) {
+      setValue(persistedValue);
+      return;
+    }
+    const trimmed = tidyValue(value);
+    if (trimmed !== value) persistValue(trimmed);
+  };
+  const leaveLocation = () => {
+    locationTypingRef.current = false;
+    if (locationValue !== persistedLocation) {
+      setLocationValue(persistedLocation);
+      return;
+    }
+    const trimmed = locationValue.trim();
+    if (trimmed !== locationValue) persistLocation(trimmed);
+  };
 
   // Text typed before the page's scripts arrive fires no `onChange`, and the
   // next render empties the box. A plain effect can run after that render.
@@ -138,7 +150,6 @@ export function CreateFlowTextFieldScreen({
     ) {
       const typing = document.activeElement === field;
       fieldTypingRef.current = typing;
-      fieldEarlyRef.current = true;
       persistValue(typing ? field.value : tidyValue(field.value));
     }
     if (
@@ -148,7 +159,6 @@ export function CreateFlowTextFieldScreen({
     ) {
       const typing = document.activeElement === location;
       locationTypingRef.current = typing;
-      locationEarlyRef.current = true;
       persistLocation(typing ? location.value : location.value.trim());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the step becomes ready
@@ -222,11 +232,7 @@ export function CreateFlowTextFieldScreen({
                 fieldTypingRef.current = true;
                 persistValue(e.target.value);
               }}
-              onBlur={() => {
-                fieldTypingRef.current = false;
-                const trimmed = tidyValue(value);
-                if (trimmed !== value) persistValue(trimmed);
-              }}
+              onBlur={leaveField}
               hasFormHeader={false}
               hasHelpIcon={false}
               textHint={hint}
@@ -246,11 +252,7 @@ export function CreateFlowTextFieldScreen({
                 fieldTypingRef.current = true;
                 persistValue(e.target.value);
               }}
-              onBlur={() => {
-                fieldTypingRef.current = false;
-                const trimmed = tidyValue(value);
-                if (trimmed !== value) persistValue(trimmed);
-              }}
+              onBlur={leaveField}
               onKeyDown={submitOnEnter}
               hasFormHeader={false}
               hasHelpIcon={false}
@@ -279,11 +281,7 @@ export function CreateFlowTextFieldScreen({
                 locationTypingRef.current = true;
                 persistLocation(e.target.value);
               }}
-              onBlur={() => {
-                locationTypingRef.current = false;
-                const trimmed = locationValue.trim();
-                if (trimmed !== locationValue) persistLocation(trimmed);
-              }}
+              onBlur={leaveLocation}
               onKeyDown={submitOnEnter}
               form={CREATE_FLOW_TEXT_STEP_FORM_ID}
               hasHelpIcon={false}

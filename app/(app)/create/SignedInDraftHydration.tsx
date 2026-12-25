@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { CreateFlowState } from "./types";
 import {
   createFlowStateHasKeys,
   createFlowStateHasProgress,
 } from "../../../lib/create/draftHydrationUtils";
+import { mergeIntoAccountDraft } from "../../../lib/create/mergeIntoAccountDraft";
 import {
   hasTransferPendingFlag,
   readAnonymousCreateFlowState,
@@ -25,6 +27,11 @@ import {
   hasTemplateApplyLatch,
   clearTemplateApplyLatch,
 } from "./utils/prepareFreshCreateFlowEntry";
+import {
+  clearAccountDraftUnread,
+  isAccountDraftUnread,
+  markAccountDraftUnread,
+} from "./utils/unreadAccountDraft";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
 
@@ -40,6 +47,10 @@ import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
  * after Exit-from-completed clears local state, or after
  * {@link prepareFreshCreateFlowEntry} (Create rule / new template entry) clears
  * local + deletes the server draft when sync is on.
+ *
+ * The page is usable while that draft is on its way. Answers given meanwhile
+ * are laid over it, and until it has been read they neither win over it nor
+ * replace it ({@link markAccountDraftUnread}), across steps and reloads.
  *
  * Skips when `?syncDraft=1` or transfer-pending — {@link PostLoginDraftTransfer}
  * owns that path.
@@ -59,7 +70,6 @@ export function SignedInDraftHydration({
     state,
     replaceState,
     interactionTouched,
-    readEarlyText,
     waitForAccountDraft,
   } = useCreateFlow();
   const touchedRef = useRef(interactionTouched);
@@ -128,8 +138,14 @@ export function SignedInDraftHydration({
 
     // Local draft wins over server: no fetch, no replaceState. The provider
     // already hydrated from localStorage at mount, so the user sees their
-    // unsaved keystrokes immediately.
-    if (createFlowStateHasProgress(readAnonymousCreateFlowState())) {
+    // unsaved keystrokes immediately. Not so for answers given while an earlier
+    // load was under way, unless they are changes to a finished Rule.
+    const browserDraft = readAnonymousCreateFlowState();
+    const hasBrowserDraft = createFlowStateHasProgress(browserDraft);
+    if (
+      hasBrowserDraft &&
+      (!isAccountDraftUnread(userId) || browserDraft.editingPublishedRuleId)
+    ) {
       finishedUserIdRef.current = userId;
       return;
     }
@@ -150,15 +166,12 @@ export function SignedInDraftHydration({
     if (isCreateFlowTemplatesPickerPath(pathname)) {
       return;
     }
-    if (touchedRef.current && !readEarlyText()) {
-      finishedUserIdRef.current = userId;
-      return;
-    }
 
     let cancelled = false;
     setLoadingHydration(true);
     const stopWaiting = waitForAccountDraft();
     setLoadFailed(false);
+    markAccountDraftUnread(userId);
 
     void (async () => {
       try {
@@ -169,26 +182,33 @@ export function SignedInDraftHydration({
           setLoadFailed(true);
           return;
         }
-        const serverDraft = loaded.draft;
-
-        const early = readEarlyText();
-        if (touchedRef.current && !early) {
+        // Saved, or started over, while this was on its way: it is out of date.
+        if (!isAccountDraftUnread(userId)) {
           finishedUserIdRef.current = userId;
           return;
         }
+        const serverDraft = loaded.draft;
+        const hasNewAnswers = hasBrowserDraft || touchedRef.current;
 
         if (serverDraft != null && createFlowStateHasKeys(serverDraft)) {
           const next = serverDraft as CreateFlowState;
-          replaceState({ ...next, ...early });
+          // On the page before the flag goes, or a press in between would save
+          // the answers from before the load over this draft.
+          flushSync(() =>
+            replaceState((prev) =>
+              hasNewAnswers ? mergeIntoAccountDraft(next, prev) : next,
+            ),
+          );
           const saved = next.currentStep;
-          // Someone still typing here is not moved to another step.
-          if (!early && saved && isValidStep(saved)) {
+          // Someone answering here is not moved to another step.
+          if (!hasNewAnswers && saved && isValidStep(saved)) {
             const urlStep = parseCreateFlowScreenFromPathname(pathname ?? null);
             if (urlStep !== saved) {
               router.replace(`/create/${saved}`);
             }
           }
         }
+        clearAccountDraftUnread();
         finishedUserIdRef.current = userId;
       } finally {
         if (!cancelled) {
@@ -207,7 +227,6 @@ export function SignedInDraftHydration({
     sessionUser,
     syncDraftParam,
     replaceState,
-    readEarlyText,
     pathname,
     router,
     freshEntryPending,
@@ -223,8 +242,7 @@ export function SignedInDraftHydration({
         status="danger"
         title={copy.loadFailedTitle}
         description={copy.loadFailedDescription}
-        // Once this browser holds answers, trying again would not replace them.
-        actionLabel={interactionTouched ? undefined : copy.loadFailedRetry}
+        actionLabel={copy.loadFailedRetry}
         onAction={() => setAttempt((n) => n + 1)}
         onClose={() => setLoadFailed(false)}
       />

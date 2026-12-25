@@ -32,6 +32,9 @@ export function DecisionApproachesScreen() {
   const [expanded, setExpanded] = useState(false);
   const [cardsRef, centeredLower] = useCenterInCreateFlowMain<HTMLDivElement>();
   const lower = expanded ? null : (centeredLower ?? null);
+  // Until it is measured, as in the server's page, the shell centers the cards
+  // by its own classes, so they do not move once the scripts have run.
+  const unmeasured = !expanded && centeredLower === undefined;
 
   const selectedIds = state.selectedDecisionApproachIds ?? [];
   const mergedMethods = useMemo(
@@ -68,15 +71,18 @@ export function DecisionApproachesScreen() {
       <CreateFlowTwoColumnSelectShell
         contentTopBelowMd="space-800"
         lgVerticalAlign="center-heading"
+        centerUnderHeading={unmeasured}
         header={
           // The Undo message shortens the step. Taking its height off here
           // too keeps the centered title where it was.
-          <div className="w-full min-w-0 max-lg:pb-[var(--space-200)] tall:lg:-mb-[var(--create-flow-notices-height,0px)]">
+          <div
+            className={`w-full min-w-0 tall:lg:-mb-[var(--create-flow-notices-height,0px)] ${unmeasured ? "" : "max-lg:pb-[var(--space-200)]"}`.trimEnd()}
+          >
             <HeaderLockup
               title={da.sidebar.title}
               size={mdUp ? "L" : "M"}
               justification="left"
-              className="pb-0 pt-[7px] md:pt-[15px] lg:pt-0 [&_h1]:text-balance"
+              className={`${unmeasured ? "py-[var(--space-300)] lg:py-0" : "pb-0 pt-[7px] md:pt-[15px] lg:pt-0"} [&_h1]:text-balance`}
             />
           </div>
         }

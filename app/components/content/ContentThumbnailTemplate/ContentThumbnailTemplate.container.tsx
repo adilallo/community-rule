@@ -25,7 +25,6 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
     showByline = true,
     showLeadingImage = true,
     dateLabel,
-    badge,
     leadingImageAlt,
     leadingImageSrc,
   }) => {
@@ -83,7 +82,6 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
         showByline={showByline}
         showLeadingImage={showLeadingImage}
         dateLabel={dateLabel}
-        badge={badge}
         leadingImageAlt={leadingImageAlt}
         leadingImageSrc={leadingImageSrc}
       />

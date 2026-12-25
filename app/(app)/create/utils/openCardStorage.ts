@@ -4,7 +4,7 @@ import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCar
 /** The words of the card that is open now, until they are saved or left. */
 const OPEN_CARD_KEY = "create-flow-open-card";
 
-/** Words a person closed a card on and chose to keep. They live as long as the draft. */
+/** Words a person closed a card on and chose to keep. They live as long as the draft, in this browser only. */
 const KEPT_CARDS_KEY = "create-flow-kept-cards";
 
 type KeptCard = { ruleId?: string; copy: MethodCardWorkingCopy };

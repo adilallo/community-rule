@@ -346,6 +346,24 @@ for (const { fits, end = 96, decks, ...viewport } of [
   });
 }
 
+test.describe("before the scripts have run, 768 by 1400", () => {
+  test.use({
+    viewport: { width: 768, height: 1400 },
+    javaScriptEnabled: false,
+  });
+
+  for (const deck of DECKS) {
+    test(`${deck.step} already has its agreements in the middle`, async ({
+      page,
+    }) => {
+      await page.goto(`/create/${deck.step}`);
+      const place = await readPlace(page);
+      expect(place.title).toBeCloseTo(titleTop(768), 0);
+      expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 639, height: 900 },

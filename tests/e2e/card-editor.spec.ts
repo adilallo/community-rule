@@ -51,11 +51,14 @@ async function answer(page: Page, press: Press, choice: string) {
   await expect(dialogOf(page)).toBeHidden();
 }
 
+const seeAll = (page: Page, press: Press) =>
+  press(page, page.getByRole("button", { name: /^See all/ }));
+
 async function openDeck(page: Page, press: Press) {
   await page.goto("/create/communication-methods", {
     waitUntil: "networkidle",
   });
-  await press(page, page.getByRole("button", { name: /^See all/ }));
+  await seeAll(page, press);
 }
 
 const windows = [
@@ -142,6 +145,7 @@ for (const viewport of windows) {
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
       await answer(page, byKeyboard, "Keep");
+      await seeAll(page, byKeyboard);
       await byKeyboard(page, cardOnDeck(page));
       await expect(button(page, "How it works")).toHaveAccessibleDescription(
         "Finished. Two people hold every key.",
@@ -162,7 +166,9 @@ for (const viewport of windows) {
       await page.keyboard.press("Escape");
       await expect(question(page)).toBeHidden();
 
-      await page.mouse.click(4, 4);
+      // On a phone the agreement fills the screen, so there is no outside.
+      if (viewport.width < 640) await button(page, "Close").click();
+      else await page.mouse.click(4, 4);
       await answer(page, byMouse, "Discard");
 
       await cardOnDeck(page).click();

@@ -16,6 +16,7 @@ import {
 import {
   rateLimitCoolingDown,
   rateLimitKey,
+  rateLimitRelease,
 } from "../../../../../lib/server/rateLimit";
 import {
   dbUnavailable,
@@ -38,6 +39,13 @@ import {
 } from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
+/** Save your progress offers to send again this long after its email. */
+const SAVE_RESEND_MIN_INTERVAL_MS = 30 * 1000;
+/**
+ * One early send per address in this time. The browser says which request is a
+ * save, so without this anyone could halve the wait above.
+ */
+const EARLY_SAVE_RESEND_WINDOW_MS = 15 * 60 * 1000;
 const IP_MIN_INTERVAL_MS = 20 * 1000;
 const SCOPE = "auth.magicLink.request";
 
@@ -95,18 +103,32 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     request.headers.get("x-real-ip") ??
     "unknown";
 
-  // A refusal under one limit must not use up the other.
+  const isSave = isSaveProgressRequest(email, nextPath, parsed.data.draft);
   const emailKey = `magic-email:${email}`;
-  if (!rateLimitCoolingDown(emailKey, EMAIL_MIN_INTERVAL_MS)) {
+  const earlySaveKey = `magic-email-early-save:${email}`;
+  const failedSaveKey = `magic-email-failed-save:${email}`;
+  const lastSaveFailed =
+    isSave && rateLimitCoolingDown(failedSaveKey, EARLY_SAVE_RESEND_WINDOW_MS);
+  const emailInterval = lastSaveFailed
+    ? 0
+    : isSave && !rateLimitCoolingDown(earlySaveKey, EARLY_SAVE_RESEND_WINDOW_MS)
+      ? SAVE_RESEND_MIN_INTERVAL_MS
+      : EMAIL_MIN_INTERVAL_MS;
+  const isEarly = rateLimitCoolingDown(emailKey, EMAIL_MIN_INTERVAL_MS);
+
+  // A refusal under one limit must not use up another.
+  if (!rateLimitCoolingDown(emailKey, emailInterval)) {
     const rlIp = rateLimitKey(`magic-ip:${ip}`, IP_MIN_INTERVAL_MS);
     if (rlIp.ok === false) {
       return rateLimited(rlIp.retryAfterMs);
     }
   }
-  const rlEmail = rateLimitKey(emailKey, EMAIL_MIN_INTERVAL_MS);
+  const rlEmail = rateLimitKey(emailKey, emailInterval);
   if (rlEmail.ok === false) {
     return rateLimited(rlEmail.retryAfterMs);
   }
+  if (isEarly) rateLimitKey(earlySaveKey, EARLY_SAVE_RESEND_WINDOW_MS);
+  rateLimitRelease(failedSaveKey);
 
   let pepper: string;
   try {
@@ -136,7 +158,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const verifyUrl = `${origin}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
 
   try {
-    if (isSaveProgressRequest(email, nextPath, parsed.data.draft)) {
+    if (isSave) {
       await sendSaveProgressEmail({
         to: email,
         verifyUrl,
@@ -149,6 +171,8 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   } catch (err) {
     logRouteError(SCOPE, requestId, err, { phase: "sendMagicLinkEmail" });
     await prisma.magicLinkToken.deleteMany({ where: { id: created.id } });
+    // Nothing reached the person, so "try again" need not wait for the address.
+    if (isSave) rateLimitKey(failedSaveKey, 0);
     return errorJson("mail_failed", "Could not send email", 502);
   }
 

@@ -34,6 +34,7 @@ import {
   readAnonymousCreateFlowStateUntracked,
 } from "../utils/anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
+import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 
 const DRAFT_DELETE_ATTEMPTS = 3;
 
@@ -186,6 +187,9 @@ export function useCreateFlowFinalize({
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
       setIsPublishing(true);
+      // An account draft that never reached this page is not what the Rule is
+      // made from. Read with the answers: it can arrive during any wait below.
+      const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
       const prepared = await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         setIsPublishing(false);
@@ -212,6 +216,9 @@ export function useCreateFlowFinalize({
       const { title, summary, document: ruleDocument } = payloadResult;
       const finished = answersVersion(prepared.state);
       const pressed = answersVersion(state);
+      const sourceRevision = draftUnread
+        ? undefined
+        : state.serverDraftRevision;
       const answersChangedSince = () => {
         const latest = answersVersion(latestStateRef.current);
         return latest !== finished && latest !== pressed;
@@ -248,8 +255,8 @@ export function useCreateFlowFinalize({
       const finish = async (landing: { newRule: boolean; ruleId: string }) => {
         // Saving an edit leaves /api/drafts/me alone: it is not a publish of
         // the account's in-progress draft.
-        if (landing.newRule && !isGuest && state.serverDraftRevision) {
-          await deleteServerDraftAfterPublish(state.serverDraftRevision);
+        if (landing.newRule && !isGuest && sourceRevision) {
+          await deleteServerDraftAfterPublish(sourceRevision);
         }
         if (!mountedRef.current) {
           clearFinishedAnswersFromBrowser(finished);
@@ -433,14 +440,9 @@ export function useCreateFlowFinalize({
         summary,
         document: ruleDocument,
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
-        ...(isGuest
+        ...(isGuest || draftUnread
           ? {}
-          : {
-              draft: {
-                revision: state.serverDraftRevision,
-                answers: finished,
-              },
-            }),
+          : { draft: { revision: sourceRevision, answers: finished } }),
       });
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];

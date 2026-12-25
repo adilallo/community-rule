@@ -10,10 +10,9 @@ import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCo
 const copyOf = (cardId: string, summary = ""): MethodCardWorkingCopy => ({
   group: "communication",
   cardId,
-  origin: "library",
   name: cardId,
   summary,
-  details: {},
+  details: { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" },
   addedParts: [],
   visitedPartIds: [],
 });
@@ -53,6 +52,12 @@ describe("kept card words", () => {
     keepCopy(undefined, copyOf("signal"));
     clearAnonymousCreateFlowStorage();
     expect(kept()).toEqual([]);
+  });
+
+  it("stays when the draft moves to the account", () => {
+    keepCopy(undefined, copyOf("signal", "words"));
+    clearAnonymousCreateFlowStorage({ preserveCardWords: true });
+    expect(kept()).toEqual([["signal", "words"]]);
   });
 
   it("holds on this page when the browser stores nothing", () => {

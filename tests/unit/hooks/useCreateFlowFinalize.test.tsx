@@ -18,6 +18,10 @@ import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
   writeLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
+import {
+  clearAccountDraftUnread,
+  markAccountDraftUnread,
+} from "../../../app/(app)/create/utils/unreadAccountDraft";
 import { answersVersion } from "../../../lib/create/finishedAnswers";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
@@ -203,6 +207,66 @@ describe("useCreateFlowFinalize", () => {
 
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(onPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a saved draft that was never shown here on the account", async () => {
+    markAccountDraftUnread(signedIn.id);
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: { serverDraftRevision: savedAt },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+    clearAccountDraftUnread();
+
+    expect(onPublished).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(publishRule).mock.calls[0]?.[0].draft).toBeUndefined();
+    expect(deleteServerDraft).not.toHaveBeenCalled();
+  });
+
+  it("names no saved draft when it arrives while the logo uploads", async () => {
+    markAccountDraftUnread(signedIn.id);
+    vi.mocked(stateWithPendingCommunityAvatar).mockImplementation(
+      async (state) => {
+        clearAccountDraftUnread();
+        return { ok: true as const, state };
+      },
+    );
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: { title: "River Club" },
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+
+    expect(vi.mocked(publishRule).mock.calls[0]?.[0].draft).toBeUndefined();
+    expect(deleteServerDraft).not.toHaveBeenCalled();
   });
 
   it("retries clearing the server draft when the first delete fails", async () => {

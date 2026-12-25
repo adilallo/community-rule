@@ -53,7 +53,7 @@ describe("the team's whole Rule on Home", () => {
     await userEvent.click(card);
     await userEvent.click(screen.getByText("Values"));
     await userEvent.click(
-      screen.getByRole("button", { name: "Open Transparency" }).parentElement!,
+      screen.getByRole("button", { name: "Open Craft" }).parentElement!,
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -90,27 +90,23 @@ describe("the team's whole Rule on Home", () => {
 describe("the team's Rule from the database", () => {
   const stored = (body: string) =>
     Promise.resolve([
-      { categoryName: "Values", entries: [{ title: "Transparency", body }] },
+      { categoryName: "Values", entries: [{ title: "Craft", body }] },
     ]);
 
   it("takes the place of the built-in copy", async () => {
     render(
       <HeroBanner title="Test" storedRuleSections={stored("Newer words.")} />,
     );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Open Transparency" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Open Craft" }));
     expect(await screen.findByText("Newer words.")).toBeInTheDocument();
   });
 
   it("falls back to the adopted text for a part stored without any", async () => {
     render(<HeroBanner title="Test" storedRuleSections={stored("")} />);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Open Transparency" }),
+    await userEvent.click(screen.getByRole("button", { name: "Open Craft" }));
+    expect(screen.getByRole("dialog", { name: "Craft" })).toHaveTextContent(
+      PARTS[0].body,
     );
-    expect(
-      screen.getByRole("dialog", { name: "Transparency" }),
-    ).toHaveTextContent(PARTS[0].body);
   });
 
   it("keeps the built-in text when the team's Rule is not stored", async () => {
