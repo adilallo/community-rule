@@ -6,6 +6,7 @@ import {
   type RuleVisibility,
 } from "../publishedRuleAccess";
 import { communityLogoUrl } from "../create/communityLogoUrl";
+import { withoutTypeAndPlace } from "../create/publishedRuleAnalytics";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
 import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 import { prisma } from "./db";
@@ -104,6 +105,11 @@ function toPublicRule(row: {
   };
 }
 
+/** The document as anyone but its owner may receive it. */
+function documentForReader<T>(document: T): T {
+  return withoutTypeAndPlace(withoutLibraryWordingRecord(document));
+}
+
 async function resolveAccessForRow(opts: {
   row: {
     id: string;
@@ -143,7 +149,7 @@ async function resolveAccessForRow(opts: {
         : {
             ...row,
             document: withoutHowToSuggestChanges(
-              withoutLibraryWordingRecord(row.document),
+              documentForReader(row.document),
             ),
           },
     ),
@@ -443,7 +449,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
       ruleId: row.rule.id,
       title: row.rule.title,
       summary: row.rule.summary,
-      document: withoutLibraryWordingRecord(document),
+      document: documentForReader(document),
       updatedAt: row.rule.updatedAt.toISOString(),
       inviterEmail: row.invitedBy?.email ?? null,
       ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,
