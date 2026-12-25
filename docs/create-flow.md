@@ -131,7 +131,7 @@ Details and edge cases (conflict confirm, banners, `?syncDraft=1`) match **Ticke
 
 ## Known implementation gaps
 
-- **Profile + drafts (CR-86):** The profile page lists the server draft. **Continue** refetches that draft, asks before replacing a different browser draft, then writes that snapshot into anonymous `localStorage` (and core-value details) and opens `/create/{currentStep}`. **Create new custom Rule** and marketing **Create rule** ask before they delete either draft. `SignedInDraftHydration` may `router.replace` to the saved step when it applies a server draft so the URL matches hydrated state. Remaining edge cases (e.g. template review routes) are handled when they surface in QA.
+- **Profile + drafts:** The profile page lists the server draft. **Continue** refetches that draft, asks before replacing a different browser draft, then writes that snapshot into anonymous `localStorage` (and core-value details) and opens `/create/{currentStep}`. **Create new custom Rule** and marketing **Create rule** ask before they delete either draft. `SignedInDraftHydration` may `router.replace` to the saved step when it applies a server draft so the URL matches hydrated state. Remaining edge cases (e.g. template review routes) are handled when they surface in QA.
 - **Inner “text/select shells”:** deferred until Create Community is stable; screens use **`CreateFlowStepShell`** only for Stage 1.
 
 ---
