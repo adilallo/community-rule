@@ -87,6 +87,7 @@ export function CreateFlowProvider({
   const [state, setState] = useState<CreateFlowState>({});
   const [interactionTouched, setInteractionTouched] = useState(false);
   const [draftRead, setDraftRead] = useState(false);
+  const [accountDraftLoading, setAccountDraftLoading] = useState(false);
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
@@ -379,7 +380,8 @@ export function CreateFlowProvider({
     setMethodSectionsPinCommitted,
     interactionTouched,
     markCreateFlowInteraction,
-    draftRead,
+    draftRead: draftRead && !accountDraftLoading,
+    setAccountDraftLoading,
   };
 
   return (

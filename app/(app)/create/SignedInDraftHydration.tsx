@@ -55,7 +55,8 @@ export function SignedInDraftHydration({
   const pathname = usePathname();
   const router = useRouter();
   const syncDraftParam = searchParams.get("syncDraft");
-  const { replaceState, interactionTouched } = useCreateFlow();
+  const { replaceState, interactionTouched, setAccountDraftLoading } =
+    useCreateFlow();
   const touchedRef = useRef(interactionTouched);
   touchedRef.current = interactionTouched;
 
@@ -136,6 +137,7 @@ export function SignedInDraftHydration({
 
     let cancelled = false;
     setLoadingHydration(true);
+    setAccountDraftLoading(true);
     setLoadFailed(false);
 
     void (async () => {
@@ -167,12 +169,16 @@ export function SignedInDraftHydration({
         }
         finishedUserIdRef.current = userId;
       } finally {
-        if (!cancelled) setLoadingHydration(false);
+        if (!cancelled) {
+          setLoadingHydration(false);
+          setAccountDraftLoading(false);
+        }
       }
     })();
 
     return () => {
       cancelled = true;
+      setAccountDraftLoading(false);
     };
   }, [
     sessionResolved,
@@ -183,13 +189,14 @@ export function SignedInDraftHydration({
     router,
     freshEntryPending,
     attempt,
+    setAccountDraftLoading,
   ]);
 
   if (loadFailed) {
     const copy = messages.create.draftHydration;
     return (
       <Alert
-        type="banner"
+        type="toast"
         status="danger"
         title={copy.loadFailedTitle}
         description={copy.loadFailedDescription}
@@ -197,7 +204,6 @@ export function SignedInDraftHydration({
         actionLabel={interactionTouched ? undefined : copy.loadFailedRetry}
         onAction={() => setAttempt((n) => n + 1)}
         onClose={() => setLoadFailed(false)}
-        className="w-full"
       />
     );
   }
