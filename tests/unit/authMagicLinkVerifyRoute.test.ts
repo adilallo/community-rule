@@ -204,7 +204,6 @@ describe("POST /api/auth/magic-link/verify", () => {
     expect(upsertMock).toHaveBeenCalled();
     expect(setSessionCookieMock).toHaveBeenCalled();
     expect(createSessionForUserMock).toHaveBeenCalledWith("u1", {
-      kind: "login",
       pendingGuestClaimHashes: [],
     });
   });
@@ -233,7 +232,6 @@ describe("POST /api/auth/magic-link/verify", () => {
 
     expect(res.status).toBe(303);
     expect(createSessionForUserMock).toHaveBeenCalledWith("u1", {
-      kind: "login",
       pendingGuestClaimHashes: [hash],
     });
   });

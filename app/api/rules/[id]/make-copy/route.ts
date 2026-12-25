@@ -14,7 +14,7 @@ import {
   rateLimited,
   unauthorized,
 } from "../../../../../lib/server/responses";
-import { getSessionUser } from "../../../../../lib/server/session";
+import { getRuleReader } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { rateLimitKey } from "../../../../../lib/server/rateLimit";
@@ -39,12 +39,12 @@ export const POST = apiRoute<RouteContext>(
       return dbUnavailable();
     }
 
-    const user = await getSessionUser();
+    const { id } = await context.params;
+    const { user, isInviteSession } = await getRuleReader(id);
     if (!user) {
       return unauthorized();
     }
 
-    const { id } = await context.params;
     const body = await readLimitedJson(request);
     if (body.ok === false) return body.response;
     const parsed = makeCopyRuleBodySchema.safeParse(body.value);
@@ -70,7 +70,7 @@ export const POST = apiRoute<RouteContext>(
       },
     });
     if (!stakeholder) {
-      return notFound();
+      return isInviteSession ? unauthorized() : notFound();
     }
     if (stakeholder.rule.userId === user.id) {
       return forbidden();

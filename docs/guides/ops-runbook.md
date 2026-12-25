@@ -122,6 +122,25 @@ If migration fails, stop the rollout. Review the failed migration with the
 database operator. Follow the [migration policy](../README.md#prisma-migrations)
 for any correction. Rolling back code does not reverse a migration.
 
+#### Once: end every session after `session_invite_rule_ids`
+
+An opened invitation now reaches only its own Rule. Browsers that opened one
+before `Session.kind` existed are stored as a normal login and would keep the
+whole account for up to 30 days. After the first deploy with the migration
+`20261225180000_session_invite_rule_ids`, end every session in that app. It
+prints how many it ended.
+
+```bash
+cloudron exec --app staging.communityrule.info -- node -e '
+  const { PrismaClient } = require("@prisma/client");
+  new PrismaClient().session.deleteMany().then(({ count }) => console.log(count));
+'
+```
+
+Everyone logs in again, named admins too. Rules, saved drafts, login links and
+unopened invitations are untouched. Someone who had already opened an
+invitation now logs in with that address to read the Rule.
+
 ### 3.4 Seed data (not every deploy)
 
 The [full seed](../../prisma/seed.ts) writes templates and facets and also

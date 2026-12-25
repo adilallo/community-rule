@@ -3,7 +3,6 @@ import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
 import {
   dbUnavailable,
-  forbidden,
   internalError,
   unauthorized,
 } from "../../../../lib/server/responses";
@@ -26,11 +25,6 @@ export const DELETE = apiRoute("user.me.delete", async () => {
   const session = await getSession();
   if (!session) {
     return unauthorized();
-  }
-  if (session.kind === "invite") {
-    return forbidden(
-      "Use a login link sent to your current email to delete this account.",
-    );
   }
   const user = session.user;
 

@@ -53,6 +53,10 @@ leaves a Rule alone when someone claims it between the read and the write.
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.
 
+**Opened invitations** (`tests/unit/inviteSessionDatabase.test.ts`): the same
+setup. It calls every route under `app/api` with an invitation session and
+expects a signed-out visitor's answer everywhere except the invited Rule.
+
 **Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
 the tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without

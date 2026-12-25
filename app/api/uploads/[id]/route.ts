@@ -9,7 +9,7 @@ import {
   serverMisconfigured,
 } from "../../../../lib/server/responses";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
-import { getSessionUser } from "../../../../lib/server/session";
+import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
 import { isValidUploadFileId } from "../../../../lib/server/uploads/uploadConstants";
 import { resolveUploadedFileById } from "../../../../lib/server/uploads/resolveUploadedFile";
 import { getUploadRootFromEnv } from "../../../../lib/server/uploads/uploadRoot";
@@ -59,7 +59,9 @@ export const GET = apiRoute<RouteContext>(
       return notFound("Upload not found");
     }
 
-    const user = await getSessionUser();
+    const user = row.ruleId
+      ? (await getRuleReader(row.ruleId)).user
+      : await getSessionUser();
     let allowed = false;
     let visibility: "private" | "shared_by_link" | "public_and_featured" | null =
       row.rule?.visibility ?? null;
