@@ -45,6 +45,7 @@ export function umamiPublicPaths(): string[] {
     "/press",
     "/privacy",
     "/templates",
+    "/site-map",
     "/terms",
     "/use-cases",
     "/workshops",

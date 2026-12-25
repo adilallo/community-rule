@@ -73,6 +73,7 @@ const DECISIONS: Record<string, [address: string, reported: string]> = {
   "/rule-counts": ["/rule-counts", "/other/"],
   "/rules/[id]": ["/rules/cmf3rule0001", "/rules/"],
   "/templates": ["/templates", "/templates"],
+  "/site-map": ["/site-map", "/site-map"],
   "/terms": ["/terms", "/terms"],
   "/use-cases": ["/use-cases", "/use-cases"],
   "/use-cases/[slug]": [
