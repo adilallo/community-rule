@@ -29,6 +29,13 @@ vi.mock("../../lib/create/previewSurfaceColor", async (importOriginal) => {
   };
 });
 
+/** The filled card around the community's name. */
+function reviewCard(): HTMLElement | null {
+  return screen
+    .getByRole("button", { name: /Oak Park Commons/i })
+    .closest<HTMLElement>('[style*="background-color"]');
+}
+
 function FinalReviewWithAvatar() {
   const { replaceState } = useCreateFlow();
   useLayoutEffect(() => {
@@ -76,8 +83,7 @@ describe("Final review preview surface", () => {
     render(<FinalReviewWithAvatar />);
 
     await waitFor(() => {
-      const card = screen.getByRole("button", { name: /Oak Park Commons/i });
-      expect(card).toHaveStyle({ backgroundColor: "rgb(12, 80, 40)" });
+      expect(reviewCard()).toHaveStyle({ backgroundColor: "rgb(12, 80, 40)" });
     });
     expect(vi.mocked(dominantColorFromImageUrl)).toHaveBeenCalledWith(
       "/api/uploads/avatar-1",
@@ -149,12 +155,11 @@ describe("Final review preview surface", () => {
     );
 
     await waitFor(() => {
-      const card = screen.getByRole("button", { name: /Oak Park Commons/i });
-      expect(card.style.backgroundColor).not.toBe("");
+      expect(reviewCard()).toHaveStyle({
+        backgroundColor: "hsl(200, 60%, 80%)",
+      });
     });
     expect(vi.mocked(randomPreviewSurfaceColor)).not.toHaveBeenCalled();
-    const card = screen.getByRole("button", { name: /Oak Park Commons/i });
-    expect(card.style.backgroundColor).not.toBe("rgb(12, 80, 40)");
   });
 
   it("does not write this tab’s older draft over a newer one when resolving the fill", async () => {
