@@ -1,132 +1,104 @@
-# Contributing
+# Contributing to Community Rule
 
-Thanks for working on Community Rule. This file covers local setup, the
-API surface, and the pull-request workflow. Per-file implementation
-conventions live in [`.cursor/rules/`](.cursor/rules/) (auto-loaded by
-Cursor); high-level orientation is in [`AGENTS.md`](AGENTS.md).
+## Public reports
+
+[Gitea issues](https://git.medlab.host/CommunityRule/community-rule/issues),
+comments and pull requests are public. For a bug or suggestion, name the page
+and environment, then describe the steps and expected result using made-up
+examples. Leave out names, addresses, account details, private Rule content
+and sign-in, invite or share links. Check the title too. Crop the address bar
+and redact screenshots **before** uploading. Skip attachments if unsure.
+
+Keep security flaws and sensitive problems out of public reports. If you
+posted private information by mistake, edit or remove it and the affected
+attachments immediately. Treat exposed links as compromised. Copies may
+remain in notifications or history, so don't repeat the details in a reply.
 
 ## Local setup
 
-Prerequisites: Node **20+**, npm **10+**, Docker.
+You need Git, Node.js with npm and Docker with Compose. This walkthrough
+uses Node.js 22.21.1 and npm 11.7.0 in a POSIX shell.
+
+Fork [Community Rule](https://git.medlab.host/CommunityRule/community-rule)
+on Gitea and copy your fork's clone URL. Maintainers can use the source
+repository directly. Replace the placeholder before running these commands.
 
 ```bash
-cp .env.example .env                    # set SESSION_SECRET (≥16 chars)
-docker compose up -d postgres mailhog   # omit `mailhog` if you don't need
-                                        # a local inbox
-npm ci
-npx prisma migrate dev
-npx prisma db seed                      # optional — seeds curated templates
-npm run dev
+git clone YOUR_CLONE_URL community-rule
+cd community-rule
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Use
-`npx prisma studio` to browse the database.
+### Configure a local database
 
-Deploying to staging or production (MEDLab Cloudron at `my.medlab.host`)
-is documented in
-[`docs/guides/ops-backend-deploy.md`](docs/guides/ops-backend-deploy.md).
+Use only test data. Start in a shell without shared database, mail or
+Cloudron settings. Exported variables can override the local file.
 
-### Magic-link sign-in
+```bash
+cp .env.example .env
+db=$(docker compose run --rm -d -p 127.0.0.1:5432:5432 postgres)
+docker exec "$db" pg_isready -h 127.0.0.1 -U communityrule
+```
 
-1. Go to [/login](http://localhost:3000/login) or click **Log in** in
-   the site header.
-2. Submit your email.
-3. Open the verify link in the **same browser** (the session cookie is
-   bound to that origin):
-   - **Without SMTP:** copy the URL from the dev-server log.
-   - **With Mailhog:** open the message at
-     [http://localhost:8025](http://localhost:8025).
+Wait for “accepting connections” before migrating. Repeat the last command
+if needed. The database URL in `.env` matches the Compose defaults. If
+5432 is taken, pick a free host port and update both the port after
+`127.0.0.1:` and `CLOUDRON_POSTGRESQL_URL` in `.env`. If you use a separate
+database name, pass `-e POSTGRES_DB=your_name` before `postgres` and change
+the database name in the URL too.
 
-### Prisma migrations
+In the ignored `.env`, replace `SESSION_SECRET` with a fresh random value
+of at least 16 characters. Leave `CLOUDRON_MAIL_SMTP_*` commented out.
+Set `UPLOAD_ROOT=./var/uploads` to try local image uploads. Never commit
+this file or share server logs.
 
-- **Never edit a migration** that has already been applied to staging,
-  production, or any shared database — add a new migration instead.
-  Full policy: [`docs/guides/backend-roadmap.md`](docs/guides/backend-roadmap.md) §8.
-- **After any change under `prisma/`**, run `npm run migrate:smoke`
-  (Docker required). A throwaway Postgres on `127.0.0.1:5433` verifies
-  the migration applies cleanly. See
-  [`docs/testing-guide.md`](docs/testing-guide.md) → *Running tests*.
+### Install and run
 
-### Draft persistence
+```bash
+npm ci --legacy-peer-deps
+npm run db:deploy
+npx prisma db seed
+npm run dev -- --hostname 127.0.0.1
+```
 
-Signed-in create-flow drafts sync to Postgres via `PUT /api/drafts/me`
-by default; anonymous progress stays in `localStorage`. Set
-`NEXT_PUBLIC_ENABLE_BACKEND_SYNC=false` to disable server sync.
+The current lockfile needs the peer dependency flag for a clean install.
+Postinstall generates Prisma Client. `db:deploy` applies committed migrations
+to the database you configured. The seed loads templates, methods, facets
+and example Rules. Skip it only when you want an empty database.
 
-### Create flow
+Open [the app](http://127.0.0.1:3000) and check that
+[/api/health](http://127.0.0.1:3000/api/health) reports
+`"database":"connected"`. With fixtures, [/api/templates](http://127.0.0.1:3000/api/templates)
+should list templates. For another app port, append `--port 3100` to the
+dev command and use that port throughout.
 
-The custom wizard lives under `/create/…`. Step order, URLs, and Figma
-stage mapping are canon in
-[`docs/create-flow.md`](docs/create-flow.md); component conventions are
-in `.cursor/rules/create-flow.mdc`.
+### Try sign-in and drafts
 
-## API routes
+1. Open [Log in](http://127.0.0.1:3000/login) and request a link for
+   `reader@example.test`. Without SMTP, the dev server writes the one-time
+   link to its terminal. Keep it private.
+2. Open that local link in the same browser and confirm sign-in. Check
+   Profile. Signed-in drafts sync through `/api/drafts/me` by default.
+   Anonymous progress stays in the browser. To test without sync, set
+   `NEXT_PUBLIC_ENABLE_BACKEND_SYNC=false` and restart the server.
 
-All routes return JSON. Non-`GET` requests expect
-`Content-Type: application/json` unless noted (uploads are multipart).
+For an optional local inbox, run the following in a second terminal.
 
-### Auth & account
+```bash
+inbox=$(docker compose run --rm -d -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 mailhog)
+```
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/health` | Liveness + DB connectivity. |
-| GET | `/api/auth/session` | Current user or `null`. |
-| POST | `/api/auth/magic-link/request` | Send sign-in link. |
-| GET | `/api/auth/magic-link/verify` | Validate token, set cookie, redirect. |
-| POST | `/api/auth/logout` | Clear session. |
-| DELETE | `/api/user/me` | Delete authenticated account. |
-| POST | `/api/user/email-change/request` | Send verify link to new address. |
-| GET | `/api/user/email-change/verify` | Apply email change. |
+Set `CLOUDRON_MAIL_SMTP_SERVER=127.0.0.1` and `CLOUDRON_MAIL_SMTP_PORT=1025`
+in `.env`, leave SMTP credentials unset and restart the dev server. Request
+a new link and open [MailHog](http://127.0.0.1:8025). To return to terminal
+links, comment out both settings and restart.
 
-### Drafts & uploads
+Stop Next.js with Ctrl+C. Run `docker stop "$db"` in the shell where you
+started Postgres and `docker stop "$inbox"` if you started MailHog, in its
+own shell. Compose keeps the database volume for the next run.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET, PUT | `/api/drafts/me` | Load / save the signed-in create-flow draft. |
-| POST | `/api/uploads` | Multipart upload (requires `UPLOAD_ROOT`). |
-| GET | `/api/uploads/[id]` | Stream a previously uploaded file (public). |
+## Verification
 
-### Rules
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET, POST | `/api/rules` | Public catalog of listed rules, or publish. |
-| GET | `/api/rules/me` | Owner's published rules. |
-| GET, PATCH, DELETE | `/api/rules/[id]` | Public read; owner update / delete. |
-| POST | `/api/rules/[id]/duplicate` | Owner clone. |
-| GET, POST | `/api/rules/[id]/stakeholders` | List / invite stakeholders. |
-| DELETE | `/api/rules/[id]/stakeholders/[stakeholderId]` | Remove stakeholder. |
-| POST | `/api/rules/[id]/stakeholders/[stakeholderId]/resend` | Resend invite email. |
-| GET | `/api/invites/rule-stakeholder/verify` | Verify stakeholder invite token. |
-
-### Templates & create-flow catalog
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/templates` | List curated templates. Repeatable `facet.<group>=<value>` query params re-rank results. |
-| GET | `/api/templates/[slug]` | Single template with normalized `{ section, slug }` composition. |
-| GET | `/api/create-flow/methods` | Built-in governance methods / core values for the wizard. Required `section` query param. |
-
-Facet semantics and the recommendation matrix:
-[`docs/guides/template-recommendation-matrix.md`](docs/guides/template-recommendation-matrix.md)
-§9.
-
-### Misc
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/api/organizer-inquiry` | "Ask an organizer" form submission. |
-| POST | `/api/use-cases/[slug]/duplicate` | Duplicate a use-case demo rule. |
-| GET, POST | `/api/web-vitals` | Read (named admins only) / ingest (open) web vitals. Storage mode set by `WEB_VITALS_STORAGE` (`local` in dev, `external` in prod). Page timing logs store origin + path, without the query string. |
-| POST | `/api/ops/prune` | Expired sessions, unused login/invite/email-change tokens, and old workshop inquiries. Requires `OPS_PRUNE_TOKEN`. Hidden when unset. |
-
-## Testing
-
-The full testing recipe and philosophy live in
-[`docs/testing-guide.md`](docs/testing-guide.md). Component conventions
-and shared helpers are in `.cursor/rules/testing.mdc`.
-
-A typical pre-merge subset:
+Follow the [testing guide](docs/testing-guide.md#running-tests) in order.
 
 ```bash
 npx tsc --noEmit
@@ -135,15 +107,53 @@ npm test
 npx next build
 ```
 
-Add `npm run e2e` for routing, auth, or critical-flow changes, and
-`npm run migrate:smoke` for anything under `prisma/`.
+- Add tests alongside related cases under [tests/](tests/). Reuse
+  [test fixtures](tests/fixtures/) or make up new data. Database tests
+  need a separate, migrated, disposable local `TEST_DATABASE_URL`.
+- For UI changes, inspect `npm run storybook`. Run `npm run storybook:build`
+  for story changes. For routes, auth or critical journeys, install browsers
+  with `npx playwright install` and run `npm run e2e` against your own local
+  server. See the testing guide for sign-in fixtures and browser limitations.
+  Investigate visual differences before changing any baseline.
+- For `prisma/` changes, add a migration instead of editing one already
+  applied to a shared database. Run `npm run migrate:smoke` with Docker
+  in an isolated environment. The script removes the container with its
+  configured name, so check for conflicts first.
 
-## Pull-request workflow
+See the [documentation index](docs/README.md) for the API and guides,
+[create flow](docs/create-flow.md) for wizard behavior and
+[AGENTS.md](AGENTS.md) for implementation conventions.
 
-1. Branch from `main`: `git checkout -b feature/<short-name>`.
-2. Make the change and add or update tests.
-3. Run the relevant subset of the testing recipe above.
-4. Commit using a conventional-commit prefix: `feat:`, `fix:`,
-   `chore:`, `docs:`, `refactor:`, `test:`.
-5. Open a pull request; link the Linear ticket if there is one (e.g.
-   `CR-123`).
+## Gitea workflow
+
+1. **Contributors** with a fork as `origin` should add the source repository
+   once, then branch from its latest `main` without tracking it.
+
+   ```bash
+   git remote add upstream https://git.medlab.host/CommunityRule/community-rule.git
+   git fetch upstream main
+   git switch --no-track -c fix/login-hint upstream/main
+   ```
+
+   **Maintainers** working in the source repository use
+   `adilallo/<type>/<short-name>`. For assigned tickets, prefix the short
+   name with the ticket key on the branch only.
+
+   ```bash
+   git fetch origin main
+   git switch --no-track -c adilallo/maintenance/update-guides origin/main
+   ```
+
+2. Make one focused change, run the checks above and review
+   `git diff --cached` after staging only the intended files. Use a
+   conventional commit such as `docs: explain local sign-in`. **Keep
+   ticket IDs out of code comments, commits, PR titles and descriptions.**
+3. Check `git status -sb` and confirm the push destination is your fork
+   or authorized feature branch. Run `git push -u origin HEAD` from that
+   branch. Never push to or track `main` from a feature branch.
+4. Open a pull request on Gitea from the pushed branch to
+   `CommunityRule/community-rule` → `main`. Use the
+   [PR template](.gitea/pull_request_template.md) in order. Include steps,
+   expected results, checks and limitations. Embed sanitized screenshots
+   for visual changes and leave the Screenshots heading empty otherwise.
+   Review the rendered description, target and commit before submitting.

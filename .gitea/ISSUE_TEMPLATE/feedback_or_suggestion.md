@@ -1,36 +1,33 @@
 ---
 name: "Feedback or suggestion"
-about: "Something worked but was confusing, or you have an idea to improve it"
-title: "[Staging feedback] "
+about: "Suggest an improvement or describe something confusing. Issues are public."
+title: "[Feedback] "
 ---
 
-Thank you for sharing your thoughts on the staging preview. **Clear, everyday language is exactly what we need.**
+**This report is public.** Use made-up examples, including in the title.
+Leave out names, email addresses, passwords, private Rule text and links.
+If the problem is sensitive or involves a security flaw, don't post it here.
 
-### Before you submit
+Describe one idea. If a feature broke, use “Something isn't working” instead.
 
-- This form is for **ideas and usability feedback**, not broken pages — if something failed or errored, use **"Something isn't working"** instead.
-- **One topic per report** keeps feedback easier to act on.
+## Which page and environment?
 
----
+_Give the page name and say whether you used the preview (staging), live site or a local copy. For example, “Templates on a local copy.”_
 
-## Where on the site?
+## What steps did you take?
 
-_Copy the page address from your browser, or describe where you were — e.g. "Create rule — choose methods step"_
+_Use fictional details. For example, “1. Open Templates. 2. Look for a template for a book club of six.”_
 
-## What is your feedback?
+## What did you expect?
 
-_Tell us what felt confusing, missing, or could work better. What would make this easier for you or your community?_
+_For example, “I expected to see which templates fit a group of six.”_
 
-## Why would this help? (optional)
+## What would make this easier?
 
-_Who benefits — e.g. first-time organizers, small groups, non-English speakers?_
+_For example, “Let me filter templates by group size.”_
 
-## Screenshot or example (optional)
+## Before attaching anything
 
-_Drag an image here, or describe what you were looking at._
-
-## Your browser and device (optional)
-
-_Examples: "Safari on iPad," "Chrome on Android phone"_
-
-## Anything else?
+A screenshot is optional. **Before uploading**, crop out the address bar and
+remove all addresses, account details, private Rule content and sign-in,
+invite or share links. If in doubt, skip the attachment.

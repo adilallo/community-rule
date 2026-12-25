@@ -14,11 +14,11 @@ the file tree without affecting URLs.
 
 | Group | URL surface | Audience | Chrome |
 |---|---|---|---|
-| `app/(marketing)/` | `/`, `/learn`, `/blog`, `/templates`, future public pages | Public, indexable | `SkipToContent` + `ConditionalNavigation` + marketing `<Footer />` |
-| `app/(app)/` | `/create/*`, `/login`, `/profile`, future signed-in surfaces | Authenticated product | `SkipToContent` + `ConditionalNavigation` — no footer except **`/profile`** (see `profile/layout.tsx`) |
-| `app/(admin)/` | `/monitor`, future ops dashboards | Operators | `SkipToContent` + `ConditionalNavigation` — no footer |
+| `app/(marketing)/` | `/`, `/learn`, `/blog`, `/templates`, future public pages | Public | `SkipToContent` + `ConditionalNavigation` + marketing `FooterWithOrigin` |
+| `app/(app)/` | `/create/*`, `/login`, `/profile`, `/invite/*` | Guests and signed-in users | `SkipToContent` + `ConditionalNavigation` — no footer except **`/profile`** (see `profile/layout.tsx`) |
+| `app/(admin)/` | `/monitor`, `/rule-counts`, `/workshop-inquiries` | Operators | `SkipToContent` + `ConditionalNavigation` — no footer |
 | `app/(dev)/` | `/components-preview`, future dev previews | Local dev (NODE_ENV gated) | `Top` omitted — no footer |
-| `app/(marketing-case-study)/` | `/use-cases/[slug]/rule` | Public case-study demos | Chromeless (no global `Top`; see `navigationChromelessPath.ts`) |
+| `app/(marketing-case-study)/` | `/use-cases/[slug]/rule` | Public case-study demos | Group layout owns `<main>` without global navigation or footer |
 | `app/api/` | API routes | n/a | n/a |
 
 Route folders **must not** sit loose at the top level of `app/`. If a new
@@ -27,23 +27,22 @@ the folder next to `(marketing)/`.
 
 ## Layout responsibilities
 
-- **`app/layout.tsx`** — `<html>`, `<body>`, providers (`MessagesProvider`,
-  `AuthModalProvider` are per group), fonts. Renders
-  `{children}` directly inside the flex column. **Does not** render
-  `<main>` or the header — each group layout owns that, except `(app)`.
+- **`app/layout.tsx`** — `<html>`, `<body>`, fonts and
+  `EnabledPagesProvider`. Group layouts supply `MessagesProvider` and
+  `AuthModalProvider`. Keep the header and `<main>` out of the root.
 - **`app/(marketing)/layout.tsx`** — skip-to-content, `ConditionalNavigation`
-  (SSR session), `<main id="main-content">`, public `<Footer />`.
+  (SSR session), `<main id="main-content">`, public `FooterWithOrigin`.
 - **`app/(admin)/layout.tsx`** — skip-to-content, `ConditionalNavigation`,
   `<main id="main-content">`. No footer.
 - **`app/(app)/layout.tsx`** — skip-to-content and `ConditionalNavigation`
   only. The wizard's header and footer sit beside its `<main>`, so each
   route's own layout renders the one `<main id="main-content">`: the wizard in
   `CreateFlowLayoutClient`, the others with `_components/AppMain`.
-  **`app/(app)/profile/layout.tsx`** also appends the marketing `<Footer />`.
+  **`app/(app)/profile/layout.tsx`** also appends `FooterWithOrigin`.
 - **`app/(dev)/layout.tsx`** — `<main id="main-content">` only.
 - **Nested layouts** (e.g. `(app)/create/layout.tsx`) compose feature-specific
-  chrome inside the group's `<main>` — never render `<html>`, `<body>` or
-  providers, and render `<main>` only under `(app)`.
+  chrome. Keep `<html>` and `<body>` at the root and render a nested
+  `<main>` only where the group delegates it, under `(app)`.
 
 If a route needs different chrome than its group provides, prefer adding a
 **nested layout** under that route — don't introduce pathname-sniffing
@@ -69,7 +68,7 @@ Components reused across groups belong in `app/components/<category>/`
 
 ## Adding a new route
 
-1. **Choose the group** by audience: marketing (public), app (signed-in),
+1. **Choose the group** by audience: marketing (public), app (product),
    admin (operators), dev (local-only). When in doubt, ask whether the
    public marketing footer should appear — if yes, it's `(marketing)`.
 2. Create `app/(<group>)/<route>/page.tsx`. URLs do **not** include the
