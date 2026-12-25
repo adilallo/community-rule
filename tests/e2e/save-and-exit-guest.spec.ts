@@ -77,6 +77,57 @@ test("Leave without an email goes home and keeps the answers in the browser", as
   await expect(page.getByText(words.checkTitle)).toHaveCount(0);
 });
 
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 639, height: 844 },
+  { width: 640, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test(`Leave without an email has its place at ${width}`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const dialog = await openDialog(page);
+    const leave = dialog.getByRole("button", {
+      name: loginCopy.leaveWithoutEmail,
+    });
+    const send = dialog.getByRole("button", { name: loginCopy.sendMagicLink });
+    await expect(leave).toHaveCount(1);
+    const card = (await dialog.boundingBox())!;
+    const leaveBox = (await leave.boundingBox())!;
+    const sendBox = (await send.boundingBox())!;
+    expect(sendBox.height).toBeCloseTo(38, 0);
+
+    if (width < 640) {
+      const terms = (await dialog
+        .getByText(loginCopy.legalPrefix.trim())
+        .boundingBox())!;
+      expect(leaveBox.x).toBeCloseTo(terms.x, 0);
+      expect(leaveBox.y - (terms.y + terms.height)).toBeCloseTo(24, 0);
+      expect(leaveBox.height).toBeGreaterThanOrEqual(24);
+      expect(leaveBox.y + leaveBox.height).toBeLessThan(sendBox.y);
+    } else {
+      expect(leaveBox.height).toBeCloseTo(38, 0);
+      expect(leaveBox.y).toBeCloseTo(sendBox.y, 0);
+      expect(sendBox.x - (leaveBox.x + leaveBox.width)).toBeCloseTo(8, 0);
+      const toEdge = card.x + card.width - (sendBox.x + sendBox.width);
+      expect(toEdge).toBeCloseTo(24, 0);
+    }
+
+    // Safari tabs past buttons unless a system setting is on.
+    if (browserName === "webkit") return;
+    await leave.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(leave).toBeFocused();
+    await expect(leave).not.toHaveCSS("box-shadow", "none");
+    if (width < 640) return;
+    await page.keyboard.press("Tab");
+    await expect(send).toBeFocused();
+  });
+}
+
 test("Keep writing stays on the step, before and after a link is sent", async ({
   page,
 }) => {

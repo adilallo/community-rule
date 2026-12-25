@@ -162,7 +162,10 @@ export default function ProfilePageClient() {
   >(null);
   useEffect(() => {
     if (draftSavedMessage.take() === null) return;
-    setProfileSuccessMessage({ title: t("draftSavedTitle") });
+    setProfileSuccessMessage({
+      title: t("draftSavedTitle"),
+      description: t("draftSavedDescription"),
+    });
   }, [t]);
 
   /** State, so focus moves after the render that puts its target on the page. */
