@@ -30,6 +30,7 @@ describe("CustomMethodCardFieldBlocksSummary", () => {
     );
     expect(screen.getByText("Text")).toBeInTheDocument();
     expect(screen.getByText("Choices")).toBeInTheDocument();
+    expect(screen.queryByText(/\/8000/)).not.toBeInTheDocument();
   });
 
   it("hides Upload when an upload block already has assetUrl; shows preview and remove control", () => {

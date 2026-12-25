@@ -52,6 +52,7 @@ function CustomMethodCardFieldBlocksSummaryViewComponent({
                 )
               }
               readOnly={readOnly}
+              showCount={false}
             />
           );
         }

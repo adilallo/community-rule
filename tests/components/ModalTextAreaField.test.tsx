@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import ModalTextAreaField from "../../app/(app)/create/components/ModalTextAreaField";
@@ -300,5 +300,23 @@ describe("ModalTextAreaField behavior", () => {
     expect(
       screen.getByRole("textbox", { name: /Notes/i }),
     ).toHaveAccessibleDescription("3/8000");
+  });
+
+  it("keeps the limit when the count is off", () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <ModalTextAreaField
+        label="Notes"
+        value="abc"
+        onChange={onChange}
+        maxLength={5}
+        showCount={false}
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: /Notes/i });
+    expect(screen.queryByText("3/5")).not.toBeInTheDocument();
+    expect(field).not.toHaveAccessibleDescription();
+    fireEvent.change(field, { target: { value: "abcdefgh" } });
+    expect(onChange).toHaveBeenCalledWith("abcde");
   });
 });

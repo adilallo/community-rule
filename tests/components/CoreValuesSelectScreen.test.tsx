@@ -144,6 +144,31 @@ describe("CoreValuesSelectScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks for signals in the same words before and after a meaning is written", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    const dialog = await openValueDialog();
+    const row = () => within(dialog).getByRole("button", { name: SIGNALS_STEP });
+    const question = "How do we know when we are not living up to this value?";
+    expect(row()).toHaveTextContent(question);
+    await editMeaningInOpenDialog("typed meaning");
+    expect(within(dialog).getByText("typed meaning")).toBeInTheDocument();
+    expect(row()).toHaveTextContent(question);
+  });
+
+  it.each([MEANING_STEP, SIGNALS_STEP])(
+    "shows no count under the text of %s",
+    async (step) => {
+      renderWithProviders(<CoreValuesSelectScreen />);
+      const dialog = await openValueDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: step }));
+      expect(within(dialog).getByRole("textbox")).toHaveAttribute(
+        "maxlength",
+        "8000",
+      );
+      expect(within(dialog).queryByText(/\/8000/)).not.toBeInTheDocument();
+    },
+  );
+
   it("opens a signals step with Generate draft on an empty field", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
     const dialog = await openValueDialog();
