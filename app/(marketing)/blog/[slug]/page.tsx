@@ -1,54 +1,34 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import dynamic from "next/dynamic";
 import type { CSSProperties } from "react";
 import type { BlogPost } from "../../../../lib/content";
 import {
   getBlogPostBySlug,
   getAllBlogPosts as getAllPosts,
-  getRelatedBlogPosts,
 } from "../../../../lib/content";
 import { logger } from "../../../../lib/logger";
+import { articleMetadata } from "../../../../lib/articleMetadata";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
-import {
-  absoluteSiteUrl,
-  articleShareImages,
-  routeMetadata,
-} from "../../../../lib/siteMetadata";
+import { routeMetadata } from "../../../../lib/siteMetadata";
+import { isZineSlug } from "../../../../lib/zines";
 import messages from "../../../../messages/en/index";
 import ContentBanner from "../../../components/sections/ContentBanner";
-import AskOrganizer from "../../../components/sections/AskOrganizer";
 import ContentTemplateDecorativeShapes from "../../_components/ContentTemplateDecorativeShapes";
-import WriteItDown from "./_components/WriteItDown";
+import ArticleClosing from "../_components/ArticleClosing";
+import ArticleStructuredData from "../_components/ArticleStructuredData";
+import WriteItDown from "../_components/WriteItDown";
 import "../blog.css";
-
-// Code split RelatedArticles - blog-specific, below the fold
-const RelatedArticles = dynamic(
-  () => import("../../../components/sections/RelatedArticles"),
-  {
-    loading: () => <section className="section-space min-h-[400px]" />,
-    ssr: true,
-  },
-);
-
-// AskOrganizer data - same as index page
-const askOrganizerData = {
-  title: "Still have questions?",
-  subtitle: "Get answers from an experienced organizer",
-  buttonText: "Ask an organizer",
-};
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
 /**
- * Generate static params for all blog posts
- * This enables static generation for all blog posts at build time
+ * Every article but the zines, which have pages of their own beside this one.
  */
 export async function generateStaticParams() {
   try {
-    const posts = getAllPosts();
+    const posts = getAllPosts().filter(({ slug }) => !isZineSlug(slug));
     return posts.map((post) => ({
       slug: post.slug,
     }));
@@ -75,32 +55,7 @@ export async function generateMetadata({
       });
     }
 
-    const articleImages = articleShareImages(
-      slug,
-      post.frontmatter.title,
-    );
-
-    return routeMetadata(`/blog/${slug}`, {
-      title: post.frontmatter.title,
-      description: post.frontmatter.description,
-      authors: [{ name: post.frontmatter.author }],
-      openGraph: {
-        title: post.frontmatter.title,
-        description: post.frontmatter.description,
-        type: "article",
-        publishedTime: post.frontmatter.date,
-        authors: [post.frontmatter.author],
-        url: `/blog/${slug}`,
-        siteName: messages.metadata.siteName,
-        ...(articleImages ? { images: articleImages } : {}),
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: post.frontmatter.title,
-        description: post.frontmatter.description,
-        creator: "@communityrule",
-      },
-    });
+    return articleMetadata(post);
   } catch (error) {
     logger.error("Error generating metadata:", error);
     return {
@@ -123,71 +78,6 @@ export default async function BlogPostPage({ params }: PageProps) {
     notFound();
   }
 
-  // Get related articles with improved algorithm
-  const relatedArticles = getRelatedBlogPosts(
-    post.slug,
-    post.frontmatter.related,
-    3,
-  );
-
-  const origin = await getRequestSiteOrigin();
-
-  // Generate structured data for search engines
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.frontmatter.title,
-    description: post.frontmatter.description,
-    author: {
-      "@type": "Organization",
-      name: post.frontmatter.author,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "CommunityRule",
-      url: absoluteSiteUrl("/", origin),
-      logo: {
-        "@type": "ImageObject",
-        url: absoluteSiteUrl("/assets/logos/community-rule.svg", origin),
-      },
-    },
-    datePublished: post.frontmatter.date,
-    dateModified: post.frontmatter.date,
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": absoluteSiteUrl(`/blog/${post.slug}`, origin),
-    },
-    url: absoluteSiteUrl(`/blog/${post.slug}`, origin),
-    articleSection: "Community Building",
-    keywords: ["community", "governance", "decision making", "collaboration"],
-  };
-
-  // Breadcrumb structured data
-  const breadcrumbData = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: absoluteSiteUrl("/", origin),
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Blog",
-        item: absoluteSiteUrl("/blog", origin),
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: post.frontmatter.title,
-        item: absoluteSiteUrl(`/blog/${post.slug}`, origin),
-      },
-    ],
-  };
-
   // Get article-specific background color from frontmatter
   const getBackgroundColor = (post: BlogPost): string => {
     if (post.frontmatter?.background?.color) {
@@ -200,18 +90,9 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <>
-      {/* Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbData),
-        }}
+      <ArticleStructuredData
+        post={post}
+        origin={await getRequestSiteOrigin()}
       />
 
       <div
@@ -235,15 +116,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           <WriteItDown />
         </div>
 
-        {/* Related Articles Section */}
-        <RelatedArticles
-          relatedPosts={relatedArticles}
-          currentPostSlug={post.slug}
-          palette="inverse"
-        />
-
-        {/* Ask Organizer Section */}
-        <AskOrganizer {...askOrganizerData} palette="inverse" />
+        <ArticleClosing post={post} />
       </div>
     </>
   );

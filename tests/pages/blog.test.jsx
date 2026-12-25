@@ -262,22 +262,22 @@ describe("BlogPostPage", () => {
     const { getBlogPostBySlug } = await import("../../lib/content");
     vi.mocked(getBlogPostBySlug).mockReturnValue({
       ...mockPost,
-      slug: "resolving-active-conflicts",
+      slug: "knowledge-management-and-institutional-amnesia",
     });
 
     const BlogPostPageComponent = await BlogPostPage({
-      params: { slug: "resolving-active-conflicts" },
+      params: { slug: "knowledge-management-and-institutional-amnesia" },
     });
     render(BlogPostPageComponent);
 
     const shapes = screen.getAllByAltText("");
     expect(shapes[0]).toHaveAttribute(
       "src",
-      "/content/blog/resolving-active-conflicts-ornament-right.png",
+      "/content/blog/knowledge-management-and-institutional-amnesia-ornament-right.png",
     );
     expect(shapes[1]).toHaveAttribute(
       "src",
-      "/content/blog/resolving-active-conflicts-ornament-left.png",
+      "/content/blog/knowledge-management-and-institutional-amnesia-ornament-left.png",
     );
   });
 

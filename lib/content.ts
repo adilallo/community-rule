@@ -34,14 +34,6 @@ function generateSlug(text: string): string {
 }
 
 /**
- * Articles that are live but whose words are not final. Search engines should
- * not be pointed at them, so they must not be added to `lib/publicSitemap.ts`.
- */
-export const ARTICLES_AWAITING_FINAL_COPY: ReadonlySet<string> = new Set([
-  "the-price-of-leaving",
-]);
-
-/**
  * Convert the small Markdown subset our content uses to HTML: headings, bold,
  * italic, links, bulleted lists and paragraphs. One line is one block.
  */

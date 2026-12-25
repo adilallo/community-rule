@@ -1,7 +1,7 @@
 import ContentThumbnailTemplate from "../../app/components/content/ContentThumbnailTemplate";
 
 const mockPost = {
-  slug: "resolving-active-conflicts",
+  slug: "knowledge-management-and-institutional-amnesia",
   frontmatter: {
     title: "Resolving Active Conflicts",
     description:
@@ -9,8 +9,9 @@ const mockPost = {
     author: "Author name",
     date: "2025-04-15",
     thumbnail: {
-      vertical: "resolving-active-conflicts-vertical.svg",
-      horizontal: "resolving-active-conflicts-horizontal.svg",
+      vertical: "knowledge-management-and-institutional-amnesia-vertical.svg",
+      horizontal:
+        "knowledge-management-and-institutional-amnesia-horizontal.svg",
     },
   },
 };

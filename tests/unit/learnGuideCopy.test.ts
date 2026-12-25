@@ -38,26 +38,6 @@ describe("Learn guide copy", () => {
     );
   });
 
-  it("ends How Chaos Concentrates Control on its closing line and keeps Rotate them after the named roles", () => {
-    const body = bodyAfterFrontmatter(readGuide("how-chaos-concentrates-control"));
-    const roles =
-      "Name the roles explicitly. Note-taker, treasurer, communications coordinator, whatever you need.";
-    const rotateThem = "Rotate them. Six months, a year, whatever makes sense.";
-    const closing =
-      "Build structures. Make them visible. Change them when they don't work. That's not selling out, that's how you build something that lasts.";
-
-    expect(body.indexOf(roles)).toBeGreaterThan(-1);
-    expect(body.indexOf(rotateThem)).toBeGreaterThan(body.indexOf(roles));
-    expect(body.indexOf(closing)).toBeGreaterThan(body.indexOf(rotateThem));
-    expect(lastParagraph(body)).toBe(closing);
-    expect(body.indexOf("Name who can bring proposals")).toBeLessThan(
-      body.indexOf(closing),
-    );
-    expect(body.indexOf("Make information accessible")).toBeLessThan(
-      body.indexOf(closing),
-    );
-  });
-
   it("opens Digital Mediation on the setup and ends on its closing line", () => {
     const body = bodyAfterFrontmatter(
       readGuide("digital-mediation-and-the-death-of-nuance"),
@@ -78,32 +58,15 @@ describe("Learn guide copy", () => {
     );
     const firstRestored =
       "The critical distinction: these repositories contain procedures, not personal data.";
-    const lastRestored =
-      "The open source model offers useful parallels here.";
+    const lastRestored = "The open source model offers useful parallels here.";
     const closing =
       "Documentation isn't about bureaucracy. It's about refusing to let hard-won knowledge disappear when it could help the next person trying to do the work. It's about building organizations that can outlast any individual member. It's about sustainability in the ruins.";
 
     expect(body.indexOf(firstRestored)).toBeGreaterThan(-1);
-    expect(body.indexOf(lastRestored)).toBeGreaterThan(body.indexOf(firstRestored));
-    expect(body.indexOf(closing)).toBeGreaterThan(body.indexOf(lastRestored));
-    expect(lastParagraph(body)).toBe(closing);
-  });
-
-  it("moves the Integrating New Members wrap-up after the three sections that followed it", () => {
-    const body = bodyAfterFrontmatter(
-      readGuide("integrating-new-members-without-dilution"),
+    expect(body.indexOf(lastRestored)).toBeGreaterThan(
+      body.indexOf(firstRestored),
     );
-    const staged = "Staged responsibility means not giving new people important roles immediately.";
-    const redundant = "Making knowledge redundant matters because if one person holds crucial knowledge";
-    const split = "Split into smaller working groups with real autonomy.";
-    const wrapUp = "These practices make change manageable.";
-    const closing =
-      "You need more people. You need them to actually become part of what you're building. This is how.";
-
-    expect(body.indexOf(staged)).toBeGreaterThan(-1);
-    expect(body.indexOf(redundant)).toBeGreaterThan(body.indexOf(staged));
-    expect(body.indexOf(split)).toBeGreaterThan(body.indexOf(redundant));
-    expect(body.indexOf(wrapUp)).toBeGreaterThan(body.indexOf(split));
+    expect(body.indexOf(closing)).toBeGreaterThan(body.indexOf(lastRestored));
     expect(lastParagraph(body)).toBe(closing);
   });
 });

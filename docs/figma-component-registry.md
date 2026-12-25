@@ -149,6 +149,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | --- | --- | --- |
 | Hero | **`HeroBanner/`** | **`container` / `view` / `types`** + **`HeroDecor.tsx`** + **`index.tsx`**. |
 | Content banner (19189:9052) | **`ContentBanner/`** | Articles, the guide, legal pages and use cases. |
+| ZineThumbnail (22137:893478, 22137:893492) | **`content/ZineCard/`** | The cards of the Anthology zines that are on. |
 | Logo wall | **`LogoWall/`** | **`container` / `view` / `types`** + **`index.tsx`**. |
 | Card steps (SectionCardSteps) | **`CardSteps/`** | Composes **`cards/Step`** (Figma **Card / Step** — not **`progress/Stepper`**). |
 | Rule stack | **`RuleStack/`** | |

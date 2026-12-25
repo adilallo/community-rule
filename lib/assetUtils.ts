@@ -146,7 +146,7 @@ export function contentBlogHorizontalPath(slug: string): string {
   return `/content/blog/${slug}-horizontal.svg`;
 }
 
-/** 1200×630 social preview rasterized from the article's section banner. */
+/** 1200×630 share picture, from `npm run generate:og-images`. */
 export function contentBlogOgPath(slug: string): string {
   return `/content/blog/${slug}-og.png`;
 }
@@ -173,17 +173,14 @@ export function contentBlogOrnamentPath(
   return `/content/blog/${slug}-ornament-${side}.png`;
 }
 
-/** Stable catalog slug order for blog asset fallbacks when an article has no custom SVGs. */
+/**
+ * Articles with banner, card and tag art, which also stands in for an article
+ * that has none. An Anthology zine has a cover instead (`ZineCard`).
+ */
 export const CONTENT_CATALOG_SLUG_ORDER = [
-  "resolving-active-conflicts",
-  "operational-security-mutual-aid",
-  "making-decisions-without-hierarchy",
-  "integrating-new-members-without-dilution",
   "avoiding-burnout-sustainability-in-the-ruins",
-  "how-chaos-concentrates-control",
   "digital-mediation-and-the-death-of-nuance",
   "knowledge-management-and-institutional-amnesia",
-  "the-price-of-leaving",
 ] as const;
 
 export function resolveArticleOrnamentPath(

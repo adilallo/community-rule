@@ -33,6 +33,7 @@ import draftQuestion from "./components/draftQuestion.json";
 import home from "./pages/home.json";
 import templates from "./pages/templates.json";
 import learn from "./pages/learn.json";
+import blogPost from "./pages/blogPost.json";
 import about from "./pages/about.json";
 import workshops from "./pages/workshops.json";
 import useCases from "./pages/useCases.json";
@@ -82,6 +83,7 @@ const marketingMessages = {
     home,
     templates,
     learn,
+    blogPost,
     about,
     workshops,
     useCases,
