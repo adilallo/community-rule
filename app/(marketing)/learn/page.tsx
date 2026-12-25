@@ -44,6 +44,7 @@ const ARTICLE_GRID_CLASS = [
   "[&>*]:min-w-0 [&>*]:w-full",
   "md:[&>*]:w-[calc((100%-var(--space-600))/2)]",
   "lg:[&>*]:w-[calc((100%-2*var(--space-600))/3)]",
+  "xl:[&>*]:w-[calc((100%-3*var(--space-600))/4)]",
 ].join(" ");
 
 const GUIDE_CARD = { cover: "guide-card-poster.webp", color: "#D1BDF3" };

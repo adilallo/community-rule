@@ -2,7 +2,7 @@ import { Archivo, STIX_Two_Text } from "next/font/google";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import { Blank, WriteInTable } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
-import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
+import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 
@@ -26,7 +26,6 @@ const BAND = "bg-[#121212] text-[#deded8]";
 const ON_BAND = "absolute whitespace-nowrap";
 const SCALED = "relative [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)]";
 const ROW = "mt-11 gap-y-8 lg:mt-20 lg:items-center";
-const BUTTON = `h-12! border-2 border-current text-[16px] font-semibold ${SANS}`;
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
@@ -259,45 +258,13 @@ export default function HowChaosConcentratesControl() {
           The map <br className="lg:hidden" />
           is not.
         </p>
-        <p
-          className={`mt-10! font-medium lg:col-span-full lg:mt-20! lg:text-[17px] lg:leading-[25px] ${SANS}`}
-        >
-          Tap two people to join them. Tap the same two again to take the line
-          away. Drag to move.
-        </p>
-        <figure id="blank-board" className="mt-5 lg:col-span-full">
+        <figure id="blank-board" className="mt-10 lg:col-span-full lg:mt-20">
           <ZineArt
             name="007-blank-board"
-            alt="A board of nine chips you can move and join, where whoever the lines run through grows large and red."
+            alt="A board of nine chips, M1 to M9, with no lines between them yet."
             size={[1152, 680]}
             phone={[350, 560]}
           />
-          <div
-            aria-hidden="true"
-            className={`mt-[57px] flex flex-wrap items-center gap-3 text-[16px] font-medium max-sm:[&>*]:grow ${SANS}`}
-          >
-            <span className="grow-0!">Initials</span>
-            <span className="h-12 w-24 grow-0! border-2 border-current" />
-            {[
-              "Add a person",
-              "Two weeks away",
-              "Remove",
-              "Clear",
-              "Show the nine",
-              "Print",
-            ].map((label) => (
-              <DrawnButton
-                key={label}
-                className={`px-[14.75px] lg:px-[18px] ${BUTTON} ${
-                  label === "Two weeks away" || label === "Remove"
-                    ? "border-dashed"
-                    : ""
-                }`}
-              >
-                {label}
-              </DrawnButton>
-            ))}
-          </div>
           <figcaption className={CAPTION}>
             fig. 2. The blank board. Each person draws their own lines.
           </figcaption>
@@ -900,9 +867,6 @@ export default function HowChaosConcentratesControl() {
               </p>
             ))}
           </div>
-          <DrawnButton className={`mt-8 w-fit px-[18px] ${BUTTON}`}>
-            Print
-          </DrawnButton>
         </div>
       </ZineGrid>
 

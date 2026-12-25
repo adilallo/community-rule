@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import { Blank } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
-import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
+import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 
@@ -62,37 +62,18 @@ function StaffHeading({ id, children }: { id?: string; children: ReactNode }) {
   );
 }
 
-function Play({ className }: { className: string }) {
-  return (
-    <DrawnButton
-      className={`absolute left-5 h-[calc(44*var(--px))] w-[calc(104*var(--px))] gap-[calc(8*var(--px))] bg-black px-0 text-[length:calc(22*var(--px))] text-white lg:left-[5%] ${className} ${CASLON}`}
-    >
-      <svg viewBox="0 0 18 16" className="w-[0.82em] fill-current">
-        <path d="M18 0v16H0z" />
-      </svg>
-      Play
-    </DrawnButton>
-  );
-}
-
 function Method({
   art,
-  play = "bottom-1",
   children,
   className = "mt-11",
 }: {
   art: ReactNode;
-  /** Where the drawn button sits on a phone. */
-  play?: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={className}>
-      <div className="relative">
-        {art}
-        <Play className={`${play} lg:top-full lg:bottom-auto lg:-mt-1.5`} />
-      </div>
+      {art}
       <ZineGrid className="mt-8 lg:mt-0">
         <div className={COLUMN}>{children}</div>
       </ZineGrid>
@@ -374,8 +355,8 @@ export default function RolesYesBossesNo() {
         <ZineArt
           name="001-sort-a-decision"
           alt="A grid of four fields sorts a decision by how hard it is to undo and who it touches. Just do it holds one note, Ask first holds three, Do it and tell holds five and Decide together holds a tall stem crowded with notes."
-          size={[564, 864]}
-          phone={[350, 604]}
+          size={[564, 800]}
+          phone={[350, 541]}
           className="mt-[50px] max-w-[564px] lg:col-span-6 lg:col-start-6 lg:mt-0"
         />
       </ZineGrid>
@@ -460,7 +441,6 @@ export default function RolesYesBossesNo() {
           </p>
         </ZineGrid>
         <Method
-          play="bottom-5"
           art={
             <ZineArt
               name="001-consensus"
@@ -495,7 +475,6 @@ export default function RolesYesBossesNo() {
       </div>
       <Method
         className="mt-10 lg:mt-16"
-        play="bottom-2.5"
         art={
           <ZineArt
             name="001-consent"
@@ -518,7 +497,6 @@ export default function RolesYesBossesNo() {
         </p>
       </Method>
       <Method
-        play="bottom-2"
         art={
           <ZineArt
             name="001-do-ocracy"
@@ -542,7 +520,6 @@ export default function RolesYesBossesNo() {
         </p>
       </Method>
       <Method
-        play="top-0"
         art={
           <ZineArt
             name="001-circles"
@@ -792,11 +769,6 @@ export default function RolesYesBossesNo() {
               </div>
             ))}
           </div>
-          <DrawnButton
-            className={`mt-6 w-[125px] border border-black text-[22px] ${CASLON}`}
-          >
-            Add a line
-          </DrawnButton>
         </div>
       </ZineGrid>
 
@@ -885,18 +857,7 @@ export default function RolesYesBossesNo() {
             </li>
           ))}
         </ol>
-        <div
-          aria-hidden="true"
-          className={`mt-7 mb-14 flex gap-4 text-[22px] lg:col-span-9 lg:col-start-3 ${CASLON}`}
-        >
-          <DrawnButton className="w-[81px] bg-black text-white">
-            Print
-          </DrawnButton>
-          <DrawnButton className="w-[86px] border border-black">
-            Clear
-          </DrawnButton>
-        </div>
-        <div className={COLUMN}>
+        <div className={`mt-14 ${COLUMN}`}>
           <p>
             Tape the page to the wall where the group meets, or pin it to the
             top of the thread. Read it aloud to the next person who joins, write
@@ -917,15 +878,12 @@ export default function RolesYesBossesNo() {
       </ZineGrid>
 
       <div className={`pt-10 pb-11 lg:pt-18 lg:pb-20 ${BAND}`}>
-        <div className="relative">
-          <ZineArt
-            name="001-new-britain"
-            alt="The melody of New Britain in four shape notes, with a triangle, an oval and a square for its steps."
-            size={[1280, 701]}
-            phone={[390, 652]}
-          />
-          <Play className="bottom-0" />
-        </div>
+        <ZineArt
+          name="001-new-britain"
+          alt="The melody of New Britain in four shape notes, with a triangle, an oval and a square for its steps."
+          size={[1280, 701]}
+          phone={[390, 652]}
+        />
         <ZineGrid className="mt-[77px] gap-y-12 lg:mt-[18px]">
           <div className="lg:col-span-4">
             <h3 className={HEAD}>Read.</h3>

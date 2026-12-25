@@ -187,6 +187,51 @@ describe("a Rule stored only as text, copied and finished without a change", () 
   );
 });
 
+describe("Boulder Food Not Bombs’ own agreements", () => {
+  const { document } = useCases.foodNotBombs;
+  const ownParts: Record<string, string[]> = {
+    "Hours and time away": [
+      "Six hours a month",
+      "Monthly check-in",
+      "Being out",
+      "Stepping back",
+      "Coming back",
+    ],
+    "Equipment and kitchens": ["Care", "Access"],
+    "Working groups": ["What they decide", "When the whole core decides"],
+    Money: ["What it is for", "Who spends it", "Keeping it open"],
+  };
+
+  it.each([
+    ["on the Rule page", document],
+    ["in a copy", normalizePublishedDocumentForEdit(document)],
+    ["in a finished copy", copyThenFinish(document)],
+  ])("print under their own headings, with no text twice, %s", (_, stored) => {
+    const [values, ...agreements] = print(stored);
+    const entries = [values, ...agreements].flatMap(
+      (section) => section.entries,
+    );
+    expect(values.categoryName).toBe("Values");
+    expect(values.entries).toHaveLength(5);
+    expect(agreements.map((section) => section.entries.length)).toEqual([
+      2, 4, 4, 2,
+    ]);
+    for (const [title, labels] of Object.entries(ownParts))
+      expect(
+        entries
+          .find((entry) => entry.title === title)
+          ?.blocks?.map(({ label }) => label),
+      ).toEqual(labels);
+    const texts = entries
+      .flatMap(({ body, blocks }) => [
+        body,
+        ...(blocks ?? []).map((block) => block.body),
+      ])
+      .filter((text) => text.length > 0);
+    expect(texts).toEqual([...new Set(texts)]);
+  });
+});
+
 const card = (
   title: string,
   blocks: Array<[string, string]>,
