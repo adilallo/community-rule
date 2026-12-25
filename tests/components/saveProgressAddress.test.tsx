@@ -192,17 +192,6 @@ describe("the address from Save your progress", () => {
     }
     expect(regions).toBe(1);
   });
-
-  it("turns Exit into Save and exit once an address has been sent", async () => {
-    await submitAddress("ana@example.org");
-    await screen.findByText(save.message.checkTitle);
-    expect(
-      await screen.findByRole("button", { name: messages.create.topNav.saveAndExit }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: messages.create.topNav.exit }),
-    ).not.toBeInTheDocument();
-  });
 });
 
 describe("which save a browser is waiting for", () => {

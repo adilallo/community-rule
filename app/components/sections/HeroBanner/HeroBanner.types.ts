@@ -18,7 +18,7 @@ export interface HeroBannerViewProps {
   facilitatorCta: string;
   facilitatorHref: string;
   createRuleCta: string;
-  createRuleLink: ReturnType<typeof useCreateRuleLink>;
+  createRuleLink: ReturnType<typeof useCreateRuleLink>["createRuleLink"];
   ruleTitle: string;
   ruleDescription: string;
   ruleCategories: Category[];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import Button from "../components/buttons/Button";
 import Create from "../components/modals/Create";
 
 export type AsyncConfirmOptions = {
@@ -9,6 +10,11 @@ export type AsyncConfirmOptions = {
   proceedText: string;
   cancelText: string;
   ariaLabel?: string;
+  /**
+   * For a question that deletes something: the button that keeps things as
+   * they are is filled and comes first, and the other one is outlined.
+   */
+  keepFirst?: boolean;
 };
 
 /**
@@ -58,7 +64,24 @@ export function useAsyncConfirm() {
         description={options.description}
         presentation="bottomSheet"
         showBackButton={false}
-        showCancelButton
+        showNextButton={!options.keepFirst}
+        showCancelButton={!options.keepFirst}
+        footerContent={
+          options.keepFirst ? (
+            <>
+              <Button size="medium" onClick={() => close(false)}>
+                {options.cancelText}
+              </Button>
+              <Button
+                buttonType="outline"
+                size="medium"
+                onClick={() => close(true)}
+              >
+                {options.proceedText}
+              </Button>
+            </>
+          ) : undefined
+        }
         cancelButtonText={options.cancelText}
         onCancel={() => close(false)}
         nextButtonText={options.proceedText}

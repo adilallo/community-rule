@@ -1,7 +1,5 @@
-"use client";
-
 import Button from "../../../../components/buttons/Button";
-import { useCreateRuleLink } from "../../../../hooks";
+import CreateRuleButton from "../../../../components/buttons/CreateRuleButton";
 
 /** Figma: "Story actions" (26635:298014) */
 export default function StoryActions({
@@ -13,7 +11,6 @@ export default function StoryActions({
   readRule: string;
   createRule: string;
 }) {
-  const createRuleLink = useCreateRuleLink();
   return (
     <div
       data-figma-node="26635:298014"
@@ -23,14 +20,9 @@ export default function StoryActions({
         <Button href={ruleHref} size="large" palette="inverse">
           {readRule}
         </Button>
-        <Button
-          {...createRuleLink}
-          size="large"
-          buttonType="outline"
-          palette="inverse"
-        >
+        <CreateRuleButton size="large" buttonType="outline" palette="inverse">
           {createRule}
-        </Button>
+        </CreateRuleButton>
       </div>
     </div>
   );

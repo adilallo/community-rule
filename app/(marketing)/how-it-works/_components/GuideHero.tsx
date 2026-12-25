@@ -1,5 +1,7 @@
 import Button from "../../../components/buttons/Button";
+import CreateRuleButton from "../../../components/buttons/CreateRuleButton";
 import messages from "../../../../messages/en/index";
+import { isPageEnabled } from "../../../../lib/pageSwitches";
 import SmallestRoomText from "./SmallestRoomText";
 
 const { hero, path, links } = messages.pages.howItWorks;
@@ -119,12 +121,14 @@ export default function GuideHero() {
           {hero.lead}
         </p>
         <div className="flex flex-wrap gap-[var(--space-300)]">
-          <Button href={links.createRule.href} size="large">
+          <CreateRuleButton href={links.createRule.href} size="large">
             {links.createRule.text}
-          </Button>
-          <Button href={links.kit.href} size="large" buttonType="outline">
-            {links.kit.text}
-          </Button>
+          </CreateRuleButton>
+          {isPageEnabled("kit") ? (
+            <Button href={links.kit.href} size="large" buttonType="outline">
+              {links.kit.text}
+            </Button>
+          ) : null}
         </div>
         <p className="text-medium-paragraph">
           <SmallestRoomText text={hero.dispute} />

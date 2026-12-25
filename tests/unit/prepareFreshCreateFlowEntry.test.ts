@@ -49,10 +49,13 @@ describe("prepareFreshCreateFlowEntrySync", () => {
     expect(hasFreshEntryPending()).toBe(false);
   });
 
-  it("clears local draft storage and deletes the server draft when signed in", async () => {
-    prepareFreshCreateFlowEntrySync({ signedIn: true });
+  it("deletes the account's draft in the version the person was asked about", async () => {
+    prepareFreshCreateFlowEntrySync({
+      accountDraft: { serverDraftRevision: "2026-12-01T00:00:00.000Z" },
+    });
 
     expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+    expect(deleteServerDraft).toHaveBeenCalledWith("2026-12-01T00:00:00.000Z");
     expect(window.sessionStorage.getItem(FRESH_ENTRY_PENDING_KEY)).toBe("1");
 
     await vi.waitFor(() => {
@@ -63,7 +66,7 @@ describe("prepareFreshCreateFlowEntrySync", () => {
   it("skips server draft delete when backend sync is disabled", () => {
     isBackendSyncEnabled.mockReturnValue(false);
 
-    prepareFreshCreateFlowEntrySync({ signedIn: true });
+    prepareFreshCreateFlowEntrySync({ accountDraft: {} });
 
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(hasFreshEntryPending()).toBe(false);
@@ -101,11 +104,11 @@ describe("prepareFreshCreateFlowEntry", () => {
     window.sessionStorage.clear();
   });
 
-  it("awaits deleteServerDraft only when signed in", async () => {
+  it("awaits deleteServerDraft only when the account has a draft", async () => {
     await prepareFreshCreateFlowEntry();
     expect(deleteServerDraft).not.toHaveBeenCalled();
 
-    await prepareFreshCreateFlowEntry({ signedIn: true });
+    await prepareFreshCreateFlowEntry({ accountDraft: {} });
     expect(deleteServerDraft).toHaveBeenCalledTimes(1);
     expect(hasFreshEntryPending()).toBe(false);
   });

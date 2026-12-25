@@ -7,6 +7,7 @@ import {
 } from "../../../../lib/create/draftHydrationUtils";
 import { readAnonymousCreateFlowState } from "./anonymousDraftStorage";
 import { readCoreValueDetailsFromLocalStorage } from "./coreValueDetailsLocalStorage";
+import { clearCardWords } from "./openCardStorage";
 import { seedContinuedDraftLocalStorage } from "./seedContinuedDraftLocalStorage";
 
 /**
@@ -25,10 +26,7 @@ export function continueSavedDraftWouldReplaceBrowserDraft(
   const hasDetails = Object.keys(localDetails).length > 0;
   if (!hasAnonymousContent && !hasDetails) return false;
 
-  if (
-    hasAnonymousContent &&
-    !sameCreateFlowDraftSnapshot(local, serverState)
-  ) {
+  if (hasAnonymousContent && !sameCreateFlowDraftSnapshot(local, serverState)) {
     return true;
   }
   if (hasDetails) {
@@ -44,14 +42,18 @@ export function continueSavedDraftWouldReplaceBrowserDraft(
 
 /**
  * Write the account draft into the browser after the person agrees, when a
- * different browser draft would be replaced.
+ * different browser draft would be replaced. The question can stay open for
+ * hours, so the draft is read again once it is answered.
  *
- * @returns `false` when they chose to keep the browser draft (storage unchanged).
+ * @returns the draft that was written, or `null` when the browser draft stays:
+ * they kept it, or `readSaved` found no draft.
  */
 export async function continueSavedDraftFromProfile(
-  serverState: CreateFlowState,
+  readSaved: () => Promise<CreateFlowState | null>,
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>,
-): Promise<boolean> {
+): Promise<CreateFlowState | null> {
+  let serverState = await readSaved();
+  if (!serverState) return null;
   if (continueSavedDraftWouldReplaceBrowserDraft(serverState)) {
     const copy = messages.pages.profile.replaceDraft;
     const agreed = await requestConfirm({
@@ -60,8 +62,11 @@ export async function continueSavedDraftFromProfile(
       proceedText: copy.proceed,
       cancelText: copy.cancel,
     });
-    if (!agreed) return false;
+    if (!agreed) return null;
+    serverState = await readSaved();
+    if (!serverState) return null;
+    clearCardWords();
   }
   seedContinuedDraftLocalStorage(serverState);
-  return true;
+  return serverState;
 }

@@ -7,6 +7,10 @@ import type { CardStackProps } from "./CardStack.types";
 
 const DEFAULT_TOGGLE_LABEL = "See all communication approaches";
 
+/** Whether the list has scrolled on under its row. */
+const isStuck = (tools: HTMLElement, list: HTMLElement) =>
+  tools.getBoundingClientRect().top > list.getBoundingClientRect().top + 1;
+
 /**
  * Figma: "Utility / Card Stack" (19750:19149); canonical code under `cards/`.
  * A deck of {@link Selection} cards with an optional See all control,
@@ -44,6 +48,7 @@ const CardStackContainer = memo<CardStackProps>(
     const toolsRef = useRef<HTMLDivElement>(null);
     const searchButtonRef = useRef<HTMLButtonElement>(null);
     const wasToggledRef = useRef(false);
+    const wasOpenedOnPhoneRef = useRef(false);
 
     const expanded =
       controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
@@ -53,10 +58,7 @@ const CardStackContainer = memo<CardStackProps>(
       const tools = toolsRef.current;
       if (!list || !tools) return;
       // A stuck row is already in view, so scrolling to it would go nowhere.
-      const isStuck =
-        tools.getBoundingClientRect().top >
-        list.getBoundingClientRect().top + 1;
-      if (isStuck) list.scrollIntoView?.({ block: "start" });
+      if (isStuck(tools, list)) list.scrollIntoView?.({ block: "start" });
       else tools.scrollIntoView?.({ block: "nearest" });
     }, []);
 
@@ -79,11 +81,20 @@ const CardStackContainer = memo<CardStackProps>(
     }, [searchQuery, showListStart]);
 
     // The keyboard takes half a phone, so the row gives up the heading's room.
+    // Only the press may do this, or a new width mid-search would lose the place.
     useEffect(() => {
-      if (searchOpen && !mdUp) {
-        listRef.current?.scrollIntoView?.({ block: "start" });
-      }
-    }, [searchOpen, mdUp]);
+      if (!searchOpen || !wasOpenedOnPhoneRef.current) return;
+      wasOpenedOnPhoneRef.current = false;
+      const list = listRef.current;
+      const tools = toolsRef.current;
+      if (!list || !tools || isStuck(tools, list)) return;
+      list.scrollIntoView?.({ block: "start" });
+    }, [searchOpen]);
+
+    const handleSearchOpen = useCallback(() => {
+      wasOpenedOnPhoneRef.current = !mdUp;
+      setSearchOpen(true);
+    }, [mdUp]);
 
     const handleSearchClose = useCallback(() => {
       setSearchQuery("");
@@ -140,7 +151,7 @@ const CardStackContainer = memo<CardStackProps>(
         deckName={deckName}
         searchCopy={searchCopy}
         searchOpen={searchOpen}
-        onSearchOpen={() => setSearchOpen(true)}
+        onSearchOpen={handleSearchOpen}
         onSearchClose={handleSearchClose}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}

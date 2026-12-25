@@ -7,7 +7,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import messages from "../../../messages/en/index";
 import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
-import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
+import { enabledPages } from "../../../lib/pageSwitches";
 import { buildSiteMapGroups } from "../../../lib/siteMapGroups";
 import { routeMetadata } from "../../../lib/siteMetadata";
 
@@ -17,11 +17,9 @@ export const metadata: Metadata = routeMetadata("/site-map", {
 });
 
 export default async function SiteMapPage() {
-  // The privacy switch is read when the page is asked for, not at build time.
+  // The page switches are read when the page is asked for, not at build time.
   await connection();
-  const groups = buildSiteMapGroups({
-    privacyEnabled: isPrivacyPolicyEnabled(),
-  });
+  const groups = buildSiteMapGroups(enabledPages());
 
   return (
     <div

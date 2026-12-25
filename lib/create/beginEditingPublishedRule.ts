@@ -1,10 +1,10 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "./buildPublishPayload";
-import { createFlowStateHasProgress } from "./draftHydrationUtils";
 import {
   CUSTOM_RULE_FACETS,
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 } from "./customRuleFacets";
+import { createFlowStateHasAnswers } from "./finishedAnswers";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
@@ -121,7 +121,7 @@ export function publishedRuleEditWouldReplaceDraft(
   state: CreateFlowState,
   last: StoredLastPublishedRule,
 ): boolean {
-  if (!createFlowStateHasProgress(state)) return false;
+  if (!createFlowStateHasAnswers(state)) return false;
   const editingId =
     typeof state.editingPublishedRuleId === "string"
       ? state.editingPublishedRuleId.trim()

@@ -266,6 +266,7 @@ describe("buildAppliedTemplateCreateFlowState", () => {
         title: "Neighborhood",
         communityAvatarUrl: "  /api/uploads/logo  ",
       },
+      fromCreateFlow: true,
     });
     expect(seeded.title).toBe("Neighborhood");
     expect(seeded.communityAvatarUrl).toBe("/api/uploads/logo");

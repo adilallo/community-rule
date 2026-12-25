@@ -1,4 +1,4 @@
-import { privacyPolicyUrl } from "../privacyPolicyEnabled";
+import { privacyPolicyUrl } from "../pageSwitches";
 
 function escapeHtml(value: string): string {
   return value

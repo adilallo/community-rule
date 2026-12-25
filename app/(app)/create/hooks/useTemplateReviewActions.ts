@@ -1,31 +1,38 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildAppliedTemplateCreateFlowState,
-  inFlowCommunitySetupFromState,
+  communityAnswersFromState,
   sectionsFromTemplateBody,
 } from "../../../../lib/create/applyTemplatePrefill";
-import { loadServerDraft } from "../../../../lib/create/api";
-import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasAnswers } from "../../../../lib/create/finishedAnswers";
 import { loadTemplateReviewBySlug } from "../../../../lib/create/loadTemplateReviewBySlug";
+import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
 import { templateChipCounts } from "../../../../lib/create/templatePath";
 import messages from "../../../../messages/en/index";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
-import type {
-  CreateFlowContextValue,
-  CreateFlowState,
-} from "../types";
+import type { CreateFlowContextValue, CreateFlowState } from "../types";
 import { hasBrowserCreateFlowDraft } from "../utils/createRuleEntry";
 import { createFlowStepPath } from "../utils/createFlowPaths";
+import { clearCardWords } from "../utils/openCardStorage";
+import { latchTemplateApply } from "../utils/prepareFreshCreateFlowEntry";
+import { readAccountDraft } from "../utils/readAccountDraft";
 import {
-  latchTemplateApply,
-  prepareFreshCreateFlowEntrySync,
-} from "../utils/prepareFreshCreateFlowEntry";
+  clearAccountDraftUnread,
+  isAccountDraftUnread,
+  markAccountDraftUnread,
+} from "../utils/unreadAccountDraft";
 
+type TemplateAction = "customize" | "useWithoutChanges";
 type AppRouterLike = { push: (_href: string) => void };
-type UpdateState = CreateFlowContextValue["updateState"];
 type ReplaceStateFn = CreateFlowContextValue["replaceState"];
+
+/** `draft` is null when the account has none, or when the page already has it. */
+type AccountDraftForTemplate = {
+  draft: CreateFlowState | null;
+  unread: boolean;
+};
 
 export type TemplateCustomizeDialogModel = {
   slug: string;
@@ -33,6 +40,9 @@ export type TemplateCustomizeDialogModel = {
   body: unknown;
   valuesCount: number;
   cardsCount: number;
+  /** The draft's answers as the dialog opened; it only asks for the missing. */
+  initial: TemplateCustomizeFields & { hasLogo: boolean };
+  account: AccountDraftForTemplate;
 };
 
 export type TemplateCustomizeFields = {
@@ -59,9 +69,8 @@ export type UseTemplateReviewActionsResult = {
   handleCustomize: () => Promise<void>;
   /**
    * Use without changes: seed the template's cards and go to the name screen,
-   * then description and photo, then final review. Direct entry clears leftover
-   * identity. In-flow keeps the community answers already given so those
-   * screens are pre-filled.
+   * then description and photo, then final review. The community answers of a
+   * draft are kept, so those screens are pre-filled.
    */
   handleUseWithoutChanges: () => Promise<void>;
   customizeDialog: TemplateCustomizeDialogModel | null;
@@ -69,29 +78,25 @@ export type UseTemplateReviewActionsResult = {
   confirmCustomizeDialog: (_fields: TemplateCustomizeFields) => void;
 };
 
-const TEMPLATE_NAV_KEYS = new Set([
-  "templateReviewEntryFromCreateFlow",
-  "templateReviewBackSlug",
-  "pendingTemplateAction",
-  "currentStep",
-  "methodSectionsPinCommitted",
-]);
-
-function createFlowStateLooksLikeProgress(state: CreateFlowState): boolean {
-  return Object.keys(state).some((key) => !TEMPLATE_NAV_KEYS.has(key));
+/** A finished Rule being edited is no draft, so the account's stays apart. */
+function draftWithAccount(
+  page: CreateFlowState,
+  account: CreateFlowState | null,
+  ownerEmail: string | undefined,
+): CreateFlowState {
+  if (!account) return page;
+  return page.editingPublishedRuleId
+    ? account
+    : mergeIntoAccountDraft(account, page, ownerEmail);
 }
 
-async function hasDraftToReplace(
-  state: CreateFlowState,
-  signedIn: boolean,
-): Promise<boolean> {
-  if (createFlowStateLooksLikeProgress(state)) return true;
-  if (hasBrowserCreateFlowDraft()) return true;
-  if (!signedIn) return false;
-  const server = await loadServerDraft();
-  // A draft may still be there, and applying a template deletes it.
-  if (!server.ok) return true;
-  return server.draft != null && createFlowStateHasProgress(server.draft);
+/** A field left as it opened says nothing about what has arrived since. */
+function answerFromField(
+  field: string,
+  opened: string,
+  draft: string | undefined,
+): string | undefined {
+  return field.trim() === opened.trim() ? draft : field;
 }
 
 /**
@@ -113,31 +118,39 @@ export function useTemplateReviewActions({
   replaceState,
   router,
   fromCreateWizard = false,
-  signedIn = false,
+  user = null,
+  draftRead = true,
   requestConfirm,
   markCreateFlowInteraction,
 }: {
   pathname: string | null | undefined;
   state: CreateFlowState;
-  updateState: UpdateState;
   replaceState: ReplaceStateFn;
   router: AppRouterLike;
   /**
    * True when this template-review URL was opened from the create wizard
-   * (`?fromFlow=1`). Direct catalog / marketing entry is false — a leftover
-   * draft title must not count as “community steps already done”.
+   * (`?fromFlow=1`), so Back returns there. Direct catalog / marketing entry is
+   * false.
    */
   fromCreateWizard?: boolean;
-  signedIn?: boolean;
-  requestConfirm?: (_opts: AsyncConfirmOptions) => Promise<boolean>;
+  user?: { id: string; email: string } | null;
+  /** Until then nobody knows whether there is a draft, so a press waits. */
+  draftRead?: boolean;
+  requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>;
   markCreateFlowInteraction: () => void;
 }): UseTemplateReviewActionsResult {
+  const userId = user?.id ?? null;
+  const ownerEmail = user?.email;
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
   const [templateReviewApplyError, setTemplateReviewApplyError] = useState<
     string | null
   >(null);
   const [customizeDialog, setCustomizeDialog] =
     useState<TemplateCustomizeDialogModel | null>(null);
+  const latestStateRef = useRef(state);
+  useEffect(() => {
+    latestStateRef.current = state;
+  });
 
   const templateReviewSlug = useMemo(() => {
     const m = pathname?.match(/\/create\/review-template\/([^/?#]+)/);
@@ -148,25 +161,65 @@ export function useTemplateReviewActions({
     pathname?.includes("/create/review-template/"),
   );
 
-  const keepInFlowIdentity = fromCreateWizard;
+  /** Null when the person keeps the draft as it is. */
+  const agreeToReplaceAgreements = useCallback(
+    async (proceedText: string): Promise<AccountDraftForTemplate | null> => {
+      const page = latestStateRef.current;
+      const pageHasAnswers = createFlowStateHasAnswers(page);
+      const mayHaveMore =
+        !pageHasAnswers ||
+        Boolean(page.editingPublishedRuleId) ||
+        (userId !== null && isAccountDraftUnread(userId));
+      const loaded =
+        userId !== null && mayHaveMore ? await readAccountDraft() : null;
+      const account: AccountDraftForTemplate = {
+        draft: loaded?.ok ? loaded.draft : null,
+        unread: loaded?.ok === false,
+      };
+      if (!pageHasAnswers && !account.draft && !hasBrowserCreateFlowDraft()) {
+        return account;
+      }
+      const { keep, template } = messages.draftQuestion;
+      const agreed = await requestConfirm({
+        title: template.title,
+        description: template.description,
+        proceedText,
+        cancelText: keep,
+        keepFirst: true,
+      });
+      return agreed ? account : null;
+    },
+    [requestConfirm, userId],
+  );
 
-  const confirmReplaceDraft = useCallback(async (): Promise<boolean> => {
-    if (!requestConfirm) return true;
-    if (!(await hasDraftToReplace(state, signedIn))) return true;
-    const copy = messages.create.templateReview.replaceDraft;
-    return requestConfirm({
-      title: copy.title,
-      description: copy.description,
-      proceedText: copy.proceed,
-      cancelText: copy.cancel,
-    });
-  }, [requestConfirm, signedIn, state]);
+  /** The account's copy stays until the next save, so nothing is deleted here. */
+  const applyTemplate = useCallback(
+    (
+      account: AccountDraftForTemplate,
+      build: (_draft: CreateFlowState) => CreateFlowState,
+    ) => {
+      if (userId !== null) {
+        if (account.unread) markAccountDraftUnread(userId);
+        else clearAccountDraftUnread();
+      }
+      latchTemplateApply();
+      clearCardWords();
+      // The account's draft can fill the page while the question is open.
+      replaceState((prev) =>
+        build(draftWithAccount(prev, account.draft, ownerEmail)),
+      );
+    },
+    [ownerEmail, replaceState, userId],
+  );
 
-  const handleCustomize = useCallback(async () => {
+  const openCustomize = useCallback(async () => {
     if (!templateReviewSlug) return;
     markCreateFlowInteraction();
     setTemplateReviewApplyError(null);
-    if (!(await confirmReplaceDraft())) return;
+    const account = await agreeToReplaceAgreements(
+      messages.draftQuestion.template.customize,
+    );
+    if (!account) return;
     setIsApplyingTemplate(true);
     const loaded = await loadTemplateReviewBySlug(templateReviewSlug);
     setIsApplyingTemplate(false);
@@ -175,16 +228,32 @@ export function useTemplateReviewActions({
       return;
     }
     const counts = templateChipCounts(templateReviewSlug);
+    const draft = draftWithAccount(
+      latestStateRef.current,
+      account.draft,
+      ownerEmail,
+    );
     setCustomizeDialog({
       slug: templateReviewSlug,
       templateTitle: loaded.template.title,
       body: loaded.template.body,
       valuesCount: counts?.values ?? 0,
       cardsCount: counts?.cards ?? 0,
+      initial: {
+        title: draft.title ?? "",
+        communityContext: draft.communityContext ?? "",
+        communityLocation: draft.communityLocation ?? "",
+        hasLogo: Boolean(
+          draft.communityAvatarUrl?.trim() ||
+          draft.communityAvatarFileName?.trim(),
+        ),
+      },
+      account,
     });
   }, [
-    confirmReplaceDraft,
+    agreeToReplaceAgreements,
     markCreateFlowInteraction,
+    ownerEmail,
     templateReviewSlug,
   ]);
 
@@ -195,42 +264,50 @@ export function useTemplateReviewActions({
   const confirmCustomizeDialog = useCallback(
     (fields: TemplateCustomizeFields) => {
       if (!customizeDialog) return;
+      const { slug, body, initial, account } = customizeDialog;
       markCreateFlowInteraction();
-      prepareFreshCreateFlowEntrySync({ signedIn });
-      latchTemplateApply();
-      replaceState((prev) =>
+      applyTemplate(account, (draft) =>
         buildAppliedTemplateCreateFlowState({
-          slug: customizeDialog.slug,
-          body: customizeDialog.body,
+          slug,
+          body,
           mode: "customize",
           identity: {
-            title: fields.title,
-            communityContext: fields.communityContext,
-            communityLocation: fields.communityLocation,
-            ...(keepInFlowIdentity
-              ? inFlowCommunitySetupFromState(prev)
-              : {}),
+            ...communityAnswersFromState(draft),
+            title: answerFromField(fields.title, initial.title, draft.title),
+            communityContext: answerFromField(
+              fields.communityContext,
+              initial.communityContext,
+              draft.communityContext,
+            ),
+            communityLocation: answerFromField(
+              fields.communityLocation,
+              initial.communityLocation,
+              draft.communityLocation,
+            ),
           },
+          fromCreateFlow: fromCreateWizard,
         }),
       );
       setCustomizeDialog(null);
       router.push(createFlowStepPath("core-values"));
     },
     [
+      applyTemplate,
       customizeDialog,
-      keepInFlowIdentity,
+      fromCreateWizard,
       markCreateFlowInteraction,
-      replaceState,
       router,
-      signedIn,
     ],
   );
 
-  const handleUseWithoutChanges = useCallback(async () => {
+  const applyUnchanged = useCallback(async () => {
     if (!templateReviewSlug) return;
     markCreateFlowInteraction();
     setTemplateReviewApplyError(null);
-    if (!(await confirmReplaceDraft())) return;
+    const account = await agreeToReplaceAgreements(
+      messages.draftQuestion.template.useWithoutChanges,
+    );
+    if (!account) return;
     setIsApplyingTemplate(true);
     const loaded = await loadTemplateReviewBySlug(templateReviewSlug);
     setIsApplyingTemplate(false);
@@ -239,43 +316,67 @@ export function useTemplateReviewActions({
       return;
     }
     const { template } = loaded;
-    const sections = sectionsFromTemplateBody(template.body);
-    if (!sections) {
+    if (!sectionsFromTemplateBody(template.body)) {
       setTemplateReviewApplyError(
         messages.create.templateReview.errors.applyFailed,
       );
       return;
     }
 
-    prepareFreshCreateFlowEntrySync({ signedIn });
-    latchTemplateApply();
-    // The account's draft can fill the page while the question is open.
-    replaceState((prev) =>
+    applyTemplate(account, (draft) =>
       buildAppliedTemplateCreateFlowState({
         slug: templateReviewSlug,
         body: template.body,
         mode: "useWithoutChanges",
-        identity: keepInFlowIdentity
-          ? {
-              title: prev.title,
-              communityContext: prev.communityContext,
-              communityLocation: prev.communityLocation,
-              communityAvatarUrl: prev.communityAvatarUrl,
-              ...inFlowCommunitySetupFromState(prev),
-            }
-          : undefined,
+        identity: communityAnswersFromState(draft),
+        fromCreateFlow: fromCreateWizard,
       }),
     );
     router.push(createFlowStepPath("community-name"));
   }, [
-    confirmReplaceDraft,
-    keepInFlowIdentity,
+    agreeToReplaceAgreements,
+    applyTemplate,
+    fromCreateWizard,
     markCreateFlowInteraction,
-    replaceState,
     router,
-    signedIn,
     templateReviewSlug,
   ]);
+
+  const busyRef = useRef(false);
+  const start = useCallback(async (action: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      await action();
+    } finally {
+      busyRef.current = false;
+    }
+  }, []);
+
+  /** A press before the draft was read, kept so it is not lost. */
+  const waitingActionRef = useRef<TemplateAction | null>(null);
+  const press = useCallback(
+    async (action: TemplateAction) => {
+      if (!draftRead) {
+        waitingActionRef.current = action;
+        return;
+      }
+      await start(action === "customize" ? openCustomize : applyUnchanged);
+    },
+    [applyUnchanged, draftRead, openCustomize, start],
+  );
+  useEffect(() => {
+    const waiting = waitingActionRef.current;
+    if (!draftRead || waiting === null) return;
+    waitingActionRef.current = null;
+    void press(waiting);
+  }, [draftRead, press]);
+
+  const handleCustomize = useCallback(() => press("customize"), [press]);
+  const handleUseWithoutChanges = useCallback(
+    () => press("useWithoutChanges"),
+    [press],
+  );
 
   return {
     isTemplateReviewRoute,

@@ -3,6 +3,7 @@ import {
   screen,
   cleanup,
   fireEvent,
+  act,
 } from "../utils/test-utils";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, test, expect, afterEach } from "vitest";
@@ -368,6 +369,36 @@ describe("CardStack Component", () => {
     expect(
       screen.queryByRole("button", { name: "Option A: Description A" }),
     ).not.toBeInTheDocument();
+  });
+
+  test("a width change during a search scrolls nothing", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const media = new EventTarget();
+    const { matchMedia } = window;
+    window.matchMedia = () => Object.assign(media, { matches: false });
+    const setWide = (matches) =>
+      act(() => {
+        media.dispatchEvent(Object.assign(new Event("change"), { matches }));
+      });
+    try {
+      render(<CardStack cards={SAMPLE_CARDS} expanded={true} {...SEARCH} />);
+
+      openSearch();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      setWide(true);
+      setWide(false);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close search" }));
+      setWide(true);
+      openSearch();
+      setWide(false);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      window.matchMedia = matchMedia;
+      delete Element.prototype.scrollIntoView;
+    }
   });
 
   test("calls onCardSelect when re-clicking an already selected card", () => {

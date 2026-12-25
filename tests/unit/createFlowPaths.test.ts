@@ -7,8 +7,8 @@ import {
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
+  isDraftReturnPath,
   withDraftSaveId,
-  withoutDraftSaveId,
 } from "../../app/(app)/create/utils/createFlowPaths";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
@@ -47,10 +47,12 @@ describe("createFlowPaths (CR-92 §2)", () => {
     }
   });
 
-  it("withoutDraftSaveId gives back the path it was added to", () => {
-    const path = createFlowStepPathWithSyncDraft("review");
-    expect(withoutDraftSaveId(withDraftSaveId(path, "b"))).toBe(path);
-    expect(withoutDraftSaveId("/learn")).toBe("/learn");
+  it("isDraftReturnPath knows the pages a link brings a draft back to", () => {
+    const path = createFlowStepPathWithSyncDraft("core-values");
+    expect(isDraftReturnPath(path)).toBe(true);
+    expect(isDraftReturnPath(withDraftSaveId(path, "b"))).toBe(true);
+    expect(isDraftReturnPath("/create/core-values")).toBe(false);
+    expect(isDraftReturnPath("/profile?syncDraft=1")).toBe(false);
   });
 
   it("createFlowStepPathAfterStrippingReviewReturn drops reviewReturn and manageStakeholders", () => {

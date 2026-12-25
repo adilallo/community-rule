@@ -17,6 +17,7 @@ import {
   type WorkshopFieldErrors,
   type WorkshopFormValues,
 } from "../../../../lib/workshopSignup";
+import { useEnabledPages } from "../../../contexts/EnabledPagesContext";
 import { useStayOnBackspace } from "../../../hooks/useStayOnBackspace";
 import WorkshopSignupView from "./WorkshopSignup.view";
 import type {
@@ -45,6 +46,7 @@ function WorkshopSignupContainer({
   initialStatus = "idle",
   initialLarge = false,
 }: WorkshopSignupProps) {
+  const { kit } = useEnabledPages();
   const [status, setStatus] = useState<WorkshopSignupStatus>(initialStatus);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [largeOrganization, setLargeOrganization] = useState(initialLarge);
@@ -153,6 +155,7 @@ function WorkshopSignupContainer({
       status={status}
       refusal={refusal}
       largeOrganization={largeOrganization}
+      hasKit={kit}
       fieldErrors={fieldErrors}
       sentTitleRef={sentTitleRef}
       sentValues={sentValues}

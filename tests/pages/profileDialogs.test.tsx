@@ -53,6 +53,8 @@ const DRAFT = {
   payload: { title: "Mill Lane Tenants" },
   updatedAt: RULE.updatedAt,
 };
+/** Only the version on the card, so a newer one stays. */
+const DELETE_DRAFT = `DELETE /api/drafts/me?revision=${encodeURIComponent(DRAFT.updatedAt)}`;
 
 type Reply = { status?: number; body?: unknown } | Promise<Response>;
 let replies: Record<string, () => Reply>;
@@ -132,7 +134,7 @@ function liveRegionsSaying(text: string | RegExp): Element[] {
 
 describe("Profile: deleting a draft", () => {
   it("keeps the dialog, the pressed button and the browser copy when the server fails", async () => {
-    replies["DELETE /api/drafts/me"] = () => failed;
+    replies[DELETE_DRAFT] = () => failed;
     localStorage.setItem(
       "create-flow-anonymous",
       '{"title":"Mill Lane Tenants"}',
@@ -163,8 +165,9 @@ describe("Profile: deleting a draft", () => {
 
   it("clears the browser copy only once the server has deleted it", async () => {
     let storedWhenAsked: string | null = null;
-    replies["DELETE /api/drafts/me"] = () => {
+    replies[DELETE_DRAFT] = () => {
       storedWhenAsked = localStorage.getItem("create-flow-anonymous");
+      replies["GET /api/drafts/me"] = () => ({ body: { draft: null } });
       return { body: { ok: true } };
     };
     localStorage.setItem(
@@ -190,7 +193,7 @@ describe("Profile: deleting a draft", () => {
 describe("Profile: Cancel while a draft is being deleted", () => {
   it("closes at once and keeps the browser copy when the delete then fails", async () => {
     let answer: (_response: Response) => void = () => {};
-    replies["DELETE /api/drafts/me"] = () =>
+    replies[DELETE_DRAFT] = () =>
       new Promise<Response>((resolve) => {
         answer = resolve;
       });
@@ -210,7 +213,7 @@ describe("Profile: Cancel while a draft is being deleted", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     answer(new Response(JSON.stringify(failed.body), { status: 500 }));
-    await waitFor(() => expect(sent("DELETE /api/drafts/me")).toHaveLength(1));
+    await waitFor(() => expect(sent(DELETE_DRAFT)).toHaveLength(1));
     expect(localStorage.getItem("create-flow-anonymous")).toContain(
       "Mill Lane",
     );

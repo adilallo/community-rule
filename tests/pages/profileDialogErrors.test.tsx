@@ -5,6 +5,7 @@ import {
   cleanup,
   renderWithProviders as render,
   screen,
+  waitFor,
   within,
 } from "../utils/test-utils";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
@@ -27,7 +28,8 @@ const api = vi.hoisted(() => ({
 vi.mock("../../lib/create/api", () => api);
 
 const copy = messages.pages.profile;
-const deleteNamed = (title: string) => copy.deleteNamed.replace("{{title}}", title);
+const deleteNamed = (title: string) =>
+  copy.deleteNamed.replace("{{title}}", title);
 
 afterEach(() => {
   cleanup();
@@ -121,6 +123,49 @@ describe("Profile dialogs when the server refuses", () => {
       await within(dialog).findByText(copy.deleteDraftFailed),
     ).toBeInTheDocument();
     expect(localStorage.getItem("create-flow-anonymous")).not.toBeNull();
+  });
+
+  test("a draft saved again since it was shown stays, and the next try deletes that one", async () => {
+    const user = userEvent.setup();
+    signedInProfile();
+    const saved = (serverDraftRevision: string) => ({
+      hasDraft: true,
+      updatedAt: serverDraftRevision,
+      state: { title: "Fern Street", serverDraftRevision },
+    });
+    api.deleteServerDraft.mockResolvedValue(true);
+    api.fetchServerDraftForProfile
+      .mockReset()
+      .mockResolvedValueOnce(saved("2026-12-01T00:00:00.000Z"))
+      .mockResolvedValueOnce(saved("2026-12-02T00:00:00.000Z"))
+      .mockResolvedValue({ hasDraft: false });
+    localStorage.setItem("create-flow-anonymous", '{"title":"Oak Court"}');
+    render(<ProfilePageClient />);
+
+    await user.click(
+      await screen.findByRole("button", { name: deleteNamed("Fern Street") }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: copy.deleteDraftModalTitle,
+    });
+    const confirm = within(dialog).getByRole("button", {
+      name: copy.deleteDraftConfirmCta,
+    });
+    await user.click(confirm);
+    expect(
+      await within(dialog).findByText(copy.deleteDraftFailed),
+    ).toBeInTheDocument();
+
+    await user.click(confirm);
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(api.deleteServerDraft.mock.calls).toEqual([
+      ["2026-12-01T00:00:00.000Z"],
+      ["2026-12-02T00:00:00.000Z"],
+    ]);
+    // Another community, written in this browser only.
+    expect(localStorage.getItem("create-flow-anonymous")).toContain(
+      "Oak Court",
+    );
   });
 
   test.each([

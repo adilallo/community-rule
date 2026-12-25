@@ -293,39 +293,22 @@ describe("flowSteps", () => {
     expect(parseReviewReturnSearchParam(null)).toBeNull();
   });
 
-  it("offers Save and exit from community-save only after Save your progress", () => {
-    expect(shouldOfferCreateFlowSaveAndExit("informational")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("community-name")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("community-structure")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("setup-questions")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("community-upload")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("community-save")).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("community-save", null)).toBe(
-      false,
-    );
-    expect(shouldOfferCreateFlowSaveAndExit("final-review", null)).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("edit-rule", null)).toBe(false);
-    expect(
-      shouldOfferCreateFlowSaveAndExit("community-save", { id: "user-1" }),
-    ).toBe(true);
-    expect(
-      shouldOfferCreateFlowSaveAndExit("review", { id: "user-1" }),
-    ).toBe(true);
-    expect(
-      shouldOfferCreateFlowSaveAndExit("final-review", { id: "user-1" }),
-    ).toBe(true);
-    expect(
-      shouldOfferCreateFlowSaveAndExit("edit-rule", { id: "user-1" }),
-    ).toBe(true);
+  it("offers Save and exit on every step once there is an answer", () => {
+    for (const step of FLOW_STEP_ORDER) {
+      if (step === "completed") continue;
+      expect(shouldOfferCreateFlowSaveAndExit(step, true)).toBe(true);
+      expect(shouldOfferCreateFlowSaveAndExit(step, false)).toBe(
+        step === "edit-rule",
+      );
+    }
+    // The template pages have no step of their own.
+    expect(shouldOfferCreateFlowSaveAndExit(null, true)).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit(null, false)).toBe(false);
   });
 
-  it("keeps Exit on completed for guests and signed-in users", () => {
-    expect(shouldOfferCreateFlowSaveAndExit("completed")).toBe(false);
-    expect(
-      shouldOfferCreateFlowSaveAndExit("completed", { id: "user-1" }),
-    ).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit("completed", null)).toBe(false);
-    expect(shouldOfferCreateFlowSaveAndExit(null)).toBe(false);
+  it("offers it on an edited Rule, and Exit on a finished one", () => {
+    expect(shouldOfferCreateFlowSaveAndExit("edit-rule", false)).toBe(true);
+    expect(shouldOfferCreateFlowSaveAndExit("completed", true)).toBe(false);
   });
 
   it("isDirectTemplateReviewEntry is true only on template preview without fromFlow", () => {

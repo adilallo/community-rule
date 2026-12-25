@@ -8,11 +8,17 @@ import {
 } from "../../../lib/legalSyntheticPost";
 import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl } from "../../../lib/siteMetadata";
-import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
+import { CREATE_ROUTES } from "../../(app)/create/utils/createFlowPaths";
+import {
+  enabledPages,
+  pageLiveDate,
+  type SwitchedPage,
+} from "../../../lib/pageSwitches";
 import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
 import Button from "../../components/buttons/Button";
 import ContentBanner from "../../components/sections/ContentBanner";
 import LegalAskOrganizerLink from "./LegalAskOrganizerLink";
+import LegalCreateRuleLink from "./LegalCreateRuleLink";
 
 type LegalDocumentPageProps = {
   slug: LegalDocumentSlug;
@@ -64,6 +70,16 @@ function LegalInlineText({ text }: { text: string }) {
     if (href === "dialog:ask-organizer") {
       nodes.push(<LegalAskOrganizerLink key={key} label={label} />);
       key += 1;
+    } else if (href === CREATE_ROUTES.createFirstStep) {
+      nodes.push(
+        <LegalCreateRuleLink
+          key={key}
+          label={label}
+          href={href}
+          className={LINK_CLASS}
+        />,
+      );
+      key += 1;
     } else if (isSafeHref(href)) {
       const isInternal = href.startsWith("/") && !href.startsWith("//");
       nodes.push(
@@ -92,11 +108,23 @@ function LegalInlineText({ text }: { text: string }) {
   return nodes;
 }
 
-/** A sentence that sends people to `/privacy` goes while that page is a 404. */
+/** A paragraph that sends people to a page goes while that page is a 404. */
 function shownParagraphs(paragraphs: string[]): string[] {
-  return isPrivacyPolicyEnabled()
-    ? paragraphs
-    : paragraphs.filter((paragraph) => !paragraph.includes("](/privacy)"));
+  const enabled = enabledPages();
+  const heldBack = (Object.keys(enabled) as SwitchedPage[]).filter(
+    (page) => !enabled[page],
+  );
+  return paragraphs.filter(
+    (paragraph) => !heldBack.some((page) => paragraph.includes(`](/${page})`)),
+  );
+}
+
+/** The day itself, wherever the server and the reader are. */
+function formatDay(day: string): string {
+  return new Date(day).toLocaleDateString("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
 }
 
 export function legalPageMetadata(
@@ -128,7 +156,9 @@ export default async function LegalDocumentPage({
   page,
 }: LegalDocumentPageProps) {
   const origin = await getRequestSiteOrigin();
-  const post = buildLegalSyntheticPost(slug, page);
+  const day =
+    slug === "cookies" ? (page.banner.date ?? null) : pageLiveDate(slug);
+  const post = buildLegalSyntheticPost(slug, page, day);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -136,7 +166,7 @@ export default async function LegalDocumentPage({
     name: page.banner.title,
     description: page.banner.description,
     url: absoluteSiteUrl(path, origin),
-    dateModified: page.banner.date,
+    ...(day ? { dateModified: day } : {}),
     publisher: {
       "@type": "Organization",
       name: "CommunityRule",
@@ -184,10 +214,7 @@ export default async function LegalDocumentPage({
           variant="guide"
           artSrc={getAssetPath(pageBannerArtPath(BANNER_ART[slug]))}
           updatedLabel={
-            // The terms' author line is the notice that they are not in force.
-            slug === "terms"
-              ? `${page.banner.author} ${page.updated}`
-              : page.updated
+            day ? page.updated.replace("{date}", formatDay(day)) : undefined
           }
         />
 

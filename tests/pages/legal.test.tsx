@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
@@ -36,6 +36,8 @@ async function renderLegalPage(
 }
 
 describe("legal document pages", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   test("privacy copy names Umami and cookieless counts", () => {
     const collect = messages.pages.privacy.sections.find(
       (section) => section.heading === "What we collect",
@@ -80,7 +82,6 @@ describe("legal document pages", () => {
       screen.getByRole("heading", { level: 1, name: page.banner.title }),
     ).toBeInTheDocument();
     expect(screen.getByText(page.banner.description)).toBeInTheDocument();
-    expect(screen.getByText(page.updated)).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "What we collect" }),
     ).toBeInTheDocument();
@@ -109,7 +110,7 @@ describe("legal document pages", () => {
     );
   });
 
-  test("terms page is a counsel-review notice with no licensing claim", async () => {
+  test("terms page opens with what each side can expect and no licensing claim", async () => {
     const user = userEvent.setup();
     await renderLegalPage("terms", messages.pages.terms);
     const page = messages.pages.terms;
@@ -119,8 +120,11 @@ describe("legal document pages", () => {
     ).toBeInTheDocument();
     expect(page.banner.title).toBe("Terms of service");
     expect(
-      screen.getByText(`Draft for counsel. Not in force. ${page.updated}`),
+      screen.getByText(
+        "What you can expect from CommunityRule and what we ask of you.",
+      ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/for counsel|not in force/i)).toBeNull();
     expect(page.intro.join(" ")).not.toMatch(/CC BY-SA/i);
     expect(page.intro.join(" ")).not.toMatch(/licensed/i);
     expect(page.sections).toEqual([]);
@@ -196,6 +200,49 @@ describe("legal document pages", () => {
     expect(
       screen.getByRole("link", { name: "Privacy Policy" }),
     ).toHaveAttribute("href", "/privacy");
-    vi.unstubAllEnvs();
+  });
+
+  test.each([
+    "UTC",
+    "Pacific/Kiritimati",
+    "Pacific/Pago_Pago",
+    "America/Denver",
+  ])(
+    "terms page shows the day it went live, on a server in %s",
+    async (zone) => {
+      vi.stubEnv("TZ", zone);
+      vi.stubEnv("TERMS_LIVE_DATE", "2027-02-18");
+      const { container } = await renderLegalPage(
+        "terms",
+        messages.pages.terms,
+      );
+      expect(
+        screen.getByText("Last updated February 18, 2027."),
+      ).toBeInTheDocument();
+      expect(
+        JSON.parse(container.querySelector("script")?.textContent ?? "{}")
+          .dateModified,
+      ).toBe("2027-02-18");
+    },
+  );
+
+  test.each(["", "soon", "2027-02-30"])(
+    "terms page shows no day when its date setting is '%s'",
+    async (value) => {
+      vi.stubEnv("TERMS_LIVE_DATE", value);
+      const { container } = await renderLegalPage(
+        "terms",
+        messages.pages.terms,
+      );
+      expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument();
+      expect(container.querySelector("script")?.textContent).not.toContain(
+        "dateModified",
+      );
+    },
+  );
+
+  test("cookies page keeps the day it was last changed", async () => {
+    await renderLegalPage("cookies", messages.pages.cookies);
+    expect(screen.getByText(/^Last updated \w+ \d+, \d{4}\.$/)).toBeVisible();
   });
 });

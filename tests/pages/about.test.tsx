@@ -5,6 +5,7 @@ import {
   fireEvent,
   renderWithProviders as render,
   screen,
+  waitFor,
 } from "../utils/test-utils";
 import AboutPage from "../../app/(marketing)/about/page";
 import { testRouter } from "../mocks/navigation";
@@ -101,7 +102,7 @@ describe("AboutPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("wires the approved actions and keeps the counsel-held lawyer line off the page", () => {
+  test("wires the approved actions and keeps the counsel-held lawyer line off the page", async () => {
     render(<AboutPage />);
 
     expect(
@@ -128,7 +129,9 @@ describe("AboutPage", () => {
     );
 
     fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
-    expect(testRouter.push).toHaveBeenCalledWith("/create/informational");
+    await waitFor(() =>
+      expect(testRouter.push).toHaveBeenCalledWith("/create/informational"),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Share your experiences" }));
     expect(screen.getByRole("dialog", { name: "Ask an organizer" })).toBeInTheDocument();

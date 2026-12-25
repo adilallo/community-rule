@@ -9,6 +9,7 @@ import HeroBanner from "../components/sections/HeroBanner";
 import AskOrganizer from "../components/sections/AskOrganizer";
 import { AccountDeletedMessage } from "./_components/AccountDeletedMessage";
 import { MarketingRuleStackSection } from "./_components/MarketingRuleStackSection";
+import { SaveLinkSentMessage } from "./_components/SaveLinkSentMessage";
 
 export const metadata: Metadata = routeMetadata("/", {
   title: { absolute: messages.metadata.home.title },
@@ -101,6 +102,10 @@ export default function Page() {
       <QuoteBlock />
       <AskOrganizer {...askOrganizerData} />
       <AccountDeletedMessage />
+      <SaveLinkSentMessage
+        title={t("create.community.communitySave.message.checkTitle")}
+        description={t("create.community.communitySave.message.sent")}
+      />
     </div>
   );
 }

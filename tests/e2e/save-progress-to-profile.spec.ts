@@ -1,13 +1,19 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
+import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
+import upload from "../../messages/en/create/upload.json";
 import loginCopy from "../../messages/en/pages/login.json";
+import profileCopy from "../../messages/en/pages/profile.json";
 
 const DRAFT = {
   title: "Oak Street Garden",
   communityContext: "We grow food on a shared lot.",
 };
+
+const ONE_PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /** The server log of a local run with no mail server, where the links are written. */
 const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
@@ -76,19 +82,6 @@ async function openLoginFromHeader(page: Page) {
   const dialog = page.getByRole("dialog", { name: loginCopy.title });
   await expect(dialog).toBeVisible();
   return dialog;
-}
-
-async function openProfileFromHeader(page: Page): Promise<void> {
-  await page
-    .getByRole("link", { name: /profile/i })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/profile$/);
-  // The address changes before Profile is drawn.
-  await expect(
-    page.getByRole("main").getByRole("heading", { level: 1 }),
-  ).toBeVisible();
 }
 
 async function goHomeByLogo(page: Page): Promise<void> {
@@ -210,11 +203,10 @@ test.describe("Emailed links to Profile", () => {
   }
 
   async function saveAndOpenProfile(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Save and exit" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: topNav.saveAndExit }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
     await expectSameDocumentWithUniqueIds(page);
-
-    await openProfileFromHeader(page);
     await expect(page.getByText(DRAFT.title)).toHaveCount(1);
     await expectUniqueIds(page);
     await expectOneDraftInAccount(page);
@@ -280,7 +272,7 @@ test.describe("Emailed links to Profile", () => {
     await saveAndOpenProfile(page);
   });
 
-  test("Leave takes a logged-in person home and keeps their answers in the browser", async ({
+  test("Save and exit takes a logged-in person to Profile with their latest answers", async ({
     page,
   }, testInfo) => {
     const email = `leave-${testInfo.project.name}-${Date.now()}@example.org`;
@@ -295,14 +287,106 @@ test.describe("Emailed links to Profile", () => {
 
     await page.goto("/create/community-name");
     await expect(page.getByRole("textbox").first()).toHaveValue(DRAFT.title);
-    await page.getByRole("button", { name: topNav.exit, exact: true }).click();
-    await page
-      .getByRole("dialog", { name: topNav.leaveConfirmTitle })
-      .getByRole("button", { name: topNav.leaveConfirmProceed, exact: true })
-      .click();
+    const later = "Oak Street Garden and Orchard";
+    await page.getByRole("textbox").first().fill(later);
+    await page.getByRole("button", { name: topNav.saveAndExit }).click();
 
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
+    await expect(page.getByText(later)).toHaveCount(1);
+    await expectOneDraftInAccount(page, later);
+    expect(await browserDraftTitle(page)).toBeUndefined();
+
+    await page.reload();
+    await expect(page.getByText(later)).toHaveCount(1);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toHaveCount(0);
+  });
+
+  test("words typed while Save and exit is still saving are in the draft Profile opens", async ({
+    page,
+  }, testInfo) => {
+    const email = `typing-${testInfo.project.name}-${Date.now()}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/review$/);
+
+    await page.goto("/create/community-context");
+    const field = page.getByRole("textbox").first();
+    await expect(field).toHaveValue(DRAFT.communityContext);
+
+    const held: (() => void)[] = [];
+    await page.route("**/api/drafts/me", async (route) => {
+      if (route.request().method() === "PUT") {
+        await new Promise<void>((resolve) => held.push(resolve));
+      }
+      await route.continue();
+    });
+    await page.getByRole("button", { name: topNav.saveAndExit }).click();
+    await expect.poll(() => held.length).toBe(1);
+    const later = "We grow food, and we mend tools on Sundays.";
+    await field.fill(later);
+    held[0]!();
+    await expect.poll(() => held.length).toBe(2);
+    await expect(page).toHaveURL(/\/create\/community-context$/);
+    held[1]!();
+
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
+    expect(await browserDraftTitle(page)).toBeUndefined();
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await expect(page).toHaveURL(/\/create\/community-context$/);
+    await expect(page.getByRole("textbox").first()).toHaveValue(later);
+  });
+
+  test("a picture that fails to upload while Save and exit is still saving keeps the person on its step", async ({
+    page,
+  }, testInfo) => {
+    const email = `picture-${testInfo.project.name}-${Date.now()}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/review$/);
+
+    await page.goto("/create/community-upload");
+    const saveAndExit = page.getByRole("button", { name: topNav.saveAndExit });
+    await expect(saveAndExit).toBeVisible();
+    const held: (() => void)[] = [];
+    await page.route("**/api/drafts/me", async (route) => {
+      if (route.request().method() === "PUT" && held.length === 0) {
+        await new Promise<void>((resolve) => held.push(resolve));
+      }
+      await route.continue();
+    });
+    await page.route("**/api/uploads", (route) => route.abort());
+    await saveAndExit.click();
+    await expect.poll(() => held.length).toBe(1);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "oak.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
+    });
+    const reason = page
+      .getByText(upload.errors.generic)
+      .filter({ visible: true })
+      .first();
+    await expect(reason).toBeVisible();
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/drafts/me") &&
+        response.request().method() === "PUT",
+    );
+    held[0]!();
+    await saved;
+
+    await expect(saveAndExit).toBeEnabled();
+    await expect(reason).toBeVisible();
+    await expect(page).toHaveURL(/\/create\/community-upload$/);
     expect(await browserDraftTitle(page)).toBe(DRAFT.title);
+
+    await saveAndExit.click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
   });
 
   for (const { name, status, opens } of [
@@ -422,6 +506,152 @@ test.describe("Emailed links to Profile", () => {
       }
     });
   }
+
+  for (const { name, choice, opens, keeps } of [
+    {
+      name: "keeps the account's draft",
+      choice: draftQuestion.keep,
+      opens: /\/profile$/,
+      keeps: "account",
+    },
+    {
+      name: "takes the link's draft",
+      choice: draftQuestion.loginLink.proceed,
+      opens: /\/create\/review$/,
+      keeps: "link",
+    },
+  ]) {
+    test(`a link with another draft asks first, then ${name}`, async ({
+      page,
+      browser,
+    }, testInfo) => {
+      test.setTimeout(150_000);
+      const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+      const email = `two-drafts-${stamp}@example.org`.toLowerCase();
+      const other = {
+        title: "Mill Lane Tenants Union",
+        communityContext: "We rent on the same street.",
+      };
+      await openPhotoStepAsGuest(page);
+      await sendSaveLink(page, email);
+      const sentAt = Date.now();
+      await confirmLink(page, await readLinkFor(email));
+      await expect(page).toHaveURL(/\/create\/review$/);
+      await expectOneDraftInAccount(page);
+
+      const context = await browser.newContext({
+        extraHTTPHeaders: { "x-forwarded-for": `e2e-other-${stamp}` },
+      });
+      try {
+        const second = await context.newPage();
+        await openPhotoStepAsGuest(second, other);
+        // One address waits half a minute for its next link.
+        await second.waitForTimeout(Math.max(0, sentAt + 31_000 - Date.now()));
+        await sendSaveLink(second, email);
+        const link = await readLinkFor(email);
+
+        await second.goto(link);
+        await second.reload({ waitUntil: "networkidle" });
+        const dialog = second.getByRole("dialog", {
+          name: draftQuestion.loginLink.title,
+        });
+        const buttons = dialog.getByRole("button");
+        await expect(buttons).toHaveText([
+          draftQuestion.keep,
+          draftQuestion.loginLink.proceed,
+        ]);
+        await expect(buttons.first()).toBeFocused();
+        for (const width of [320, 390, 639, 640, 1280]) {
+          const height = 800;
+          await second.setViewportSize({ width, height });
+          const fillsScreen = async () => {
+            const card = (await dialog.boundingBox())!;
+            return card.width === width && card.height === height;
+          };
+          // The card follows the new window size a moment later.
+          await expect
+            .poll(fillsScreen, { message: `full screen at ${width}` })
+            .toBe(width < 640);
+          const card = (await dialog.boundingBox())!;
+          for (const button of await buttons.all()) {
+            const box = (await button.boundingBox())!;
+            expect.soft(box.height).toBeGreaterThanOrEqual(24);
+            expect.soft(box.x).toBeGreaterThanOrEqual(card.x);
+            expect
+              .soft(box.x + box.width)
+              .toBeLessThanOrEqual(card.x + card.width);
+          }
+        }
+        await expectOneDraftInAccount(page);
+
+        await dialog.getByRole("button", { name: choice }).click();
+        await expect(second).toHaveURL(opens);
+        await expectOneDraftInAccount(
+          second,
+          keeps === "account" ? DRAFT.title : other.title,
+        );
+        await second.goto(link);
+        await expect(
+          second.getByRole("heading", { name: "You are already logged in" }),
+        ).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test("Keep my draft, pressed after that draft was deleted, brings nothing in until Continue is", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    test.setTimeout(150_000);
+    const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+    const email = `gone-${stamp}@example.org`.toLowerCase();
+    const other = {
+      title: "Mill Lane Tenants Union",
+      communityContext: "We rent on the same street.",
+    };
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    const sentAt = Date.now();
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/review$/);
+    await expectOneDraftInAccount(page);
+    const accountDraft = async () =>
+      (await (await page.request.get("/api/drafts/me")).json()).draft;
+
+    const context = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-other-${stamp}` },
+    });
+    try {
+      const second = await context.newPage();
+      await openPhotoStepAsGuest(second, other);
+      // One address waits half a minute for its next link.
+      await second.waitForTimeout(Math.max(0, sentAt + 31_000 - Date.now()));
+      await sendSaveLink(second, email);
+      await second.goto(await readLinkFor(email));
+      const keep = second.getByRole("button", { name: draftQuestion.keep });
+      await expect(keep).toBeVisible();
+
+      await page.evaluate(() => fetch("/api/drafts/me", { method: "DELETE" }));
+      expect(await accountDraft()).toBeNull();
+      await keep.click();
+
+      await expect(
+        second.getByText(draftQuestion.loginLink.gone),
+      ).toBeVisible();
+      await expect(keep).toBeHidden();
+      expect(await accountDraft()).toBeNull();
+
+      await second
+        .getByRole("button", { name: "Continue", exact: true })
+        .click();
+      await expect(second).toHaveURL(/\/create\/review$/);
+      await expectOneDraftInAccount(second, other.title);
+    } finally {
+      await context.close();
+    }
+  });
 
   test("answers changed after the link was asked for reach the account", async ({
     page,

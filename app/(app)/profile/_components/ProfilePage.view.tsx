@@ -60,6 +60,8 @@ export type ProfilePageViewProps = {
   greeting: ProfileGreeting;
   /** A person who deleted their last Rule is not asked to write a first one. */
   hadRule: boolean;
+  /** Whether the kit page is on. Without it nothing here names the kit. */
+  hasKit: boolean;
   /** `true` at `lg` (1024px)+ — welcome uses {@link HeaderLockup} size `L` per `21962:17220`. */
   profileLgUp: boolean;
   /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
@@ -123,7 +125,7 @@ export type ProfilePageViewProps = {
   onDismissActionError: () => void;
   onDismissRulesError: () => void;
   onDismissDraftError: () => void;
-  /** Clears local + server draft (when sync) then routes to `/create` — same fresh start as marketing “Create rule”. */
+  /** Asks before a draft is deleted, as Create rule in the header does. */
   onStartNewCustomRule: () => void;
 };
 
@@ -237,6 +239,7 @@ export function ProfilePageSignedOutView({
 export function ProfilePageView({
   greeting,
   hadRule,
+  hasKit,
   profileLgUp,
   profileListSize,
   rules,
@@ -460,14 +463,14 @@ export function ProfilePageView({
                       hadRule ? "emptyCardTitleReturn" : "emptyCardTitle",
                     )}
                     description={t(
-                      hadRule ? "emptyCardBodyReturn" : "emptyCardBody",
+                      `${hadRule ? "emptyCardBodyReturn" : "emptyCardBody"}${hasKit ? "" : "WithoutKit"}`,
                     )}
                     createLabel={t("emptyCardCreate")}
                     browseLabel={t("emptyCardBrowse")}
                     onCreate={onStartNewCustomRule}
                     browseHref="/templates"
-                    kitLabel={t("emptyCardKit")}
-                    kitHref="/kit"
+                    kitLabel={hasKit ? t("emptyCardKit") : undefined}
+                    kitHref={hasKit ? "/kit" : undefined}
                   />
                 ) : (
                   <div className="flex flex-col gap-4 md:gap-6">

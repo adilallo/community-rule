@@ -1,4 +1,5 @@
 import messages from "../messages/en/index";
+import type { EnabledPages } from "./pageSwitches";
 import { ASK_ORGANIZER_HASH } from "./sharePaths";
 import { GOVERNANCE_TEMPLATE_CATALOG } from "./templates/governanceTemplateCatalog";
 import {
@@ -16,9 +17,7 @@ export type SiteMapGroup = {
  * Everything `/site-map` lists. This list is public, so leave out a page that
  * is kept out of search. Press is the exception: the footer links to it too.
  */
-export function buildSiteMapGroups(options: {
-  privacyEnabled: boolean;
-}): SiteMapGroup[] {
+export function buildSiteMapGroups(enabled: EnabledPages): SiteMapGroup[] {
   const { groups, links } = messages.pages.siteMap;
   const { articleOrder, articleTitles } = messages.pages.learn;
   return [
@@ -47,7 +46,7 @@ export function buildSiteMapGroups(options: {
       title: groups.writeItTogether,
       links: [
         { href: "/workshops", label: links.workshops },
-        { href: "/kit", label: links.kit },
+        ...(enabled.kit ? [{ href: "/kit", label: links.kit }] : []),
         { href: `/#${ASK_ORGANIZER_HASH}`, label: links.askOrganizer },
       ],
     },
@@ -77,11 +76,11 @@ export function buildSiteMapGroups(options: {
       title: groups.about,
       links: [
         { href: "/about", label: links.about },
-        { href: "/press", label: links.press },
-        ...(options.privacyEnabled
+        ...(enabled.press ? [{ href: "/press", label: links.press }] : []),
+        ...(enabled.privacy
           ? [{ href: "/privacy", label: links.privacy }]
           : []),
-        { href: "/terms", label: links.terms },
+        ...(enabled.terms ? [{ href: "/terms", label: links.terms }] : []),
         { href: "/cookies", label: links.cookies },
       ],
     },

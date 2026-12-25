@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEnabledPages } from "../../../contexts/EnabledPagesContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
+import CreateRuleButton from "../../buttons/CreateRuleButton";
 import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import ModalFooter from "../ModalFooter";
@@ -117,12 +119,12 @@ export type LoginFormProps = {
   variant?: LoginFormVariant;
   /** Overrides URL `next` for `requestMagicLink` (e.g. create-flow exit modal). */
   magicLinkNextPath?: string;
-  /** When false, the login legal line links terms only. */
-  privacyEnabled?: boolean;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
-  /** `keepRule`: Continue without saving. */
+  /** The way on without an email. Its button shows only when this is given. */
   onDismiss?: () => void;
+  /** A link went to this address. */
+  onSent?: (_email: string) => void;
   /** Sent-state Close, and the dialog chrome close. */
   onClose?: () => void;
   /** Unique heading id shared with the dialog `aria-labelledby`. */
@@ -132,14 +134,15 @@ export type LoginFormProps = {
 export default function LoginForm({
   variant = "default",
   magicLinkNextPath,
-  privacyEnabled = false,
   wrongAccount = null,
   onDismiss,
+  onSent,
   onClose,
   headingId,
 }: LoginFormProps) {
   const t = useTranslation("pages.login");
   const tFooter = useTranslation("footer");
+  const { privacy, terms } = useEnabledPages();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -219,7 +222,14 @@ export default function LoginForm({
       const localDraft = readAnonymousCreateFlowState();
       const draft =
         shouldAttachDraft && Object.keys(localDraft).length > 0
-          ? buildCreateFlowDraftPayload(localDraft)
+          ? {
+              ...buildCreateFlowDraftPayload(localDraft),
+              // The address on the draft is what makes this request a save, so
+              // the email says "Open your draft" and may be sent again sooner.
+              ...(variant === "saveProgress"
+                ? { communitySaveEmail: trimmed }
+                : {}),
+            }
           : undefined;
       const result = await requestMagicLink(trimmed, nextPath, draft);
       if (result.ok === false) {
@@ -245,6 +255,7 @@ export default function LoginForm({
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
+      onSent?.(trimmed);
       startResendWait();
     } catch {
       setSent(false);
@@ -257,6 +268,7 @@ export default function LoginForm({
     email,
     magicLinkNextPath,
     nextParam,
+    onSent,
     startResendWait,
     stripErrorQuery,
     t,
@@ -391,27 +403,29 @@ export default function LoginForm({
                 className="max-md:h-11"
               />
             </form>
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-              {t("legalPrefix")}
-              <Link
-                href={tFooter("legal.termsOfServiceHref")}
-                className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
-              >
-                {tFooter("legal.termsOfService")}
-              </Link>
-              {privacyEnabled ? (
-                <>
-                  {t("legalAnd")}
+            {terms || privacy ? (
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                {t("legalPrefix")}
+                {terms ? (
+                  <Link
+                    href={tFooter("legal.termsOfServiceHref")}
+                    className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+                  >
+                    {tFooter("legal.termsOfService")}
+                  </Link>
+                ) : null}
+                {terms && privacy ? t("legalAnd") : null}
+                {privacy ? (
                   <Link
                     href={tFooter("legal.privacyPolicyHref")}
                     className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
                   >
                     {tFooter("legal.privacyPolicy")}
                   </Link>
-                </>
-              ) : null}
-              {t("legalSuffix")}
-            </p>
+                ) : null}
+                {t("legalSuffix")}
+              </p>
+            ) : null}
           </>
         ) : null}
         {sent ? (
@@ -445,13 +459,9 @@ export default function LoginForm({
         <ModalFooter
           footerContent={
             <>
-              <Button
-                href="/create/informational"
-                size="medium"
-                buttonType="outline"
-              >
+              <CreateRuleButton size="medium" buttonType="outline">
                 {t("spentLoggedInCreate")}
-              </Button>
+              </CreateRuleButton>
               <Button href="/profile" size="medium">
                 {t("spentLoggedInProfile")}
               </Button>
@@ -472,7 +482,11 @@ export default function LoginForm({
                 onClick={onDismiss}
                 className={LEFT_LINK_CLASS}
               >
-                {t("continueWithoutSaving")}
+                {t(
+                  variant === "saveProgress"
+                    ? "leaveWithoutEmail"
+                    : "continueWithoutSaving",
+                )}
               </Button>
             ) : undefined
           }

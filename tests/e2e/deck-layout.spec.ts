@@ -651,22 +651,109 @@ test("Write one opens an agreement of the community's own and gives focus back",
   await expect(write).toBeFocused();
 });
 
-test("opening Search moves no agreement", async ({ page }) => {
-  await openDeck(page, DECKS[0], null);
-  await seeAll(page);
-  const tops = () =>
-    page
-      .locator("[data-card-id]")
-      .evaluateAll((cards) =>
-        cards.map((card) => card.getBoundingClientRect().top),
-      );
-  const before = await tops();
+/** The top bar's lower edge, the search row and the agreements, on screen. */
+const readSearch = (page: Page) =>
+  page.evaluate(() => {
+    const box = (el: Element) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return { top, bottom };
+    };
+    return {
+      bar: box(document.querySelector("header")!).bottom,
+      row: box(document.querySelector('[data-figma-node="27622:415884"]')!),
+      cards: [...document.querySelectorAll("[data-card-id]")].map(box),
+    };
+  });
+
+async function openSearch(page: Page) {
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("searchbox")).toBeFocused();
   await expect(
     page.getByRole("button", { name: "Write one", exact: true }),
   ).toHaveCount(0);
-  expect(await tops()).toEqual(before);
+}
+
+const scrollToCard = (page: Page, index: number) =>
+  page
+    .locator("[data-card-id]")
+    .nth(index)
+    .evaluate((card) => card.scrollIntoView({ block: "center" }));
+
+test.describe("opening Search at 1280 by 800", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  for (const deck of DECKS) {
+    test(`${deck.step} moves no agreement`, async ({ page }) => {
+      await openDeck(page, deck, null);
+      await seeAll(page);
+      const before = await readSearch(page);
+      await openSearch(page);
+      expect((await readSearch(page)).cards).toEqual(before.cards);
+    });
+  }
+});
+
+test.describe("opening Search on a phone, 390 by 844", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const deck of DECKS) {
+    test(`${deck.step} brings the row up under the top bar`, async ({
+      page,
+    }) => {
+      await openDeck(page, deck, null);
+      await seeAll(page);
+      const before = await readSearch(page);
+      expect(before.row.top).toBeGreaterThan(before.bar + 24);
+      await openSearch(page);
+      await expect
+        .poll(async () => {
+          const { bar, row } = await readSearch(page);
+          return Math.abs(row.top - bar);
+        })
+        .toBeLessThanOrEqual(1);
+      const { row, cards } = await readSearch(page);
+      expect(cards).toHaveLength(before.cards.length);
+      expect(cards[0]!.top).toBeGreaterThanOrEqual(row.bottom);
+      // The phone's keyboard covers the lower half.
+      expect(cards[0]!.bottom).toBeLessThan(844 / 2);
+    });
+
+    test(`${deck.step} keeps the place halfway down until a letter is typed`, async ({
+      page,
+    }) => {
+      await openDeck(page, deck, null);
+      await seeAll(page);
+      const atTop = await readSearch(page);
+      const gap = atTop.cards[0]!.top - atTop.row.bottom;
+      await scrollToCard(page, 20);
+      const before = await readSearch(page);
+      expect(before.cards[0]!.bottom).toBeLessThan(before.bar);
+      const expectSamePlace = async () => {
+        const { cards } = await readSearch(page);
+        expect(cards).toHaveLength(before.cards.length);
+        expect(Math.abs(cards[20]!.top - before.cards[20]!.top)).toBeLessThan(
+          1.5,
+        );
+      };
+
+      await openSearch(page);
+      await expectSamePlace();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("searchbox")).toHaveCount(0);
+      await expectSamePlace();
+
+      await openSearch(page);
+      await page.keyboard.type("e");
+      await expect
+        .poll(async () => {
+          const { row, cards } = await readSearch(page);
+          return Math.abs(cards[0]!.top - row.bottom - gap);
+        })
+        .toBeLessThan(1.5);
+      const { bar, row } = await readSearch(page);
+      expect(Math.abs(row.top - bar)).toBeLessThan(1.5);
+    });
+  }
 });
 
 const SELECTED = {
