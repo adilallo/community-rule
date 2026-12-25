@@ -5,7 +5,6 @@ import messages from "../../../messages/en/index";
 import { routeMetadata } from "../../../lib/siteMetadata";
 import { isDatabaseConfigured } from "../../../lib/server/env";
 import { loadVisitCounts } from "../../../lib/server/visitCounts";
-import { RULE_COUNT_FOLD_THRESHOLD } from "../../../lib/server/ruleLaunchCounts";
 import {
   loadWeeklyCounts,
   weeklyCountsStart,
@@ -52,12 +51,6 @@ function startNote(start: Date): string {
       timeZone: "America/Denver",
     }),
   );
-}
-
-function shown(total: number): string {
-  return total > 0 && total < RULE_COUNT_FOLD_THRESHOLD
-    ? copy.underFive
-    : String(total);
 }
 
 export default async function WeeklyCountsPage({
@@ -141,7 +134,7 @@ export default async function WeeklyCountsPage({
                       key={total}
                       className="small-paragraph py-3 pr-4 whitespace-nowrap"
                     >
-                      {shown(week[total])}
+                      {week[total]}
                     </td>
                   ))}
                 </tr>

@@ -102,7 +102,7 @@ describe("the weekly counts page", () => {
     expect(queryRawMock).not.toHaveBeenCalled();
   });
 
-  it("opens with the password of the workshop page, and shows 1 to 4 as under 5", async () => {
+  it("opens with the password of the workshop page, and shows every number as it is", async () => {
     await grantWorkshopInquiryAdmin("correct-password");
     queryRawMock.mockResolvedValue([
       {
@@ -129,8 +129,8 @@ describe("the weekly counts page", () => {
         copy.columns.finished,
         copy.columns.firstInvited,
       ],
-      ["1 February 2027", "12", "5", "under 5", "0"],
-      ["25 January 2027", "under 5", "0", "1204", "under 5"],
+      ["1 February 2027", "12", "5", "4", "0"],
+      ["25 January 2027", "1", "0", "1204", "1"],
     ]);
     expect(
       screen.getByText(

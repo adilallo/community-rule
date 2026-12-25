@@ -8,11 +8,10 @@
   "starts": "Counting starts on {date} at {time} Denver time.",
   "started": "Counting began on {date} at {time} Denver time, so the first week may be short.",
   "notes": [
-    "Weeks run from Monday to Sunday, Denver time. Numbers from 1 to 4 in this table show as “under 5”.",
+    "Weeks run from Monday to Sunday, Denver time.",
     "People who are logged in save without a link, so they are not in the save link number. Copies of a Rule do not count as started or finished.",
     "The last column is part of that week’s finished Rules: those with a first invitation sent within seven days of finishing. It can still rise until seven days after the week ends."
   ],
-  "underFive": "under 5",
   "empty": "No weeks to show yet.",
   "columns": {
     "week": "Week from Monday",
