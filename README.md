@@ -11,8 +11,9 @@ for the deployment handoff.
 
 ## Quick start
 
-1. Follow [local setup](CONTRIBUTING.md#local-setup) to choose the runtime,
-   configure `.env` and start Postgres on your machine.
+1. Use the Node.js version in [`.nvmrc`](.nvmrc) with its bundled npm.
+   Follow [local setup](CONTRIBUTING.md#local-setup) to configure `.env`
+   and start Postgres on your machine.
 2. [Install dependencies and load the sample Rules](CONTRIBUTING.md#install-and-run).
 3. Open [Community Rule](http://127.0.0.1:3000). Try
    [sign-in without sending mail](CONTRIBUTING.md#try-sign-in-and-drafts).

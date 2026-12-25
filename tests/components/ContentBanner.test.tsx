@@ -79,14 +79,14 @@ describe("ContentBanner", () => {
       <ContentBanner
         post={{
           ...mockPost,
-          slug: "knowledge-management-and-institutional-amnesia",
+          slug: "digital-mediation-and-the-death-of-nuance",
           frontmatter: {
             ...mockPost.frontmatter,
             thumbnail: {
               vertical:
-                "knowledge-management-and-institutional-amnesia-vertical.svg",
+                "digital-mediation-and-the-death-of-nuance-vertical.svg",
               horizontal:
-                "knowledge-management-and-institutional-amnesia-horizontal.svg",
+                "digital-mediation-and-the-death-of-nuance-horizontal.svg",
             },
           },
         }}
@@ -106,7 +106,7 @@ describe("ContentBanner", () => {
     );
     expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/knowledge-management-and-institutional-amnesia-horizontal.svg",
+      "/content/blog/digital-mediation-and-the-death-of-nuance-horizontal.svg",
     );
 
     const sectionBackground = container.querySelector(
@@ -120,7 +120,7 @@ describe("ContentBanner", () => {
     );
     expect(sectionBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/knowledge-management-and-institutional-amnesia-section.svg",
+      "/content/blog/digital-mediation-and-the-death-of-nuance-section.svg",
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');

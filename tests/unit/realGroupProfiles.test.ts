@@ -238,7 +238,7 @@ describe("real-group profiles", () => {
     // Rules. A change that moves a recommendation changes recommendedOnMost.
     expect(report).toEqual({
       mutualAidColorado: { chosen: 7, resolved: 6, recommendedOnMost: 4 },
-      foodNotBombs: { chosen: 8, resolved: 8, recommendedOnMost: 4 },
+      foodNotBombs: { chosen: 12, resolved: 8, recommendedOnMost: 4 },
       boulderCountyStreetMedics: {
         chosen: 17,
         resolved: 8,

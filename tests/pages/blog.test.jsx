@@ -262,22 +262,22 @@ describe("BlogPostPage", () => {
     const { getBlogPostBySlug } = await import("../../lib/content");
     vi.mocked(getBlogPostBySlug).mockReturnValue({
       ...mockPost,
-      slug: "knowledge-management-and-institutional-amnesia",
+      slug: "digital-mediation-and-the-death-of-nuance",
     });
 
     const BlogPostPageComponent = await BlogPostPage({
-      params: { slug: "knowledge-management-and-institutional-amnesia" },
+      params: { slug: "digital-mediation-and-the-death-of-nuance" },
     });
     render(BlogPostPageComponent);
 
     const shapes = screen.getAllByAltText("");
     expect(shapes[0]).toHaveAttribute(
       "src",
-      "/content/blog/knowledge-management-and-institutional-amnesia-ornament-right.png",
+      "/content/blog/digital-mediation-and-the-death-of-nuance-ornament-right.png",
     );
     expect(shapes[1]).toHaveAttribute(
       "src",
-      "/content/blog/knowledge-management-and-institutional-amnesia-ornament-left.png",
+      "/content/blog/digital-mediation-and-the-death-of-nuance-ornament-left.png",
     );
   });
 

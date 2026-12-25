@@ -178,9 +178,7 @@ export function contentBlogOrnamentPath(
  * that has none. An Anthology zine has a cover instead (`ZineCard`).
  */
 export const CONTENT_CATALOG_SLUG_ORDER = [
-  "avoiding-burnout-sustainability-in-the-ruins",
   "digital-mediation-and-the-death-of-nuance",
-  "knowledge-management-and-institutional-amnesia",
 ] as const;
 
 export function resolveArticleOrnamentPath(

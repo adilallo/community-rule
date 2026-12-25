@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import { Blank } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
-import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
+import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 
@@ -1000,20 +1000,6 @@ export default function TheSmallestRoom() {
             Write the names from questions <Digits>1</Digits> and{" "}
             <Digits>2</Digits> on the card and pin it where the group meets.
           </p>
-          <DrawnButton className="mt-[11px] w-fit gap-2.5 text-[18px]">
-            <span className="size-6 rounded-[2px] border border-[#767676] bg-white" />
-            Save on this device
-          </DrawnButton>
-          <div className="mt-1 flex gap-5 text-[18px]">
-            <DrawnButton
-              className={`h-13! border-2 border-[#435060] px-6 ${DARK}`}
-            >
-              Print the card
-            </DrawnButton>
-            <DrawnButton className="h-13! border-2 border-current px-6">
-              Clear
-            </DrawnButton>
-          </div>
         </section>
       </div>
 

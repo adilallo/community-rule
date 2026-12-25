@@ -16,8 +16,8 @@ remain in notifications or history, so don't repeat the details in a reply.
 
 ## Local setup
 
-You need Git, Node.js with npm and Docker with Compose. This walkthrough
-uses Node.js 22.21.1 and npm 11.7.0 in a POSIX shell.
+Use Git, Node.js **22.24.0** LTS with its bundled npm **10.9.9**, and Docker
+with Compose. These commands use a POSIX shell.
 
 Fork [Community Rule](https://git.medlab.host/CommunityRule/community-rule)
 on Gitea and copy your fork's clone URL. Maintainers can use the source
@@ -27,6 +27,9 @@ repository directly. Replace the placeholder before running these commands.
 git clone YOUR_CLONE_URL community-rule
 cd community-rule
 ```
+
+If you use nvm, run `nvm install` in the checkout to select the version
+in [`.nvmrc`](.nvmrc). Check `node -v` and `npm -v` before installing packages.
 
 ### Configure a local database
 
@@ -54,16 +57,31 @@ this file or share server logs.
 ### Install and run
 
 ```bash
-npm ci --legacy-peer-deps
+npm ci
 npm run db:deploy
 npx prisma db seed
 npm run dev -- --hostname 127.0.0.1
 ```
 
-The current lockfile needs the peer dependency flag for a clean install.
-Postinstall generates Prisma Client. `db:deploy` applies committed migrations
-to the database you configured. The seed loads templates, methods, facets
-and example Rules. Skip it only when you want an empty database.
+`npm ci` installs the locked dependencies and generates Prisma Client.
+Keep optional dependencies enabled for the native CSS and Next.js tools.
+Use a separate install on each platform. To type-check a fresh checkout
+before starting Next.js, run `npx next typegen` to create `next-env.d.ts`.
+
+When changing dependencies, edit `package.json` in a clean checkout without
+`node_modules`. Run `npm install --package-lock-only --ignore-scripts` with
+the pinned runtime so the lock retains optional packages for other platforms.
+Check `npm ci` and `npm run build` on macOS arm64 and Linux amd64. Neither
+should change `package-lock.json`.
+
+Review the runtime and dependencies before
+[Node.js 22 support ends](https://github.com/nodejs/Release#release-schedule)
+on April 30, 2027. Update `.nvmrc`, the Docker base image, both engine pins
+and the lockfile together, then repeat the platform checks.
+
+`db:deploy` applies committed migrations to the database you configured.
+The seed loads templates, methods, facets and example Rules. Skip it only
+when you want an empty database.
 
 Open [the app](http://127.0.0.1:3000) and check that
 [/api/health](http://127.0.0.1:3000/api/health) reports

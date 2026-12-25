@@ -20,9 +20,9 @@ const on = ZINE_NUMBERS.filter((number) => zinePdfHref(number));
 const held = ZINE_NUMBERS.filter((number) => !zinePdfHref(number));
 
 describe("the Anthology's on and off list", () => {
-  it("holds back three of the ten zines", () => {
+  it("holds back one of the ten zines", () => {
     expect(ZINE_NUMBERS).toHaveLength(10);
-    expect(held).toEqual(["004", "006", "008"]);
+    expect(held).toEqual(["008"]);
   });
 
   it.each(ZINE_NUMBERS)("zine %s opens an article that exists", (number) => {
