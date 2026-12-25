@@ -163,8 +163,14 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails, draft } =
-      validated.data;
+    const {
+      title,
+      summary,
+      document,
+      stakeholderEmails,
+      inviteMessage,
+      draft,
+    } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
@@ -371,6 +377,7 @@ export const POST = apiRoute(
             origin,
             communityName: title,
             inviterEmail: user.email,
+            message: inviteMessage,
             summary,
             document,
           },

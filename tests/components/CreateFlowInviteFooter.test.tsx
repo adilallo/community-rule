@@ -68,8 +68,11 @@ const storedDraft = () =>
     window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
   ) as CreateFlowState;
 
-function renderInvitePage() {
-  window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
+function renderInvitePage(more: Partial<CreateFlowState> = {}) {
+  window.localStorage.setItem(
+    CREATE_FLOW_ANONYMOUS_KEY,
+    JSON.stringify({ ...draft, ...more }),
+  );
   render(
     <CreateFlowLayoutClient>
       <ConfirmStakeholdersScreen />
@@ -145,17 +148,24 @@ describe("Invite your members footer", () => {
     expect(publishRule).toHaveBeenCalledTimes(1);
   });
 
-  it("puts how people can suggest changes into the Rule", async () => {
+  it("sends the draft's message with the invitations and not in the Rule", async () => {
     vi.mocked(publishRule).mockReturnValue(new Promise(() => {}));
-    renderInvitePage();
-    await userEvent.type(suggestBox(), "Email Maya ");
+    renderInvitePage({ inviteMessage: "We meet on Sunday." });
     await pressWhenReady("Send invitations");
-    await waitFor(() =>
-      expect(vi.mocked(publishRule).mock.calls[0]?.[0].document).toMatchObject({
-        howToSuggestChanges: "Email Maya",
-      }),
-    );
-    expect(suggestBox()).toBeDisabled();
+    await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(publishRule).mock.calls[0]![0];
+    expect(sent.inviteMessage).toBe("We meet on Sunday.");
+    expect(JSON.stringify(sent.document)).not.toContain("We meet on Sunday.");
+  });
+
+  it("leaves the message out when finishing without inviting", async () => {
+    vi.mocked(publishRule).mockReturnValue(new Promise(() => {}));
+    renderInvitePage({ inviteMessage: "We meet on Sunday." });
+    await pressWhenReady("Finish without inviting");
+    await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
+    expect(
+      JSON.stringify(vi.mocked(publishRule).mock.calls[0]![0]),
+    ).not.toContain('"inviteMessage"');
   });
 
   it("keeps words typed while the account draft is on its way", async () => {

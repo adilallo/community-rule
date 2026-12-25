@@ -795,6 +795,7 @@ function CreateFlowLayoutContent({
       ...patch,
       // Typed for the draft this Rule replaces, so nobody is invited to it.
       stakeholderEmails: undefined,
+      inviteMessage: undefined,
       failedInviteEmails: undefined,
       inviteAttempt: undefined,
       methodSectionsPinCommitted: {

@@ -254,7 +254,12 @@ export interface CreateFlowState {
    * invites are sent at first publish (`POST /api/rules`).
    */
   stakeholderEmails?: string[];
-  /** The invite step's optional line. Goes into the Rule's document. */
+  /**
+   * The invite step's optional message. Goes into the mails of one send and
+   * must never reach the Rule's document, a copy or an export.
+   */
+  inviteMessage?: string;
+  /** What older drafts have instead. Never published. */
   howToSuggestChanges?: string;
   /** Addresses whose invitations did not send on the last publish. */
   failedInviteEmails?: string[];

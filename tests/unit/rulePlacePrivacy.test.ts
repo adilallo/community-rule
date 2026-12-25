@@ -199,13 +199,13 @@ describe("the place and the kind of community of a finished Rule", () => {
     expect(text).toContain("Solidarity");
   });
 
-  it("are left out of the invitation page, which keeps how to suggest changes", async () => {
+  it("are left out of the invitation page, as are older words for changes", async () => {
     getSessionUserMock.mockResolvedValue(invited);
     const page = (await InviteRulePage(invitePage)) as ReactElement<{
       document: Record<string, unknown>;
     }>;
     expectNeither(JSON.stringify(page.props));
-    expect(page.props.document.howToSuggestChanges).toBe("Email Maya");
+    expect(page.props.document).not.toHaveProperty("howToSuggestChanges");
     expectNeither(JSON.stringify(await inviteMetadata(invitePage)));
   });
 

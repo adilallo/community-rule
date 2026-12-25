@@ -2,7 +2,7 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "./buildPublishPayload";
 import { PUBLISHED_CUSTOM_RULE_SELECTION_KEYS } from "./customRuleFacets";
 import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
+import { withoutHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   createFlowStateFromPublishedRule,
@@ -75,7 +75,6 @@ const SELECTION_KEYS = new Set<PropertyKey>(
 function comparable(key: string, value: unknown): unknown {
   if (SELECTION_KEYS.has(key)) return sortedIds(value);
   if (key === "coreValuesChipsSnapshot") return pickedValues(value);
-  if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
   return typeof value === "string" ? value.trim() : value;
 }
 
@@ -110,7 +109,7 @@ export function publishedRuleWasMadeFrom(
       made.ok &&
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
-      sameCopy(made.document, last.document)
+      sameCopy(made.document, withoutHowToSuggestChanges(last.document))
     );
   } catch {
     return false;
@@ -167,7 +166,7 @@ export function publishedRuleSaveIsEdit(
     summary: trimmedText(summary),
     document:
       document && typeof document === "object"
-        ? { ...document, surfaceColor: undefined }
+        ? { ...withoutHowToSuggestChanges(document), surfaceColor: undefined }
         : document,
   });
   if (sameCopy(content(stored), content(saved))) return false;

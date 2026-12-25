@@ -40,6 +40,7 @@ describe("answersVersion", () => {
         lastFinish: "v1",
         inviteAttempt: { emails: ["dev@example.org"], newRule: true },
         failedInviteEmails: ["dev@example.org"],
+        howToSuggestChanges: "Email Maya",
         summary: "",
         selectedScaleIds: [],
       }),
@@ -50,6 +51,7 @@ describe("answersVersion", () => {
     ["a word", { communityContext: "We share meals and tools." }],
     ["a picture", { communityAvatarUrl: "/api/uploads/other" }],
     ["an address", { stakeholderEmails: ["rosa@example.org"] }],
+    ["the message in the invitations", { inviteMessage: "We meet Sunday." }],
     ["the order", { selectedCoreValueIds: ["care", "solidarity"] }],
     ["an answer taken away", { communityLocation: undefined }],
   ])("changes with %s", (_name, change) => {
@@ -68,6 +70,7 @@ describe("createFlowStateHasAnswers", () => {
         previewSurfaceColor: "#abcdef",
         templateReviewEntryFromCreateFlow: true,
         serverDraftRevision: "2026-12-01T00:00:00.000Z",
+        howToSuggestChanges: "Email Maya",
       },
     ],
     [
@@ -89,6 +92,7 @@ describe("createFlowStateHasAnswers", () => {
 
   it.each<[string, CreateFlowState]>([
     ["a name", { title: "Oak Court" }],
+    ["a message on its own", { inviteMessage: "We meet Sunday." }],
     ["a logo that is not uploaded yet", { communityAvatarFileName: "a.png" }],
     [
       "a picked chip",

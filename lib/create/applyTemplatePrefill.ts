@@ -267,6 +267,7 @@ export type TemplateApplyIdentity = {
   communityAvatarFileName?: string;
   communitySaveEmail?: string;
   stakeholderEmails?: string[];
+  inviteMessage?: string;
   previewSurfaceColor?: CreateFlowState["previewSurfaceColor"];
   serverDraftRevision?: string;
   selectedCommunitySizeIds?: string[];
@@ -289,6 +290,7 @@ export function communityAnswersFromState(
     communityAvatarFileName: state.communityAvatarFileName,
     communitySaveEmail: state.communitySaveEmail,
     stakeholderEmails: state.stakeholderEmails,
+    inviteMessage: state.inviteMessage,
     previewSurfaceColor: state.previewSurfaceColor,
     serverDraftRevision: state.serverDraftRevision,
     selectedCommunitySizeIds: state.selectedCommunitySizeIds,
@@ -349,6 +351,9 @@ export function buildAppliedTemplateCreateFlowState(args: {
   }
   if (args.identity?.stakeholderEmails?.length) {
     seeded.stakeholderEmails = args.identity.stakeholderEmails;
+  }
+  if (args.identity?.inviteMessage) {
+    seeded.inviteMessage = args.identity.inviteMessage;
   }
   if (args.identity?.previewSurfaceColor) {
     seeded.previewSurfaceColor = args.identity.previewSurfaceColor;

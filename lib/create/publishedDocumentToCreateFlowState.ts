@@ -8,7 +8,6 @@ import {
 } from "./customRuleFacets";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { withLibraryDecisionSteps } from "./finishedCardWording";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
@@ -199,10 +198,6 @@ export function createFlowStateFromPublishedRule(
   }
   out.previewSurfaceColor =
     readableSurfaceColor(doc.surfaceColor) ?? PREVIEW_SURFACE_TINTS[0];
-
-  // Written even when empty: this is laid over a draft that may have its own.
-  out.howToSuggestChanges =
-    tidyHowToSuggestChanges(doc.howToSuggestChanges) || undefined;
 
   const blocksRaw = doc.customMethodCardFieldBlocksById;
   if (

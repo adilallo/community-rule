@@ -621,16 +621,16 @@ describe("getAcceptedStakeholderInviteView", () => {
   });
 });
 
-describe("how to suggest changes", () => {
+describe("the words an older version stored for changes", () => {
   const document = { sections: [], howToSuggestChanges: "Email Maya" };
 
   beforeEach(() => isDatabaseConfiguredMock.mockReturnValue(true));
 
   it.each([
-    ["user-1", document],
-    ["user-2", { sections: [] }],
-    [null, { sections: [] }],
-  ])("reaches the owner and no public reader: %s", async (id, expected) => {
+    ["the owner", "user-1"],
+    ["another person", "user-2"],
+    ["a logged-out reader", null],
+  ])("do not reach %s", async (_who, id) => {
     findUniqueMock.mockResolvedValueOnce(
       row({ document, visibility: RULE_VISIBILITY.public_and_featured }),
     );
@@ -640,10 +640,10 @@ describe("how to suggest changes", () => {
       viaShareSlug: false,
       requestPath: "/api/rules/owned-1",
     });
-    expect(resolved?.rule.document).toEqual(expected);
+    expect(resolved?.rule.document).toEqual({ sections: [] });
   });
 
-  it("reaches an invited reader", async () => {
+  it("do not reach an invited reader", async () => {
     stakeholderFindFirstMock.mockResolvedValueOnce({
       invitedBy: null,
       rule: row({ document }),
@@ -652,7 +652,7 @@ describe("how to suggest changes", () => {
       userId: "user-2",
       ruleId: "owned-1",
     });
-    expect(view?.document).toEqual(document);
+    expect(view?.document).toEqual({ sections: [] });
   });
 });
 

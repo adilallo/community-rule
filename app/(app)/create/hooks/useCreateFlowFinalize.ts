@@ -14,6 +14,8 @@ import {
   syncRuleInvites,
   uniqueInviteEmails,
 } from "../../../../lib/create/inviteSync";
+import { withoutHowToSuggestChanges } from "../../../../lib/create/howToSuggestChanges";
+import { tidyInviteMessage } from "../../../../lib/create/inviteMessage";
 import { formatInviteSendFailedCopy } from "../../../../lib/create/inviteSendFailedCopy";
 import {
   GUEST_COMPLETED_BANNER,
@@ -241,6 +243,7 @@ export function useCreateFlowFinalize({
       const listedEmails = uniqueInviteEmails(state.stakeholderEmails).filter(
         (email) => email !== ownerEmail,
       );
+      const inviteMessage = tidyInviteMessage(state.inviteMessage);
       const failedBefore = uniqueInviteEmails(state.failedInviteEmails);
       // Drafts from before `inviteAttempt` can hold rows whose mail failed.
       // The server cannot tell those from sent ones, so they are made anew.
@@ -315,6 +318,7 @@ export function useCreateFlowFinalize({
               (saved.send && unmailedRows.includes(email)),
           ),
           listed: saved.send ? listedEmails : [],
+          message: inviteMessage,
         });
         if (result.ok === false) {
           if (mustStayApart()) {
@@ -372,7 +376,8 @@ export function useCreateFlowFinalize({
           sameRule !== null &&
           sameRule.title === title &&
           (sameRule.summary ?? null) === (summary ?? null) &&
-          canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
+          canonicalJson(withoutHowToSuggestChanges(sameRule.document)) ===
+            canonicalJson(ruleDocument);
         const updateResult = alreadyStored
           ? ({ ok: true } as const)
           : await updatePublishedRule(editingId, {
@@ -439,7 +444,9 @@ export function useCreateFlowFinalize({
         title,
         summary,
         document: ruleDocument,
-        ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
+        ...(stakeholderEmails.length > 0
+          ? { stakeholderEmails, inviteMessage }
+          : {}),
         ...(isGuest || draftUnread
           ? {}
           : { draft: { revision: sourceRevision, answers: finished } }),

@@ -9,6 +9,7 @@ const NOT_ANSWERS = new Set([
   "communityAvatarFileName",
   "editingPublishedRuleId",
   "failedInviteEmails",
+  "howToSuggestChanges",
   "inviteAttempt",
   "methodSectionsPinCommitted",
   "pendingTemplateAction",

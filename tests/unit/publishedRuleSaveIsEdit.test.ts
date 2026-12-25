@@ -57,7 +57,6 @@ const own = finished({
   title: "Fern Street Pantry",
   communityContext: "We share food.",
   communityLocation: "Boulder, CO",
-  howToSuggestChanges: "Come to the Sunday meeting",
   selectedOrganizationTypeIds: ["mutualAid"],
   communityAvatarUrl: "/api/uploads/550e8400-e29b-41d4-a716-446655440000",
   selectedCoreValueIds: ["ecology"],
@@ -134,26 +133,31 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     ["a card added", () => ({ selectedMembershipMethodIds: ["open-access"] })],
     ["the picture", () => ({ communityAvatarUrl: "/api/uploads/new" })],
     ["the place", () => ({ communityLocation: "Portland, ME" })],
-    [
-      "how to suggest changes",
-      () => ({ howToSuggestChanges: "Email Maya instead" }),
-    ],
   ])("is an edit when the owner changes %s", (_part, change) => {
     expect(publishedRuleSaveIsEdit(copy, save(copy, change))).toBe(true);
   });
 });
 
 describe("publishedRuleSaveIsEdit", () => {
-  it("brings how to suggest changes back, and clears another draft's words", () => {
-    const open = (document: Record<string, unknown>) => ({
-      howToSuggestChanges: "From another draft",
-      ...createFlowStateForEditingPublishedRule({ id: "r1", ...own, document }),
+  it("neither brings back nor counts the words an older version stored for changes", () => {
+    const older = {
+      ...own,
+      document: { ...own.document, howToSuggestChanges: "Email Maya" },
+    };
+    const opened = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...older,
     });
-    expect(open(own.document).howToSuggestChanges).toBe(
-      "Come to the Sunday meeting",
-    );
-    expect(open({ sections: [] }).howToSuggestChanges).toBeUndefined();
-    expect(publishedRuleSaveIsEdit(own, save(own))).toBe(false);
+    expect(JSON.stringify(opened)).not.toContain("Email Maya");
+    const saved = save(older);
+    expect(saved.document).not.toHaveProperty("howToSuggestChanges");
+    expect(publishedRuleSaveIsEdit(older, saved)).toBe(false);
+    expect(
+      publishedRuleSaveIsEdit(
+        older,
+        save(older, () => ({ communityLocation: "Portland, ME" })),
+      ),
+    ).toBe(true);
   });
 
   it("is not an edit when the stored Rule is sent back as it is", () => {

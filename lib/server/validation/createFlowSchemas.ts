@@ -5,7 +5,16 @@ import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../lib/create/customMethodCardWizardConstants";
-import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChanges";
+import {
+  HOW_TO_SUGGEST_CHANGES_MAX,
+  withoutHowToSuggestChanges,
+} from "../../../lib/create/howToSuggestChanges";
+import {
+  INVITE_MESSAGE_DRAFT_MAX,
+  INVITE_MESSAGE_MAX,
+  inviteMessageIsTooLong,
+  tidyInviteMessage,
+} from "../../../lib/create/inviteMessage";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
@@ -90,6 +99,14 @@ const stakeholderEmailSchema = z
 const stakeholderEmailListSchema = z
   .array(z.string().transform((s) => s.trim().toLowerCase()))
   .max(MAX_LISTED_EMAILS);
+
+/** Checked before anything is saved or sent, so a refusal loses nothing. */
+const inviteMessageSchema = z
+  .string()
+  .refine((message) => !inviteMessageIsTooLong(message), {
+    message: `The message can have ${INVITE_MESSAGE_MAX} characters at most.`,
+  })
+  .transform(tidyInviteMessage);
 
 export { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
 
@@ -194,6 +211,8 @@ export const createFlowStateSchema = z
     lastFinish: z.string().max(40).optional(),
     sections: z.array(z.unknown()).optional(),
     stakeholderEmails: stakeholderEmailListSchema.optional(),
+    inviteMessage: z.string().max(INVITE_MESSAGE_DRAFT_MAX).optional(),
+    /** Still in older drafts. It goes no further than here. */
     howToSuggestChanges: z.string().max(HOW_TO_SUGGEST_CHANGES_MAX).optional(),
   })
   .passthrough()
@@ -226,8 +245,12 @@ export const publishRuleBodySchema = z.object({
       const t = val.trim();
       return t.length > 0 ? t : null;
     }),
-  document: publishedRuleDocumentSchema,
+  // A page opened before the message replaced these words still sends them.
+  document: publishedRuleDocumentSchema.transform((document) =>
+    withoutHowToSuggestChanges(document),
+  ),
   stakeholderEmails: stakeholderEmailListSchema.optional(),
+  inviteMessage: inviteMessageSchema.optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({
@@ -264,6 +287,7 @@ export type PatchRuleAgreementBody = z.infer<typeof patchRuleAgreementBodySchema
 
 export const postRuleStakeholderBodySchema = z.object({
   email: stakeholderEmailSchema,
+  message: inviteMessageSchema.optional(),
 });
 
 export const makeCopyRuleBodySchema = z.object({

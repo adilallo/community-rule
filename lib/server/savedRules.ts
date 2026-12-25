@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
+import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 
 /** The newest Rule this account already has with exactly this content. */
 export async function savedRuleWithContent(
@@ -25,6 +26,9 @@ export async function savedRuleWithContent(
     },
   });
   return candidates.find((rule) =>
-    isDeepStrictEqual(rule.document, body.document),
+    isDeepStrictEqual(
+      withoutHowToSuggestChanges(rule.document),
+      withoutHowToSuggestChanges(body.document),
+    ),
   );
 }

@@ -340,6 +340,8 @@ export async function publishRule(input: {
   summary?: string;
   document: Record<string, unknown>;
   stakeholderEmails?: string[];
+  /** For this send only. It never becomes part of the Rule. */
+  inviteMessage?: string;
   /** The saved draft and the answers this Rule was made from. */
   draft?: { revision?: string; answers: string };
 }): Promise<
@@ -374,7 +376,12 @@ export async function publishRule(input: {
         summary: input.summary,
         document: input.document,
         ...(input.stakeholderEmails?.length
-          ? { stakeholderEmails: input.stakeholderEmails }
+          ? {
+              stakeholderEmails: input.stakeholderEmails,
+              ...(input.inviteMessage
+                ? { inviteMessage: input.inviteMessage }
+                : {}),
+            }
           : {}),
         ...(input.draft
           ? {
@@ -699,6 +706,7 @@ function mailFailedFrom(data: unknown): { mailFailed?: true } {
 export async function addRuleStakeholder(
   ruleId: string,
   email: string,
+  message?: string,
 ): Promise<RuleStakeholderMutationResult> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
@@ -709,7 +717,7 @@ export async function addRuleStakeholder(
         credentials: "include",
         headers: jsonHeaders,
         signal: limit.signal,
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(message ? { message } : {}) }),
       },
     );
     if (res.ok) return { ok: true };

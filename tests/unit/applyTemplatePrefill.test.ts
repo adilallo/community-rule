@@ -3,6 +3,7 @@ import {
   buildAppliedTemplateCreateFlowState,
   buildCoreValuesPrefillFromTemplateBody,
   buildTemplateCustomizePrefill,
+  communityAnswersFromState,
   templatePresetDetailsFromPrefill,
 } from "../../lib/create/applyTemplatePrefill";
 import { methodSectionsPinsForHydratedSelections } from "../../lib/create/publishedDocumentToCreateFlowState";
@@ -324,6 +325,21 @@ describe("buildAppliedTemplateCreateFlowState", () => {
     expect(seeded.selectedMaturityIds).toEqual(["forming"]);
     expect(seeded.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
     expect(seeded.setupTraits).toEqual({ employer: true });
+  });
+
+  it("keeps the people to invite and the message to them", () => {
+    const answers = {
+      stakeholderEmails: ["rosa@example.org"],
+      inviteMessage: "We meet Sunday.",
+    };
+    expect(
+      buildAppliedTemplateCreateFlowState({
+        slug: "mutual-aid-mondays",
+        body: { sections: [] },
+        mode: "customize",
+        identity: communityAnswersFromState(answers),
+      }),
+    ).toMatchObject(answers);
   });
 });
 

@@ -17,7 +17,6 @@ import {
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
-import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import {
   hasLibraryDecisionSteps,
   libraryWordingRecord,
@@ -210,13 +209,6 @@ export function buildPublishPayload(
   const surfaceColor = readableSurfaceColor(state.previewSurfaceColor);
   if (surfaceColor) {
     document.surfaceColor = surfaceColor;
-  }
-
-  const howToSuggestChanges = tidyHowToSuggestChanges(
-    state.howToSuggestChanges,
-  );
-  if (howToSuggestChanges) {
-    document.howToSuggestChanges = howToSuggestChanges;
   }
 
   const fieldBlocks = state.customMethodCardFieldBlocksById;

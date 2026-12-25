@@ -156,6 +156,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         inviterEmail: "owner@example.com",
       }),
     );
+    expect(sendInviteMock.mock.calls[0]?.[0].message).toBeUndefined();
   });
 
   it("mails what the Rule's record says after the new link is stored", async () => {

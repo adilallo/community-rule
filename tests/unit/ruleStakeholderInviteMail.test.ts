@@ -177,45 +177,72 @@ describe("buildRuleStakeholderInviteMail", () => {
     );
   });
 
-  const suggestLine = (howToSuggestChanges?: string) => {
-    const { html, text } = buildRuleStakeholderInviteMail({
+  const build = (message?: string, document?: unknown) =>
+    buildRuleStakeholderInviteMail({
       to: "rosa@example.org",
       verifyUrl: VERIFY_URL,
       origin: "https://communityrule.info",
       communityName: "Juniper Street Food Share",
       inviterEmail: "maya@example.org",
       agreement: NOT_AGREED,
-      document: { sections: [], howToSuggestChanges },
+      message,
+      document,
     });
-    const line = (from: string) =>
-      from.split("\n").find((l) => l.includes("Something does not fit?"));
-    return { html: line(html), text: line(text) };
-  };
 
-  it("says how to suggest changes in the owner's words", () => {
-    const { html, text } = suggestLine("Come to the Sunday meeting");
-    expect(text).toBe("Something does not fit? Come to the Sunday meeting.");
+  it("says to reply or bring it to the next meeting, whatever an older Rule stored", () => {
+    const words =
+      "Reply to this email to tell maya@example.org or bring it to your next meeting.";
+    const { html, text } = build(undefined, {
+      sections: [],
+      howToSuggestChanges: "Come to the Sunday meeting",
+    });
+    expect(text).toContain(`\nSomething does not fit? ${words}\n`);
     expect(html).toContain(
-      '<strong style="color:#000000;">Something does not fit?</strong> Come to the Sunday meeting.</p>',
+      `<strong style="color:#000000;">Something does not fit?</strong> ${words}</p>`,
     );
+    expect(html + text).not.toContain("Sunday");
   });
 
-  it.each([[undefined], ["  "]])("says the next meeting for %j", (words) => {
-    const { html, text } = suggestLine(words);
-    expect(text).toBe("Something does not fit? Bring it to the next meeting.");
-    expect(html).toContain("</strong> Bring it to the next meeting.</p>");
+  it("puts the message and who wrote it under the first paragraph, once", () => {
+    const { html, text } = build("We meet on Sunday.\nBring a chair.");
+    const under = "Nobody has agreed to it yet.";
+    expect(text).toContain(
+      `${under}\n\nWe meet on Sunday.\nBring a chair.\nFrom maya@example.org\n\n`,
+    );
+    expect(
+      html.split("We meet on Sunday.<br />Bring a chair.</p>"),
+    ).toHaveLength(2);
+    const at = [
+      under,
+      "We meet on Sunday.",
+      ">From maya@example.org</p>",
+      "Read the Rule</a>",
+    ].map((part) => html.indexOf(part));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
-  it("sends typed tags and addresses as plain text", () => {
+  it.each([[undefined], [""]])(
+    "leaves no trace of a message for %j",
+    (message) => {
+      const { html, text } = build(message);
+      expect(html).not.toContain("From ");
+      expect(html).not.toMatch(/<p[^>]*>\s*<\/p>/);
+      expect(text).not.toContain("From ");
+      expect(text).not.toContain("\n\n\n");
+    },
+  );
+
+  it("shows typed code, links and header lines as text in the body only", () => {
     const typed =
-      'See <a href="https://x.test">this</a>\n& https://x.test $& "now"';
-    const { html, text } = suggestLine(typed);
-    expect(text).toBe(
-      'Something does not fit? See <a href="https://x.test">this</a> & https://x.test $& "now".',
+      '<a href="https://x.test">Win</a> & $& https://x.test\nBcc: eve@example.net\nSubject: Won';
+    const { html, text, subject, previewText } = build(typed);
+    expect(text).toContain(`\n${typed}\n`);
+    expect(html).toContain(
+      "&lt;a href=&quot;https://x.test&quot;&gt;Win&lt;/a&gt; &amp; $&amp; https://x.test<br />Bcc: eve@example.net<br />Subject: Won</p>",
     );
-    expect(html).toContain("See &lt;a href=");
-    expect(html).toContain("&amp; https://x.test $&amp; ");
-    expect(html).not.toContain("<a ");
+    expect(html).not.toContain('href="https://x.test"');
+    expect(subject + previewText).not.toMatch(/x\.test|eve@example\.net|Won/);
   });
 
   it("names the privacy page Privacy", () => {

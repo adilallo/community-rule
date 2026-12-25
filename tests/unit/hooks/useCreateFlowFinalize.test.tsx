@@ -516,6 +516,45 @@ describe("useCreateFlowFinalize", () => {
     );
   });
 
+  it("sends the message with the invitations and keeps it out of the Rule", async () => {
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    const state = {
+      stakeholderEmails: ["invitee@example.com"],
+      inviteMessage: "  We meet on Sunday.\r\nBring a chair. ",
+    };
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize({ skipInvites: false });
+    });
+    expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject({
+      document: {},
+      inviteMessage: "We meet on Sunday.\nBring a chair.",
+    });
+
+    await act(async () => {
+      await result.current.finalize({ skipInvites: true });
+    });
+    expect(vi.mocked(publishRule).mock.calls[1]?.[0]).not.toHaveProperty(
+      "inviteMessage",
+    );
+    expect(
+      JSON.stringify(vi.mocked(writeLastPublishedRule).mock.calls),
+    ).not.toContain("Bring a chair");
+  });
+
   it("omits stakeholder emails when skipInvites is set", async () => {
     vi.mocked(publishRule).mockResolvedValue({
       ok: true,
@@ -682,8 +721,8 @@ describe("useCreateFlowFinalize", () => {
       ["new-rule-id", "s-b"],
     ]);
     expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
-      ["new-rule-id", "a@example.com"],
-      ["new-rule-id", "b@example.com"],
+      ["new-rule-id", "a@example.com", ""],
+      ["new-rule-id", "b@example.com", ""],
     ]);
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
@@ -1140,14 +1179,30 @@ describe("useCreateFlowFinalize", () => {
       });
 
       expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
-        ["new-rule-id", "rosa@example.org"],
-        ["new-rule-id", "dev@example.org"],
+        ["new-rule-id", "rosa@example.org", ""],
+        ["new-rule-id", "dev@example.org", ""],
       ]);
       expect(publishRule).not.toHaveBeenCalled();
       expect(updatePublishedRule).not.toHaveBeenCalled();
       expect(deleteServerDraft).toHaveBeenCalledTimes(1);
       expect(onPublished).toHaveBeenCalledTimes(1);
       expect(router.push).toHaveBeenCalledWith(celebrate);
+    });
+
+    it("sends again with the message the field holds now", async () => {
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+      const result = renderFinalize({
+        ...partlySent(["a@example.org"], ["a@example.org"], ["a@example.org"]),
+        inviteMessage: "We meet on Monday now.",
+      });
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "a@example.org", "We meet on Monday now."],
+      ]);
+      expect(updatePublishedRule).not.toHaveBeenCalled();
     });
 
     it("sends to a corrected address, a new one and the one still failed, and to nobody twice", async () => {
@@ -1341,7 +1396,7 @@ describe("useCreateFlowFinalize", () => {
       });
 
       expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
-        ["new-rule-id", "last@example.org"],
+        ["new-rule-id", "last@example.org", ""],
       ]);
       expect(result.current.publishBannerMessage).not.toBe("Invalid email");
       expect(updateState).toHaveBeenLastCalledWith(
@@ -1491,7 +1546,7 @@ describe("useCreateFlowFinalize", () => {
         ["new-rule-id", "row-wrong@example.org"],
       ]);
       expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
-        ["new-rule-id", "right@example.org"],
+        ["new-rule-id", "right@example.org", ""],
       ]);
       expect(router.push).toHaveBeenCalledWith(celebrate);
     });
@@ -1546,7 +1601,7 @@ describe("useCreateFlowFinalize", () => {
 
       expect(updatePublishedRule).toHaveBeenCalledTimes(1);
       expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
-        ["new-rule-id", "new@example.org"],
+        ["new-rule-id", "new@example.org", ""],
       ]);
       expect(deleteRuleStakeholder).not.toHaveBeenCalled();
       expect(deleteServerDraft).not.toHaveBeenCalled();
