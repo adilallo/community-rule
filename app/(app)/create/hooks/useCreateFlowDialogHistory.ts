@@ -2,63 +2,94 @@
 
 import { useEffect, useRef } from "react";
 
-const DIALOG_HISTORY_STATE = { createFlowDialog: true } as const;
-
-/** A step back the browser never answers must not cost the person their Back. */
+/** How long a dialog waits for its entry while the browser owes us a step back. */
 const ANSWER_LIMIT_MS = 1000;
 
 type DialogLayer = { onBack: () => void };
 
 /** Open dialogs, the last one on top. */
 const openLayers: DialogLayer[] = [];
-/** History entries that belong to dialogs. */
-let dialogEntries = 0;
-/** Set from our own `history.go()` until its `popstate` arrives. */
+/** Marks of the history entries that belong to dialogs, the last one on top. */
+const entryMarks: number[] = [];
+let lastMark = 0;
+/** Our own `history.go()` has had no `popstate` yet. */
+let isStepBackOwed = false;
+/** Set while dialogs wait for that `popstate`. */
 let answerLimit: ReturnType<typeof setTimeout> | null = null;
 
-function onPopState() {
-  if (answerLimit !== null) {
-    stopWaiting();
-    return;
-  }
-  const top = openLayers.pop();
-  if (!top) return;
-  dialogEntries -= 1;
-  top.onBack();
+function currentMark(): unknown {
+  return window.history.state?.createFlowDialog;
 }
 
-function stopWaiting() {
+function onPopState() {
+  const wasWaiting = answerLimit !== null;
   if (answerLimit !== null) clearTimeout(answerLimit);
   answerLimit = null;
-  matchHistoryToDialogs();
+  isStepBackOwed = false;
+  forgetPassedEntries();
+  if (wasWaiting) {
+    addMissingEntries();
+    dropSpareEntries();
+    return;
+  }
+  openLayers.pop()?.onBack();
+  queueMicrotask(dropSpareEntries);
 }
 
 /**
- * Keeps one history entry for each open dialog.
- *
+ * The browser may have moved without a `popstate`, or not at all. If it has not
+ * moved, its entry still counts and serves the next dialog. No second request:
+ * a slow browser would then take both steps and leave the page. For the same
+ * reason an answer after the limit counts as a press on Back.
+ */
+function onAnswerLimit() {
+  answerLimit = null;
+  forgetPassedEntries();
+  addMissingEntries();
+}
+
+/** Where the browser stands says which entries are left. */
+function forgetPassedEntries() {
+  const left = entryMarks.findIndex((mark) => mark === currentMark()) + 1;
+  if (left < entryMarks.length && answerLimit === null) isStepBackOwed = false;
+  entryMarks.length = left;
+}
+
+/**
  * The browser goes back at a time of its own. A `pushState` before that leaves
  * a dialog without an entry in Chromium and WebKit, and in Firefox it cancels
- * the step and its `popstate`. So nothing is pushed until the answer is here.
+ * the step and its `popstate`. So nothing is pushed while dialogs wait.
  */
-function matchHistoryToDialogs() {
+function addMissingEntries() {
   if (answerLimit !== null) return;
-  while (dialogEntries < openLayers.length) {
-    window.history.pushState(DIALOG_HISTORY_STATE, "");
-    dialogEntries += 1;
+  while (entryMarks.length < openLayers.length) {
+    // The time keeps marks apart from those of before a reload.
+    lastMark = Math.max(lastMark + 1, Date.now());
+    window.history.pushState({ createFlowDialog: lastMark }, "");
+    entryMarks.push(lastMark);
   }
-  const spare = dialogEntries - openLayers.length;
-  if (spare === 0) return;
-  dialogEntries = openLayers.length;
-  // Another step has opened on top; its entry is not ours to drop.
-  if (!window.history.state?.createFlowDialog) return;
-  answerLimit = setTimeout(stopWaiting, ANSWER_LIMIT_MS);
+}
+
+function dropSpareEntries() {
+  if (isStepBackOwed) return;
+  const spare = entryMarks.length - openLayers.length;
+  if (spare <= 0) return;
+  if (currentMark() !== entryMarks.at(-1)) {
+    // Another step has opened on top; its entry is not ours to drop.
+    entryMarks.length = openLayers.length;
+    return;
+  }
+  isStepBackOwed = true;
+  answerLimit = setTimeout(onAnswerLimit, ANSWER_LIMIT_MS);
   window.history.go(-spare);
 }
 
 function openLayer(layer: DialogLayer) {
   window.addEventListener("popstate", onPopState);
   openLayers.push(layer);
-  matchHistoryToDialogs();
+  // An entry nobody took back may belong to a step the person has left.
+  forgetPassedEntries();
+  addMissingEntries();
 }
 
 function closeLayer(layer: DialogLayer) {
@@ -66,7 +97,7 @@ function closeLayer(layer: DialogLayer) {
   if (index < 0) return;
   openLayers.splice(index, 1);
   // A dialog that takes this one's place opens right after, and keeps the entry.
-  queueMicrotask(matchHistoryToDialogs);
+  queueMicrotask(dropSpareEntries);
 }
 
 /**

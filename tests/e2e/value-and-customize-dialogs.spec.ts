@@ -249,6 +249,49 @@ for (const late of [false, true]) {
   }
 }
 
+test("Back still leaves no step behind when the browser never answers", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    History.prototype.go = () => {};
+  });
+  await page.goto("/create/core-values", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Write a value" }).click();
+  await page.keyboard.type("Tool care");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const field = page.getByRole("textbox", { name: "Name the value" });
+  await dialog.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("menuitem", { name: "Customize" }).click();
+  // Next writes the history state again after a step back; the mark must stay.
+  await goBackInDialog(page);
+  await expect(
+    dialog.getByRole("heading", { name: "Tool care" }),
+  ).toBeVisible();
+  const mark = () =>
+    page.evaluate(() => window.history.state?.createFlowDialog ?? null);
+  await expect.poll(mark).not.toBeNull();
+  await page.waitForTimeout(500);
+  const first = await mark();
+  const length = await page.evaluate(() => window.history.length);
+
+  for (let i = 0; i < 2; i += 1) {
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(await mark()).toBe(first);
+    expect(await page.evaluate(() => window.history.length)).toBe(length);
+  }
+
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(mark).toBeNull();
+  await expect(page).toHaveURL(/\/create\/core-values/);
+});
+
 for (const width of [1280, 390]) {
   test(`Back in Customize asks each time and Keep editing stays at ${width}`, async ({
     page,

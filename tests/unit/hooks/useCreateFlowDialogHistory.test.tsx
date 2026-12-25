@@ -127,15 +127,35 @@ function NestedProbe() {
   );
 }
 
+/** A dialog on top of another, each with a state of its own. */
+function TwoProbe() {
+  const [lower, setLower] = useState(false);
+  const [upper, setUpper] = useState(false);
+  useCreateFlowDialogHistory(lower, () => setLower(false));
+  useCreateFlowDialogHistory(upper, () => setUpper(false));
+  return (
+    <div>
+      <button type="button" onClick={() => setLower(true)}>
+        Open lower
+      </button>
+      <button type="button" onClick={() => setUpper(true)}>
+        Open upper
+      </button>
+      {lower ? <div role="dialog" aria-label="Lower" /> : null}
+      {upper ? (
+        <div role="dialog" aria-label="Upper">
+          <button type="button" onClick={() => setUpper(false)}>
+            Close upper
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 async function press(name: string) {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
-  });
-}
-
-async function pop() {
-  await act(async () => {
-    window.dispatchEvent(new PopStateEvent("popstate"));
   });
 }
 
@@ -165,7 +185,7 @@ describe("useCreateFlowDialogHistory", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(window.history.length).toBeGreaterThan(startLength);
 
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.history.back();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -184,37 +204,66 @@ describe("useCreateFlowDialogHistory", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(go).not.toHaveBeenCalled();
 
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.history.back();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
   describe("when the browser goes back at a time of its own", () => {
+    /** The browser's side: it moves only when a test says so. */
     function mockHistory() {
       vi.useFakeTimers();
+      const page = { nameOfPage: "step" };
+      const entries: unknown[] = [page];
+      let at = 0;
+      let asked = 0;
+      const move = (delta: number) =>
+        act(async () => {
+          at += delta;
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        });
+      vi.spyOn(window.history, "state", "get").mockImplementation(
+        () => entries[at],
+      );
       return {
-        go: vi.spyOn(window.history, "go").mockImplementation(() => {}),
-        push: vi.spyOn(window.history, "pushState"),
+        go: vi.spyOn(window.history, "go").mockImplementation((delta) => {
+          asked = delta ?? 0;
+        }),
+        push: vi
+          .spyOn(window.history, "pushState")
+          .mockImplementation((state) => {
+            at += 1;
+            entries.splice(at, entries.length, state);
+          }),
+        /** The person presses Back. */
+        back: () => move(-1),
+        /** The browser does what `go()` asked, and says so. */
+        answer: () => move(asked),
+        /** The browser does what `go()` asked without a `popstate`. */
+        moveSilently: () => {
+          at += asked;
+        },
+        isOnPage: () => entries[at] === page,
       };
     }
 
     it("hands the entry to a dialog that takes another one's place", async () => {
-      const { go, push } = mockHistory();
+      const { go, push, back } = mockHistory();
       render(<SwapProbe />);
       await press("Open");
       await press("Customize");
       expect(push).toHaveBeenCalledTimes(1);
       expect(go).not.toHaveBeenCalled();
 
-      await pop();
+      await back();
       expect(screen.getByRole("dialog", { name: "Value" })).toBeInTheDocument();
-      await pop();
+      await back();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("keeps a dialog open that opens before the answer, and the next Back closes it", async () => {
-      const { go, push } = mockHistory();
+      const { go, push, back, answer, isOnPage } = mockHistory();
       render(<SwapProbe />);
       await press("Open");
       await press("Close");
@@ -223,26 +272,27 @@ describe("useCreateFlowDialogHistory", () => {
       expect(push).toHaveBeenCalledTimes(1);
 
       await wait(300);
-      await pop();
+      await answer();
       expect(screen.getByRole("dialog", { name: "Value" })).toBeInTheDocument();
       expect(push).toHaveBeenCalledTimes(2);
 
-      await pop();
+      await back();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
     });
 
     it("asks again on the next Back after Keep editing", async () => {
-      const { go, push } = mockHistory();
+      const { go, push, back } = mockHistory();
       render(<AskProbe />);
       await press("Open");
-      await pop();
+      await back();
       await press("Keep editing");
       expect(screen.getByRole("dialog", { name: "Words" })).toBeInTheDocument();
       expect(push).toHaveBeenCalledTimes(1);
       await wait(20);
       expect(push).toHaveBeenCalledTimes(2);
 
-      await pop();
+      await back();
       await press("Discard");
       await wait(20);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -259,15 +309,136 @@ describe("useCreateFlowDialogHistory", () => {
       expect(go.mock.calls).toEqual([[-2]]);
     });
 
-    it("does not swallow a Back when the answer never comes", async () => {
-      mockHistory();
+    it("keeps using the same entry while the answer never comes", async () => {
+      const { go, push, back, isOnPage } = mockHistory();
+      render(<SwapProbe />);
+      await press("Open");
+      for (let i = 0; i < 3; i += 1) {
+        await press("Close");
+        await press("Open");
+        await wait(1000);
+      }
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(go).toHaveBeenCalledTimes(1);
+
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
+    });
+
+    it("asks once when the answer never comes with nothing open, and the next dialog uses the entry", async () => {
+      const { go, push, back, isOnPage } = mockHistory();
+      render(<SwapProbe />);
+      await press("Open");
+      await press("Close");
+      await wait(5000);
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledTimes(1);
+
+      await press("Open");
+      expect(push).toHaveBeenCalledTimes(1);
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
+
+      // The browser moved, so asking is safe again.
+      await press("Open");
+      await press("Close");
+      expect(go).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps both entries when the answer never comes for the upper of two dialogs", async () => {
+      const { go, push, back, answer, isOnPage } = mockHistory();
+      render(<TwoProbe />);
+      await press("Open lower");
+      await press("Open upper");
+      await press("Close upper");
+      await wait(5000);
+      expect(go.mock.calls).toEqual([[-1]]);
+
+      await press("Open upper");
+      expect(push).toHaveBeenCalledTimes(2);
+      await back();
+      expect(screen.queryByRole("dialog", { name: "Upper" })).toBeNull();
+      expect(screen.getByRole("dialog", { name: "Lower" })).toBeInTheDocument();
+
+      await press("Open upper");
+      await press("Close upper");
+      await wait(1000);
+      // Back now leaves the upper entry, and closes the dialog that is open.
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await answer();
+      expect(isOnPage()).toBe(true);
+      expect(go.mock.calls).toEqual([[-1], [-1], [-1]]);
+    });
+
+    it("gives a dialog a new entry when the browser moved without saying so", async () => {
+      const { go, push, back, moveSilently, isOnPage } = mockHistory();
+      render(<SwapProbe />);
+      await press("Open");
+      await press("Close");
+      await press("Open");
+      moveSilently();
+      await wait(1000);
+      expect(push).toHaveBeenCalledTimes(2);
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
+
+      await press("Open");
+      await press("Close");
+      expect(go).toHaveBeenCalledTimes(2);
+    });
+
+    it("takes an answer after the limit for a press on Back", async () => {
+      const { push, back, answer, isOnPage } = mockHistory();
       render(<SwapProbe />);
       await press("Open");
       await press("Close");
       await press("Open");
       await wait(1000);
-      await pop();
+      await answer();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
+
+      await press("Open");
+      expect(push).toHaveBeenCalledTimes(2);
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
+    });
+
+    it("forgets the entry when the answer comes late with nothing open", async () => {
+      const { push, back, answer, isOnPage } = mockHistory();
+      render(<SwapProbe />);
+      await press("Open");
+      await press("Close");
+      await wait(1000);
+      await answer();
+      expect(isOnPage()).toBe(true);
+
+      await press("Open");
+      expect(push).toHaveBeenCalledTimes(2);
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(isOnPage()).toBe(true);
+    });
+
+    it("does not count an entry it left on another step", async () => {
+      const { push, back } = mockHistory();
+      render(<SwapProbe />);
+      await press("Open");
+      await press("Close");
+      await wait(1000);
+      window.history.pushState({ nameOfPage: "next step" }, "");
+      push.mockClear();
+
+      await press("Open");
+      expect(push).toHaveBeenCalledTimes(1);
+      await back();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(window.history.state).toEqual({ nameOfPage: "next step" });
     });
   });
 });
