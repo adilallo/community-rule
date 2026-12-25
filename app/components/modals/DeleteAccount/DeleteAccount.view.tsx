@@ -56,7 +56,11 @@ export const DeleteAccountView = memo(function DeleteAccountView({
 
       <CreateModalBody
         title={copy.title}
-        description={copy.description}
+        description={
+          listStatus === "ready" && rules.length === 0
+            ? copy.descriptionNoRules
+            : copy.description
+        }
         titleId={titleId}
       >
         {/* Always here: a status that mounts with its words is not announced. */}

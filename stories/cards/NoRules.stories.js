@@ -38,3 +38,11 @@ export const Default = {
     className: "max-w-[560px]",
   },
 };
+
+export const AfterLastRuleDeleted = {
+  args: {
+    ...Default.args,
+    title: profile.emptyCardTitleReturn,
+    description: profile.emptyCardBodyReturn,
+  },
+};

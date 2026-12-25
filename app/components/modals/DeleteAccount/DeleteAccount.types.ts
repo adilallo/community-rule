@@ -28,6 +28,7 @@ export type DeleteAccountProps = {
 export type DeleteAccountCopy = {
   title: string;
   description: string;
+  descriptionNoRules: string;
   yourRules: string;
   listLoading: string;
   listFailed: string;
