@@ -45,6 +45,18 @@ function cardWithFinishedSteps(
 }
 
 /**
+ * The same text as drafts and Rules saved it before the share and the turnout
+ * were spelled out. Without it their library steps would count as the
+ * community's own words and print the note about having no method.
+ */
+function earlierWording(text: string): string {
+  return text.replace(
+    /at least three quarters (of the active members who vote\.).*?keeps it\./,
+    "at least our supermajority share $1",
+  );
+}
+
+/**
  * Document key listing the decision cards whose steps were printed from
  * library text. A writer can reach the same words by deleting sentences, so
  * the words alone never say whose they are.
@@ -56,12 +68,22 @@ export function hasLibraryDecisionSteps(
   cardId: string,
   sections: DecisionApproachDetailEntry | undefined,
 ): boolean {
-  const card = cardWithFinishedSteps(cardId);
+  const library =
+    cardWithFinishedSteps(cardId)?.sections.stepByStepInstructions;
+  // A Rule stored only as text reopens with one part and no steps.
+  const steps = sections?.stepByStepInstructions?.trim();
   return (
-    card !== undefined &&
-    sections?.stepByStepInstructions.trim() ===
-      card.sections.stepByStepInstructions
+    library !== undefined &&
+    (steps === library || steps === earlierWording(library))
   );
+}
+
+/** The texts {@link withFinishedDecisionWording} can print for a card. */
+export function finishedDecisionSteps(cardId: string): string[] {
+  const card = cardWithFinishedSteps(cardId);
+  return card
+    ? Object.values(card.finishedSections.stepByStepInstructions)
+    : [];
 }
 
 /** Prints the branch of a card's library text that the picked cards settle. */
@@ -103,9 +125,10 @@ export function withLibraryDecisionSteps(
   if (!card || !Array.isArray(recorded) || !recorded.includes(cardId)) {
     return sections;
   }
-  const printed: string[] = Object.values(
-    card.finishedSections.stepByStepInstructions,
-  );
+  const printed = finishedDecisionSteps(cardId).flatMap((text) => [
+    text,
+    earlierWording(text),
+  ]);
   if (!printed.includes(sections.stepByStepInstructions)) return sections;
   return {
     ...sections,

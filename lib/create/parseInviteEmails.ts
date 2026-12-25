@@ -2,9 +2,25 @@ import { z } from "zod";
 
 const inviteEmailSchema = z.string().max(320).trim().toLowerCase().email();
 
-/** Same rule as the server, which refuses the whole send over one bad address. */
+/** The server sends to no other address: it saves the Rule and names the rest. */
 export function isInviteEmail(value: string): boolean {
   return inviteEmailSchema.safeParse(value).success;
+}
+
+/**
+ * Who a list invites, each once: refused addresses and the owner's own take
+ * none of the places. Every check against the limit counts with this.
+ */
+export function invitedPeople(
+  emails: readonly string[] | undefined,
+  ownerEmail?: string | null,
+): string[] {
+  const owner = ownerEmail?.trim().toLowerCase();
+  const people = new Set(
+    (emails ?? []).filter(isInviteEmail).map((e) => e.trim().toLowerCase()),
+  );
+  if (owner) people.delete(owner);
+  return [...people];
 }
 
 /** Looser than {@link isInviteEmail}: catches typing slips only. */
@@ -64,20 +80,25 @@ export type ParseInvitePasteResult = {
   skippedDuplicate: number;
 };
 
-/** Split a typed or pasted list into new addresses and what was left out. */
+/**
+ * Split a typed or pasted list into new addresses and what was left out. The
+ * owner's own address counts as a repeat.
+ */
 export function parseInvitePaste(
   raw: string,
   existing: readonly string[],
   max: number,
+  ownerEmail?: string | null,
 ): ParseInvitePasteResult {
   const added: string[] = [];
   const invalid: string[] = [];
   const overLimit: string[] = [];
   const seen = new Set(
-    existing
+    [...existing, ownerEmail ?? ""]
       .map((email) => email.trim().toLowerCase())
       .filter((email) => email.length > 0),
   );
+  const alreadyInvited = invitedPeople(existing, ownerEmail).length;
   let skippedDuplicate = 0;
 
   for (const entry of splitInviteEntries(raw)) {
@@ -91,7 +112,7 @@ export function parseInvitePaste(
       continue;
     }
     seen.add(email);
-    if (existing.length + added.length >= max) overLimit.push(email);
+    if (alreadyInvited + added.length >= max) overLimit.push(email);
     else added.push(email);
   }
 

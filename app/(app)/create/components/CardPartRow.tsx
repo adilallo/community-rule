@@ -1,0 +1,98 @@
+"use client";
+
+/**
+ * Figma: "Overlay / Card" rows (26511:551302) and "Utility / Add Section Row"
+ * (27699:772344). One section of a card, or the row that adds one.
+ */
+
+import { memo, useId } from "react";
+import Icon from "../../../components/asset/icon";
+
+export type CardPartRowProps = {
+  /** Focus returns to the row by this id when its section closes. */
+  id: string;
+  title: string;
+  /** One line under the title: how the section starts, or its question. */
+  line: string;
+  onClick: () => void;
+} & ({ kind?: "part"; finished: boolean; stateText: string } | { kind: "add" });
+
+function FinishedMark({ finished }: { finished: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-secondary)]"
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 14 14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={finished ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        data-mark={finished ? "finished" : "open"}
+      >
+        {finished ? (
+          <path d="M12 3.5L5.5 10.5L2 7" />
+        ) : (
+          <circle cx="7" cy="7" r="6" />
+        )}
+      </svg>
+    </span>
+  );
+}
+
+function CardPartRowComponent(props: CardPartRowProps) {
+  const { id, title, line, onClick } = props;
+  const lineId = useId();
+  const stateId = useId();
+  const isAdd = props.kind === "add";
+
+  return (
+    <button
+      type="button"
+      id={id}
+      onClick={onClick}
+      aria-label={title}
+      aria-describedby={isAdd ? lineId : `${stateId} ${lineId}`}
+      className={`flex w-full shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-[var(--radius-300)] border border-solid p-[var(--space-300)] text-left outline-none hover:border-[var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${
+        isAdd
+          ? "border-[var(--color-border-default-tertiary)]"
+          : "border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)]"
+      }`}
+    >
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)]">
+        <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]">
+          {title}
+        </span>
+        <span
+          id={lineId}
+          className="min-h-[20px] w-full truncate text-small-paragraph text-[color:var(--color-content-default-tertiary)]"
+        >
+          {line}
+        </span>
+      </span>
+      {isAdd ? (
+        <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-brand-primary)]">
+          <Icon name="add" size={16} />
+        </span>
+      ) : (
+        <>
+          <span id={stateId} className="sr-only">
+            {props.stateText}
+          </span>
+          <FinishedMark finished={props.finished} />
+          <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-tertiary)]">
+            <Icon name="chevron_right" size={16} />
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
+CardPartRowComponent.displayName = "CardPartRow";
+
+export const CardPartRow = memo(CardPartRowComponent);

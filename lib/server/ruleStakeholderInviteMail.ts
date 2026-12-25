@@ -1,5 +1,6 @@
 import { ASSETS, getAssetPath } from "../assetUtils";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
+import { howToSuggestChangesSentence } from "../create/howToSuggestChanges";
 import {
   clipCommunityInviteDescription,
   communityInviteInitials,
@@ -28,6 +29,8 @@ export function stakeholderInviteReplyTo(
 
 const PREVIEW_TEXT =
   "It covers how the community talks, who belongs, how it decides and what happens when people disagree.";
+
+const SUGGEST_LEAD = "Something does not fit?";
 
 function escapeHtml(value: string): string {
   return value
@@ -72,9 +75,13 @@ export function buildRuleStakeholderInviteMail(
   const countsLabel = inviteRuleCountsLabel(input.document);
   const subject = `Read the Rule of ${communityName}`;
   const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree.`;
+  const suggest = `${SUGGEST_LEAD} ${
+    howToSuggestChangesSentence(input.document) ||
+    "Bring it to the next meeting."
+  }`;
   const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
-    "Your own link. It works once and logs in whoever opens it, so keep this email to yourself. To read the Rule again, log in at communityrule.info with this address.";
+    "This link is only for you. It works once and logs in whoever opens it, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.";
   const copyLead =
     "Writing a Rule for another community? Make a copy of this one and change what does not fit.";
   const why = `You got this email because ${inviterEmail} invited this address to read ${possessive} Rule. If you do not know the community, you can ignore this email.`;
@@ -88,6 +95,8 @@ export function buildRuleStakeholderInviteMail(
     "",
     "Read the Rule",
     verifyUrl,
+    "",
+    suggest,
     "",
     privacy,
     "",
@@ -112,6 +121,7 @@ export function buildRuleStakeholderInviteMail(
     description,
     initials,
     countsLabel,
+    suggest,
     privacy,
     ownLink,
     copyLead,
@@ -133,6 +143,7 @@ function inviteHtml(opts: {
   description: string;
   initials: string;
   countsLabel: string;
+  suggest: string;
   privacy: string;
   ownLink: string;
   copyLead: string;
@@ -149,8 +160,9 @@ function inviteHtml(opts: {
   const description = escapeHtml(opts.description);
   const initials = escapeHtml(opts.initials);
   const counts = escapeHtml(opts.countsLabel);
+  const suggestHtml = leadInHtml(SUGGEST_LEAD, opts.suggest);
   const privacyHtml = privacyHtmlWithLead(opts.privacy);
-  const ownLinkHtml = leadInHtml("Your own link.", opts.ownLink);
+  const ownLinkHtml = leadInHtml("This link is only for you.", opts.ownLink);
   const copyHtml =
     `<strong style="color:#000000;">Writing a Rule for another community?</strong>` +
     ` <a href="${copyHref}" style="color:#000000;text-decoration:underline;">Make a copy</a>` +
@@ -218,6 +230,7 @@ function inviteHtml(opts: {
               </tr>
             </table>
             <div style="height:1px;background:#e4e4e4;margin:32px 0;"></div>
+            <p style="margin:0 0 20px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${suggestHtml}</p>
             <p style="margin:0 0 20px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${privacyHtml}</p>
             <p style="margin:0 0 20px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${ownLinkHtml}</p>
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${copyHtml}</p>

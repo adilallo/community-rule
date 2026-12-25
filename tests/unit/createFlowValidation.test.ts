@@ -252,6 +252,19 @@ describe("createFlowStateSchema", () => {
   });
 });
 
+describe("howToSuggestChanges in a draft", () => {
+  it("is kept exactly as typed, up to 200 characters", () => {
+    const words = " Come to the  Sunday meeting ";
+    expect(createFlowStateSchema.parse({ howToSuggestChanges: words })).toEqual(
+      { howToSuggestChanges: words },
+    );
+    expect(
+      createFlowStateSchema.safeParse({ howToSuggestChanges: "x".repeat(201) })
+        .success,
+    ).toBe(false);
+  });
+});
+
 describe("putDraftBodySchema", () => {
   it("requires payload object", () => {
     expect(putDraftBodySchema.safeParse({}).success).toBe(false);
@@ -312,6 +325,35 @@ describe("publishRuleBodySchema", () => {
     }
   });
 
+  it("takes a list with a bad address in it, as a draft does", () => {
+    const stakeholderEmails = ["<Ana@example.org>", "x".repeat(400), ""];
+    const read = ["<ana@example.org>", "x".repeat(400), ""];
+    expect(
+      publishRuleBodySchema.parse({
+        title: "Ok",
+        document: {},
+        stakeholderEmails,
+      }).stakeholderEmails,
+    ).toEqual(read);
+    expect(
+      createFlowStateSchema.parse({ stakeholderEmails }).stakeholderEmails,
+    ).toEqual(read);
+  });
+
+  it("still refuses a list of more than 600 entries, good or not", () => {
+    const list = (length: number) => Array.from({ length }, () => "<bad>");
+    const takes = (stakeholderEmails: string[]) => [
+      createFlowStateSchema.safeParse({ stakeholderEmails }).success,
+      publishRuleBodySchema.safeParse({
+        title: "T",
+        document: {},
+        stakeholderEmails,
+      }).success,
+    ];
+    expect(takes(list(600))).toEqual([true, true]);
+    expect(takes(list(601))).toEqual([false, false]);
+  });
+
   it("reads which draft a Rule was made from", () => {
     const parse = (draft: unknown) =>
       publishRuleBodySchema.safeParse({ title: "Ok", document: {}, draft });
@@ -331,7 +373,7 @@ describe("uniqueStakeholderEmailsForPublish", () => {
   it("dedupes and drops publisher email", () => {
     expect(
       uniqueStakeholderEmailsForPublish(
-        ["a@b.c", "A@B.C", "x@y.z"],
+        ["a@b.c", "A@B.C", " ", "x@y.z"],
         "a@b.c",
       ),
     ).toEqual(["x@y.z"]);

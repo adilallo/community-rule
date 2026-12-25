@@ -55,6 +55,9 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | `.utility` / Segmented Picker | — | Prototype 3.1 only. Do not build. |
 | Add Custom Field | **`AddCustomField/`** | |
 | Field + counter | **`InputWithCounter/`** | Composite. |
+| Deck Tools (27622:415884) | **`DeckTools/`** | Row above a long list: its name, and a Search that opens its field in the same row. |
+| Help Tip (27214:564184) | **`HelpTip/`** | Icon after the last word of a field's name, and the short tip it opens. |
+| Consensus level picker (26791:392326) | **`app/(app)/create/components/ConsensusLevelPicker/`** | An arc and one number field that move each other. The sentence a Rule prints is written in **`lib/create/consensusShare.ts`**. |
 | Info / guidance strip | **`InfoMessageBox/`** | May be nested under Utility in the file; **code home** is **`controls/`**. |
 
 **Gaps / TBD:** date picker and other checklist-style items on the Control canvas—**not** assumed shipped; confirm with design.
@@ -85,7 +88,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | --- | --- | --- |
 | Overlay / Alert (6351:14646) | **`Alert/`** | Toast and banner; `status` includes `neutral`. Small below 640 and medium above unless `size` is set. Details in **`alerts.mdc`**. |
 | Overlay / Modal / Create, `.utility` / Step Modal | **`Create/`** | **`CreateModalFrame`** (560 wide, full screen below 640), **`CreateModalBody`** (heading, side space and the scrolling middle) and **`useCreateModalA11y.ts`** are shared by every dialog. |
-| Overlay / Modal / Card | — | **`ValueDialog.tsx`** and **`MethodCardPolicyDialog.tsx`** in **`app/(app)/create/components/`**, on **`Create/`**. `.utility` / Step Card is **`ValueDialogStepCard.tsx`** there. |
+| Overlay / Modal / Card | — | **`ValueDialog.tsx`** and **`MethodCardEditor/`** in **`app/(app)/create/components/`**, on **`Create/`**. `.utility` / Step Card is **`ValueDialogStepCard.tsx`** there. |
 | Overlay / Modal / Leave Without Saving | — | Not used. **Save and exit** opens **`Login/`** with `variant: "saveProgress"`, or saves at once. |
 | Overlay / Modal / Log In | **`Login/`** | **`LoginForm.tsx`** is also wired from **`AuthModalContext`** and **`/login`**. |
 | Overlay / Tooltip | **`Tooltip/`** | No instance in any frame and no route renders it. |
@@ -203,11 +206,11 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 - **Pattern:** follow the **container / view / types** split (**`Selection/`**, **`CardStack/`**, **`Rule/`**, **`Icon/`**, **`Mini/`**) unless a component stays a single module (**`Step/`** uses one **`Step.tsx`** + **`index.tsx`** only).
 - **`Rule/`** — Figma **Card / Rule** (19706:12111). `size` is `M` or `L`; `rule-m` / `rule-l` change it at a breakpoint. Holds `.utility` / Logo Upload.
 - **`NoRules/`** — Figma **Card / No Rules** ([25032:50447](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=25032-50447)). Empty state on Profile **Your Rules**.
-- **`Selection/`** — Figma **Card / Selection** (16775:28761): optional recommended/selected **`Tag`**, label, support text. Stacked layout uses `orientation="horizontal"`; row + info icon + tag right uses `orientation="vertical"`.
+- **`Selection/`** — Figma **Card / Selection** (16775:28761): label with a recommended/selected **`Tag`** at its right, one line of support text and an optional status line. The whole card is one press, with no control inside it. Tiles and the rows on Decisions are the same card.
 - **`Stat/`** — Figma **Card / Stat** (metric tile + decorative shape). Composed by **`sections/Stats`**.
 - **`Step/`** — Figma **Card / Step** (numbered step tile + text). Shipped on the home page via **`sections/CardSteps`**. Not the **Progress / Stepper** wizard control.
 - **Flow - Invite** is a screen, **`ConfirmStakeholdersScreen.tsx`**. **Asset / Group Type Icon** and **Asset / Image** have no package; pages place images themselves.
-- **`CardStack/`** — selectable stacks + expand affordance for create-flow method pickers (**Figma may still say “Utility / CardStack”;** code lives here).
+- **`CardStack/`** — the deck of selectable cards in the create flow. Compact shows the suggested cards, See all adds the rest under a **`controls/DeckTools`** row (its name and a quiet search), and both end on a tile for the community's own card (**Figma may still say “Utility / CardStack”;** code lives here).
 - **`CaseStudy/`** — Figma **Card / CaseStudy** ([21993-32352](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=21993-32352)). Square org tile with **`lavender` \| `neutral` \| `rose`** surfaces; optional **`visual`** slot. Composed by **`sections/UseCasesOrgs`** on **`/use-cases`**.
 - **`TemplateReviewCard/`** — template review grid + chip detail modal (**`TemplateChipDetailModal`** colocated in the package).
 

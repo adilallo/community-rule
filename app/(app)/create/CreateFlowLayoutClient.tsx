@@ -18,7 +18,6 @@ import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
-import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
 import { TemplateCustomizeDialog } from "./components/TemplateCustomizeDialog";
@@ -92,6 +91,8 @@ import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
+  CREATE_FLOW_FOOTER_MESSAGE_ID,
+  CREATE_FLOW_NOTICES_ID,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "./components/createFlowLayoutTokens";
@@ -101,6 +102,7 @@ import {
   type CustomRuleConfirmFooterStep,
 } from "./utils/customRuleConfirmFooterSteps";
 import {
+  createFlowFooterMessage,
   getDefaultFooterLabel,
   isCommunityContextStepBlocked,
   isCommunityNameStepBlocked,
@@ -237,7 +239,6 @@ function CreateFlowLayoutContent({
     markCreateFlowInteraction,
     draftRead,
   } = useCreateFlow();
-  usePrefetchMethodFacetRecommendations();
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
@@ -869,6 +870,15 @@ function CreateFlowLayoutContent({
         methodCardFacetSectionForConfirmStep(customRuleConfirmFooter.step) !=
           undefined));
 
+  const footerMessage = createFlowFooterMessage(
+    currentStep,
+    state,
+    messages.create.customRule.recommendations.missingParts,
+  );
+  const footerMessageId = footerMessage?.message
+    ? CREATE_FLOW_FOOTER_MESSAGE_ID
+    : undefined;
+
   /** Only the newest is on screen (`CreateFlowToast`). */
   const toasts: Array<{
     key: string;
@@ -1093,6 +1103,7 @@ function CreateFlowLayoutContent({
       </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div
+          id={CREATE_FLOW_NOTICES_ID}
           className={`flex flex-col ${
             hasProgressBar
               ? "border-black has-[[role=alert]]:border-b-[length:var(--space-200)]"
@@ -1143,6 +1154,9 @@ function CreateFlowLayoutContent({
           className="shrink-0"
           hasProgressBar={hasProgressBar}
           proportionBarProgress={proportionBarProgress}
+          message={footerMessage?.message}
+          shortMessage={footerMessage?.shortMessage}
+          messageId={CREATE_FLOW_FOOTER_MESSAGE_ID}
           secondButton={
             isTemplateReviewRoute ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
@@ -1298,6 +1312,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="medium"
+                  aria-describedby={footerMessageId}
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
@@ -1346,11 +1361,14 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex flex-wrap items-center justify-end gap-3">
+              // One row with Back from 360 up. The margin takes back the footer's
+              // gap, which "Finish without inviting" needs for its own padding.
+              <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-3 max-md:-ml-[var(--space-300)] min-[390px]:gap-x-3">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="medium"
+                  size="small"
+                  className="md:button-m"
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1370,7 +1388,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="medium"
+                  size="small"
+                  className="min-[390px]:button-m"
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1404,6 +1423,7 @@ function CreateFlowLayoutContent({
                 buttonType="filled"
                 palette="default"
                 size="medium"
+                aria-describedby={footerMessageId}
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||

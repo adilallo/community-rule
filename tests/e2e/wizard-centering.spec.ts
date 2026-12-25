@@ -262,6 +262,25 @@ for (const [step, width, height] of [
   });
 }
 
+for (const width of [360, 375, 390, 768, 1280]) {
+  test(`the Invite buttons share one row at ${width}`, async ({ page }) => {
+    await open(page, "confirm-stakeholders", width, 844);
+    const boxes = await Promise.all(
+      ["Back", "Finish without inviting", "Send invitations"].map(
+        async (name) =>
+          (await page
+            .getByRole("button", { name, exact: true })
+            .boundingBox())!,
+      ),
+    );
+    const middles = boxes.map((box) => Math.round(box.y + box.height / 2));
+    expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
+    expect(boxes[0].x).toBeGreaterThanOrEqual(0);
+    expect(boxes[0].x + boxes[0].width).toBeLessThanOrEqual(boxes[1].x);
+    expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(width);
+  });
+}
+
 test("a values title taller than its half starts at the top and scrolls", async ({
   page,
 }) => {

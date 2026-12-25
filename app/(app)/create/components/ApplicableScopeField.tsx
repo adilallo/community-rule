@@ -1,22 +1,18 @@
 "use client";
 
 /**
- * Shared "Applicable Scope" field used by the `decision-approaches` create-flow
- * modal. Pairs an `InputLabel` with a horizontally-wrapping list of
+ * The scope of a decision agreement, in the card editor. Pairs an `InputLabel` with a horizontally-wrapping list of
  * toggle-chips plus an inline "+ Add" affordance that reveals a pill text input
- * for creating new scope values. Conflict management uses
- * `ModalTextAreaField` instead (Figma `20874:172292`).
+ * for creating new scope values. A conflict agreement writes its scope as text
+ * instead (Figma `20874:172292`).
  */
 
-import { memo, useState } from "react";
-import Icon from "../../../components/asset/icon";
-import Button from "../../../components/buttons/Button";
+import { memo, useId } from "react";
 import Chip from "../../../components/controls/Chip";
+import HelpTip from "../../../components/controls/HelpTip";
 import InputLabel from "../../../components/type/InputLabel";
-import {
-  CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
-  clampCreateFlowField,
-} from "../../../../lib/create/createFlowFieldLimits";
+import type { ChipSizeValue } from "../../../../lib/propNormalization";
+import { AddPill } from "./AddPill";
 
 export interface ApplicableScopeFieldProps {
   /** Label rendered above the capsule row. */
@@ -45,6 +41,13 @@ export interface ApplicableScopeFieldProps {
   readOnly?: boolean;
   /** Marks the field Optional beside its label. */
   optional?: boolean;
+  /** Opens from an icon after the label's last word. */
+  tip?: string;
+  /**
+   * "m" is 44px tall, for a view that holds nothing but the scopes.
+   * @default "s"
+   */
+  size?: ChipSizeValue;
   className?: string;
 }
 
@@ -58,36 +61,35 @@ function ApplicableScopeFieldComponent({
   inputPlaceholder,
   readOnly = false,
   optional = false,
+  tip,
+  size = "s",
   className = "",
 }: ApplicableScopeFieldProps) {
-  const [draft, setDraft] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
-
-  const submitDraft = () => {
-    const trimmed = clampCreateFlowField(
-      draft.trim(),
-      CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
-    );
-    if (!trimmed) {
-      setIsAdding(false);
-      setDraft("");
-      return;
-    }
-    if (!scopes.includes(trimmed)) {
-      onAddScope(trimmed);
-    }
-    setDraft("");
-    setIsAdding(false);
-  };
+  const labelId = useId();
 
   return (
-    <div className={`flex flex-col gap-2 ${className}`.trim()}>
-      <InputLabel
-        label={label}
-        size="s"
-        palette="default"
-        hasOptionalText={optional}
-      />
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className={`flex flex-col gap-2 ${className}`.trim()}
+    >
+      {tip ? (
+        <HelpTip
+          name={label}
+          tip={tip}
+          className="text-small-paragraph text-[color:var(--color-content-default-primary)]"
+        >
+          <span id={labelId}>{label}</span>
+        </HelpTip>
+      ) : (
+        <InputLabel
+          id={labelId}
+          label={label}
+          size="s"
+          palette="default"
+          hasOptionalText={optional}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {scopes.map((scope) => {
           const isSelected = selectedScopes.includes(scope);
@@ -97,57 +99,22 @@ function ApplicableScopeFieldComponent({
               label={scope}
               selected={isSelected}
               palette="default"
-              size="s"
+              size={size}
               disabled={readOnly}
               onClick={() => !readOnly && onToggleScope(scope)}
-              ariaLabel={`${isSelected ? "Deselect" : "Select"} ${scope}`}
               className="max-w-full"
             />
           );
         })}
-        {readOnly ? null : isAdding ? (
-          <input
-            type="text"
-            autoFocus
-            value={draft}
-            maxLength={CREATE_FLOW_BADGE_OPTION_MAX_CHARS}
-            onChange={(e) =>
-              setDraft(
-                clampCreateFlowField(
-                  e.target.value,
-                  CREATE_FLOW_BADGE_OPTION_MAX_CHARS,
-                ),
-              )
-            }
-            onBlur={submitDraft}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submitDraft();
-              } else if (e.key === "Escape") {
-                e.preventDefault();
-                setDraft("");
-                setIsAdding(false);
-              }
+        {readOnly ? null : (
+          <AddPill
+            label={addLabel}
+            placeholder={inputPlaceholder}
+            size={size}
+            onAdd={(scope) => {
+              if (!scopes.includes(scope)) onAddScope(scope);
             }}
-            placeholder={inputPlaceholder ?? addLabel}
-            aria-label={inputPlaceholder ?? addLabel}
-            className="h-[30px] min-w-0 max-w-full rounded-[var(--radius-full)] bg-[var(--color-surface-default-secondary)] px-[var(--space-300)] text-x-small-paragraph text-[color:var(--color-content-default-primary)] caret-[var(--color-content-default-brand-secondary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] focus-visible:shadow-[var(--shadow-focus-default)]"
           />
-        ) : (
-          <Button
-            buttonType="ghost"
-            size="small"
-            onClick={() => setIsAdding(true)}
-            leadingIcon={
-              <Icon
-                name="add"
-                className="text-[color:var(--color-content-default-brand-primary)]"
-              />
-            }
-          >
-            {addLabel}
-          </Button>
         )}
       </div>
     </div>

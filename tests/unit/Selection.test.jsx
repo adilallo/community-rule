@@ -10,7 +10,6 @@ describe("Selection Component", () => {
   const defaultProps = {
     label: "Label",
     supportText: "Support text here",
-    orientation: "horizontal",
   };
 
   it("renders label and supportText", () => {
@@ -46,37 +45,35 @@ describe("Selection Component", () => {
     const edges = container.querySelectorAll("svg rect");
     expect(edges).toHaveLength(1);
     expect(edges[0]).toHaveAttribute("stroke-dasharray", "3 12");
-    expect(screen.getByRole("button").className).not.toMatch(/hover:outline/);
+    expect(container.firstElementChild.className).not.toMatch(/hover:outline/);
   });
 
   it("shows the pale hover edge only while the card can be picked", () => {
     const hoverEdge =
       "hover:outline-[var(--color-border-default-brand-primary)]";
-    const { rerender } = render(<Selection {...defaultProps} />);
-    expect(screen.getByRole("button")).toHaveClass(hoverEdge);
+    const { container, rerender } = render(<Selection {...defaultProps} />);
+    expect(container.firstElementChild).toHaveClass(hoverEdge);
 
     rerender(<Selection {...defaultProps} disabled />);
-    expect(screen.getByRole("button")).not.toHaveClass(hoverEdge);
+    expect(container.firstElementChild).not.toHaveClass(hoverEdge);
   });
 
-  it("keeps the row label larger than the tile label", () => {
-    const { rerender } = render(<Selection {...defaultProps} />);
-    expect(screen.getByText("Label").parentElement).toHaveClass(
-      "text-medium-paragraph",
+  it("describes a recommended card until it is picked", () => {
+    const { rerender } = render(
+      <Selection {...defaultProps} hasRecommendedTag />,
+    );
+    expect(screen.getByRole("button")).toHaveAccessibleDescription(
+      "RECOMMENDED",
     );
 
-    rerender(<Selection {...defaultProps} orientation="vertical" />);
-    expect(screen.getByText("Label").parentElement).toHaveClass(
-      "text-small-paragraph",
-    );
+    rerender(<Selection {...defaultProps} hasRecommendedTag selected />);
+    expect(screen.getByRole("button")).not.toHaveAccessibleDescription();
   });
 
-  it("shows the help icon on rows only when asked", () => {
-    const { container, rerender } = render(<Selection {...defaultProps} />);
+  it("holds no control and no icon of its own", () => {
+    const { container } = render(<Selection {...defaultProps} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(container.querySelector("svg")).toBeNull();
-
-    rerender(<Selection {...defaultProps} hasHelpIcon />);
-    expect(container.querySelector("svg")).not.toBeNull();
   });
 
   it("describes the card with its status line", () => {
@@ -124,10 +121,11 @@ describe("Selection Component", () => {
 
   it("renders with custom className", () => {
     const customClass = "custom-card";
-    render(<Selection {...defaultProps} className={customClass} />);
+    const { container } = render(
+      <Selection {...defaultProps} className={customClass} />,
+    );
 
-    const card = screen.getByRole("button");
-    expect(card).toHaveClass(customClass);
+    expect(container.firstElementChild).toHaveClass(customClass);
   });
 
   it("renders with proper accessibility attributes", () => {
@@ -139,7 +137,7 @@ describe("Selection Component", () => {
   });
 
   it("renders without supportText", () => {
-    render(<Selection label="Label only" orientation="horizontal" />);
+    render(<Selection label="Label only" />);
 
     expect(screen.getByText("Label only")).toBeInTheDocument();
     expect(screen.getByRole("button")).toHaveAttribute(

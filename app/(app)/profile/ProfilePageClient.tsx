@@ -60,6 +60,10 @@ import {
 import { leaveAccountDeletedMessage } from "../../../lib/accountDeletedMessage";
 import { draftSavedMessage } from "../../../lib/create/exitMessages";
 import {
+  clearCopiedRuleIds,
+  readCopiedRuleIds,
+} from "../../../lib/create/copiedRuleIds";
+import {
   clearLastProfileVisit,
   profileGreeting,
   readLastProfileVisit,
@@ -111,6 +115,7 @@ export default function ProfilePageClient() {
   /** Goes up with each load, so a slow older answer cannot replace a newer one. */
   const loadGeneration = useRef(0);
   const [greeting, setGreeting] = useState<ProfileGreeting>("return");
+  const [hadRule, setHadRule] = useState(false);
   /** One greeting per visit: reloading the lists does not change the heading. */
   const greetedUserIdRef = useRef<string | null>(null);
   const [pendingGuestRules, setPendingGuestRules] = useState<
@@ -244,22 +249,27 @@ export default function ProfilePageClient() {
     setDraftError(r !== null && d === null);
     if (r !== null && d !== null) {
       const now = Date.now();
+      const lastVisit = readLastProfileVisit(u.id);
+      const everHadRule =
+        lastVisit?.hadRule === true || r.some((rule) => rule.role === "owner");
+      setHadRule(everHadRule);
       if (greetedUserIdRef.current !== u.id) {
         greetedUserIdRef.current = u.id;
         setGreeting(
           profileGreeting({
             rules: r,
+            copiedRuleIds: readCopiedRuleIds(),
             draft: d,
-            lastVisit: readLastProfileVisit(u.id),
+            lastVisit: lastVisit?.at ?? null,
             now,
           }),
         );
       }
-      writeLastProfileVisit(
-        u.id,
+      writeLastProfileVisit(u.id, {
         // The server's clock can be ahead of this one.
-        Math.max(now, ...r.map((rule) => Date.parse(rule.createdAt) || 0)),
-      );
+        at: Math.max(now, ...r.map((rule) => Date.parse(rule.createdAt) || 0)),
+        hadRule: everHadRule,
+      });
     }
     return u;
   }, []);
@@ -467,7 +477,9 @@ export default function ProfilePageClient() {
       setRules((current) => current.filter((rule) => rule.id !== id));
       setProfileSuccessMessage({
         title: t("ruleDeletedTitle").replace(/\{\{title\}\}/g, () => title),
-        description: t("ruleDeletedDescription"),
+        description: res.invitedPeople
+          ? t("ruleDeletedDescription")
+          : undefined,
       });
       setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
       void load();
@@ -524,6 +536,7 @@ export default function ProfilePageClient() {
       const res = await duplicatePublishedRule(id);
       if (res.ok === true) {
         await load();
+        setGreeting("return");
         setProfileSuccessMessage({
           title: t("duplicateSuccessTitle"),
           description: t("duplicateSuccessDescription").replace(
@@ -686,6 +699,7 @@ export default function ProfilePageClient() {
     if (res.ok) {
       clearBrowserRuleData();
       clearLastProfileVisit();
+      clearCopiedRuleIds();
       leaveAccountDeletedMessage();
       setAccountDeleteOpen(false);
       setAccountDeleteError(null);
@@ -758,6 +772,7 @@ export default function ProfilePageClient() {
           />
         }
         greeting={greeting}
+        hadRule={hadRule}
         profileLgUp={isProfileLgUp}
         profileListSize={isProfileXlUp ? "l" : "m"}
         rules={rules}

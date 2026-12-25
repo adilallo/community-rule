@@ -11,9 +11,6 @@ import { useTranslation } from "../../../contexts/MessagesContext";
 export type ValueDialogStepCardProps = {
   /** Focus comes back to this id from the step, so it must stay the same. */
   id?: string;
-  /** Shown with `stepBadgeLabel`, before the title of a row not yet done. */
-  stepNumber?: number;
-  stepBadgeLabel?: string;
   title: string;
   description: string;
   done: boolean;
@@ -22,8 +19,6 @@ export type ValueDialogStepCardProps = {
 
 function ValueDialogStepCardComponent({
   id,
-  stepNumber,
-  stepBadgeLabel,
   title,
   description,
   done,
@@ -67,14 +62,6 @@ function ValueDialogStepCardComponent({
           <circle cx="8" cy="8" r="6.25" strokeWidth="1.5" />
         )}
       </svg>
-      {!done && stepBadgeLabel ? (
-        <span
-          aria-hidden
-          className="flex w-[48px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-surface-default-primary)] py-[4px] text-[length:var(--sizing-250)] font-medium leading-[12px] text-[color:var(--color-content-default-secondary,#c2c2c2)]"
-        >
-          {stepBadgeLabel.replace("{n}", String(stepNumber))}
-        </span>
-      ) : null}
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px]">
         <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)]">
           {title}

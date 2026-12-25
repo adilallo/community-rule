@@ -1,66 +1,59 @@
-/**
- * Compact CardStack slots pin confirmed selections to the front while the
- * remainder keeps score-based ranking. Expanded order stays the ranked catalog.
- */
+import type { CreateFlowState } from "../../app/(app)/create/types";
+import {
+  CUSTOM_RULE_FACET_BY_GROUP,
+  type MethodFacetApiSectionId,
+} from "./customRuleFacets";
+import { deckData, templateDeck } from "./deckRecommend";
+import { templateCardIdsForDeck, templatePathFromState } from "./templatePath";
 
-/** Selected ids first (selection array order); then tail in `ranked` order. */
-export function orderRankedMethodsWithPinnedSelection<T extends { id: string }>(
-  rankedMethods: readonly T[],
-  selectedIds: readonly string[],
-  pinActive: boolean,
-): T[] {
-  if (!pinActive || selectedIds.length === 0) {
-    return [...rankedMethods];
-  }
-  const byId = new Map(rankedMethods.map((m) => [m.id, m] as const));
-  const head: T[] = [];
-  const picked = new Set<string>();
-  for (const id of selectedIds) {
-    const row = byId.get(id);
-    if (!row || picked.has(id)) continue;
-    picked.add(id);
-    head.push(row);
-  }
-  const tail = rankedMethods.filter((m) => !picked.has(m.id));
-  return [...head, ...tail];
+/**
+ * The one order cards are listed in. A template's cards lead in the template's
+ * own order, as its deck shows them, then the library in deck order. Cards the
+ * community wrote have no place in the deck, so they follow as given.
+ */
+export function orderCardIdsLikeDeck(
+  section: MethodFacetApiSectionId,
+  cardIds: readonly string[],
+  templateSlug?: string,
+): string[] {
+  const { first, rest } = templateDeck(
+    deckData(section),
+    templateSlug ? templateCardIdsForDeck(templateSlug, section) : [],
+  );
+  const place = new Map([...first, ...rest].map((id, index) => [id, index]));
+  const placeOf = (id: string) => place.get(id) ?? place.size;
+  return [...cardIds].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 /**
- * Prefer selected ids in compact slots (up to `limit`), then facet-derived
- * `baseCompact.compactCardIds`, then remaining methods in showcase order so
- * selected cards surface even when they are outside the unpinned facet top-N.
+ * A section's picked cards in the order to list them. The saved ids stay in
+ * pick order, so read them through here wherever cards are shown or printed.
  */
-export function mergeCompactCardIdsWithPinnedSelected(
-  showcaseOrderIds: readonly string[],
-  baseCompactCardIds: readonly string[],
-  selectedIds: readonly string[],
-  pinActive: boolean,
-  limit: number,
+export function pickedCardIdsInDeckOrder(
+  state: CreateFlowState,
+  section: MethodFacetApiSectionId,
 ): string[] {
-  if (!pinActive || selectedIds.length === 0) {
-    return [...baseCompactCardIds].slice(0, limit);
-  }
-  const valid = new Set(showcaseOrderIds);
-  const out: string[] = [];
-  const seen = new Set<string>();
+  const { selectedIdsStateKey } = CUSTOM_RULE_FACET_BY_GROUP.get(section)!;
+  return orderCardIdsLikeDeck(
+    section,
+    (state[selectedIdsStateKey] as string[] | undefined) ?? [],
+    templatePathFromState(state)?.slug,
+  );
+}
 
-  for (const id of selectedIds) {
-    if (out.length >= limit) break;
-    if (!valid.has(id) || seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  for (const id of baseCompactCardIds) {
-    if (out.length >= limit) break;
-    if (!valid.has(id) || seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  for (const id of showcaseOrderIds) {
-    if (out.length >= limit) break;
-    if (seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  return out;
+/**
+ * The recommended cards keep their places. A picked card from outside them
+ * joins at the end, so it can be seen without See all and moves nothing.
+ */
+export function compactCardIdsWithPicked(
+  compactCardIds: readonly string[],
+  orderedIds: readonly string[],
+  selectedIds: readonly string[],
+): string[] {
+  const shown = new Set(compactCardIds);
+  const picked = new Set(selectedIds);
+  return [
+    ...compactCardIds,
+    ...orderedIds.filter((id) => picked.has(id) && !shown.has(id)),
+  ];
 }

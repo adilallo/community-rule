@@ -5,6 +5,7 @@ import {
   PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
 } from "./customRuleFacets";
 import { createFlowStateHasAnswers } from "./finishedAnswers";
+import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   createFlowStateFromPublishedRule,
@@ -74,6 +75,12 @@ export function createFlowStateMatchesPublishedRule(
     return false;
   }
   if (trimmedText(state.summary) !== trimmedText(patch.summary)) {
+    return false;
+  }
+  if (
+    tidyHowToSuggestChanges(state.howToSuggestChanges) !==
+    tidyHowToSuggestChanges(patch.howToSuggestChanges)
+  ) {
     return false;
   }
   for (const key of PUBLISHED_CUSTOM_RULE_SELECTION_KEYS) {

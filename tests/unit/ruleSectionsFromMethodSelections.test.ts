@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import {
   communityRuleEntryFromMethodChip,
   sectionFromDecision,
@@ -113,25 +114,62 @@ describe("sectionFromDecision", () => {
     ]);
   });
 
-  it("still emits catalog consensus when facet copy is present", () => {
+  it.each<[string, string, number | undefined, string]>([
+    [
+      "a named share",
+      "supermajority-rule",
+      67,
+      "At least two thirds of the active members who vote",
+    ],
+    [
+      "a number between the named shares",
+      "supermajority-rule",
+      72,
+      "At least 72 percent of the active members who vote",
+    ],
+    [
+      "no number",
+      "majority-rule",
+      0,
+      "No number set. It depends on how each decision is made.",
+    ],
+    ["half or less from the old slider", "majority-rule", 40, "40%"],
+    [
+      "a card that never had a number",
+      "supermajority-rule",
+      undefined,
+      "At least three quarters of those who vote",
+    ],
+    [
+      "lazy consensus with a number",
+      "lazy-consensus",
+      67,
+      "At least two thirds of the members we ask. Saying nothing counts as a yes.",
+    ],
+    [
+      "lazy consensus without one",
+      "lazy-consensus",
+      0,
+      "Every active member. Silence counts as consent.",
+    ],
+  ])("prints %s in words", (_name, id, consensusLevel, body) => {
     const section = sectionFromDecision([
       {
-        id: "lazy-consensus",
-        label: "Lazy Consensus",
+        id,
+        label: "Our way to decide",
         sections: {
-          corePrinciple: "Silence is consent.",
+          corePrinciple: "We decide together.",
           applicableScope: [],
           selectedApplicableScope: [],
           stepByStepInstructions: "Post a deadline.",
-          consensusLevel: 100,
+          consensusLevel,
           objectionsDeadlocks: "Any member can block.",
         },
       },
     ]);
-    const blocks = section?.entries[0]?.blocks ?? [];
-    expect(blocks).toContainEqual({
+    expect(section?.entries[0]?.blocks ?? []).toContainEqual({
       label: "Consensus level",
-      body: "Every active member. Silence counts as consent.",
+      body,
     });
   });
 
@@ -162,5 +200,39 @@ describe("sectionFromDecision", () => {
     const blocks = section?.entries[0]?.blocks ?? [];
     expect(blocks).toEqual([{ label: "Quorum", body: "60%" }]);
     expect(section?.entries[0]?.body).toBe("We vote in person.");
+  });
+
+  it("names three quarters only on cards whose steps ask for it", () => {
+    const written = {
+      corePrinciple: "We agree first.",
+      applicableScope: [],
+      selectedApplicableScope: [],
+      stepByStepInstructions: "",
+      objectionsDeadlocks: "",
+    };
+    const consensusLine = (id: string) =>
+      sectionFromDecision([
+        { id, label: id, sections: written },
+      ])?.entries[0]?.blocks?.find((b) => b.label === "Consensus level")?.body;
+
+    for (const id of [
+      "modified-consensus",
+      "emergency-decisions",
+      "changing-this-rule",
+      "supermajority-rule",
+      "closing-the-group",
+    ]) {
+      expect(consensusLine(id), id).toBe(
+        "At least three quarters of those who vote",
+      );
+      expect(
+        decisionApproachPresetFor(id).stepByStepInstructions,
+        id,
+      ).toContain("at least three quarters of the active members who vote");
+    }
+    expect(consensusLine("majority-rule")).toBeUndefined();
+    expect(
+      consensusLine("00000000-0000-4000-8000-000000000003"),
+    ).toBeUndefined();
   });
 });

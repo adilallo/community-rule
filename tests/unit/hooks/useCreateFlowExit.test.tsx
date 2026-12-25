@@ -178,6 +178,7 @@ describe("useCreateFlowExit", () => {
         currentStep: "community-structure",
       });
       expect(clearState).toHaveBeenCalledTimes(1);
+      expect(clearState).toHaveBeenCalledWith({ preserveCardWords: true });
       expect(router.push).toHaveBeenCalledWith("/profile");
     });
 

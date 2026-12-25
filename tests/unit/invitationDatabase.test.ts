@@ -34,6 +34,8 @@ vi.mock("../../lib/server/mail", () => ({
 }));
 
 import { prisma } from "../../lib/server/db";
+import { parseInvitePaste } from "../../lib/create/parseInviteEmails";
+import { GET as DRAFT, PUT as SAVE } from "../../app/api/drafts/me/route";
 import { POST as PUBLISH } from "../../app/api/rules/route";
 import { POST as DUPLICATE } from "../../app/api/rules/[id]/duplicate/route";
 import { DELETE as REMOVE } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
@@ -71,6 +73,19 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   function publish(stakeholderEmails: string[], title = "Juniper Street") {
     return PUBLISH(
       post("/api/rules", { title, summary: " ", document, stakeholderEmails }),
+      undefined,
+    );
+  }
+
+  function saveDraft(stakeholderEmails: string[]) {
+    return SAVE(
+      new NextRequest("https://x.test/api/drafts/me", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          payload: { title: "Juniper Street", stakeholderEmails },
+        }),
+      }),
       undefined,
     );
   }
@@ -208,6 +223,76 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       where: { ruleId: body.rule.id },
     });
     expect(rows.map((row) => row.email)).toEqual(["rosa@example.org"]);
+  });
+
+  it("saves the Rule and mails the good addresses when one is refused", async () => {
+    const res = await publish([
+      "rosa@example.org",
+      "<dev@example.org>",
+      "kai@example.org",
+    ]);
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.failedEmails).toEqual(["<dev@example.org>"]);
+    expect(mailedTo().sort()).toEqual(["kai@example.org", "rosa@example.org"]);
+    expect(await statuses(body.rule.id)).toEqual({
+      "rosa@example.org": "pending",
+      "kai@example.org": "pending",
+    });
+  });
+
+  it("restores 299 people and a refused address, takes the last one and invites all 300", async () => {
+    const people = Array.from({ length: 299 }, (_, i) => `p${i}@example.org`);
+    const refused = "<dev@example.org>";
+    expect((await saveDraft([refused, ...people])).status).toBe(200);
+    const restored = await DRAFT(
+      new NextRequest("https://x.test/api/drafts/me"),
+      undefined,
+    );
+    const { stakeholderEmails } = (await restored.json()).draft.payload;
+
+    const { added, overLimit } = parseInvitePaste(
+      "last@example.org, one-more@example.org",
+      stakeholderEmails,
+      300,
+      owner.email,
+    );
+    expect(added).toEqual(["last@example.org"]);
+    expect(overLimit).toEqual(["one-more@example.org"]);
+
+    const list = [...stakeholderEmails, ...added];
+    expect((await saveDraft(list)).status).toBe(200);
+    const res = await publish(list);
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.failedEmails).toEqual([refused]);
+    expect(mailedTo().sort()).toEqual([...people, "last@example.org"].sort());
+    expect(
+      await prisma.ruleStakeholder.count({ where: { ruleId: body.rule.id } }),
+    ).toBe(300);
+  });
+
+  it("refuses 301 people in a draft and at Finish, and does not count the owner", async () => {
+    const people = Array.from({ length: 300 }, (_, i) => `p${i}@example.org`);
+    const tooMany = [...people, "one-more@example.org"];
+    for (const refused of [await saveDraft(tooMany), await publish(tooMany)]) {
+      expect(refused.status).toBe(400);
+      expect((await refused.json()).error.message).toBe(
+        "You can invite up to 300 people to a Rule. Ask an organizer if your community needs more.",
+      );
+    }
+    expect(
+      await prisma.publishedRule.count({ where: { userId: owner.id } }),
+    ).toBe(0);
+
+    const withOwner = [owner.email, ...people];
+    expect((await saveDraft(withOwner)).status).toBe(200);
+    const res = await publish(withOwner);
+    expect(res.status).toBe(200);
+    expect(sendInviteMock).toHaveBeenCalledTimes(300);
+    expect(mailedTo()).not.toContain(owner.email);
   });
 
   it("invites reader 300 and refuses reader 301", async () => {

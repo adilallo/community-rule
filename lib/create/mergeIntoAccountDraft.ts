@@ -3,7 +3,11 @@ import type {
   CreateFlowState,
 } from "../../app/(app)/create/types";
 import { MAX_SELECTED_CORE_VALUES } from "./coreValueChipFacet";
-import { MAX_STAKEHOLDER_EMAILS } from "./stakeholderLimits";
+import { invitedPeople } from "./parseInviteEmails";
+import {
+  MAX_STAKEHOLDER_EMAILS,
+  MAX_UNINVITED_EMAILS,
+} from "./stakeholderLimits";
 
 type Rows = CommunityStructureChipSnapshotRow[];
 
@@ -19,7 +23,6 @@ const SINGLE_ANSWER_FIELDS = new Set([
 /** Joined lists stop here, or the draft could never be saved again. */
 const LIST_LIMITS: Record<string, number> = {
   selectedCoreValueIds: MAX_SELECTED_CORE_VALUES,
-  stakeholderEmails: MAX_STAKEHOLDER_EMAILS,
 };
 
 /** A yes on either side stands: the page showed no yes that could be undone. */
@@ -31,6 +34,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function union(first: readonly string[], second: readonly string[]): string[] {
   return [...new Set([...first, ...second])];
+}
+
+/** Cut apart, or a refused address could push out someone to invite. */
+function joinInvites(
+  page: readonly string[],
+  account: readonly string[],
+  ownerEmail: string | undefined,
+): string[] {
+  const normal = (email: string) => email.trim().toLowerCase();
+  const all = union(page.map(normal), account.map(normal));
+  const people = new Set(invitedPeople(all, ownerEmail));
+  const others = all.filter((email) => !people.has(email));
+  const kept = new Set([
+    ...[...people].slice(0, MAX_STAKEHOLDER_EMAILS),
+    ...others.slice(0, MAX_UNINVITED_EMAILS),
+  ]);
+  return all.filter((email) => kept.has(email));
 }
 
 function mergeRows(
@@ -143,17 +163,25 @@ function mergeField(key: string, account: unknown, page: unknown): unknown {
 /**
  * The account's draft with what a person answered before it arrived on top.
  * The page showed none of the saved answers, so a missing or emptied one there
- * is not a wish to remove it.
+ * is not a wish to remove it. The owner's address takes no invitation's place.
  */
 export function mergeIntoAccountDraft(
   account: CreateFlowState,
   page: CreateFlowState,
+  ownerEmail?: string,
 ): CreateFlowState {
   const merged: CreateFlowState = { ...account };
   for (const [key, value] of Object.entries(page)) {
     if (OWN_FIELDS.has(key)) continue;
     const next = mergeField(key, account[key], value);
     if (next !== undefined) merged[key] = next;
+  }
+  if (page.stakeholderEmails?.length && account.stakeholderEmails?.length) {
+    merged.stakeholderEmails = joinInvites(
+      page.stakeholderEmails,
+      account.stakeholderEmails,
+      ownerEmail,
+    );
   }
   mergeCommunityKinds(account, page, merged);
   mergeCoreValues(account, page, merged);

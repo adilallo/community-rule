@@ -1,20 +1,16 @@
-import type {
-  CommunicationMethodDetailEntry,
-  ConflictManagementDetailEntry,
-  CreateFlowState,
-  DecisionApproachDetailEntry,
-  MembershipMethodDetailEntry,
-} from "../../app/(app)/create/types";
+import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
   buildFinalReviewCategoryRowsDetailed,
   type FinalReviewCategoryNames,
 } from "./buildFinalReviewCategories";
-import { isCatalogMethodCardId } from "./customRuleFacets";
-import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
-import { isCustomMethodCardId } from "./isCustomMethodCardId";
-import { facetBlockHasContent } from "./methodCardWizardPrefill";
+import { facetBlockHasContent } from "./customMethodCardFieldBlocks";
+import {
+  methodCardHasNoWords,
+  methodCardPartHasWords,
+  methodCardPartIds,
+  openMethodCardWorkingCopy,
+} from "./methodCardWorkingCopy";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
-import { usesWizardFieldBlocksModalBody } from "./usesWizardFieldBlocksModalBody";
 
 const LABEL_NAMES: FinalReviewCategoryNames = {
   values: "values",
@@ -23,120 +19,6 @@ const LABEL_NAMES: FinalReviewCategoryNames = {
   decisions: "decisions",
   conflict: "conflict",
 };
-
-function missingText(...values: readonly (string | undefined)[]): boolean {
-  return values.some((value) => (value ?? "").trim().length === 0);
-}
-
-function customFieldBlocksHaveWords(
-  blocks: readonly CustomMethodCardFieldBlock[] | undefined,
-): boolean {
-  if (!blocks || blocks.length === 0) return false;
-  return blocks.every(facetBlockHasContent);
-}
-
-function communicationMissingWords(
-  saved: CommunicationMethodDetailEntry | undefined,
-): boolean {
-  if (!saved) return true;
-  return missingText(
-    saved.corePrinciple,
-    saved.logisticsAdmin,
-    saved.codeOfConduct,
-  );
-}
-
-function membershipMissingWords(
-  saved: MembershipMethodDetailEntry | undefined,
-): boolean {
-  if (!saved) return true;
-  return missingText(
-    saved.eligibility,
-    saved.joiningProcess,
-    saved.expectations,
-  );
-}
-
-function decisionMissingWords(
-  saved: DecisionApproachDetailEntry | undefined,
-): boolean {
-  if (!saved) return true;
-  return missingText(
-    saved.corePrinciple,
-    saved.stepByStepInstructions,
-    saved.objectionsDeadlocks,
-  );
-}
-
-function conflictMissingWords(
-  saved: ConflictManagementDetailEntry | undefined,
-): boolean {
-  if (!saved) return true;
-  return missingText(
-    saved.corePrinciple,
-    saved.processProtocol,
-    saved.restorationFallbacks,
-  );
-}
-
-function methodUsesCustomFieldBlocks(
-  state: CreateFlowState,
-  overrideKey: string,
-): boolean {
-  return usesWizardFieldBlocksModalBody({
-    methodId: overrideKey,
-    meta: state.customMethodCardMetaById,
-    fieldBlocksById: state.customMethodCardFieldBlocksById,
-    modalEditUnlocked: true,
-    draftFieldBlocks: null,
-  });
-}
-
-/**
- * Same cards whose final-review dialog shows custom fields (or "no custom
- * fields yet") instead of catalog parts. A title-only custom card has no
- * parts to fill, so it is not missing words.
- */
-function methodCardUsesCustomFieldWords(
-  state: CreateFlowState,
-  overrideKey: string,
-): boolean {
-  if (methodUsesCustomFieldBlocks(state, overrideKey)) return true;
-  return (
-    isCustomMethodCardId(overrideKey, state.customMethodCardMetaById) &&
-    !isCatalogMethodCardId(overrideKey)
-  );
-}
-
-function methodCardMissingWords(
-  state: CreateFlowState,
-  groupKey: Exclude<TemplateFacetGroupKey, "coreValues">,
-  overrideKey: string,
-): boolean {
-  if (methodCardUsesCustomFieldWords(state, overrideKey)) {
-    const blocks = state.customMethodCardFieldBlocksById?.[overrideKey];
-    if (!blocks || blocks.length === 0) return false;
-    return !customFieldBlocksHaveWords(blocks);
-  }
-  switch (groupKey) {
-    case "communication":
-      return communicationMissingWords(
-        state.communicationMethodDetailsById?.[overrideKey],
-      );
-    case "membership":
-      return membershipMissingWords(
-        state.membershipMethodDetailsById?.[overrideKey],
-      );
-    case "decisionApproaches":
-      return decisionMissingWords(
-        state.decisionApproachDetailsById?.[overrideKey],
-      );
-    case "conflictManagement":
-      return conflictMissingWords(
-        state.conflictManagementDetailsById?.[overrideKey],
-      );
-  }
-}
 
 function valueHasMeaning(
   state: CreateFlowState,
@@ -173,7 +55,7 @@ export type FinalReviewChipWarningKind = "words" | "signals";
 
 /**
  * A review chip shows a warning when its value is missing meaning or signals,
- * or a card is missing its words. Custom field text counts as those words.
+ * or a card has no words at all. One written section is enough for a card.
  * A value that has its meaning but no signals is named for missing signals.
  */
 export function finalReviewChipWarningKind(
@@ -187,7 +69,9 @@ export function finalReviewChipWarningKind(
     if (!valueHasSignals(state, overrideKey)) return "signals";
     return null;
   }
-  return methodCardMissingWords(state, groupKey, overrideKey) ? "words" : null;
+  return finalReviewChipBlocksContinue(state, groupKey, overrideKey)
+    ? "words"
+    : null;
 }
 
 export function finalReviewChipHasWarning(
@@ -199,8 +83,8 @@ export function finalReviewChipHasWarning(
 }
 
 /**
- * Continue waits for every picked card's words and every picked value's
- * meaning. Missing signals stay a warning only.
+ * Continue waits for some words in every picked card and for every picked
+ * value's meaning. Empty sections and missing signals do not stop it.
  */
 export function finalReviewChipBlocksContinue(
   state: CreateFlowState,
@@ -211,7 +95,9 @@ export function finalReviewChipBlocksContinue(
   if (groupKey === "coreValues") {
     return !valueHasMeaning(state, overrideKey);
   }
-  return methodCardMissingWords(state, groupKey, overrideKey);
+  return methodCardHasNoWords(
+    openMethodCardWorkingCopy(state, groupKey, overrideKey),
+  );
 }
 
 /** Chip labels that still need words before Continue. */
@@ -230,4 +116,30 @@ export function finalReviewMissingWordsLabels(
     }
   }
   return labels;
+}
+
+/**
+ * How many sections of the picked cards say nothing, and the cards they are in.
+ * A card with no words at all is left out: that one does stop Finish.
+ */
+export function finalReviewEmptySections(state: CreateFlowState): {
+  count: number;
+  labels: string[];
+} {
+  let count = 0;
+  const labels: string[] = [];
+  for (const row of buildFinalReviewCategoryRowsDetailed(state, LABEL_NAMES)) {
+    for (const { groupKey, overrideKey, label } of row.entries) {
+      if (!groupKey || groupKey === "coreValues" || !overrideKey) continue;
+      const card = openMethodCardWorkingCopy(state, groupKey, overrideKey);
+      if (methodCardHasNoWords(card)) continue;
+      const empty = methodCardPartIds(card).filter(
+        (partId) => !methodCardPartHasWords(card, partId),
+      );
+      if (empty.length === 0) continue;
+      count += empty.length;
+      labels.push(label);
+    }
+  }
+  return { count, labels };
 }

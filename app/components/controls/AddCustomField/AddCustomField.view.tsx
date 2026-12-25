@@ -16,14 +16,10 @@ function FieldTypeButton({
 }: {
   type: AddCustomFieldType;
   label: string;
-  onSelect?: (t: AddCustomFieldType) => void;
+  onSelect?: (_type: AddCustomFieldType) => void;
 }) {
   return (
-    <Vertical
-      type="button"
-      ariaLabel={label}
-      onClick={() => onSelect?.(type)}
-    >
+    <Vertical type="button" ariaLabel={label} onClick={() => onSelect?.(type)}>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center">
         <Icon
           name={ADD_CUSTOM_FIELD_TYPE_ICONS[type]}
@@ -39,32 +35,10 @@ function FieldTypeButton({
 }
 
 function AddCustomFieldViewComponent({
-  active,
-  onPressAdd,
   onSelectFieldType,
-  ctaLabel,
   fieldTypeLabels,
   className,
 }: AddCustomFieldViewProps) {
-  if (!active) {
-    return (
-      <button
-        type="button"
-        onClick={onPressAdd}
-        className={`flex h-[88px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] px-6 text-medium-label text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${className ?? ""}`.trim()}
-      >
-        <span className="flex items-center gap-[var(--space-150)] rounded-full px-4 py-3">
-          <Icon
-            name="add"
-            size={20}
-            className="text-[color:var(--color-content-default-brand-primary)]"
-          />
-          {ctaLabel}
-        </span>
-      </button>
-    );
-  }
-
   const expandedShellClasses = ["flex w-full shrink-0", className ?? ""]
     .join(" ")
     .trim();

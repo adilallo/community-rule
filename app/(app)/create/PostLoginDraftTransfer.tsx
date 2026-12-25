@@ -209,6 +209,7 @@ export function PostLoginDraftTransfer({
       setHasSaveFailed(false);
       clearAnonymousCreateFlowStorage({
         preservePendingAvatar: hasStagedAvatar,
+        preserveCardWords: Boolean(local),
       });
       const hasNewAnswers = latestRef.current.interactionTouched;
       // The storage above held the flag for a draft nobody has read. A press
@@ -218,7 +219,7 @@ export function PostLoginDraftTransfer({
           // Answers given while the draft was on its way are newer than it.
           if (!local) {
             return hasNewAnswers
-              ? mergeIntoAccountDraft(transferred, prev)
+              ? mergeIntoAccountDraft(transferred, prev, sessionUser.email)
               : transferred;
           }
           const next = { ...transferred, ...prev, serverDraftRevision };

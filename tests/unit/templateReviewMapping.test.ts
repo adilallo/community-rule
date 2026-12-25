@@ -175,7 +175,7 @@ describe("templateReviewDataForSlug", () => {
     expect(labels).toContain("In-person meetings");
     expect(labels).toContain("Conflict ladder");
     expect(labels).toContain("Community care");
-    expect(labels).toContain("Decision speeds");
+    expect(labels).toContain("When to ask the group");
     expect(labels).not.toContain("In-Person Meetings");
     expect(labels).not.toContain("Community Care");
     expect(labels).not.toContain("Peer Sponsorship");

@@ -115,10 +115,12 @@ describe("mergeIntoAccountDraft", () => {
   it("holds joined lists to what the server accepts, the new picks first", () => {
     const values = (name: string, count: number) =>
       Array.from({ length: count }, (_, i) => `${name}${i}`);
+    const people = (name: string, count: number) =>
+      values(name, count).map((value) => `${value}@example.org`);
     const merged = mergeIntoAccountDraft(
       {
         selectedCoreValueIds: values("a", MAX_SELECTED_CORE_VALUES),
-        stakeholderEmails: values("a", MAX_STAKEHOLDER_EMAILS),
+        stakeholderEmails: people("a", MAX_STAKEHOLDER_EMAILS),
         coreValuesChipsSnapshot: [
           row("a0", "selected"),
           row(`a${MAX_SELECTED_CORE_VALUES - 1}`, "selected"),
@@ -126,17 +128,36 @@ describe("mergeIntoAccountDraft", () => {
       },
       {
         selectedCoreValueIds: ["new"],
-        stakeholderEmails: ["new"],
+        stakeholderEmails: ["new@example.org"],
         coreValuesChipsSnapshot: [row("new", "selected")],
       },
     );
     expect(merged.selectedCoreValueIds).toHaveLength(MAX_SELECTED_CORE_VALUES);
     expect(merged.selectedCoreValueIds?.[0]).toBe("new");
-    expect(merged.stakeholderEmails).toHaveLength(MAX_STAKEHOLDER_EMAILS);
+    expect(merged.stakeholderEmails).toEqual([
+      "new@example.org",
+      ...people("a", MAX_STAKEHOLDER_EMAILS - 1),
+    ]);
     expect(merged.coreValuesChipsSnapshot).toEqual([
       row("a0", "selected"),
       row(`a${MAX_SELECTED_CORE_VALUES - 1}`),
       row("new", "selected"),
+    ]);
+  });
+
+  it("drops nobody to invite for a refused address or the owner's own", () => {
+    const people = Array.from({ length: 299 }, (_, i) => `p${i}@example.org`);
+    const refused = Array.from({ length: 300 }, (_, i) => `<bad${i}>`);
+    const merged = mergeIntoAccountDraft(
+      { stakeholderEmails: [...people, "Last@example.org", "one@example.org"] },
+      { stakeholderEmails: ["maya@example.org", ...refused] },
+      "maya@example.org",
+    );
+    expect(merged.stakeholderEmails).toEqual([
+      "maya@example.org",
+      ...refused.slice(0, 299),
+      ...people,
+      "last@example.org",
     ]);
   });
 

@@ -196,7 +196,9 @@ export function SignedInDraftHydration({
           // the answers from before the load over this draft.
           flushSync(() =>
             replaceState((prev) =>
-              hasNewAnswers ? mergeIntoAccountDraft(next, prev) : next,
+              hasNewAnswers
+                ? mergeIntoAccountDraft(next, prev, sessionUser.email)
+                : next,
             ),
           );
           const saved = next.currentStep;

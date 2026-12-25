@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
@@ -53,6 +54,23 @@ describe("Create flow toasts", () => {
     rerender(toasts(NOT_SAVED, NOT_FINISHED));
     expect(titles()).toEqual(["Rule not finished"]);
     rerender(toasts(NOT_SAVED));
+    expect(titles()).toEqual(["Draft not saved"]);
+  });
+
+  it("is there as soon as a step measures the page, but never beside an error", () => {
+    const measured: string[][] = [];
+    const Step = ({ shown }: { shown: Shown[] }) => {
+      useLayoutEffect(() => {
+        measured.push(titles());
+      });
+      return toasts(...shown);
+    };
+    const { rerender } = render(<Step shown={[]} />);
+    rerender(<Step shown={[COPIED]} />);
+    rerender(<Step shown={[COPIED, NOT_SAVED]} />);
+    rerender(<Step shown={[COPIED, NOT_SAVED, ONLINE]} />);
+    expect(measured[1]).toEqual(["Link copied"]);
+    expect(measured[3]).toEqual(["Draft not saved"]);
     expect(titles()).toEqual(["Draft not saved"]);
   });
 

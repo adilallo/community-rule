@@ -54,7 +54,7 @@ function UploadView({
         } min-w-0 shrink-0 flex-wrap items-center rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] ${
           hasPreview
             ? "min-h-[176px] justify-start gap-[var(--space-300)] px-[var(--space-400)] py-[var(--space-600)] md:gap-[var(--space-600)] md:px-[var(--space-600)]"
-            : "h-[140px] justify-center gap-[var(--space-600)] px-[var(--space-600)]"
+            : "min-h-[140px] content-center justify-center gap-x-[var(--space-600)] gap-y-[var(--space-300)] px-[var(--space-600)] py-[var(--space-400)]"
         } ${edge}`}
         onDragOver={onDragOver}
         onDragEnter={onDragOver}

@@ -14,7 +14,6 @@ function CustomMethodCardUploadBlockRowViewComponent({
   clearPendingUploadAriaLabel,
   clearPendingUploadTooltip,
   uploadPreviewImageAlt,
-  noFileChosen,
   uploadInputRef,
   busy,
   uploadingHint,
@@ -24,20 +23,19 @@ function CustomMethodCardUploadBlockRowViewComponent({
   onFilesDropped,
   onUploadClick,
 }: CustomMethodCardUploadBlockRowViewProps) {
-  const displayName = block.fileName?.trim() ? block.fileName : noFileChosen;
+  const fileName = block.fileName?.trim();
   const assetUrlTrimmed = block.assetUrl?.trim() ?? "";
   const hasAsset = assetUrlTrimmed.length > 0;
+  const isPdf = [assetUrlTrimmed, fileName ?? ""].some((name) =>
+    /\.pdf$/i.test(name),
+  );
 
   return (
     <div className="flex flex-col gap-2">
-      <InputLabel
-        label={block.blockTitle}
-        size="s"
-        palette="default"
-      />
-      {!hasAsset ? (
+      <InputLabel label={block.blockTitle} size="s" palette="default" />
+      {!hasAsset && fileName ? (
         <p className="text-medium-paragraph text-[var(--color-content-default-secondary)]">
-          {displayName}
+          {fileName}
         </p>
       ) : null}
       <input
@@ -60,29 +58,35 @@ function CustomMethodCardUploadBlockRowViewComponent({
           >
             <Icon name="close" size={16} />
           </button>
-          {/* eslint-disable-next-line @next/next/no-img-element -- same-origin upload URL */}
-          <img
-            src={assetUrlTrimmed}
-            alt={uploadPreviewImageAlt}
-            className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
-          />
+          {isPdf ? (
+            <a
+              href={assetUrlTrimmed}
+              target="_blank"
+              rel="noreferrer"
+              className="block break-words rounded-[var(--radius-200)] bg-[var(--color-surface-default-secondary)] py-3 pl-3 pr-12 text-medium-paragraph text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+            >
+              {fileName || assetUrlTrimmed.split("/").pop()}
+            </a>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- same-origin upload URL
+            <img
+              src={assetUrlTrimmed}
+              alt={uploadPreviewImageAlt}
+              className="max-h-[160px] max-w-full rounded-[var(--radius-200)] object-contain"
+            />
+          )}
         </div>
       ) : (
         <Upload
           hasHelpIcon={false}
-          state={
-            errorMessage ? "error" : busy ? "uploading" : "default"
-          }
+          state={errorMessage ? "error" : busy ? "uploading" : "default"}
           hintText={
-            errorMessage
-              ? errorMessage
-              : busy
-                ? uploadingHint
-                : uploadHint
+            errorMessage ? errorMessage : busy ? uploadingHint : uploadHint
           }
           statusMessage={errorMessage ?? (busy ? uploadingHint : undefined)}
           onClick={onUploadClick}
           onFiles={onFilesDropped}
+          fullWidth
         />
       )}
     </div>

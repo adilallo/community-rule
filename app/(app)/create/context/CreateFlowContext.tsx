@@ -353,13 +353,16 @@ export function CreateFlowProvider({
     [],
   );
 
-  const clearState = useCallback(() => {
-    typedBeforeReadRef.current = {};
-    setState({});
-    setInteractionTouched(false);
-    clearAnonymousCreateFlowStorage();
-    clearCoreValueDetailsLocalStorage();
-  }, []);
+  const clearState = useCallback<CreateFlowContextValue["clearState"]>(
+    (options) => {
+      typedBeforeReadRef.current = {};
+      setState({});
+      setInteractionTouched(false);
+      clearAnonymousCreateFlowStorage(options);
+      clearCoreValueDetailsLocalStorage();
+    },
+    [],
+  );
 
   // Keys cleared here match `STRIP_CUSTOM_RULE_SELECTION_STATE_KEYS` from
   // `lib/create/customRuleFacets.ts` (CUSTOM_RULE_FACETS / CR-92).

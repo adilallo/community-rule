@@ -58,6 +58,8 @@ export type ProfileMessage = { title: string; description?: string };
 
 export type ProfilePageViewProps = {
   greeting: ProfileGreeting;
+  /** A person who deleted their last Rule is not asked to write a first one. */
+  hadRule: boolean;
   /** `true` at `lg` (1024px)+ — welcome uses {@link HeaderLockup} size `L` per `21962:17220`. */
   profileLgUp: boolean;
   /** `m` = {@link List} M; `l` = List L at `xl` per Figma `22143:900256`. */
@@ -147,7 +149,7 @@ export function ProfilePageStatusView({
 
   return (
     <div className={profileShellClass}>
-      <div className="page-container flex flex-col gap-1 pt-5 pb-8">
+      <div className="page-container flex flex-col gap-1 pt-5 pb-8 lg:pt-[47px]">
         <h1
           id={PROFILE_TITLE_ID}
           className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading lg:text-x-large-heading"
@@ -188,7 +190,7 @@ export function ProfilePageSignedOutView({
 
   return (
     <div className="w-full bg-[var(--color-surface-default-primary)] text-[var(--color-content-default-primary)]">
-      <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10">
+      <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10 lg:pt-6">
         <header
           className={
             profileLgUp
@@ -199,28 +201,22 @@ export function ProfilePageSignedOutView({
           {profileLgUp ? (
             <HeaderLockup
               titleId={PROFILE_TITLE_ID}
-              title={t("pageTitle")}
-              description={t("signInPrompt")}
+              title={t("signInPrompt")}
               size="L"
               justification="left"
             />
           ) : (
-            <>
-              <h1
-                id={PROFILE_TITLE_ID}
-                className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
-              >
-                {t("pageTitle")}
-              </h1>
-              <p className="max-w-[640px] text-small-paragraph text-[var(--color-content-default-tertiary)] md:text-medium-paragraph">
-                {t("signInPrompt")}
-              </p>
-            </>
+            <h1
+              id={PROFILE_TITLE_ID}
+              className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-default-primary)] md:text-medium-heading"
+            >
+              {t("signInPrompt")}
+            </h1>
           )}
         </header>
         <Button
           type="button"
-          size="small"
+          size="large"
           buttonType="filled"
           palette="default"
           className="self-start"
@@ -240,6 +236,7 @@ export function ProfilePageSignedOutView({
  */
 export function ProfilePageView({
   greeting,
+  hadRule,
   profileLgUp,
   profileListSize,
   rules,
@@ -318,13 +315,15 @@ export function ProfilePageView({
       ? t("welcomeBodyReturn")
       : undefined;
   const welcomeTitle =
-    showEmptyYourRules && belongToRules.length === 0
-      ? t("welcomeTitleNoRules")
-      : justFinished
-        ? t("welcomeTitle")
-        : greeting === "first"
-          ? t("welcomeTitleFirst")
-          : t("welcomeTitleReturn");
+    showEmptyYourRules && hadRule
+      ? t("welcomeTitleReturn")
+      : showEmptyYourRules && belongToRules.length === 0
+        ? t("welcomeTitleNoRules")
+        : justFinished
+          ? t("welcomeTitle")
+          : greeting === "first"
+            ? t("welcomeTitleFirst")
+            : t("welcomeTitleReturn");
   const draftTitle =
     draft?.hasDraft && typeof draft.state.title === "string"
       ? draft.state.title.trim()
@@ -409,7 +408,7 @@ export function ProfilePageView({
   return (
     <>
       <div className={profileShellClass}>
-        <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10">
+        <div className="page-container flex flex-col gap-8 pt-8 pb-8 md:pt-2 lg:gap-10 lg:pt-6">
           <header
             className={
               profileLgUp
@@ -424,6 +423,7 @@ export function ProfilePageView({
                 description={welcomeBody}
                 size="L"
                 justification="left"
+                className={welcomeBody ? "min-h-[122px] justify-center" : ""}
               />
             ) : (
               <>
@@ -456,8 +456,12 @@ export function ProfilePageView({
                 </h2>
                 {showEmptyYourRules ? (
                   <NoRules
-                    title={t("emptyCardTitle")}
-                    description={t("emptyCardBody")}
+                    title={t(
+                      hadRule ? "emptyCardTitleReturn" : "emptyCardTitle",
+                    )}
+                    description={t(
+                      hadRule ? "emptyCardBodyReturn" : "emptyCardBody",
+                    )}
                     createLabel={t("emptyCardCreate")}
                     browseLabel={t("emptyCardBrowse")}
                     onCreate={onStartNewCustomRule}

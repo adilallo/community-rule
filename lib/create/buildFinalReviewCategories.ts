@@ -4,6 +4,7 @@ import {
   buildCoreValuesForDocument,
   parseSectionsFromCreateFlowState,
 } from "./buildPublishPayload";
+import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
 import {
   templateCategoryToGroupKey,
   type TemplateFacetGroupKey,
@@ -121,12 +122,7 @@ function entriesFromIds(
   for (const id of ids) {
     const presetLabel = byId.get(id);
     const fromCustom = customMeta?.[id]?.label?.trim();
-    const label =
-      typeof presetLabel === "string" && presetLabel.length > 0
-        ? presetLabel
-        : typeof fromCustom === "string" && fromCustom.length > 0
-          ? fromCustom
-          : "";
+    const label = fromCustom || presetLabel || "";
     if (label.length === 0) continue;
     if (seen.has(label)) continue;
     seen.add(label);
@@ -157,24 +153,6 @@ function methodsForGroup(
 ): readonly MethodPreset[] {
   if (groupKey == null) return [];
   return readMethodPresetsForFacetGroup(groupKey);
-}
-
-function selectedMethodIdsForGroup(
-  state: CreateFlowState,
-  groupKey: TemplateFacetGroupKey,
-): string[] | undefined {
-  switch (groupKey) {
-    case "communication":
-      return state.selectedCommunicationMethodIds;
-    case "membership":
-      return state.selectedMembershipMethodIds;
-    case "decisionApproaches":
-      return state.selectedDecisionApproachIds;
-    case "conflictManagement":
-      return state.selectedConflictManagementIds;
-    default:
-      return undefined;
-  }
 }
 
 /** Mirrors {@link buildPublishPayload}'s `pickMethodIds` — state wins when set. */
@@ -240,7 +218,7 @@ export function buildFinalReviewCategoryRowsDetailed(
       const entries: FinalReviewChipEntry[] = [];
 
       if (groupKey && groupKey !== "coreValues") {
-        const stateSel = selectedMethodIdsForGroup(state, groupKey);
+        const stateSel = pickedCardIdsInDeckOrder(state, groupKey);
         const derivedIds: string[] = [];
         for (const e of s.entries) {
           const title = typeof e.title === "string" ? e.title.trim() : "";
@@ -252,7 +230,7 @@ export function buildFinalReviewCategoryRowsDetailed(
         // facet picks into `selected*MethodIds` (including custom UUID cards).
         // Match publish (`pickMethodIds`): when those ids exist, drive chips
         // from state + `customMethodCardMetaById`, not from section titles alone.
-        if (stateSel && stateSel.length > 0) {
+        if (stateSel.length > 0) {
           const ids = pickMethodIdsForReview(stateSel, derivedIds);
           entries.push(
             ...entriesFromIds(
@@ -289,7 +267,7 @@ export function buildFinalReviewCategoryRowsDetailed(
       name: names.communication,
       groupKey: "communication",
       entries: entriesFromIds(
-        state.selectedCommunicationMethodIds,
+        pickedCardIdsInDeckOrder(state, "communication"),
         methodsForGroup("communication"),
         "communication",
         state.customMethodCardMetaById,
@@ -299,7 +277,7 @@ export function buildFinalReviewCategoryRowsDetailed(
       name: names.membership,
       groupKey: "membership",
       entries: entriesFromIds(
-        state.selectedMembershipMethodIds,
+        pickedCardIdsInDeckOrder(state, "membership"),
         methodsForGroup("membership"),
         "membership",
         state.customMethodCardMetaById,
@@ -309,7 +287,7 @@ export function buildFinalReviewCategoryRowsDetailed(
       name: names.decisions,
       groupKey: "decisionApproaches",
       entries: entriesFromIds(
-        state.selectedDecisionApproachIds,
+        pickedCardIdsInDeckOrder(state, "decisionApproaches"),
         methodsForGroup("decisionApproaches"),
         "decisionApproaches",
         state.customMethodCardMetaById,
@@ -319,7 +297,7 @@ export function buildFinalReviewCategoryRowsDetailed(
       name: names.conflict,
       groupKey: "conflictManagement",
       entries: entriesFromIds(
-        state.selectedConflictManagementIds,
+        pickedCardIdsInDeckOrder(state, "conflictManagement"),
         methodsForGroup("conflictManagement"),
         "conflictManagement",
         state.customMethodCardMetaById,

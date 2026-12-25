@@ -5,6 +5,7 @@ import Chip from "../Chip";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import InputLabel from "../../type/InputLabel";
+import { SentenceWithList } from "../../type/SentenceWithList";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
 /**
@@ -27,6 +28,7 @@ function MultiSelectView({
   addButtonText,
   hasCompactAddButton,
   flag,
+  note,
   addButtonAriaLabel,
   addButtonId,
   chipAriaMode,
@@ -223,6 +225,17 @@ function MultiSelectView({
           </span>
         )}
       </div>
+      {note ? (
+        <p
+          className={`w-full text-small-paragraph wrap-break-word ${
+            isInverse
+              ? "text-[color:var(--color-content-default-brand-accent)]"
+              : "text-[color:var(--color-content-default-tertiary)]"
+          }`}
+        >
+          <SentenceWithList text={note} />
+        </p>
+      ) : null}
       {errorMessage ? (
         <p
           className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}

@@ -1,6 +1,7 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import type { RuleShareSettings } from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
+import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { finishTimeLimitMs } from "./stakeholderLimits";
 import { timeLimit } from "./timeLimit";
@@ -786,7 +787,11 @@ export async function resendRuleStakeholderInvite(
 }
 
 export type DeleteRuleResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** The Rule had people invited to it. */
+      invitedPeople: boolean;
+    }
   | { ok: false; error: string; status: number };
 
 export async function deletePublishedRule(
@@ -798,7 +803,13 @@ export async function deletePublishedRule(
       credentials: "include",
     });
     if (res.ok) {
-      return { ok: true as const };
+      const deleted = (await safeParseJsonResponse(res)) as {
+        invitedPeople?: unknown;
+      } | null;
+      return {
+        ok: true as const,
+        invitedPeople: deleted?.invitedPeople === true,
+      };
     }
     const data = await safeParseJsonResponse(res);
     return {
@@ -884,6 +895,7 @@ export async function makeCopyPublishedRule(
         status: res.status,
       };
     }
+    noteCopiedRuleId(rule.id);
     return {
       ok: true,
       id: rule.id,
@@ -960,6 +972,7 @@ export async function duplicatePublishedRule(
         status: res.status,
       };
     }
+    noteCopiedRuleId(rule.id);
     return { ok: true, id: rule.id, title: rule.title };
   } catch {
     return {
@@ -998,6 +1011,7 @@ export async function duplicateUseCaseTemplate(
         status: res.status,
       };
     }
+    noteCopiedRuleId(rule.id);
     return { ok: true, id: rule.id, title: rule.title };
   } catch {
     return {

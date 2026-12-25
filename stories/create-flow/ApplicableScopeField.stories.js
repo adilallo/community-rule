@@ -9,7 +9,7 @@ export default {
     docs: {
       description: {
         component:
-          "Shared 'Applicable Scope' field used by the `decision-approaches` create-flow modal. Toggle-chips plus an inline pill input for adding new scope values. Conflict management uses `ModalTextAreaField` (see Figma `20874:172292`).",
+          "The scope of a decision agreement in the card editor. Toggle-chips plus an inline pill input for adding new scope values. A conflict agreement writes its scope as text.",
       },
     },
   },

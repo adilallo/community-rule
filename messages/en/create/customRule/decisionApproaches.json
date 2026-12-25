@@ -1,60 +1,11 @@
 {
   "_comment": "Create flow — decision approaches (Figma Flow — Right Rail `20523:23509`)",
   "sidebar": {
-    "title": "How does your community decide, for small things and for big ones?",
-    "descriptionBefore": "Pick a card for each kind of decision. Each card’s scope says which decisions it governs. Combine cards, change their words or ",
-    "descriptionLinkLabel": "add your own",
-    "descriptionAfter": "."
-  },
-  "messageBox": {
-    "title": "Make sure your Rule covers each of these",
-    "items": [
-      {
-        "id": "everyday",
-        "label": "Everyday decisions"
-      },
-      {
-        "id": "big",
-        "label": "Big decisions"
-      },
-      {
-        "id": "amend",
-        "label": "Changing this Rule"
-      },
-      {
-        "id": "emergency",
-        "label": "Emergencies"
-      },
-      {
-        "id": "finances",
-        "label": "Shared money"
-      },
-      {
-        "id": "spending",
-        "label": "Spending"
-      },
-      {
-        "id": "roles",
-        "label": "Roles and working groups"
-      }
-    ]
+    "title": "How does your community decide, for small things and for big ones?"
   },
   "cardStack": {
-    "toggleSeeAll": "See all decision cards",
-    "toggleShowLess": "Show less",
-    "expandedStackDescriptionBefore": "You can also ",
-    "expandedStackDescriptionAfter": " decision card."
-  },
-  "confirmModal": {
-    "title": "Confirm selection",
-    "description": "Confirm to select this option.",
-    "nextButtonText": "Confirm"
-  },
-  "addApproach": {
-    "nextButtonText": "Add card"
-  },
-  "removeApproach": {
-    "nextButtonText": "Remove"
+    "toggleSeeAll": "See all decision agreements",
+    "deckName": "All decision agreements"
   },
   "sectionHeadings": {
     "corePrinciple": "Core principle",
@@ -64,32 +15,37 @@
     "objectionsDeadlocks": "Objections and deadlocks"
   },
   "consensusLevelDisplay": {
-    "supermajorityShare": "Our supermajority share",
-    "noSetShare": "No set share",
+    "supermajorityShare": "At least three quarters of those who vote",
+    "noSetShare": "No number set",
     "lazyConsensus": "Every active member. Silence counts as consent."
   },
   "scopeAddButtonLabel": "Add a scope",
   "defaultScopeChips": [
-    "Changing the Rule",
-    "Money",
+    "Everyday decisions",
+    "Big decisions",
+    "Changing this Rule",
+    "Emergencies",
+    "Shared money",
+    "Spending",
+    "Roles and working groups",
     "Projects",
     "Asking someone to leave"
   ],
   "methods": [
     {
-      "id": "decision-speeds",
-      "label": "Decision speeds",
-      "supportText": "We sort each decision by how hard it is to undo and who it touches, then use the speed that fits.",
+      "id": "when-to-ask-the-group",
+      "label": "When to ask the group",
+      "supportText": "Any member can act alone on what is easy to undo, and anything harder to undo goes to the group first.",
       "sections": {
-        "corePrinciple": "Most choices do not need a meeting, and a few need all of us. Before we pick a method, we sort the decision with two questions. How hard is it to undo, and who does it touch? The harder it is to undo and the wider it reaches, the more voices it gets. Sorting pulls against habit, since a group used to deciding everything together has to let small things go. It breaks when people call their own decisions small to avoid asking.",
+        "corePrinciple": "Most choices do not need a meeting. A member can fix a broken link or answer an email without asking anyone. A few choices need all of us because they are hard to undo and affect everyone. So before acting, a member asks whether we could undo it and who it affects. This pulls against the habit of deciding everything together. It breaks when people call their own decisions small to avoid asking.",
         "applicableScope": [
           "Everyday decisions",
-          "Sorting decisions",
+          "When to ask first",
           "Small spending"
         ],
         "consensusLevel": 0,
-        "stepByStepInstructions": "Just do it covers what is easy to undo and touches only your own work. Act without asking. Do it and tell covers what is easy to undo but touches others. Act, then tell the people it touches. Ask first covers what is hard to undo but stays inside your own area. Post your plan where every member will see it and wait three days for concerns. Decide together covers what is hard to undo and touches everyone, such as a lease, a hire, pay, a grant, the rules for joining or this Rule. That is a decision of the whole group. Each other method in our Rule governs the decisions its scope names.",
-        "objectionsDeadlocks": "When unsure, or when two methods could apply, we use the one that needs more of us. A member who thinks a decision went too fast says so where every member will see it, and it moves up. An ask first concern still open after a week becomes a decision of the whole group. Spending over $50 needs one other member’s written agreement, and over $500 is decide together. With no time to sort, any member acts to keep people safe and tells every member within 24 hours."
+        "stepByStepInstructions": "If it is easy to undo and affects only your own work, do it. Fixing a typo is one example.\n\nIf it is easy to undo but affects other people, do it and then tell them. Moving a shared folder is one example.\n\nIf it is hard to undo but stays within the work you look after, post your plan where every member will see it and wait three days for concerns. Deleting old files is one example.\n\nIf it is hard to undo and affects everyone, it is a decision of the whole group. Signing a lease, hiring someone, setting pay, accepting a grant, changing who can join and changing this Rule all belong here.\n\nWhere another part of this Rule covers a decision, follow that part.",
+        "objectionsDeadlocks": "When you are unsure, or two parts of this Rule could apply, follow the stricter one. A member who thinks a decision went too fast says so where every member will see it. The decision then moves up to the next step. If a concern about a posted plan is still open after a week, the whole group decides.\n\nAny member can spend up to $50. Up to $500 needs one other member’s written agreement and more than $500 is a decision of the whole group.\n\nWhen there is no time to ask, any member acts to keep people safe and tells every member within 24 hours."
       }
     },
     {
@@ -106,7 +62,7 @@
         ],
         "consensusLevel": 0,
         "stepByStepInstructions": "Any active member posts a proposal where every member will see it, saying what would change, who will do it and the deadline. Routine proposals get at least three days. A change to this Rule or to who can be a member, or spending over $500, gets at least fifteen days and is raised at the next meeting too. Support is welcome but not needed. If the deadline passes with no concern still standing, the proposal passes and goes into our records. Deadlines skip holidays and any closed weeks we keep, and a member who will be away can ask for one more week.",
-        "objectionsDeadlocks": "Any active member can raise a concern before the deadline. The proposer talks with them, can change the proposal and restarts the clock once. If a concern still stands after two weeks of real effort, two members outside the disagreement, or any two if we are too few, confirm that in writing and call a vote. It then passes only with our supermajority share of the active members who vote, if our quorum votes. A failed proposal waits three months to return unless it has changed."
+        "objectionsDeadlocks": "Any active member can raise a concern before the deadline. The proposer talks with them, can change the proposal and restarts the clock once. If a concern still stands after two weeks of real effort, two members outside the disagreement, or any two if we are too few, confirm that in writing and call a vote. It then passes only with at least three quarters of the active members who vote. At least half of active members must vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A failed proposal waits three months to return unless it has changed."
       }
     },
     {
@@ -120,7 +76,7 @@
           "Policies",
           "Changing this Rule"
         ],
-        "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting. The group takes clarifying questions, hears concerns and amends the proposal. The facilitator asks whether any active member stands aside, which means they will not help but will not stop it, or blocks, which means they believe it would harm the group. With no block the proposal passes. If a block still stands, the group tries a second round at the next meeting or within two weeks. If it still stands after two rounds or two weeks, the proposal goes to a vote. It passes with our supermajority share of the active members who vote, if our quorum votes.",
+        "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting. The group takes clarifying questions, hears concerns and amends the proposal. The facilitator asks whether any active member stands aside, which means they will not help but will not stop it, or blocks, which means they believe it would harm the group. With no block the proposal passes. If a block still stands, the group tries a second round at the next meeting or within two weeks. If it still stands after two rounds or two weeks, the proposal goes to a vote. It passes with at least three quarters of the active members who vote. At least half of active members must vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough.",
         "objectionsDeadlocks": "Before the vote, members who disagree say why, and their view goes into our records with the result. A proposal that fails the vote waits three months before it returns, unless it has changed. Members on leave do not count toward the half who must vote. A decision passed by the fallback vote is reviewed after six months. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it."
       }
     },
@@ -136,7 +92,7 @@
           "Big decisions"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "Our Rule says what earns weight, such as shares owned, tokens held or hours of recorded work, and how often the record is updated. Every member can see the record. A proposal is shared where every member will see it at least a week before the vote. It passes with more than half of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight. Changing this Rule, changing how weight is earned or closing the group needs our supermajority share of the weight cast and of the members who vote, counted one each. Results go into our records with the weight behind each side.",
+        "stepByStepInstructions": "Our Rule says what earns weight, such as shares owned, tokens held or hours of recorded work, and how often the record is updated. Every member can see the record. A proposal is shared where every member will see it at least a week before the vote. It passes with more than half of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight. Changing this Rule, changing how weight is earned or closing the group needs at least three quarters of the weight cast. It also needs at least three quarters of the members who vote, counted one each. Results go into our records with the weight behind each side.",
         "objectionsDeadlocks": "Any member can question the weight record before a vote, and the vote waits until two members who are not part of the dispute have checked it. A passed proposal waits two days before it takes effect, so members who strongly disagree can ask for it to be reconsidered, or leave with what our Rule says they are owed. Members with little weight can still bring proposals. If our Rule caps the weight one member can hold, weight above the cap does not count."
       }
     },
@@ -153,7 +109,7 @@
           "Changing this Rule"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "We hold a general meeting at least once a year. Every member gets the date, the agenda and every written proposal at least fifteen days ahead, where every member will see it. Any member can add an item until a week before. The meeting needs our quorum taking part, in person, by video or in writing. A facilitator who holds no other role runs it, or someone from outside the group if every member holds a role. It decides by our other method for big decisions, or if there is none, by more than half of the active members who vote. Role holders report on their work and on shared money. Minutes go into our records within a week.",
+        "stepByStepInstructions": "We hold a general meeting at least once a year. Every member gets the date, the agenda and every written proposal at least fifteen days ahead, where every member will see it. Any member can add an item until a week before. The meeting needs at least half of active members, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Members take part in person, by video or in writing. A facilitator who holds no other role runs it, or someone from outside the group if every member holds a role. It decides by our other method for big decisions, or if there is none, by more than half of the active members who vote. Role holders report on their work and on shared money. Minutes go into our records within a week.",
         "objectionsDeadlocks": "A tenth of active members can call a special general meeting by signing a request, and it is held within a month. When we have fewer than four members, any one member can call a meeting. If too few members take part, the meeting is held again within a month and then needs only half as many members as before. Decisions about one person are not debated at the meeting, which only hears that the right circle made them. The meeting can overturn any decision of a role holder or working group, except a safety decision made under our conflict process."
       }
     },
@@ -252,7 +208,7 @@
           "Legal deadlines",
           "Losing a space"
         ],
-        "stepByStepInstructions": "An emergency is a risk to someone’s safety, a legal threat, losing a space or a deadline we would otherwise miss. A legal threat or legal deadline goes first to the members who handle legal matters, who use these powers to protect it. If harm cannot wait for a vote, any member does the least that prevents it, and gets help from outside the group for immediate danger. Otherwise, any active member can call an emergency vote where every member will see it. It stays open 24 hours and passes with our supermajority share of the active members who vote, if at least two members and a quarter of active members vote. Spending over $500 needs that vote, or two members when safety cannot wait. Whoever acts tells every member within 24 hours.",
+        "stepByStepInstructions": "An emergency is a risk to someone’s safety, a legal threat, losing a space or a deadline we would otherwise miss. A legal threat or legal deadline goes first to the members who handle legal matters, who use these powers to protect it. If harm cannot wait for a vote, any member does the least that prevents it, and gets help from outside the group for immediate danger. Otherwise, any active member can call an emergency vote where every member will see it. It stays open 24 hours. It passes with at least three quarters of the active members who vote, if at least two members and a quarter of active members vote. Spending over $500 needs that vote, or two members when safety cannot wait. Whoever acts tells every member within 24 hours.",
         "objectionsDeadlocks": "Every emergency decision lapses after 14 days unless the group confirms it as a decision of the whole group. A proposal to confirm it made within the first week keeps it in force until that proposal is decided. If it lapses or the group says no, we undo what we can, and nobody is blamed for a good faith call. Emergency powers never extend anyone’s term, change this Rule or end a membership. Those wait for a decision of the whole group. If we use these powers more than three times a year, that situation gets a regular process."
       }
     },
@@ -299,15 +255,15 @@
           "Our values",
           "Our methods"
         ],
-        "stepByStepInstructions": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote. If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
+        "stepByStepInstructions": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least three quarters of the active members who vote. At least half of active members must take part in that vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A method that sets its own turnout keeps it. If our Rule names no method for big decisions, the change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
         "objectionsDeadlocks": "A member who objects says which part harms the group and can offer other wording, and the fifteen days restart once for the new version. No change is made by an emergency decision, and no change applies to a conflict that has already started. No change can take away a member’s right to propose a change, to read this Rule or to leave. Where our governing documents or the law differ from this Rule, they govern. A change that fails twice waits six months before it comes back."
       },
       "finishedSections": {
         "stepByStepInstructions": {
           "noMethod": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. The change passes when no active member objects within the fifteen days. Each change goes into our records with its date, the old wording and the reason.",
-          "vote": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. The vote needs at least our supermajority share of the active members who vote. Each change goes into our records with its date, the old wording and the reason.",
+          "vote": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. The vote needs at least three quarters of the active members who vote. At least half of active members must take part in that vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A method that sets its own turnout keeps it. Each change goes into our records with its date, the old wording and the reason.",
           "noVote": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Each change goes into our records with its date, the old wording and the reason.",
-          "either": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote. Each change goes into our records with its date, the old wording and the reason."
+          "either": "A member writes the change as new wording beside the old, with the reason. It goes where every member will see it and is raised at the next meeting, at least 15 days before it is decided. It is then decided as a decision of the whole group, and these fifteen days count as that method’s notice and deadline. Where that method ends in a vote, the vote needs at least three quarters of the active members who vote. At least half of active members must take part in that vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A method that sets its own turnout keeps it. Each change goes into our records with its date, the old wording and the reason."
         }
       }
     },
@@ -355,7 +311,7 @@
           "Changing this Rule"
         ],
         "consensusLevel": 100,
-        "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting, and members who cannot come can send a concern or a block in writing. At the meeting a facilitator takes clarifying questions first, then concerns, and the group amends the proposal until it holds. The facilitator then asks whether anyone stands aside or blocks. To stand aside is to say I will not help, and I will not stop you. To block is to say this crosses a line for the whole group. With no block, and our quorum taking part in person or in writing, the proposal passes. Stand asides go into our records with it.",
+        "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting, and members who cannot come can send a concern or a block in writing. At the meeting a facilitator takes clarifying questions first, then concerns, and the group amends the proposal until it holds. The facilitator then asks whether anyone stands aside or blocks. To stand aside is to say I will not help, and I will not stop you. To block is to say this crosses a line for the whole group. With no block, the proposal passes if at least half of active members take part in person or in writing, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Stand asides go into our records with it.",
         "objectionsDeadlocks": "A block must name how the proposal harms our values, our purpose or this Rule, and the member who blocks helps write an alternative within two weeks. If the block still stands after that, the proposal fails and things stay as they are. If a quarter or more of those taking part stand aside, we treat the proposal as weak and rework it before it passes. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it. If blocks keep stalling us, we consider adding a fallback vote."
       }
     },
@@ -435,24 +391,24 @@
           "Fallback when talks stall"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "A member shares a written proposal or a list of options where every member will see it at least a week before the vote. Members discuss it and the final wording is fixed before voting opens. Each active member has one vote, cast in a meeting, by secret ballot or online. A vote counts only if our quorum takes part. A proposal passes with more than half of the votes cast. When there are more than two options and none gets more than half, the two with the most votes go to a second vote. The result goes into our records with the count.",
-        "objectionsDeadlocks": "A tie means the proposal fails and things stay as they are. A tie between two options in a second vote is settled by drawing lots. If too few members vote, the vote is held again within two weeks after a reminder to every member. A change to this Rule or to who can be a member needs our supermajority share of the active members who vote. Members who lose a vote can ask for their view to go into our records."
+        "stepByStepInstructions": "A member shares a written proposal or a list of options where every member will see it at least a week before the vote. Members discuss it and the final wording is fixed before voting opens. Each active member has one vote, cast in a meeting, by secret ballot or online. A vote counts only if at least half of active members take part, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A proposal passes with more than half of the votes cast. When there are more than two options and none gets more than half, the two with the most votes go to a second vote. The result goes into our records with the count.",
+        "objectionsDeadlocks": "A tie means the proposal fails and things stay as they are. A tie between two options in a second vote is settled by drawing lots. If too few members vote, the vote is held again within two weeks after a reminder to every member. A change to this Rule or to who can be a member needs at least three quarters of the active members who vote. Members who lose a vote can ask for their view to go into our records."
       }
     },
     {
       "id": "supermajority-rule",
       "label": "Supermajority rule",
-      "supportText": "A proposal passes only when our supermajority share of the active members who vote says yes.",
+      "supportText": "A proposal passes only when at least three quarters of the active members who vote say yes.",
       "sections": {
-        "corePrinciple": "Some decisions are too big to pass on a bare majority. A larger share protects members on the losing side and keeps big changes stable, because the next narrow vote cannot undo them. We use our supermajority share, which our consensus level setting names, so every high bar in this Rule uses the same number. It pulls against speed, and it breaks when a small minority uses the high bar to block every change.",
+        "corePrinciple": "Some decisions are too big to pass on a bare majority. A larger share protects members on the losing side and keeps big changes stable, because the next narrow vote cannot undo them. We ask for at least three quarters of the active members who vote, so every high bar in this Rule uses the same number. It pulls against speed, and it breaks when a small minority uses the high bar to block every change.",
         "applicableScope": [
           "Changing this Rule",
           "Who can be a member",
           "Overriding a standing concern",
           "Large or lasting spending"
         ],
-        "stepByStepInstructions": "A member writes the proposal and shares it where every member will see it at least a week before the vote. Members discuss it, and the final wording is fixed before voting opens. Each active member has one vote. A vote counts only if our quorum takes part. The proposal passes when our supermajority share of the active members who vote are in favor. The result goes into our records with the count and any dissenting views members ask to include.",
-        "objectionsDeadlocks": "A proposal that wins a majority but not our supermajority share fails, and things stay as they are. Members who voted no say what would win them over, and a revised proposal can return after a month. If too few members vote, the vote is held again within two weeks after a reminder to every member. A member who is the subject of a vote does not vote on it."
+        "stepByStepInstructions": "A member writes the proposal and shares it where every member will see it at least a week before the vote. Members discuss it, and the final wording is fixed before voting opens. Each active member has one vote. A vote counts only if at least half of active members take part, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. The proposal passes when at least three quarters of the active members who vote are in favor. When three or fewer vote, that is every one of them. The result goes into our records with the count and any dissenting views members ask to include.",
+        "objectionsDeadlocks": "A proposal that wins a majority but not three quarters of those who vote fails, and things stay as they are. Members who voted no say what would win them over, and a revised proposal can return after a month. If too few members vote, the vote is held again within two weeks after a reminder to every member. A member who is the subject of a vote does not vote on it."
       }
     },
     {
@@ -500,7 +456,7 @@
         ],
         "consensusLevel": 100,
         "stepByStepInstructions": "Each member group or team chooses a delegate and a backup for a term of three months and tells the other groups who they are. Proposals go to every group at least two weeks before the delegates meet, so each group can discuss them and tell its delegate what it can accept. Delegates meet, share their groups’ views and work toward a proposal every group can live with. A proposal passes when no delegate objects for their group. Delegates report back to their groups within a week, and decisions go into our records.",
-        "objectionsDeadlocks": "A delegate who cannot agree without new instructions asks for a pause, and the delegates meet again within two weeks once delegates have checked with their groups. If a group still objects after two rounds, the delegates vote, and the proposal passes with our supermajority share of the delegates who vote. Otherwise it fails, and any group can still act on it alone. Any group can recall its delegate at any time. Each group keeps its own Rule, its own money and its own decisions."
+        "objectionsDeadlocks": "A delegate who cannot agree without new instructions asks for a pause, and the delegates meet again within two weeks once delegates have checked with their groups. If a group still objects after two rounds, the delegates vote. The proposal passes with at least three quarters of the delegates who vote. At least half of the delegates must vote, and at least two when we have that many. With more than a hundred delegates, a tenth is enough. Otherwise it fails, and any group can still act on it alone. Any group can recall its delegate at any time. Each group keeps its own Rule, its own money and its own decisions."
       }
     },
     {
@@ -515,7 +471,7 @@
           "Changing this Rule"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "A member writes the question as a proposal and shares it where every member will see it. Active members sign it by name on a list that only the members collecting signatures and two checkers see. When one tenth of active members have signed, the question goes to a vote of every active member within a month, with at least a week’s notice, or fifteen days if it changes this Rule. The vote counts only if our quorum takes part. It passes with more than half of the votes cast, or with our supermajority share of the active members who vote if it changes this Rule. Whoever holds that area carries it out.",
+        "stepByStepInstructions": "A member writes the question as a proposal and shares it where every member will see it. Active members sign it by name on a list that only the members collecting signatures and two checkers see. When one tenth of active members have signed, the question goes to a vote of every active member within a month, with at least a week’s notice, or fifteen days if it changes this Rule. The vote counts only if at least half of active members take part, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. It passes with more than half of the votes cast. A change to this Rule needs at least three quarters of the active members who vote. Whoever holds that area carries it out.",
         "objectionsDeadlocks": "A petition that fails cannot return for six months unless it has changed. If a petition is about one person, they can answer in writing before the vote, which every member sees. A petition cannot overturn a safety decision made under our conflict process or end anyone’s membership. Signatures stay private and are deleted once two checkers have confirmed the count."
       }
     },
@@ -590,7 +546,7 @@
     {
       "id": "closing-the-group",
       "label": "Closing the group",
-      "supportText": "Closing or merging the group takes our supermajority share, and what we hold in common goes to a group with similar aims.",
+      "supportText": "Closing or merging the group takes at least three quarters of the active members who vote, and what we hold in common goes to a group with similar aims.",
       "sections": {
         "corePrinciple": "Groups end, and ending well is part of governing ourselves. We decide now, while we are calm, how we would close or merge, so a tired few cannot quietly shut the group down or walk away with what we built together. After debts and member shares are paid, what we hold in common passes to another group with similar aims. This pulls against members’ own claims on the money, and it fails when nobody reads it until the end.",
         "applicableScope": [
@@ -598,7 +554,7 @@
           "Merging with another group",
           "Where shared money goes"
         ],
-        "stepByStepInstructions": "Any member can propose closing the group or merging it with another. The proposal goes where every member will see it and is raised at the next meeting at least thirty days before the decision. It is a decision of the whole group, and where that method ends in a vote, the vote needs at least our supermajority share of the active members who vote, if our quorum takes part. Two members chosen by the group then wind things down within three months. They pay debts, return member shares as our governing documents say, close accounts and give what remains to a group with similar aims that the members choose. They tell our partners early.",
+        "stepByStepInstructions": "Any member can propose closing the group or merging it with another. The proposal goes where every member will see it and is raised at the next meeting at least thirty days before the decision. It is a decision of the whole group. Where that method ends in a vote, the vote needs at least three quarters of the active members who vote. At least half of active members must take part in that vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A method that sets its own turnout keeps it. Two members chosen by the group then wind things down within three months. They pay debts, return member shares as our governing documents say, close accounts and give what remains to a group with similar aims that the members choose. They tell our partners early.",
         "objectionsDeadlocks": "If the proposal fails, it waits six months before it returns, unless something major has changed. Nobody takes shared money or equipment home when the group closes, apart from member shares and money they are owed. Records about people we served are deleted rather than handed on, unless those people agree. A nonprofit also follows the law on where its assets go. While a legal matter is open, nothing is given away or deleted without a lawyer’s advice. If too few members remain to decide, the last active members follow these steps and tell every member what they did."
       }
     },
@@ -630,8 +586,8 @@
           "Getting enough votes"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "Any active member can name another member as their delegate, for every question or for one area, such as money or code, in a record every member can see. When a vote opens, a delegate’s vote counts for themselves and for everyone who handed them a vote. A member who votes directly overrides their delegate on that question. A proposal passes with more than half of the votes, counting delegated votes, if our quorum is counted. Delegates explain their votes where every member will see it. A delegation ends when either member ends it, and a delegate cannot pass on votes they hold for others.",
-        "objectionsDeadlocks": "No delegate carries more than a tenth of all votes, or three votes in a group under thirty, and members who would push a delegate past that are asked to choose someone else. Every member gets a yearly reminder of who holds their vote. A member who disagrees with how their delegate plans to vote can take the vote back before voting closes. A change to this Rule needs our supermajority share of the active members who vote, counting delegated votes."
+        "stepByStepInstructions": "Any active member can name another member as their delegate, for every question or for one area, such as money or code, in a record every member can see. When a vote opens, a delegate’s vote counts for themselves and for everyone who handed them a vote. A member who votes directly overrides their delegate on that question. A proposal passes with more than half of the votes, counting delegated votes. The votes of at least half of active members must be counted, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Delegates explain their votes where every member will see it. A delegation ends when either member ends it, and a delegate cannot pass on votes they hold for others.",
+        "objectionsDeadlocks": "No delegate carries more than a tenth of all votes, or three votes in a group under thirty, and members who would push a delegate past that are asked to choose someone else. Every member gets a yearly reminder of who holds their vote. A member who disagrees with how their delegate plans to vote can take the vote back before voting closes. A change to this Rule needs at least three quarters of the active members who vote, counting delegated votes."
       }
     },
     {
@@ -661,7 +617,7 @@
           "Choosing among several options"
         ],
         "consensusLevel": 51,
-        "stepByStepInstructions": "Candidates or options are shared where every member will see them at least a week before the vote. Each active member ranks as many as they like, first, second, third and so on. The vote counts only if our quorum takes part. Two members count the first choices. If one has more than half, it wins. If not, the one in last place is dropped, and those ballots go to each voter’s next choice. This repeats until one has more than half of the ballots still counting. The full count of each round goes into our records.",
+        "stepByStepInstructions": "Candidates or options are shared where every member will see them at least a week before the vote. Each active member ranks as many as they like, first, second, third and so on. The vote counts only if at least half of active members take part, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Two members count the first choices. If one has more than half, it wins. If not, the one in last place is dropped, and those ballots go to each voter’s next choice. This repeats until one has more than half of the ballots still counting. The full count of each round goes into our records.",
         "objectionsDeadlocks": "If two are tied for last place, the one with fewer first choices is dropped, and if that is also tied, we draw lots. If two are tied in the final round, we draw lots. Any member can ask for a recount within three days, and two other members recount. For several seats at once, we fill one seat at a time and remove each winner from the next round. This lets the largest faction win every seat, so a group that wants smaller factions seated uses cumulative voting instead."
       }
     },
@@ -774,7 +730,7 @@
         ],
         "consensusLevel": 0,
         "stepByStepInstructions": "Before voting, we say how many will be chosen and how many votes each member gets, usually the number of seats or a third of the options. Options or candidates are shared where every member will see them, at least a week ahead for elections or at the meeting for priorities. Each active member spreads their votes however they like, including all of them on one choice. Two members count the totals, and the highest totals fill the seats or top the list. When we have more roles than people to fill them, one person can hold more than one, or we ask someone outside the group. Nobody checks their own work. The counts go into our records.",
-        "objectionsDeadlocks": "If two tie for the last seat, they go to a quick second vote between the two, and if they are still tied, we draw lots. For elections, a vote counts only if our quorum takes part. Priorities guide our work, and spending over $500 is still a decision of the whole group. Members who cannot attend can send their votes to the counters beforehand, and any member can ask for a recount within three days."
+        "objectionsDeadlocks": "If two tie for the last seat, they go to a quick second vote between the two, and if they are still tied, we draw lots. For elections, a vote counts only if at least half of active members take part, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Priorities guide our work, and spending over $500 is still a decision of the whole group. Members who cannot attend can send their votes to the counters beforehand, and any member can ask for a recount within three days."
       }
     },
     {
@@ -822,7 +778,7 @@
         ],
         "consensusLevel": 51,
         "stepByStepInstructions": "A member makes a motion, a written proposal that starts with what we will do. Another member seconds it, or the motion drops. The chair states the motion and opens discussion, and members speak in turn, with anyone who has not yet spoken going first. Any member can move an amendment, which is seconded, discussed and voted on before the main motion. When discussion ends, the chair reads the final wording and calls the vote. A motion passes with more than half of the votes cast, unless our Rule asks for more. The note taker records each motion, who made it and the result.",
-        "objectionsDeadlocks": "Any member can ask the chair what is being voted on, and the chair answers in plain words before the vote. A member who thinks the chair has broken these steps can appeal, and the meeting decides by more than half of the votes cast. Ending discussion early needs our supermajority share of the active members who vote. A motion that fails cannot return at the same meeting unless it has changed. These steps never shorten the notice our Rule sets for big decisions."
+        "objectionsDeadlocks": "Any member can ask the chair what is being voted on, and the chair answers in plain words before the vote. A member who thinks the chair has broken these steps can appeal, and the meeting decides by more than half of the votes cast. Ending discussion early needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. A motion that fails cannot return at the same meeting unless it has changed. These steps never shorten the notice our Rule sets for big decisions."
       }
     },
     {

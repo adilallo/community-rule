@@ -84,6 +84,19 @@ describe("buildFinalReviewCategoriesFromState", () => {
     expect(comm?.chips).toEqual(["Signal", "Our Slack Ritual"]);
   });
 
+  it("shows the name a community gave a library card", () => {
+    const rows = buildFinalReviewCategoriesFromState(
+      {
+        selectedCommunicationMethodIds: ["signal"],
+        customMethodCardMetaById: {
+          signal: { label: "Our phone tree", supportText: "" },
+        },
+      },
+      NAMES,
+    );
+    expect(rows).toEqual(rowsWith({ Communication: ["Our phone tree"] }));
+  });
+
   it("dedupes repeated labels from duplicate ids", () => {
     const state: CreateFlowState = {
       selectedCommunicationMethodIds: ["signal", "signal"],

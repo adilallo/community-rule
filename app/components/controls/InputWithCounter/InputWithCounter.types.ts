@@ -1,5 +1,10 @@
 export interface InputWithCounterProps {
   label?: string;
+  /**
+   * Set to false to keep the label for screen readers only.
+   * @default true
+   */
+  hasFormHeader?: boolean;
   placeholder?: string;
   value: string;
   onChange: (value: string) => void;

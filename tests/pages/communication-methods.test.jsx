@@ -1,7 +1,7 @@
 import {
-  renderWithProviders as render,
+  forgetStoredDraft,
+  renderWithStoredDraft as render,
   screen,
-  cleanup,
   within,
 } from "../utils/test-utils";
 import userEvent from "@testing-library/user-event";
@@ -21,7 +21,8 @@ function CommunicationMethodsScreenWithState({ initial }) {
 }
 
 afterEach(() => {
-  cleanup();
+  forgetStoredDraft();
+  sessionStorage.clear();
 });
 
 describe("Create flow communication-methods page", () => {
@@ -40,39 +41,7 @@ describe("Create flow communication-methods page", () => {
     expect(within(dialog).getByText("Add to Rule")).toBeInTheDocument();
   });
 
-  test("picking Signal marks Chat in the parts covered", async () => {
-    const user = userEvent.setup();
-    render(<CommunicationMethodsScreen />);
-
-    expect(screen.getByText("Parts covered")).toBeInTheDocument();
-    const signalCards = screen.getAllByRole("button", {
-      name: /Signal: We coordinate in encrypted Signal groups/,
-    });
-
-    const heading = screen.getByText("Parts covered");
-    const partRow = heading.nextElementSibling;
-    expect(partRow).not.toBeNull();
-    const chatMark = within(partRow).getByText("Chat");
-    expect(chatMark.className).toContain("tertiary");
-
-    await user.click(signalCards[0]);
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Add to Rule",
-      }),
-    );
-    expect(within(partRow).getByText("Chat").className).toContain("primary");
-
-    await user.click(signalCards[0]);
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Deselect",
-      }),
-    );
-    expect(within(partRow).getByText("Chat").className).toContain("tertiary");
-  });
-
-  test("re-opening a selected method shows Cancel and footer Deselect; Remove stays in the kebab", async () => {
+  test("re-opening a selected method shows Cancel and Deselect, and no menu", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -81,7 +50,9 @@ describe("Create flow communication-methods page", () => {
     });
     await user.click(signalCards[0]);
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Add to Rule" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add to Rule" }),
+    );
 
     await user.click(signalCards[0]);
     const dialogAgain = screen.getByRole("dialog");
@@ -98,8 +69,9 @@ describe("Create flow communication-methods page", () => {
       within(dialogAgain).queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(dialogAgain).getByRole("button", { name: "More options" }));
-    expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
+    expect(
+      within(dialogAgain).queryByRole("button", { name: "More options" }),
+    ).not.toBeInTheDocument();
   });
 
   test("Deselect from the footer deselects the method", async () => {
@@ -128,49 +100,7 @@ describe("Create flow communication-methods page", () => {
     expect(signalCards[0]).not.toHaveTextContent("SELECTED");
   });
 
-  test("Remove from the kebab deselects the method", async () => {
-    const user = userEvent.setup();
-    render(<CommunicationMethodsScreen />);
-
-    const signalCards = screen.getAllByRole("button", {
-      name: /Signal: We coordinate in encrypted Signal groups/,
-    });
-    await user.click(signalCards[0]);
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Add to Rule",
-      }),
-    );
-
-    expect(signalCards[0]).toHaveTextContent("SELECTED");
-
-    await user.click(signalCards[0]);
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "More options",
-      }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
-
-    expect(signalCards[0]).not.toHaveTextContent("SELECTED");
-  });
-
-  test("kebab menu does not include Close", async () => {
-    const user = userEvent.setup();
-    render(<CommunicationMethodsScreen />);
-
-    const signalCards = screen.getAllByRole("button", {
-      name: /Signal: We coordinate in encrypted Signal groups/,
-    });
-    await user.click(signalCards[0]);
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "More options" }));
-    expect(
-      screen.queryByRole("menuitem", { name: "Close" }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("unselected preset method fields are editable without Customize", async () => {
+  test("unselected preset method fields are editable", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -180,8 +110,6 @@ describe("Create flow communication-methods page", () => {
     await user.click(signalCards[0]);
 
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "More options" }));
-    expect(screen.getByRole("menuitem", { name: "Customize" })).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", { name: "Core principle and scope" }),
     );
@@ -189,7 +117,7 @@ describe("Create flow communication-methods page", () => {
     expect(textbox).not.toBeDisabled();
   });
 
-  test("meta-only custom policy opens with editable section fields", async () => {
+  test("an own card with no text yet opens with a name and an empty box", async () => {
     const user = userEvent.setup();
     render(
       <CommunicationMethodsScreenWithState
@@ -207,16 +135,13 @@ describe("Create flow communication-methods page", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).queryByText("No parts yet."),
-    ).not.toBeInTheDocument();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Core principle and scope" }),
-    );
-    const textboxes = within(dialog).getAllByRole("textbox");
-    expect(textboxes.length).toBeGreaterThan(0);
-    for (const field of textboxes) {
-      expect(field).not.toBeDisabled();
-    }
+      within(dialog).getByRole("textbox", { name: "Name this agreement" }),
+    ).toHaveValue("My policy");
+    const box = within(dialog).getByRole("textbox", {
+      name: "What does your community do?",
+    });
+    expect(box).toHaveValue("");
+    expect(box).toBeEnabled();
   });
 
   test("compact stack shows seven cards and See all search", async () => {
@@ -230,11 +155,19 @@ describe("Create flow communication-methods page", () => {
     expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: "See all communication cards" }),
+      screen.getByRole("button", { name: "See all communication agreements" }),
     );
-    expect(
-      screen.getByRole("searchbox", { name: "Search this deck" }),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search these agreements" }),
+      "chat",
+    );
+    const found = screen
+      .getAllByRole("button")
+      .map((el) => el.getAttribute("aria-label") || "")
+      .filter((label) => label.includes(": "));
+    expect(found[0]).toMatch(/^Chat channels:/);
+    expect(found.some((label) => label.startsWith("Signal:"))).toBe(true);
   });
 
   test("renders without error", () => {
@@ -251,15 +184,14 @@ describe("Create flow communication-methods page", () => {
     render(<CommunicationMethodsScreen />);
 
     expect(
-      screen.getByText(/Pick a card for each part of how your community talks/),
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^add your own$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "See all communication cards" }),
+      screen.getByRole("button", { name: "See all communication agreements" }),
     ).toBeInTheDocument();
   });
 
-  test("with a finalized custom policy, inline add link still opens the custom wizard", async () => {
+  test("with a finalized custom policy, the last tile still opens an empty own card", async () => {
     const user = userEvent.setup();
     render(
       <CommunicationMethodsScreenWithState
@@ -275,35 +207,37 @@ describe("Create flow communication-methods page", () => {
     expect(
       screen.queryByRole("button", { name: "Remove policy" }),
     ).not.toBeInTheDocument();
-    const addButtons = screen.getAllByRole("button", { name: /^add your own$/i });
-    expect(addButtons.length).toBeGreaterThanOrEqual(1);
-    await user.click(addButtons[0]);
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("What do you call your new card?"),
+      within(dialog).getByRole("heading", { name: "Your own agreement" }),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("textbox", { name: "Name this agreement" }),
+    ).toHaveValue("");
   });
 
-  test("toggle expands and shows Show less", async () => {
+  test("See all shows the full deck and leaves no toggle", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
     const toggle = screen.getByRole("button", {
-      name: "See all communication cards",
+      name: "See all communication agreements",
     });
     await user.click(toggle);
 
-    expect(
-      screen.getByRole("button", { name: "Show less" }),
-    ).toBeInTheDocument();
+    expect(toggle).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(
       screen.getByText(
         "How does your community talk, meet and keep its records?",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^add your own$/i }),
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
     ).toBeInTheDocument();
   });
 
@@ -334,15 +268,17 @@ describe("Create flow communication-methods page", () => {
     await user.click(policyTiles[0]);
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Guidelines")).toBeInTheDocument();
-    const textboxesBefore = within(dialog).getAllByRole("textbox");
-    expect(textboxesBefore).toHaveLength(1);
-    const textarea = textboxesBefore[0];
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guidelines" }),
+    );
+    const textarea = within(dialog).getByRole("textbox", {
+      name: "What does your community do?",
+    });
     expect(textarea).not.toBeDisabled();
     expect(textarea).toHaveValue("Enter norms here");
   });
 
-  test("opening Create modal for custom policy shows badge options as interactive chips", async () => {
+  test("opening Create modal for custom policy shows its choices and lets them go", async () => {
     const user = userEvent.setup();
     const initial = {
       selectedCommunicationMethodIds: [CUSTOM_POLICY_ID],
@@ -369,15 +305,18 @@ describe("Create flow communication-methods page", () => {
     await user.click(policyTiles[0]);
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Choose channels")).toBeInTheDocument();
-    const alpha = within(dialog).getByRole("button", {
-      name: /Deselect Alpha/,
-    });
-    const beta = within(dialog).getByRole("button", {
-      name: /Deselect Beta/,
-    });
-    expect(alpha).not.toBeDisabled();
-    expect(beta).not.toBeDisabled();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Choose channels" }),
+    );
+    expect(
+      within(dialog).getByRole("button", { name: "Remove Alpha" }),
+    ).toBeEnabled();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Remove Beta" }),
+    );
+    expect(
+      within(dialog).queryByRole("button", { name: "Remove Beta" }),
+    ).not.toBeInTheDocument();
   });
 
   test("editing custom policy field blocks updates draft state after Save", async () => {
@@ -417,9 +356,15 @@ describe("Create flow communication-methods page", () => {
     await user.click(policyTiles[0]);
     const dialog = screen.getByRole("dialog");
 
-    const textarea = within(dialog).getByRole("textbox");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guidelines" }),
+    );
+    const textarea = within(dialog).getByRole("textbox", {
+      name: "What does your community do?",
+    });
     await user.clear(textarea);
     await user.type(textarea, "Updated norms");
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
 
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
@@ -428,105 +373,5 @@ describe("Create flow communication-methods page", () => {
       kind: "text",
       placeholderText: "Updated norms",
     });
-  });
-
-  test("duplicate staged copy is unselected; closing modal drops ephemeral card; duplicate again works", async () => {
-    const user = userEvent.setup();
-    let latest = {};
-    function Probe({ initial }) {
-      const { replaceState, state } = useCreateFlow();
-      useLayoutEffect(() => {
-        replaceState(initial);
-      }, [replaceState, initial]);
-      useLayoutEffect(() => {
-        latest = state;
-      }, [state]);
-      return <CommunicationMethodsScreen />;
-    }
-    const initial = {
-      selectedCommunicationMethodIds: [CUSTOM_POLICY_ID],
-      customMethodCardMetaById: {
-        [CUSTOM_POLICY_ID]: { label: "My policy", supportText: "Support copy" },
-      },
-      customMethodCardFieldBlocksById: {
-        [CUSTOM_POLICY_ID]: [
-          {
-            kind: "text",
-            id: "f1",
-            blockTitle: "Guidelines",
-            placeholderText: "Enter norms here",
-          },
-        ],
-      },
-    };
-    render(<Probe initial={initial} />);
-
-    const policyTiles = screen.getAllByRole("button", {
-      name: /My policy: Support copy/,
-    });
-    await user.click(policyTiles[0]);
-    const dialog = screen.getByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: "More options" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
-
-    const metaAfterDup = latest.customMethodCardMetaById ?? {};
-    const dupIds = Object.keys(metaAfterDup).filter(
-      (id) => id !== CUSTOM_POLICY_ID,
-    );
-    expect(dupIds).toHaveLength(1);
-    const dupId = dupIds[0];
-    expect(latest.selectedCommunicationMethodIds).toEqual([CUSTOM_POLICY_ID]);
-    expect(
-      within(dialog).getByRole("button", { name: "Add to Rule" }),
-    ).toBeInTheDocument();
-    expect(metaAfterDup[dupId].label.endsWith(" (copy)")).toBe(true);
-    expect(within(dialog).getByRole("heading", { level: 1 })).toHaveTextContent(
-      /^My policy \(copy\)$/,
-    );
-    expect(within(dialog).getByText("Support copy")).toBeInTheDocument();
-    expect(within(dialog).getByText("Guidelines")).toBeInTheDocument();
-    expect(within(dialog).getByRole("textbox")).toHaveValue("Enter norms here");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Close" }),
-    );
-
-    const metaAfterClose = latest.customMethodCardMetaById ?? {};
-    expect(metaAfterClose[dupId]).toBeUndefined();
-    expect(Object.keys(metaAfterClose)).toEqual([CUSTOM_POLICY_ID]);
-
-    await user.click(policyTiles[0]);
-    const dialog2 = screen.getByRole("dialog");
-    await user.click(
-      within(dialog2).getByRole("button", { name: "More options" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
-    const metaSecond = latest.customMethodCardMetaById ?? {};
-    const dupIds2 = Object.keys(metaSecond).filter(
-      (id) => id !== CUSTOM_POLICY_ID,
-    );
-    expect(dupIds2).toHaveLength(1);
-  });
-
-
-  test("Records about people shows its writer note as help, never as card text", async () => {
-    const user = userEvent.setup();
-    render(
-      <CommunicationMethodsScreenWithState
-        initial={{ title: "Garden Club", selectedCommunicationMethodIds: ["records-about-people"] }}
-      />,
-    );
-    await user.click(
-      screen.getAllByRole("button", { name: /^Records about people: / })[0],
-    );
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getAllByRole("button", { name: /Core principle/i })[0]);
-    expect(
-      within(dialog).getByText(/^Keeping no records about the people we serve is a choice/),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByRole("textbox").value).not.toMatch(
-      /Keeping no records about the people we serve is a choice/,
-    );
   });
 });

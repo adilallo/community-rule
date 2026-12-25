@@ -53,7 +53,7 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Only maya@example.com can edit this Rule. Bring any change to the community.",
+        "Only maya@example.com can edit this Rule. To suggest a change, come to the next meeting.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -73,6 +73,20 @@ describe("InvitedRuleView", () => {
     expect(
       screen.queryByRole("button", { name: "Record agreement" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows the owner's words on how to suggest a change", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        document={{ ...document, howToSuggestChanges: "Give Maya $& a note" }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Only maya@example.com can edit this Rule. To suggest a change: Give Maya $& a note.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says anyone with the link can read it when the share link is on", () => {

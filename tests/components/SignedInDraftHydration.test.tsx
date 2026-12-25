@@ -35,7 +35,7 @@ function StateProbe() {
   const { state, clearState } = useCreateFlow();
   return (
     <>
-      <button type="button" onClick={clearState}>
+      <button type="button" onClick={() => clearState()}>
         clear
       </button>
       <output data-testid="state">{JSON.stringify(state)}</output>

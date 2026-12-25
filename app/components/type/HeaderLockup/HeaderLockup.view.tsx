@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { SentenceWithList } from "../SentenceWithList";
 import type { HeaderLockupViewProps } from "./HeaderLockup.types";
 
 const SIZE_CLASS = {
@@ -56,7 +57,7 @@ function HeaderLockupView({
             : "text-[color:var(--color-content-default-primary)]"
         }`}
       >
-        {title}
+        <SentenceWithList text={title} />
       </h1>
       {hasDescription ? (
         <Description
