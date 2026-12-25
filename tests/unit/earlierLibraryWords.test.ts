@@ -68,7 +68,7 @@ describe("the library's earlier agreement texts", () => {
       }
     }
     // One more is a scope list, which is not a text.
-    expect(count).toBe(109);
+    expect(count).toBe(138);
   });
 
   it.each([

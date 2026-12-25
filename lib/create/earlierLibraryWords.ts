@@ -236,6 +236,14 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
   >
 > = {
   communication: {
+    "how-we-run-meetings": {
+      corePrinciple: [
+        "A method is only as good as the meeting it lives in. Meetings are where we decide what needs all of us, so we run them so everyone can take part, not only the loudest or those with the most free time. Roles hold the process so that nobody holds the room. This covers every meeting of the whole group or a working group, in person or on a call. It pulls against spontaneity, and it breaks when the same few people always hold the roles.",
+      ],
+      codeOfConduct: [
+        "The facilitator keeps us on the question and off the loudest voice, and decides nothing. One person speaks at a time, and the timekeeper is allowed to be annoying. We ask each new member about access needs and plan for them, such as childcare, interpretation, captions, a call-in line or a step-free room, and meetings that run past a mealtime have food. Anyone can ask for a pause or a break without explaining why.",
+      ],
+    },
     signal: {
       logisticsAdmin: [
         "As of 2026 Signal still needs a phone number to sign up, but members can hide it and join with a username. Our groups require admin approval for anyone joining by link. Two to four admins approve and remove members and change settings only when the group agrees or our conflict process pauses someone. To stop harm any admin can remove someone for up to 24 hours and tells the other admins the same day. Disappearing messages are on, four weeks for most groups, one week for shift channels and one day for small groups that discuss a particular person. Timers are turned off in any chat under a legal hold. Our announcements channel is never our records, since members who join later cannot see what was sent before. Pinned messages disappear on the same timer as the rest, so decisions go to our records before they vanish.",
@@ -244,6 +252,11 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
     slack: {
       logisticsAdmin: [
         "As of 2026 a free Slack workspace shows only the last 90 days of messages and files, and since August 2024 Slack has deleted anything older than a year from free workspaces. So decisions and how-tos go to our records the week they are made. Under a legal hold, an admin exports the channels it covers before Slack deletes anything. The workspace is owned by a group account with at least two admins. Partners get only the channels we share with them, as guests where our plan allows. Channels are open to every member by default so knowledge is shared, and private channels hold only what needs them.",
+      ],
+    },
+    "shared-records": {
+      supportText: [
+        "We keep our Rule, decisions, minutes and how-tos in one place every member can find, with a steward who keeps it current.",
       ],
     },
     "records-about-people": {
@@ -370,6 +383,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "leaving-the-group": {
+      supportText: [
+        "Members can leave at any time, hand back what they hold, say what they saw and come back later.",
+      ],
       joiningProcess: [
         "A member who leaves tells any member, who passes it to the members who keep our roster. The departing member hands roles to another member and returns keys, equipment and shared money within two weeks, and their access to private channels and accounts is closed. A member they choose offers a short talk about what they saw, what worked and what made them go, and brings what they agree to share to the next meeting without their name. A departing worker-owner gives the notice our governing documents set and is repaid their share as they say.",
       ],
@@ -390,6 +406,11 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
         "We have one kind of member. Every member can do the work, has the same say in how it is run and in this Rule, and has one vote, whatever they put in and however long they have been here. The people who work with us are welcome in our work and at our events. They do not vote here.",
       ],
     },
+    "starting-with-one-person": {
+      supportText: [
+        "One person starts the group, writes the first draft of this Rule and hands their sole say to the first members.",
+      ],
+    },
     "one-person-one-account": {
       eligibility: [
         "We use this when we meet and vote mostly online and an account could be faked or copied, so that one person might vote many times. Any person can hold one membership account. We never ask for ID, legal names, addresses, photos of documents or biometric data, because collecting them puts undocumented members and the people we work with at risk. Aid and access to our work never depend on an account.",
@@ -403,6 +424,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
     "members-approve-new-members": {
       joiningProcess: [
         "The person tells any member they want to join and meets members at a meeting or on a call any member can join. Members ask only the questions we agreed in advance about our commitments and the work, the same for everyone, and the person asks theirs. A member then posts the request where every member will see it and raises it at the next meeting. If no member raises a concern within fifteen days, the person is a member. A concern must give a reason tied to our commitments or to safety. The person hears it without private details and can answer it. If it still stands, the active members vote, and the person joins with at least three quarters of those who vote. At least half of active members must vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough.",
+      ],
+      expectations: [
+        "A person who is not approved hears why in plain words and can ask again after three months. Nobody can block a new member over dislike, a disagreement outside our commitments or who the person is. Approving members pulls against speed and can let a few longtime members guard the door, so once a year we review who asked to join and who was turned away. New members join on the same terms as everyone else. Removal follows our conflict process.",
       ],
     },
     "membership-agreement": {
@@ -432,6 +456,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "a-voice-for-people-without-a-vote": {
+      supportText: [
+        "People who do our work without a vote are heard before we decide anything that touches them.",
+      ],
       eligibility: [
         "This card covers volunteers who are not members, staff who are not owners, contractors and candidates, and the people we serve where they choose to take part. Keeping the vote to members pulls against hearing the people closest to the work. It breaks when they learn of a decision after it is made, or when a voice becomes a reason never to open the vote. A voice never replaces a path to membership.",
       ],
@@ -447,11 +474,20 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "modified-consensus": {
+      corePrinciple: [
+        "We prefer full agreement and refuse to be stuck without it. Every proposal starts as a search for something every member can live with. If that fails, a fallback vote lets us move while the minority’s view stays on record. The vote pulls against our wish to bring everyone along, so we use it only after real effort. This breaks when the fallback becomes the plan and nobody tries for agreement first.",
+      ],
       stepByStepInstructions: [
         "A member shares a written proposal where every member will see it at least three days before the meeting. The group takes clarifying questions, hears concerns and amends the proposal. The facilitator asks whether any active member stands aside, which means they will not help but will not stop it, or blocks, which means they believe it would harm the group. With no block the proposal passes. If a block still stands, the group tries a second round at the next meeting or within two weeks. If it still stands after two rounds or two weeks, the proposal goes to a vote. It passes with at least three quarters of the active members who vote. At least half of active members must vote, and at least two when we have that many. In a group of more than a hundred, a tenth is enough.",
       ],
+      objectionsDeadlocks: [
+        "Before the vote, members who disagree say why, and their view goes into our records with the result. A proposal that fails the vote waits three months before it returns, unless it has changed. Members on leave do not count toward the half who must vote. A decision passed by the fallback vote is reviewed after six months. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it.",
+      ],
     },
     "weighted-voting": {
+      supportText: [
+        "Votes count in proportion to a recorded stake, such as shares, tokens or hours worked, on a record every member sees.",
+      ],
       stepByStepInstructions: [
         "Our Rule says what earns weight, such as shares owned, tokens held or hours of recorded work, and how often the record is updated. Every member can see the record. A proposal is shared where every member will see it at least a week before the vote. It passes with more than half of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight. Changing this Rule, changing how weight is earned or closing the group needs at least three quarters of the weight cast. It also needs at least three quarters of the members who vote, counted one each. Results go into our records with the weight behind each side.",
       ],
@@ -465,6 +501,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "shared-money": {
+      corePrinciple: [
+        "Money is where trust breaks first, so we write down where it is kept, who can act on it and who checks. Money held in one member’s name puts that member at risk and leaves the group exposed, so every account has more than one pair of hands on it. Members who cannot read the money do not govern it, so the books are open to every member. This breaks when one person holds every key.",
+      ],
       stepByStepInstructions: [
         "Shared money is kept in an account in the group’s name or with a fiscal sponsor, a nonprofit that holds money for groups. Until then, the member holding it keeps it apart from their own money and a second member can see every payment. At least two members can act on every account. Every payment goes into our records with its amount, date, purpose and who made it, with a receipt where there is one. Aid requests reach the group without a name.",
       ],
@@ -478,18 +517,43 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "emergency-decisions": {
+      supportText: [
+        "When waiting would cause harm, one member can act to prevent it, tells every member within 24 hours and the action lapses after 14 days unless the group confirms it.",
+      ],
+      corePrinciple: [
+        "Some decisions cannot wait for our usual process, and safety comes before procedure. In an emergency one member can act alone to prevent immediate harm. Then the whole group takes the decision back. Emergency powers pull against our usual care and openness, so we keep them narrow, report them at once and let them lapse unless the group confirms them. An emergency that keeps coming back needs a regular process instead. A risk from one member’s conduct goes to our conflict process, never to a vote of every member.",
+      ],
       stepByStepInstructions: [
         "An emergency is a risk to someone’s safety, a legal threat, losing a space or a deadline we would otherwise miss. A legal threat or legal deadline goes first to the members who handle legal matters, who use these powers to protect it. If harm cannot wait for a vote, any member does the least that prevents it, and gets help from outside the group for immediate danger. Otherwise, any active member can call an emergency vote where every member will see it. It stays open 24 hours. It passes with at least three quarters of the active members who vote, if at least two members and a quarter of active members vote. Spending over $500 needs that vote, or two members when safety cannot wait. Whoever acts tells every member within 24 hours.",
       ],
     },
+    "elected-board-of-directors": {
+      supportText: [
+        "Members elect a board for set terms to make defined decisions between general meetings, and can recall any director.",
+      ],
+    },
     "changing-this-rule": {
+      corePrinciple: [
+        "This Rule belongs to all of us, so any member can propose a change and every change is ours to decide together. Changes get more notice and a higher bar than other decisions, because they change how every later decision is made. Once a year we read the Rule together and fix what is not working. A Rule that is too hard to change gets quietly ignored, and one that is too easy to change protects nobody.",
+      ],
       objectionsDeadlocks: [
         "A member who objects says which part harms the group and can offer other wording, and the fifteen days restart once for the new version. No change is made by an emergency decision, and no change applies to a conflict that has already started. No change can take away a member’s right to propose a change, to read this Rule or to leave. Where our governing documents or the law differ from this Rule, they govern. A change that fails twice waits six months before it comes back.",
       ],
     },
     "consensus-decision-making": {
+      corePrinciple: [
+        "We move together or not at all on the decisions that only work when everyone is behind them, such as our purpose, our name, who belongs and this Rule. Every member can stand aside or block. Consensus costs time and slows badly past about twenty people. It breaks when a block becomes one person’s veto over taste, or when consensus quietly comes to mean that the people who started the group agree.",
+      ],
       stepByStepInstructions: [
         "A member shares a written proposal where every member will see it at least three days before the meeting, and members who cannot come can send a concern or a block in writing. At the meeting a facilitator takes clarifying questions first, then concerns, and the group amends the proposal until it holds. The facilitator then asks whether anyone stands aside or blocks. To stand aside is to say I will not help, and I will not stop you. To block is to say this crosses a line for the whole group. With no block, the proposal passes if at least half of active members take part in person or in writing, and at least two when we have that many. In a group of more than a hundred, a tenth is enough. Stand asides go into our records with it.",
+      ],
+      objectionsDeadlocks: [
+        "A block must name how the proposal harms our values, our purpose or this Rule, and the member who blocks helps write an alternative within two weeks. If the block still stands after that, the proposal fails and things stay as they are. If a quarter or more of those taking part stand aside, we treat the proposal as weak and rework it before it passes. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it. If blocks keep stalling us, we consider adding a fallback vote.",
+      ],
+    },
+    "consent-sociocracy": {
+      objectionsDeadlocks: [
+        "The objector and the group test each objection together against the written test, and the facilitator does not rule on it alone. The group then changes the proposal to resolve the objection, often by shrinking it, adding a check or setting an earlier review. If it cannot be resolved in two meetings, the proposal goes to the wider group, or fails and things stay as they are. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it. At the review date we keep, change or drop the decision.",
       ],
     },
     "rotating-roles": {
@@ -506,6 +570,11 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
       objectionsDeadlocks: [
         "A circle member who is close to the person steps aside and a backup takes their place. The person the decision is about can ask for it to be reviewed by one other circle member or a member they trust. Once a year the circle tells the group, without names, how many decisions it made and of what kind. Conflicts and safety concerns go to our conflict process, and a worker co-op or a group with staff also keeps written harassment and discrimination procedures.",
+      ],
+    },
+    "follow-through": {
+      supportText: [
+        "Every decision names who does it, who checks and when we review it, and missed commitments meet steps agreed in advance.",
       ],
     },
     "majority-rule": {
@@ -527,6 +596,11 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
         "A proposal that wins a majority but not three quarters of those who vote fails, and things stay as they are. Members who voted no say what would win them over, and a revised proposal can return after a month. If too few members vote, the vote is held again within two weeks after a reminder to every member. A member who is the subject of a vote does not vote on it.",
       ],
     },
+    "coordinating-committee": {
+      supportText: [
+        "A small committee handles what falls between working groups between meetings, and reports to every member.",
+      ],
+    },
     "appointed-board": {
       stepByStepInstructions: [
         "The board names its members for terms of two years and writes down how each seat is filled, including any seats named by investors, funders or founders. Until we have more than seven members, every member sits on it. It decides only what our governing documents and this Rule give it, such as the budget, hiring the director and legal duties, and other decisions stay with the people doing the work. It meets at least every three months and shares a summary of every decision with members and staff within two weeks. At least one seat goes to someone chosen by staff, volunteers or the people the group serves. No director serves more than three terms in a row. When we have more roles than people to fill them, one person can hold more than one, or we ask someone outside the group. Nobody checks their own work.",
@@ -543,11 +617,17 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "annual-budget": {
+      supportText: [
+        "Members approve a yearly budget, and the people holding each line spend within it without asking again.",
+      ],
       objectionsDeadlocks: [
         "A line holder who expects to overspend by more than a tenth tells the group, and the extra amount follows the same limits as spending outside the budget. Any member can ask for a mid-year review, which happens at the next meeting. If no new budget is approved when the year ends, the old one continues for three months at the same amounts. Money set aside for aid is never moved to cover overspending elsewhere without a decision of the whole group.",
       ],
     },
     "pay-and-hiring": {
+      supportText: [
+        "We set pay on a written scale every member can read, cap the pay gap and decide hiring together.",
+      ],
       corePrinciple: [
         "Pay and hiring decide who the group becomes, so they belong to all of us. Pay that is secret or set by one person turns a cooperative into an ordinary workplace. We write down how pay is set and keep the gap between the highest and lowest pay small. This pulls against flexibility in a tight job market, and it breaks when exceptions pile up outside the scale.",
       ],
@@ -573,6 +653,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "conflicts-of-interest": {
+      supportText: [
+        "A member with a personal stake in a decision says so and steps out of deciding it.",
+      ],
       stepByStepInstructions: [
         "Before any decision about money, contracts, hiring, pay, aid or choosing people for roles, whoever runs the decision asks whether anyone has a personal stake. A stake means the decision could bring a member, their family, a close friend or another group they work for money, work, aid or another benefit. A member with a stake says so, can answer questions and then leaves the decision to the others. The record of the decision notes that a stake was declared, without private details. Once a year each role holder writes down any stake they have in businesses or groups we pay, fund or work with, where members can see it.",
       ],
@@ -614,6 +697,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "formal-motions": {
+      supportText: [
+        "At formal meetings, proposals move by motion, second, discussion, amendment and vote, in an order every member can follow.",
+      ],
       corePrinciple: [
         "Large meetings need a shared order so that everyone knows what is being decided and when. A motion puts one proposal on the table, a second shows at least two members want to discuss it, and amendments improve it before the vote. Many co-op and nonprofit bylaws expect this order. It protects fair debate and the minority’s right to be heard. It breaks when rules of order become a weapon that only the experts in the room can use.",
       ],
@@ -625,6 +711,11 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
     },
   },
   conflictManagement: {
+    "precautionary-suspension": {
+      corePrinciple: [
+        "Safety comes first and a fair process follows. When someone may put others at risk, we pause their access at once instead of waiting for a hearing. A pause is not a finding, and we say so. It protects people and what we share while the facts are gathered, and it ends on a date. It pulls against fairness to the person paused, so it is short, explained and open to review. It breaks when a pause becomes a quiet way to remove someone.",
+      ],
+    },
     "graduated-responses": {
       restorationFallbacks: [
         "A response takes effect when the person accepts it or as a decision of the whole group. Each response ends on its review date unless the behavior goes on. After the person has been heard, removal needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. Where we employ people, these are also our written discipline steps and follow employment law. No response cuts off aid.",
@@ -641,6 +732,9 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
     },
     "code-of-conduct-team": {
+      supportText: [
+        "A small team named in advance takes reports about conduct in our spaces, keeps them private and responds in proportion.",
+      ],
       restorationFallbacks: [
         "The person who reported learns the outcome, without the other person’s private details. Either side can appeal within 14 days to team members who took no part, or else to two members outside the team. A missed deadline sends the report to the second contact. Anyone removed can ask for review after a year. After a member has been heard, removing them needs at least three quarters of the active members who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. Removal never cuts anyone off from aid. Reports are deleted after two years unless the person is reported again. Nobody loses their place for making a report.",
       ],
@@ -648,6 +742,16 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
     "hearing-panel": {
       restorationFallbacks: [
         "The decision takes effect when the panel issues it. Either side can appeal within 14 days over a broken procedure or new facts, to three panelists who took no part. A late panel is replaced if either side asks. A finding for removal goes to a vote of the active members after the person has been heard. It needs at least three quarters of those who vote. At least half of active members must vote, and at least two. In a group of more than a hundred, a tenth is enough. Removal never cuts anyone off from aid. Nobody loses their place for bringing a case or being a witness. Case notes are deleted two years after a case closes.",
+      ],
+    },
+    "managerial-decision": {
+      supportText: [
+        "Where we have managers, a manager settles conflicts about the work within written limits, and staff can take a grievance past them.",
+      ],
+    },
+    "conflict-workshops": {
+      supportText: [
+        "Twice a year, members practice the skills our conflict process needs, from hard conversations to being a fair friend.",
       ],
     },
     "safety-lead": {
@@ -693,6 +797,11 @@ const EARLIER_AGREEMENT_TEXTS: Partial<
       ],
       restorationFallbacks: [
         "Any member who suspects abuse can report it outside the group at any time, and our list of outside help names who to call. Members who must report child abuse by law do so. A member a concern is about steps away from this work at once while our conflict process looks into it, as a pause and not a finding. Nobody loses their place for raising a concern.",
+      ],
+    },
+    "restorative-practices": {
+      supportText: [
+        "When someone owns the harm they caused and the person harmed wants it, a facilitator helps them agree how to repair it.",
       ],
     },
     "non-binding-arbitration": {
