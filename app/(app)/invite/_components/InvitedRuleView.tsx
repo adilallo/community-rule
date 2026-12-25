@@ -295,9 +295,7 @@ export function InvitedRuleView({
                   {t("copyCardTitle")}
                 </p>
                 <p className="text-small-paragraph">
-                  {t(
-                    isBeingDeleted ? "copyCardBodyDeleting" : "copyCardBody",
-                  ).replace("{counts}", countsSpoken)}
+                  {t("copyCardBody").replace("{counts}", countsSpoken)}
                 </p>
                 <Button
                   buttonType="outline"
