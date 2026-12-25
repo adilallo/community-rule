@@ -15,6 +15,7 @@ import { loadServerDraft, saveDraftToServer } from "../../lib/create/api";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 import messages from "../../messages/en/index";
 import { flushPendingCommunityAvatar } from "../../lib/create/flushPendingCommunityAvatar";
+import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import { clearPendingCommunityAvatarFile } from "../../lib/create/pendingCommunityAvatarUpload";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
@@ -151,6 +152,31 @@ describe("PostLoginDraftTransfer", () => {
     });
     expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
     expect(screen.getByTestId("avatar")).toHaveTextContent("");
+  });
+
+  it("leaves a Rule another tab opened during the upload alone", async () => {
+    const opened = JSON.stringify({ title: "Oak Street Garden" });
+    vi.mocked(flushPendingCommunityAvatar).mockImplementation(async () => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, opened);
+      startNextLogoDraft();
+      return { status: "none" };
+    });
+    render(
+      <>
+        <PostLoginDraftTransfer sessionUser={sessionUser} />
+        <StateProbe />
+      </>,
+    );
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/create/community-save"),
+    );
+    expect(saveDraftToServer).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Garden Club" }),
+    );
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(opened);
+    expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
+    expect(screen.getByTestId("title")).not.toHaveTextContent("Garden Club");
   });
 
   describe("which draft wins", () => {

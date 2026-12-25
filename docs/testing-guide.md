@@ -52,8 +52,9 @@ Postgres works out the week and adds to the totals. The file empties the
 **Visit totals** (`tests/unit/visitCountsDatabase.test.ts`): the same setup. The
 file empties the `PageVisitCount` and `OutsideSiteCount` tables.
 
-**Pilot Rule seed** (`tests/unit/seedPilotRulesDatabase.test.ts`): the same
-setup. It rewrites and deletes Rules with a pilot name, and proves that the seed
+**Pilot and team Rule seeds** (`tests/unit/seedPilotRulesDatabase.test.ts`,
+`tests/unit/seedTeamRuleDatabase.test.ts`): the same setup. They rewrite
+and delete Rules with a pilot's or the team Rule's name, and prove that a seed
 leaves a Rule alone when someone claims it between the read and the write.
 
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,

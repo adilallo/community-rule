@@ -19,8 +19,9 @@ export function seedContinuedDraftLocalStorage(state: CreateFlowState): void {
   writeCoreValueDetailsToLocalStorage(state.coreValueDetailsByChipId);
   clearTransferPendingFlag();
   clearAccountDraftUnread();
-  forgetFlushedCommunityAvatarUrl();
+  // In this order, so a logo picked for the new draft is not taken out.
   void clearPendingCommunityAvatarFile();
+  forgetFlushedCommunityAvatarUrl();
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(CREATE_FLOW_DRAFT_SEEDED_EVENT));
 }

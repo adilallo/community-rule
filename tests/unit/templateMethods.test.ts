@@ -51,7 +51,32 @@ describe("templateMethodsFromBody", () => {
       { section: "communication", slug: "loomio" },
       { section: "decisionApproaches", slug: "consensus-decision-making" },
       { section: "conflictManagement", slug: "restorative-justice" },
-      { section: "membership", slug: "peer-sponsorship" },
+      { section: "membership", slug: "vouching" },
+    ]);
+  });
+
+  it("follows titles from before a card was renamed, merged or moved to another deck", () => {
+    expect(
+      templateMethodsFromBody({
+        sections: [
+          {
+            categoryName: "Membership",
+            entries: [
+              { title: "Trial Period / Provisional Membership" },
+              { title: "Peer Sponsorship" },
+              { title: "Invitation Only" },
+            ],
+          },
+          {
+            categoryName: "Decision-making",
+            entries: [{ title: "Collaborative Platforms" }],
+          },
+        ],
+      }),
+    ).toEqual([
+      { section: "membership", slug: "trial-period" },
+      { section: "membership", slug: "vouching" },
+      { section: "communication", slug: "loomio" },
     ]);
   });
 

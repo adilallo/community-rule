@@ -14,7 +14,6 @@ const config: ComponentTestSuiteConfig<Props> = {
   name: "Section",
   props: {
     categoryName: "Decision making",
-    showRail: true,
     children: (
       <TextBlock
         title="How proposals pass"

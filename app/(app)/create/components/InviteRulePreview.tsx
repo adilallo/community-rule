@@ -4,20 +4,16 @@
  * Figma: "Card / Rule Preview" (27214:439500)
  */
 
-import Image from "next/image";
 import { useMemo, type CSSProperties } from "react";
+import CommunityLogo from "../../../components/asset/CommunityLogo";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
-import { communityInitialsFromTitle } from "../../../../lib/create/communityInitials";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import { useCommunityAvatarDisplayUrl } from "../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../hooks/usePreviewSurfaceColor";
 
 const MAX_ENTRIES = 2;
-
-/** `next/image` cannot load blob previews, and asks for uploads without the session. */
-const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
 
 /** Final review already keeps the color on the draft; this page only reads it. */
 const keepNothing = () => {};
@@ -40,16 +36,6 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
 
   const title = state.title?.trim() || t("finalReview.ruleCardTitleFallback");
   const description = state.communityContext?.trim();
-  const logo = logoUrl
-    ? {
-        src: logoUrl,
-        alt: "",
-        width: 48,
-        height: 48,
-        className:
-          "size-12 shrink-0 rounded-full bg-[var(--color-gray-000)] object-cover",
-      }
-    : null;
 
   return (
     <div
@@ -65,21 +51,7 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
         style={{ "--rule-surface": surfaceColor } as CSSProperties}
       >
         <div className="flex w-full items-center gap-[var(--space-300)]">
-          {logo ? (
-            NATIVE_IMAGE_URL.test(logo.src) ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img {...logo} />
-            ) : (
-              <Image {...logo} />
-            )
-          ) : (
-            <span
-              aria-hidden
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-default-primary)] text-medium-label text-[var(--color-content-default-primary)]"
-            >
-              {communityInitialsFromTitle(title)}
-            </span>
-          )}
+          <CommunityLogo src={logoUrl} name={title} className="size-12" />
           <p className="min-w-0 break-words font-bricolage-grotesque text-x-small-heading">
             {title}
           </p>
