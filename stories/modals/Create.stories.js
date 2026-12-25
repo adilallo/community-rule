@@ -74,11 +74,7 @@ export const Default = {
     description: wizard.steps[1].description,
     children: (
       <div className="space-y-4">
-        <TextInput
-          label="Label"
-          placeholder={wizard.steps[1].fieldPlaceholder}
-          value=""
-        />
+        <TextInput label={wizard.steps[1].title} value="" />
         <p className="text-[12px] text-[var(--color-content-default-tertiary)]">
           0/48
         </p>
@@ -99,11 +95,7 @@ export const WithStepper = {
     description: wizard.steps[1].description,
     children: (
       <div className="space-y-4">
-        <TextInput
-          label="Label"
-          placeholder={wizard.steps[1].fieldPlaceholder}
-          value=""
-        />
+        <TextInput label={wizard.steps[1].title} value="" />
         <p className="text-[12px] text-[var(--color-content-default-tertiary)]">
           0/48
         </p>
@@ -126,11 +118,7 @@ export const Step2 = {
     description: wizard.steps[2].description,
     children: (
       <div className="space-y-4">
-        <TextInput
-          label="Label"
-          placeholder={wizard.steps[2].fieldPlaceholder}
-          value=""
-        />
+        <TextInput label={wizard.steps[2].title} value="" />
       </div>
     ),
     showBackButton: true,
@@ -260,11 +248,7 @@ export const NextButtonDisabled = {
     description: wizard.steps[1].description,
     children: (
       <div className="space-y-4">
-        <TextInput
-          label="Label"
-          placeholder={wizard.steps[1].fieldPlaceholder}
-          value=""
-        />
+        <TextInput label={wizard.steps[1].title} value="" />
         <p className="text-[12px] text-[var(--color-content-default-tertiary)]">
           0/48
         </p>

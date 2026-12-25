@@ -68,6 +68,8 @@ import createCustomMethodCardWizard from "./create/customRule/customMethodCardWi
 import createModalKebabMenu from "./create/customRule/modalKebabMenu.json";
 import createCardDialog from "./create/customRule/cardDialog.json";
 import createRecommendations from "./create/customRule/recommendations.json";
+import createPartHelp from "./create/customRule/partHelp.json";
+import createConsensusPicker from "./create/customRule/consensusPicker.json";
 
 // create – stage 3: reviewAndComplete
 import createConfirmStakeholders from "./create/reviewAndComplete/confirmStakeholders.json";
@@ -151,6 +153,8 @@ export default {
       modalKebabMenu: createModalKebabMenu,
       cardDialog: createCardDialog,
       recommendations: createRecommendations,
+      partHelp: createPartHelp,
+      consensusPicker: createConsensusPicker,
     },
     reviewAndComplete: {
       confirmStakeholders: createConfirmStakeholders,

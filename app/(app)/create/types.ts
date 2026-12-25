@@ -176,9 +176,9 @@ export interface CreateFlowState {
   /** Create Custom — conflict management (`/create/conflict-management`); card ids from `create.customRule.conflictManagement` presets. */
   selectedConflictManagementIds?: string[];
   /**
-   * After **Confirm** on a method card step (`communication-methods`, etc.)
-   * with ≥1 selection, reorder UI with selected cards first until the pin is
-   * cleared by an empty selection (or resetting custom-rule state).
+   * Set by **Confirm** on a method card step (`communication-methods`, etc.)
+   * with ≥1 selection, cleared by an empty selection or by resetting
+   * custom-rule state. It does not order the cards.
    */
   methodSectionsPinCommitted?: Partial<
     Record<CreateFlowMethodCardFacetSection, boolean>
@@ -291,8 +291,12 @@ export interface CreateFlowContextValue {
       | CreateFlowState
       | ((_prev: CreateFlowState) => CreateFlowState),
   ) => void;
-  /** Reset flow state and clear anonymous localStorage draft keys when present. */
-  clearState: () => void;
+  /**
+   * Reset flow state and clear anonymous localStorage draft keys when present.
+   * `preserveCardWords`: the draft goes on in the account, so the words kept
+   * beside it stay.
+   */
+  clearState: (_options?: { preserveCardWords?: boolean }) => void;
   /**
    * Scrub only the Create Custom stage selections (core values, communication,
    * membership, decision approaches, conflict management) from state. Keeps
@@ -302,8 +306,7 @@ export interface CreateFlowContextValue {
    */
   resetCustomRuleSelections: () => void;
   /**
-   * Mark whether a facet method stack should pin the author’s selections to
-   * the head of expanded + compact order (set from the footer Confirm).
+   * Mark a method card step as confirmed (set from the footer Confirm).
    */
   setMethodSectionsPinCommitted: (
     section: CreateFlowMethodCardFacetSection,

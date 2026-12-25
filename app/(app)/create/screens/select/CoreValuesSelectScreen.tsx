@@ -344,10 +344,8 @@ export function CoreValuesSelectScreen() {
   const modalUsesWizardFieldBlocksBody = Boolean(
     activeModalChipId &&
       usesWizardFieldBlocksModalBody({
-        methodId: activeModalChipId,
-        meta: {},
+        valueId: activeModalChipId,
         fieldBlocksById: state.customMethodCardFieldBlocksById,
-        modalEditUnlocked: true,
         draftFieldBlocks,
       }),
   );

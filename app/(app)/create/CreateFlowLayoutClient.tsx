@@ -23,7 +23,6 @@ import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
-import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
 import { TemplateCustomizeDialog } from "./components/TemplateCustomizeDialog";
@@ -94,6 +93,8 @@ import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
+  CREATE_FLOW_FOOTER_MESSAGE_ID,
+  CREATE_FLOW_NOTICES_ID,
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "./components/createFlowLayoutTokens";
@@ -103,6 +104,7 @@ import {
   type CustomRuleConfirmFooterStep,
 } from "./utils/customRuleConfirmFooterSteps";
 import {
+  createFlowFooterMessage,
   getDefaultFooterLabel,
   isCommunityContextStepBlocked,
   isCommunityNameStepBlocked,
@@ -239,7 +241,6 @@ function CreateFlowLayoutContent({
     markCreateFlowInteraction,
     draftRead,
   } = useCreateFlow();
-  usePrefetchMethodFacetRecommendations();
   const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
@@ -884,6 +885,15 @@ function CreateFlowLayoutContent({
         methodCardFacetSectionForConfirmStep(customRuleConfirmFooter.step) !=
           undefined));
 
+  const footerMessage = createFlowFooterMessage(
+    currentStep,
+    state,
+    messages.create.customRule.recommendations.missingParts,
+  );
+  const footerMessageId = footerMessage?.message
+    ? CREATE_FLOW_FOOTER_MESSAGE_ID
+    : undefined;
+
   /** Toast stack above the footer; order is top → bottom. */
   const toasts: Array<{
     key: string;
@@ -1149,6 +1159,7 @@ function CreateFlowLayoutContent({
       </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div
+          id={CREATE_FLOW_NOTICES_ID}
           className={`flex flex-col ${
             hasProgressBar
               ? "border-black has-[[role=alert]]:border-b-[length:var(--space-200)]"
@@ -1200,6 +1211,9 @@ function CreateFlowLayoutContent({
           className="shrink-0"
           hasProgressBar={hasProgressBar}
           proportionBarProgress={proportionBarProgress}
+          message={footerMessage?.message}
+          shortMessage={footerMessage?.shortMessage}
+          messageId={CREATE_FLOW_FOOTER_MESSAGE_ID}
           secondButton={
             isTemplateReviewRoute ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
@@ -1355,6 +1369,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="medium"
+                  aria-describedby={footerMessageId}
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
@@ -1461,6 +1476,7 @@ function CreateFlowLayoutContent({
                 buttonType="filled"
                 palette="default"
                 size="medium"
+                aria-describedby={footerMessageId}
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||

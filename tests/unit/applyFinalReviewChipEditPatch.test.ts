@@ -6,7 +6,6 @@ import type { FinalReviewChipEditPatch } from "../../app/(app)/create/components
 describe("applyFinalReviewChipEditPatch", () => {
   it("creates the coreValueDetailsByChipId record when missing", () => {
     const patch: FinalReviewChipEditPatch = {
-      groupKey: "coreValues",
       overrideKey: "accessibility",
       value: { meaning: "Be welcoming.", signals: "Captions on videos." },
     };
@@ -23,172 +22,57 @@ describe("applyFinalReviewChipEditPatch", () => {
     });
   });
 
-  it("merges into the existing record without dropping siblings", () => {
+  it("keeps the words of the other values", () => {
     const state: CreateFlowState = {
-      communicationMethodDetailsById: {
-        signal: {
-          corePrinciple: "Stay async-first.",
-          logisticsAdmin: "Daily check-ins.",
-          codeOfConduct: "Be kind.",
-        },
-      },
-    };
-    const patch: FinalReviewChipEditPatch = {
-      groupKey: "communication",
-      overrideKey: "in-person-meetings",
-      value: {
-        corePrinciple: "Meet weekly.",
-        logisticsAdmin: "Hybrid format.",
-        codeOfConduct: "Listen actively.",
+      coreValueDetailsByChipId: {
+        care: { meaning: "We look after each other.", signals: "Rides home." },
       },
     };
 
-    const result = applyFinalReviewChipEditPatch(state, patch);
+    const result = applyFinalReviewChipEditPatch(state, {
+      overrideKey: "accessibility",
+      value: { meaning: "Be welcoming.", signals: "Captions." },
+    });
 
-    expect(result.communicationMethodDetailsById).toEqual({
-      signal: {
-        corePrinciple: "Stay async-first.",
-        logisticsAdmin: "Daily check-ins.",
-        codeOfConduct: "Be kind.",
-      },
-      "in-person-meetings": {
-        corePrinciple: "Meet weekly.",
-        logisticsAdmin: "Hybrid format.",
-        codeOfConduct: "Listen actively.",
-      },
+    expect(result.coreValueDetailsByChipId).toEqual({
+      care: { meaning: "We look after each other.", signals: "Rides home." },
+      accessibility: { meaning: "Be welcoming.", signals: "Captions." },
     });
   });
 
-  it("overwrites the same key when the user re-saves it", () => {
-    const state: CreateFlowState = {
-      membershipMethodDetailsById: {
-        "open-access": {
-          eligibility: "Anyone",
-          joiningProcess: "Sign up",
-          expectations: "Old expectations",
+  it("overwrites the same value when it is saved again", () => {
+    const result = applyFinalReviewChipEditPatch(
+      {
+        coreValueDetailsByChipId: {
+          care: { meaning: "Old meaning", signals: "Old signals" },
         },
       },
-    };
-    const patch: FinalReviewChipEditPatch = {
-      groupKey: "membership",
-      overrideKey: "open-access",
-      value: {
-        eligibility: "Anyone over 18",
-        joiningProcess: "Sign up + intro call",
-        expectations: "New expectations",
+      {
+        overrideKey: "care",
+        value: { meaning: "New meaning", signals: "New signals" },
       },
-    };
+    );
 
-    const result = applyFinalReviewChipEditPatch(state, patch);
-
-    expect(result.membershipMethodDetailsById?.["open-access"]).toEqual({
-      eligibility: "Anyone over 18",
-      joiningProcess: "Sign up + intro call",
-      expectations: "New expectations",
+    expect(result.coreValueDetailsByChipId).toEqual({
+      care: { meaning: "New meaning", signals: "New signals" },
     });
   });
 
-  it("routes decisionApproaches to its dedicated state field", () => {
-    const patch: FinalReviewChipEditPatch = {
-      groupKey: "decisionApproaches",
-      overrideKey: "lazy-consensus",
-      value: {
-        corePrinciple: "Silence implies assent.",
-        applicableScope: ["budget"],
-        selectedApplicableScope: ["budget"],
-        stepByStepInstructions: "Propose. Wait 72h.",
-        consensusLevel: 0.66,
-        objectionsDeadlocks: "Escalate to vote.",
-      },
-    };
-
-    const result = applyFinalReviewChipEditPatch({}, patch);
-
-    expect(Object.keys(result)).toEqual(["decisionApproachDetailsById"]);
-  });
-
-  it("routes conflictManagement to its dedicated state field", () => {
-    const patch: FinalReviewChipEditPatch = {
-      groupKey: "conflictManagement",
-      overrideKey: "peer-mediation",
-      value: {
-        corePrinciple: "Restore trust.",
-        applicableScope: ["interpersonal"],
-        selectedApplicableScope: ["interpersonal"],
-        processProtocol: "Pair the parties with a neutral facilitator.",
-        restorationFallbacks: "Council escalation.",
-      },
-    };
-
-    const result = applyFinalReviewChipEditPatch({}, patch);
-
-    expect(Object.keys(result)).toEqual(["conflictManagementDetailsById"]);
-  });
-
-  it("merges customMethodCardFieldBlocksById when the patch carries field blocks", () => {
-    const state: CreateFlowState = {
-      customMethodCardFieldBlocksById: {
-        other: [
-          {
-            kind: "text",
-            id: "x",
-            blockTitle: "T",
-            placeholderText: "keep",
-          },
+  it("keeps the old name when the new one is blank", () => {
+    const result = applyFinalReviewChipEditPatch(
+      {
+        coreValuesChipsSnapshot: [
+          { id: "1", label: "Accessibility", state: "selected" },
         ],
       },
-    };
-    const patch: FinalReviewChipEditPatch = {
-      groupKey: "communication",
-      overrideKey: "550e8400-e29b-41d4-a716-446655440000",
-      value: {
-        corePrinciple: "a",
-        logisticsAdmin: "b",
-        codeOfConduct: "c",
+      {
+        overrideKey: "1",
+        value: { meaning: "m", signals: "s" },
+        chipLabel: "   ",
       },
-      customMethodCardFieldBlocks: [
-        {
-          kind: "text",
-          id: "f1",
-          blockTitle: "Notes",
-          placeholderText: "edited",
-        },
-      ],
-    };
+    );
 
-    const result = applyFinalReviewChipEditPatch(state, patch);
-
-    expect(result.communicationMethodDetailsById).toEqual({
-      "550e8400-e29b-41d4-a716-446655440000": patch.value,
-    });
-    expect(result.customMethodCardFieldBlocksById).toEqual({
-      other: state.customMethodCardFieldBlocksById?.other,
-      "550e8400-e29b-41d4-a716-446655440000": patch.customMethodCardFieldBlocks,
-    });
-  });
-
-  it("merges customMethodCardMetaById when the patch carries methodCardMeta", () => {
-    const state: CreateFlowState = {
-      customMethodCardMetaById: {
-        signal: { label: "Signal", supportText: "Old" },
-      },
-    };
-    const patch: FinalReviewChipEditPatch = {
-      groupKey: "communication",
-      overrideKey: "signal",
-      value: {
-        corePrinciple: "p",
-        logisticsAdmin: "l",
-        codeOfConduct: "c",
-      },
-      methodCardMeta: { label: "Signal (edited)", supportText: "New sub" },
-    };
-
-    const result = applyFinalReviewChipEditPatch(state, patch);
-
-    expect(result.customMethodCardMetaById).toEqual({
-      signal: { label: "Signal (edited)", supportText: "New sub" },
-    });
+    expect(result).not.toHaveProperty("coreValuesChipsSnapshot");
   });
 
   it("updates coreValuesChipsSnapshot label when patch carries chipLabel", () => {
@@ -199,7 +83,6 @@ describe("applyFinalReviewChipEditPatch", () => {
       coreValueDetailsByChipId: { "1": { meaning: "m", signals: "s" } },
     };
     const patch: FinalReviewChipEditPatch = {
-      groupKey: "coreValues",
       overrideKey: "1",
       value: { meaning: "m2", signals: "s2" },
       chipLabel: "A11y renamed",
@@ -229,7 +112,6 @@ describe("applyFinalReviewChipEditPatch", () => {
       },
     };
     const patch: FinalReviewChipEditPatch = {
-      groupKey: "coreValues",
       overrideKey: "1",
       value: { meaning: "m", signals: "s" },
       customMethodCardFieldBlocks: [

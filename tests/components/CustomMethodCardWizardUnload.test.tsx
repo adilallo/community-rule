@@ -21,7 +21,7 @@ describe("CustomMethodCardWizard — tab close guard", () => {
         }}
       />,
     );
-    await screen.findByPlaceholderText("Card name");
+    await screen.findByRole("textbox");
     expect(dispatchBeforeUnload()).toBe(false);
   });
 
@@ -37,7 +37,7 @@ describe("CustomMethodCardWizard — tab close guard", () => {
         }}
       />,
     );
-    const name = await screen.findByPlaceholderText("Card name");
+    const name = await screen.findByRole("textbox");
     fireEvent.change(name, { target: { value: "Garden hours" } });
     expect(dispatchBeforeUnload()).toBe(true);
   });

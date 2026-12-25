@@ -190,7 +190,7 @@ describe("Here is your community with no draft", () => {
   it("stays put when leaving empties the draft", async () => {
     function Leave() {
       const { clearState } = useCreateFlow();
-      return <button onClick={clearState}>Leave</button>;
+      return <button onClick={() => clearState()}>Leave</button>;
     }
     localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(FULL));
     renderWithProviders(

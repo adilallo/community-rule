@@ -15,14 +15,13 @@ const SelectionContainer = memo<SelectionProps>(
     hasRecommendedTag = false,
     selected = false,
     disabled = false,
-    orientation = "vertical",
-    hasHelpIcon = false,
     statusLine = "",
     id,
     className = "",
     onClick,
   }) => {
     const statusLineId = useId();
+    const tagId = useId();
 
     const handleClick = () => {
       if (!disabled) onClick?.();
@@ -42,10 +41,9 @@ const SelectionContainer = memo<SelectionProps>(
         hasRecommendedTag={hasRecommendedTag}
         selected={selected}
         disabled={disabled}
-        orientation={orientation}
-        hasHelpIcon={hasHelpIcon}
         statusLine={statusLine}
         statusLineId={statusLineId}
+        tagId={tagId}
         id={id}
         className={className}
         onClick={handleClick}

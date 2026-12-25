@@ -1,0 +1,363 @@
+"use client";
+
+/**
+ * Figma: "Overlay / Card" (26511:551302), its part views "A4b" (25489:80567)
+ * and a community's own card "D5" (22078:809970).
+ */
+
+import {
+  memo,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { AddCustomFieldType } from "../../../../components/controls/AddCustomField";
+import {
+  useMessages,
+  useTranslation,
+} from "../../../../contexts/MessagesContext";
+import { MAX_ADDED_PARTS } from "../../../../../lib/create/customMethodCardFieldBlocks";
+import {
+  methodCardPartLine,
+  methodCardPartTitle,
+} from "../../../../../lib/create/methodCardPartRows";
+import {
+  addMethodCardPart,
+  decisionStepsWithShare,
+  differsFromLibraryCard,
+  draftMethodCardParts,
+  hasMethodCardChanged,
+  isBlankMethodCardPart,
+  isMethodCardOneText,
+  isMethodCardPartFinished,
+  methodCardConsensusLevel,
+  methodCardPartHasWords,
+  methodCardPartIds,
+  moveMethodCardPart,
+  newMethodCardPart,
+  removeMethodCardPart,
+  resetMethodCard,
+  visitMethodCardPart,
+  type MethodCardWorkingCopy,
+} from "../../../../../lib/create/methodCardWorkingCopy";
+import { useRunningUploads } from "../../hooks/useRunningUploads";
+import { MethodCardEditorView } from "./MethodCardEditor.view";
+import type {
+  CardDialogCopy,
+  MethodCardEditorPlace,
+  MethodCardEditorProps,
+  MethodCardRow,
+} from "./MethodCardEditor.types";
+import {
+  ADD_PART_ROW_ID,
+  EDIT_NAME_BUTTON_ID,
+  partRowId,
+} from "./methodCardEditorIds";
+
+const LIST: MethodCardEditorPlace = { view: "list" };
+
+function ownIds(copy: MethodCardWorkingCopy): string[] {
+  return methodCardPartIds(copy).filter(
+    (id) => !copy.addedParts.some((part) => part.id === id),
+  );
+}
+
+function emptyQuestion(
+  copy: MethodCardWorkingCopy,
+  partId: string,
+  words: CardDialogCopy,
+): string {
+  const kind = copy.addedParts.find((part) => part.id === partId)?.kind;
+  if (kind === "text") return words.addSection.contentLabel;
+  if (kind === "badges") return words.addSection.choicesLabel;
+  return (words.questions[copy.group] as Record<string, string>)[partId] ?? "";
+}
+
+function rowFor(
+  copy: MethodCardWorkingCopy,
+  partId: string,
+  words: CardDialogCopy,
+  uploadingLine: string,
+): MethodCardRow {
+  const finished = isMethodCardPartFinished(copy, partId);
+  return {
+    partId,
+    title: methodCardPartTitle(copy, partId, words),
+    line:
+      uploadingLine ||
+      methodCardPartLine(copy, partId, words) ||
+      emptyQuestion(copy, partId, words),
+    finished,
+    stateText: finished
+      ? words.rowState.finished
+      : methodCardPartHasWords(copy, partId)
+        ? words.rowState.written
+        : words.rowState.empty,
+  };
+}
+
+/** Mount once per open card; `opened` stays the same object until it closes. */
+function MethodCardEditorContainer({
+  opened,
+  copy,
+  inRule,
+  draftSaved,
+  backRef,
+  onChange,
+  onClose,
+  onSave,
+  onDeselect,
+  reason = "",
+  alternative,
+}: MethodCardEditorProps) {
+  const words = useMessages().create.customRule.cardDialog;
+  const tUpload = useTranslation("create.upload");
+  const { runningPartIds, uploadFile } = useRunningUploads();
+  const [place, setPlace] = useState(LIST);
+  const [draftedPartIds, setDraftedPartIds] = useState<readonly string[]>([]);
+  const [spoken, setSpoken] = useState("");
+  const [asksSummary, setAsksSummary] = useState(false);
+  const [library, setLibrary] = useState<{
+    before: MethodCardWorkingCopy;
+    restored: MethodCardWorkingCopy;
+  } | null>(null);
+  const [isOneText] = useState(() => isMethodCardOneText(opened));
+
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const shownRef = useRef(place);
+  const focusIdRef = useRef("");
+  const stepsRef = useRef<{
+    steps: string;
+    level: number;
+    result: string;
+  } | null>(null);
+
+  const changed = hasMethodCardChanged(opened, copy);
+  // A community's own card loses its built-in sections once their last word is
+  // erased, which would take the open one away while someone is typing.
+  const ownPartIds = useMemo(() => {
+    const atStart = ownIds(opened);
+    return atStart.length > 0 ? atStart : ownIds(copy);
+  }, [opened, copy]);
+  const firstAdded = isOneText ? 1 : 0;
+  const rowIds = [
+    ...ownPartIds,
+    ...copy.addedParts.slice(firstAdded).map((part) => part.id),
+  ];
+  const openPartId = place.view === "part" ? place.partId : null;
+  const addedIndex = copy.addedParts.findIndex(({ id }) => id === openPartId);
+  const nextOwnId =
+    openPartId && ownPartIds.includes(openPartId)
+      ? ownPartIds[ownPartIds.indexOf(openPartId) + 1]
+      : undefined;
+
+  const go = (next: MethodCardEditorPlace, focusId = "") => {
+    focusIdRef.current = focusId;
+    setPlace(next);
+    setSpoken("");
+  };
+
+  useLayoutEffect(() => {
+    if (shownRef.current === place) return;
+    shownRef.current = place;
+    const dialog = bodyRef.current?.closest('[role="dialog"]');
+    const target =
+      place.view === "list"
+        ? (document.getElementById(focusIdRef.current) ??
+          document.getElementById(ADD_PART_ROW_ID))
+        : null;
+    if (target) {
+      target.focus();
+      return;
+    }
+    const heading = dialog?.querySelector<HTMLElement>("h1, h2");
+    heading?.setAttribute("tabindex", "-1");
+    heading?.focus();
+  }, [place]);
+
+  const dropBlankPart = (partId: string) =>
+    onChange((current) => {
+      const part = current.addedParts.find(({ id }) => id === partId);
+      return part &&
+        isBlankMethodCardPart(part) &&
+        !runningPartIds.includes(partId)
+        ? removeMethodCardPart(current, partId)
+        : current;
+    });
+
+  const goBack = () => {
+    switch (place.view) {
+      case "part":
+        dropBlankPart(place.partId);
+        go(LIST, partRowId(place.partId));
+        return;
+      case "name":
+        if (!copy.name.trim()) {
+          onChange((current) => ({ ...current, name: opened.name }));
+        }
+        go(LIST, EDIT_NAME_BUTTON_ID);
+        return;
+      default:
+        go(LIST, ADD_PART_ROW_ID);
+    }
+  };
+
+  useImperativeHandle<(() => void) | null, (() => void) | null>(backRef, () =>
+    place.view === "list" ? null : goBack,
+  );
+
+  const openPart = (partId: string) => {
+    onChange((current) => visitMethodCardPart(current, partId));
+    go({ view: "part", partId });
+  };
+
+  const pickKind = (kind: AddCustomFieldType) => {
+    const part = newMethodCardPart(kind);
+    onChange((current) =>
+      visitMethodCardPart(addMethodCardPart(current, part), part.id),
+    );
+    go({ view: "part", partId: part.id });
+  };
+
+  const draft = (partId?: string) => {
+    const drafted = draftMethodCardParts(copy, partId);
+    const filled = methodCardPartIds(drafted).filter(
+      (id) =>
+        !methodCardPartHasWords(copy, id) &&
+        methodCardPartHasWords(drafted, id),
+    );
+    setDraftedPartIds((ids) => [...ids, ...filled]);
+    onChange((current) => draftMethodCardParts(current, partId));
+    if (partId) return;
+    setSpoken(words.draftedHint);
+    // The button goes away once nothing is left to draft.
+    const first = rowIds[0];
+    if (first) document.getElementById(partRowId(first))?.focus();
+  };
+
+  const setConsensusLevel = (level: number) => {
+    if (!("stepByStepInstructions" in copy.details)) return;
+    const steps = copy.details.stepByStepInstructions;
+    const base =
+      stepsRef.current?.result === steps
+        ? stepsRef.current
+        : { steps, level: methodCardConsensusLevel(copy) ?? 0 };
+    const result = decisionStepsWithShare(
+      copy.cardId,
+      base.steps,
+      base.level,
+      level,
+    );
+    stepsRef.current = { steps: base.steps, level: base.level, result };
+    onChange((current) =>
+      "stepByStepInstructions" in current.details
+        ? {
+            ...current,
+            details: {
+              ...current.details,
+              consensusLevel: level,
+              stepByStepInstructions: result,
+            },
+          }
+        : current,
+    );
+  };
+
+  const move = (by: -1 | 1) => {
+    if (!openPartId) return;
+    onChange((current) => moveMethodCardPart(current, openPartId, by));
+    setSpoken(
+      words.addSection.moved
+        .replace("{section}", methodCardPartTitle(copy, openPartId, words))
+        .replace("{place}", String(addedIndex - firstAdded + by + 1))
+        .replace("{total}", String(copy.addedParts.length - firstAdded)),
+    );
+  };
+
+  const isRestored =
+    library !== null && !hasMethodCardChanged(library.restored, copy);
+
+  return (
+    <MethodCardEditorView
+      words={words}
+      place={place}
+      copy={copy}
+      opened={opened}
+      isOneText={isOneText}
+      showsSummary={asksSummary || Boolean(opened.summary || copy.summary)}
+      inRule={inRule}
+      changed={changed}
+      canSave={
+        copy.name.trim().length > 0 &&
+        !copy.addedParts.some(({ id }) => runningPartIds.includes(id))
+      }
+      draftSaved={changed && draftSaved}
+      rows={rowIds.map((partId) =>
+        rowFor(
+          copy,
+          partId,
+          words,
+          runningPartIds.includes(partId) ? tUpload("uploading") : "",
+        ),
+      )}
+      canAddPart={copy.addedParts.length < MAX_ADDED_PARTS}
+      offersDraft={hasMethodCardChanged(copy, draftMethodCardParts(copy))}
+      draftedPartIds={draftedPartIds}
+      runningPartIds={runningPartIds}
+      spoken={spoken}
+      libraryNote={
+        isRestored
+          ? "restored"
+          : inRule && differsFromLibraryCard(copy)
+            ? "changed"
+            : null
+      }
+      reason={reason}
+      alternative={alternative}
+      bodyRef={bodyRef}
+      onChange={onChange}
+      onConsensusLevel={setConsensusLevel}
+      onUploadFile={uploadFile}
+      onAddSummary={() => setAsksSummary(true)}
+      onOpenPart={openPart}
+      onOpenName={() => go({ view: "name" })}
+      onOpenPickKind={() => go({ view: "pickKind" })}
+      onPickKind={pickKind}
+      onBack={goBack}
+      onNext={nextOwnId ? () => openPart(nextOwnId) : undefined}
+      onRemovePart={
+        openPartId && addedIndex >= 0
+          ? () => {
+              onChange((current) => removeMethodCardPart(current, openPartId));
+              go(LIST, ADD_PART_ROW_ID);
+            }
+          : undefined
+      }
+      onMovePart={move}
+      canMove={{
+        up: addedIndex > firstAdded,
+        down: addedIndex >= 0 && addedIndex < copy.addedParts.length - 1,
+      }}
+      onDraft={draft}
+      onGoBackToLibrary={() => {
+        const restored = resetMethodCard(copy);
+        setLibrary({ before: copy, restored });
+        onChange(() => restored);
+      }}
+      onUndoLibrary={() => {
+        if (!library) return;
+        onChange(() => library.before);
+        setLibrary(null);
+      }}
+      onClose={onClose}
+      onSave={onSave}
+      onDeselect={onDeselect}
+    />
+  );
+}
+
+MethodCardEditorContainer.displayName = "MethodCardEditor";
+
+export default memo(MethodCardEditorContainer);

@@ -91,8 +91,8 @@ export type CustomRuleFacetRow = {
   /** Primary selection array on `CreateFlowState` (hydrate + published checks). */
   readonly selectedIdsStateKey: keyof CreateFlowState;
   /**
-   * Per-chip edit overrides map (`FinalReviewChipEditPatch` target) keyed by
-   * chip/preset id, e.g. `communicationMethodDetailsById`.
+   * What the community wrote on each card or value, keyed by chip/preset id,
+   * e.g. `communicationMethodDetailsById`.
    */
   readonly detailOverridesStateKey: keyof CreateFlowState;
   /** Keys removed by `stripCustomRuleSelectionFields` for this facet. */

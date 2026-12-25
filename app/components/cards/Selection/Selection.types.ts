@@ -1,5 +1,3 @@
-import type { SelectionOrientationValue } from "../../../../lib/propNormalization";
-
 export interface SelectionProps {
   label: string;
   /** Figma: Has Support Text. One sentence, shown in full. */
@@ -8,10 +6,6 @@ export interface SelectionProps {
   hasRecommendedTag?: boolean;
   selected?: boolean;
   disabled?: boolean;
-  /** Figma: Orientation. Vertical is a deck tile, Horizontal a full-width row. */
-  orientation?: SelectionOrientationValue;
-  /** Horizontal only. Off in product until tooltip behavior ships. */
-  hasHelpIcon?: boolean;
   /** Figma: Has Status Line, "Status line". Read out after the card's name. */
   statusLine?: string;
   /** Becomes `data-card-id`, used to return focus after a dialog closes. */
@@ -26,10 +20,9 @@ export interface SelectionViewProps {
   hasRecommendedTag: boolean;
   selected: boolean;
   disabled: boolean;
-  orientation: SelectionOrientationValue;
-  hasHelpIcon: boolean;
   statusLine: string;
   statusLineId: string;
+  tagId: string;
   id: string | undefined;
   className: string;
   onClick: () => void;

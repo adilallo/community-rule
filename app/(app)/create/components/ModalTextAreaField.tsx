@@ -54,6 +54,8 @@ export interface ModalTextAreaFieldProps {
   autoFocus?: boolean;
   className?: string;
   maxLength?: number;
+  /** Show how much of `maxLength` is used, under the field. */
+  showCount?: boolean;
 }
 
 function ModalTextAreaFieldComponent({
@@ -73,6 +75,7 @@ function ModalTextAreaFieldComponent({
   autoFocus = false,
   className = "",
   maxLength = CREATE_FLOW_CARD_PART_MAX_CHARS,
+  showCount = true,
 }: ModalTextAreaFieldProps) {
   const fieldId = useId();
   const labelId = `${fieldId}-label`;
@@ -123,9 +126,13 @@ function ModalTextAreaFieldComponent({
         readOnly={readOnly}
         autoFocus={autoFocus}
         maxLength={maxLength}
-        textHint={tDraft("characterCountTemplate")
-          .replace("{current}", String(value.length))
-          .replace("{max}", String(maxLength))}
+        textHint={
+          showCount
+            ? tDraft("characterCountTemplate")
+                .replace("{current}", String(value.length))
+                .replace("{max}", String(maxLength))
+            : undefined
+        }
         aria-label={hideLabel ? label : undefined}
         aria-describedby={
           [writerNote ? writerNoteId : undefined, shownHintId]

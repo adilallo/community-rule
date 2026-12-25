@@ -94,6 +94,28 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     expect(buttons[0]).toHaveTextContent("Back");
   });
 
+  it("reads out a line that appears while the page is open", () => {
+    const { rerender } = render(<CreateFlowFooter message="" />);
+    const line = screen.getByRole("status");
+    expect(line).toBeEmptyDOMElement();
+    rerender(
+      <CreateFlowFooter
+        message="No agreement yet for meetings."
+        messageId="line"
+        secondButton={<Button aria-describedby="line">Confirm</Button>}
+      />,
+    );
+    expect(line).toHaveTextContent("No agreement yet for meetings.");
+    expect(
+      screen.getByRole("button", { name: "Confirm" }),
+    ).toHaveAccessibleDescription("No agreement yet for meetings.");
+  });
+
+  it("has no line without a message", () => {
+    render(<CreateFlowFooter />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("lines its buttons and progress bar up with the page margins", () => {
     const { container } = render(<CreateFlowFooter onBackClick={() => {}} />);
     const footer = screen.getByRole("contentinfo", {

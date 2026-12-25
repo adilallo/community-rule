@@ -25,6 +25,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
     addButtonAriaLabel: addButtonAriaLabelProp,
     chipAriaMode = "toggle",
     flag,
+    note,
     hasFormHeader = true,
     helperText,
     groupName,
@@ -67,6 +68,7 @@ const MultiSelectContainer = memo<MultiSelectProps>(
         addButtonText={addButtonText}
         hasCompactAddButton={hasCompactAddButton}
         flag={flag}
+        note={note}
         addButtonId={addButtonId}
         addButtonAriaLabel={
           addButtonAriaLabelProp ||

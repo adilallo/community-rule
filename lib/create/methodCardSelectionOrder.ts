@@ -1,7 +1,6 @@
 /**
- * Canonical ordering for method-card facet `selected*Ids` when the user adds a card:
- * most recently confirmed id is index 0 so compact layouts stay consistent
- * with {@link mergeCompactCardIdsWithPinnedSelected}.
+ * Saves a newly added card first. This is the order picks were made in, not the
+ * order cards are listed in, which is {@link pickedCardIdsInDeckOrder}.
  */
 export function moveFacetSelectionIdToFront(
   prev: readonly string[],

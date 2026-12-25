@@ -7,6 +7,9 @@ import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/Co
 const MEANING_STEP = "What does this value mean to your community?";
 const SIGNALS_STEP = "Signals of violation";
 const ADD_TO_RULE = "Add to Rule";
+const CUSTOMIZE_NAME = "What do you call this value?";
+const CUSTOMIZE_DESCRIPTION = "How do you want to describe this value?";
+const SECTIONS_STEP = "Your value’s sections";
 
 describe("CoreValuesSelectScreen", () => {
   beforeEach(() => {
@@ -140,6 +143,31 @@ describe("CoreValuesSelectScreen", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("asks for signals in the same words before and after a meaning is written", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    const dialog = await openValueDialog();
+    const row = () => within(dialog).getByRole("button", { name: SIGNALS_STEP });
+    const question = "How do we know when we are not living up to this value?";
+    expect(row()).toHaveTextContent(question);
+    await editMeaningInOpenDialog("typed meaning");
+    expect(within(dialog).getByText("typed meaning")).toBeInTheDocument();
+    expect(row()).toHaveTextContent(question);
+  });
+
+  it.each([MEANING_STEP, SIGNALS_STEP])(
+    "shows no count under the text of %s",
+    async (step) => {
+      renderWithProviders(<CoreValuesSelectScreen />);
+      const dialog = await openValueDialog();
+      fireEvent.click(within(dialog).getByRole("button", { name: step }));
+      expect(within(dialog).getByRole("textbox")).toHaveAttribute(
+        "maxlength",
+        "8000",
+      );
+      expect(within(dialog).queryByText(/\/8000/)).not.toBeInTheDocument();
+    },
+  );
 
   it("opens a signals step with Generate draft on an empty field", async () => {
     renderWithProviders(<CoreValuesSelectScreen />);
@@ -301,15 +329,15 @@ describe("CoreValuesSelectScreen", () => {
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
 
-    expect(await screen.findByPlaceholderText("Card name")).toHaveValue(
-      "Accessibility",
-    );
-    expect(screen.queryByText("Your card’s parts")).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("textbox", { name: CUSTOMIZE_NAME }),
+    ).toHaveValue("Accessibility");
+    expect(screen.queryByText(SECTIONS_STEP)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: CUSTOMIZE_DESCRIPTION })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Your card’s parts"),
+      await screen.findByText(SECTIONS_STEP),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
@@ -330,9 +358,9 @@ describe("CoreValuesSelectScreen", () => {
       within(editing).getByRole("button", { name: "More options" }),
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
-    expect(await screen.findByPlaceholderText("Card name")).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: CUSTOMIZE_NAME })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByPlaceholderText("Card description")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: CUSTOMIZE_DESCRIPTION })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(
       await screen.findByRole("button", {
@@ -352,12 +380,12 @@ describe("CoreValuesSelectScreen", () => {
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(
-      await screen.findByPlaceholderText("Card name"),
+      await screen.findByRole("textbox", { name: CUSTOMIZE_NAME }),
     ).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Card name"),
+        screen.queryByRole("textbox", { name: CUSTOMIZE_NAME }),
       ).not.toBeInTheDocument();
     });
     const valueDialog = screen.getByRole("dialog");
@@ -377,33 +405,18 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
-      await screen.findByText("Your card’s parts"),
+      await screen.findByText(SECTIONS_STEP),
     ).toBeInTheDocument();
 
-    const handles = screen.getAllByRole("button", {
-      name: "Drag to reorder this part",
-    });
-    const rows = within(screen.getByRole("dialog")).getAllByRole("listitem");
-    const store: Record<string, string> = {};
-    const dataTransfer = {
-      effectAllowed: "all",
-      dropEffect: "move",
-      setData(type: string, value: string) {
-        store[type] = value;
-      },
-      getData(type: string) {
-        return store[type] ?? "";
-      },
-    };
-    fireEvent.pointerDown(handles[0]);
-    fireEvent.dragStart(rows[0], { dataTransfer });
-    fireEvent.drop(rows[1], { dataTransfer });
+    fireEvent.click(screen.getByRole("button", { name: MEANING_STEP }));
+    fireEvent.click(screen.getByRole("button", { name: /^Move .* down$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Add card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Card name"),
+        screen.queryByRole("textbox", { name: CUSTOMIZE_NAME }),
       ).not.toBeInTheDocument();
     });
 
@@ -426,27 +439,29 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("Your card’s parts");
+    await screen.findByText(SECTIONS_STEP);
 
     const wizard = screen.getByRole("dialog");
     fireEvent.click(
-      within(wizard).getByRole("button", { name: "Add a part" }),
+      within(wizard).getByRole("button", { name: "Add your own section" }),
     );
     fireEvent.click(within(wizard).getByRole("button", { name: "Text" }));
     fireEvent.change(
-      await screen.findByPlaceholderText("Name this part"),
-      { target: { value: "Card title" } },
+      await screen.findByRole("textbox", { name: "Name this section" }),
+      { target: { value: "Section name" } },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add part" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
     expect(
-      await within(wizard).findByRole("button", { name: "Add a part" }),
+      await within(wizard).findByRole("button", {
+        name: "Add your own section",
+      }),
     ).toBeInTheDocument();
     expect(
       within(wizard).queryByRole("button", { name: "Text" }),
     ).not.toBeInTheDocument();
     expect(
-      within(wizard).getByRole("button", { name: "Card title" }),
+      within(wizard).getByRole("button", { name: "Section name" }),
     ).toBeInTheDocument();
   });
 });

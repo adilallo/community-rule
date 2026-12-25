@@ -27,7 +27,7 @@
   },
   "kindColumns": {
     "tenantUnion": [
-      "decision-speeds",
+      "when-to-ask-the-group",
       "lazy-consensus",
       "one-person-decides",
       "shared-money",
@@ -111,7 +111,7 @@
       "video-meetings"
     ],
     "collective": [
-      "decision-speeds",
+      "when-to-ask-the-group",
       "lazy-consensus",
       "one-person-decides",
       "shared-money",
@@ -458,7 +458,7 @@
           "label": "Everyday decisions",
           "displayTier": "frame",
           "rank": 1,
-          "why": "Most decisions are small and easy to undo, so every Rule needs to say who can act alone and when they must tell or ask first. Decision speeds also routes every decision to the group’s other cards."
+          "why": "Most decisions are small and easy to undo, so every Rule needs to say who can act alone and when they must tell or ask first. When to ask the group also routes every decision to the group’s other cards."
         },
         {
           "id": "big",
@@ -472,7 +472,7 @@
           "label": "Changing this Rule",
           "displayTier": "floor",
           "rank": 7,
-          "why": "A Rule that does not say how it changes either freezes or gets rewritten by whoever holds the pen."
+          "why": "A Rule that does not say how it changes either freezes or gets rewritten by whoever can edit it."
         },
         {
           "id": "emergency",
@@ -515,7 +515,7 @@
         "pay-and-hiring"
       ],
       "cards": {
-        "decision-speeds": {
+        "when-to-ask-the-group": {
           "job": "everyday",
           "priority": 1,
           "everyRuleHas": true
@@ -988,7 +988,7 @@
           "label": "Repair and removal",
           "displayTier": "floor",
           "rank": 7,
-          "why": "What can follow a finding, from repair to removal, in an order everyone knows in advance. Removal itself needs our supermajority share after the person has been heard."
+          "why": "What can follow a finding, from repair to removal, in an order everyone knows in advance. After the person has been heard, removal itself needs at least three quarters of the active members who vote."
         },
         {
           "id": "other",

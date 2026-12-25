@@ -4,6 +4,7 @@ import { communityInitialsFromTitle } from "../../lib/create/communityInitials";
 import {
   finalReviewChipBlocksContinue,
   finalReviewChipHasWarning,
+  finalReviewEmptySections,
   finalReviewMissingWordsLabels,
 } from "../../lib/create/finalReviewChipWarnings";
 import type { CreateFlowState } from "../../app/(app)/create/types";
@@ -106,17 +107,33 @@ describe("isFinalReviewContinueBlocked", () => {
     ).toBe(false);
   });
 
-  it("does not block when a custom card has a title and no fields", () => {
-    const customId = "00000000-0000-4000-8000-000000000194";
+  it("does not block a card with one written section out of three", () => {
     expect(
+      isFinalReviewContinueBlocked({
+        ...completeCardsWithWords,
+        communicationMethodDetailsById: {
+          signal: {
+            corePrinciple: "We talk in the open.",
+            logisticsAdmin: "",
+            codeOfConduct: "",
+          },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("blocks when a custom card has a title and no words", () => {
+    const customId = "00000000-0000-4000-8000-000000000194";
+    const withSummary = (supportText: string) =>
       isFinalReviewContinueBlocked({
         ...completeCardsWithWords,
         selectedCommunicationMethodIds: [customId],
         customMethodCardMetaById: {
-          [customId]: { label: "S13 comms card", supportText: "" },
+          [customId]: { label: "S13 comms card", supportText },
         },
-      }),
-    ).toBe(false);
+      });
+    expect(withSummary("")).toBe(true);
+    expect(withSummary("Post in the hall.")).toBe(false);
   });
 });
 
@@ -136,9 +153,7 @@ describe("finalReviewChipHasWarning", () => {
   });
 
   it("warns when a method card has no saved words", () => {
-    expect(
-      finalReviewChipHasWarning({}, "communication", "signal"),
-    ).toBe(true);
+    expect(finalReviewChipHasWarning({}, "communication", "signal")).toBe(true);
   });
 
   it("does not warn when meaning and signals are both filled", () => {
@@ -180,7 +195,7 @@ describe("finalReviewChipHasWarning", () => {
     ).toBe(false);
   });
 
-  it("does not warn on a custom card that has a title and no fields", () => {
+  it("warns on a custom card that has a title and no words", () => {
     const customId = "00000000-0000-4000-8000-000000000192";
     expect(
       finalReviewChipHasWarning(
@@ -192,7 +207,7 @@ describe("finalReviewChipHasWarning", () => {
         "communication",
         customId,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -236,7 +251,7 @@ describe("finalReviewChipBlocksContinue", () => {
     ).toBe(true);
   });
 
-  it("does not block a custom card that has a title and no fields", () => {
+  it("blocks a custom card that has a title and no words", () => {
     const customId = "00000000-0000-4000-8000-000000000193";
     expect(
       finalReviewChipBlocksContinue(
@@ -248,7 +263,7 @@ describe("finalReviewChipBlocksContinue", () => {
         "communication",
         customId,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -260,6 +275,59 @@ describe("finalReviewMissingWordsLabels", () => {
       "Lazy consensus",
       "Conflict ladder",
     ]);
+  });
+});
+
+describe("finalReviewEmptySections", () => {
+  const withSignal = (
+    signal: Partial<
+      NonNullable<CreateFlowState["communicationMethodDetailsById"]>[string]
+    >,
+  ) =>
+    finalReviewEmptySections({
+      selectedCommunicationMethodIds: ["signal"],
+      communicationMethodDetailsById: {
+        signal: {
+          corePrinciple: "We talk in the open.",
+          logisticsAdmin: "Post in Signal.",
+          codeOfConduct: "No pile-ons.",
+          ...signal,
+        },
+      },
+    });
+
+  it("counts nothing when every section says something", () => {
+    expect(withSignal({})).toEqual({ count: 0, labels: [] });
+  });
+
+  it("counts each empty section and names its agreement once", () => {
+    expect(withSignal({ codeOfConduct: "  " })).toEqual({
+      count: 1,
+      labels: ["Signal"],
+    });
+    expect(withSignal({ logisticsAdmin: "", codeOfConduct: "" })).toEqual({
+      count: 2,
+      labels: ["Signal"],
+    });
+  });
+
+  it("leaves out an agreement with no words at all, which stops Finish", () => {
+    expect(finalReviewEmptySections(completeCards)).toEqual({
+      count: 0,
+      labels: [],
+    });
+  });
+
+  it("leaves out values", () => {
+    expect(
+      finalReviewEmptySections({
+        selectedCoreValueIds: ["1"],
+        coreValuesChipsSnapshot: [
+          { id: "1", label: "Care", state: "selected" },
+        ],
+        coreValueDetailsByChipId: { "1": { meaning: "Care", signals: "" } },
+      }),
+    ).toEqual({ count: 0, labels: [] });
   });
 });
 

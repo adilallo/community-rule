@@ -5,6 +5,7 @@ import type { InputWithCounterProps } from "./InputWithCounter.types";
 
 export function InputWithCounterView({
   label,
+  hasFormHeader = true,
   placeholder,
   value,
   onChange,
@@ -17,6 +18,7 @@ export function InputWithCounterView({
     <div className={className}>
       <TextInput
         label={label}
+        hasFormHeader={hasFormHeader}
         placeholder={placeholder}
         value={value}
         onChange={(e) => {
