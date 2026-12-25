@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type ElementHandle, type Page } from "@playwright/test";
 
 const DRAFT_KEY = "create-flow-anonymous";
 const steps = [
@@ -27,22 +27,47 @@ const saved = (page: Page) =>
     DRAFT_KEY,
   );
 
-/** Holds the page's scripts back until `type` is done. */
+/** The script files a wizard page needs and another page in the same layout does not. */
+async function stepOnlyScripts(page: Page, path: string) {
+  const scripts = async (url: string) =>
+    new Set(
+      (await (await page.request.get(url)).text()).match(
+        /static\/chunks\/[^"\\?]+\.js/g,
+      ),
+    );
+  const other = await scripts("/create/review-template/none");
+  const files = [...(await scripts(path))].filter((file) => !other.has(file));
+  expect(files).not.toHaveLength(0);
+  return files;
+}
+
+/**
+ * Holds the page's scripts back until `type` is done, and the files in `late`
+ * for a second longer.
+ */
 async function openAndType(
   page: Page,
   path: string,
   type: () => Promise<void>,
+  late: string[] = [],
 ) {
   let release = () => {};
   const typed = new Promise<void>((resolve) => (release = resolve));
   await page.route("**/_next/static/**/*.js*", async (route) => {
     await typed;
+    const url = decodeURIComponent(route.request().url());
+    if (late.some((file) => url.includes(file))) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
     await route.continue();
   });
   await page.goto(path, { waitUntil: "commit" });
   // Autofocus can land between `fill`'s focus and its text, which then goes to
-  // the wrong box.
-  await expect(page.locator("[autofocus]")).toBeFocused();
+  // the wrong box. The name step has one box, and too little text for WebKit to
+  // paint or focus anything before the scripts arrive.
+  if (path !== "/create/community-name") {
+    await expect(page.locator("[autofocus]")).toBeFocused();
+  }
   await type();
   const loaded = page.waitForLoadState("networkidle");
   release();
@@ -62,6 +87,26 @@ for (const { path, typed } of steps) {
       await expect(box(page, name)).toHaveValue(text);
       await expect.poll(async () => (await saved(page))[field]).toBe(text);
     }
+  });
+
+  test(`${path} keeps early text when the step's own scripts come last`, async ({
+    page,
+  }) => {
+    const late = await stepOnlyScripts(page, path);
+    const [name, [field, text]] = boxes[boxes.length - 1];
+    let drawnByServer: ElementHandle | null = null;
+    await openAndType(
+      page,
+      path,
+      async () => {
+        await box(page, name).fill(text);
+        drawnByServer = await box(page, name).elementHandle();
+      },
+      late,
+    );
+    await expect(box(page, name)).toHaveValue(text);
+    await expect.poll(async () => (await saved(page))[field]).toBe(text);
+    expect(await drawnByServer!.evaluate((el) => el.isConnected)).toBe(true);
   });
 
   test(`${path} puts early text over the stored answer only`, async ({

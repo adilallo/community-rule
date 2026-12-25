@@ -171,22 +171,23 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowUploadBusyProvider>
-        <Suspense fallback={null}>
-          <CreateFlowLayoutContent
-            sessionUser={sessionUser}
-            sessionResolved={sessionResolved}
-            guestClaims={
-              <PendingGuestClaimsPrompt
-                rules={pendingGuestRules}
-                onResolved={() => {
-                  setPendingGuestRules([]);
-                }}
-              />
-            }
-          >
-            {children}
-          </CreateFlowLayoutContent>
-        </Suspense>
+        {/* No Suspense here and no loading.tsx for the steps. The step's scripts
+            can arrive after the layout's; React would then replace the
+            server-drawn step, and text already typed into it is lost. */}
+        <CreateFlowLayoutContent
+          sessionUser={sessionUser}
+          sessionResolved={sessionResolved}
+          guestClaims={
+            <PendingGuestClaimsPrompt
+              rules={pendingGuestRules}
+              onResolved={() => {
+                setPendingGuestRules([]);
+              }}
+            />
+          }
+        >
+          {children}
+        </CreateFlowLayoutContent>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
