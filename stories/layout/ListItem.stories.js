@@ -37,7 +37,7 @@ export default {
 
 export const Default = {
   args: {
-    label: "PDF",
+    label: "Download PDF",
     leadingIcon: "picture_as_pdf",
     showDivider: true,
   },
@@ -48,7 +48,7 @@ export const ExportMenu = {
     <div>
       <ListItem
         {...args}
-        label="PDF"
+        label="Download PDF"
         leadingIcon="picture_as_pdf"
         showDivider
       />

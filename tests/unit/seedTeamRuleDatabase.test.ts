@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   TEAM_RULE_DRAFT_TITLE,
   TEAM_RULE_TITLE,
+  buildAdoptedTeamRule,
 } from "../../lib/create/teamRule";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import { markRuleDeleting } from "../../lib/server/ruleDeletion";
@@ -12,9 +13,9 @@ import { seedTeamRule } from "../../prisma/seed/teamRule";
 const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 
 /**
- * Two connections, so an owner really deletes a Rule between the seed's read
- * and its write. Deletes every Rule with the team's titles: use a throwaway
- * database. Skipped unless TEST_DATABASE_URL is set (docs/testing-guide.md).
+ * Two connections, so someone really claims or deletes a Rule between the
+ * seed's read and its write. Deletes every Rule with the team Rule's name: use
+ * a throwaway database. Skipped unless TEST_DATABASE_URL is set (docs/testing-guide.md).
  */
 describe.skipIf(databaseUrl === "")("Team Rule seed on Postgres", () => {
   const connect = () =>
@@ -66,6 +67,29 @@ describe.skipIf(databaseUrl === "")("Team Rule seed on Postgres", () => {
       })
     ).map((rule) => rule.id);
 
+  /** The visitor logs in just before the seed's first write. */
+  function seedWhileClaimed(id: string) {
+    let taken = false;
+    return seedTeamRule(
+      seeder.$extends({
+        query: {
+          publishedRule: {
+            async updateMany({ args, query }) {
+              if (!taken) {
+                taken = true;
+                await visitor.publishedRule.update({
+                  where: { id },
+                  data: { userId: member, claimTokenHash: null },
+                });
+              }
+              return query(args);
+            },
+          },
+        },
+      }) as unknown as PrismaClient,
+    );
+  }
+
   /** The visitor logs in, which claims the Rule, and deletes it. */
   async function startDeleting(id: string) {
     const { title, updatedAt } = await visitor.publishedRule.update({
@@ -105,6 +129,45 @@ describe.skipIf(databaseUrl === "")("Team Rule seed on Postgres", () => {
     );
     return { result, left };
   }
+
+  it("does not write the seeded row when it gets an owner first", async () => {
+    const taken = await addClaimed();
+
+    const result = await seedWhileClaimed(taken.id);
+
+    expect(result.action).toBe("created");
+    expect(result.id).not.toBe(taken.id);
+    expect(await stored(taken.id)).toMatchObject({
+      userId: member,
+      summary: "Ours",
+      document: { ours: true },
+    });
+    expect(await stored(result.id)).toMatchObject({
+      userId: null,
+      seeded: true,
+      document: buildAdoptedTeamRule().document,
+    });
+    expect(await seedTeamRule(seeder)).toMatchObject({
+      action: "unchanged",
+      id: result.id,
+    });
+  });
+
+  it("does not hide or count an extra row when it gets an owner first", async () => {
+    const { id } = await seedTeamRule(seeder);
+    const extra = await addClaimed(0, {
+      title: TEAM_RULE_DRAFT_TITLE,
+      createdAt: new Date(),
+    });
+
+    const result = await seedWhileClaimed(extra.id);
+
+    expect(result).toMatchObject({ action: "unchanged", id });
+    expect(await stored(extra.id)).toMatchObject({
+      userId: member,
+      visibility: RULE_VISIBILITY.public_and_featured,
+    });
+  });
 
   it("does not write a Rule when its deletion starts first", async () => {
     const chosen = await addClaimed();

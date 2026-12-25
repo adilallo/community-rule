@@ -9,11 +9,15 @@ import {
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
 /**
- * Rows the seed may write. An owner can delete a Rule between the seed's read
- * and its write, and a write by id alone would make that Rule public again.
+ * Rows the seed may write. Someone can claim or delete a Rule between the
+ * seed's read and its write, so every write repeats this as well as the read.
+ * A Rule being deleted has no owner and no claim, so without `deletingSince`
+ * the seed would make it public again.
  */
 const SEED_MAY_WRITE = {
+  userId: null,
   deletingSince: null,
+  OR: [{ seeded: true }, { claimTokenHash: null }],
 } satisfies Prisma.PublishedRuleWhereInput;
 
 const MAX_WRITE_TRIES = 3;
@@ -39,6 +43,7 @@ async function trySeedTeamRule(
     communityLocation: analytics.communityLocation,
     orgType: analytics.orgType,
     seeded: true,
+    claimTokenHash: null,
   };
 
   const rows = await prisma.publishedRule.findMany({
@@ -46,7 +51,7 @@ async function trySeedTeamRule(
       title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
       ...SEED_MAY_WRITE,
     },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ seeded: "desc" }, { createdAt: "asc" }],
     select: {
       id: true,
       title: true,
@@ -56,11 +61,14 @@ async function trySeedTeamRule(
       communityLocation: true,
       orgType: true,
       seeded: true,
+      claimTokenHash: true,
     },
   });
 
   const canonical =
-    rows.find((row) => row.title === TEAM_RULE_DRAFT_TITLE) ?? rows[0];
+    rows.find((row) => row.seeded) ??
+    rows.find((row) => row.title === TEAM_RULE_DRAFT_TITLE) ??
+    rows[0];
 
   if (!canonical) {
     const row = await prisma.publishedRule.create({
@@ -80,6 +88,7 @@ async function trySeedTeamRule(
     canonical.communityLocation === data.communityLocation &&
     canonical.orgType === data.orgType &&
     canonical.seeded === true &&
+    canonical.claimTokenHash === null &&
     isDeepStrictEqual(canonical.document, data.document);
 
   let action: SeedTeamRuleResult["action"] = "unchanged";
@@ -113,8 +122,12 @@ async function trySeedTeamRule(
 /**
  * Replaces the old "The CommunityRule Project" draft with the adopted Rule,
  * or inserts it when the environment has neither row.
- * Any other featured row with either title is taken out of the catalog so
- * a second copy cannot stay public with a stale document.
+ * Every container start runs this, so only catalog rows (userId null) are
+ * matched: a member's Rule with either title is never overwritten or hidden, nor
+ * is one a guest's browser can still claim. A claim left on the seeded row is
+ * cleared, or the browser that made it could edit, delete or keep the team's Rule.
+ * Any other featured catalog row with either title is taken out of the catalog
+ * so a second copy cannot stay public with a stale document.
  */
 export async function seedTeamRule(
   prisma: PrismaClient,

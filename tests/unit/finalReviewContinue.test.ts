@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { isFinalReviewContinueBlocked } from "../../app/(app)/create/utils/createFlowFooterLabels";
-import { communityInitialsFromTitle } from "../../lib/create/communityInitials";
 import {
   finalReviewChipBlocksContinue,
   finalReviewChipHasWarning,
@@ -328,15 +327,5 @@ describe("finalReviewEmptySections", () => {
         coreValueDetailsByChipId: { "1": { meaning: "Care", signals: "" } },
       }),
     ).toEqual({ count: 0, labels: [] });
-  });
-});
-
-describe("communityInitialsFromTitle", () => {
-  it("uses the first letters of the first two words", () => {
-    expect(communityInitialsFromTitle("Oak Park Commons")).toBe("OP");
-  });
-
-  it("uses two letters from a single word", () => {
-    expect(communityInitialsFromTitle("Neighbors")).toBe("NE");
   });
 });

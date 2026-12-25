@@ -2,6 +2,8 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { buildStoredRulePdfBytes, exportPdfFilename } from "../create/ruleExport";
 import { startDeletedRuleCopies } from "./deletedRuleCopies";
 import { loadInvitedReaders, type InvitedReader } from "./invitedReaders";
+import { readPdfFont } from "./pdfFonts";
+import { readPdfLogo } from "./pdfLogo";
 import { RULE_LOCK_TRANSACTION } from "./ruleLock";
 import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
 
@@ -45,7 +47,7 @@ export async function makeRuleCopies(
     if (!document || typeof document !== "object" || Array.isArray(document)) {
       throw new Error("The Rule has no content to export");
     }
-    const bytes = buildStoredRulePdfBytes(
+    const bytes = await buildStoredRulePdfBytes(
       {
         id: rule.id,
         title: rule.title,
@@ -57,6 +59,8 @@ export async function makeRuleCopies(
         agreementHow: rule.agreementHow,
       },
       origin,
+      readPdfFont,
+      (url) => readPdfLogo(rule.id, url),
     );
     copies.set(rule.id, {
       ruleId: rule.id,

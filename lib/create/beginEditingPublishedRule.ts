@@ -155,8 +155,9 @@ type SavedRuleContent = {
 /**
  * False when a save changes nothing, or only the title. The edit flow rewrites
  * the document even when nobody touched it, so the save is also compared with
- * what that flow sends for the stored Rule. Anything that cannot be compared is
- * an edit.
+ * what that flow sends for the stored Rule. The color is left out, because a
+ * photo gives a slightly different one in each browser. Anything that cannot be
+ * compared is an edit.
  */
 export function publishedRuleSaveIsEdit(
   stored: SavedRuleContent,
@@ -164,7 +165,10 @@ export function publishedRuleSaveIsEdit(
 ): boolean {
   const content = ({ summary, document }: SavedRuleContent) => ({
     summary: trimmedText(summary),
-    document,
+    document:
+      document && typeof document === "object"
+        ? { ...document, surfaceColor: undefined }
+        : document,
   });
   if (sameCopy(content(stored), content(saved))) return false;
   try {

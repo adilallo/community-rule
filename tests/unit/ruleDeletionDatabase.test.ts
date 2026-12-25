@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { type Prisma, PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
+import sharp from "sharp";
 import {
   afterAll,
   afterEach,
@@ -534,6 +535,41 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         await pruneExpiredRecords(db);
         expect(await db.deletedRuleCopy.count(copies)).toBe(0);
       });
+    });
+
+    it("puts the Rule's logo in the PDF, or the community's letter when it has none", async () => {
+      const plain = await rule([invited(ida)]);
+      const id = await rule([invited(sam)]);
+      const logo = await picture(id);
+      writeFileSync(
+        pictureFile(logo),
+        await sharp({
+          create: { width: 40, height: 20, channels: 3, background: "#c00" },
+        })
+          .webp()
+          .toBuffer(),
+      );
+      await prisma.publishedRule.update({
+        where: { id },
+        data: {
+          document: {
+            sections: [],
+            communityAvatarUrl: `/api/uploads/${logo}`,
+          },
+        },
+      });
+
+      for (const each of [id, plain]) await press(each);
+      await untilGone(id);
+      await untilGone(plain);
+
+      const pdfFor = (person: Person) =>
+        Buffer.from(
+          sendCopyMock.mock.calls.find(([mail]) => mail.to === person.email)![0]
+            .pdf.content,
+        ).toString("latin1");
+      expect(pdfFor(sam)).toContain("/DCTDecode");
+      expect(pdfFor(ida)).not.toContain("/DCTDecode");
     });
 
     it("keeps everyone's access while mail is down and finishes when it is back", async () => {

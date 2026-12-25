@@ -22,196 +22,42 @@ function ChevronDownIcon() {
   );
 }
 
-function KebabIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 16 16"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 md:h-[14px] md:w-[14px] ${className}`}
-      aria-hidden="true"
-    >
-      <circle cx="4" cy="8" r="1.5" fill="currentColor" />
-      <circle cx="8" cy="8" r="1.5" fill="currentColor" />
-      <circle cx="12" cy="8" r="1.5" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function CreateFlowTopNavView({
   hasShare = false,
   hasExport = false,
   hasEdit = false,
   hasDuplicate = false,
-  hasManageStakeholders = false,
+  hasExit = true,
   saveDraftOnExit = false,
   onShare,
   onSelectExportFormat,
   onEdit,
   onDuplicate,
-  onManageStakeholders,
   onExit,
   duplicateLabel,
   duplicateAriaLabel,
   palette = "default",
   className = "",
   exitButtonText,
-  useKebabMenu,
   exportMenuOpen,
   setExportMenuOpen,
-  actionsMenuOpen,
-  setActionsMenuOpen,
   exportWrapRef,
-  actionsWrapRef,
+  onExportMenuKeyDown,
   exportMenuId,
-  actionsMenuId,
-  actionMenuItems,
   exportPopoverMenuAriaLabel,
   exportPopoverPdfLabel,
   exportPopoverMarkdownLabel,
   exportPopoverPrintLabel,
-  moreOptionsAriaLabel,
-  actionsMenuAriaLabel,
   shareLabel,
   exportLabel,
   editLabel,
-  manageStakeholdersLabel,
   shareAriaLabel,
   exportAriaLabel,
   editAriaLabel,
-  manageStakeholdersAriaLabel,
   bannerAriaLabel,
   navAriaLabel,
 }: CreateFlowTopNavViewProps) {
-  const hasSecondaryActions =
-    hasShare ||
-    hasExport ||
-    hasEdit ||
-    hasDuplicate ||
-    hasManageStakeholders;
-
-  const inlineActions = (
-    <>
-      {hasShare && (
-        <Button
-          buttonType="outline"
-          palette={palette}
-          size="small"
-          onClick={onShare}
-          ariaLabel={shareAriaLabel}
-        >
-          {shareLabel}
-        </Button>
-      )}
-
-      {hasExport && onSelectExportFormat ? (
-        <div className="relative" ref={exportWrapRef}>
-          <Button
-            buttonType="outline"
-            palette={palette}
-            size="small"
-            type="button"
-            ariaLabel={exportAriaLabel}
-            aria-haspopup="menu"
-            aria-expanded={exportMenuOpen}
-            aria-controls={exportMenuId}
-            onClick={() => setExportMenuOpen((o) => !o)}
-            trailingIcon={<ChevronDownIcon />}
-          >
-            {exportLabel}
-          </Button>
-          {exportMenuOpen ? (
-            <div className="absolute right-0 top-[calc(100%+var(--space-200))] z-[300]">
-              <Popover
-                id={exportMenuId}
-                menuAriaLabel={exportPopoverMenuAriaLabel}
-              >
-                <ListItem
-                  showDivider
-                  leadingIcon="picture_as_pdf"
-                  label={exportPopoverPdfLabel}
-                  onClick={() => {
-                    onSelectExportFormat("pdf");
-                    setExportMenuOpen(false);
-                  }}
-                />
-                <ListItem
-                  showDivider
-                  leadingIcon="markdown_copy"
-                  label={exportPopoverMarkdownLabel}
-                  onClick={() => {
-                    onSelectExportFormat("markdown");
-                    setExportMenuOpen(false);
-                  }}
-                />
-                <ListItem
-                  showDivider={false}
-                  leadingIcon="print"
-                  label={exportPopoverPrintLabel}
-                  onClick={() => {
-                    onSelectExportFormat("print");
-                    setExportMenuOpen(false);
-                  }}
-                />
-              </Popover>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {hasDuplicate && (
-        <Button
-          buttonType="outline"
-          palette={palette}
-          size="small"
-          onClick={onDuplicate}
-          ariaLabel={
-            duplicateAriaLabel ?? duplicateLabel ?? editAriaLabel
-          }
-        >
-          {duplicateLabel ?? editLabel}
-        </Button>
-      )}
-
-      {hasEdit && !hasDuplicate && (
-        <Button
-          buttonType="outline"
-          palette={palette}
-          size="small"
-          onClick={onEdit}
-          ariaLabel={editAriaLabel}
-        >
-          {editLabel}
-        </Button>
-      )}
-
-      {hasManageStakeholders && onManageStakeholders ? (
-        <Button
-          buttonType="outline"
-          palette={palette}
-          size="small"
-          type="button"
-          onClick={onManageStakeholders}
-          ariaLabel={manageStakeholdersAriaLabel}
-        >
-          {manageStakeholdersLabel}
-        </Button>
-      ) : null}
-
-      <Button
-        buttonType="outline"
-        palette={palette}
-        size="small"
-        type="button"
-        onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
-        ariaLabel={exitButtonText}
-      >
-        {exitButtonText}
-      </Button>
-    </>
-  );
+  const hasActions = hasShare || hasExport || hasEdit || hasDuplicate;
 
   return (
     <header
@@ -223,53 +69,107 @@ export function CreateFlowTopNavView({
           only Exit in it the bar keeps its height when text is enlarged. */}
       <nav
         className={`page-container flex items-center justify-between ${
-          hasSecondaryActions
+          hasActions
             ? "py-[var(--space-300)] md:py-[var(--space-400)]"
             : "min-h-[54px] py-[var(--space-100)] md:min-h-[72px]"
         }`}
         role="navigation"
         aria-label={navAriaLabel}
       >
-        <Logo size="createFlow" wordmark palette={palette} />
+        <Logo
+          size={hasActions ? "createFlowTop" : "createFlow"}
+          wordmark
+          palette={palette}
+        />
 
         <div className="flex flex-wrap items-center justify-end gap-[var(--space-300)]">
-          {useKebabMenu ? (
-            <div className="relative" ref={actionsWrapRef}>
+          {hasShare && (
+            <Button
+              buttonType="outline"
+              palette={palette}
+              size="small"
+              onClick={onShare}
+              ariaLabel={shareAriaLabel}
+            >
+              {shareLabel}
+            </Button>
+          )}
+
+          {hasExport && onSelectExportFormat ? (
+            <div
+              className="relative flex"
+              ref={exportWrapRef}
+              onKeyDown={onExportMenuKeyDown}
+            >
               <Button
                 buttonType="outline"
                 palette={palette}
                 size="small"
                 type="button"
-                ariaLabel={moreOptionsAriaLabel}
+                ariaLabel={exportAriaLabel}
                 aria-haspopup="menu"
-                aria-expanded={actionsMenuOpen}
-                aria-controls={actionsMenuId}
-                onClick={() => setActionsMenuOpen((open) => !open)}
+                aria-expanded={exportMenuOpen}
+                aria-controls={exportMenuId}
+                onClick={() => setExportMenuOpen((o) => !o)}
+                trailingIcon={<ChevronDownIcon />}
               >
-                <KebabIcon />
+                {exportLabel}
               </Button>
-              {actionsMenuOpen ? (
+              {exportMenuOpen ? (
                 <div className="absolute right-0 top-[calc(100%+var(--space-200))] z-[300]">
-                  <Popover id={actionsMenuId} menuAriaLabel={actionsMenuAriaLabel}>
-                    {actionMenuItems.map((item, index) => (
-                      <ListItem
-                        key={item.id}
-                        showDivider={index < actionMenuItems.length - 1}
-                        leadingIcon={item.leadingIcon}
-                        label={item.label}
-                        onClick={() => {
-                          item.onClick();
-                          setActionsMenuOpen(false);
-                        }}
-                      />
-                    ))}
+                  <Popover
+                    id={exportMenuId}
+                    menuAriaLabel={exportPopoverMenuAriaLabel}
+                  >
+                    <ListItem
+                      showDivider
+                      leadingIcon="picture_as_pdf"
+                      label={exportPopoverPdfLabel}
+                      onClick={() => onSelectExportFormat("pdf")}
+                    />
+                    <ListItem
+                      showDivider
+                      leadingIcon="markdown_copy"
+                      label={exportPopoverMarkdownLabel}
+                      onClick={() => onSelectExportFormat("markdown")}
+                    />
+                    <ListItem
+                      showDivider={false}
+                      leadingIcon="print"
+                      label={exportPopoverPrintLabel}
+                      onClick={() => onSelectExportFormat("print")}
+                    />
                   </Popover>
                 </div>
               ) : null}
             </div>
-          ) : hasSecondaryActions ? (
-            inlineActions
-          ) : (
+          ) : null}
+
+          {hasDuplicate && (
+            <Button
+              buttonType="outline"
+              palette={palette}
+              size="small"
+              onClick={onDuplicate}
+              ariaLabel={duplicateAriaLabel ?? duplicateLabel ?? editAriaLabel}
+            >
+              {duplicateLabel ?? editLabel}
+            </Button>
+          )}
+
+          {hasEdit && !hasDuplicate && (
+            <Button
+              buttonType="outline"
+              palette={palette}
+              size="small"
+              onClick={onEdit}
+              ariaLabel={editAriaLabel}
+            >
+              {editLabel}
+            </Button>
+          )}
+
+          {hasExit && (
             <Button
               buttonType="outline"
               palette={palette}

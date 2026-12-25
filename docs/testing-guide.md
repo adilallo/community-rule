@@ -55,9 +55,9 @@ PDF is mailed, also when mail is down or the server stops halfway.
 
 **Pilot and team Rule seeds** (`tests/unit/seedPilotRulesDatabase.test.ts`,
 `tests/unit/seedTeamRuleDatabase.test.ts`): the same setup. They rewrite
-and delete Rules with a pilot's or the team Rule's name. They prove that both
-seeds leave a Rule alone when someone deletes it between the read and the write,
-and that the pilot seed also does so when someone claims it.
+and delete Rules with a pilot's or the team Rule's name, and prove that a seed
+leaves a Rule alone when someone claims or deletes it between the read and the
+write.
 
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
 for login and email-change links. They prove that a link whose save fails can be

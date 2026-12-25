@@ -7,7 +7,6 @@ export default {
   parameters: { layout: "padded" },
   argTypes: {
     categoryName: { control: "text" },
-    showRail: { control: "boolean" },
     children: { control: false },
   },
 };
@@ -15,7 +14,6 @@ export default {
 export const Default = {
   args: {
     categoryName: "Values",
-    showRail: true,
     children: (
       <>
         <TextBlock
@@ -29,28 +27,6 @@ Food Not Bombs is not a charity. It is a project of solidarity.`}
           body="Everyone coordinates, no one controls."
         />
       </>
-    ),
-  },
-};
-
-export const WithoutRail = {
-  args: {
-    categoryName: "Membership",
-    showRail: false,
-    children: (
-      <TextBlock
-        title="Open access"
-        rows={[
-          {
-            label: "Eligibility & philosophy",
-            body: "Anyone aligned with the mission may join.",
-          },
-          {
-            label: "Process",
-            body: "Complete two orientations, then lazy consensus.",
-          },
-        ]}
-      />
     ),
   },
 };

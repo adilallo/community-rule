@@ -109,7 +109,7 @@ export const Expanded = {
     backgroundColor: "bg-[#b7d9d5]",
     expanded: true,
     size: "L",
-    communityInitials: "MA",
+    communityName: "Mutual Aid Mondays",
     categories: [
       {
         name: "Values",
@@ -233,7 +233,7 @@ export const ExpandedMedium = {
     backgroundColor: "bg-[#b7d9d5]",
     expanded: true,
     size: "M",
-    communityInitials: "MA",
+    communityName: "Mutual Aid Mondays",
     categories: [
       {
         name: "Values",
@@ -284,12 +284,11 @@ export const ExpandedMedium = {
 export const WithLogoFallback = {
   args: {
     title: "Community Example",
-    description:
-      "This card shows the logo fallback with community initials when no logo is provided.",
+    description: "This card shows the community's mark, since it has no logo.",
     backgroundColor: "bg-[var(--color-surface-default-brand-teal)]",
     expanded: false,
     size: "L",
-    communityInitials: "CE",
+    communityName: "Community Example",
   },
 };
 
@@ -301,7 +300,7 @@ export const WithTitleLinkAndBottomLinks = {
       "The name opens the Rule. Each link below it does its own job.",
     surfaceColor: "var(--color-surface-invert-brand-kiwi)",
     size: "L",
-    communityInitials: "CE",
+    communityName: "Community Example",
     titleHref: "#rule",
     hasBottomLinks: true,
     bottomStatusLabel: "Finished",

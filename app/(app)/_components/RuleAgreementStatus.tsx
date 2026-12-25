@@ -7,14 +7,15 @@ export type RuleAgreementStatusCopy = {
   notYetAgreed: string;
   agreementHelper: string;
   recordAgreement: string;
+  changeAgreement: string;
   agreed: string;
   agreedOn: string;
-  penHolder: string;
 };
 
 type RuleAgreementStatusProps = {
   agreement: RuleAgreement;
-  ownerEmail: string | null;
+  /** One line naming who can edit the Rule, written for the person reading. */
+  whoCanEdit: string;
   canRecord: boolean;
   onRecord?: () => void;
   copy: RuleAgreementStatusCopy;
@@ -23,7 +24,7 @@ type RuleAgreementStatusProps = {
 
 export function RuleAgreementStatus({
   agreement,
-  ownerEmail,
+  whoCanEdit,
   canRecord,
   onRecord,
   copy,
@@ -34,43 +35,35 @@ export function RuleAgreementStatus({
       ? copy.agreedOn.replace("{date}", agreement.date)
       : copy.agreed
     : copy.notYetAgreed;
-  const helper = agreement.recorded
-    ? agreement.how
-    : copy.agreementHelper;
-  const penLine =
-    ownerEmail && ownerEmail.length > 0
-      ? copy.penHolder.replace("{email}", ownerEmail)
-      : null;
+  const helper = agreement.recorded ? agreement.how : copy.agreementHelper;
 
   return (
     <div
-      className={`flex w-full flex-col gap-[var(--space-300)] rounded-[var(--radius-400)] border border-[var(--color-content-invert-secondary)] p-[var(--space-400)] ${className}`}
+      className={`flex w-full flex-col gap-[var(--space-200)] rounded-[var(--radius-200)] border border-[var(--color-content-invert-primary)] p-[var(--space-400)] ${className}`}
     >
-      <p className="font-bricolage text-x-small-heading text-[var(--color-content-invert-primary)]">
+      <p className="text-medium-paragraph font-bold text-[var(--color-content-invert-primary)]">
         {heading}
       </p>
       {helper ? (
-        <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
+        <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-primary)]">
           {helper}
         </p>
       ) : null}
-      {canRecord && !agreement.recorded && onRecord ? (
+      {canRecord && onRecord ? (
         <Button
           type="button"
           buttonType="outline"
           palette="inverse"
-          size="xsmall"
+          size="small"
           className="self-start"
           onClick={onRecord}
         >
-          {copy.recordAgreement}
+          {agreement.recorded ? copy.changeAgreement : copy.recordAgreement}
         </Button>
       ) : null}
-      {penLine ? (
-        <p className="text-x-small-paragraph text-[var(--color-content-invert-secondary)]">
-          {penLine}
-        </p>
-      ) : null}
+      <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+        {whoCanEdit}
+      </p>
     </div>
   );
 }

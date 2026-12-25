@@ -45,7 +45,6 @@ export function MembershipMethodsScreen() {
     compactCardIds,
     recommendationsReady,
     compactLimit,
-    showsEveryCard,
     adviceFor,
   } = useMethodCardDeckOrdering("membership", mergedMethods, selectedIds);
   const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
@@ -60,7 +59,7 @@ export function MembershipMethodsScreen() {
   return (
     <>
       <CreateFlowDeckShell
-        startsAtTop={expanded || showsEveryCard}
+        startsAtTop={expanded}
         header={
           <CreateFlowHeaderLockup
             title={mem.page.compactTitle}
@@ -73,7 +72,7 @@ export function MembershipMethodsScreen() {
           cards={sampleCards}
           selectedIds={selectedIds}
           onCardSelect={(id) => openCard("membership", id)}
-          expanded={expanded || showsEveryCard}
+          expanded={expanded}
           onToggleExpand={() => {
             markCreateFlowInteraction();
             setExpanded((prev) => !prev);

@@ -52,7 +52,6 @@ describe("Workshop form checks its answers in the browser", () => {
     submit();
 
     for (const line of [
-      errors.summary,
       errors.challenges,
       errors.organizationName,
       errors.organizationKind,
@@ -62,6 +61,7 @@ describe("Workshop form checks its answers in the browser", () => {
     ]) {
       expect(screen.getByText(line)).toBeInTheDocument();
     }
+    expect(screen.queryByText(errors.summary)).not.toBeInTheDocument();
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -69,7 +69,8 @@ describe("Workshop form checks its answers in the browser", () => {
     fill({ ...COMPLETE, email: "not-an-email" });
     submit();
 
-    expect(screen.getByText(errors.email)).toBeInTheDocument();
+    expect(screen.getByText(errors.emailInvalid)).toBeInTheDocument();
+    expect(screen.queryByText(errors.email)).not.toBeInTheDocument();
     expect(screen.queryByText(errors.contactName)).not.toBeInTheDocument();
     expect(field("organizationName")).toHaveValue("Test Housing Co-op");
     expect(send).not.toHaveBeenCalled();

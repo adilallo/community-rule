@@ -47,6 +47,7 @@ export const GET = apiRoute("rules.me.list", async (request: NextRequest) => {
       role: r.role,
       logoUrl: r.logoUrl,
       hasInvitedPeople: withInvitedPeople.has(r.id),
+      surfaceColor: r.surfaceColor,
     })),
   });
 });
