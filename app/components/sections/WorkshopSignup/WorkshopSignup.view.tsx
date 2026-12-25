@@ -607,7 +607,7 @@ function SelectField({
       </span>
       {volunteerNote ? (
         <div role="status" className="contents">
-          <p className="hidden text-small-paragraph text-[var(--color-content-default-tertiary)] group-has-[option[value=volunteer]:checked]:block">
+          <p className="mt-3 hidden rounded-[var(--radius-300)] border border-[var(--color-border-default-brand-primary)] p-[var(--space-400)] text-small-paragraph text-[var(--color-content-default-primary)] group-has-[option[value=volunteer]:checked]:block">
             {volunteerNote}
           </p>
         </div>
