@@ -5,7 +5,12 @@ import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClien
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { fetchRuleStakeholders, publishRule } from "../../lib/create/api";
+import {
+  fetchRuleStakeholders,
+  loadServerDraft,
+  publishRule,
+  saveDraftToServer,
+} from "../../lib/create/api";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import {
   cleanup,
@@ -40,6 +45,8 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
     })),
     fetchRuleStakeholders: vi.fn(async () => []),
     publishRule: vi.fn(),
+    loadServerDraft: vi.fn(async () => ({ ok: true, draft: null })),
+    saveDraftToServer: vi.fn(async () => ({ ok: true })),
   };
 });
 
@@ -70,6 +77,23 @@ function renderInvitePage() {
   );
 }
 
+/** A browser without a draft, and an account draft that arrives on `arrive`. */
+function renderWaitingForAccountDraft() {
+  vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+  let arrive = (_draft: CreateFlowState) => {};
+  vi.mocked(loadServerDraft).mockReturnValue(
+    new Promise((resolve) => {
+      arrive = (value) => resolve({ ok: true, draft: value });
+    }),
+  );
+  render(
+    <CreateFlowLayoutClient>
+      <ConfirmStakeholdersScreen />
+    </CreateFlowLayoutClient>,
+  );
+  return (value: CreateFlowState) => arrive(value);
+}
+
 async function pressWhenReady(name: string) {
   const button = await screen.findByRole("button", { name });
   await waitFor(() => expect(button).toBeEnabled());
@@ -85,7 +109,10 @@ describe("Invite your members footer", () => {
     window.localStorage.clear();
     sessionStorage.clear();
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+  });
 
   it("keeps the pressed button in focus as Finishing… and turns the rest off", async () => {
     vi.mocked(publishRule).mockReturnValue(new Promise(() => {}));
@@ -143,6 +170,60 @@ describe("Invite your members footer", () => {
       expect(document.activeElement).not.toBe(document.body);
     }
     expect(screen.queryByText(/Database unavailable/)).not.toBeInTheDocument();
+  });
+
+  it.each(["", "syncDraft=1"])(
+    "adds to the account draft's own list once it is here, with the address %j",
+    async (query) => {
+      nav.query = query;
+      const arrive = renderWaitingForAccountDraft();
+      await waitFor(() => expect(loadServerDraft).toHaveBeenCalled());
+      const field = screen.getByRole("textbox", { name: /Add people/ });
+      await userEvent.type(field, "sam@example.org{Enter}");
+
+      expect(field).toHaveValue("sam@example.org");
+      expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Send invitations" }),
+      ).toBeDisabled();
+
+      arrive({ ...draft, currentStep: "core-values" });
+      expect(await screen.findByText("rosa@example.org")).toBeInTheDocument();
+      expect(nav.router.replace).not.toHaveBeenCalledWith(
+        "/create/core-values",
+      );
+      expect(field).toHaveValue("sam@example.org");
+
+      await pressWhenReady("Add");
+      expect(screen.getByText("sam@example.org")).toBeInTheDocument();
+      expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+    },
+  );
+
+  it("goes on to the step an account draft was left on when nothing is typed", async () => {
+    const arrive = renderWaitingForAccountDraft();
+    await waitFor(() => expect(loadServerDraft).toHaveBeenCalled());
+    arrive({ ...draft, currentStep: "core-values" });
+    await waitFor(() =>
+      expect(nav.router.replace).toHaveBeenCalledWith("/create/core-values"),
+    );
+  });
+
+  it("saves this browser's draft with its people when an emailed link opens it", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+    nav.query = "syncDraft=1";
+    renderInvitePage();
+    await waitFor(() =>
+      expect(saveDraftToServer).toHaveBeenCalledWith(
+        expect.objectContaining({ stakeholderEmails: ["rosa@example.org"] }),
+      ),
+    );
+    expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Send invitations" }),
+      ).toBeEnabled(),
+    );
   });
 
   it("drops addresses typed for another draft when Profile opens a finished Rule's invitations", async () => {

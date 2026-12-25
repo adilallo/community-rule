@@ -234,6 +234,7 @@ function CreateFlowLayoutContent({
     setMethodSectionsPinCommitted,
     replaceState,
     markCreateFlowInteraction,
+    draftRead,
   } = useCreateFlow();
   usePrefetchMethodFacetRecommendations();
   const manageStakeholdersIntent =
@@ -1405,6 +1406,7 @@ function CreateFlowLayoutContent({
                   size="medium"
                   disabled={
                     !sessionResolved ||
+                    !draftRead ||
                     (isPublishing && !skippingInvites)
                   }
                   loading={isPublishing && skippingInvites}
@@ -1424,6 +1426,7 @@ function CreateFlowLayoutContent({
                   size="medium"
                   disabled={
                     !sessionResolved ||
+                    !draftRead ||
                     (isPublishing && skippingInvites)
                   }
                   loading={isPublishing && !skippingInvites}
@@ -1517,10 +1520,9 @@ function CreateFlowLayoutContent({
               </Button>
             ) : null
           }
+          backDisabled={isPublishing}
           onBackClick={
-            isPublishing
-              ? undefined
-              : isCreateTemplatesPickerRoute
+            isCreateTemplatesPickerRoute
               ? () => {
                   router.push(CREATE_ROUTES.review);
                 }

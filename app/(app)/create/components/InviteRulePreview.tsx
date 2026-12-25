@@ -59,7 +59,7 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
         {t("confirmStakeholders.previewCaption")}
       </p>
       <div
-        className={`relative flex w-full flex-col gap-[var(--space-300)] overflow-hidden rounded-[var(--radius-400)] bg-[var(--rule-surface)] p-[var(--space-500)] text-[var(--color-content-invert-primary)] ${
+        className={`flex w-full flex-col gap-[var(--space-300)] rounded-[var(--radius-400)] bg-[var(--rule-surface)] p-[var(--space-500)] text-[var(--color-content-invert-primary)] ${
           surfaceColor ? "" : "invisible"
         }`}
         style={{ "--rule-surface": surfaceColor } as CSSProperties}
@@ -90,7 +90,7 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
           </p>
         ) : null}
         {section ? (
-          <div className="flex w-full flex-col gap-[var(--space-300)] border-l border-[var(--color-content-invert-primary)] pl-[var(--space-300)]">
+          <div className="flex w-full flex-col gap-[var(--space-300)] border-l border-[var(--color-content-invert-primary)] pl-[var(--space-300)] [mask-image:linear-gradient(to_top,rgb(0_0_0/28%),#000_52px)]">
             <p className="text-small-label">{section.categoryName}</p>
             {section.entries.slice(0, MAX_ENTRIES).map((entry) => {
               const text =
@@ -113,12 +113,6 @@ export function InviteRulePreview({ className = "" }: { className?: string }) {
               );
             })}
           </div>
-        ) : null}
-        {section ? (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[72px] bg-gradient-to-t from-[var(--rule-surface)] to-transparent"
-          />
         ) : null}
       </div>
     </div>

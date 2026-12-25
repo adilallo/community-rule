@@ -8,6 +8,7 @@ export function CreateFlowFooterView({
   hasProgressBar = true,
   proportionBarProgress = "1-0",
   onBackClick,
+  backDisabled = false,
   className = "",
   footerAriaLabel,
   backLabel,
@@ -29,6 +30,7 @@ export function CreateFlowFooterView({
               palette="default"
               size="medium"
               onClick={onBackClick}
+              disabled={backDisabled}
             >
               {backLabel}
             </Button>

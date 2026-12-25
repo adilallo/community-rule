@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render as renderBare, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { useEffect } from "react";
+import { useEffect, type ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import { renderWithProviders, screen } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
 import { CreateFlowFinishingProvider } from "../../app/(app)/create/context/CreateFlowFinishingContext";
@@ -24,6 +24,12 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
     })),
   };
 });
+
+/** The wizard turns storage on once it knows who someone is. Add waits for that. */
+const render = (ui: ReactElement) =>
+  renderWithProviders(
+    <CreateFlowProvider enableLocalDraftMirroring>{ui}</CreateFlowProvider>,
+  );
 
 function SeedCreateFlow({ patch }: { patch: Partial<CreateFlowState> }) {
   const { updateState } = useCreateFlow();
@@ -51,7 +57,7 @@ const SEED_RULE: Partial<CreateFlowState> = {
 function openTyped(typed: string) {
   const page = (
     <MessagesProvider messages={messages}>
-      <CreateFlowProvider>
+      <CreateFlowProvider enableLocalDraftMirroring>
         <ConfirmStakeholdersScreen />
       </CreateFlowProvider>
     </MessagesProvider>
@@ -71,6 +77,7 @@ function openTyped(typed: string) {
 describe("ConfirmStakeholdersScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
   it("renders the invite heading and email field", () => {

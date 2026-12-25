@@ -97,7 +97,8 @@ function InvitePersonRow({
 
 export function ConfirmStakeholdersScreen() {
   const searchParams = useSearchParams();
-  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, markCreateFlowInteraction, draftRead } =
+    useCreateFlow();
   const t = useTranslation("create.reviewAndComplete.confirmStakeholders");
   const finishing = useCreateFlowFinishing();
 
@@ -115,12 +116,23 @@ export function ConfirmStakeholdersScreen() {
   const listRef = useRef<HTMLDivElement>(null);
   const removedIndexRef = useRef<number | null>(null);
 
+  /**
+   * An account draft may still be on its way, and opening it moves the person
+   * to the step it was left on. Not while someone is typing here.
+   */
+  const stayOnThisStep = useCallback(
+    () => updateState({}, { early: true }),
+    [updateState],
+  );
+
   // Text typed before the page's scripts arrive fires no `onChange`, and the
   // next render empties the box. A plain effect can run after that render.
   useLayoutEffect(() => {
     const typed = fieldRef.current?.value;
-    if (typed) setDraftEmail(typed);
-  }, []);
+    if (!typed) return;
+    setDraftEmail(typed);
+    stayOnThisStep();
+  }, [stayOnThisStep]);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,6 +206,9 @@ export function ConfirmStakeholdersScreen() {
     [state.failedInviteEmails, updateState],
   );
 
+  // The draft on its way brings its own list and would replace this one.
+  const addWaits = finishing || !draftRead;
+
   const addFrom = (raw: string) => {
     markCreateFlowInteraction();
     const existing = ownerEmail ? [ownerEmail, ...invitees] : invitees;
@@ -260,7 +275,7 @@ export function ConfirmStakeholdersScreen() {
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
     const text = event.clipboardData.getData("text");
-    if (finishing || !LIST_PATTERN.test(text.trim())) return;
+    if (addWaits || !LIST_PATTERN.test(text.trim())) return;
     event.preventDefault();
     addFrom(draftEmail.trim() ? `${draftEmail}, ${text}` : text);
   };
@@ -273,7 +288,7 @@ export function ConfirmStakeholdersScreen() {
   };
 
   const header = (
-    <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)] lg:pr-[var(--space-800)] xl:pr-[var(--space-1000)] [&_h1]:text-balance">
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-300)]">
       <CreateFlowHeaderLockup
         title={t("title")}
         description={t("description")}
@@ -285,7 +300,11 @@ export function ConfirmStakeholdersScreen() {
 
   if (manageStakeholdersIntent) {
     return (
-      <CreateFlowTwoColumnSelectShell header={header} lgVerticalAlign="start">
+      <CreateFlowTwoColumnSelectShell
+        header={header}
+        lgVerticalAlign="start"
+        lgScrollHeaderLabel={t("previewCaption")}
+      >
         {editingPublishedRuleId.length > 0 ? (
           <PublishedStakeholdersManagePanel ruleId={editingPublishedRuleId} />
         ) : null}
@@ -295,7 +314,11 @@ export function ConfirmStakeholdersScreen() {
   }
 
   return (
-    <CreateFlowTwoColumnSelectShell header={header} lgVerticalAlign="start">
+    <CreateFlowTwoColumnSelectShell
+      header={header}
+      lgVerticalAlign="start"
+      lgScrollHeaderLabel={t("previewCaption")}
+    >
       {/* Holds the field at the middle of the column however long the list gets.
           78px is what the shell's paddings, its gap and the field's own height
           leave to take off half the column. */}
@@ -303,9 +326,9 @@ export function ConfirmStakeholdersScreen() {
         aria-hidden
         className="hidden shrink-0 lg:block lg:h-[calc(50%-78px)]"
       />
-      {/* The shell leaves 48 under the last line and the footer 12 more. The
-          margin takes that down to 24 above the progress bar. */}
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:-mb-[36px]">
+      {/* The shell leaves 48 under the last line. The margin takes that down
+          to 24 above the progress bar. */}
+      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:-mb-[var(--space-600)]">
         <div
           className={`flex w-full flex-col gap-[var(--space-600)] ${PINNED_FIELD_CLASS}`}
         >
@@ -331,13 +354,14 @@ export function ConfirmStakeholdersScreen() {
                 textHint={fieldError || false}
                 onChange={(event) => {
                   setDraftEmail(event.target.value);
+                  if (!draftRead) stayOnThisStep();
                   setFieldError(null);
                   setPasteResult(null);
                 }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter") return;
                   event.preventDefault();
-                  addFrom(draftEmail);
+                  if (!addWaits) addFrom(draftEmail);
                 }}
               />
             </div>
@@ -347,7 +371,7 @@ export function ConfirmStakeholdersScreen() {
                 size="large"
                 buttonType="outline"
                 palette="default"
-                disabled={finishing || draftEmail.trim() === ""}
+                disabled={addWaits || draftEmail.trim() === ""}
                 onClick={() => {
                   addFrom(draftEmail);
                   // An empty field turns this button off, which drops its focus.
@@ -421,7 +445,7 @@ export function ConfirmStakeholdersScreen() {
             {countLine}
           </p>
         ) : null}
-        <p className="text-small-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="measure-small text-small-paragraph text-[var(--color-content-default-secondary)]">
           {t("privacy")}
         </p>
         <InviteRulePreview className="flex lg:hidden" />

@@ -120,15 +120,16 @@ describe("buildRuleStakeholderInviteMail", () => {
     }
   });
 
-  it("names the privacy page Privacy in the plain text", () => {
+  it("names the privacy page Privacy", () => {
     vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
-    const { text } = buildRuleStakeholderInviteMail({
+    const { html, text } = buildRuleStakeholderInviteMail({
       to: "rosa@example.org",
       verifyUrl: VERIFY_URL,
       origin: "https://communityrule.info",
       communityName: "Juniper Street Food Share",
       inviterEmail: "maya@example.org",
     });
+    expect(html).toContain(">Privacy</a>");
     expect(text).toContain("\nPrivacy https://communityrule.info/privacy\n");
   });
 
