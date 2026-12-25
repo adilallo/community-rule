@@ -1,0 +1,104 @@
+"use client";
+
+import copy from "../../../../messages/en/create/community/communityPlace.json";
+import Chip from "../../../components/controls/Chip";
+import type { PlaceSearch } from "../hooks/usePlaceSearch";
+import type { CommunityPlace, PlaceAnswer } from "../utils/placeAnswer";
+
+export interface PlaceChoicesProps {
+  search: PlaceSearch;
+  /** What stands in the field. */
+  text: string;
+  picked: PlaceAnswer["picked"];
+  /** Why Enter did nothing. */
+  reminder: string | null;
+  onPick: (_place: CommunityPlace) => void;
+  onKeep: () => void;
+}
+
+const LINE =
+  "measure-small text-small-paragraph text-[color:var(--color-content-default-tertiary)] [overflow-wrap:anywhere]";
+/** Reaches 44 high around a 30 high chip without moving anything. */
+const PRESS_AREA =
+  "relative before:absolute before:inset-x-0 before:-inset-y-[7px]";
+
+/** A place can hold `$&`, which a plain replacement text would act on. */
+const withWords = (template: string, words: string) =>
+  template.replace("{words}", () => words);
+
+function messageFor(search: PlaceSearch, text: string, failed: string) {
+  if (search.status === "none") return withWords(copy.notListed, text);
+  return search.status === "failed" ? failed : null;
+}
+
+function spokenFor(search: PlaceSearch, message: string | null) {
+  if (search.status === "idle" || !search.isCurrent) return "";
+  if (search.status !== "matches") return message;
+  const { length } = search.places;
+  return length === 1
+    ? copy.oneMatch
+    : copy.manyMatches.replace("{count}", String(length));
+}
+
+/**
+ * Figma: "Create Community / Place" (29055:632012). The places that match, or
+ * the words to keep when none does.
+ */
+export function PlaceChoices({
+  search,
+  text,
+  picked,
+  reminder,
+  failedMessage = copy.searchFailed,
+  onPick,
+  onKeep,
+}: PlaceChoicesProps & {
+  /** What it says when the search did not work. */
+  failedMessage?: string;
+}) {
+  const message = messageFor(search, text, failedMessage);
+  let places: CommunityPlace[] = [];
+  if (search.status === "matches") places = search.places;
+  // A place from an earlier visit, before anything is typed.
+  else if (picked && picked !== "own") places = [picked];
+  const canKeep = message !== null || picked === "own";
+
+  return (
+    <div className="flex w-full flex-col gap-[var(--space-300)]">
+      {message ? <p className={LINE}>{message}</p> : null}
+      {reminder ? <p className={LINE}>{reminder}</p> : null}
+      {/* The lines above change with every letter. This waits for the answer. */}
+      <p aria-live="polite" className="sr-only">
+        {reminder ?? (picked ? "" : spokenFor(search, message))}
+      </p>
+      {places.length > 0 || canKeep ? (
+        <div
+          role="group"
+          aria-label={copy.matchesLabel}
+          className="flex flex-wrap gap-x-[var(--space-200)] gap-y-[14px]"
+        >
+          {places.map((place) => (
+            <Chip
+              key={place.id}
+              label={place.label}
+              selected={
+                picked !== null && picked !== "own" && picked.id === place.id
+              }
+              className={PRESS_AREA}
+              onClick={() => onPick(place)}
+            />
+          ))}
+          {canKeep ? (
+            <Chip
+              key="own"
+              label={withWords(copy.keep, text)}
+              selected={picked === "own"}
+              className={PRESS_AREA}
+              onClick={onKeep}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
