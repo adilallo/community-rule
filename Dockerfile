@@ -3,7 +3,7 @@
 # Install:       cloudron install    (reads CloudronManifest.json from repo root)
 # See docs/guides/ops-backend-deploy.md §9.
 
-FROM node:20-bookworm-slim AS base
+FROM node:22.24.0-bookworm-slim AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -13,21 +13,21 @@ COPY package.json package-lock.json ./
 # Copy the Prisma schema so the project's `postinstall` (which runs
 # `prisma generate`) succeeds during install.
 COPY prisma ./prisma
-# `npm install` rather than `npm ci`:
-#   1. `npm ci` strictly validates the lockfile and refuses when sub-tree
-#      resolutions drift (a recurring nuisance because the lockfile is
-#      generated on darwin-arm64 by default).
-#   2. `npm install` reuses the lockfile when it can but tolerates
-#      platform-specific reshuffles for Linux-only optional deps
-#      (`lightningcss-linux-*-gnu`, `@tailwindcss/oxide-linux-*-gnu`,
-#      `@next/swc-linux-*-gnu`, etc.) that Next.js needs at build time.
-RUN npm install --no-audit --fund=false
+# Keep optional packages enabled for SWC, Tailwind and Lightning CSS.
+RUN --mount=type=tmpfs,target=/root/.npm \
+  npm ci --engine-strict --no-audit --no-fund \
+  && node -e "require('lightningcss'); require('@tailwindcss/oxide')"
 
-FROM base AS builder
-RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
-COPY --from=deps /app/node_modules ./node_modules
+# The standalone trace omits the migration CLI. Copy its locked dependency
+# tree separately so migrations and client generation use the same install.
+RUN npm query '#prisma, #prisma *' | node -e '\
+  const fs = require("node:fs"); \
+  for (const { location } of JSON.parse(fs.readFileSync(0))) \
+    fs.cpSync(location, "/opt/migrate/" + location, { recursive: true });'
+
+FROM deps AS builder
 COPY . .
-RUN npm run build
+RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build
 # Standalone output omits TS sources the seed imports; bundle seed + JSON paths
 # so `node prisma/seed.bundle.cjs` works in the slim runner (no tsx/lib/ tree).
 RUN ./node_modules/.bin/esbuild prisma/seed.ts \
@@ -52,7 +52,7 @@ FROM base AS runner
 RUN apt-get update -y && apt-get install -y openssl gosu && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 
-# Reuse the `node` user (uid/gid 1000) shipped in node:20-bookworm-slim.
+# Reuse the `node` user (uid/gid 1000) shipped in the base image.
 # Cloudron's localstorage addon mounts /app/data with root:root ownership at
 # runtime; start.sh chowns it to node:node before dropping privileges.
 
@@ -67,9 +67,12 @@ COPY --from=builder --chown=node:node /app/team-rule.bundle.cjs ./team-rule.bund
 COPY --from=builder --chown=node:node /app/data ./seed-data
 ENV SEED_DATA_DIR=/app/seed-data
 
-# Prisma CLI (devDependency) is not in the Next.js standalone trace. Install
-# globally in the runner so start.sh can run `prisma migrate deploy`.
-RUN npm install -g prisma@6.19.3
+COPY --from=deps /opt/migrate /opt/migrate
+RUN ln -s /opt/migrate/node_modules/prisma/build/index.js /usr/local/bin/prisma \
+  && node -e '\
+    const cli = require("/opt/migrate/node_modules/prisma/package.json"); \
+    const { Prisma } = require("@prisma/client"); \
+    require("node:assert/strict").equal(cli.version, Prisma.prismaVersion.client);'
 
 # Cloudron's runtime rootfs is read-only except /tmp, /run, /app/data.
 # Three marketing routes use ISR (`revalidate`) and write to .next/cache;
