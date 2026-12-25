@@ -236,7 +236,7 @@ const TEMPLATES: {
     title: "Circles",
     category: "Governance pattern",
     description:
-      "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
+      "Small circles decide the work in their own area. Each circle sends a delegate to a council that decides what affects more than one circle.",
     sortOrder: 0,
     featured: false,
     body: bodyFromSlugComposition("consensus-clusters"),
@@ -276,7 +276,7 @@ const TEMPLATES: {
     title: "Solidarity Network",
     category: "Governance pattern",
     description:
-      "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
+      "Each local group decides for itself. A hub passes resources between groups and gives none of them orders.",
     sortOrder: 4,
     featured: true,
     body: bodyFromSlugComposition("solidarity-network"),
@@ -316,7 +316,7 @@ const TEMPLATES: {
     title: "Quadratic Governance",
     category: "Governance pattern",
     description:
-      "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
+      "Each member gets a budget of votes. One vote on a question uses one and two votes use four. A majority cannot easily outvote a minority that cares more.",
     sortOrder: 8,
     featured: false,
     body: bodyFromSlugComposition("quadratic-governance"),
