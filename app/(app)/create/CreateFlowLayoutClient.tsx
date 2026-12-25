@@ -1325,7 +1325,8 @@ function CreateFlowLayoutContent({
               customRuleConfirmFooter ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
                 {customRuleConfirmFooter.step === "core-values" &&
-                !reviewReturnTarget ? (
+                !reviewReturnTarget &&
+                !templatePathFromState(state) ? (
                   <Button
                     buttonType="outline"
                     palette="default"

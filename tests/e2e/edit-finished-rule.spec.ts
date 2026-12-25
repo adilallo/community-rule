@@ -334,3 +334,12 @@ test("Cancel drops the edit and does not touch the finished Rule", async ({
   await expect(chip(page, "Open admission")).toBeVisible();
   await expect(page.getByText("Fern Street Garden").first()).toBeVisible();
 });
+
+test("a question left without an agreement says so", async ({ page }) => {
+  await openTheEdit(page);
+  const missing = main(page).getByText("No agreement yet. Add one to finish.");
+  await expect(missing).toHaveCount(0);
+  await takeOut(page, "Open admission");
+  await expect(missing).toHaveCount(1);
+  await expect(missing).toBeVisible();
+});
