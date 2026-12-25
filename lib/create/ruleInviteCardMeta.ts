@@ -56,12 +56,13 @@ export function inviteRuleValueAndCardCounts(document: unknown): {
   return { values, cards };
 }
 
-/** Tag on the invite Rule card (`3 VALUES AND 6 CARDS`). */
+/** Tag on the invite Rule card (`3 VALUES AND 6 AGREEMENTS`). */
 export function inviteRuleCountsLabel(document: unknown): string {
   const { values, cards } = inviteRuleValueAndCardCounts(document);
   const valuePart = values === 1 ? "1 VALUE" : `${values} VALUES`;
-  const cardPart = cards === 1 ? "1 CARD" : `${cards} CARDS`;
-  return `${valuePart} AND ${cardPart}`;
+  const agreementPart =
+    cards === 1 ? "1 AGREEMENT" : `${cards} AGREEMENTS`;
+  return `${valuePart} AND ${agreementPart}`;
 }
 
 function countsSentence(

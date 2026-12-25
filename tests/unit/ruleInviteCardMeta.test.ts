@@ -59,7 +59,7 @@ describe("inviteRuleCountsLabel", () => {
           },
         ],
       }),
-    ).toBe("3 VALUES AND 2 CARDS");
+    ).toBe("3 VALUES AND 2 AGREEMENTS");
   });
 
   it("counts titled cards that still have no words", () => {
@@ -90,7 +90,7 @@ describe("inviteRuleCountsLabel", () => {
           ],
         },
       }),
-    ).toBe("0 VALUES AND 2 CARDS");
+    ).toBe("0 VALUES AND 2 AGREEMENTS");
   });
 });
 
