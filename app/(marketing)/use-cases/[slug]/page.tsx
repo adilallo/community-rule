@@ -12,6 +12,7 @@ import {
   isUseCaseDetailSlug,
   USE_CASE_DETAIL_SLUGS,
   useCaseContentKeyForSlug,
+  type UseCaseDetailSlug,
 } from "../../../../lib/useCaseSyntheticPost";
 import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
@@ -28,14 +29,12 @@ export function generateStaticParams() {
   return USE_CASE_DETAIL_SLUGS.map((slug) => ({ slug }));
 }
 
-type ContentKey = ReturnType<typeof useCaseContentKeyForSlug>;
-
 /** Search and link previews. A banner line that misleads on its own has another here. */
-function previewDescription(contentKey: ContentKey): string {
+function previewWords(slug: UseCaseDetailSlug) {
+  const contentKey = useCaseContentKeyForSlug(slug);
   const meta = messages.metadata.useCasesDetail[contentKey];
-  return "description" in meta
-    ? meta.description
-    : messages.pages.useCasesDetail[contentKey].banner.description;
+  const { description } = messages.pages.useCasesDetail[contentKey].banner;
+  return { description, ...meta };
 }
 
 export async function generateMetadata({
@@ -46,16 +45,14 @@ export async function generateMetadata({
     return {};
   }
 
-  const contentKey = useCaseContentKeyForSlug(slug);
-  const meta = messages.metadata.useCasesDetail[contentKey];
-  const description = previewDescription(contentKey);
+  const { title, description, keywords } = previewWords(slug);
 
   return routeMetadata(`/use-cases/${slug}`, {
-    title: meta.title,
+    title,
     description,
-    keywords: meta.keywords,
+    keywords,
     openGraph: {
-      title: meta.title,
+      title,
       description,
       type: "website",
       siteName: messages.metadata.siteName,
@@ -80,7 +77,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: entry.banner.title,
-    description: previewDescription(useCaseContentKeyForSlug(slug)),
+    description: previewWords(slug).description,
     url: absoluteSiteUrl(`/use-cases/${slug}`, origin),
     publisher: {
       "@type": "Organization",
