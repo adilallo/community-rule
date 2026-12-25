@@ -34,6 +34,7 @@ import {
   RADIO_NET_CARD,
   savedCardsState,
 } from "../fixtures/savedCards";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 const LOST_PHONE: CustomMethodCardFieldBlock = {
   kind: "text",
@@ -305,23 +306,72 @@ describe("going back to the library card", () => {
     );
   });
 
-  it("does not call a card changed because the library's words changed since", () => {
-    const { corePrinciple } = decisionApproachPresetFor("supermajority-rule");
-    const earlier = corePrinciple.replace(
-      "unless another agreement sets its own share.",
-      "so every high bar in this Rule uses the same number.",
-    );
-    expect(earlier).not.toBe(corePrinciple);
-    const saved = write(
-      draftMethodCardParts(open("decisionApproaches", "supermajority-rule")),
-      { corePrinciple: earlier },
-    );
-    expect(differsFromLibraryCard(saved)).toBe(false);
-    expect(
-      differsFromLibraryCard(
-        write(saved, { corePrinciple: `${earlier} We vote in June.` }),
-      ),
-    ).toBe(true);
+  describe("when the library's words changed since", () => {
+    const EARLIER = earlier.supermajorityCorePrinciple;
+    const withWords = (
+      group: MethodFacetGroupKey,
+      cardId: string,
+      words: Record<string, string>,
+    ) => write(draftMethodCardParts(open(group, cardId)), words);
+
+    it("does not call the earlier Supermajority reason a change", () => {
+      expect(EARLIER).not.toBe(
+        decisionApproachPresetFor("supermajority-rule").corePrinciple,
+      );
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", "supermajority-rule", {
+            corePrinciple: EARLIER,
+          }),
+        ),
+      ).toBe(false);
+    });
+
+    it.each([
+      ["one word changed in it", EARLIER.replace("every high bar", "each bar")],
+      ["a sentence added to it", `${EARLIER} We vote in June.`],
+    ])("calls it a change with %s", (_case, corePrinciple) => {
+      expect(corePrinciple).not.toBe(EARLIER);
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", "supermajority-rule", {
+            corePrinciple,
+          }),
+        ),
+      ).toBe(true);
+    });
+
+    it.each([
+      ["majority-rule", "corePrinciple"],
+      ["supermajority-rule", "objectionsDeadlocks"],
+    ])("calls it a change in %s, %s", (cardId, field) => {
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", cardId, { [field]: EARLIER }),
+        ),
+      ).toBe(true);
+    });
+
+    it("calls a sentence the community added a change, also one the values used to end with", () => {
+      const { corePrinciple } = decisionApproachPresetFor("supermajority-rule");
+      const lastSentence =
+        "We acknowledge a tension with Speed (Voting twice vs opening on time).";
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", "supermajority-rule", {
+            corePrinciple: `${corePrinciple} ${lastSentence}`,
+          }),
+        ),
+      ).toBe(true);
+      const { eligibility } = membershipPresetFor("accounts-and-keys");
+      expect(
+        differsFromLibraryCard(
+          withWords("membership", "accounts-and-keys", {
+            eligibility: `${eligibility} ${lastSentence}`,
+          }),
+        ),
+      ).toBe(true);
+    });
   });
 
   it("restores the stored words and drops what was added", () => {

@@ -35,6 +35,8 @@ export type ValueDialogProps = {
   draft: CoreValueDetailEntry;
   onDraftChange: (_next: CoreValueDetailEntry) => void;
   generateDraft?: CoreValueDetailEntry;
+  /** Meanings Generate draft inserted before the library changed them. */
+  earlierMeanings?: readonly string[];
   onClose: () => void;
   onConfirm: () => void;
   onDeselect?: () => void;
@@ -55,6 +57,7 @@ function ValueDialogComponent({
   draft,
   onDraftChange,
   generateDraft,
+  earlierMeanings,
   onClose,
   onConfirm,
   onDeselect,
@@ -200,6 +203,7 @@ function ValueDialogComponent({
             onChange={(meaning) => onDraftChange({ ...draft, meaning })}
             placeholder={t.placeholder}
             generateDraftText={generateDraft?.meaning}
+            earlierDraftTexts={earlierMeanings}
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
             filledHint={t.filledHint}

@@ -13,6 +13,7 @@ import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext"
 import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 // An agreement left open with changes opens again on the next visit.
 afterEach(() => {
@@ -567,6 +568,52 @@ describe("FinalReviewScreen — chip detail modal", () => {
       "Value 1 (copy)",
     );
   });
+
+  it.each(["adaptability", "a-copied-value"])(
+    "tells the library's earlier meaning from the community's words, saved under %s",
+    async (id) => {
+      const meaning = earlier.valueMeanings.adaptability;
+      const view = render(
+        <FinalReviewWithStateProbe
+          onState={() => {}}
+          initial={{
+            selectedCoreValueIds: [id],
+            coreValuesChipsSnapshot: [
+              { id, label: "Adaptability", state: "selected" },
+            ],
+            coreValueDetailsByChipId: { [id]: { meaning, signals: "" } },
+          }}
+        />,
+      );
+      try {
+        fireEvent.click(
+          await screen.findByRole("button", {
+            name: catalogChipName("Adaptability"),
+          }),
+        );
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.click(
+          within(dialog).getByRole("button", {
+            name: "What does this value mean to your community?",
+          }),
+        );
+        const field = within(dialog).getByRole("textbox");
+        expect(field).toHaveValue(meaning);
+        expect(field).toHaveAccessibleDescription(/^A first draft\./);
+        fireEvent.change(field, {
+          target: {
+            value: meaning.replace("our word", "our weekly meeting"),
+          },
+        });
+        expect(field).toHaveAccessibleDescription(
+          /^These are your community’s words\./,
+        );
+      } finally {
+        view.unmount();
+        clearCoreValueDetailsLocalStorage();
+      }
+    },
+  );
 
   it("saves in-modal edits to extra value field blocks", async () => {
     let latest: CreateFlowState = {};
