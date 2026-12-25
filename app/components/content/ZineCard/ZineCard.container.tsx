@@ -2,8 +2,8 @@
 
 /**
  * Figma: ZineThumbnail (22137:893478 beside the words, 22137:893492 above
- * them). The card of one Anthology zine: its cover, then the words on the
- * cover's own color.
+ * them). The card of one Anthology zine, or of the guide (25386:169122,
+ * 25386:169089): its cover, then the words on the cover's own color.
  */
 import { memo } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -25,6 +25,7 @@ const ZineCardContainer = memo<ZineCardProps>(
     description,
     date,
     card,
+    coverIsTitle = false,
     href,
     verticalFrom = "md",
     className = "",
@@ -35,11 +36,16 @@ const ZineCardContainer = memo<ZineCardProps>(
       <ZineCardView
         title={title}
         description={description}
-        dateLine={t("dateLine")
-          .replace("{date}", formatDate(date))
-          .replace("{minutes}", String(card.minutes))}
+        dateLine={
+          card.minutes === undefined
+            ? formatDate(date)
+            : t("dateLine")
+                .replace("{date}", formatDate(date))
+                .replace("{minutes}", String(card.minutes))
+        }
         coverSrc={`/content/blog/${card.cover}`}
         coverAlt={card.coverAlt ?? ""}
+        coverIsTitle={coverIsTitle}
         color={card.color}
         lightWords={card.lightWords ?? false}
         href={href}

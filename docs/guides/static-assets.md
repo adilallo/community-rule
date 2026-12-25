@@ -43,6 +43,7 @@ Do not duplicate the same glyph in both places unless migrating between systems.
   `-og.png` (1200×630 share image), and `-ornament-right.png` /
   `-ornament-left.png` (body gutter shapes). An Anthology zine has its art in
   `zines/`, with its number in front, and only `-og.png` under its slug.
+  The guide's card on Learn uses `guide-card-poster.webp`.
 - **Favicon** reuses `assets/logos/community-rule.svg` (`ASSETS.LOGO` in
   `app/layout.tsx` metadata) plus generated root binaries for Safari/iOS:
   `public/favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, and
