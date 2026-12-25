@@ -332,6 +332,12 @@ export function useCompletedRuleShareExport({
       try {
         if (format === "pdf") {
           await downloadStoredRuleAsPdf(exportSource, origin);
+          setActionBanner({
+            key: "completedPdfDownloaded",
+            status: "positive",
+            title: t("pdfDownloadedTitle"),
+            description: t("pdfDownloadedDescription"),
+          });
         } else if (format === "print") {
           const opened = printStoredRule(exportSource, origin);
           setActionBanner(
@@ -346,6 +352,12 @@ export function useCompletedRuleShareExport({
           );
         } else {
           downloadStoredRuleAsMarkdown(exportSource, origin);
+          setActionBanner({
+            key: "completedMarkdownDownloaded",
+            status: "positive",
+            title: t("markdownDownloadedTitle"),
+            description: t("markdownDownloadedDescription"),
+          });
         }
       } catch {
         setActionBanner({

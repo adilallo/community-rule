@@ -195,7 +195,7 @@ describe("InvitedRuleView", () => {
     ).toBe("hsl(58, 94%, 89%)");
   });
 
-  it("says so when the PDF fails, and clears it when the next one works", async () => {
+  it("says so when the PDF fails, and that it is downloaded when the next one works", async () => {
     output.pdf.mockRejectedValueOnce(new Error("no font"));
     render(<InvitedRuleView {...baseProps} />);
 
@@ -206,6 +206,13 @@ describe("InvitedRuleView", () => {
     );
 
     await userEvent.click(button);
+    expect(await screen.findByText("Your PDF is downloaded")).toBeVisible();
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent(
+      "Print a copy for anyone who reads on paper.",
+    );
+
+    await userEvent.click(within(notice).getByRole("button"));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

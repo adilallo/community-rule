@@ -202,6 +202,56 @@ describe("the picture beside the Rule's name", () => {
   });
 });
 
+describe("the space around the PDF's lines", () => {
+  const PAGE_HEIGHT = 792;
+  const HEADING_SIZE = 18;
+  const MARK_FOOT = ((12.7 + 19) * 72) / 25.4;
+  const sentence = "A food share that runs every Sunday on Juniper Street. ";
+
+  async function drawnOn(rule: Partial<RuleExportDocument>) {
+    const drawn = pageContents((await pdfOf(rule)).raw);
+    return {
+      lines: [
+        ...drawn.matchAll(/^[\d.]+ ([\d.]+) m\n([\d.]+) \1 l\nS/gm),
+      ]
+        // The closing link's underline stops well short of the right margin.
+        .filter(([, , right]) => Number(right) > 500)
+        .map(([, y]) => Number(y)),
+      headings: [
+        ...drawn.matchAll(
+          /1 0 0 1 [\d.]+ ([\d.]+) Tm\n\/F\d+ ([\d.]+) Tf/g,
+        ),
+      ]
+        .filter(([, , size]) => Number(size) === HEADING_SIZE)
+        .map(([, y]) => PAGE_HEIGHT - Number(y)),
+      texts: [...drawn.matchAll(/1 0 0 1 [\d.]+ ([\d.]+) Tm/g)].map(
+        ([, y]) => PAGE_HEIGHT - Number(y),
+      ),
+    };
+  }
+
+  it.each([0, 1, 2, 4])(
+    "keeps the mark and every line clear of the words, %i sentences long",
+    async (sentences) => {
+      const { lines, headings, texts } = await drawnOn({
+        summary: sentence.repeat(sentences).trim(),
+      });
+      expect(headings).toHaveLength(2);
+      expect(lines).toHaveLength(2);
+      const headerFoot = Math.max(
+        MARK_FOOT,
+        ...texts.filter((y) => y < lines[0]),
+      );
+      expect(lines[0] - headerFoot).toBeGreaterThanOrEqual(24);
+      headings.forEach((baseline, index) => {
+        expect(
+          baseline - HEADING_SIZE - lines[index],
+        ).toBeGreaterThanOrEqual(12 * 0.75);
+      });
+    },
+  );
+});
+
 describe("the PDF's page breaks", () => {
   type Drawn = { page: number; text: string; x: number; y: number };
 

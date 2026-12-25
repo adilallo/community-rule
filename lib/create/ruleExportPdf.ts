@@ -35,7 +35,8 @@ const HEADER_INDENT = mm(25.4);
 const MARK_SIZE = mm(19);
 const MARK_SCALE = MARK_SIZE / COMMUNITY_MARK_SIZE;
 const LOGO_RING = px(2);
-const DIVIDER_GAP = mm(3);
+const HEADER_GAP = px(32);
+const DIVIDER_GAP = px(16);
 
 const INK = "#141414";
 const FOOTER_INK = "#464646";
@@ -378,7 +379,7 @@ export async function ruleExportDocumentToPdfBytes(
       headerWidth,
     );
   }
-  y = (pageNumber === 1 ? Math.max(y, markBottom) : y) + mm(4);
+  y = (pageNumber === 1 ? Math.max(y, markBottom) : y) + HEADER_GAP;
 
   if (rule.agreement) {
     const blocks = [

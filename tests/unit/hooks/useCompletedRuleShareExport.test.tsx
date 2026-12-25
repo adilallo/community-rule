@@ -353,7 +353,23 @@ describe("useCompletedRuleShareExport", () => {
       const anchorEl = anchorUnknown as HTMLAnchorElement;
       expect(anchorEl.getAttribute("download")).toBe("Garden norms Rule.pdf");
       expect(anchorEl.getAttribute("href")).toBe("blob:unit-test");
-      expect(setBanner).not.toHaveBeenCalled();
+      expect(setBanner).toHaveBeenCalledExactlyOnceWith({
+        key: "completedPdfDownloaded",
+        status: "positive",
+        title: "Your PDF is downloaded",
+        description: "Print a copy for anyone who reads on paper.",
+      });
+
+      await act(async () => {
+        await result.current.onSelectExportFormat("markdown");
+      });
+      expect(setBanner).toHaveBeenLastCalledWith({
+        key: "completedMarkdownDownloaded",
+        status: "positive",
+        title: "Markdown is downloaded",
+        description:
+          "Put it in a wiki or a shared folder so your community can find it.",
+      });
     } finally {
       Reflect.deleteProperty(URL, "createObjectURL");
       Reflect.deleteProperty(URL, "revokeObjectURL");

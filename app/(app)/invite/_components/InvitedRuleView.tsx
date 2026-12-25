@@ -13,6 +13,7 @@ import CommunityLogo from "../../../components/asset/CommunityLogo";
 import Logo from "../../../components/asset/Logo";
 import Icon from "../../../components/asset/icon";
 import Button from "../../../components/buttons/Button";
+import Alert from "../../../components/modals/Alert";
 import CommunityRule from "../../../components/type/CommunityRule";
 import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -78,7 +79,8 @@ export function InvitedRuleView({
   const copyingRef = useRef(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [bannerOpen, setBannerOpen] = useState(true);
-  const [outputError, setOutputError] = useState<{
+  const [outputNotice, setOutputNotice] = useState<{
+    status: "positive" | "warning" | "danger";
     title: string;
     description: string;
   } | null>(null);
@@ -129,9 +131,14 @@ export function InvitedRuleView({
   const handlePdf = async () => {
     try {
       await downloadStoredRuleAsPdf(storedRule, window.location.origin);
-      setOutputError(null);
+      setOutputNotice({
+        status: "positive",
+        title: tCompleted("pdfDownloadedTitle"),
+        description: tCompleted("pdfDownloadedDescription"),
+      });
     } catch {
-      setOutputError({
+      setOutputNotice({
+        status: "danger",
         title: t("exportFailedTitle"),
         description: t("exportFailedDescription"),
       });
@@ -140,10 +147,11 @@ export function InvitedRuleView({
 
   const handlePrint = () => {
     const opened = printStoredRule(storedRule, window.location.origin);
-    setOutputError(
+    setOutputNotice(
       opened
         ? null
         : {
+            status: "warning",
             title: tCompleted("printBlockedTitle"),
             description: tCompleted("printBlockedDescription"),
           },
@@ -276,15 +284,6 @@ export function InvitedRuleView({
                 {t("print")}
               </Button>
             </div>
-            {outputError ? (
-              <div
-                role="alert"
-                className="text-small-paragraph text-[var(--color-content-invert-primary)] print:hidden"
-              >
-                <p className="font-medium">{outputError.title}</p>
-                <p>{outputError.description}</p>
-              </div>
-            ) : null}
           </div>
           <div className="min-w-0 lg:col-span-7 tall:lg:min-h-0">
             <RuleDocumentScrollRegion
@@ -349,6 +348,19 @@ export function InvitedRuleView({
           </div>
         </div>
       </div>
+
+      {outputNotice ? (
+        <div className="sticky bottom-0 z-[2] shrink-0 print:hidden">
+          <Alert
+            key={outputNotice.title}
+            type="toast"
+            status={outputNotice.status}
+            title={outputNotice.title}
+            description={outputNotice.description}
+            onClose={() => setOutputNotice(null)}
+          />
+        </div>
+      ) : null}
 
       <MakeACopyDialog
         isOpen={copyOpen}
