@@ -31,7 +31,7 @@ export interface PruneStore extends Partial<NamedUploadReader> {
     }) => Promise<{ count: number }>;
   };
   deletedRuleCopy?: {
-    deleteMany: (args: {
+    deleteMany: (_args: {
       where: { expiresAt: { lt: Date }; ruleId: { notIn: string[] } };
     }) => Promise<{ count: number }>;
   };
@@ -40,7 +40,7 @@ export interface PruneStore extends Partial<NamedUploadReader> {
       where: Record<string, unknown>;
       select: { id: true };
     }) => Promise<Array<{ id: string }>>;
-    updateMany: (args: {
+    updateMany: (_args: {
       where: { id: { in: string[] } };
       data: { ruleId: null };
     }) => Promise<{ count: number }>;
