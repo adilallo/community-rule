@@ -27,6 +27,12 @@ const HOVER_EDGE =
   "outline-2 -outline-offset-2 outline-transparent outline-solid hover:outline-[var(--color-border-invert-brand-primary)]";
 const FOCUS_RING =
   "focus-visible:shadow-[var(--shadow-focus-default)] focus-visible:outline-none";
+/** As wide as the words, so a press beside a short name does nothing. */
+const TITLE_CONTROL =
+  "block w-fit max-w-full break-words text-left decoration-2 underline-offset-4 hover:underline active:opacity-70";
+/** Links are 14 or 18 tall. The padding makes the press area at least 24; the margin and the outline take it back, so nothing moves. */
+const BOTTOM_LINK =
+  "-m-[5px] shrink-0 p-[5px] focus-visible:outline-offset-[-1px]!";
 
 export function RuleView({
   title,
@@ -36,6 +42,7 @@ export function RuleView({
   descriptionEditAriaLabel,
   onTitleClick,
   titleEditAriaLabel,
+  titleHref,
   icon,
   backgroundColor,
   className,
@@ -72,15 +79,14 @@ export function RuleView({
   logoUploadAriaLabel,
 }: RuleViewProps) {
   const isLinkCard = Boolean(href) && interactive && !hasBottomLinks;
-  const overlayHref = hasBottomLinks ? href : undefined;
-  const isPressable = interactive || Boolean(overlayHref);
 
   const cardClassName = [
     backgroundColor,
     size === "L" ? "rule-l" : "rule-m",
     "relative flex w-full flex-col items-start shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)]",
-    isPressable ? `cursor-pointer ${HOVER_EDGE}` : "",
-    interactive ? "focus-visible:shadow-[var(--shadow-focus-default)]" : "",
+    interactive
+      ? `cursor-pointer ${HOVER_EDGE} focus-visible:shadow-[var(--shadow-focus-default)]`
+      : "",
     isLinkCard ? "text-inherit no-underline" : "",
     className,
   ]
@@ -222,6 +228,26 @@ export function RuleView({
               autoFocus={nameValue.trim().length === 0}
             />
           </div>
+        ) : titleHref ? (
+          <Title className={TITLE}>
+            <NextLink
+              href={titleHref}
+              className={`${TITLE_CONTROL} rounded-[var(--radius-100)] ${FOCUS_RING}`}
+            >
+              {title}
+            </NextLink>
+          </Title>
+        ) : onTitleClick && hasBottomLinks ? (
+          <Title className={TITLE}>
+            <InlineTextButton
+              underline={false}
+              ariaLabel={titleEditAriaLabel}
+              className={TITLE_CONTROL}
+              onClick={onTitleClick}
+            >
+              {title}
+            </InlineTextButton>
+          </Title>
         ) : titleControl ? (
           titleAs ? (
             <Title className="w-full min-w-0">{titleControl}</Title>
@@ -242,9 +268,10 @@ export function RuleView({
       key={link.id}
       variant="paragraph"
       type="primary"
+      aria-label={link.ariaLabel}
       href={link.href}
-      className={`relative z-10 shrink-0 ${
-        link.disabled ? "pointer-events-none opacity-50" : "pointer-events-auto"
+      className={`${BOTTOM_LINK} ${
+        link.disabled ? "pointer-events-none opacity-50" : ""
       }`}
       onClick={(event) => {
         event.stopPropagation();
@@ -275,7 +302,7 @@ export function RuleView({
             </Tag>
           ) : null}
           <div
-            className="flex min-w-0 flex-wrap items-center justify-end gap-x-[var(--rule-links-gap)] gap-y-[var(--space-200)]"
+            className="flex min-w-0 flex-wrap items-center justify-end gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
             data-figma-node="21867:46099"
           >
             {bottomLinks.map(renderBottomLink)}
@@ -406,21 +433,6 @@ export function RuleView({
       >
         {cardBody}
       </NextLink>
-    );
-  }
-
-  if (overlayHref) {
-    return (
-      <div {...cardProps} role="article">
-        <NextLink
-          href={overlayHref}
-          className={`absolute inset-0 z-0 rounded-[inherit] ${FOCUS_RING}`}
-          aria-label={cardAriaLabel}
-        />
-        <div className="pointer-events-none relative z-[1] flex w-full flex-col items-start gap-[var(--rule-gap)]">
-          {cardBody}
-        </div>
-      </div>
     );
   }
 

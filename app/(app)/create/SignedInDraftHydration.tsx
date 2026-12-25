@@ -12,7 +12,7 @@ import {
   readAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
 import { useCreateFlow } from "./context/CreateFlowContext";
-import { fetchDraftFromServer } from "../../../lib/create/api";
+import { loadServerDraft } from "../../../lib/create/api";
 import messages from "../../../messages/en/index";
 import Alert from "../../components/modals/Alert";
 import {
@@ -60,6 +60,8 @@ export function SignedInDraftHydration({
   touchedRef.current = interactionTouched;
 
   const [loadingHydration, setLoadingHydration] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const finishedUserIdRef = useRef<string | null>(null);
   const [freshEntryPending, setFreshEntryPending] = useState(false);
 
@@ -134,11 +136,18 @@ export function SignedInDraftHydration({
 
     let cancelled = false;
     setLoadingHydration(true);
+    setLoadFailed(false);
 
     void (async () => {
       try {
-        const serverDraft = await fetchDraftFromServer();
+        const loaded = await loadServerDraft();
         if (cancelled) return;
+        // Not finished: an empty step here does not mean the account has no draft.
+        if (loaded.ok === false) {
+          setLoadFailed(true);
+          return;
+        }
+        const serverDraft = loaded.draft;
 
         if (touchedRef.current) {
           finishedUserIdRef.current = userId;
@@ -173,7 +182,25 @@ export function SignedInDraftHydration({
     pathname,
     router,
     freshEntryPending,
+    attempt,
   ]);
+
+  if (loadFailed) {
+    const copy = messages.create.draftHydration;
+    return (
+      <Alert
+        type="banner"
+        status="danger"
+        title={copy.loadFailedTitle}
+        description={copy.loadFailedDescription}
+        // Once this browser holds answers, trying again would not replace them.
+        actionLabel={interactionTouched ? undefined : copy.loadFailedRetry}
+        onAction={() => setAttempt((n) => n + 1)}
+        onClose={() => setLoadFailed(false)}
+        className="w-full"
+      />
+    );
+  }
 
   if (!loadingHydration) return null;
 

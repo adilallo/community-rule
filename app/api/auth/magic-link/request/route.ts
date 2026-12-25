@@ -9,8 +9,14 @@ import {
   hashSessionToken,
   newSessionToken,
 } from "../../../../../lib/server/hash";
-import { sendMagicLinkEmail } from "../../../../../lib/server/mail";
-import { rateLimitKey } from "../../../../../lib/server/rateLimit";
+import {
+  sendMagicLinkEmail,
+  sendSaveProgressEmail,
+} from "../../../../../lib/server/mail";
+import {
+  rateLimitCoolingDown,
+  rateLimitKey,
+} from "../../../../../lib/server/rateLimit";
 import {
   dbUnavailable,
   errorJson,
@@ -22,9 +28,14 @@ import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
 import { getPublicOrigin } from "../../../../../lib/server/publicOrigin";
 import { magicLinkRequestBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
+import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
+import {
+  createFlowStepPathWithSyncDraft,
+  withoutDraftSaveId,
+} from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
 const IP_MIN_INTERVAL_MS = 20 * 1000;
@@ -37,19 +48,34 @@ function normalizeEmail(raw: unknown): string | null {
   return email;
 }
 
+/**
+ * Save your progress and the Log in dialog share this route. Only the first
+ * returns to the review step with the same address kept on the draft.
+ */
+function isSaveProgressRequest(
+  email: string,
+  nextPath: string | null,
+  draft: { communitySaveEmail?: string } | undefined,
+): boolean {
+  return (
+    nextPath != null &&
+    withoutDraftSaveId(nextPath) ===
+      createFlowStepPathWithSyncDraft("review") &&
+    normalizeEmail(draft?.communitySaveEmail) === email
+  );
+}
+
 export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { requestId }) => {
   if (!isDatabaseConfigured()) {
     return dbUnavailable();
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return errorJson("invalid_json", "Invalid JSON", 400);
+  const body = await readLimitedJson(request);
+  if (body.ok === false) {
+    return body.response;
   }
 
-  const parsed = magicLinkRequestBodySchema.safeParse(body);
+  const parsed = magicLinkRequestBodySchema.safeParse(body.value);
   if (!parsed.success) {
     return jsonFromZodError(parsed.error);
   }
@@ -69,14 +95,17 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
     request.headers.get("x-real-ip") ??
     "unknown";
 
-  const rlEmail = rateLimitKey(`magic-email:${email}`, EMAIL_MIN_INTERVAL_MS);
+  // A refusal under one limit must not use up the other.
+  const emailKey = `magic-email:${email}`;
+  if (!rateLimitCoolingDown(emailKey, EMAIL_MIN_INTERVAL_MS)) {
+    const rlIp = rateLimitKey(`magic-ip:${ip}`, IP_MIN_INTERVAL_MS);
+    if (rlIp.ok === false) {
+      return rateLimited(rlIp.retryAfterMs);
+    }
+  }
+  const rlEmail = rateLimitKey(emailKey, EMAIL_MIN_INTERVAL_MS);
   if (rlEmail.ok === false) {
     return rateLimited(rlEmail.retryAfterMs);
-  }
-
-  const rlIp = rateLimitKey(`magic-ip:${ip}`, IP_MIN_INTERVAL_MS);
-  if (rlIp.ok === false) {
-    return rateLimited(rlIp.retryAfterMs);
   }
 
   let pepper: string;
@@ -92,8 +121,7 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
 
   const guestClaimHashes = await snapshotGuestClaimHashesFromCookie();
 
-  await prisma.magicLinkToken.deleteMany({ where: { email } });
-  await prisma.magicLinkToken.create({
+  const created = await prisma.magicLinkToken.create({
     data: {
       email,
       tokenHash,
@@ -108,11 +136,30 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const verifyUrl = `${origin}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendMagicLinkEmail(email, verifyUrl, origin);
+    if (isSaveProgressRequest(email, nextPath, parsed.data.draft)) {
+      await sendSaveProgressEmail({
+        to: email,
+        verifyUrl,
+        origin,
+        communityName: parsed.data.draft?.title,
+      });
+    } else {
+      await sendMagicLinkEmail(email, verifyUrl, origin);
+    }
   } catch (err) {
     logRouteError(SCOPE, requestId, err, { phase: "sendMagicLinkEmail" });
-    await prisma.magicLinkToken.deleteMany({ where: { email } });
+    await prisma.magicLinkToken.deleteMany({ where: { id: created.id } });
     return errorJson("mail_failed", "Could not send email", 502);
+  }
+
+  // Older links go only once the new one is out, or a failed send would leave
+  // the person with no working link. A leftover link still expires by itself.
+  try {
+    await prisma.magicLinkToken.deleteMany({
+      where: { email, createdAt: { lt: created.createdAt } },
+    });
+  } catch (err) {
+    logRouteError(SCOPE, requestId, err, { phase: "deleteOlderLinks" });
   }
 
   return NextResponse.json({ ok: true });

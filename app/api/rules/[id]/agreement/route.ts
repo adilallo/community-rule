@@ -14,7 +14,7 @@ import {
   refuseRuleRequest,
   ruleReadAccess,
 } from "../../../../../lib/server/ruleAccess";
-import { isRuleAdminEmail } from "../../../../../lib/server/ruleAdmins";
+import { isRuleAdmin } from "../../../../../lib/server/ruleAdmins";
 import { getSessionUser } from "../../../../../lib/server/session";
 import { patchRuleAgreementBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
@@ -47,7 +47,7 @@ export const PATCH = apiRoute<RouteContext>(
     if (!user && !claimUpdate) {
       return unauthorized();
     }
-    const isAdmin = isRuleAdminEmail(user?.email ?? null);
+    const isAdmin = isRuleAdmin(user);
     if (user && row.userId !== user.id && !claimUpdate && !isAdmin) {
       return refuseRuleRequest(
         row,

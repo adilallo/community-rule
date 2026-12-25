@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { useCreateFlowDialogHistory } from "../../../app/(app)/create/hooks/useCreateFlowDialogHistory";
+import {
+  dialogHistoryDropped,
+  useCreateFlowDialogHistory,
+} from "../../../app/(app)/create/hooks/useCreateFlowDialogHistory";
 import { render, screen, waitFor } from "../../utils/test-utils";
 
 function DialogProbe() {
@@ -46,6 +49,33 @@ function TypingProbe() {
   );
 }
 
+function LeaveProbe({ onLeave }: { onLeave: () => void }) {
+  const [open, setOpen] = useState(false);
+  useCreateFlowDialogHistory(open, () => {
+    setOpen(false);
+  });
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      {open ? (
+        <div role="dialog">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              void dialogHistoryDropped().then(onLeave);
+            }}
+          >
+            Leave
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 describe("useCreateFlowDialogHistory", () => {
   it("closes the dialog on browser Back and stays on the page", async () => {
     const user = userEvent.setup();
@@ -79,5 +109,26 @@ describe("useCreateFlowDialogHistory", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+
+  it("lets a dialog button leave the page only after its history entry is gone", async () => {
+    const user = userEvent.setup();
+    const order: string[] = [];
+    window.addEventListener("popstate", () => order.push("entry dropped"), {
+      once: true,
+    });
+    render(<LeaveProbe onLeave={() => order.push("left")} />);
+
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Leave" }));
+
+    await waitFor(() => expect(order).toEqual(["entry dropped", "left"]));
+  });
+
+  it("does not wait when no dialog was open", async () => {
+    const wait = vi.spyOn(globalThis, "setTimeout");
+    await dialogHistoryDropped();
+    expect(wait).not.toHaveBeenCalled();
+    wait.mockRestore();
   });
 });

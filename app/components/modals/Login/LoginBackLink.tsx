@@ -9,7 +9,7 @@ export function LoginBackLink() {
   const link = useContext(LoginBackLinkContext);
   if (!link) return null;
   return (
-    <div className="text-small-label text-[var(--color-content-default-primary)] md:hidden">
+    <div className="text-small-paragraph text-[var(--color-content-default-tertiary)] md:hidden">
       {link}
     </div>
   );

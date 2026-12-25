@@ -18,13 +18,17 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
     busy = false,
     error = null,
     rules,
+    listStatus,
+    onRetryList,
     onExportPdf,
     onExportMarkdown,
     className = "",
   } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const listStatusRef = useRef<HTMLParagraphElement>(null);
   const titleId = useId();
+  const rulesHeadingId = useId();
   const copy = useMessages().modals.deleteAccount;
   const [understood, setUnderstood] = useState(false);
 
@@ -34,6 +38,12 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
     if (!isOpen) setUnderstood(false);
   }, [isOpen]);
 
+  const handleRetryList = () => {
+    // "Try again" goes away while the list loads, and would take the focus with it.
+    listStatusRef.current?.focus();
+    onRetryList();
+  };
+
   return (
     <DeleteAccountView
       isOpen={isOpen}
@@ -42,12 +52,16 @@ const DeleteAccountContainer = memo<DeleteAccountProps>((props) => {
       busy={busy}
       error={error}
       rules={rules}
+      listStatus={listStatus}
+      onRetryList={handleRetryList}
+      listStatusRef={listStatusRef}
       onExportPdf={onExportPdf}
       onExportMarkdown={onExportMarkdown}
       className={className}
       dialogRef={dialogRef}
       overlayRef={overlayRef}
       titleId={titleId}
+      rulesHeadingId={rulesHeadingId}
       copy={copy}
       understood={understood}
       onUnderstoodChange={setUnderstood}

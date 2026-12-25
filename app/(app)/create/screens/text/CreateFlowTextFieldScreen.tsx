@@ -7,6 +7,7 @@ import type { HeaderLockupJustificationValue } from "../../../../../lib/propNorm
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useCreateFlowContinueAttempt } from "../../context/CreateFlowContinueAttemptContext";
+import { useCommunitySaveError } from "../../context/CommunitySaveErrorContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { CREATE_FLOW_COMMUNITY_SAVE_FORM_ID } from "../../utils/createFlowPaths";
@@ -53,6 +54,7 @@ export function CreateFlowTextFieldScreen({
 }: Props) {
   const { markCreateFlowInteraction, updateState, state } = useCreateFlow();
   const { attempted } = useCreateFlowContinueAttempt();
+  const { error: saveError, sending: saveSending } = useCommunitySaveError();
   const t = useTranslation(messageNamespace);
 
   const persistedValue =
@@ -99,14 +101,15 @@ export function CreateFlowTextFieldScreen({
     isEmail &&
     attempted &&
     !isValidCreateFlowSaveEmail(value);
-  const showFieldError = nameError || emailError;
+  const sendError = isEmail ? saveError : null;
+  const showFieldError = nameError || emailError || sendError !== null;
   const errorCopy = nameError
     ? t("errorMessage")
     : emailError
       ? value.trim().length === 0
         ? t("emptyErrorMessage")
         : t("errorMessage")
-      : "";
+      : (sendError ?? "");
 
   const characterCount = value.length;
   const hint = showFieldError
@@ -136,7 +139,13 @@ export function CreateFlowTextFieldScreen({
             justification={headerJustification}
           />
         </div>
-        <div className="flex w-full flex-col gap-[var(--space-800)]">
+        {/* Live only around a send: always live, it reads the long hint while someone types. */}
+        <div
+          aria-live={
+            isEmail && (saveSending || saveError) ? "polite" : undefined
+          }
+          className="flex w-full flex-col gap-[var(--space-800)]"
+        >
           {multiline ? (
             <TextArea
               label={fieldLabel}

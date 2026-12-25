@@ -1,10 +1,15 @@
 import { Suspense } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
-import LoginForm from "../../app/components/modals/Login/LoginForm";
+import LoginForm, {
+  LAST_LOGIN_EMAIL_KEY,
+} from "../../app/components/modals/Login/LoginForm";
+import { MessagesProvider } from "../../app/contexts/MessagesContext";
+import messages from "../../messages/en/index";
 
 const { navMock } = vi.hoisted(() => ({
   navMock: {
@@ -67,6 +72,12 @@ function renderLoginForm() {
   );
 }
 
+/** The id in the link's return path, which the browser has to remember as well. */
+function sentSaveId(): string {
+  const nextPath = vi.mocked(requestMagicLink).mock.calls.at(-1)?.[1] ?? "";
+  return new URLSearchParams(nextPath.split("?")[1]).get("draftSave") ?? "none";
+}
+
 describe("LoginForm", () => {
   beforeEach(() => {
     vi.mocked(requestMagicLink).mockReset();
@@ -85,6 +96,7 @@ describe("LoginForm", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     window.sessionStorage.clear();
   });
 
@@ -213,11 +225,13 @@ describe("LoginForm", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "save@example.com",
-        "/create/community-structure?syncDraft=1",
+        expect.stringMatching(
+          /^\/create\/community-structure\?syncDraft=1&draftSave=[\w-]{36}$/,
+        ),
         undefined,
       );
     });
-    expect(setTransferPendingFlag).toHaveBeenCalled();
+    expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
   });
 
   it("keepRule variant claims without attaching a create-flow draft", async () => {
@@ -288,11 +302,13 @@ describe("LoginForm", () => {
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledWith(
         "guest@example.com",
-        "/create/confirm-stakeholders?syncDraft=1",
+        expect.stringMatching(
+          /^\/create\/confirm-stakeholders\?syncDraft=1&draftSave=[\w-]{36}$/,
+        ),
         expect.objectContaining({ title: "Guest draft" }),
       );
     });
-    expect(setTransferPendingFlag).toHaveBeenCalled();
+    expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
     window.localStorage.removeItem("create-flow-anonymous");
   });
 
@@ -343,11 +359,12 @@ describe("LoginForm", () => {
     });
   });
 
-  it("shows API error when request fails", async () => {
+  it("ties a failed send to the field, without the server's own words", async () => {
     const user = userEvent.setup();
     vi.mocked(requestMagicLink).mockResolvedValue({
       ok: false,
       error: "Server says no",
+      status: 502,
     });
     renderLoginForm();
     await user.type(
@@ -357,13 +374,15 @@ describe("LoginForm", () => {
     await user.click(
       screen.getByRole("button", { name: /send login link/i }),
     );
-    expect(await screen.findByText("Server says no")).toBeInTheDocument();
+    const words = "We could not send that. Try again in a moment.";
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.queryByText("Server says no")).not.toBeInTheDocument();
     const field = screen.getByRole("textbox", { name: /email address/i });
-    expect(field).toHaveAccessibleDescription("Server says no");
+    expect(field).toHaveAccessibleDescription(words);
     expect(field).toBeInvalid();
 
     await user.type(field, "x");
-    expect(screen.queryByText("Server says no")).not.toBeInTheDocument();
+    expect(screen.queryByText(words)).not.toBeInTheDocument();
   });
 
   it("shows rate limit message when retryAfterMs is present", async () => {
@@ -576,8 +595,9 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("Resend requests another link from the sent state", async () => {
-    const user = userEvent.setup();
+  it("offers another link a minute after the last one, and not before", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
     renderLoginForm();
     await user.type(
@@ -587,17 +607,30 @@ describe("LoginForm", () => {
     await user.click(
       screen.getByRole("button", { name: /send login link/i }),
     );
-    expect(
-      await screen.findByRole("button", { name: /^send a new link$/i }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^send a new link$/i }));
+    const again = await screen.findByRole("button", {
+      name: /^send a new link$/i,
+    });
+    expect(again).toHaveAttribute("aria-disabled", "true");
+    await user.click(again);
+    act(() => vi.advanceTimersByTime(50_000));
+    await user.click(again);
+    expect(requestMagicLink).toHaveBeenCalledTimes(1);
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(again).toHaveAttribute("aria-disabled", "false");
+    await user.click(again);
     await waitFor(() => {
       expect(requestMagicLink).toHaveBeenCalledTimes(2);
     });
+    await waitFor(() =>
+      expect(again).toHaveAttribute("aria-disabled", "true"),
+    );
+    expect(again).toHaveFocus();
   });
 
   it("shows the email field again when Resend fails", async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(requestMagicLink)
       .mockResolvedValueOnce({ ok: true })
       .mockRejectedValueOnce(new Error("network"));
@@ -609,9 +642,11 @@ describe("LoginForm", () => {
     await user.click(
       screen.getByRole("button", { name: /send login link/i }),
     );
-    await user.click(
-      await screen.findByRole("button", { name: /^send a new link$/i }),
-    );
+    const again = await screen.findByRole("button", {
+      name: /^send a new link$/i,
+    });
+    act(() => vi.advanceTimersByTime(60_000));
+    await user.click(again);
 
     expect(
       await screen.findByRole("textbox", { name: /email address/i }),
@@ -648,5 +683,62 @@ describe("LoginForm", () => {
     expect(screen.getByRole("textbox", { name: /email address/i })).toHaveValue(
       "saved@example.com",
     );
+  });
+
+  describe("drawn by the server first", () => {
+    /** `typed` lands in the box while the page has no script yet. */
+    function hydrateLoginForm({ typed = "", stored = "" }) {
+      const form = (
+        <MessagesProvider messages={messages}>
+          <Suspense fallback={null}>
+            <LoginForm />
+          </Suspense>
+        </MessagesProvider>
+      );
+      const container = document.body.appendChild(
+        document.createElement("div"),
+      );
+      container.innerHTML = renderToString(form);
+      const box = container.querySelector("input")!;
+      if (typed) box.value = typed;
+      if (stored) window.sessionStorage.setItem(LAST_LOGIN_EMAIL_KEY, stored);
+      render(form, { container, hydrate: true });
+      expect(container.querySelector("input")).toBe(box);
+      return box;
+    }
+
+    it.each([
+      { when: "nothing stored", stored: "" },
+      { when: "another address stored", stored: "stored@example.com" },
+    ])(
+      "sends an address typed before the page was ready, $when",
+      async ({ stored }) => {
+        vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+        const box = hydrateLoginForm({ typed: "early@example.com", stored });
+        expect(box).toHaveValue("early@example.com");
+
+        await userEvent.click(
+          screen.getByRole("button", { name: /send login link/i }),
+        );
+        expect(requestMagicLink).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(requestMagicLink).mock.calls[0][0]).toBe(
+          "early@example.com",
+        );
+      },
+    );
+
+    it("fills in the stored address after an expired link", async () => {
+      navMock.searchParams = new URLSearchParams("error=expired_link");
+      vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+      const box = hydrateLoginForm({ stored: "stored@example.com" });
+      expect(box).toHaveValue("stored@example.com");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /send a new link/i }),
+      );
+      expect(vi.mocked(requestMagicLink).mock.calls[0][0]).toBe(
+        "stored@example.com",
+      );
+    });
   });
 });

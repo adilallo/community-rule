@@ -244,6 +244,8 @@ describe("Tab in Delete account", () => {
           onClose={vi.fn()}
           onConfirm={vi.fn()}
           rules={[]}
+          listStatus="ready"
+          onRetryList={vi.fn()}
           onExportPdf={vi.fn()}
           onExportMarkdown={vi.fn()}
         />

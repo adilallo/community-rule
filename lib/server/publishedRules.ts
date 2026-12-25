@@ -1,4 +1,4 @@
-import type { Prisma, User } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import {
   LISTED_PUBLISHED_RULE_WHERE,
   canReadPublishedRule,
@@ -15,6 +15,7 @@ import {
   logPrivilegedRuleRead,
   ruleReadAccess,
 } from "./ruleAccess";
+import type { SessionUser } from "./session";
 
 /**
  * Public fields safe to expose via readable rule detail surfaces
@@ -121,7 +122,7 @@ async function resolveAccessForRow(opts: {
     stakeholders: Array<{ email: string; userId: string | null }>;
   };
   viaShareSlug: boolean;
-  user: User | null;
+  user: SessionUser | null;
   requestPath: string;
 }): Promise<ReadablePublishedRule | null> {
   const { row, viaShareSlug, user, requestPath } = opts;
@@ -168,7 +169,7 @@ export const SHARE_LOOKUP_MISS_INTERVAL_MS = 1_000;
 
 export async function getReadablePublishedRule(opts: {
   idOrSlug: string;
-  user: User | null;
+  user: SessionUser | null;
   viaShareSlug: boolean;
   requestPath: string;
   lookup?: "id" | "shareSlug";
@@ -281,6 +282,11 @@ export async function listListedPublishedRules(
   }
 }
 
+/** `undefined`, which Prisma reads as no limit, when `take` is `null`. */
+function listCap(take: number | null): number | undefined {
+  return take === null ? undefined : Math.min(Math.max(0, take), 100);
+}
+
 /**
  * Lists published rules owned by the given user (**most recently updated first**,
  * then stable `id` tie-break).
@@ -288,11 +294,11 @@ export async function listListedPublishedRules(
  */
 export async function listPublishedRulesForUser(
   userId: string,
-  take: number,
+  take: number | null,
 ): Promise<OwnedOrInvitedRuleListItem[] | null> {
   if (!isDatabaseConfigured()) return null;
   if (typeof userId !== "string" || userId.trim() === "") return null;
-  const clamped = Math.min(Math.max(0, take), 100);
+  const clamped = listCap(take);
   if (clamped === 0) return [];
   try {
     const rows = await prisma.publishedRule.findMany({
@@ -317,11 +323,11 @@ export type ProfileRuleListItem = OwnedOrInvitedRuleListItem & {
  */
 export async function listStakeholderRulesForUser(
   userId: string,
-  take: number,
+  take: number | null,
 ): Promise<OwnedOrInvitedRuleListItem[] | null> {
   if (!isDatabaseConfigured()) return null;
   if (typeof userId !== "string" || userId.trim() === "") return null;
-  const clamped = Math.min(Math.max(0, take), 100);
+  const clamped = listCap(take);
   if (clamped === 0) return [];
   try {
     const rows = await prisma.ruleStakeholder.findMany({
@@ -340,16 +346,18 @@ export async function listStakeholderRulesForUser(
 
 /**
  * Profile list: owned rules plus stakeholder access, **owner wins** if both,
- * sorted by `updatedAt` desc (then `id`).
+ * sorted by `updatedAt` desc (then `id`). `null` lists every Rule: Delete your
+ * account offers its exports from this list, and a Rule missing from it would
+ * be deleted without one.
  */
 export async function listProfileRulesForUser(
   userId: string,
-  take: number,
+  take: number | null,
 ): Promise<ProfileRuleListItem[] | null> {
-  const cap = Math.min(Math.max(0, take), 100);
+  const cap = listCap(take);
   if (cap === 0) return [];
   /** Merge then slice so ordering is global by `updatedAt`. */
-  const fetchCap = 100;
+  const fetchCap = cap === undefined ? null : 100;
   const [owned, stakeholderRules] = await Promise.all([
     listPublishedRulesForUser(userId, fetchCap),
     listStakeholderRulesForUser(userId, fetchCap),

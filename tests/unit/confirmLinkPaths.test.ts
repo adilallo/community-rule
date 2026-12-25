@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   emailChangeConfirmPath,
+  emailChangeFailurePath,
   emailChangeVerifyPath,
   inviteConfirmPath,
   inviteVerifyPath,
@@ -42,6 +43,15 @@ describe("confirmLinkPaths", () => {
       }),
     ).toBe(
       "/login?error=stakeholder_wrong_account&invited=a%40example.com&signedIn=b%40example.com&next=%2Finvite%2Fconfirm%3Ftoken%3Da%252Bb%26copy%3D1",
+    );
+  });
+
+  it("sends a failed email change to a page that shows the message", () => {
+    expect(emailChangeFailurePath("taken", { isLoggedIn: true })).toBe(
+      "/profile?error=email_change_taken",
+    );
+    expect(emailChangeFailurePath("taken", { isLoggedIn: false })).toBe(
+      "/email-change/confirm?error=email_change_taken",
     );
   });
 });
