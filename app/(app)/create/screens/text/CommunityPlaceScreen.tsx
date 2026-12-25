@@ -53,7 +53,7 @@ export function CommunityPlaceScreen({
     <CreateFlowStepShell
       centered
       below={
-        <div className="page-measure pt-[var(--space-300)]">
+        <div className="page-measure pt-[var(--space-200)] md:pt-[var(--space-300)]">
           <PlaceChoices
             {...choices}
             failedMessage={
@@ -63,7 +63,8 @@ export function CommunityPlaceScreen({
         </div>
       }
     >
-      <div className="page-measure flex flex-col gap-[var(--space-200)] md:gap-[18px]">
+      {/* The frames leave 6 more under the field than over the title from 640 up. */}
+      <div className="page-measure flex flex-col gap-[var(--space-200)] md:gap-[30px] md:pb-[6px]">
         <CreateFlowHeaderLockup
           titleId={titleId}
           title={copy.title}
