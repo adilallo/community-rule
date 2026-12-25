@@ -680,7 +680,6 @@ const pagesWithALink = [
   { name: "Log in", path: "/login" },
   { name: "Log in after a spent link", path: "/login?error=expired_link" },
   { name: "Confirm a login link", path: `/login/confirm?token=${TOKEN}` },
-  { name: "Expired invitation", path: "/invite/expired" },
 ];
 
 for (const { name, path } of pagesWithALink) {

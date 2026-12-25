@@ -68,7 +68,7 @@ export function ExpiredInviteScreen() {
       <header className="page-container flex shrink-0 items-center py-[var(--space-300)] md:py-[var(--space-400)]">
         <Logo size="createFlow" wordmark />
       </header>
-      <div className="page-container flex flex-1 flex-col items-center pt-[var(--space-800)] pb-[var(--space-600)] md:pt-[120px]">
+      <div className="page-container flex flex-1 flex-col items-center pt-[56px] pb-[var(--space-600)] md:pt-[120px]">
         <div className="flex w-full max-w-[440px] flex-1 flex-col gap-[var(--space-800)] md:flex-none">
           <div className="flex size-[56px] items-center justify-center rounded-full bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)]">
             <Icon name="link" />
@@ -77,7 +77,7 @@ export function ExpiredInviteScreen() {
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] outline-none md:text-large-heading"
+              className="font-bricolage-grotesque text-large-heading text-[var(--color-content-default-primary)] outline-none"
             >
               {heading.title}
             </h1>
@@ -94,33 +94,35 @@ export function ExpiredInviteScreen() {
               }}
               noValidate
             >
-              <TextInput
-                label={t("emailLabel")}
-                placeholder={t("emailPlaceholder")}
-                type="email"
-                name="email"
-                autoComplete="email"
-                inputMode="email"
-                hasHelpIcon={false}
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setEmailError("");
-                  setFormError("");
-                }}
-                disabled={submitting}
-                error={Boolean(emailError)}
-                maxLength={EMAIL_MAX_LEN}
-              />
-              <div role="alert">
-                {emailError || formError ? (
-                  <p
-                    id={errorId}
-                    className="text-small-paragraph text-[var(--color-content-default-negative-primary)]"
-                  >
-                    {emailError || formError}
-                  </p>
-                ) : null}
+              <div>
+                <TextInput
+                  label={t("emailLabel")}
+                  placeholder={t("emailPlaceholder")}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  hasHelpIcon={false}
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setEmailError("");
+                    setFormError("");
+                  }}
+                  disabled={submitting}
+                  error={Boolean(emailError)}
+                  maxLength={EMAIL_MAX_LEN}
+                />
+                <div role="alert">
+                  {emailError || formError ? (
+                    <p
+                      id={errorId}
+                      className="pt-[var(--space-400)] text-small-paragraph text-[var(--color-content-default-negative-primary)]"
+                    >
+                      {emailError || formError}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <Button
                 type="submit"
