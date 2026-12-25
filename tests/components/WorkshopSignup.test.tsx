@@ -22,6 +22,17 @@ describe("Workshops page sections", () => {
     expect(links[0]).toHaveClass("self-start");
   });
 
+  it("puts the form's address on its heading, which can take focus", () => {
+    render(<WorkshopSignup issuedAt={Date.now() - 60_000} />);
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: messages.pages.workshops.signup.title,
+    });
+    expect(heading).toHaveAttribute("id", "workshop-signup");
+    heading.focus();
+    expect(heading).toHaveFocus();
+  });
+
   it("shows the full field set, one optional marker, and the settled challenge line", () => {
     render(<WorkshopSignup issuedAt={Date.now() - 60_000} />);
     expect(screen.getByText("How many members?")).toBeInTheDocument();

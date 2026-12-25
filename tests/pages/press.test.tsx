@@ -128,6 +128,11 @@ describe("press page", () => {
         "Privacy",
       ],
     );
+    expect(
+      screen.getByText(
+        "A live talk with one or two beta communities on 17 February 2027. The talk is under the same embargo.",
+      ),
+    ).toBeInTheDocument();
     for (const stat of messages.pages.about.fourQuestions.stats) {
       expect(screen.queryByText(stat.line)).not.toBeInTheDocument();
     }
