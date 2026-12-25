@@ -64,8 +64,8 @@ async function openAndType(
   });
   await page.goto(path, { waitUntil: "commit" });
   // Autofocus can land between `fill`'s focus and its text, which then goes to
-  // the wrong box. The name and Invite steps have one box, which WebKit may not
-  // focus before the scripts arrive.
+  // the wrong box. WebKit may not focus the box on the name and Invite steps
+  // before the scripts arrive, so a test for a second box there must retry.
   if (path !== "/create/community-name" && path !== INVITE) {
     await expect(page.locator("[autofocus]")).toBeFocused();
   }
@@ -143,6 +143,27 @@ test("Confirm description takes early text along", async ({ page }) => {
   await page.waitForURL(/\/create\/(?!community-context)/);
   expect((await saved(page)).communityContext).toBe("We mend bikes.");
 });
+
+for (const width of [390, 1280]) {
+  test(`Invite keeps how to suggest changes typed early at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const suggest = page
+      .getByLabel("How people can suggest changes, optional")
+      .filter({ visible: true });
+    await openAndType(page, INVITE, () =>
+      expect(async () => {
+        await suggest.fill("Email Maya");
+        await expect(suggest).toHaveValue("Email Maya", { timeout: 500 });
+      }).toPass(),
+    );
+    await expect(suggest).toHaveValue("Email Maya");
+    await expect
+      .poll(async () => (await saved(page)).howToSuggestChanges)
+      .toBe("Email Maya");
+  });
+}
 
 const inviteBox = (page: Page) => box(page, "Add people by email");
 

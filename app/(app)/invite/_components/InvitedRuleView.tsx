@@ -19,6 +19,7 @@ import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { makeCopyPublishedRule } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
+import { howToSuggestChangesSentence } from "../../../../lib/create/howToSuggestChanges";
 import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
 import { formatInviteLastChanged } from "../../../../lib/create/inviteLastChanged";
@@ -98,9 +99,15 @@ export function InvitedRuleView({
   const bannerTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)
     : t("bannerTitleNoEmail");
-  const bannerDescription = makerEmail
-    ? t("bannerWhoCanEdit").replace("{email}", makerEmail)
-    : t("bannerDescription");
+  const suggestWords = howToSuggestChangesSentence(document);
+  const bannerDescription = [
+    makerEmail
+      ? t("bannerWhoCanEdit").replace("{email}", makerEmail)
+      : t("bannerDescription"),
+    suggestWords
+      ? t("bannerSuggestChange").replace("{words}", () => suggestWords)
+      : t("bannerNextMeeting"),
+  ].join(" ");
   const whoCanEdit = makerEmail ?? t("whoCanEditUnknown");
   const linkOn =
     visibility === RULE_VISIBILITY.shared_by_link ||

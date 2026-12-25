@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ClipboardEvent,
 } from "react";
 import { useSearchParams } from "next/navigation";
@@ -16,9 +17,12 @@ import TextInput from "../../../../components/controls/TextInput";
 import Icon from "../../../../components/asset/icon";
 import { useTranslation } from "../../../../contexts/MessagesContext";
 import { fetchAuthSession } from "../../../../../lib/create/api";
+import { clampCreateFlowField } from "../../../../../lib/create/createFlowFieldLimits";
+import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../../../lib/create/howToSuggestChanges";
 import { capitalizeCountWord } from "../../../../../lib/create/inviteSendFailedCopy";
 import {
   formatInviteCountWord,
+  invitedPeople,
   parseInvitePaste,
 } from "../../../../../lib/create/parseInviteEmails";
 import { MAX_STAKEHOLDER_EMAILS } from "../../../../../lib/create/stakeholderLimits";
@@ -27,6 +31,7 @@ import { useCreateFlowFinishing } from "../../context/CreateFlowFinishingContext
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 import { InviteRulePreview } from "../../components/InviteRulePreview";
+import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
@@ -95,12 +100,90 @@ function InvitePersonRow({
   );
 }
 
+const TWO_COLUMNS = "(min-width: 1024px)";
+const watchTwoColumns = (onChange: () => void) => {
+  const media = window.matchMedia(TWO_COLUMNS);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+
+/**
+ * Null until the page's scripts run. The server cannot know the width, so it
+ * sends both places for the field below and CSS hides one.
+ */
+const useTwoColumns = () =>
+  useSyncExternalStore<boolean | null>(
+    watchTwoColumns,
+    () => window.matchMedia(TWO_COLUMNS).matches,
+    () => null,
+  );
+
+/**
+ * Comes before the address in two columns and after the list in one, so it has
+ * two places. One place moved by CSS would send the keyboard back and forth.
+ */
+function SuggestChangesField({
+  id,
+  className,
+}: {
+  id: string;
+  className: string;
+}) {
+  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
+  const t = useTranslation("create.reviewAndComplete.confirmStakeholders");
+  const finishing = useCreateFlowFinishing();
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const value = state.howToSuggestChanges ?? "";
+
+  const save = (next: string) => {
+    markCreateFlowInteraction();
+    updateState(
+      {
+        howToSuggestChanges: clampCreateFlowField(
+          next,
+          HOW_TO_SUGGEST_CHANGES_MAX,
+        ),
+      },
+      { typed: true },
+    );
+  };
+
+  // As for the address below: early text fires no `onChange`.
+  useLayoutEffect(() => {
+    const early = fieldRef.current?.value;
+    if (!early || early === value) return;
+    // A browser may put the text back itself on a reload. That is no edit.
+    const stored = readAnonymousCreateFlowStateUntracked();
+    if (early !== stored.howToSuggestChanges) save(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the step becomes ready
+  }, []);
+
+  return (
+    <div className={`w-full min-w-0 max-w-[564px] ${className}`}>
+      <TextInput
+        ref={fieldRef}
+        id={id}
+        inputSize="medium"
+        className="min-h-11"
+        hasHelpIcon={false}
+        label={t("suggestChangesLabel")}
+        value={value}
+        maxLength={HOW_TO_SUGGEST_CHANGES_MAX}
+        autoComplete="off"
+        disabled={finishing}
+        onChange={(event) => save(event.target.value)}
+      />
+    </div>
+  );
+}
+
 export function ConfirmStakeholdersScreen() {
   const searchParams = useSearchParams();
   const { state, updateState, markCreateFlowInteraction, draftRead } =
     useCreateFlow();
   const t = useTranslation("create.reviewAndComplete.confirmStakeholders");
   const finishing = useCreateFlowFinishing();
+  const twoColumns = useTwoColumns();
 
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
@@ -171,10 +254,11 @@ export function ConfirmStakeholdersScreen() {
     (next ?? fieldRef.current)?.focus();
   }, [invitees]);
 
+  const peopleCount = invitedPeople(invitees).length;
   const countLine =
-    invitees.length === 1
+    peopleCount === 1
       ? t("countOne")
-      : t("countMany").replace("{count}", capitalizeCountWord(invitees.length));
+      : t("countMany").replace("{count}", capitalizeCountWord(peopleCount));
 
   const failedInviteEmails = useMemo(() => {
     const raw = state.failedInviteEmails ?? [];
@@ -203,11 +287,11 @@ export function ConfirmStakeholdersScreen() {
 
   const addFrom = (raw: string) => {
     markCreateFlowInteraction();
-    const existing = ownerEmail ? [ownerEmail, ...invitees] : invitees;
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       raw,
-      existing,
-      MAX_STAKEHOLDER_EMAILS + (ownerEmail ? 1 : 0),
+      invitees,
+      MAX_STAKEHOLDER_EMAILS,
+      ownerEmail,
     );
     if (added.length > 0) persistInvitees([...invitees, ...added]);
 
@@ -287,6 +371,12 @@ export function ConfirmStakeholdersScreen() {
         justification="left"
       />
       <InviteRulePreview className="hidden lg:flex" />
+      {manageStakeholdersIntent || twoColumns === false ? null : (
+        <SuggestChangesField
+          id="suggest-changes-wide"
+          className="mt-[var(--space-300)] hidden lg:block"
+        />
+      )}
     </div>
   );
 
@@ -432,7 +522,11 @@ export function ConfirmStakeholdersScreen() {
           </div>
         ) : null}
 
-        {invitees.length > 0 ? (
+        {twoColumns ? null : (
+          <SuggestChangesField id="suggest-changes" className="lg:hidden" />
+        )}
+
+        {peopleCount > 0 ? (
           <p className="text-medium-label text-[var(--color-content-default-primary)]">
             {countLine}
           </p>

@@ -5,7 +5,7 @@ import {
 } from "../../lib/create/copiedRuleDocument";
 
 describe("stripCopiedRuleDocument", () => {
-  it("drops name, description, photo, color, and save-email", () => {
+  it("drops name, description, photo, color, save-email and how to suggest changes", () => {
     const out = stripCopiedRuleDocument({
       title: "Juniper Street Food Share",
       communityContext: "A neighborhood share.",
@@ -15,6 +15,7 @@ describe("stripCopiedRuleDocument", () => {
       communityLocation: "Boulder",
       orgType: "mutualAid",
       communitySaveEmail: "a@example.com",
+      howToSuggestChanges: "Come to the Sunday meeting",
       sections: [
         {
           categoryName: "Values",
@@ -30,6 +31,7 @@ describe("stripCopiedRuleDocument", () => {
     expect(out.communityLocation).toBeUndefined();
     expect(out.orgType).toBeUndefined();
     expect(out.communitySaveEmail).toBeUndefined();
+    expect(out.howToSuggestChanges).toBeUndefined();
     expect(out.sections).toEqual([
       {
         categoryName: "Values",

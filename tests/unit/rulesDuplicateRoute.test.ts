@@ -194,7 +194,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
   });
 
   // The finished-Rule counts know an older duplicate only by these blank columns.
-  it("copies the document but leaves the type and place columns blank", async () => {
+  it("numbers the copy, leaves out how to suggest changes and keeps the type and place columns blank", async () => {
     const document = { orgType: "mutualAid", communityLocation: "Boulder, CO" };
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
@@ -204,8 +204,12 @@ describe("POST /api/rules/[id]/duplicate", () => {
       title: "Original",
       summary: null,
       ...document,
-      document,
+      document: { ...document, howToSuggestChanges: "Email Maya" },
     });
+    findManyMock.mockResolvedValueOnce([
+      { title: "Original" },
+      { title: "Original 2" },
+    ]);
     createMock.mockResolvedValueOnce({ id: "r2" });
     await POST(
       new NextRequest("https://x.test/api/rules/r1/duplicate"),
@@ -214,6 +218,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
     const { data } = createMock.mock.calls[0][0] as {
       data: Record<string, unknown>;
     };
+    expect(data.title).toBe("Original 3");
     expect(data.document).toEqual(document);
     expect(data.uneditedCopy).toBe(true);
     expect(data).not.toHaveProperty("orgType");
