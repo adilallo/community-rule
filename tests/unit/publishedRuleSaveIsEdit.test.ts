@@ -10,6 +10,10 @@ import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
+import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import membership from "../../messages/en/create/customRule/membership.json";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 type Rule = {
   title: string;
@@ -116,8 +120,103 @@ const olderDao = (() => {
   };
 })();
 
+const supermajority = decisionApproaches.methods.find(
+  ({ id }) => id === "supermajority-rule",
+)!;
+
+/** A draft saved with library words that have changed since, all untouched. */
+const earlierDraft = {
+  title: "Fern Street Pantry",
+  communityContext: "We share food.",
+  selectedCoreValueIds: ["accessibility", "accountability"],
+  coreValuesChipsSnapshot: [
+    { id: "accessibility", label: "Accessibility", state: "selected" },
+    { id: "accountability", label: "Accountability", state: "selected" },
+  ],
+  coreValueDetailsByChipId: {
+    accessibility: {
+      meaning: earlier.valueMeanings.accessibility,
+      signals: "",
+    },
+    accountability: {
+      meaning: earlier.valueMeanings.accountability,
+      signals: "",
+    },
+  },
+  selectedCommunicationMethodIds: ["signal"],
+  selectedDecisionApproachIds: [supermajority.id],
+  decisionApproachDetailsById: {
+    [supermajority.id]: {
+      ...supermajority.sections,
+      corePrinciple: earlier.supermajorityCorePrinciple,
+    },
+  },
+} as unknown as CreateFlowState;
+const earlierRule = finished(earlierDraft);
+
+const sectionsOf = <T extends { id: string; sections: object }>(
+  methods: readonly T[],
+  id: string,
+): T["sections"] => methods.find((method) => method.id === id)!.sections;
+
+/** The same for agreements, one of them renamed, with the value Fair pay. */
+const earlierAgreementsDraft = (fairPayMeaning: string) =>
+  ({
+    title: "Fern Street Pantry",
+    communityContext: "We share food.",
+    selectedCoreValueIds: ["fair-pay"],
+    coreValuesChipsSnapshot: [
+      { id: "fair-pay", label: "Fair pay", state: "selected" },
+    ],
+    coreValueDetailsByChipId: {
+      "fair-pay": { meaning: fairPayMeaning, signals: "" },
+    },
+    selectedCommunicationMethodIds: ["signal"],
+    selectedMembershipMethodIds: ["ending-a-membership"],
+    selectedDecisionApproachIds: [
+      "emergency-decisions",
+      "petition-and-referendum",
+    ],
+    selectedConflictManagementIds: ["safety-lead"],
+    customMethodCardMetaById: {
+      "ending-a-membership": {
+        label: "Goodbyes",
+        supportText: earlier.endingAMembershipSummary,
+      },
+    },
+    membershipMethodDetailsById: {
+      "ending-a-membership": sectionsOf(
+        membership.methods,
+        "ending-a-membership",
+      ),
+    },
+    decisionApproachDetailsById: {
+      "emergency-decisions": {
+        ...sectionsOf(decisionApproaches.methods, "emergency-decisions"),
+        applicableScope: earlier.emergencyScopes,
+        selectedApplicableScope: earlier.emergencyScopes,
+      },
+      "petition-and-referendum": {
+        ...sectionsOf(decisionApproaches.methods, "petition-and-referendum"),
+        stepByStepInstructions: earlier.petitionSteps,
+      },
+    },
+    conflictManagementDetailsById: {
+      "safety-lead": {
+        ...sectionsOf(conflictManagement.methods, "safety-lead"),
+        corePrinciple: earlier.safetyLeadCorePrinciple,
+      },
+    },
+  }) as unknown as CreateFlowState;
+const earlierAgreementsRules = earlier.fairPayMeanings.map((meaning) =>
+  finished(earlierAgreementsDraft(meaning)),
+);
+
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
+  ["the library's earlier words", earlierRule],
+  ["earlier agreements and the first Fair pay", earlierAgreementsRules[0]],
+  ["earlier agreements and the second Fair pay", earlierAgreementsRules[1]],
   ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
@@ -211,6 +310,92 @@ describe("publishedRuleSaveIsEdit", () => {
     );
     expect(open({ sections: [] }).howToSuggestChanges).toBeUndefined();
     expect(publishedRuleSaveIsEdit(own, save(own))).toBe(false);
+  });
+
+  it("finishes and saves the library's earlier words as the draft holds them", () => {
+    for (const { document } of [earlierRule, save(earlierRule)]) {
+      const { coreValues, methodSelections } = document as {
+        coreValues: Array<{ chipId: string; meaning: string }>;
+        methodSelections: {
+          decisionApproaches: Array<{ sections: { corePrinciple: string } }>;
+        };
+      };
+      expect(coreValues.map(({ meaning }) => meaning)).toEqual([
+        earlier.valueMeanings.accessibility,
+        earlier.valueMeanings.accountability,
+      ]);
+      expect(
+        methodSelections.decisionApproaches[0].sections.corePrinciple,
+      ).toBe(earlier.supermajorityCorePrinciple);
+      expect(JSON.stringify(document)).not.toContain(
+        supermajority.sections.corePrinciple,
+      );
+    }
+    expect(save(earlierRule)).toEqual({
+      ...earlierRule,
+      document: {
+        ...earlierRule.document,
+        surfaceColor: expect.any(String),
+      },
+    });
+  });
+
+  it.each([0, 1])(
+    "finishes and saves earlier agreements with Fair pay text %i as they were",
+    (i) => {
+      const rule = earlierAgreementsRules[i];
+      for (const { document } of [rule, save(rule)]) {
+        const text = JSON.stringify(document);
+        for (const words of [
+          earlier.fairPayMeanings[i],
+          earlier.petitionSteps,
+          earlier.safetyLeadCorePrinciple,
+        ]) {
+          expect(text).toContain(JSON.stringify(words));
+        }
+        for (const words of [
+          earlier.fairPayMeanings[1 - i],
+          sectionsOf(decisionApproaches.methods, "petition-and-referendum")
+            .stepByStepInstructions,
+          sectionsOf(conflictManagement.methods, "safety-lead").corePrinciple,
+        ]) {
+          expect(text).not.toContain(JSON.stringify(words));
+        }
+        const { methodSelections } = document as {
+          methodSelections: Record<string, Array<Record<string, unknown>>>;
+        };
+        const emergency = methodSelections.decisionApproaches.find(
+          ({ id }) => id === "emergency-decisions",
+        )!.sections as Record<string, unknown>;
+        expect(emergency.selectedApplicableScope).toEqual(
+          earlier.emergencyScopes,
+        );
+      }
+    },
+  );
+
+  it("prints no summary for a renamed agreement that kept the library's", () => {
+    const row = (supportText: string) => {
+      const draft = earlierAgreementsDraft(earlier.fairPayMeanings[0]);
+      const { document } = finished({
+        ...draft,
+        customMethodCardMetaById: {
+          "ending-a-membership": { label: "Goodbyes", supportText },
+        },
+      });
+      const { methodSelections } = document as {
+        methodSelections: { membership: Array<Record<string, unknown>> };
+      };
+      return methodSelections.membership[0];
+    };
+    const today = membership.methods.find(
+      ({ id }) => id === "ending-a-membership",
+    )!.supportText;
+    expect(row(today).label).toBe("Goodbyes");
+    expect(row(today)).not.toHaveProperty("supportText");
+    expect(row(earlier.endingAMembershipSummary)).toEqual(row(today));
+    const own = `${earlier.endingAMembershipSummary} Ours.`;
+    expect(row(own).supportText).toBe(own);
   });
 
   it("is not an edit when the stored Rule is sent back as it is", () => {

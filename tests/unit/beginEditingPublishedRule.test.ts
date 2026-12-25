@@ -6,9 +6,13 @@ import {
   publishedRuleWasMadeFrom,
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
-import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
+import {
+  decisionApproachPresetFor,
+  membershipPresetFor,
+} from "../../lib/create/finalReviewChipPresets";
 import type { StoredLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 const published: StoredLastPublishedRule = {
   id: "rule-qa",
@@ -297,4 +301,100 @@ describe("publishedRuleWasMadeFrom", () => {
       expect(matches(otherLevel)).toBe(false);
     },
   );
+});
+
+describe("a draft with the library's earlier words and its finished Rule", () => {
+  const draft: CreateFlowState = {
+    title: "Tern Street Tool Library",
+    selectedMembershipMethodIds: ["ending-a-membership"],
+    selectedDecisionApproachIds: ["petition-and-referendum"],
+    customMethodCardMetaById: {
+      "ending-a-membership": {
+        label: "Goodbyes",
+        supportText: earlier.endingAMembershipSummary,
+      },
+    },
+    membershipMethodDetailsById: {
+      "ending-a-membership": membershipPresetFor("ending-a-membership"),
+    },
+    decisionApproachDetailsById: {
+      "petition-and-referendum": {
+        ...decisionApproachPresetFor("petition-and-referendum"),
+        stepByStepInstructions: earlier.petitionSteps,
+      },
+    },
+  };
+  const made = buildPublishPayload(draft);
+  if (!made.ok) throw new Error("not a finished draft");
+  const rule: StoredLastPublishedRule = {
+    id: "rule-1",
+    title: made.title,
+    summary: null,
+    document: made.document,
+  };
+  const matches = (state: CreateFlowState) => [
+    publishedRuleWasMadeFrom(state, rule),
+    createFlowStateMatchesPublishedRule(state, rule),
+    !publishedRuleEditWouldReplaceDraft(state, rule),
+  ];
+
+  it("are the same", () => {
+    expect(matches(draft)).toEqual([true, true, true]);
+    // Edit gives the reopened Rule a background color, and nothing else.
+    const again = buildPublishPayload(
+      createFlowStateForEditingPublishedRule(rule),
+    );
+    expect(again.ok && again.document).toEqual({
+      ...rule.document,
+      surfaceColor: expect.any(String),
+    });
+  });
+
+  it.each<[string, CreateFlowState]>([
+    [
+      "the summary",
+      {
+        customMethodCardMetaById: {
+          "ending-a-membership": {
+            label: "Goodbyes",
+            supportText: `${earlier.endingAMembershipSummary} Ours.`,
+          },
+        },
+      },
+    ],
+    [
+      "the name",
+      {
+        customMethodCardMetaById: {
+          "ending-a-membership": {
+            label: "Farewells",
+            supportText: earlier.endingAMembershipSummary,
+          },
+        },
+      },
+    ],
+    [
+      "the steps",
+      {
+        decisionApproachDetailsById: {
+          "petition-and-referendum": {
+            ...draft.decisionApproachDetailsById!["petition-and-referendum"],
+            stepByStepInstructions: `${earlier.petitionSteps} Ours.`,
+          },
+        },
+      },
+    ],
+    [
+      "the steps, now the library's of today",
+      {
+        decisionApproachDetailsById: {
+          "petition-and-referendum": decisionApproachPresetFor(
+            "petition-and-referendum",
+          ),
+        },
+      },
+    ],
+  ])("differ once the community changed %s", (_part, change) => {
+    expect(matches({ ...draft, ...change })).toEqual([false, false, false]);
+  });
 });
