@@ -46,6 +46,19 @@ describe("answersVersion", () => {
     ).toBe(version);
   });
 
+  it("does not depend on the place picked for the same text", () => {
+    const communityPlace = {
+      id: 5574991,
+      label: "Boulder",
+      name: "Boulder",
+      county: "Boulder County",
+      state: "Colorado",
+      country: "United States",
+    };
+    expect(answersVersion({ ...answers, communityPlace })).toBe(version);
+    expect(createFlowStateHasAnswers({ communityPlace })).toBe(false);
+  });
+
   it.each<[string, Partial<CreateFlowState>]>([
     ["a word", { communityContext: "We share meals and tools." }],
     ["a picture", { communityAvatarUrl: "/api/uploads/other" }],

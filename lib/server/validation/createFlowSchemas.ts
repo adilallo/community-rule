@@ -5,6 +5,7 @@ import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../lib/create/customMethodCardWizardConstants";
+import { placeOf } from "../../../lib/create/communityPlace";
 import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChanges";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
@@ -108,6 +109,17 @@ export const publishedRuleDocumentSchema = z
     }
   });
 
+const placeNameSchema = z.string().min(1).max(200);
+
+const communityPlaceSchema = z.object({
+  id: z.number().int().positive(),
+  label: placeNameSchema,
+  name: placeNameSchema,
+  county: placeNameSchema.nullable(),
+  state: placeNameSchema.nullable(),
+  country: placeNameSchema,
+});
+
 /**
  * Create-flow draft payload: known optional fields plus passthrough for future steps.
  * Full tree must satisfy {@link assertPlainJsonValue}.
@@ -118,6 +130,8 @@ export const createFlowStateSchema = z
     summary: z.string().max(8000).optional(),
     communityContext: z.string().max(200).optional(),
     communityLocation: z.string().max(200).optional(),
+    // A place the page got wrong must not cost the person their draft.
+    communityPlace: communityPlaceSchema.optional().catch(undefined),
     communitySaveEmail: z.string().max(320).optional(),
     communityAvatarUrl: z.string().max(512).optional(),
     communityAvatarFileName: z.string().max(255).optional(),
@@ -197,6 +211,12 @@ export const createFlowStateSchema = z
     howToSuggestChanges: z.string().max(HOW_TO_SUGGEST_CHANGES_MAX).optional(),
   })
   .passthrough()
+  .transform((data) => {
+    if (placeOf(data)) return data;
+    const words = { ...data };
+    delete words.communityPlace;
+    return words;
+  })
   .superRefine((data, ctx) => {
     const err = assertPlainJsonValue(data, 0, DEFAULT_PLAIN_JSON_LIMITS);
     if (err) {
