@@ -220,6 +220,50 @@ test.describe("Section name menu", () => {
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
   });
 
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the chosen section's line turns black for a moment (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await openPage(page, "/create/completed");
+      await scrollPast(page, NAMES[0], 130);
+      await bar(page).getByRole("button").click();
+
+      const colors = await page
+        .getByRole("menuitemradio", { name: NAMES[2] })
+        .evaluate((row, index) => {
+          const line = document.querySelectorAll("[data-section-line]")[index];
+          const color = () => getComputedStyle(line).backgroundColor;
+          const before = color();
+          (row as HTMLElement).click();
+          return new Promise<{ before: string; at: string[] }>((resolve) => {
+            requestAnimationFrame(() => {
+              const [flash] = line.getAnimations();
+              if (!flash) return resolve({ before, at: [] });
+              flash.pause();
+              const at = [0, 399, 500].map((time) => {
+                flash.currentTime = time;
+                return color();
+              });
+              flash.finish();
+              resolve({ before, at: [...at, color()] });
+            });
+          });
+        }, 2);
+
+      if (reducedMotion === "reduce") {
+        expect(colors.at).toEqual([]);
+        return;
+      }
+      const black = "rgb(0, 0, 0)";
+      expect(colors.before).not.toBe(black);
+      expect(colors.at.slice(0, 2)).toEqual([black, black]);
+      expect([black, colors.before]).not.toContain(colors.at[2]);
+      expect(colors.at[3]).toBe(colors.before);
+    });
+  }
+
   test("the bar and the arrows do not print", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openPage(page, "/create/completed");
