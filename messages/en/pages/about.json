@@ -78,7 +78,7 @@
       {
         "kind": "callout",
         "title": "Many people tried the editor, often alone or in a workshop, and few groups are known to have adopted a Rule and kept it.",
-        "body": "Reading the templates was easy. Something went wrong between the template and the room. We did not know what."
+        "body": "Reading the templates was easy. Using them in a real meeting was not. We did not know why."
       },
       {
         "kind": "entry",
@@ -121,7 +121,7 @@
       {
         "tone": "lavender",
         "question": "How do you decide?",
-        "line": "Who decides what and where is it written down?"
+        "line": "Which decisions need everyone and which can one person make?"
       },
       {
         "tone": "red",
@@ -129,9 +129,9 @@
         "line": "What do two members do when they clash? Who helps them?"
       }
     ],
-    "wishHeading": "What groups wished they had settled sooner",
+    "wishHeading": "A good Rule stays short",
     "wishParagraphs": [
-      "Written rules can harden too. They can favor whoever writes well and has the most time. So a good Rule stays short. It names who holds the keys to the bank account and the group chat. It says how the Rule changes and how someone can leave."
+      "Written rules can also become hard to change. They can favor whoever writes well and has the most time. Name who holds the keys to the bank account and the group chat. Say how the Rule changes and how someone can leave."
     ],
     "statsHeading": "What unwritten rules cost",
     "statsSource": "From interviews with members of forty groups from April 2025 to February 2026.",
@@ -152,15 +152,15 @@
   },
   "rebuildProcess": {
     "heading": "We rebuilt the tool around what organizers told us",
-    "body": "Organizers told us the old tool was confusing. They could not see their options, and writing a whole Rule at once felt like too much. So we sketched each idea and put it in front of organizers, founders and co-op developers. We ran a pilot with local mutual aid groups and co-ops and fixed whatever tripped people up. Now your options are laid out as cards other communities use. You pick the ones that fit and write your Rule one part at a time."
+    "body": "Organizers told us the old tool was confusing. They could not see their options, and writing a whole Rule at once felt like too much. So we sketched each idea and put it in front of organizers, founders and co-op developers. We ran a pilot with local mutual aid groups and co-ops and fixed whatever tripped people up. Now your options are laid out as agreements other communities use. You pick the ones that fit and write your Rule one part at a time."
   },
   "narrativeBlock": {
     "heading": "What organizers gave, we give back",
     "paragraphs": [
       "The study exists because organizers gave their time and their stories. They see the findings before anyone else. Each of their communities can have a workshop with us at no cost to them.",
-      "What it produced is shared. The tool is free for every community, and its code is open source under the GNU General Public License version 3. The guides, the zines and the findings are published under CC BY-SA 4.0, so you can copy them, adapt them and republish them. The cards and templates are dedicated to the public domain under CC0, so the Rule your community writes from them belongs to your community alone. A tool that asks your community to be transparent should not be a black box itself.",
+      "What it produced is shared. The tool is free for every community, and its code is open source under the GNU General Public License version 3. The guides, the zines and the findings are published under CC BY-SA 4.0, so you can copy them, adapt them and republish them. The agreements and templates are dedicated to the public domain under CC0, so the Rule your community writes from them belongs to your community alone. A tool that asks your community to be open should show how it works too.",
       "Some things are not shared. The notes from each conversation stay private, and nothing a community tells us is quoted or used without its permission. Your Rule starts private. Only the people you invite can read it until you turn on a link that anyone can open. You can also export it and publish it yourself. With a community’s consent, and only then, what we learn in workshops goes back into the templates and guides for the next community.",
-      "Every Rule exports as plain text markdown. You can commit it to your git repository beside your code."
+      "You can download any Rule as Markdown, a plain text file. If your group writes code you can keep it in the same git repository."
     ],
     "addHeading": "Add to it",
     "addLine": "The patterns come from communities. Add yours.",

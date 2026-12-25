@@ -1,6 +1,11 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  createEvent,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import Top from "../../app/components/navigation/Top";
@@ -166,6 +171,23 @@ describe("Top header chrome", () => {
     }
   });
 
+  it("puts Templates between Learn and About, from 640 up", () => {
+    for (const folderTop of [false, true]) {
+      const { unmount } = renderWithProviders(<Top folderTop={folderTop} />);
+      const links = screen.getAllByRole("link", { name: /^navigate to/i });
+      expect(links.map((link) => link.getAttribute("href"))).toEqual([
+        "/workshops",
+        "/learn",
+        "/templates",
+        "/about",
+      ]);
+      expect(
+        links.map((link) => link.classList.contains("max-md:hidden")),
+      ).toEqual([false, false, true, false]);
+      unmount();
+    }
+  });
+
   it("points Workshops at /workshops", () => {
     renderWithProviders(<Top folderTop={false} />);
     expect(
@@ -279,17 +301,18 @@ describe("Top header chrome", () => {
     expect(nav?.className).not.toMatch(/\babsolute\b/);
     expect(headerNav?.className).toContain("flex");
     expect(headerNav?.className).toContain(
-      "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+      "lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]",
     );
   });
 
-  it("puts the home links at the tab's end below md and centers them on the page from md", () => {
+  it("puts the home links at the tab's end below md, between the wordmark and the tab's edge from md, and centers them on the page from 700", () => {
     renderWithProviders(<Top folderTop />);
     const nav = document.querySelector("[data-top='nav']");
     expect(nav?.className).toContain("max-md:justify-self-end");
-    expect(nav?.className).toContain("md:absolute");
-    expect(nav?.className).toContain("md:left-1/2");
-    expect(nav?.className).toContain("md:-translate-x-1/2");
+    expect(nav?.className).toContain("md:max-[700px]:justify-self-center");
+    expect(nav?.className).toContain("min-[700px]:absolute");
+    expect(nav?.className).toContain("min-[700px]:left-1/2");
+    expect(nav?.className).toContain("min-[700px]:-translate-x-1/2");
   });
 
   it("keeps a single home nav cluster and hides the folder wordmark below md", () => {
@@ -308,6 +331,11 @@ describe("Top header chrome", () => {
   it("steps the folder Create rule through the drawn button sizes", () => {
     renderWithProviders(<Top folderTop />);
     const link = screen.getByRole("link", { name: /^create rule/i });
-    expect(link).toHaveClass("button-xs", "md:button-s", "lg:button-l", "xl:button-xl");
+    expect(link).toHaveClass(
+      "button-xs",
+      "md:button-s",
+      "lg:button-l",
+      "xl:button-xl",
+    );
   });
 });

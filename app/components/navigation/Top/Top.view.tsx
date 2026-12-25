@@ -24,7 +24,8 @@ const FOLDER_ITEM =
   "md:menu-item-m md:text-[length:var(--text-label-xs)] md:leading-[var(--text-label-xs--line-height)] lg:menu-item-l lg:text-[length:var(--text-label-m)] lg:leading-[var(--text-label-m--line-height)] xl:menu-item-xl xl:text-[length:var(--text-label-xl)] xl:leading-[var(--text-label-xl--line-height)]";
 
 const FOLDER = {
-  item: `md:max-lg:first:px-0.5 ${FOLDER_ITEM}`,
+  // Tight, so the four links fit between the wordmark and the tab's edge at 640.
+  item: `md:max-lg:first:px-0.5 md:max-[700px]:px-1 ${FOLDER_ITEM}`,
   // The auth link sits on the yellow tab on phones and on black beside it
   // from 640.
   auth: `${FOLDER_ITEM} md:menu-item-default`,
@@ -51,7 +52,7 @@ function TopMenuItem({
       selected={link.selected}
       ariaLabel={link.ariaLabel}
       onClick={link.onClick}
-      className={className}
+      className={`${className} ${link.fromTablet ? "max-md:hidden" : ""}`}
     >
       {link.label}
     </MenuItem>
@@ -157,7 +158,7 @@ function TopView({
             </div>
             <Menu
               size="X Small"
-              className="max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:gap-0 max-md:relative max-md:pr-0 md:absolute md:bottom-0 md:left-1/2 md:h-[52px] md:-translate-x-1/2 xl:h-[64px] md:gap-[var(--space-100)] xl:gap-[var(--space-300)]"
+              className="max-[700px]:relative max-[700px]:col-start-2 max-[700px]:row-start-1 max-[700px]:gap-0 max-md:justify-self-end max-md:pr-0 md:max-[700px]:justify-self-center md:max-[700px]:px-0 min-[700px]:absolute min-[700px]:bottom-0 min-[700px]:left-1/2 min-[700px]:h-[52px] min-[700px]:-translate-x-1/2 xl:h-[64px] min-[700px]:gap-[var(--space-100)] xl:gap-[var(--space-300)]"
               data-top="nav"
             >
               {links.map((link) => (
@@ -203,7 +204,7 @@ function TopView({
         data-figma-node="5944-17779"
       >
         <nav
-          className="mx-auto flex max-w-[1440px] items-center gap-[var(--space-200)] px-[var(--space-500)] py-[var(--space-200)] max-sm:min-h-[44px] sm:gap-[var(--space-100)] smd:gap-[var(--space-400)] md:px-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
+          className="mx-auto flex max-w-[1440px] items-center gap-[var(--space-200)] px-[var(--space-500)] py-[var(--space-200)] max-sm:min-h-[44px] sm:gap-[var(--space-100)] smd:gap-[var(--space-400)] md:px-[var(--space-800)] lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] lg:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
           aria-label={navLabel}
         >
           <div className="mr-auto shrink-0" data-top="logo">
@@ -211,7 +212,7 @@ function TopView({
           </div>
           <Menu
             size="X Small"
-            className="shrink-0 max-md:p-0 max-sm:gap-0 sm:max-md:gap-0.5 lg:gap-[var(--space-300)]"
+            className="shrink-0 max-md:p-0 max-sm:gap-0 sm:max-md:gap-0.5 lg:gap-0 lg2:gap-[var(--space-300)]"
             data-top="nav"
           >
             {links.map((link) => (

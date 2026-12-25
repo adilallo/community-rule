@@ -15,42 +15,56 @@ const HASH_IDS = new Set([
   WORKSHOP_SIGNUP_ANCHOR_ID,
 ]);
 
-export function scrollHashTargetIntoView(): boolean {
+/** Late sections and pictures keep changing the page's height this long. */
+const SETTLE_MS = 10_000;
+
+function hashTarget(): HTMLElement | null {
   const raw = window.location.hash.replace(/^#/, "");
-  if (!raw) return false;
+  if (!raw) return null;
   let id = raw;
   try {
     id = decodeURIComponent(raw);
   } catch {
     /* keep raw */
   }
-  if (!HASH_IDS.has(id)) return false;
-  const el = document.getElementById(id);
+  return HASH_IDS.has(id) ? document.getElementById(id) : null;
+}
+
+function isInPlace(el: HTMLElement): boolean {
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  return Math.abs(el.getBoundingClientRect().top - margin) <= 1;
+}
+
+export function scrollHashTargetIntoView(): boolean {
+  const el = hashTarget();
   if (!el) return false;
   el.scrollIntoView({ block: "start", behavior: "instant" });
-  if (typeof el.focus === "function") {
-    el.focus({ preventScroll: true });
-  }
+  el.focus({ preventScroll: true });
   return true;
 }
 
 /**
- * Scrolls and focuses in-page hash targets after layout (images, late
- * sections), not only on first paint.
+ * Scrolls to and focuses in-page hash targets, and keeps the target in place
+ * while the page above it still grows or shrinks. Stops for good as soon as
+ * the reader scrolls, taps or types.
  */
 export default function HashScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
-    let deadline = Date.now() + 2500;
-    let cancelled = false;
-    let landed = false;
+    let deadline = Date.now() + SETTLE_MS;
+    let landedOn: HTMLElement | null = null;
     let userMoved = false;
 
-    const tryScroll = () => {
-      if (cancelled || landed || userMoved || Date.now() > deadline) return;
-      if (scrollHashTargetIntoView()) {
-        landed = true;
+    const settle = () => {
+      if (userMoved || Date.now() > deadline) return;
+      const el = hashTarget();
+      if (!el) return;
+      if (el !== landedOn) {
+        landedOn = el;
+        scrollHashTargetIntoView();
+      } else if (!isInPlace(el)) {
+        el.scrollIntoView({ block: "start", behavior: "instant" });
       }
     };
 
@@ -58,52 +72,45 @@ export default function HashScroll() {
       userMoved = true;
     };
 
-    const resetAndScroll = () => {
-      deadline = Date.now() + 2500;
-      landed = false;
+    const restart = () => {
+      deadline = Date.now() + SETTLE_MS;
+      landedOn = null;
       userMoved = false;
-      tryScroll();
+      settle();
     };
-
-    tryScroll();
-    window.addEventListener("hashchange", resetAndScroll);
-    window.addEventListener("load", tryScroll);
-    window.addEventListener("wheel", markUserMoved, { passive: true });
-    window.addEventListener("touchmove", markUserMoved, { passive: true });
 
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const anchor = target.closest("a");
-      if (!anchor) return;
-      const href = anchor.getAttribute("href");
+      const href = target.closest("a")?.getAttribute("href");
       if (!href?.includes("#")) return;
-      window.setTimeout(resetAndScroll, 0);
-      window.setTimeout(tryScroll, 400);
+      timers.push(
+        window.setTimeout(restart, 0),
+        window.setTimeout(settle, 400),
+      );
     };
+
+    settle();
+    const timers = [0, 400, 1200].map((ms) => window.setTimeout(settle, ms));
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(settle);
+    observer?.observe(document.body);
+
+    window.addEventListener("hashchange", restart);
+    window.addEventListener("load", settle);
     window.addEventListener("click", onClick, true);
-
-    const images = Array.from(document.images);
-    const onImg = () => tryScroll();
-    images.forEach((img) => {
-      if (!img.complete) img.addEventListener("load", onImg);
-    });
-
-    const t1 = window.setTimeout(tryScroll, 0);
-    const t2 = window.setTimeout(tryScroll, 400);
-    const t3 = window.setTimeout(tryScroll, 1200);
+    const moves = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    moves.forEach((type) =>
+      window.addEventListener(type, markUserMoved, { passive: true }),
+    );
 
     return () => {
-      cancelled = true;
-      window.removeEventListener("hashchange", resetAndScroll);
-      window.removeEventListener("load", tryScroll);
-      window.removeEventListener("wheel", markUserMoved);
-      window.removeEventListener("touchmove", markUserMoved);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      observer?.disconnect();
+      window.removeEventListener("hashchange", restart);
+      window.removeEventListener("load", settle);
       window.removeEventListener("click", onClick, true);
-      images.forEach((img) => img.removeEventListener("load", onImg));
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
+      moves.forEach((type) => window.removeEventListener(type, markUserMoved));
     };
   }, [pathname]);
 

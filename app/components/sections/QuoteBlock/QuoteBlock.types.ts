@@ -45,8 +45,9 @@ export interface VariantConfig {
   source: string;
   shapes: "portrait" | "citation" | "none";
   hasAvatar: boolean;
-  /** The source is a title, so it takes quotation marks. */
-  isSourceQuoted: boolean;
+  quoteIndent: string;
+  /** Author and source in capitals. */
+  isCaps: boolean;
   /**
    * When true, render Figma **Section/Quote** layout (yellow surface; stacked copy below **`lg`**, single paragraph from **`lg`**; no attribution).
    */

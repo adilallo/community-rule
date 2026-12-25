@@ -123,7 +123,7 @@ describe("User Journey Integration", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Invite your members and change it together as you grow",
+        "Invite your members to read it and agree on changes as you grow",
       ),
     ).toBeInTheDocument();
 
@@ -162,7 +162,7 @@ describe("User Journey Integration", () => {
     });
     expect(
       screen.getByText(
-        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
+        "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
       ),
     ).toBeInTheDocument();
 
@@ -231,7 +231,7 @@ describe("User Journey Integration", () => {
     const footerLinks = screen.getAllByRole("link");
     const navigationLinks = footerLinks.filter(
       (link) =>
-        link.textContent?.includes("Use cases") ||
+        link.textContent?.includes("Templates") ||
         link.textContent?.includes("Learn") ||
         link.textContent?.includes("About"),
     );

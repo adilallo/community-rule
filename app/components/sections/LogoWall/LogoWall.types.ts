@@ -5,6 +5,8 @@ export interface LogoWallProps {
     width?: number;
     height?: number;
     size?: string;
+    /** Place in the grid or row, by breakpoint. */
+    order?: string;
   }>;
   className?: string;
 }
@@ -16,6 +18,8 @@ export interface LogoWallViewProps {
     width?: number;
     height?: number;
     size?: string;
+    /** Place in the grid or row, by breakpoint. */
+    order?: string;
   }>;
   className: string;
 }
