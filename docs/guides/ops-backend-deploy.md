@@ -1,16 +1,13 @@
 # Backend deploy — admin handoff + cutover plan
 
-This doc captures everything needed to deploy the new CommunityRule
-(Next.js + Postgres) onto MEDLab's Cloudron and replace the legacy
-LAMP-packaged service at `communityrule.info`. Cloudron admin access
-has been granted, CR-96 (Cloudron-native env vars) and CR-97 (container
-registry + first image push) are done; the remaining gate is
-[CR-98](https://linear.app/community-rule/issue/CR-98/backend-cloudron-staging-install-smoke)
-(staging install + smoke — §10).
+Use §3 for configuration and §10 for the first staging install and smoke
+checks. For updates, backup requirements, rollback and recovery, use the
+[operator runbook](ops-runbook.md).
 
-> **For a plain-language summary to hand to MEDLab's Cloudron admin,
-> see [`../relaunch-brief.md`](../relaunch-brief.md).** This doc is the
-> technical version.
+> **Historical context and cutover plan.** Sections 1, 5–8 record the
+> original assumptions and decisions. Reconfirm app identities, access,
+> dates, retention and approvals with MEDLab. These notes do not authorize
+> a backup, restore, deployment, export, cutover or configuration change.
 
 ## 1. Context
 
@@ -40,19 +37,11 @@ registry + first image push) are done; the remaining gate is
   by hashed magic-link tokens. Old API and `rules` /
   `version_history` tables do not map to anything in the new app.
 
-## 2. Access — granted
+## 2. Access
 
-Cloudron admin login on `my.medlab.host` granted (note: this is the
-**Cloudron dashboard**, not `cloud.medlab.host`, which is MEDLab's
-Nextcloud file portal). From the dashboard the deployer can self-serve:
-
-- [x] **Cloudron admin login** (full admin on the MEDLab instance).
-- [x] **DNS for `communityrule.info`** — domain is managed inside
-      Cloudron, so new subdomains and TLS certs are one-click.
-- [x] **App log access** — Cloudron web log viewer.
-- [x] **Read of legacy app config** — visible in admin UI.
-- [ ] **`cloudron` CLI token** — generate at *Profile → API Tokens*
-      before first install. Save in 1Password.
+Confirm authorization and [operator prerequisites](ops-runbook.md#2-prerequisites-one-time-per-operator)
+with MEDLab. Verify that the operator has dashboard, DNS, log and CLI
+access to the intended target before proceeding.
 
 ## 3. Environment variables
 
@@ -74,14 +63,12 @@ per-app in the manifest and provisioned at install time.
   another domain. API writes from browsers that send no `Sec-Fetch-Site`
   must come from it.
 
-### I set manually via `cloudron env set --app <id/location>`
+### Manual settings via `cloudron env set --app <id/location>`
 
 - `SESSION_SECRET` — long random (`openssl rand -hex 32`). Required,
   ≥ 16 chars. Rotating it logs everyone out.
-- `SMTP_FROM` — visible "From:" address on sign-in emails. Cloudron
-  does not inject this. Use `CommunityRule <hello@communityrule.info>`
-  (continuity with the legacy service; SES relay accepts it). A leftover
-  `Community Rule` display name is rewritten to one word.
+- `SMTP_FROM` — use the approved sender for the target app. See
+  [mail setup](ops-runbook.md#81-mail-dns-when-ses-is-the-relay).
 - `ENABLE_PRIVACY_POLICY=true` — turns on `/privacy` at runtime. Staging
   keeps this on so counsel can read the page. Leave unset in production
   until that review is done (the route 404s and public chrome does not
@@ -100,8 +87,10 @@ per-app in the manifest and provisioned at install time.
   **localstorage** mount for `POST /api/uploads` (community photo +
   custom-method attachments). Use **`/app/data/uploads`** on Cloudron
   (`start.sh` chowns `/app/data` for the `node` user). When unset, upload
-  routes return `server_misconfigured`. See [CONTRIBUTING.md](../../CONTRIBUTING.md)
-  API table.
+  routes return `server_misconfigured`. See the [API reference](../api.md).
+- `WORKSHOP_INQUIRY_ADMIN_TOKEN` — unlocks the workshop inquiry view and
+  export via a signed cookie. The purge route uses a separate
+  `WORKSHOP_INQUIRY_PURGE_TOKEN` bearer credential.
 - `RULE_ADMIN_EMAILS` — comma-separated named admins. Required on staging
   so `/rule-counts` exists and an admin read of a private Rule is logged.
 - `OPS_PRUNE_TOKEN` — bearer token for `POST /api/ops/prune` and
@@ -117,17 +106,17 @@ per-app in the manifest and provisioned at install time.
 
 - Container `httpPort`: **3000** (matches [`Dockerfile`](../../Dockerfile)
   `ENV PORT=3000`).
-- Health-check path: **`/api/health`**
-  ([`app/api/health/route.ts`](../../app/api/health/route.ts) returns
-  `200 {"ok":true,"database":"connected"}` when healthy, `503`
-  otherwise).
+- Require `GET /api/health` to return **`200 {"ok":true,"database":"connected"}`**.
+  Both `200 {"ok":true,"database":"not_configured"}` and
+  `503 {"ok":false,"database":"error"}` block deployment. Stop on any
+  unexpected result. See [health checks](ops-runbook.md#health-check).
 - Memory limit: **768 MiB** in
   [`CloudronManifest.json`](../../CloudronManifest.json) (`memoryLimit:
   805306368`). The legacy LAMP app ran at 512 MiB; raise further only if
   Next.js standalone OOMs under load.
-- Backups: Cloudron's automatic backups are already on for the host.
-  Set the backup site retention to **`30 daily`** so backups match the
-  privacy policy (see [`ops-runbook.md`](ops-runbook.md) §9.3).
+- Verify [backup and recovery prerequisites](ops-runbook.md#3-deploy-a-new-version)
+  for every affected app and confirm [retention](ops-runbook.md#94-backups)
+  separately with MEDLab.
 - TLS for Cloudron app hostnames: handled by Cloudron (Let's Encrypt).
 - **Mail DNS (SPF/DKIM):** *not* automatic for this domain. Cloudron's
   DNS provider for `communityrule.info` is Namecheap, but outbound mail
@@ -148,17 +137,9 @@ apex.
 
 ### Phases
 
-1. **Staging install** — from a checkout whose
-   [`CloudronManifest.json`](../../CloudronManifest.json) `version` matches the
-   pushed image tag, run:
-   ```bash
-   cloudron install --location staging.communityrule.info \
-     --image git.medlab.host/communityrule/community-rule:<tag>
-   ```
-   Set manual env vars from §3. `prisma migrate deploy` runs automatically in
-   [`scripts/start.sh`](../../scripts/start.sh) on container start. Smoke per
-   [CR-98](https://linear.app/community-rule/issue/CR-98/backend-cloudron-staging-install-smoke)
-   (§12).
+1. **Staging install** — follow §10 for first install and smoke checks.
+   For an existing app follow the [update procedure](ops-runbook.md#3-deploy-a-new-version).
+
 2. **Soft launch / acceptance** — share the staging URL with a small
    group, exercise sign-in + publish + draft sync end-to-end. Hold
    here until confident.
@@ -177,7 +158,7 @@ apex.
    5. Re-run `prisma migrate deploy`, re-set production env vars if
       not preserved by the move, smoke again.
 4. **Decommission** — see [CR-101](https://linear.app/community-rule/issue/CR-101/backend-decommission-legacy-expressmysql-backend).
-   Hold the final LAMP backup ≥ 90 days for safety.
+   Confirm the proposed legacy backup hold with MEDLab and the privacy reviewer.
 
 Cutover checks already on the calendar: 30 Nov (beta gate on staging),
 14 Dec (staging check before the holiday freeze), 12 Jan 2027 (cutover
@@ -268,7 +249,7 @@ maintenance window — after the final Cloudron backup (§5 phase 3 step
 5. Tag the commit (e.g. `legacy-rules-YYYY-MM-DD`) and archive the
    Gitea repo.
 
-**Safety net:** the final Cloudron LAMP backup is retained ≥ 90 days
+**Proposed safety net:** retain the final Cloudron LAMP backup for ≥ 90 days
 ([CR-101](https://linear.app/community-rule/issue/CR-101/backend-decommission-legacy-communityrule-lamp-app))
 for operator recovery if manual lookup from the export is ever needed.
 
@@ -310,8 +291,7 @@ So nothing surprises anyone at cutover:
 
 ## 8. Follow-up tickets
 
-All filed in Linear, titled `[Backend] …`, assigned to me, in the
-**Community-rule** team, **Backlog** state.
+Historical sequence only. Confirm current status and authorization separately.
 
 1. [**CR-96**](https://linear.app/community-rule/issue/CR-96/backend-bridge-cloudron-env-vars-to-canonical-names)
    — `[Backend] Cloudron-native env vars` (**Done** — app reads
@@ -351,7 +331,7 @@ The repo is packaged as a Cloudron app via
 [`scripts/docker-release.sh`](../../scripts/docker-release.sh). The
 manifest declares `httpPort 3000`, `healthCheckPath /api/health`,
 `memoryLimit 768 MiB`, `minBoxVersion 9.0.0`, and the
-`postgresql + sendmail + localstorage` addons. The Dockerfile reuses
+`postgresql`, `sendmail`, `localstorage` and `scheduler` addons. The Dockerfile reuses
 the base image's `node` user (uid 1000), installs `gosu` for the
 privilege drop, and symlinks `.next/cache → /tmp/next-cache` so
 Next.js ISR works on Cloudron's read-only rootfs. `start.sh` runs as
@@ -359,207 +339,81 @@ root to chown `/app/data` (localstorage mount), then drops to
 `node:node`, applies `prisma migrate deploy`, writes the adopted team
 Rule, and execs the Next.js standalone server.
 
-### One-time setup (per operator)
-
-1. **Generate a Gitea PAT.** In Gitea web UI: avatar → Settings →
-   Applications → Manage Access Tokens → Generate New Token. Check
-   `read:package` and `write:package`. Save in 1Password.
-2. **`docker login git.medlab.host`** with your Gitea username and the
-   PAT as password. Expect `Login Succeeded`.
-3. Confirm you have package-write rights on the `CommunityRule` org
-   (you do if you can push commits to the repo).
-
-### Per-release workflow
-
-1. **Bump the manifest version.** Edit
-   [`CloudronManifest.json`](../../CloudronManifest.json):
-   - increment `version` (e.g. `0.1.0` → `0.1.1`) — Cloudron requires
-     it to **increase** for `cloudron update --image` to be accepted.
-2. **Run the release script** from the repo root:
-
-   ```bash
-   ./scripts/docker-release.sh
-   # or, equivalently:
-   npm run docker:release
-   ```
-
-   Override the tag with `TAG=0.1.1 ./scripts/docker-release.sh` for
-   semver releases. The script prints the exact `cloudron install` /
-   `cloudron update --image …` commands to run next.
-3. **First push only:** confirm the
-   [`CommunityRule/community-rule`](https://git.medlab.host/CommunityRule/community-rule)
-   repo is **Public** (Settings → General). Gitea inherits container-package
-   visibility from the repo — there is no per-package visibility toggle. Org
-   owners are not required if you have repo-admin rights on this repo.
-4. **Verify the pull works without credentials** (simulates Cloudron's
-   anonymous pull):
-
-   ```bash
-   docker logout git.medlab.host
-   # Image is linux/amd64 only. On Apple Silicon, add --platform:
-   docker pull --platform linux/amd64 git.medlab.host/communityrule/community-rule:<tag>
-   ```
-
-   A bare `docker pull` on arm64 Macs fails with "no matching manifest for
-   linux/arm64" — that is expected and does **not** indicate an auth problem.
-   Cloudron (x86_64) pulls the amd64 manifest without `--platform`.
-
-5. **Commit the manifest change** alongside any code changes that
-   shipped in this build, so the manifest and image stay in lockstep.
-
-### Install / update on Cloudron
-
-From the repo dir on the operator's machine, with `cloudron` CLI
-logged in to `my.medlab.host`:
-
-```bash
-# First install (staging):
-cloudron install --location staging.communityrule.info \
-  --image git.medlab.host/communityrule/community-rule:<tag>
-
-# Subsequent updates:
-cloudron update --app staging.communityrule.info \
-  --image git.medlab.host/communityrule/community-rule:<tag>
-```
-
-Pass the registry image with `--image`; it is not a field in
-[`CloudronManifest.json`](../../CloudronManifest.json).
-
-### CI — deferred (stretch goal)
-
-CR-97 acceptance lists a stretch goal of building and pushing on merge
-to `main` via Gitea Actions. Deferred: no hosted runners are available
-today, and the manual workflow above is acceptable for v1 staging and
-production. Revisit when runners return or when release cadence
-justifies the runner cost.
+For each release follow the [manual build and push procedure](ops-runbook.md#31-build-and-push).
+Increase and commit the manifest version **before** building. Verify the
+image from the same commit. Use `--image` to select it on Cloudron.
 
 ## 10. Staging install + smoke (CR-98)
 
-**Goal:** Install the pushed image at `staging.communityrule.info`, configure
-production env vars, and verify the vertical slice before apex cutover
-([CR-99](https://linear.app/community-rule/issue/CR-99/backend-cloudron-production-install-apex-cutover)).
+### First install
 
-**Prerequisites (all satisfied unless noted):**
+1. Confirm the target is new, the deployment is authorized and the
+   [backup prerequisites](ops-runbook.md#3-deploy-a-new-version) are met for
+   affected existing apps. For an existing staging app, use
+   [Update Cloudron](ops-runbook.md#32-update-cloudron) instead. Preserve its
+   database, secrets and uploaded files.
+2. From the clean checkout and verified image tag in §9, install only at
+   the approved staging location.
 
-- [x] **CR-96** — app reads `CLOUDRON_POSTGRESQL_URL` and
-      `CLOUDRON_MAIL_SMTP_*` only ([`lib/server/env.ts`](../../lib/server/env.ts),
-      [`prisma/schema.prisma`](../../prisma/schema.prisma)). No `DATABASE_URL` /
-      `SMTP_URL` shim.
-- [x] **CR-97** — image pushed to
-      `git.medlab.host/communityrule/community-rule:0.1.0` (or current tag in
-      manifest); repo is **public**; anonymous amd64 pull verified (§9).
-- [ ] **Cloudron CLI token** — generate at *Profile → API Tokens* on
-      `my.medlab.host`; save in 1Password (§2).
-- [x] **Cloudron admin login** on `my.medlab.host` (§2).
-- [x] **DNS** — `communityrule.info` managed in Cloudron; staging subdomain
-      will be provisioned at install time.
-
-**Install steps:**
-
-1. **Checkout** a commit whose [`CloudronManifest.json`](../../CloudronManifest.json)
-   `version` and `memoryLimit` match the image you intend to run (currently
-   `0.1.1` → `git.medlab.host/communityrule/community-rule:0.1.1`).
-2. **Log in to Cloudron CLI:**
    ```bash
-   cloudron login my.medlab.host
+   cloudron install --location staging.communityrule.info \
+     --image "git.medlab.host/communityrule/community-rule:${TAG:?Set the verified release tag}"
    ```
-3. **Install or update** from the repo root (manifest is read for addons;
-   image comes from `--image`):
-   ```bash
-   cloudron update --app staging.communityrule.info \
-     --image git.medlab.host/communityrule/community-rule:0.1.1
-   ```
-   (Use `cloudron install --location … --image …` only if staging is not
-   already installed.) Cloudron provisions **postgresql**, **sendmail**, and
-   **localstorage** addons from the manifest, pulls the image (no registry
-   credentials needed), and starts the container. `scripts/start.sh` chowns
-   `/app/data`, runs `prisma migrate deploy`, writes the adopted team Rule,
-   then execs the Next.js server.
-4. **Set manual env vars** (Cloudron does not inject these):
-   ```bash
-   cloudron env set --app staging.communityrule.info \
-     SESSION_SECRET="$(openssl rand -hex 32)" \
-     SMTP_FROM="CommunityRule <hello@communityrule.info>" \
-     ENABLE_PRIVACY_POLICY=true \
-     ENABLE_TERMS=true \
-     ENABLE_KIT=true \
-     ENABLE_PRESS=true \
-     NEXT_PUBLIC_ENABLE_BACKEND_SYNC=true \
-     UPLOAD_ROOT=/app/data/uploads \
-     RULE_ADMIN_EMAILS="<named-admin-emails>" \
-     OPS_PRUNE_TOKEN="$(openssl rand -hex 32)"
-   ```
-   Rotating `SESSION_SECRET` logs everyone out. `SMTP_FROM` must be an address
-   SES accepts on `communityrule.info` (platform mail addon is SES-relayed with
-   custom-from allowed — §3). Named admins can open private Rules and
-   `/rule-counts`; keep `OPS_PRUNE_TOKEN` in 1Password. Umami is a separate
-   app — [ops-runbook.md](ops-runbook.md) §9.3.
-5. **Confirm the app is running** in the Cloudron dashboard (Logs tab). Look
-   for a clean `prisma migrate deploy` and Next.js listening on port 3000.
-6. **Seed facet data (one-time per environment)** — templates + `MethodFacet`
-   rows for create-flow "Recommended" tags are **not** applied at boot. After
-   first install (or when recommendations return all-zero scores), run:
-   ```bash
-   cloudron exec --app staging.communityrule.info -- \
-     node prisma/seed.bundle.cjs
-   ```
-   JSON lives at `/app/seed-data/` (`SEED_DATA_DIR`); do not use `/app/data`
-   (Cloudron localstorage overwrites it). Re-run after deploy is safe
-   (idempotent upserts / per-section swaps).
 
-**Smoke checklist (acceptance):**
+3. Verify the addons, configure the approved settings in §3 and check the
+   logs for clean [startup and migrations](ops-runbook.md#33-migrations).
+   Do not rotate existing secrets as part of a routine update.
+4. Verify the connected health result in §4. Follow the
+   [seed procedure](ops-runbook.md#34-seed-data-not-every-deploy) for the
+   initial catalog.
 
-Automated curl checks: `./scripts/staging-smoke.sh staging.communityrule.info`
-(optional `EMAIL=you@example.com` to exercise magic-link request). Manual UI
-steps below are still required.
+### Smoke checklist
 
-- [ ] **Health:** `curl -sS https://staging.communityrule.info/api/health`
-      returns `200` with `{"ok":true,"database":"connected"}`.
-- [ ] **Magic link:** request sign-in from the UI → email arrives at a real
-      inbox → click link → land signed in →
-      `GET /api/auth/session` returns a user. Confirm the link host matches
-      `staging.communityrule.info` (reverse proxy / `Host` alignment).
-- [ ] **Publish:** complete create flow → publish a rule → public rule detail
-      loads.
+Use [staging-smoke.sh](../../scripts/staging-smoke.sh) only on the
+authorized target. For staging, run `./scripts/staging-smoke.sh staging.communityrule.info`.
+Leave `EMAIL` unset to skip the mail request. Supplying `OPS_PRUNE_TOKEN`
+adds the authenticated counts check. Set `EXPECT_UMAMI=1` only when the
+tracker is required. Review skipped checks. Get permission for test writes
+and mail, use synthetic data and a controlled inbox, and keep credentials
+out of logs. Never run these checks against a restored copy.
+
+- [ ] **Health** returns the connected result in §4. HTTP 200 alone is insufficient.
+- [ ] **Magic link** arrives at the test inbox with the intended host.
+      Opening it asks for confirmation. Confirm and check that
+      `GET /api/auth/session` returns the user.
+- [ ] **Publish** a private test Rule. The owner can open it. A separate
+      signed-out browser without a claim cannot read it by ID.
 - [ ] **Draft sync (optional):** signed-in Save & Exit persists to Postgres;
       resume works after re-login.
 - [ ] **Upload (optional):** with `UPLOAD_ROOT` set, attach a community photo
       in create flow and confirm it renders after publish.
-- [ ] **Rule counts:** `GET /api/ops/rule-counts` is 401 logged out, 200
-      with `Authorization: Bearer $OPS_PRUNE_TOKEN` or a named-admin
-      session. `/rule-counts` is reachable after signing in as a named admin.
-- [ ] **Umami:** homepage HTML includes the tracker (`data-website-id`).
-      The Umami site has cookies turned off.
+- [ ] **Rule counts** return 401 logged out, or 404 when both access methods
+      are disabled. When configured, a named admin or the ops bearer token
+      gets 200. Check `/rule-counts` with a named admin login.
+- [ ] **Umami**, if enabled, appears in the homepage HTML. Confirm cookie
+      settings with the operator.
 
 **If something fails:**
 
 | Symptom | Likely cause | Check |
 | ------- | ------------ | ----- |
-| Image pull error on install | Repo still private, or wrong tag in manifest | §6.3; `docker pull --platform linux/amd64 …` from laptop |
-| Health `503` / `database: disconnected` | Postgres addon not provisioned or URL missing | Cloudron app → Environment; expect `CLOUDRON_POSTGRESQL_URL` |
+| Image pull error on install | Missing pull access or wrong tag | Repeat the anonymous pull check in [the runbook](ops-runbook.md#31-build-and-push). |
+| Health returns `not_configured` or `error` | Missing configuration or failed database query | Stop and check [health results](ops-runbook.md#health-check). |
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs; `CLOUDRON_MAIL_SMTP_*`; [ops-runbook §8.1](ops-runbook.md#81-mail-dns-when-ses-is-the-relay) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | Set to `/app/data/uploads` (§3) |
 | Container crash on start | Migration failure | App logs around `prisma migrate deploy` |
-| No "Recommended" on method cards | `MethodFacet` not seeded | §10 step 6; API should return `matches.score > 0` for some methods when `facet.*` set |
+| No "Recommended" on method cards | `MethodFacet` not seeded | §10 step 4; API should return `matches.score > 0` for some methods when `facet.*` set |
 | `seed.bundle.cjs` ENOENT on `/app/data/...` | Old image without `/app/seed-data` | Deploy ≥ 0.1.8; JSON is at `SEED_DATA_DIR=/app/seed-data` |
 
-**Done when:** all smoke checklist items pass. Then proceed to soft-launch
-(§5 phase 2) and, when ready, [CR-99](https://linear.app/community-rule/issue/CR-99/backend-cloudron-production-install-apex-cutover)
-apex cutover.
+Record the result and any skipped checks privately. Acceptance of staging
+does not authorize a production cutover.
 
 ## 11. Rate limiting (single-instance deploys)
 
-The app uses an **in-memory** rate limiter in [`lib/server/rateLimit.ts`](../../lib/server/rateLimit.ts) (magic-link requests, organizer inquiry, etc.). This is sufficient for the current **single Cloudron container** per environment.
-
-**Before horizontal scale-out** (multiple app instances behind a load balancer), replace or back the limiter with a shared store (e.g. Redis) so per-IP / per-user windows apply across instances. Until then, see [`ops-runbook.md` §6](ops-runbook.md#6-single-instance-limitations).
+See [single-instance limitations](ops-runbook.md#6-single-instance-limitations) before adding instances.
 
 ## 12. Related docs
 
-- [`docs/guides/ops-runbook.md`](ops-runbook.md) — steady-state deploy,
-  rollback, restore drill, single-instance limits ([CR-100](https://linear.app/community-rule/issue/CR-100/backend-steady-state-operator-runbook)).
-- [`docs/guides/backend-roadmap.md`](backend-roadmap.md) §11
-  (environments) and §8 (Prisma migrations policy).
-- [`docs/guides/backend-linear-tickets.md`](backend-linear-tickets.md)
-  Ticket 12 / CR-83 — this doc satisfies it.
-- [`CONTRIBUTING.md`](../../CONTRIBUTING.md) — local dev setup
-  (Postgres, magic-link, draft sync).
+- [Operator runbook](ops-runbook.md) for releases and recovery
+- [Prisma migrations](../README.md#prisma-migrations) for schema changes
+- [Contributor guide](../../CONTRIBUTING.md) for local setup

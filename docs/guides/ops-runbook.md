@@ -18,10 +18,23 @@ Cloudron. Assumes staging or production is already installed and smoke-tested.
 | Container image | `git.medlab.host/communityrule/community-rule:<tag>` |
 | Health check | `GET /api/health` → `200 {"ok":true,"database":"connected"}` |
 | Manifest version | [`CloudronManifest.json`](../../CloudronManifest.json) `version` field (must increase for each release) |
-| Current manifest | `0.1.8` at time of writing — always read the file before deploying |
 
-Replace `<app>` below with the Cloudron location (`staging.communityrule.info`
-or `communityrule.info`).
+Confirm the app identity and installed version with MEDLab before replacing
+`<app>` in any command. The legacy production app has a separate database and
+backup history. Its recovery procedure requires the legacy operator.
+
+### Health check
+
+Read both the HTTP status and the JSON from [GET /api/health](../../app/api/health/route.ts).
+
+| HTTP | Body | Decision |
+| --- | --- | --- |
+| 200 | `{"ok":true,"database":"connected"}` | Database query succeeded. Continue smoke checks. |
+| 200 | `{"ok":true,"database":"not_configured"}` | Stop. The process answers without a configured database. Check the Postgres addon and URL configuration. |
+| 503 | `{"ok":false,"database":"error"}` | Stop. The configured database query failed. Check connectivity and database health. |
+
+Only the first result passes. Stop on a missing or unexpected response too.
+Connectivity alone cannot verify migrations, restored records or files.
 
 ## 2. Prerequisites (one-time per operator)
 
@@ -47,122 +60,95 @@ Silicon, the release script still builds amd64 via buildx; a bare
 
 ## 3. Deploy a new version
 
-Typical release flow: bump manifest → build/push image → `cloudron update`
-→ smoke.
+**Before each deployment**, obtain separate operator authorization for
+any backup, restore, configuration change and deployment. Ask
+MEDLab to confirm backup health, the last successful scheduled run, who
+follows up on failures, and a fresh successful backup of the affected app at its
+current version. Check staging and legacy production separately. A successful
+server job alone cannot establish recovery of either app. Review the
+[recovery evidence](#5-restore-drill-quarterly) for the target with MEDLab.
+**Hold deployment** if any confirmation is missing or recovery is unverified.
+
+**Before any startup, restart or update**, obtain explicit operator
+authorization and verify a current backup of the target app. [Startup](../../scripts/start.sh)
+runs the [team Rule writer](../../prisma/seed/teamRule.ts) even when the
+full seed is skipped. It matches both the draft and adopted titles without
+checking ownership. It can overwrite a matching Rule and make it public,
+then make other featured matches private. Have the operator review every
+match, confirm ownership and the intended content and visibility, and
+resolve any conflicts before proceeding. Keep deployment on hold if any
+of these checks is incomplete.
 
 ### 3.1 Build and push
 
-1. Check out the commit to release (`main` or a release branch).
-2. **Bump** [`CloudronManifest.json`](../../CloudronManifest.json) `version`
-   (e.g. `0.1.8` → `0.1.9`). Cloudron requires the manifest version to
-   **increase** for `cloudron update --image` to be accepted.
-3. From the repo root, build and push (tag should match the manifest version
-   for sanity):
+1. Manually increase `version` in [CloudronManifest.json](../../CloudronManifest.json)
+   above the installed version for updates. Commit the bump with the release before building.
+2. From that clean, reviewed commit, build and push the image with the
+   committed version as its tag. The [release script](../../scripts/docker-release.sh)
+   defaults to the short Git SHA when `TAG` is omitted. It does not edit the manifest.
 
    ```bash
-   TAG=0.1.9 ./scripts/docker-release.sh
-   # equivalent:
-   TAG=0.1.9 npm run docker:release
+   TAG=$(node -p "require('./CloudronManifest.json').version")
+   TAG="${TAG:?Missing manifest version}" ./scripts/docker-release.sh
    ```
 
-   Omit `TAG=` to push `git rev-parse --short HEAD` instead — only do that
-   for ad-hoc staging experiments; production releases should use semver tags
-   aligned with the manifest.
+3. Verify an anonymous pull from a Docker client without registry credentials.
+   Record the commit, version, tag and image digest in private release notes.
 
-4. **Verify anonymous pull** (simulates Cloudron):
    ```bash
-   docker logout git.medlab.host
-   docker pull --platform linux/amd64 \
-     git.medlab.host/communityrule/community-rule:0.1.9
+   docker pull --platform linux/amd64 "git.medlab.host/communityrule/community-rule:$TAG"
    ```
 
-5. **Commit the manifest bump** in git alongside the code that shipped in
-   this build.
-
-Registry details and one-time Gitea setup: [`ops-backend-deploy.md` §9](ops-backend-deploy.md#9-build-and-push-image-workflow).
+Keep the same checkout and tag for install or update. If the version or image
+differs, stop and reconcile the release before proceeding. For the first
+install see the [install handoff](ops-backend-deploy.md#9-build-and-push-image-workflow).
 
 ### 3.2 Update Cloudron
 
 ```bash
 cloudron update --app staging.communityrule.info \
-  --image git.medlab.host/communityrule/community-rule:0.1.9
+  --image "git.medlab.host/communityrule/community-rule:${TAG:?Set the verified release tag}"
 ```
 
-Use `communityrule.info` for production. Cloudron pulls the image (no registry
-credentials on the host), restarts the container, and runs
-[`scripts/start.sh`](../../scripts/start.sh), which:
-
-1. `chown`s `/app/data` (localstorage mount),
-2. runs **`prisma migrate deploy`**,
-3. writes the adopted team Rule (document and visibility together),
-4. execs the Next.js standalone server.
-
-Watch the app **Logs** tab in the Cloudron dashboard for a clean migration and
-`Listening on port 3000`.
+This example targets staging. Use the production location only after an
+authorized cutover. Cloudron starts the new container. Check the logs for
+successful startup and the server listening on port 3000.
 
 ### 3.3 Migrations
 
-**Normal case:** migrations apply automatically on container start — no
-separate step.
-
-**Manual re-run** (only if debugging a failed deploy or verifying before
-traffic):
-
-```bash
-cloudron exec --app staging.communityrule.info -- npm run db:deploy
-```
-
-(`npm run db:deploy` → `prisma migrate deploy`.)
-
-**Policy:** never run `prisma migrate reset` against staging or production.
-Never edit migration files already applied to a shared database. Fix schema
-drift by adding a **new** migration locally (`prisma migrate dev`) and
-deploying a new image. See [`backend-roadmap.md` §8](backend-roadmap.md#8-prisma-migrations-policy).
+[Startup](../../scripts/start.sh) prepares the writable directories, runs
+`prisma migrate deploy`, writes the adopted team Rule and starts Next.js.
+If migration fails, stop the rollout. Review the failed migration with the
+database operator. Follow the [migration policy](../README.md#prisma-migrations)
+for any correction. Rolling back code does not reverse a migration.
 
 ### 3.4 Seed data (not every deploy)
 
-Template + facet seed (`MethodFacet` rows for create-flow “Recommended” tags)
-is **not** applied at boot. The adopted team Rule is the exception: container
-start writes that one row so the public catalog does not keep the old draft
-body. Run the template seed once per environment after first install, or
-when recommendations return all-zero scores:
+The [full seed](../../prisma/seed.ts) writes templates and facets and also
+runs the team and [pilot Rule writers](../../prisma/seed/pilotRules.ts).
+The pilot writer matches title aliases on Rules without an account owner.
+Those matches can include guest Rules. It can replace content, feature a
+Rule or make other featured matches private.
+
+**Hold the first seed and every rerun** until the operator explicitly
+authorizes that run, verifies a current backup and completes the
+[ownership review](#3-deploy-a-new-version) for both team titles and all
+pilot aliases. Resolve any ownership, content or visibility conflicts
+before proceeding. Missing recommendations alone do not justify a rerun.
+
+After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
 ```bash
 cloudron exec --app staging.communityrule.info -- \
   node prisma/seed.bundle.cjs
 ```
 
-Re-running is safe (idempotent upserts). JSON lives at `/app/seed-data/` in
-the image — not under `/app/data` (Cloudron localstorage overwrites that
-mount).
-
 ### 3.5 Smoke after deploy
 
-**Automated** (from your laptop, repo root):
-
-```bash
-./scripts/staging-smoke.sh staging.communityrule.info
-# production:
-./scripts/staging-smoke.sh communityrule.info
-
-# optional — exercises magic-link request (check inbox manually):
-EMAIL=you@example.com ./scripts/staging-smoke.sh staging.communityrule.info
-
-# optional — require the Umami tracker, and check rule-counts with the bearer token:
-EXPECT_UMAMI=1 OPS_PRUNE_TOKEN=... ./scripts/staging-smoke.sh staging.communityrule.info
-```
-
-Logged-out rule-counts may be 401 (route live) or 404 (hidden until
-`RULE_ADMIN_EMAILS` or `OPS_PRUNE_TOKEN` is set). A missing Umami tag is
-skipped unless `EXPECT_UMAMI=1`.
-
-**Manual** (still required for full acceptance):
-
-- Click a magic link → signed in → `GET /api/auth/session` returns a user.
-- Publish a rule end-to-end → public detail page loads.
-- Optional: Save & Exit draft sync; upload with `UPLOAD_ROOT` set.
-
-Full checklist and failure table: [`ops-backend-deploy.md` §10](ops-backend-deploy.md).
+Require the [connected health result](#health-check) before proceeding.
+Use the [smoke checklist](ops-backend-deploy.md#smoke-checklist)
+for the approved target. Obtain explicit permission for test mail and
+writes. Never use the live smoke procedure on a restored copy.
 
 ## 4. Roll back (code-only)
 
@@ -190,29 +176,45 @@ at last good deploy).
 
 ## 5. Restore drill (quarterly)
 
-Verify Cloudron backups are restorable without touching the live app.
+Rehearse quarterly and after backup policy changes. A drill tests a copy.
+Restoring over a live app requires a separate incident plan and approval.
 
-**Cadence:** at least once per quarter, or after any backup-policy change.
+### Before any restore or startup
 
-**Steps:**
+1. Obtain explicit authorization from the operator for this drill. Agree
+   on the source app, backup timestamp and version, expected database
+   and upload checks, cleanup owner and evidence needed for acceptance.
+   Match the image and schema to the backup. Startup can migrate the database
+   and write the team Rule.
+2. Prepare an isolated destination with its own database and file storage.
+   Restrict access to authorized operators. Exclude public routes, shared
+   mounts, live credentials and connections to live services.
+3. Block outbound traffic to real services. Block mail or route it
+   exclusively to an isolated capture sink with forwarding disabled. Disable
+   the [scheduled jobs](../../CloudronManifest.json), external triggers and
+   retries that could send mail, prune records or cause other side effects.
+   Prove the controls with synthetic data before introducing restored data.
+4. **Stop if isolation cannot be guaranteed from the first instant of the
+   restore.** If the platform can start a container or a job automatically
+   before these controls apply, do not restore there. Record the blocker.
 
-1. In the Cloudron dashboard, pick a recent automatic backup of
-   `<app>` (*Backups* tab).
-2. **Restore to a scratch location** — e.g.
-   `restore-drill-YYYYMMDD.communityrule.info` — not over the live app.
-3. After restore completes, confirm the container starts and migrations are
-   current:
-   ```bash
-   curl -sS "https://restore-drill-YYYYMMDD.communityrule.info/api/health"
-   ```
-   Expect `200` with `"database":"connected"`.
-4. Optional: `cloudron exec --app restore-drill-YYYYMMDD.communityrule.info -- npm run db:deploy`
-   if logs show pending migrations on an older snapshot.
-5. Run `./scripts/staging-smoke.sh restore-drill-YYYYMMDD.communityrule.info`.
-6. **Uninstall** the scratch app when done.
+### Verify and clean up
 
-Record the drill date and outcome in your ops notes. Cloudron retains
-automatic backups per platform defaults; confirm retention in the dashboard.
+- Restore only to the approved destination. Keep the controls in place
+  throughout. If they fail, stop the copy and notify the operator.
+- Verify the expected app version, schema and [health result](#health-check).
+  Compare agreed table counts and relationships with the backup evidence.
+  Check that sampled upload records resolve to readable files in the restored
+  volume and compare sizes or checksums. Record any missing comparison
+  evidence as a blocker. Avoid real sign-ins, email tests and manual jobs.
+- On success or failure, stop and remove the scratch app, database, volumes,
+  temporary exports and captured messages. Revoke temporary access. Have the
+  operator confirm cleanup and that the source app and backup are intact.
+- In **private operator records**, log the date, app and version, backup
+  date, isolation checks, database and uploaded-file results, cleanup
+  confirmation and operator sign-off. Mark the result verified only when
+  all checks pass. Otherwise record the blocker, owner and next check.
+  Keep private data, settings and logs out of the repository.
 
 ## 6. Single-instance limitations
 
@@ -236,14 +238,14 @@ process memory. Limits apply **per container**, not globally across instances.
 | File upload | per user | 5 s |
 
 Before horizontal scale-out, replace with a shared store (e.g. Redis) or edge
-rate limits. See [`backend-roadmap.md` §5](backend-roadmap.md#5-session-and-authentication-v1).
+rate limits.
 
 ### 6.2 Web vitals storage
 
 Production defaults to **`external`** mode: vitals are structured log lines, not
 written to Postgres or local files. Setting `WEB_VITALS_STORAGE=local` uses a
 **per-process** file store under `.next/web-vitals` — suitable for dev/admin
-only, not multi-instance. See [`backend-roadmap.md` §7](backend-roadmap.md#7-api-responses-errors-and-observability).
+only, not multi-instance.
 
 Only the people in `RULE_ADMIN_EMAILS` (§7) can open `/monitor` or read
 `GET /api/web-vitals`, after logging in with a login link. Sending numbers
@@ -305,14 +307,14 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | Symptom | Likely cause | Action |
 | ------- | ------------ | ------ |
 | Image pull error on update | Private repo, wrong tag, or amd64 manifest missing | Confirm repo is public; verify pull with `--platform linux/amd64` (§3.1) |
-| Health `503` / `database: disconnected` | Postgres addon or `CLOUDRON_POSTGRESQL_URL` missing | Cloudron app → Environment |
+| Health returns `not_configured` or `error` | Missing configuration or failed query | Stop and use the [health check](#health-check). |
 | Container crash on start | Migration failure | App logs around `prisma migrate deploy`; fix forward with new migration |
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
 | No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
 | `/privacy`, `/terms`, `/kit` or `/press` is 404 | Its switch is not `true`, or its text still has square brackets | Check the setting, then the log (§7.1) |
-| No “Recommended” on method cards | Seed not run | §3.4 — `node prisma/seed.bundle.cjs` |
+| No “Recommended” on method cards | Facet data may be missing | Check the catalog and follow the [seed safeguards](#34-seed-data-not-every-deploy). |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
 
 App logs: Cloudron dashboard → *Logs* tab, or `cloudron logs --app <app> -f`.
@@ -450,18 +452,18 @@ policy always allows `https://analytics.communityrule.info`.
 
 ### 9.4 Backups
 
-Set the Cloudron backup site to **`30 daily`** (*Backups* → *Schedule &
-Retention*). Confirm this on staging and production. Cloudron also keeps
-a pre-update snapshot for up to three weeks.
+The [privacy draft](../privacy-policy-facts.md) describes a target of
+`30 daily` and mentions separate pre-update snapshots. Ask MEDLab to verify
+actual retention for each app and snapshot type. Record the observed settings
+privately with the date, and refer discrepancies for privacy review. A
+retention target cannot establish that a backup succeeded or is recoverable.
 
 ## 10. Related docs
 
 - [`../privacy-policy-facts.md`](../privacy-policy-facts.md) — periods
   and hosting facts for the privacy policy.
 - [`ops-backend-deploy.md`](ops-backend-deploy.md) — first install, cutover
-  plan, legacy rules archive, build/push deep dive.
-- [`backend-roadmap.md`](backend-roadmap.md) — migrations policy (§8),
-  rate limiting (§5), environments (§11).
-- [`../relaunch-brief.md`](../relaunch-brief.md) — plain-language summary
-  for MEDLab admin.
+  plan and legacy rules archive.
+- [Prisma migrations](../README.md#prisma-migrations) — contributor policy.
+- [API reference](../api.md) — access and response types.
 - [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md) — local dev setup.
