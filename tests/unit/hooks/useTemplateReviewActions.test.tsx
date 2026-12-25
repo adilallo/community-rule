@@ -2,12 +2,12 @@ import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useTemplateReviewActions } from "../../../app/(app)/create/hooks/useTemplateReviewActions";
-import { fetchDraftFromServer } from "../../../lib/create/api";
+import { loadServerDraft } from "../../../lib/create/api";
 import { loadTemplateReviewBySlug } from "../../../lib/create/loadTemplateReviewBySlug";
 
 vi.mock("../../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/create/api")>()),
-  fetchDraftFromServer: vi.fn(),
+  loadServerDraft: vi.fn(),
 }));
 
 vi.mock("../../../lib/create/loadTemplateReviewBySlug", () => ({
@@ -255,9 +255,7 @@ describe("useTemplateReviewActions", () => {
   });
 
   it("asks first when the account's draft could not be loaded", async () => {
-    vi.mocked(fetchDraftFromServer).mockRejectedValueOnce(
-      new TypeError("Failed to fetch"),
-    );
+    vi.mocked(loadServerDraft).mockResolvedValueOnce({ ok: false });
     requestConfirm.mockResolvedValueOnce(false);
     const { result } = renderActions({}, false, true);
 
@@ -273,7 +271,10 @@ describe("useTemplateReviewActions", () => {
   });
 
   it("does not ask when the account has no draft", async () => {
-    vi.mocked(fetchDraftFromServer).mockResolvedValueOnce(null);
+    vi.mocked(loadServerDraft).mockResolvedValueOnce({
+      ok: true,
+      draft: null,
+    });
     const { result } = renderActions({}, false, true);
 
     await act(async () => {

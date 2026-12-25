@@ -6,7 +6,7 @@ import {
   inFlowCommunitySetupFromState,
   sectionsFromTemplateBody,
 } from "../../../../lib/create/applyTemplatePrefill";
-import { fetchDraftFromServer } from "../../../../lib/create/api";
+import { loadServerDraft } from "../../../../lib/create/api";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { loadTemplateReviewBySlug } from "../../../../lib/create/loadTemplateReviewBySlug";
 import { templateChipCounts } from "../../../../lib/create/templatePath";
@@ -88,13 +88,10 @@ async function hasDraftToReplace(
   if (createFlowStateLooksLikeProgress(state)) return true;
   if (hasBrowserCreateFlowDraft()) return true;
   if (!signedIn) return false;
-  try {
-    const server = await fetchDraftFromServer();
-    return server != null && createFlowStateHasProgress(server);
-  } catch {
-    // A draft may still be there, and applying a template deletes it.
-    return true;
-  }
+  const server = await loadServerDraft();
+  // A draft may still be there, and applying a template deletes it.
+  if (!server.ok) return true;
+  return server.draft != null && createFlowStateHasProgress(server.draft);
 }
 
 /**
