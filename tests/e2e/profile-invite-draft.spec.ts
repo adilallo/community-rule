@@ -102,3 +102,33 @@ for (const where of ["only in the account", "the same in both"] as const) {
     expect(calls.filter((method) => method !== "GET")).toEqual([]);
   });
 }
+
+test("Invite your members asks again about a draft another tab wrote", async ({
+  page,
+  context,
+}) => {
+  await openProfile(page, null);
+  await putInBrowser(page);
+  await pressInvite(page);
+  const dialog = page.getByRole("dialog", { name: copy.invite.title });
+  await expect(dialog).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/create/community-name", { waitUntil: "networkidle" });
+  await other
+    .getByRole("textbox", { name: "Community name", exact: true })
+    .fill("River Repair Club");
+  await expect
+    .poll(() => browserDraft(other))
+    .toMatchObject({ title: "River Repair Club" });
+  const newest = await browserDraft(other);
+
+  await page.bringToFront();
+  await dialog.getByRole("button", { name: copy.invite.proceed }).click();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/profile$/);
+  await dialog.getByRole("button", { name: copy.keep }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/profile$/);
+  expect(await browserDraft(page)).toEqual(newest);
+});

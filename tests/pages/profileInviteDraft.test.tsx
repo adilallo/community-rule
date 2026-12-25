@@ -14,13 +14,15 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { CORE_VALUE_DETAILS_STORAGE_KEY } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import {
   clearCardWords,
-  hasCardWords,
   keepCopy,
+  readCardWords,
 } from "../../app/(app)/create/utils/openCardStorage";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 import { testRouter } from "../mocks/navigation";
 
 const readStagedLogo = vi.hoisted(() => vi.fn());
@@ -52,6 +54,16 @@ const OTHER: CreateFlowState = {
   title: "Mill Lane Tenants",
   communityContext: "We share one stairwell.",
   currentStep: "community-size",
+};
+
+const CARD_WORDS: MethodCardWorkingCopy = {
+  group: "communication",
+  cardId: "signal",
+  name: "Signal",
+  summary: "",
+  details: { corePrinciple: "", logisticsAdmin: "", codeOfConduct: "" },
+  addedParts: [],
+  visitedPartIds: [],
 };
 
 let accountReply: () => Response;
@@ -179,8 +191,12 @@ describe("Profile: Invite your members with a draft in the browser", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("asks when the draft is this Rule with changes not saved yet", async () => {
-    putInBrowser({ ...EDIT, title: "Oak Street Orchard" });
+  it.each<[string, CreateFlowState]>([
+    ["title", { title: "Oak Street Orchard" }],
+    ["logo", { communityAvatarUrl: "/api/uploads/new-logo" }],
+    ["invites not sent yet", { stakeholderEmails: ["bo@example.org"] }],
+  ])("asks when only the %s of this Rule changed", async (_what, change) => {
+    putInBrowser({ ...EDIT, ...change });
     await pressInvite();
     expect(await question()).toBeVisible();
     expect(testRouter.push).not.toHaveBeenCalled();
@@ -207,19 +223,7 @@ describe("Profile: Invite your members with a draft in the account", () => {
 
   it.each([
     ["an answer", () => accountHas({ title: OTHER.title })],
-    [
-      "words kept on a card",
-      () =>
-        keepCopy(undefined, {
-          group: "communication",
-          cardId: "signal",
-          name: "Signal",
-          summary: "",
-          details: {},
-          addedParts: [],
-          visitedPartIds: [],
-        } as never),
-    ],
+    ["words kept on a card", () => keepCopy(undefined, CARD_WORDS)],
     [
       "a logo",
       () => readStagedLogo.mockResolvedValue(new File(["x"], "logo.png")),
@@ -234,7 +238,7 @@ describe("Profile: Invite your members with a draft in the account", () => {
       within(await question()).getByRole("button", { name: invite.proceed }),
     );
     await expectInvitesOpen();
-    expect(hasCardWords()).toBe(false);
+    expect(readCardWords()).toBe("");
     expectAccountUntouched();
   });
 
@@ -246,5 +250,94 @@ describe("Profile: Invite your members with a draft in the account", () => {
     expect(browserDraft()).toEqual(OTHER);
     expect(testRouter.push).not.toHaveBeenCalled();
     expectAccountUntouched();
+  });
+});
+
+describe("Profile: Invite your members while another tab writes", () => {
+  const NEWER: CreateFlowState = { title: "River Repair Club" };
+  const press = async (
+    user: Awaited<ReturnType<typeof pressInvite>>,
+    name: string,
+  ) => user.click(within(await question()).getByRole("button", { name }));
+
+  /** The next read of the logo stays open until the returned call. */
+  function holdLogoRead() {
+    let release = () => {};
+    readStagedLogo.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(null))),
+    );
+    return () => release();
+  }
+
+  it("asks once when nothing changed", async () => {
+    putInBrowser(OTHER);
+    const user = await pressInvite();
+    await press(user, invite.proceed);
+    await expectInvitesOpen();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each<[string, () => void]>([
+    ["the draft", () => putInBrowser(NEWER)],
+    [
+      "the details of a value",
+      () =>
+        localStorage.setItem(
+          CORE_VALUE_DETAILS_STORAGE_KEY,
+          JSON.stringify({ care: { meaning: "New words.", signals: "" } }),
+        ),
+    ],
+    ["the words on a card", () => keepCopy(undefined, CARD_WORDS)],
+    [
+      "the logo",
+      () => readStagedLogo.mockResolvedValue(new File(["x"], "logo.png")),
+    ],
+  ])("asks again when %s changed under the question", async (_what, write) => {
+    putInBrowser(OTHER);
+    const user = await pressInvite();
+    await question();
+    write();
+    const newest = browserDraft();
+    await press(user, invite.proceed);
+
+    await waitFor(() => expect(readStagedLogo).toHaveBeenCalledTimes(2));
+    await press(user, keep);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(browserDraft()).toEqual(newest);
+    expect(readLastPublishedRule()).toBeNull();
+    expect(testRouter.push).not.toHaveBeenCalled();
+    expectAccountUntouched();
+  });
+
+  it("asks about a draft written while the logo is read after a yes", async () => {
+    putInBrowser(OTHER);
+    const user = await pressInvite();
+    await question();
+    const release = holdLogoRead();
+    await press(user, invite.proceed);
+    await waitFor(() => expect(readStagedLogo).toHaveBeenCalledTimes(2));
+    putInBrowser(NEWER);
+    release();
+
+    expect(await question()).toBeVisible();
+    expect(browserDraft()).toEqual(NEWER);
+    await press(user, invite.proceed);
+    await expectInvitesOpen();
+  });
+
+  it("asks about a draft written on the way that needed no question", async () => {
+    putInBrowser(EDIT);
+    readStagedLogo.mockResolvedValueOnce(null);
+    const release = holdLogoRead();
+    await pressInvite();
+    await waitFor(() => expect(readStagedLogo).toHaveBeenCalledTimes(2));
+    putInBrowser(NEWER);
+    release();
+
+    expect(await question()).toBeVisible();
+    expect(browserDraft()).toEqual(NEWER);
+    expect(testRouter.push).not.toHaveBeenCalled();
   });
 });

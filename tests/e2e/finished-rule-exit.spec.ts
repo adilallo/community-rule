@@ -1,17 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import topNav from "../../messages/en/create/topNav.json";
 
+// Finish copies the empty fields of a card into the Rule too.
+const CARD_WORDS = {
+  corePrinciple: "We write it down.",
+  logisticsAdmin: "",
+  codeOfConduct: "",
+};
 const FINISHED = {
   id: "r0",
   title: "Fern Street Garden",
   summary: "We grow food together.",
   document: {
+    communityAvatarUrl: "/api/uploads/garden",
     methodSelections: {
       communication: [
         {
           id: "signal",
           label: "Signal",
-          sections: { corePrinciple: "We write it down." },
+          sections: CARD_WORDS,
         },
       ],
     },
@@ -161,3 +168,36 @@ test("leaving a finished Rule still clears the edit of that Rule", async ({
 
   expect(await browserDraft(page)).toBeNull();
 });
+
+for (const [what, logo, left] of [
+  ["clears the draft it was made from", "/api/uploads/garden", null],
+  [
+    "keeps a draft with only another logo",
+    "/api/uploads/river",
+    { communityAvatarUrl: "/api/uploads/river" },
+  ],
+] as const) {
+  test(`leaving a finished Rule ${what}`, async ({ page }) => {
+    await openFinishedRule(page);
+    await page.evaluate(
+      (draft) => localStorage.setItem("create-flow-anonymous", draft),
+      JSON.stringify({
+        title: FINISHED.title,
+        communityContext: FINISHED.summary,
+        selectedCommunicationMethodIds: ["signal"],
+        communicationMethodDetailsById: {
+          signal: CARD_WORDS,
+        },
+        summary: FINISHED.summary,
+        communityAvatarUrl: logo,
+        communityAvatarFileName: "logo.png",
+      }),
+    );
+
+    await exitFinishedRule(page);
+
+    const draft = await browserDraft(page);
+    if (left) expect(draft).toMatchObject(left);
+    else expect(draft).toBeNull();
+  });
+}

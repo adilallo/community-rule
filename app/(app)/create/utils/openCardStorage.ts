@@ -133,14 +133,16 @@ export function keepCopy(
   writeKeptCards([...readKeptCards(), { ruleId, copy }]);
 }
 
-/** True when a card holds words that are in this browser only. */
-export function hasCardWords(): boolean {
-  if (readKeptCards().length > 0) return true;
+/** All words on cards that are in this browser only, or "" when there are none. */
+export function readCardWords(): string {
+  const kept = readKeptCards();
+  let open: string | null = null;
   try {
-    return window.sessionStorage.getItem(OPEN_CARD_KEY) !== null;
+    open = window.sessionStorage.getItem(OPEN_CARD_KEY);
   } catch {
-    return false;
+    // Nothing was kept, so there is nothing to lose.
   }
+  return kept.length > 0 || open !== null ? JSON.stringify([kept, open]) : "";
 }
 
 /** For when the draft these words belong to is gone. */
