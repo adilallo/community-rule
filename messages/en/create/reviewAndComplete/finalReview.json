@@ -8,10 +8,10 @@
   "addCard": "Add card",
   "addValueAria": "Add a value",
   "addCardAria": "Add a {section} card",
-  "noSignalsFlag": "No signals of violation yet. Add them so your community knows when this value is at risk.",
+  "noSignalsFlag": "You have not said what breaking this value looks like. Add it so members can tell when it happens.",
   "flags": {
     "noValues": "No values yet. You can add them any time.",
-    "noCard": "No card yet. Add one before you finish.",
+    "noCard": "No agreement yet. You need at least one here to finish.",
     "missingJobs": "Some kinds of decision have no card yet."
   },
   "chipEditModal": {

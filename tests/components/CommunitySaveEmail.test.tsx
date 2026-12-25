@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const errorCopy = "Enter an email address like name@example.org.";
+const errorCopy = "Check your email address. We need it to send your link.";
 
 function renderSaveStep() {
   return render(

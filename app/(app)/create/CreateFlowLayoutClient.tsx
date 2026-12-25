@@ -126,7 +126,6 @@ import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
-import Alert from "../../components/modals/Alert";
 import Create from "../../components/modals/Create";
 import Share from "../../components/modals/Share";
 import {
@@ -138,6 +137,10 @@ import {
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
 import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
+import {
+  CreateFlowToast,
+  CreateFlowToastProvider,
+} from "./context/CreateFlowToastContext";
 
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
 
@@ -175,6 +178,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowUploadBusyProvider>
+        <CreateFlowToastProvider>
         {/* No Suspense here and no loading.tsx for the steps. The step's scripts
             can arrive after the layout's; React would then replace the
             server-drawn step, and text already typed into it is lost. */}
@@ -192,6 +196,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         >
           {children}
         </CreateFlowLayoutContent>
+        </CreateFlowToastProvider>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
@@ -282,7 +287,7 @@ function CreateFlowLayoutContent({
   } | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
-  const [tabConflictBanner, setTabConflictBanner] = useState(false);
+  const [tabConflictBanner, setTabConflictBanner] = useState(0);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const [completedHasPublishedRule, setCompletedHasPublishedRule] =
     useState(false);
@@ -543,7 +548,7 @@ function CreateFlowLayoutContent({
   }, [currentStep, clearAttempted]);
 
   useEffect(() => {
-    const onConflict = () => setTabConflictBanner(true);
+    const onConflict = () => setTabConflictBanner((n) => n + 1);
     window.addEventListener(CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT, onConflict);
     return () => {
       window.removeEventListener(
@@ -884,7 +889,7 @@ function CreateFlowLayoutContent({
         methodCardFacetSectionForConfirmStep(customRuleConfirmFooter.step) !=
           undefined));
 
-  /** Toast stack above the footer; order is top → bottom. */
+  /** Only the newest is on screen (`CreateFlowToast`). */
   const toasts: Array<{
     key: string;
     status: "default" | "danger" | "positive" | "warning";
@@ -923,11 +928,11 @@ function CreateFlowLayoutContent({
       : null,
     tabConflictBanner
       ? {
-          key: "tabConflict",
+          key: `tabConflict-${tabConflictBanner}`,
           status: "warning" as const,
           title: messages.create.draftHydration.tabConflictTitle,
           description: messages.create.draftHydration.tabConflictDescription,
-          onClose: () => setTabConflictBanner(false),
+          onClose: () => setTabConflictBanner(0),
         }
       : null,
     connection === "offline"
@@ -1177,8 +1182,7 @@ function CreateFlowLayoutContent({
               tabIndex={toast.key === "publish" ? -1 : undefined}
               className="outline-none"
             >
-              <Alert
-                type="toast"
+              <CreateFlowToast
                 status={toast.status}
                 title={toast.title}
                 description={toast.description}

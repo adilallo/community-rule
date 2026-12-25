@@ -191,7 +191,7 @@ describe("FinalReviewScreen", () => {
       screen.getByText("No values yet. You can add them any time."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("No card yet. Add one before you finish.").length,
+      screen.getAllByText("No agreement yet. You need at least one here to finish.").length,
     ).toBe(3);
     expect(screen.getByText("Some kinds of decision have no card yet.")).toBeInTheDocument();
     expect(
@@ -321,7 +321,7 @@ describe("FinalReviewScreen — prefilled selections", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "No signals of violation yet. Add them so your community knows when this value is at risk.",
+        "You have not said what breaking this value looks like. Add it so members can tell when it happens.",
       ),
     ).toBeInTheDocument();
     expect(

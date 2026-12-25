@@ -43,7 +43,7 @@ describe("InformationalScreen", () => {
     render(<InformationalScreen />);
     expect(
       screen.getByText(
-        /Rather write it together in the room\? The workshop kit takes your community through the same questions over five short meetings/,
+        /Rather write it together at a meeting\? The workshop kit takes your community through the same questions over five short meetings/,
       ),
     ).toBeInTheDocument();
     const kitLink = screen.getByRole("link", {
