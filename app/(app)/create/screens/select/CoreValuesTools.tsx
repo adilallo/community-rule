@@ -133,7 +133,7 @@ export function CoreValuesTools({
             buttonType="ghost"
             size="small"
             data-tool="write"
-            className={`${TOOL_CLASS} [--button-icon:24px] !gap-0 !py-[3px] !pl-[var(--space-200)] disabled:!bg-transparent`}
+            className={`${TOOL_CLASS} !gap-[5px] !pl-[var(--space-200)] disabled:!bg-transparent`}
             leadingIcon={<Icon name="add" />}
             disabled={atLimit}
             onClick={() => onOpen("write")}
