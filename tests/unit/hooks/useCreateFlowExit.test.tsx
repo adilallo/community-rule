@@ -48,6 +48,7 @@ async function loadExitHook() {
 describe("useCreateFlowExit", () => {
   const router = { push: vi.fn() };
   const clearState = vi.fn();
+  const updateState = vi.fn();
   const user = { id: "u1", email: "a@b.c" };
 
   beforeEach(async () => {
@@ -65,6 +66,7 @@ describe("useCreateFlowExit", () => {
     sessionStorage.clear();
     router.push.mockReset();
     clearState.mockReset();
+    updateState.mockReset();
   });
 
   afterEach(() => {
@@ -85,6 +87,7 @@ describe("useCreateFlowExit", () => {
         state,
         currentStep: "edit-rule",
         clearState,
+        updateState,
         router,
         user,
       }),
@@ -115,6 +118,7 @@ describe("useCreateFlowExit", () => {
         },
         currentStep: "final-review",
         clearState,
+        updateState,
         router,
         user,
       }),
@@ -144,6 +148,7 @@ describe("useCreateFlowExit", () => {
           state,
           currentStep: "community-structure",
           clearState,
+          updateState,
           router,
           user,
           setDraftSaveBannerMessage,
@@ -237,6 +242,7 @@ describe("useCreateFlowExit", () => {
                 state,
                 currentStep: "community-structure",
                 clearState,
+                updateState,
                 router,
                 user,
               }),
@@ -280,6 +286,57 @@ describe("useCreateFlowExit", () => {
         });
       });
 
+      describe("and the person writes on while it saves", () => {
+        async function saveTwice(second: { ok: boolean }) {
+          await markUnread(user.id);
+          loadServerDraft.mockResolvedValue({
+            ok: true,
+            draft: { communityLocation: "Leeds" },
+          });
+          const { useCreateFlowExit } = await loadExitHook();
+          const { result, rerender } = renderHook(
+            ({ state }: { state: CreateFlowState }) =>
+              useCreateFlowExit({
+                state,
+                currentStep: "community-structure",
+                clearState,
+                updateState,
+                router,
+                user,
+              }),
+            { initialProps: { state: draft } },
+          );
+          saveDraftToServer
+            .mockImplementationOnce(async () => {
+              // The description is taken away again.
+              rerender({ state: { title: "Maple Court Flats" } });
+              return { ok: true, revision: "first" };
+            })
+            .mockResolvedValueOnce({ ...second, revision: "second" });
+          // Inside act the new answers would reach the hook too late.
+          await result.current();
+        }
+
+        it("saves the newest answers on top of what the account held before", async () => {
+          await saveTwice({ ok: true });
+          expect(loadServerDraft).toHaveBeenCalledTimes(1);
+          expect(saveDraftToServer).toHaveBeenLastCalledWith({
+            title: "Maple Court Flats",
+            communityLocation: "Leeds",
+            currentStep: "community-structure",
+          });
+          expect(clearState).toHaveBeenCalledTimes(1);
+          expect(router.push).toHaveBeenCalledWith("/profile");
+        });
+
+        it("leaves the page's draft marked as older when the second save fails", async () => {
+          await saveTwice({ ok: false });
+          // The page lacks Leeds. With the save's mark it would replace it.
+          expect(updateState).not.toHaveBeenCalled();
+          expect(clearState).not.toHaveBeenCalled();
+        });
+      });
+
       it("asks the account for nothing when another person's was unread", async () => {
         await markUnread("u2");
         saveDraftToServer.mockResolvedValue({ ok: true as const });
@@ -288,6 +345,29 @@ describe("useCreateFlowExit", () => {
         expect(loadServerDraft).not.toHaveBeenCalled();
         expect(saveDraftToServer).toHaveBeenCalledTimes(1);
       });
+    });
+
+    it("sends no empty draft when Finish empties the page during the save", async () => {
+      const { useCreateFlowExit } = await loadExitHook();
+      const { result, rerender } = renderHook(
+        ({ state }: { state: CreateFlowState }) =>
+          useCreateFlowExit({
+            state,
+            currentStep: "community-name",
+            clearState,
+            updateState,
+            router,
+            user,
+          }),
+        { initialProps: { state: draft } },
+      );
+      saveDraftToServer.mockImplementation(async () => {
+        rerender({ state: {} });
+        return { ok: true };
+      });
+      // Inside act the page's change would reach the hook too late.
+      await result.current();
+      expect(saveDraftToServer).toHaveBeenCalledTimes(1);
     });
 
     it("leaves the draft in the browser when account drafts are switched off", async () => {
@@ -357,6 +437,7 @@ describe("useCreateFlowExit", () => {
           state,
           currentStep: "edit-rule",
           clearState,
+          updateState,
           router,
           user: who,
           setDraftSaveBannerMessage,

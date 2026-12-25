@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -87,6 +88,7 @@ import {
 } from "../../../lib/create/invitePaths";
 import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
+import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
@@ -250,7 +252,7 @@ function CreateFlowLayoutContent({
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
-  const { busy: uploadBusy } = useCreateFlowUploadBusy();
+  const { busy: uploadBusy, failed: uploadFailed } = useCreateFlowUploadBusy();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
@@ -400,9 +402,17 @@ function CreateFlowLayoutContent({
     state,
     currentStep: returnToCard ? "review" : currentStep,
     clearState,
+    updateState,
     router,
     user: sessionUser ?? null,
+    isUploading: uploadBusy,
     setDraftSaveBannerMessage,
+  });
+
+  /** For what runs on after a request: the person may have gone on writing. */
+  const latestRef = useRef({ state, uploadBusy });
+  useLayoutEffect(() => {
+    latestRef.current = { state, uploadBusy };
   });
 
   const saveLinkErrorCopy = useCallback(
@@ -433,7 +443,7 @@ function CreateFlowLayoutContent({
       email,
       safeInternalPath(withDraftSaveId(returnPath, saveId)),
       {
-        ...buildCreateFlowDraftPayload(state, step),
+        ...buildCreateFlowDraftPayload(latestRef.current.state, step),
         communitySaveEmail: email,
       },
     );
@@ -445,14 +455,20 @@ function CreateFlowLayoutContent({
   // A template opened on its own shows nothing of a draft this browser holds.
   const hasSomethingToSave =
     !isDirectTemplateReviewEntry(pathname, searchParams) &&
-    shouldOfferCreateFlowSaveAndExit(
-      currentStep,
-      createFlowStateHasAnswers(state),
-    );
+    (uploadBusy ||
+      shouldOfferCreateFlowSaveAndExit(
+        currentStep,
+        createFlowStateHasAnswers(state),
+      ));
   /** Saving empties the page before the next one opens. Keep the label. */
   const [isLeaving, setIsLeaving] = useState(false);
 
   const leaveToHome = () => router.push(CREATE_ROUTES.root);
+
+  /** Set while leaving, so a second press does not open Home over Profile. */
+  const leavingRef = useRef(false);
+  /** What a press waits for: the session and the draft, or a picture. */
+  const waitingExitRef = useRef<"page" | "upload" | null>(null);
 
   /** @returns False when the person is still on the step. */
   const saveGuestDraftAndLeave = async (): Promise<boolean> => {
@@ -484,15 +500,17 @@ function CreateFlowLayoutContent({
       setDraftSaveBannerMessage(saveLinkErrorCopy(result));
       return false;
     }
+    // The browser keeps the newest answers, but it has neither a picture still
+    // on its way up nor the words in an open dialog.
+    if (latestRef.current.uploadBusy) {
+      waitingExitRef.current = "upload";
+      return false;
+    }
+    if (isCreateDialogOpen()) return false;
     saveLinkSentMessage.leave(email);
     leaveToHome();
     return true;
   };
-
-  /** Set while leaving, so a second press does not open Home over Profile. */
-  const leavingRef = useRef(false);
-  /** A press before the session and the draft are in, kept so it is not lost. */
-  const waitingExitRef = useRef(false);
 
   const handleExit = async () => {
     if (leavingRef.current) return;
@@ -501,7 +519,11 @@ function CreateFlowLayoutContent({
       return;
     }
     if (!sessionResolved || !draftRead) {
-      waitingExitRef.current = true;
+      waitingExitRef.current = "page";
+      return;
+    }
+    if (uploadBusy) {
+      waitingExitRef.current = "upload";
       return;
     }
     if (currentStep === "completed") {
@@ -522,6 +544,7 @@ function CreateFlowLayoutContent({
     let hasLeft = false;
     try {
       const outcome = await saveAndLeave();
+      if (outcome === "uploading") waitingExitRef.current = "upload";
       hasLeft =
         outcome === "left" ||
         (outcome === "refused" && (await saveGuestDraftAndLeave()));
@@ -538,8 +561,12 @@ function CreateFlowLayoutContent({
   };
 
   useEffect(() => {
-    if (!waitingExitRef.current || !sessionResolved || !draftRead) return;
-    waitingExitRef.current = false;
+    const waitingFor = waitingExitRef.current;
+    if (!waitingFor || !sessionResolved || !draftRead || uploadBusy) return;
+    if (leavingRef.current) return;
+    waitingExitRef.current = null;
+    // The step says why the picture failed. Leaving would hide that.
+    if (waitingFor === "upload" && uploadFailed) return;
     void handleExit();
   });
 

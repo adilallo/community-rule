@@ -153,6 +153,7 @@ export function CommunityUploadScreen() {
       setBusy(true);
       setUploadBusy(true);
       setStatusMessage(u.uploadingLabel);
+      let failed = false;
       try {
         const { url } = await uploadCreateFlowFile(file, "communityAvatar");
         if (backOnCardRef.current) return;
@@ -169,9 +170,10 @@ export function CommunityUploadScreen() {
         const message = resolveUploadError(err);
         setErrorMessage(message);
         setStatusMessage(message);
+        failed = !backOnCardRef.current;
       } finally {
         setBusy(false);
-        setUploadBusy(false);
+        setUploadBusy(false, failed);
       }
     },
     [

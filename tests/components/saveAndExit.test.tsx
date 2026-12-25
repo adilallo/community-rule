@@ -1,12 +1,15 @@
+import { useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
+import { CommunityUploadScreen } from "../../app/(app)/create/screens/upload/CommunityUploadScreen";
 import {
   draftSavedMessage,
   saveLinkSentMessage,
 } from "../../lib/create/exitMessages";
+import { uploadCreateFlowFile } from "../../lib/create/uploadToServer";
 import messages from "../../messages/en/index";
 import {
   act,
@@ -30,12 +33,18 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.query),
 }));
 
+vi.mock("../../lib/create/uploadToServer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/uploadToServer")>()),
+  uploadCreateFlowFile: vi.fn(),
+}));
+
 const copy = messages.create.topNav;
 const login = messages.pages.login;
 const DRAFT_KEY = "create-flow-anonymous";
 const PENDING_KEY = "create-flow-transfer-pending";
 const EMAIL = "ana@example.org";
 const ANA = { id: "u1", email: EMAIL };
+const SAVED_AT = "2026-01-01T00:00:00.000Z";
 const DRAFT = { title: "Oak Street Garden" };
 /** What opening the kinds step stores before anyone presses a chip. */
 const UNTOUCHED = {
@@ -49,7 +58,8 @@ const UNTOUCHED = {
 
 let sessionUser: typeof ANA | null;
 let sendLink: () => Response | Promise<Response>;
-let patchRule: () => Response;
+let patchRule: () => Response | Promise<Response>;
+let saveDraft: () => Response | Promise<Response>;
 
 const calls = (path: string, method?: string) =>
   vi
@@ -75,6 +85,8 @@ beforeEach(() => {
   sessionUser = null;
   sendLink = () => Response.json({ ok: true });
   patchRule = () => Response.json({ rule: { id: "rule-1" } });
+  saveDraft = () =>
+    Response.json({ draft: { payload: {}, updatedAt: SAVED_AT } });
   localStorage.clear();
   sessionStorage.clear();
   vi.stubGlobal(
@@ -85,19 +97,19 @@ beforeEach(() => {
       if (input.includes("magic-link")) return sendLink();
       if (input.includes("/api/rules/")) return patchRule();
       if (input.includes("/api/drafts/me")) {
-        return Response.json({
-          draft:
-            init?.method === "PUT"
-              ? { payload: {}, updatedAt: "2026-01-01T00:00:00.000Z" }
-              : null,
-        });
+        return init?.method === "PUT"
+          ? saveDraft()
+          : Response.json({ draft: null });
       }
       return Response.json({});
     }),
   );
 });
 
-function openStep(draft: Record<string, unknown> | null = DRAFT) {
+function openStep(
+  draft: Record<string, unknown> | null = DRAFT,
+  beside?: ReactNode,
+) {
   if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
   const user = userEvent.setup();
   renderWithProviders(
@@ -107,9 +119,27 @@ function openStep(draft: Record<string, unknown> | null = DRAFT) {
         stateField="title"
         maxLength={48}
       />
+      {beside}
     </CreateFlowLayoutClient>,
   );
   return user;
+}
+
+/** Stands for any create dialog: its words are in the page's memory only. */
+function DialogButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(!open)}>
+        Open an agreement
+      </button>
+      {open ? (
+        <div role="dialog" aria-modal="true" aria-label="An agreement">
+          <input aria-label="Agreement" />
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 const saveButton = () =>
@@ -388,5 +418,252 @@ describe("Save and exit for someone logged in", () => {
     await act(async () => answer());
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
     expect(calls("/api/drafts/me", "PUT")).toHaveLength(1);
+  });
+});
+
+describe("what is written while Save and exit is still saving", () => {
+  const ok = saveAnswer({ draft: { payload: {}, updatedAt: SAVED_AT } });
+  const failed = saveAnswer({ error: { code: "internal_error" } }, 500);
+  const saveFailed = messages.create.topNav.draftSaveBannerDescription;
+
+  function saveAnswer(body: unknown, status = 200) {
+    return () => Response.json(body, { status });
+  }
+
+  /** Holds each request until it is answered by hand. */
+  function hold() {
+    const waiting: ((_response: Response) => void)[] = [];
+    return {
+      request: () => new Promise<Response>((resolve) => waiting.push(resolve)),
+      waiting,
+      answer: (response: Response) =>
+        act(async () => waiting.shift()!(response)),
+    };
+  }
+
+  const drafts = () =>
+    calls("/api/drafts/me", "PUT").map(({ payload }) => payload);
+  const type = (user: ReturnType<typeof openStep>, words: string) =>
+    user.type(screen.getByRole("textbox", { name: /name/i }), words);
+
+  describe("for someone logged in", () => {
+    beforeEach(() => {
+      sessionUser = ANA;
+    });
+
+    it("saves those words too before it leaves", async () => {
+      const saves = hold();
+      saveDraft = saves.request;
+      const user = openStep();
+      await user.click(await saveButton());
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      await type(user, " North");
+      await saves.answer(ok());
+
+      await waitFor(() => expect(drafts()).toHaveLength(2));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(storedDraft().title).toBe("Oak Street Garden North");
+      await type(user, " Lot");
+      await saves.answer(ok());
+
+      await waitFor(() => expect(drafts()).toHaveLength(3));
+      await saves.answer(ok());
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(drafts().map(({ title }) => title)).toEqual([
+        "Oak Street Garden",
+        "Oak Street Garden North",
+        "Oak Street Garden North Lot",
+      ]);
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(storedDraft()).toEqual({});
+    });
+
+    it("stays with every word when the second save fails, and can be pressed again", async () => {
+      const saves = hold();
+      saveDraft = saves.request;
+      const user = openStep();
+      await user.click(await saveButton());
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      await type(user, " North");
+      await saves.answer(ok());
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      await saves.answer(failed());
+
+      expect(await screen.findByText(saveFailed)).toBeVisible();
+      expect(router.push).not.toHaveBeenCalled();
+      // The account holds the first save, so the page knows which one that is.
+      expect(storedDraft()).toMatchObject({
+        title: "Oak Street Garden North",
+        serverDraftRevision: SAVED_AT,
+      });
+
+      saveDraft = ok;
+      await user.click(await saveButton());
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(drafts().at(-1).title).toBe("Oak Street Garden North");
+    });
+
+    it("saves later changes to a finished Rule too", async () => {
+      const saves = hold();
+      patchRule = saves.request;
+      const user = openStep({ ...DRAFT, editingPublishedRuleId: "rule-1" });
+      await user.click(await saveButton());
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      await type(user, " North");
+      await saves.answer(Response.json({ rule: { id: "rule-1" } }));
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      expect(router.push).not.toHaveBeenCalled();
+      await saves.answer(Response.json({ rule: { id: "rule-1" } }));
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+      expect(
+        calls("/api/rules/rule-1", "PATCH").map(({ title }) => title),
+      ).toEqual(["Oak Street Garden", "Oak Street Garden North"]);
+    });
+
+    it("stays when a dialog was opened, whose words are saved nowhere yet", async () => {
+      const saves = hold();
+      saveDraft = saves.request;
+      const user = openStep(DRAFT, <DialogButton />);
+      await user.click(await saveButton());
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      await user.click(
+        screen.getByRole("button", { name: "Open an agreement" }),
+      );
+      await user.type(await screen.findByLabelText("Agreement"), "Quorum");
+      await saves.answer(ok());
+
+      await waitFor(() =>
+        expect(storedDraft().serverDraftRevision).toBe(SAVED_AT),
+      );
+      expect(router.push).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Agreement")).toHaveValue("Quorum");
+      expect(storedDraft().title).toBe(DRAFT.title);
+
+      await user.click(
+        screen.getByRole("button", { name: "Open an agreement" }),
+      );
+      saveDraft = ok;
+      await user.click(await saveButton());
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+    });
+  });
+
+  it("keeps a guest's words in the browser while the link is on its way", async () => {
+    localStorage.setItem(PENDING_KEY, "save-1");
+    const sends = hold();
+    sendLink = sends.request;
+    const user = openStep({ ...DRAFT, communitySaveEmail: EMAIL });
+    await user.click(await saveButton());
+    await waitFor(() => expect(sends.waiting).toHaveLength(1));
+    await type(user, " North");
+    await sends.answer(Response.json({ ok: true }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    expect(storedDraft().title).toBe("Oak Street Garden North");
+  });
+
+  describe("a picture on its way up", () => {
+    const URL_OF_PICTURE = "/api/uploads/u-1";
+    let finish: () => Promise<void>;
+    let fail: () => Promise<void>;
+
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => "blob:picture");
+      URL.revokeObjectURL = vi.fn();
+      vi.mocked(uploadCreateFlowFile).mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            finish = () =>
+              act(async () => resolve({ url: URL_OF_PICTURE } as never));
+            fail = () => act(async () => reject(new Error("offline")));
+          }),
+      );
+    });
+
+    async function pickPicture(user: ReturnType<typeof openStep>) {
+      const before = vi.mocked(uploadCreateFlowFile).mock.calls.length;
+      const png = Uint8Array.from(
+        atob(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        ),
+        (char) => char.charCodeAt(0),
+      );
+      await user.upload(
+        document.querySelector<HTMLInputElement>('input[type="file"]')!,
+        new File([png], "oak.png", { type: "image/png" }),
+      );
+      await waitFor(() =>
+        expect(uploadCreateFlowFile).toHaveBeenCalledTimes(before + 1),
+      );
+    }
+
+    it.each([
+      ["the only answer", null],
+      ["one of several", DRAFT],
+    ])("is waited for and saved when it is %s", async (_what, draft) => {
+      sessionUser = ANA;
+      const user = openStep(draft, <CommunityUploadScreen />);
+      await screen.findByRole("button", {
+        name: draft ? copy.saveAndExit : copy.exit,
+      });
+      await pickPicture(user);
+      await user.click(await saveButton());
+      expect(router.push).not.toHaveBeenCalled();
+      await finish();
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(drafts()).toHaveLength(1);
+      expect(drafts()[0].communityAvatarUrl).toBe(URL_OF_PICTURE);
+    });
+
+    it("is waited for when it was picked during the save", async () => {
+      sessionUser = ANA;
+      const saves = hold();
+      saveDraft = saves.request;
+      const user = openStep(DRAFT, <CommunityUploadScreen />);
+      await user.click(await saveButton());
+      await waitFor(() => expect(saves.waiting).toHaveLength(1));
+      await pickPicture(user);
+      saveDraft = ok;
+      await saves.answer(ok());
+      expect(router.push).not.toHaveBeenCalled();
+      await finish();
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(drafts().at(-1).communityAvatarUrl).toBe(URL_OF_PICTURE);
+    });
+
+    it("keeps the person on the step when it fails, where the reason is shown", async () => {
+      sessionUser = ANA;
+      const user = openStep(DRAFT, <CommunityUploadScreen />);
+      await saveButton();
+      await pickPicture(user);
+      await user.click(await saveButton());
+      await fail();
+      expect(
+        (await screen.findAllByText(messages.create.upload.errors.generic))
+          .length,
+      ).toBeGreaterThan(0);
+      expect(router.push).not.toHaveBeenCalled();
+      await user.click(await saveButton());
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+    });
+
+    it("stays in a guest's browser when it was picked while the link was sent", async () => {
+      localStorage.setItem(PENDING_KEY, "save-1");
+      const sends = hold();
+      sendLink = sends.request;
+      const user = openStep(
+        { ...DRAFT, communitySaveEmail: EMAIL },
+        <CommunityUploadScreen />,
+      );
+      await user.click(await saveButton());
+      await waitFor(() => expect(sends.waiting).toHaveLength(1));
+      await pickPicture(user);
+      sendLink = () => Response.json({ ok: true });
+      await sends.answer(Response.json({ ok: true }));
+      expect(router.push).not.toHaveBeenCalled();
+      await finish();
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+      expect(storedDraft().communityAvatarUrl).toBe(URL_OF_PICTURE);
+    });
   });
 });
