@@ -14,6 +14,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import HelpTip from "../../../components/controls/HelpTip";
 import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
@@ -66,6 +67,7 @@ function ValueDialogComponent({
   const m = useMessages();
   const t = m.create.customRule.coreValues.detailModal;
   const draftField = m.create.draftField;
+  const partHelp = m.create.customRule.partHelp.coreValues;
   const [activeStep, setActiveStep] = useState<ValueDialogStep | null>(null);
   /** The words as they were when the step opened. Discard puts them back. */
   const [stepStart, setStepStart] = useState("");
@@ -136,7 +138,17 @@ function ValueDialogComponent({
         onHeaderBack={onStep ? requestStepClose : undefined}
         backAriaLabel={t.backToValue.replace("{value}", valueLabel)}
         title={stepTitle}
-        description={activeStep != null ? stepDescription : undefined}
+        description={
+          activeStep != null ? (
+            <HelpTip
+              name={activeStep === "meaning" ? t.meaningLabel : t.signalsLabel}
+              tip={partHelp[activeStep]}
+              className="block measure-medium"
+            >
+              {stepDescription}
+            </HelpTip>
+          ) : undefined
+        }
         showBackButton={false}
         changed={addOnly ? undefined : onStep ? stepChanged : changed}
         showRemoveButton={editing && activeStep == null}
@@ -186,6 +198,7 @@ function ValueDialogComponent({
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
             filledHint={t.filledHint}
+            draftedHint={t.draftedHint}
             showCount={false}
             autoFocus
           />
@@ -200,6 +213,7 @@ function ValueDialogComponent({
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
             filledHint={t.filledHint}
+            draftedHint={t.draftedHint}
             showCount={false}
             autoFocus
           />

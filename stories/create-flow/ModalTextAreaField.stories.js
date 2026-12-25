@@ -73,6 +73,7 @@ export const GenerateDraft = {
           generateDraftLabel={draftField.generateDraft}
           generateDraftHint={coreValues.detailModal.generateDraftHint}
           filledHint={coreValues.detailModal.filledHint}
+          draftedHint={coreValues.detailModal.draftedHint}
         />
       </div>
     );

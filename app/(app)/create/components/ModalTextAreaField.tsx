@@ -49,6 +49,8 @@ export interface ModalTextAreaFieldProps {
    * field view).
    */
   filledHint?: string;
+  /** Takes the place of `filledHint` while the field still holds our draft. */
+  draftedHint?: string;
   /** Catalog guidance for the person filling the card. Never saved or published. */
   writerNote?: string;
   autoFocus?: boolean;
@@ -71,6 +73,7 @@ function ModalTextAreaFieldComponent({
   generateDraftLabel,
   generateDraftHint,
   filledHint,
+  draftedHint,
   writerNote,
   autoFocus = false,
   className = "",
@@ -84,7 +87,9 @@ function ModalTextAreaFieldComponent({
   const draftSource = generateDraftText?.trim() ?? "";
   const writerNoteId = useId();
   const filled = value.trim().length > 0;
-  const showFilledHint = filled && Boolean(filledHint) && !locked;
+  const hintWhenFilled =
+    (value.trim() === draftSource && draftedHint) || filledHint;
+  const showFilledHint = filled && Boolean(hintWhenFilled) && !locked;
   const offersDraft =
     !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);
   // The meaning and signals steps open on a full-height field.
@@ -175,7 +180,7 @@ function ModalTextAreaFieldComponent({
           id={`${fieldId}-filled-hint`}
           className="text-x-small-paragraph text-[color:var(--color-content-default-tertiary)]"
         >
-          {filledHint}
+          {hintWhenFilled}
         </p>
       ) : null}
       {writerNote ? (
