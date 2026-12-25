@@ -87,8 +87,13 @@ test.describe("Profile cards", () => {
     }
     await expect(page).toHaveURL(/\/profile$/);
 
+    // The server has no such Rule and moves on to `/rules/r1` at once, so a
+    // check after the press can come too late.
+    const opened = page.waitForURL(/\/create\/completed\?ruleId=r1/, {
+      waitUntil: "commit",
+    });
     await page.getByRole("link", { name: OWNED }).focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/create\/completed\?ruleId=r1/);
+    await opened;
   });
 });
