@@ -22,12 +22,12 @@ const PINNED_ABOVE_CLASS =
  */
 const SIDE_BY_SIDE_CLASS = {
   progressBar: {
-    shell: "pb-[var(--space-600)] tall:lg:pt-[22px]",
+    shell: "tall:lg:pb-[var(--space-600)] tall:lg:pt-[22px]",
     lockup: "tall:lg:top-[22px]",
     column: "tall:lg:min-h-[calc(100dvh-188px)]",
   },
   noProgressBar: {
-    shell: "pb-[var(--space-300)] tall:lg:pt-[2px]",
+    shell: "tall:lg:pb-[var(--space-300)] tall:lg:pt-[2px]",
     lockup: "tall:lg:top-[2px]",
     column: "tall:lg:min-h-[calc(100dvh-148px)]",
   },
@@ -69,8 +69,8 @@ export function CreateFlowLockupCardStepShell({
 
   return (
     <CreateFlowStepShell
-      contentTopBelowMd="space-800"
-      className={`md:pt-[var(--space-600)] lg:my-auto ${sideBySide.shell}`}
+      centered
+      className={`tall:lg:before:hidden tall:lg:after:hidden ${sideBySide.shell}`}
     >
       <div className="flex w-full min-w-0 flex-col gap-4 md:gap-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(564px,1fr)] lg:gap-[var(--space-600)]">
         <div
@@ -81,6 +81,7 @@ export function CreateFlowLockupCardStepShell({
               title={lockupTitle}
               description={lockupDescription}
               justification="left"
+              className="max-lg:pt-0"
             />
           )}
         </div>

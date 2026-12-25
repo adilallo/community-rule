@@ -31,15 +31,15 @@ export function InformationalScreen() {
   ];
 
   return (
-    <CreateFlowStepShell className="max-md:grow py-[var(--space-800)] md:my-auto">
-      <div className="page-measure flex flex-col items-center max-md:grow gap-[var(--space-800)] md:gap-[var(--space-1000)]">
+    <CreateFlowStepShell centered>
+      <div className="page-measure flex flex-col items-center gap-[var(--space-800)] md:gap-[var(--space-1000)]">
         <CreateFlowHeaderLockup
           title={copy.title}
           description={copy.description}
           justification="left"
-          className="[&>p]:text-medium-paragraph [&>p]:max-w-[534px]!"
+          className="!pt-0 [&>p]:text-medium-paragraph [&>p]:max-w-[534px]!"
         />
-        <div className="mt-auto w-full">
+        <div className="w-full">
           <NumberedList items={items} />
         </div>
         {kit ? (

@@ -24,7 +24,7 @@ export function SetupQuestionsScreen() {
           title={copy.title}
           description={copy.description}
           justification="left"
-          className="max-lg:!pt-0"
+          className="max-lg:pt-0"
         />
       }
     >

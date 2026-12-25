@@ -115,7 +115,7 @@ export function CommunitySizeSelectScreen() {
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
-          className="max-lg:!pt-0"
+          className="max-lg:pt-0"
         />
       }
     >
