@@ -35,16 +35,18 @@ export function inviteVerifyPath(
   return `/api/invites/rule-stakeholder/verify?${params.toString()}`;
 }
 
-export function stakeholderWrongAccountLoginPath(opts: {
-  token: string;
+/** The two people the wrong account page names. Their addresses stay out of its URL. */
+export type WrongInviteAccount = {
   invitedEmail: string;
   signedInEmail: string;
+};
+
+export function stakeholderWrongAccountLoginPath(opts: {
+  token: string;
   copy?: boolean;
 }): string {
   const params = new URLSearchParams({
     error: "stakeholder_wrong_account",
-    invited: opts.invitedEmail,
-    signedIn: opts.signedInEmail,
     next: inviteConfirmPath(opts.token, { copy: opts.copy }),
   });
   return `/login?${params.toString()}`;
