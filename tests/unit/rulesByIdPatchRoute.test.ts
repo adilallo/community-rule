@@ -203,6 +203,8 @@ describe("PATCH /api/rules/[id]", () => {
         userId: "user-1",
         summary: null,
         document,
+        orgType: "mutualAid",
+        communityLocation: "Boulder, CO",
         uneditedCopy: true,
         ...stored,
       });
@@ -237,15 +239,51 @@ describe("PATCH /api/rules/[id]", () => {
     });
 
     it("keeps the mark when only the title changed", async () => {
-      expect(
-        await save({}, { title: "New name", document }),
-      ).not.toHaveProperty("uneditedCopy");
+      expect(await save({}, { title: "New name", document })).toHaveProperty(
+        "uneditedCopy",
+        true,
+      );
     });
 
     it("never gets the mark back", async () => {
       expect(
         await save({ uneditedCopy: false }, { document }),
       ).not.toHaveProperty("uneditedCopy");
+    });
+
+    describe("made with Duplicate before copies were marked", () => {
+      const older = {
+        uneditedCopy: false,
+        orgType: null,
+        communityLocation: null,
+      };
+
+      it.each(["T", "New name"])(
+        "gets the mark with its type and place when saved as %s",
+        async (title) => {
+          expect(await save(older, { title, document })).toMatchObject({
+            uneditedCopy: true,
+            orgType: "mutualAid",
+            communityLocation: "Boulder, CO",
+          });
+        },
+      );
+
+      it("stays unmarked when its text changed", async () => {
+        const edited = { sections: [], coreValues: [{ label: "Care" }] };
+        expect(await save(older, { document: edited })).toMatchObject({
+          uneditedCopy: false,
+          orgType: "mutualAid",
+          communityLocation: "Boulder, CO",
+        });
+      });
+
+      it("is not mistaken for a group's own Rule without type and place", async () => {
+        const plain = { sections: [], coreValues: [] };
+        expect(
+          await save({ ...older, document: plain }, { document: plain }),
+        ).not.toHaveProperty("uneditedCopy");
+      });
     });
   });
 

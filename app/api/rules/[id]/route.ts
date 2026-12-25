@@ -22,7 +22,10 @@ import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../../lib/server/publishedRulePersist";
 import { publishedRuleSaveIsEdit } from "../../../../lib/create/beginEditingPublishedRule";
-import { keepStoredTypeAndPlace } from "../../../../lib/create/publishedRuleAnalytics";
+import {
+  isOlderDuplicate,
+  keepStoredTypeAndPlace,
+} from "../../../../lib/create/publishedRuleAnalytics";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -72,6 +75,8 @@ export const PATCH = apiRoute<RouteContext>(
         ...RULE_READER_SELECT,
         summary: true,
         document: true,
+        orgType: true,
+        communityLocation: true,
         uneditedCopy: true,
       },
     });
@@ -118,9 +123,14 @@ export const PATCH = apiRoute<RouteContext>(
         summary,
         document: document as Prisma.InputJsonValue,
         ...publishedRuleAnalyticsColumns(document),
-        ...(row.uneditedCopy &&
-        publishedRuleSaveIsEdit(row, { title, summary, document })
-          ? { uneditedCopy: false }
+        ...(row.uneditedCopy || isOlderDuplicate(row)
+          ? {
+              uneditedCopy: !publishedRuleSaveIsEdit(row, {
+                title,
+                summary,
+                document,
+              }),
+            }
           : {}),
       },
     });

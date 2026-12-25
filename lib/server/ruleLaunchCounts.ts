@@ -1,4 +1,4 @@
-import { publishedRuleAnalyticsFromDocument } from "../create/publishedRuleAnalytics";
+import { isOlderDuplicate } from "../create/publishedRuleAnalytics";
 import { prisma } from "./db";
 import { placeNamer } from "./ruleCountPlaces";
 
@@ -90,9 +90,8 @@ export function aggregateRuleLaunchCounts(
  * owners have not edited.
  *
  * Copies made before `uneditedCopy` existed do not carry it. Of those, only
- * Duplicate can be told apart: it copies the document but not the type and
- * place columns, and every other write fills those from the document. The
- * other old copies look like a Rule their group wrote and are counted.
+ * `isOlderDuplicate` can be told apart. The others look like a Rule their group
+ * wrote and are counted.
  */
 export async function loadRuleLaunchCounts(): Promise<RuleLaunchCounts> {
   const [rules, blankRules] = await Promise.all([
@@ -112,17 +111,16 @@ export async function loadRuleLaunchCounts(): Promise<RuleLaunchCounts> {
         orgType: null,
         communityLocation: null,
       },
-      select: { id: true, document: true },
+      select: {
+        id: true,
+        orgType: true,
+        communityLocation: true,
+        document: true,
+      },
     }),
   ]);
   const duplicateIds = new Set(
-    blankRules
-      .filter(({ document }) => {
-        const { orgType, communityLocation } =
-          publishedRuleAnalyticsFromDocument(document);
-        return orgType !== null || communityLocation !== null;
-      })
-      .map((rule) => rule.id),
+    blankRules.filter(isOlderDuplicate).map((rule) => rule.id),
   );
   return aggregateRuleLaunchCounts(
     rules

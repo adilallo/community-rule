@@ -103,7 +103,8 @@ model PublishedRule {
   seeded         Boolean        @default(false)
   /// A copy its owner has not edited yet, so the launch counts leave it out.
   /// The first saved change other than the title turns it off for good. False
-  /// says nothing about copies made before this column.
+  /// says nothing about copies made before this column. An older Duplicate gets
+  /// it on its first save if nothing but the title changed.
   uneditedCopy   Boolean        @default(false)
   /// Rotating public path `/r/{shareSlug}`. Null while private. Replaced when a link is turned back on.
   shareSlug      String?        @unique
