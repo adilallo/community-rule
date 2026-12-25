@@ -1,5 +1,5 @@
 {
-  "_comment": "Press page at /press. Figma: Press / Embargoed (24810:39764). Every page sends this file to the browser, so no embargo date goes in it until the page may show one. Left out until each exists or is settled: the press kit, image and screenshot files, the launch zine, the signals card and the party's venue.",
+  "_comment": "Press page at /press. Figma: Press / Embargoed (24810:39764). Every page sends this file to the browser, so no embargo date goes in it until the page may show one. Left out until each exists or is settled: the press kit, image and screenshot files, the launch zine, the signals card and the party's venue. When the embargo lifts, the second sentence of the Metagov row goes.",
   "contact": {
     "name": "Nathan Schneider",
     "email": "medlab@colorado.edu"
@@ -14,31 +14,6 @@
     "body": "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
     "button": "Ask for the embargoed release"
   },
-  "inThisKit": {
-    "title": "In this kit",
-    "links": [
-      {
-        "section": "stories",
-        "label": "Three community stories"
-      },
-      {
-        "section": "finding",
-        "label": "The finding"
-      },
-      {
-        "section": "people",
-        "label": "Who we are"
-      },
-      {
-        "section": "images",
-        "label": "Images"
-      },
-      {
-        "section": "questions",
-        "label": "Questions from the press"
-      }
-    ]
-  },
   "glance": {
     "title": "At a glance",
     "facts": [
@@ -52,7 +27,7 @@
       },
       {
         "label": "Metagov",
-        "value": "A live talk with one or two beta communities on 17 February 2027"
+        "value": "A live talk with one or two beta communities on 17 February 2027. The talk is under the same embargo."
       },
       {
         "label": "Made by",

@@ -7,17 +7,20 @@ type TextRow = NonNullable<TextBlockProps["rows"]>[number];
 
 /**
  * Figma: Utility / **Community Rule / Text Block** (22001:29793).
- * Title + body paragraphs and/or labeled rows (12px between stacks, 8px label→body).
+ * Title + body paragraphs and/or labeled rows (12px between stacks, 8px label→body, 20px between paragraphs).
  */
 
 const ENTRY_TITLE_CLASS =
-  "text-x-small-heading text-[var(--color-content-invert-primary)] shrink-0";
+  "font-bricolage-grotesque text-x-small-heading text-[var(--color-content-invert-primary)] shrink-0";
+
+const LABEL_TITLE_CLASS =
+  "font-inter text-[length:16px]/[24px] font-medium text-[var(--color-content-invert-primary)] shrink-0";
 
 const ROW_LABEL_CLASS =
   "font-medium text-[14px] leading-[18px] text-[var(--color-content-invert-primary)] shrink-0";
 
 const PARAGRAPH_CLASS =
-  "text-small-paragraph text-[var(--color-content-invert-primary)] shrink-0";
+  "measure-medium text-medium-paragraph text-[var(--color-content-invert-primary)] shrink-0";
 
 function bodyToParagraphs(body: string): string[] {
   return body
@@ -30,7 +33,7 @@ function ParagraphGroup({ text }: { text: string }) {
   const paragraphs = bodyToParagraphs(text);
   if (paragraphs.length === 0) return null;
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-5">
       {paragraphs.map((p, i) => (
         <p key={i} className={`${PARAGRAPH_CLASS} whitespace-pre-wrap`}>
           {p}
@@ -85,6 +88,7 @@ function TextBlockView({
   title,
   body = "",
   rows,
+  hasLabelTitle = false,
   className = "",
 }: TextBlockProps) {
   const hasRows = rows && rows.length > 0;
@@ -94,7 +98,11 @@ function TextBlockView({
       className={`flex min-w-0 flex-col gap-2 ${className}`.trim()}
       data-name="TextBlock"
     >
-      <h3 className={`${ENTRY_TITLE_CLASS} m-0 w-full min-w-0`}>{title}</h3>
+      <h3
+        className={`${hasLabelTitle ? LABEL_TITLE_CLASS : ENTRY_TITLE_CLASS} m-0 w-full min-w-0`}
+      >
+        {title}
+      </h3>
       <div className="flex min-w-0 flex-col gap-3">
         {body.trim().length > 0 ? <ParagraphGroup text={body} /> : null}
         {hasRows ? (

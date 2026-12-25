@@ -8,6 +8,7 @@ import {
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { createFlowStateForEditingPublishedRule } from "../../lib/create/beginEditingPublishedRule";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
+import { readLogoDraft } from "../../lib/create/logoDraft";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
   act,
@@ -16,7 +17,10 @@ import {
   screen,
 } from "../utils/test-utils";
 
-const nav = vi.hoisted(() => ({ pathname: "/create/edit-rule" }));
+const nav = vi.hoisted(() => ({
+  pathname: "/create/edit-rule",
+  search: "",
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -26,7 +30,7 @@ vi.mock("next/navigation", () => ({
     back: vi.fn(),
   }),
   usePathname: () => nav.pathname,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
 vi.mock("../../lib/create/api", async (importOriginal) => ({
@@ -179,5 +183,80 @@ describe("opening Edit your Rule without a stored draft", () => {
       selectedCommunicationMethodIds: ["signal", OWN_CARD],
       selectedMembershipMethodIds: ["open-admission"],
     });
+  });
+});
+
+describe("opening a finished Rule by its address over another draft", () => {
+  const OLD_LOGO = {
+    communityAvatarUrl: "/api/uploads/old-logo",
+    communityAvatarFileName: "old-logo.png",
+  };
+  const withLogo = {
+    ...finishedRule,
+    document: {
+      ...finishedRule.document,
+      communityAvatarUrl: "/api/uploads/own-logo",
+    },
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    sessionStorage.clear();
+    resetAnonymousDraftWriteTracking();
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Mill Lane Tenants", ...OLD_LOGO }),
+    );
+  });
+
+  afterEach(() => {
+    nav.search = "";
+    cleanup();
+    window.localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it.each([
+    ["Edit your Rule", "edit-rule", ""],
+    ["Invite", "confirm-stakeholders", "manageStakeholders=1"],
+  ])(
+    "does not give it the other draft's logo on %s",
+    async (_, step, query) => {
+      nav.pathname = `/create/${step}`;
+      nav.search = query;
+      writeLastPublishedRule(finishedRule);
+      const before = readLogoDraft();
+      await renderFlow();
+      expect(onScreen().title).toBe("Oak Park Commons");
+      expect(onScreen()).not.toHaveProperty("communityAvatarUrl");
+      expect(onScreen()).not.toHaveProperty("communityAvatarFileName");
+      expect(storedDraft()).not.toHaveProperty("communityAvatarUrl");
+      // A file still staged, or on its way up, is nobody's either.
+      expect(readLogoDraft()).not.toBe(before);
+    },
+  );
+
+  it("keeps the Rule's own logo", async () => {
+    nav.pathname = "/create/edit-rule";
+    writeLastPublishedRule(withLogo);
+    await renderFlow();
+    expect(onScreen().communityAvatarUrl).toBe("/api/uploads/own-logo");
+    expect(onScreen()).not.toHaveProperty("communityAvatarFileName");
+  });
+
+  it("keeps a logo picked for this Rule, also after a reload", async () => {
+    nav.pathname = "/create/edit-rule";
+    writeLastPublishedRule(withLogo);
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        ...createFlowStateForEditingPublishedRule(withLogo),
+        ...OLD_LOGO,
+      }),
+    );
+    const before = readLogoDraft();
+    await renderFlow();
+    expect(onScreen()).toMatchObject(OLD_LOGO);
+    expect(readLogoDraft()).toBe(before);
   });
 });

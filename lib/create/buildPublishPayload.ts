@@ -29,6 +29,7 @@ import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
 } from "./ruleSectionsFromMethodSelections";
+import { readableSurfaceColor } from "./previewSurfaceColor";
 import { publishedRuleAnalyticsFromState } from "./publishedRuleAnalytics";
 import { LAUNCH_SUPERMAJORITY_SHARE } from "./sharedTermsSection";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
@@ -204,6 +205,11 @@ export function buildPublishPayload(
       : undefined;
   if (avatar) {
     document.communityAvatarUrl = avatar;
+  }
+
+  const surfaceColor = readableSurfaceColor(state.previewSurfaceColor);
+  if (surfaceColor) {
+    document.surfaceColor = surfaceColor;
   }
 
   const howToSuggestChanges = tidyHowToSuggestChanges(

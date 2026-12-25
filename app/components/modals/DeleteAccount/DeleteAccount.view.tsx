@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import Avatar from "../../asset/Avatar";
+import CommunityMark from "../../asset/CommunityMark";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
@@ -9,7 +9,6 @@ import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
-import { communityInviteInitials } from "../../../../lib/create/ruleInviteCardMeta";
 import type { DeleteAccountViewProps } from "./DeleteAccount.types";
 
 /** A function, so a "$&" in a Rule's title is not read as a replacement pattern. */
@@ -113,12 +112,9 @@ export const DeleteAccountView = memo(function DeleteAccountView({
                   key={rule.id}
                   className="flex w-full items-center gap-3 rounded-[12px] bg-[var(--color-surface-default-secondary)] px-3 py-[7px]"
                 >
-                  <Avatar
-                    alt=""
-                    initials={communityInviteInitials(rule.title)}
-                    size="small"
-                    shape="circle"
-                    variant="filled"
+                  <CommunityMark
+                    name={rule.title}
+                    className="size-[var(--sizing-600)] text-[color:var(--color-surface-invert-brand-primary)]"
                   />
                   <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2 pb-[5px]">
                     {/* Under this width words break apart, so the buttons go below. */}

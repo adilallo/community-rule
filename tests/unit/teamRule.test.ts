@@ -170,19 +170,15 @@ describe("adopted team Rule", () => {
 
   it("carries no card ids or vote share the deck text could come back through", () => {
     const { document } = buildAdoptedTeamRule();
-    expect(Object.keys(document).sort()).toEqual([
-      "omitSharedTerms",
-      "sections",
-    ]);
+    expect(Object.keys(document)).toEqual(["sections"]);
   });
 
-  it("exports the same words, with no terms list", () => {
+  it("exports the same words", () => {
     const { title, summary, document } = buildAdoptedTeamRule();
     const exported = buildRuleExportDocument(
       { id: "team", title, summary, document },
       "https://example.org",
     );
-    expect(exported.terms).toEqual([]);
     expect(
       exported.sections.flatMap((section) =>
         section.cards.map((card) => [

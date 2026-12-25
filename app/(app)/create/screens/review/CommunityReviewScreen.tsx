@@ -17,7 +17,6 @@ import {
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
 import { CREATE_FLOW_REVIEW_RETURN_QUERY_KEY } from "../../utils/flowSteps";
 import { communityCardAnswers } from "../../../../../lib/create/communityCardAnswers";
-import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import {
   CommunityCard,
   communityCardOpenerId,
@@ -115,7 +114,6 @@ export function CommunityReviewScreen() {
             copy={copy.review.card}
             answers={answers}
             logoUrl={logoUrl}
-            initials={communityInitialsFromTitle(name)}
             mdUp={mdUp}
             onOpen={onOpen}
           />

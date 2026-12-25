@@ -45,7 +45,7 @@ function HeroTeamRuleCardComponent({
         interactive={false}
         hideCategoryAddButton
         backgroundColor="bg-[var(--color-surface-invert-brand-primary)]"
-        className={`[--rule-edge-space:var(--space-400)] [--rule-gap:var(--space-300)] [--rule-header:88px] [--rule-title-pad:var(--space-300)_var(--space-400)] [&_[data-testid=rule-title-edit]]:decoration-2 [&_[data-testid=rule-title-edit]]:underline-offset-4 [&_[data-testid=rule-title-edit]:hover]:underline [&_[data-testid=rule-title-edit]:active]:opacity-70 ${ruleClassName}`}
+        className={`[--rule-edge-space:var(--space-400)] [--rule-gap:var(--space-300)] [--rule-header:88px] [--rule-section-font:var(--font-inter)] [--rule-section-gap:var(--space-300)] [--rule-section-line:var(--text-paragraph-s--line-height)] [--rule-section-weight:400] [--rule-section:var(--text-paragraph-s)] [--rule-text-line:var(--text-label-s--line-height)] [--rule-text-weight:500] [--rule-text:var(--text-label-s)] [--rule-title-line:var(--text-heading-s--line-height)] [--rule-title-pad:var(--space-300)_var(--space-400)] [--rule-title:var(--text-heading-s)] [&_[data-testid=rule-title-edit]]:decoration-2 [&_[data-testid=rule-title-edit]]:underline-offset-4 [&_[data-testid=rule-title-edit]:hover]:underline [&_[data-testid=rule-title-edit]:active]:opacity-70 ${ruleClassName}`}
         categories={categories}
         icon={
           // eslint-disable-next-line @next/next/no-img-element -- decorative brand mark beside the title

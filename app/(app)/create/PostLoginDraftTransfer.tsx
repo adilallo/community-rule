@@ -34,6 +34,8 @@ import { CreateFlowToast } from "./context/CreateFlowToastContext";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
 import { flushPendingCommunityAvatar } from "../../../lib/create/flushPendingCommunityAvatar";
+import { readLogoDraft } from "../../../lib/create/logoDraft";
+import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
 
 function buildPayloadWithStep(
   base: CreateFlowState,
@@ -187,6 +189,7 @@ export function PostLoginDraftTransfer({
       if (local) {
         // The step already shows this draft, so it need not wait for the save.
         stopWaiting();
+        const logoDraft = readLogoDraft();
         const flushed = await flushPendingCommunityAvatar();
         if (!mountedRef.current) return;
         hasStagedAvatar = flushed.status === "failed";
@@ -204,13 +207,21 @@ export function PostLoginDraftTransfer({
           }
           serverDraftRevision = saveResult.revision;
         }
+        // Another Rule was opened meanwhile. This draft is in the account now,
+        // and neither it nor its logo may go onto that Rule.
+        if (readLogoDraft() !== logoDraft) {
+          stripSyncDraft();
+          return;
+        }
       }
 
       setHasSaveFailed(false);
       clearAnonymousCreateFlowStorage({
-        preservePendingAvatar: hasStagedAvatar,
+        // The same draft goes on, maybe with a logo still on its way up.
+        preservePendingAvatar: true,
         preserveCardWords: Boolean(local),
       });
+      if (!hasStagedAvatar) void clearPendingCommunityAvatarFile();
       const hasNewAnswers = latestRef.current.interactionTouched;
       // The storage above held the flag for a draft nobody has read. A press
       // before the page has the draft would save over it.

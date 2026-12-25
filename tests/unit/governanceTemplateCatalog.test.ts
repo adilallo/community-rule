@@ -27,6 +27,15 @@ const FIGMA_TEMPLATE_SURFACE_BY_SLUG: Record<string, string> = {
 };
 
 describe("governanceTemplateCatalog (Figma 21764-16435)", () => {
+  it("says for every template when it works, when it gets hard and who it suits", () => {
+    for (const { slug, about, goodFor } of GOVERNANCE_TEMPLATE_CATALOG) {
+      expect(about, slug).toMatch(
+        / works when .+\. It (strains|gets harder) .+\./,
+      );
+      expect(goodFor, slug).toMatch(/^Good for .+\.$/);
+    }
+  });
+
   it("maps every catalog slug to the Figma invert surface token", () => {
     for (const entry of GOVERNANCE_TEMPLATE_CATALOG) {
       const expected = FIGMA_TEMPLATE_SURFACE_BY_SLUG[entry.slug];

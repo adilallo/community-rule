@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Rule, { type Category } from "../../../../components/cards/Rule";
 import Alert from "../../../../components/modals/Alert";
 import { TemplateChipDetailModal } from "../../../../components/cards/TemplateReviewCard/TemplateChipDetailModal";
@@ -17,7 +18,6 @@ import {
   type FinalReviewCategoryNames,
   type FinalReviewCategoryRowDetailed,
 } from "../../../../../lib/create/buildFinalReviewCategories";
-import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
 import {
   finalReviewChipWarningKind,
   finalReviewMissingWordsLabels,
@@ -38,6 +38,8 @@ import { FinalReviewTitleEditModal } from "../../components/FinalReviewTitleEdit
 import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { usePreviewSurfaceColor } from "../../hooks/usePreviewSurfaceColor";
 import { useCreateFlowNavigation } from "../../hooks/useCreateFlowNavigation";
+import { CREATE_ROUTES } from "../../utils/createFlowPaths";
+import { hasBrowserCreateFlowDraft } from "../../utils/createRuleEntry";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
 import { createFlowStepForFacetGroup } from "../../utils/facetGroupToCreateFlowStep";
 import { createFlowStateHasProgress } from "../../../../../lib/create/draftHydrationUtils";
@@ -81,10 +83,23 @@ export function FinalReviewScreen({
   variant?: "default" | "editPublished";
 } = {}) {
   const { state, updateState, replaceState, markCreateFlowInteraction } = useCreateFlow();
+  const router = useRouter();
   const { goToStep } = useCreateFlowNavigation();
+  const [openedWithDraft] = useState(() => createFlowStateHasProgress(state));
   const mdUp = useCreateFlowMdUp();
   const t = useTranslation("create.reviewAndComplete.finalReview");
   const m = useMessages();
+
+  /**
+   * Checked once, on arrival: Finish clears the draft while this screen is
+   * still up. A logged-in person's draft kept on the server still loads from
+   * the first step, and opens the step it was left on.
+   */
+  useEffect(() => {
+    if (variant === "editPublished") return;
+    if (openedWithDraft || hasBrowserCreateFlowDraft()) return;
+    router.replace(CREATE_ROUTES.createFirstStep);
+  }, [variant, openedWithDraft, router]);
 
   /**
    * A chip opens one of three dialogs: a value its own
@@ -315,29 +330,37 @@ export function FinalReviewScreen({
           ? t("editPublishedDescription")
           : t("description")
       }
-    >
-      {missingWordsLabels.length > 0 ? (
-        <Alert
-          type="banner"
-          status="warning"
-          title={t("missingWordsWarning.title")}
-          description={t("missingWordsWarning.description").replace(
-            "{labels}",
-            missingWordsLabels.join(", "),
+      pinLockup
+      hasProgressBar={variant !== "editPublished"}
+      notices={
+        <>
+          {missingWordsLabels.length > 0 ? (
+            <Alert
+              type="banner"
+              status="warning"
+              title={t("missingWordsWarning.title")}
+              description={t("missingWordsWarning.description").replace(
+                "{labels}",
+                missingWordsLabels.join(", "),
+              )}
+              hasTrailingIcon={false}
+            />
+          ) : null}
+          {bindingArbitrationNeedsSeparateYes(state) ? (
+            <Alert
+              type="banner"
+              status="warning"
+              title={t("bindingArbitrationWarning.title")}
+              description={t("bindingArbitrationWarning.description")}
+              hasTrailingIcon={false}
+            />
+          ) : null}
+          {variant === "editPublished" ? null : (
+            <FinalReviewEmptySectionsNotice />
           )}
-          hasTrailingIcon={false}
-        />
-      ) : null}
-      {bindingArbitrationNeedsSeparateYes(state) ? (
-        <Alert
-          type="banner"
-          status="warning"
-          title={t("bindingArbitrationWarning.title")}
-          description={t("bindingArbitrationWarning.description")}
-          hasTrailingIcon={false}
-        />
-      ) : null}
-      {variant === "editPublished" ? null : <FinalReviewEmptySectionsNotice />}
+        </>
+      }
+    >
       <Rule
         title={ruleCardTitle}
         description={ruleCardDescription}
@@ -360,9 +383,7 @@ export function FinalReviewScreen({
         surfaceColor={surfaceColor}
         logoUrl={avatarUrl ?? undefined}
         logoAlt={ruleCardTitle}
-        communityInitials={
-          avatarUrl ? undefined : communityInitialsFromTitle(ruleCardTitle)
-        }
+        communityName={ruleCardTitle}
         categories={finalReviewCategories}
         className={`${CREATE_FLOW_REVIEW_RULE_LAYOUT_CLASS} ${surfaceColor ? "" : "invisible"}`}
       />

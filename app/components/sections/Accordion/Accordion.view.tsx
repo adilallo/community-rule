@@ -49,7 +49,7 @@ function FaqAccordionView({
           <h2
             id={headingId}
             tabIndex={-1}
-            className={`scroll-mt-28 font-bricolage-grotesque outline-none ${classes.heading}`}
+            className={`scroll-mt-6 font-bricolage-grotesque outline-none ${classes.heading}`}
           >
             {title}
           </h2>

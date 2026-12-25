@@ -26,6 +26,7 @@ import {
   COMMUNITY_AVATAR_ACCEPT,
   validateCreateFlowUploadFile,
 } from "../../../../../lib/create/createFlowUploadValidation";
+import { readLogoDraft } from "../../../../../lib/create/logoDraft";
 import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
@@ -85,6 +86,7 @@ export function CommunityUploadScreen() {
 
   useEffect(() => {
     let cancelled = false;
+    const draft = readLogoDraft();
     void (async () => {
       try {
         const file = await readPendingCommunityAvatarFile();
@@ -94,10 +96,10 @@ export function CommunityUploadScreen() {
           "communityAvatar",
         );
         if (validated.ok === false) {
-          await clearPendingCommunityAvatarFile();
+          await clearPendingCommunityAvatarFile(draft);
           return;
         }
-        if (cancelled) return;
+        if (cancelled || readLogoDraft() !== draft) return;
         if (serverAvatarUrlRef.current) return;
         const objectUrl = URL.createObjectURL(file);
         if (cancelled) {
@@ -138,6 +140,15 @@ export function CommunityUploadScreen() {
       // Before the file is read: a save that ends meanwhile would leave without it.
       setUploadBusy(true);
       let failure: CreateFlowUploadFailure | null = null;
+      const draft = readLogoDraft();
+      /** The answers on this page are another draft's by now. */
+      const dropped = () => {
+        if (readLogoDraft() === draft) return false;
+        setLocalPreviewUrl(null);
+        setLocalFileName(null);
+        setStatusMessage("");
+        return true;
+      };
       try {
         const validated = await validateCreateFlowUploadFile(
           file,
@@ -155,7 +166,7 @@ export function CommunityUploadScreen() {
         setBusy(true);
         setStatusMessage(u.uploadingLabel);
         const { url } = await uploadCreateFlowFile(file, "communityAvatar");
-        if (backOnCardRef.current) return;
+        if (backOnCardRef.current || dropped()) return;
         setLocalPreviewUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
           return null;
@@ -166,6 +177,7 @@ export function CommunityUploadScreen() {
         });
         setStatusMessage(u.uploadedStatus);
       } catch (err) {
+        if (dropped()) return;
         const message = resolveUploadError(err);
         setErrorMessage(message);
         setStatusMessage(message);

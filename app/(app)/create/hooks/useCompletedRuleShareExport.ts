@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import type { ShowCompletedNotice } from "../context/CompletedNoticeContext";
 import {
   readLastPublishedRule,
   storedRuleToExportSource,
@@ -23,13 +24,6 @@ import {
   printStoredRule,
   type RuleExportFormat,
 } from "../../../../lib/create/ruleExport";
-
-export type CompletedFlowActionBanner = {
-  key: string;
-  status: "positive" | "danger" | "warning";
-  title: string;
-  description?: string;
-};
 
 function browserNativeShareNavigateDeps(win: Window): NativeNavigateDeps {
   return {
@@ -96,19 +90,19 @@ function resolvePublishedRuleShareContext(windowObj: Window): {
 export function useCompletedRuleShareExport({
   setActionBanner,
 }: {
-  setActionBanner: (_: CompletedFlowActionBanner | null) => void;
+  setActionBanner: ShowCompletedNotice;
 }): {
   copyPublishedRuleLink: () => Promise<boolean>;
   mailtoPublishedRule: () => void;
   sharePublishedRuleViaSignal: () => Promise<void>;
   sharePublishedRuleViaSlack: () => Promise<void>;
   sharePublishedRuleViaDiscord: () => Promise<void>;
-  onSelectExportFormat: (_format: RuleExportFormat) => void;
+  onSelectExportFormat: (_format: RuleExportFormat) => Promise<void>;
 } {
   const t = useTranslation("create.reviewAndComplete.completed");
 
   const bannerNoRule = useCallback(() => {
-    setActionBanner({
+    setActionBanner("share", {
       key: "completedShareNoRule",
       status: "danger",
       title: t("shareNoRuleTitle"),
@@ -117,7 +111,7 @@ export function useCompletedRuleShareExport({
   }, [setActionBanner, t]);
 
   const bannerCopied = useCallback(() => {
-    setActionBanner({
+    setActionBanner("share", {
       key: "completedShareCopied",
       status: "positive",
       title: t("shareLinkCopiedTitle"),
@@ -126,7 +120,7 @@ export function useCompletedRuleShareExport({
   }, [setActionBanner, t]);
 
   const bannerCopyFailed = useCallback(() => {
-    setActionBanner({
+    setActionBanner("share", {
       key: "completedShareCopyFailed",
       status: "danger",
       title: t("shareCopyFailedTitle"),
@@ -254,7 +248,7 @@ export function useCompletedRuleShareExport({
       await copyUrlToClipboard(
         ctx.url,
         () =>
-          setActionBanner({
+          setActionBanner("share", {
             key: "completedShareSlackFallback",
             status: "positive",
             title: t("shareSlackFallbackTitle"),
@@ -290,7 +284,7 @@ export function useCompletedRuleShareExport({
 
     try {
       await navigator.clipboard.writeText(ctx.url);
-      setActionBanner({
+      setActionBanner("share", {
         key: "completedShareDiscordPaste",
         status: "positive",
         title: t("shareDiscordPasteTitle"),
@@ -320,11 +314,11 @@ export function useCompletedRuleShareExport({
   ]);
 
   const onSelectExportFormat = useCallback(
-    (format: RuleExportFormat) => {
+    async (format: RuleExportFormat) => {
       if (typeof window === "undefined") return;
       const rule = readLastPublishedRule();
       if (!rule) {
-        setActionBanner({
+        setActionBanner("export", {
           key: "completedExportNoRule",
           status: "danger",
           title: t("shareNoRuleTitle"),
@@ -337,22 +331,37 @@ export function useCompletedRuleShareExport({
       const exportSource = storedRuleToExportSource(rule);
       try {
         if (format === "pdf") {
-          downloadStoredRuleAsPdf(exportSource, origin);
+          await downloadStoredRuleAsPdf(exportSource, origin);
+          setActionBanner("export", {
+            key: "completedPdfDownloaded",
+            status: "positive",
+            title: t("pdfDownloadedTitle"),
+            description: t("pdfDownloadedDescription"),
+          });
         } else if (format === "print") {
           const opened = printStoredRule(exportSource, origin);
-          if (!opened) {
-            setActionBanner({
-              key: "completedPrintBlocked",
-              status: "warning",
-              title: t("printBlockedTitle"),
-              description: t("printBlockedDescription"),
-            });
-          }
+          setActionBanner(
+            "export",
+            opened
+              ? null
+              : {
+                  key: "completedPrintBlocked",
+                  status: "warning",
+                  title: t("printBlockedTitle"),
+                  description: t("printBlockedDescription"),
+                },
+          );
         } else {
           downloadStoredRuleAsMarkdown(exportSource, origin);
+          setActionBanner("export", {
+            key: "completedMarkdownDownloaded",
+            status: "positive",
+            title: t("markdownDownloadedTitle"),
+            description: t("markdownDownloadedDescription"),
+          });
         }
       } catch {
-        setActionBanner({
+        setActionBanner("export", {
           key: "completedExportFailed",
           status: "danger",
           title: t("exportFailedTitle"),

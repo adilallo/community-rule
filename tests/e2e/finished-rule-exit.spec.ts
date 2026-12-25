@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import topNav from "../../messages/en/create/topNav.json";
 
 // Finish copies the empty fields of a card into the Rule too.
@@ -50,22 +51,12 @@ async function writeDraft(page: Page) {
   await expect.poll(() => browserDraft(page)).toMatchObject({ title: DRAFT });
 }
 
-/** On a phone the buttons of the top bar are in its menu. */
-async function press(page: Page, name: string) {
-  const button = page.getByRole("button", { name, exact: true });
-  const more = page.getByRole("button", { name: topNav.moreOptionsAriaLabel });
-  await expect(button.or(more).first()).toBeVisible();
-  if (await more.isVisible()) {
-    await more.click();
-    await page.getByRole("menuitem", { name, exact: true }).click();
-  } else {
-    await button.click();
-  }
-}
+const press = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true }).click();
 
 async function exitFinishedRule(page: Page) {
   await page.bringToFront();
-  await press(page, topNav.exit);
+  await press(page, completed.done);
   await expect(page).toHaveURL(/\/$/);
 }
 
@@ -157,7 +148,7 @@ test("leaving a finished Rule still clears the edit of that Rule", async ({
 }) => {
   await openFinishedRule(page);
   await press(page, topNav.edit);
-  await expect(page).toHaveURL(/final-review/);
+  await expect(page).toHaveURL(/edit-rule/);
   await expect
     .poll(() => browserDraft(page))
     .toMatchObject({ editingPublishedRuleId: FINISHED.id });

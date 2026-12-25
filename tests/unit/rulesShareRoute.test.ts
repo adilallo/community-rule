@@ -27,6 +27,10 @@ vi.mock("../../lib/server/ruleShare", () => ({
   patchOwnedRuleShare: (...args: unknown[]) => patchOwnedRuleShareMock(...args),
 }));
 
+vi.mock("../../lib/server/guestRuleShare", () => ({
+  getGuestRuleShareSettings: async () => null,
+}));
+
 import { GET, PATCH } from "../../app/api/rules/[id]/share/route";
 
 function makeContext(id: string) {

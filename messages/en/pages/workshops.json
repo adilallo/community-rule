@@ -148,16 +148,17 @@
     },
     "errors": {
       "summary": "A few answers need a look.",
-      "failed": "We could not send that. Your answers are still here.",
+      "failed": "We could not send that. Try again in a moment.",
       "rateLimited": "Please wait a moment and try again. Your answers are still here.",
       "challenges": "Choose at least one or Something else.",
       "challengeOther": "Tell us what else you want to take on.",
       "unspokenQuestion": "Keep this to 1,000 characters.",
-      "organizationName": "Tell us your organization’s name.",
+      "organizationName": "Add the name of your organization.",
       "organizationKind": "Choose the kind of organization.",
       "memberCount": "Pick a rough number, or Not sure.",
       "contactName": "Tell us your name.",
-      "email": "Check your email address. We need it to write back.",
+      "email": "Add your email address.",
+      "emailInvalid": "Check your email address. We need it to write back.",
       "role": "Choose a role from the list."
     },
     "sent": {

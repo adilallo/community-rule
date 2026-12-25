@@ -16,6 +16,7 @@ import {
   routeMetadata,
 } from "../../../lib/siteMetadata";
 import { WORKSHOP_SIGNUP_ANCHOR_ID } from "../../../lib/workshopSignup";
+import SectionBar from "../../components/navigation/SectionBar";
 import FaqAccordion from "../../components/sections/Accordion";
 import FourQuestions from "../../components/sections/FourQuestions";
 import QuoteBlock from "../../components/sections/QuoteBlock";
@@ -28,6 +29,20 @@ import PressImages from "./_components/PressImages";
 import PressStories from "./_components/PressStories";
 
 const PATH = "/press";
+
+const { pages } = messages;
+const SECTIONS = [
+  { id: "press-release-title", label: pages.press.release.title },
+  { id: "press-stories-title", label: pages.press.stories.title },
+  {
+    id: "about-four-questions-heading",
+    label: pages.about.fourQuestions.heading,
+  },
+  { id: "press-people", label: pages.press.people.title },
+  { id: "press-images-title", label: pages.press.images.title },
+  { id: "press-questions", label: pages.press.questions.title },
+  { id: "press-closing-title", label: pages.press.closing.title },
+];
 
 export function generateMetadata(): Metadata {
   if (!isPageEnabled("press")) notFound();
@@ -94,11 +109,10 @@ export default async function PressPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData) }}
       />
       <PressHeader />
+      <SectionBar sections={SECTIONS} />
       <PressFacts />
       <PressStories />
-      <div id="press-finding" className="scroll-mt-14">
-        <FourQuestions hasStats={false} />
-      </div>
+      <FourQuestions hasStats={false} />
       <QuoteBlock />
       <div id="press-people" className="scroll-mt-14">
         <WhoRunsIt

@@ -28,14 +28,6 @@ import { useMessages } from "../../../contexts/MessagesContext";
 
 type MethodEntry = { id: string; label: string; supportText: string };
 
-const TEMPLATE_COMPACT_LIMIT = 5;
-
-/** On a template these two show every card at once, with no See all. */
-const DECKS_OPEN_ON_TEMPLATE: readonly MethodFacetApiSectionId[] = [
-  "communication",
-  "membership",
-];
-
 /** The jobs a library card does, in the words a search can match. */
 function partsByCardId(section: MethodFacetApiSectionId): Map<string, string> {
   const { engine, config } = deckData(section);
@@ -68,9 +60,9 @@ function orderByIds<T extends { id: string }>(
 /**
  * Deck order and the compact stack come from the job rule. Compact shows
  * at most seven recommended cards, and a pick moves none of them.
- * On the template path the engine is not called: template cards first, then
- * the rest of the deck, with no tag. Compact shows five, or every card on the
- * decks in {@link DECKS_OPEN_ON_TEMPLATE}.
+ * On the template path the engine is not called: compact shows the template's
+ * cards, and See all has them first, then the rest of the deck, with no
+ * Recommended tag.
  */
 export function useMethodCardDeckOrdering(
   section: MethodFacetApiSectionId,
@@ -80,8 +72,6 @@ export function useMethodCardDeckOrdering(
   const { state, draftRead } = useDeckDraft();
   const copy = useMessages().create.customRule.recommendations;
   const templateSlug = templatePathFromState(state)?.slug;
-  const showsEveryCard =
-    Boolean(templateSlug) && DECKS_OPEN_ON_TEMPLATE.includes(section);
   const partById = useMemo(() => partsByCardId(section), [section]);
   const engineCompactLimit = deckData(section).config.displayLimit;
   const answers = useMemo(
@@ -94,18 +84,15 @@ export function useMethodCardDeckOrdering(
         deckData(section),
         templateCardIdsForDeck(templateSlug, section),
       );
-      const orderedIds = [...ordered.first, ...ordered.rest];
       return {
-        compactCardIds: showsEveryCard
-          ? orderedIds
-          : orderedIds.slice(0, TEMPLATE_COMPACT_LIMIT),
+        compactCardIds: ordered.first,
         recommendedIds: new Set<string>(),
         recommendedById: new Map<string, RecommendedCard>(),
-        orderedIds,
+        orderedIds: [...ordered.first, ...ordered.rest],
       };
     }
     return deriveCompactCards(section, answers, engineCompactLimit);
-  }, [answers, engineCompactLimit, section, showsEveryCard, templateSlug]);
+  }, [answers, engineCompactLimit, section, templateSlug]);
 
   const rankedMethods = useMemo(
     () => orderByIds(methods, deck.orderedIds),
@@ -178,7 +165,6 @@ export function useMethodCardDeckOrdering(
     methodById,
     adviceFor,
     compactLimit,
-    showsEveryCard,
     recommendationsReady: draftRead,
   };
 }
