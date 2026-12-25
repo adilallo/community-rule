@@ -203,7 +203,7 @@ function ContentBannerUseCaseView({
                 height={106}
                 draggable={false}
                 unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                className={`size-full object-contain ${TABLET_LOGO_ON_WHITE}`}
+                className={`size-full object-contain ${TABLET_LOGO_ON_WHITE} ${rulePreview.iconRound ? "md:max-lg:rounded-full" : ""}`}
               />
             }
           />
