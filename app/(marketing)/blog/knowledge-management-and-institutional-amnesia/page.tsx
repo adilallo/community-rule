@@ -193,7 +193,7 @@ export default function ThePersonWhoKnew() {
           <span
             role="img"
             className="sr-only"
-            aria-label="Seven small hills across the top, one for each person, and eight things the group knows down the side. The orange hill is marked beside all eight, five of them beside nobody else. In the second grid that person is a dotted outline and five rows hold a question mark."
+            aria-label="Seven small hills across the top, one for each person, and eight things the group knows down the side. One hill is marked beside all eight, five of them beside nobody else. Those five hold a question mark."
           />
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_66.04%] lg:items-end">
             <div>
@@ -526,7 +526,7 @@ export default function ThePersonWhoKnew() {
         <figure className="mt-[26px] lg:col-span-full lg:mt-14">
           <ZineArt
             name="004-handoff"
-            alt="Two routes run down the page beside each other, one orange and one dashed. They cross at rotate and are joined at each step. The one who knows has a solid dot and the learner an open one, until both are solid at the letter. At the last step the orange route ends and the other goes on as a solid line."
+            alt="Two routes run beside each other, one orange and one dashed. They cross at rotate and are joined at each step. The one who knows has a solid dot and the learner an open one, until both are solid at the letter. At the last step the orange route ends and the other goes on as a solid line."
             size={[1152, 216]}
             phone={[350, 500]}
           />
