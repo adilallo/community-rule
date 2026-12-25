@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import type { WrongInviteAccount } from "../../../lib/create/confirmLinkPaths";
-import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
 import { safeInternalPath } from "../../../lib/safeInternalPath";
 import { isDatabaseConfigured } from "../../../lib/server/env";
 import { getSessionUser } from "../../../lib/server/session";
@@ -63,10 +62,5 @@ export default async function LoginPage({ searchParams }: PageProps) {
     error === "stakeholder_wrong_account" && typeof next === "string"
       ? await readWrongAccount(next)
       : null;
-  return (
-    <LoginPageClient
-      privacyEnabled={isPrivacyPolicyEnabled()}
-      wrongAccount={wrongAccount}
-    />
-  );
+  return <LoginPageClient wrongAccount={wrongAccount} />;
 }

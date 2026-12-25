@@ -171,6 +171,30 @@ describe("buildRuleFollowUpMail", () => {
     );
   });
 
+  it("does not name the kit while that page is off", () => {
+    vi.stubEnv("ENABLE_KIT", "");
+    const invited = build(true);
+    const alone = build(false);
+    for (const mail of [invited, alone]) {
+      for (const body of [mail.text, mail.html]) {
+        expect(body).not.toMatch(/\bkit\b|office hours/i);
+      }
+    }
+    for (const body of [invited.text, htmlText(invited.html)]) {
+      for (const line of INVITED_LINES.filter((l) => !l.includes("/kit"))) {
+        expect(body).toContain(line);
+      }
+    }
+    for (const body of [alone.text, htmlText(alone.html)]) {
+      expect(body).toContain(
+        "You can also download the PDF or download Markdown.",
+      );
+      expect(body).toMatch(
+        /Not ready to send it\? Bring it to a meeting first\.\s/,
+      );
+    }
+  });
+
   it("escapes the community's name", () => {
     const mail = build(true, { communityName: "<b>Juniper</b>" });
     expect(mail.html).not.toContain("<b>Juniper</b>");

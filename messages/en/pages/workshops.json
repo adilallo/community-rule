@@ -178,7 +178,8 @@
         },
         {
           "q": "What does it cost?",
-          "a": "We work that out together, once we understand what you need. What you pay keeps the kit free for volunteer-run groups."
+          "a": "We work that out together, once we understand what you need. What you pay keeps the kit free for volunteer-run groups.",
+          "aWithoutKit": "We work that out together, once we understand what you need."
         },
         {
           "q": "Who sees what we tell you?",

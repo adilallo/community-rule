@@ -6,6 +6,7 @@ import {
   getAssetPath,
   howItWorksPicturePath,
 } from "../../../../lib/assetUtils";
+import { isPageEnabled } from "../../../../lib/pageSwitches";
 import { HOW_IT_WORKS_SIX_THINGS_ID } from "../../../../lib/sharePaths";
 import { TEXT_LINK_CLASS } from "./textLink";
 
@@ -106,8 +107,12 @@ export function SketchStep() {
  * Figma: "Section / 2 Talk it through" (27491:531116).
  */
 export function TalkStep() {
+  const hasKit = isPageEnabled("kit");
   return (
-    <StepSection step={talk} node="27491:531116">
+    <StepSection
+      step={hasKit ? talk : { ...talk, lead: talk.leadWithoutKit }}
+      node="27491:531116"
+    >
       <ul>
         {talk.meetings.map(({ time, title, body }) => (
           <li
@@ -128,12 +133,14 @@ export function TalkStep() {
           </li>
         ))}
       </ul>
-      <div className={ACTIONS_CLASS}>
-        <Button href={links.kit.href} size="large">
-          {links.kit.text}
-        </Button>
-        <p>{talk.kit}</p>
-      </div>
+      {hasKit ? (
+        <div className={ACTIONS_CLASS}>
+          <Button href={links.kit.href} size="large">
+            {links.kit.text}
+          </Button>
+          <p>{talk.kit}</p>
+        </div>
+      ) : null}
     </StepSection>
   );
 }

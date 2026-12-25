@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEnabledPages } from "../../../contexts/EnabledPagesContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
 import CreateRuleButton from "../../buttons/CreateRuleButton";
@@ -118,8 +119,6 @@ export type LoginFormProps = {
   variant?: LoginFormVariant;
   /** Overrides URL `next` for `requestMagicLink` (e.g. create-flow exit modal). */
   magicLinkNextPath?: string;
-  /** When false, the login legal line links terms only. */
-  privacyEnabled?: boolean;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
   /** The way on without an email. Its button shows only when this is given. */
@@ -135,7 +134,6 @@ export type LoginFormProps = {
 export default function LoginForm({
   variant = "default",
   magicLinkNextPath,
-  privacyEnabled = false,
   wrongAccount = null,
   onDismiss,
   onSent,
@@ -144,6 +142,7 @@ export default function LoginForm({
 }: LoginFormProps) {
   const t = useTranslation("pages.login");
   const tFooter = useTranslation("footer");
+  const { privacy, terms } = useEnabledPages();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -404,27 +403,29 @@ export default function LoginForm({
                 className="max-md:h-11"
               />
             </form>
-            <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
-              {t("legalPrefix")}
-              <Link
-                href={tFooter("legal.termsOfServiceHref")}
-                className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
-              >
-                {tFooter("legal.termsOfService")}
-              </Link>
-              {privacyEnabled ? (
-                <>
-                  {t("legalAnd")}
+            {terms || privacy ? (
+              <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                {t("legalPrefix")}
+                {terms ? (
+                  <Link
+                    href={tFooter("legal.termsOfServiceHref")}
+                    className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
+                  >
+                    {tFooter("legal.termsOfService")}
+                  </Link>
+                ) : null}
+                {terms && privacy ? t("legalAnd") : null}
+                {privacy ? (
                   <Link
                     href={tFooter("legal.privacyPolicyHref")}
                     className="text-[var(--color-content-default-tertiary)] underline decoration-solid underline-offset-2"
                   >
                     {tFooter("legal.privacyPolicy")}
                   </Link>
-                </>
-              ) : null}
-              {t("legalSuffix")}
-            </p>
+                ) : null}
+                {t("legalSuffix")}
+              </p>
+            ) : null}
           </>
         ) : null}
         {sent ? (
