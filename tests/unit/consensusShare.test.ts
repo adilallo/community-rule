@@ -61,6 +61,10 @@ describe("stepsWithShare", () => {
         "at least three quarters of the weight cast and of the members who vote",
       ],
     ],
+    [
+      "token-votes-for-everyday-decisions",
+      ["at least 80 percent of the votes cast, if at least a quarter"],
+    ],
     ["general-meeting", ["at least 80 percent of the active members who vote"]],
     [
       "majority-rule",
@@ -92,6 +96,12 @@ describe("stepsWithShare", () => {
     expect(moved).not.toContain("more than half");
   });
 
+  it("moves the tokens but not the members in a big token vote", () => {
+    expect(moveOwnShare("token-votes-for-big-decisions", 80)).toContain(
+      "at least 80 percent of the token votes cast and more than half of the members who vote",
+    );
+  });
+
   it("changes no steps of a card that names no share at its level", () => {
     const changed = decisions.methods
       .filter(({ id }) => moveOwnShare(id, 80) !== steps(id))
@@ -109,6 +119,8 @@ describe("stepsWithShare", () => {
       "petition-and-referendum",
       "ranked-choice-voting",
       "supermajority-rule",
+      "token-votes-for-big-decisions",
+      "token-votes-for-everyday-decisions",
       "weighted-voting",
     ]);
   });
@@ -144,6 +156,7 @@ describe("stepsWithShare", () => {
       "modified-consensus",
       "ranked-choice-voting",
       "supermajority-rule",
+      "token-votes-for-everyday-decisions",
     ]);
   });
 

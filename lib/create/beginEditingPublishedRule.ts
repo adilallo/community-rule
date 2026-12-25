@@ -9,7 +9,7 @@ import {
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
 import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
-import { withTodaysThreeQuartersLine } from "./ruleSectionsFromMethodSelections";
+import { withComparableLevelLines } from "./ruleSectionsFromMethodSelections";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -112,8 +112,8 @@ export function publishedRuleWasMadeFrom(
       made.title === last.title.trim() &&
       trimmedText(made.summary) === trimmedText(last.summary) &&
       sameCopy(
-        withTodaysThreeQuartersLine(made.document),
-        withTodaysThreeQuartersLine(last.document),
+        withComparableLevelLines(made.document),
+        withComparableLevelLines(last.document),
       )
     );
   } catch {

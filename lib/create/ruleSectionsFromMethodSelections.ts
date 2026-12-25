@@ -7,7 +7,7 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
-import { consensusSentence } from "./consensusShare";
+import { CONSENSUS_STOPS, consensusSentence } from "./consensusShare";
 import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   COPIED_CONSENSUS_LEVEL_ID,
@@ -132,6 +132,15 @@ export const OWN_PART_LABELS = {
   conflictManagement: CM_LABELS,
 } as const;
 
+/** Agreements that count something other than members, such as tokens. */
+const LEVEL_SENTENCE_BY_ID: ReadonlyMap<string, string> = new Map(
+  decisionApproachesMessages.methods.flatMap((method) =>
+    "levelSentence" in method && method.levelSentence
+      ? [[method.id, method.levelSentence] as const]
+      : [],
+  ),
+);
+
 function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
@@ -143,7 +152,11 @@ function consensusLevelBody(
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
   // A Rule from the old slider can hold half or less, which has no words here.
   if (value > 0 && value <= 50) return `${value}%`;
-  return consensusSentence(value, isLazy);
+  return consensusSentence(
+    value,
+    isLazy,
+    methodId === undefined ? undefined : LEVEL_SENTENCE_BY_ID.get(methodId),
+  );
 }
 
 // Rules finished before the share was printed in words still hold these lines.
@@ -153,20 +166,37 @@ const OLD_THREE_QUARTERS_LINES: readonly string[] = [
   "At least three quarters of those who vote",
 ];
 
-/** For comparing two Rules only: an older three-quarters line as today's. */
-export function withTodaysThreeQuartersLine(
+/**
+ * Each line a level has now or had before, with the one line that stands for
+ * it when two Rules are compared.
+ */
+function comparableLevelLines(): ReadonlyMap<string, string> {
+  const lines = new Map(
+    OLD_THREE_QUARTERS_LINES.map((line) => [
+      line,
+      decisionApproachesMessages.consensusLevelDisplay.supermajorityShare,
+    ]),
+  );
+  for (const sentence of LEVEL_SENTENCE_BY_ID.values()) {
+    for (let level = CONSENSUS_STOPS[0]; level <= 100; level++) {
+      lines.set(
+        consensusSentence(level, false, sentence),
+        consensusSentence(level),
+      );
+    }
+  }
+  return lines;
+}
+
+/** For comparing two Rules only: a reworded level line is not an edit. */
+export function withComparableLevelLines(
   document: Record<string, unknown>,
 ): Record<string, unknown> {
   if (!Array.isArray(document.sections)) return document;
+  const lines = comparableLevelLines();
   const blockWithLine = (block: Partial<CommunityRuleLabeledBlock>) =>
-    block?.label === DEC_LABELS.consensusLevel &&
-    typeof block.body === "string" &&
-    OLD_THREE_QUARTERS_LINES.includes(block.body)
-      ? {
-          ...block,
-          body: decisionApproachesMessages.consensusLevelDisplay
-            .supermajorityShare,
-        }
+    block?.label === DEC_LABELS.consensusLevel && typeof block.body === "string"
+      ? { ...block, body: lines.get(block.body) ?? block.body }
       : block;
   const entryWithLine = (entry: Partial<CommunityRuleEntry>) =>
     Array.isArray(entry?.blocks)
@@ -204,6 +234,13 @@ export function readPrintedConsensusLevel(
   }
   for (let level = 0; level <= 100; level++) {
     if (consensusLevelBody(level, null, methodId) === words) return { level };
+    // Rules finished before this agreement had a sentence of its own.
+    if (
+      LEVEL_SENTENCE_BY_ID.has(methodId) &&
+      consensusSentence(level) === words
+    ) {
+      return { level };
+    }
   }
   return null;
 }

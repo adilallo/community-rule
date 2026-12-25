@@ -215,24 +215,22 @@ describe("createFlowStateForEditingPublishedRule", () => {
 
 describe("publishedRuleWasMadeFrom", () => {
   // Only a draft with this section stores the printed line in its Rule.
-  const draft: CreateFlowState = {
+  const draftWith = (id: string, title: string): CreateFlowState => ({
     title: "Tern Street Tool Library",
     sections: [
-      {
-        categoryName: "Decision-making",
-        entries: [{ title: "Supermajority rule", body: "" }],
-      },
+      { categoryName: "Decision-making", entries: [{ title, body: "" }] },
     ],
-    selectedDecisionApproachIds: ["supermajority-rule"],
-    decisionApproachDetailsById: {
-      "supermajority-rule": decisionApproachPresetFor("supermajority-rule"),
-    },
-  };
-  const finishedWithLine = (line: string): StoredLastPublishedRule => {
+    selectedDecisionApproachIds: [id],
+    decisionApproachDetailsById: { [id]: decisionApproachPresetFor(id) },
+  });
+  const finishedWithLine = (
+    draft: CreateFlowState,
+    today: string,
+    line: string,
+  ): StoredLastPublishedRule => {
     const made = buildPublishPayload(draft);
     if (!made.ok) throw new Error("not a finished draft");
     const document = JSON.stringify(made.document);
-    const today = "Three quarters of the active members who vote";
     expect(document).toContain(`"body":"${today}"`);
     return {
       id: "rule-1",
@@ -250,6 +248,46 @@ describe("publishedRuleWasMadeFrom", () => {
     ["Our supermajority share", true],
     ["Four out of five of us", false],
   ])("with the level printed as %s is %s", (line, same) => {
-    expect(publishedRuleWasMadeFrom(draft, finishedWithLine(line))).toBe(same);
+    const draft = draftWith("supermajority-rule", "Supermajority rule");
+    const rule = finishedWithLine(
+      draft,
+      "Three quarters of the active members who vote",
+      line,
+    );
+    expect(publishedRuleWasMadeFrom(draft, rule)).toBe(same);
   });
+
+  it.each([
+    [
+      "weighted-voting",
+      "Weighted voting",
+      "More than half of the weight cast",
+      "More than half of the active members who vote",
+      "At least two thirds of the active members who vote",
+    ],
+    [
+      "token-votes-for-everyday-decisions",
+      "Token votes for everyday decisions",
+      "More than half of the votes cast",
+      "More than half of the active members who vote",
+      "At least two thirds of the votes cast",
+    ],
+    [
+      "token-votes-for-big-decisions",
+      "Token votes for big decisions",
+      "At least two thirds of the token votes cast and more than half of the members who vote",
+      "At least two thirds of the active members who vote",
+      "At least three quarters of the token votes cast and more than half of the members who vote",
+    ],
+  ])(
+    "knows the older line of %s, but not another level",
+    (id, title, today, older, otherLevel) => {
+      const draft = draftWith(id, title);
+      const matches = (line: string) =>
+        publishedRuleWasMadeFrom(draft, finishedWithLine(draft, today, line));
+      expect(matches(today)).toBe(true);
+      expect(matches(older)).toBe(true);
+      expect(matches(otherLevel)).toBe(false);
+    },
+  );
 });

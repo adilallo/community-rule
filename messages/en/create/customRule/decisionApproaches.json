@@ -84,6 +84,7 @@
       "id": "weighted-voting",
       "label": "Weighted voting",
       "supportText": "Votes count in proportion to a recorded stake, such as shares, tokens or hours worked, on a record every member sees.",
+      "levelSentence": "{share} of the weight cast",
       "sections": {
         "corePrinciple": "Some groups give more say to members who carry more of the risk or the work, as companies do with shares and many DAOs do with tokens. If we weight votes, we say exactly what earns weight and keep the record open to every member. Weighted voting pulls against equal say, so the biggest decisions also need a majority of members counted one each. It breaks when weight piles up with a few holders who can outvote everyone else.",
         "applicableScope": [
@@ -94,6 +95,43 @@
         "consensusLevel": 51,
         "stepByStepInstructions": "Our Rule says what earns weight, such as shares owned, tokens held or hours of recorded work, and how often the record is updated. Every member can see the record. A proposal is shared where every member will see it at least a week before the vote. It passes with more than half of the weight cast, if holders of half of all weight take part, or a tenth when over a hundred members hold weight. Changing this Rule, changing how weight is earned or closing the group needs at least three quarters of the weight cast and of the members who vote, counted one each. Results go into our records with the weight behind each side.",
         "objectionsDeadlocks": "Any member can question the weight record before a vote, and the vote waits until two members who are not part of the dispute have checked it. A passed proposal waits two days before it takes effect, so members who strongly disagree can ask for it to be reconsidered, or leave with what our Rule says they are owed. Members with little weight can still bring proposals. If our Rule caps the weight one member can hold, weight above the cap does not count."
+      }
+    },
+    {
+      "id": "token-votes-for-everyday-decisions",
+      "label": "Token votes for everyday decisions",
+      "supportText": "For DAOs. A small proposal passes by a token vote open for three days, and no member casts more than a tenth of all tokens.",
+      "levelSentence": "{share} of the votes cast",
+      "sections": {
+        "corePrinciple": "We vote with our token, a record on a public blockchain that shows who belongs. One token carries one vote, so members who hold more have more say, up to a limit. That suits small decisions that come up often and are easy to undo. It pulls against equal say. It breaks when a few large holders decide everything, or when so few members vote that a handful can pass what they like.",
+        "applicableScope": [
+          "Everyday spending",
+          "Running the work",
+          "Choices that are easy to undo"
+        ],
+        "consensusLevel": 51,
+        "stepByStepInstructions": "Any member can post a proposal where every member will see it, saying what it does, what it costs and who carries it out. It can spend up to $500. Members ask questions for one day, then voting stays open for three. Each token held when the proposal was posted carries one vote, so nobody can buy tokens to swing it. No member casts more than one tenth of all tokens, and wallets we can tie to one person count as one member. A wallet is an account on the blockchain. A member can delegate, which means handing their votes to another member they trust, and can take them back at any time. Votes held for others count toward the same tenth. A proposal passes with more than half of the votes cast, if at least a quarter of active members vote and never fewer than two. The money leaves our treasury through a multisig, a shared wallet that pays only when several named members approve. They carry out what passed and cannot change it.",
+        "objectionsDeadlocks": "Any member can object while the vote is open by saying what harm they see. If a tenth of active members object, counted once each, the proposal moves to our method for big decisions. A tie fails, and so does a vote with too few members. A failed proposal can come back once after a week. If the members who hold the multisig think a passed proposal breaks this Rule or would lose our money, they can wait three days and tell every member why. The members then decide, one member one vote. Token votes never change this Rule or remove a member. Those are decided one member one vote."
+      },
+      "writerNotes": {
+        "stepByStepInstructions": "A group with a treasury sets its own limit."
+      }
+    },
+    {
+      "id": "token-votes-for-big-decisions",
+      "label": "Token votes for big decisions",
+      "supportText": "For DAOs. A big proposal needs two thirds of the token votes and more than half of the members who vote, and no member casts more than a tenth of all tokens.",
+      "levelSentence": "{share} of the token votes cast and more than half of the members who vote",
+      "sections": {
+        "corePrinciple": "Big decisions bind everyone, so they need the tokens and the people. We count each proposal twice, once by tokens and once by members. The first count gives more say to members who hold more. The second keeps a few large holders from deciding for the rest. It pulls against speed, and it breaks when members stop voting or when one person votes from several wallets nobody has tied together.",
+        "applicableScope": [
+          "Big decisions",
+          "Spending over $500",
+          "New work"
+        ],
+        "consensusLevel": 67,
+        "stepByStepInstructions": "Any member can post a proposal where every member will see it, with its cost, who carries it out and how it could be undone. Members discuss it for seven days and the wording is fixed. Voting then stays open for seven days. Each token held when voting opens carries one vote. No member casts more than one tenth of all tokens, and wallets we can tie to one person count as one member. A wallet is an account on the blockchain. A member can delegate, which means handing their votes to another member they trust, and can take them back until voting closes. Votes held for others count toward the same tenth. A proposal passes with at least two thirds of the token votes cast and more than half of the members who vote, counted once each. At least half of active members must vote, or a tenth in a group of more than a hundred, and never fewer than two. The money leaves our treasury through a multisig, a shared wallet that pays only when several named members approve.",
+        "objectionsDeadlocks": "A passed proposal waits two days before anyone carries it out, so members can check it. In that time a tenth of active members, counted once each, can ask for it to be voted on once more. If the tokens say yes and the members say no, it fails. A failed proposal waits a month to come back unless it has changed. If too few members vote, we remind everyone and vote again once within two weeks. Token votes never change this Rule, change what a token counts for, remove a member or close the group. Those are decided one member one vote, by at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred."
       }
     },
     {
