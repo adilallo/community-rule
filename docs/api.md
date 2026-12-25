@@ -9,8 +9,9 @@ return a JSON error, and an email link can redirect to an error page.
 **Session** means a logged-in user. **Admin** means a session with an address
 listed in `RULE_ADMIN_EMAILS`. **Owner** means the logged-in Rule owner.
 An **invitation session** comes from opening an invitation. It reads and copies
-the Rules opened that way, and gets a signed-out visitor's answer elsewhere. A **guest claim** belongs to the browser that published an unclaimed
-Rule. It grants only the access described below.
+the Rules opened that way, and gets a signed-out visitor's answer elsewhere.
+A **guest claim** belongs to the browser that published an unclaimed Rule. It
+grants only the access described below.
 
 | Methods | Path | Access and action | Response |
 | --- | --- | --- | --- |
