@@ -5,7 +5,7 @@ const isDatabaseConfiguredMock = vi.fn();
 const findUniqueMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 const logAdminRuleReadMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -30,7 +30,7 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 vi.mock("../../lib/server/adminRuleReadLog", () => ({
@@ -70,11 +70,11 @@ beforeEach(() => {
   findUniqueMock.mockReset();
   getSessionUserMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   logAdminRuleReadMock.mockReset();
   getSessionUserMock.mockResolvedValue(null);
   browserHoldsClaimForHashMock.mockResolvedValue(false);
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
   logAdminRuleReadMock.mockResolvedValue(undefined);
 });
 
@@ -213,7 +213,7 @@ describe("GET /api/rules/[id]", () => {
 
   it("logs named-admin reads of a private Rule", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
-    isRuleAdminEmailMock.mockReturnValue(true);
+    isRuleAdminMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({
       id: "admin-1",
       email: "ops@example.org",

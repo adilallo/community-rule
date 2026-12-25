@@ -6,7 +6,7 @@ import communityStructure from "../../../messages/en/create/community/communityS
 import { routeMetadata } from "../../../lib/siteMetadata";
 import { getRuleAdminEmails, isDatabaseConfigured } from "../../../lib/server/env";
 import { prisma } from "../../../lib/server/db";
-import { isRuleAdminEmail } from "../../../lib/server/ruleAdmins";
+import { isRuleAdmin } from "../../../lib/server/ruleAdmins";
 import { aggregateRuleLaunchCounts } from "../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../lib/server/session";
 
@@ -49,7 +49,7 @@ export default async function RuleCountsPage() {
       </section>
     );
   }
-  if (!isRuleAdminEmail(user.email)) {
+  if (!isRuleAdmin(user)) {
     return (
       <section className="page-container section-space flex flex-col gap-4">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">

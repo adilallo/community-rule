@@ -43,6 +43,44 @@ export function createFlowStepPathWithSyncDraft(step: CreateFlowStep): string {
   });
 }
 
+/**
+ * Random id of one request for a save link. It travels in the link's return
+ * path and stays in the browser that asked, so {@link PostLoginDraftTransfer}
+ * can tell its own link from one another browser asked for.
+ */
+export const CREATE_FLOW_DRAFT_SAVE_QUERY = "draftSave" as const;
+
+function rewriteReturnPathQuery(
+  path: string,
+  rewrite: (_params: URLSearchParams) => void,
+): string {
+  const [beforeHash, ...hash] = path.split("#");
+  const [pathname, ...query] = beforeHash.split("?");
+  const params = new URLSearchParams(query.join("?"));
+  rewrite(params);
+  const q = params.toString();
+  return [q ? `${pathname}?${q}` : pathname, ...hash].join("#");
+}
+
+/** Only a `syncDraft` path moves a draft, so any other path stays as it is. */
+export function withDraftSaveId(path: string, saveId: string): string {
+  if (!path.includes("?")) return path;
+  let isDraftReturn = false;
+  const named = rewriteReturnPathQuery(path, (params) => {
+    isDraftReturn =
+      params.get(CREATE_FLOW_SYNC_DRAFT_QUERY) === CREATE_FLOW_SYNC_DRAFT_VALUE;
+    params.set(CREATE_FLOW_DRAFT_SAVE_QUERY, saveId);
+  });
+  return isDraftReturn ? named : path;
+}
+
+export function withoutDraftSaveId(path: string): string {
+  if (!path.includes(CREATE_FLOW_DRAFT_SAVE_QUERY)) return path;
+  return rewriteReturnPathQuery(path, (params) =>
+    params.delete(CREATE_FLOW_DRAFT_SAVE_QUERY),
+  );
+}
+
 export type CreateFlowPathQuery = Record<
   string,
   string | number | boolean | undefined

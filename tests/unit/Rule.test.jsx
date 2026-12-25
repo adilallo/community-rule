@@ -2,6 +2,7 @@ import {
   renderWithProviders as render,
   screen,
   fireEvent,
+  within,
 } from "../utils/test-utils";
 import { describe, it, expect, vi } from "vitest";
 import Rule from "../../app/components/cards/Rule";
@@ -105,23 +106,87 @@ describe("Rule Component", () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps bottom links and names the overlay link with ariaLabel", () => {
+  it("makes only the title a link when titleHref is set", () => {
     const onInvite = vi.fn();
     render(
       <Rule
         {...defaultProps}
-        href="/create/completed?ruleId=rule-1"
-        ariaLabel="Garden coop"
+        title="Garden coop"
+        titleHref="/create/completed?ruleId=rule-1"
         hasBottomLinks
         bottomLinks={[{ id: "invite", label: "Invite your members", onClick: onInvite }]}
       />,
     );
 
+    const card = screen.getByRole("article");
+    const name = screen.getByRole("link", { name: "Garden coop" });
+    expect(name).toHaveAttribute("href", "/create/completed?ruleId=rule-1");
+    expect(name).toHaveTextContent(/^Garden coop$/);
     expect(
-      screen.getByRole("link", { name: "Garden coop" }),
-    ).toHaveAttribute("href", "/create/completed?ruleId=rule-1");
+      screen.getByRole("heading", { level: 3, name: "Garden coop" }),
+    ).toContainElement(name);
+    expect(card.querySelectorAll("a, button")).toHaveLength(2);
+    expect(card).not.toHaveAttribute("tabindex");
+    expect(card).not.toHaveClass("cursor-pointer");
     fireEvent.click(screen.getByRole("button", { name: "Invite your members" }));
     expect(onInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs onTitleClick from the title of a card with bottom links", () => {
+    const onOpen = vi.fn();
+    render(
+      <Rule
+        {...defaultProps}
+        title="Garden coop"
+        onTitleClick={onOpen}
+        hasBottomLinks
+        bottomLinks={[{ id: "del", label: "Delete", onClick: vi.fn() }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("article"));
+    fireEvent.click(screen.getByText(defaultProps.description));
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Garden coop" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a link", { titleHref: "/rules/1", hasBottomLinks: true }, "link"],
+    [
+      "a button above bottom links",
+      { onTitleClick: () => {}, hasBottomLinks: true },
+      "button",
+    ],
+    ["a button", { onTitleClick: () => {} }, "button"],
+  ])("keeps the title %s inside the heading titleAs asks for", (_, props, role) => {
+    render(<Rule {...defaultProps} {...props} titleAs="h2" />);
+    const heading = screen.getByRole("heading", { name: "Test Rule" });
+    expect(heading.tagName).toBe("H2");
+    expect(
+      within(heading).getByRole(role, { name: "Test Rule" }),
+    ).toBeInTheDocument();
+  });
+
+  it("names a bottom link with its own ariaLabel and keeps the visible words", () => {
+    render(
+      <Rule
+        {...defaultProps}
+        hasBottomLinks
+        bottomLinks={[
+          {
+            id: "del",
+            label: "Delete",
+            ariaLabel: "Delete Garden coop",
+            onClick: vi.fn(),
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Delete Garden coop" }),
+    ).toHaveTextContent(/^Delete$/);
   });
 
   it("shows the hover edge only on a card that can be pressed", () => {

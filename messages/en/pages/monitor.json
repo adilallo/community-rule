@@ -2,6 +2,7 @@
   "_comment": "Admin /monitor performance page",
   "title": "Performance Monitoring",
   "description": "Real-time monitoring of Core Web Vitals and performance metrics for CommunityRule 3.0",
+  "forbidden": "This page is for named admins.",
   "performanceTargets": {
     "title": "Performance Targets",
     "loadTime": "Load Time",

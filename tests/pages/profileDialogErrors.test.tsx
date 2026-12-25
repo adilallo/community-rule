@@ -27,6 +27,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../lib/create/api", () => api);
 
 const copy = messages.pages.profile;
+const deleteNamed = (title: string) => copy.deleteNamed.replace("{{title}}", title);
 
 afterEach(() => {
   cleanup();
@@ -66,12 +67,16 @@ describe("Profile dialogs when the server refuses", () => {
     });
     render(<ProfilePageClient />);
 
-    // The draft's own Delete button comes first on the page.
     await user.click(
-      (await screen.findAllByRole("button", { name: copy.deleteRule }))[1],
+      await screen.findByRole("button", {
+        name: deleteNamed("Fern Street Garden"),
+      }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: copy.deleteRuleModalTitle,
+      name: copy.deleteRuleModalTitle.replace(
+        "{{title}}",
+        "Fern Street Garden",
+      ),
     });
     const confirm = within(dialog).getByRole("button", {
       name: copy.deleteRuleConfirmCta,
@@ -101,7 +106,9 @@ describe("Profile dialogs when the server refuses", () => {
 
     await screen.findByText(copy.draftInProgressBadge);
     await user.click(
-      screen.getAllByRole("button", { name: copy.deleteRule })[0],
+      screen.getByRole("button", {
+        name: deleteNamed("Fern Street Garden, next year"),
+      }),
     );
     const dialog = screen.getByRole("dialog", {
       name: copy.deleteDraftModalTitle,
@@ -143,12 +150,13 @@ describe("Profile dialogs when the server refuses", () => {
     const dialog = screen.getByRole("dialog", {
       name: copy.emailChangeModalTitle,
     });
+    const field = within(dialog).getByLabelText(copy.emailChangeNewEmailLabel);
+    await user.type(field, "dani.new@example.org");
     await user.click(
       within(dialog).getByRole("button", { name: copy.emailChangeSubmit }),
     );
 
     await within(dialog).findByText(kase.words);
-    const field = within(dialog).getByLabelText(copy.emailChangeNewEmailLabel);
     expect(field).toHaveAccessibleDescription(kase.words);
     expect(field).toBeInvalid();
 

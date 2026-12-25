@@ -4,15 +4,20 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
 import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
-import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
+import {
+  dialogHistoryDropped,
+  useCreateFlowDialogHistory,
+} from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
@@ -46,6 +51,7 @@ import {
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
+  withDraftSaveId,
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
@@ -60,9 +66,11 @@ import { safeInternalPath } from "../../../lib/safeInternalPath";
 import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
+  hasTransferPendingFlag,
   setTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
+import { rememberLoginEmail } from "./utils/lastLoginEmail";
 import {
   createFlowStateFromPublishedRule,
   isPublishedRuleHydratePatchIncomplete,
@@ -125,18 +133,11 @@ import {
   CreateFlowContinueAttemptProvider,
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
+import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
 
-function productCopyForCreateFlowSaveError(
-  raw: string | undefined,
-  fallback: string,
-  lengthCopy: string,
-): string {
-  if (!raw) return fallback;
-  if (/must contain at most|too_big|String must contain/i.test(raw)) {
-    return lengthCopy;
-  }
-  return raw;
-}
+const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
+
+const subscribeToNothing = () => () => {};
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
@@ -249,9 +250,23 @@ function CreateFlowLayoutContent({
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
     string | null
   >(null);
+  const communitySaveSendingRef = useRef(false);
+  const communitySaveErrorValue = useMemo(
+    () => ({
+      error: communitySaveMagicLinkError,
+      sending: communitySaveMagicLinkSubmitting,
+    }),
+    [communitySaveMagicLinkError, communitySaveMagicLinkSubmitting],
+  );
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
   const [connection, setConnection] = useState<"offline" | "restored" | null>(
     null,
+  );
+  /** Outlives the toast and a refresh, unlike `saveSentEmail`. */
+  const saveLinkRequested = useSyncExternalStore(
+    subscribeToNothing,
+    hasTransferPendingFlag,
+    () => false,
   );
   const [completedFlowBanner, setCompletedFlowBanner] = useState<{
     key: string;
@@ -413,6 +428,9 @@ function CreateFlowLayoutContent({
     confirmLeave,
   });
 
+  /** A press before the session answers, kept so it is not lost. */
+  const waitingExitRef = useRef<{ saveDraft?: boolean } | null>(null);
+
   const handleExit = async (opts?: { saveDraft?: boolean }) => {
     // Direct template preview: browsing a catalog card, nothing collected yet.
     // In-flow (`?fromFlow=1`) still has community progress — keep save / confirm.
@@ -422,7 +440,10 @@ function CreateFlowLayoutContent({
       return;
     }
 
-    if (!sessionResolved) return;
+    if (!sessionResolved) {
+      waitingExitRef.current = opts ?? {};
+      return;
+    }
 
     if (currentStep === "completed") {
       runCompletedStepExit({
@@ -441,6 +462,7 @@ function CreateFlowLayoutContent({
           await runAuthenticatedExit({ saveDraft: true });
           return;
         }
+        await dialogHistoryDropped();
         router.push(createFlowStepPath("community-save"));
         return;
       }
@@ -448,6 +470,7 @@ function CreateFlowLayoutContent({
         await runAuthenticatedExit({ saveDraft: false, skipConfirm: true });
         return;
       }
+      await dialogHistoryDropped();
       router.push(CREATE_ROUTES.root);
       return;
     }
@@ -469,6 +492,13 @@ function CreateFlowLayoutContent({
     if (!sessionUser) return;
     await runAuthenticatedExit(opts);
   };
+
+  useEffect(() => {
+    const waitingExit = waitingExitRef.current;
+    if (!sessionResolved || waitingExit === null) return;
+    waitingExitRef.current = null;
+    void handleExit(waitingExit);
+  });
 
   const templatePathRedirect = templatePathSkippedCommunityRedirect(
     currentStep,
@@ -636,9 +666,33 @@ function CreateFlowLayoutContent({
     setCompletedCopiedReady(Boolean(last?.copiedFromTitle));
   }, [currentStep]);
 
+  const saveLinkErrorCopy = useCallback(
+    (failure: { error: string; retryAfterMs?: number }) =>
+      failure.retryAfterMs != null && failure.retryAfterMs > 0
+        ? tLogin("errors.rateLimited").replace(
+            "{seconds}",
+            String(Math.ceil(failure.retryAfterMs / 1000)),
+          )
+        : DRAFT_TOO_LONG.test(failure.error)
+          ? communitySaveMessages.lengthError
+          : communitySaveMessages.sendError,
+    [
+      tLogin,
+      communitySaveMessages.lengthError,
+      communitySaveMessages.sendError,
+    ],
+  );
+
+  // The step shows its own failure, which must not follow the person as a toast.
+  useEffect(() => {
+    if (currentStep !== "community-save") return;
+    return () => setCommunitySaveMagicLinkError(null);
+  }, [currentStep]);
+
   const handleCommunitySaveMagicLinkSubmit = useCallback(async (
     formEl?: HTMLFormElement | null,
   ) => {
+    if (communitySaveSendingRef.current) return;
     setCommunitySaveMagicLinkError(null);
     const namedEmail = formEl?.elements.namedItem("email");
     const emailField =
@@ -654,12 +708,16 @@ function CreateFlowLayoutContent({
     if (typeof raw !== "string" || !isValidCreateFlowSaveEmail(raw)) return;
     const trimmed = raw.trim().toLowerCase();
 
+    rememberLoginEmail(trimmed);
+    communitySaveSendingRef.current = true;
     setCommunitySaveMagicLinkSubmitting(true);
     try {
       const stepAfterSave = getNextStep("community-save");
       const segment = stepAfterSave ?? "review";
-      const rawNext = `/create/${segment}?syncDraft=1`;
-      const nextPath = safeInternalPath(rawNext);
+      const saveId = crypto.randomUUID();
+      const nextPath = safeInternalPath(
+        withDraftSaveId(createFlowStepPathWithSyncDraft(segment), saveId),
+      );
       const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
       writeAnonymousCreateFlowState({
         ...draftPayload,
@@ -670,64 +728,57 @@ function CreateFlowLayoutContent({
         communitySaveEmail: trimmed,
       });
       if (result.ok === false) {
-        if (result.retryAfterMs != null && result.retryAfterMs > 0) {
-          const seconds = Math.ceil(result.retryAfterMs / 1000);
-          setCommunitySaveMagicLinkError(
-            tLogin("errors.rateLimited").replace("{seconds}", String(seconds)),
-          );
-        } else {
-          setCommunitySaveMagicLinkError(
-            productCopyForCreateFlowSaveError(
-              result.error,
-              tLogin("errors.generic"),
-              communitySaveMessages.lengthError,
-            ),
-          );
-        }
+        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
-      setTransferPendingFlag();
+      setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
       setSaveSentEmail(trimmed);
       goToNextStep();
     } catch {
-      setCommunitySaveMagicLinkError(tLogin("errors.network"));
+      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     } finally {
+      communitySaveSendingRef.current = false;
       setCommunitySaveMagicLinkSubmitting(false);
     }
   }, [
     state,
     currentStep,
-    tLogin,
+    communitySaveMessages.sendError,
     updateState,
     goToNextStep,
-    communitySaveMessages.lengthError,
+    saveLinkErrorCopy,
   ]);
 
   const handleResendSaveLink = useCallback(async () => {
     if (!saveSentEmail) return;
     setCommunitySaveMagicLinkError(null);
-    const nextPath = safeInternalPath("/create/review?syncDraft=1");
+    rememberLoginEmail(saveSentEmail);
+    const saveId = crypto.randomUUID();
+    const nextPath = safeInternalPath(
+      withDraftSaveId(createFlowStepPathWithSyncDraft("review"), saveId),
+    );
     const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
-    const result = await requestMagicLink(saveSentEmail, nextPath, {
-      ...draftPayload,
-      communitySaveEmail: saveSentEmail,
-    });
-    if (result.ok === false) {
-      setCommunitySaveMagicLinkError(
-        productCopyForCreateFlowSaveError(
-          result.error,
-          tLogin("errors.generic"),
-          communitySaveMessages.lengthError,
-        ),
-      );
+    try {
+      const result = await requestMagicLink(saveSentEmail, nextPath, {
+        ...draftPayload,
+        communitySaveEmail: saveSentEmail,
+      });
+      if (result.ok === false) {
+        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
+        return;
+      }
+      // The new link replaces the first one, which no longer works.
+      setTransferPendingFlag(saveId);
+    } catch {
+      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     }
   }, [
     saveSentEmail,
     state,
     currentStep,
-    tLogin,
-    communitySaveMessages.lengthError,
+    communitySaveMessages.sendError,
+    saveLinkErrorCopy,
   ]);
 
   const isCompletedStep = currentStep === "completed";
@@ -757,7 +808,8 @@ function CreateFlowLayoutContent({
       : "bg-[var(--color-surface-invert-brand-teal)]";
   const saveDraftOnExit =
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
-    (isCreateTemplatesPickerRoute && Boolean(sessionUser));
+    (isCreateTemplatesPickerRoute && Boolean(sessionUser)) ||
+    (saveLinkRequested && sessionUser === null && !isCompletedStep);
 
   const hasProgressBar =
     !isCompletedStep &&
@@ -831,7 +883,7 @@ function CreateFlowLayoutContent({
           onClose: () => setTemplateReviewApplyError(null),
         }
       : null,
-    communitySaveMagicLinkError
+    communitySaveMagicLinkError && currentStep !== "community-save"
       ? {
           key: "magicLinkError",
           status: "danger" as const,
@@ -1073,7 +1125,9 @@ function CreateFlowLayoutContent({
         data-create-flow-main
         className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
-        {templatePathRedirect ? null : children}
+        <CommunitySaveErrorProvider value={communitySaveErrorValue}>
+          {templatePathRedirect ? null : children}
+        </CommunitySaveErrorProvider>
       </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
         <div
@@ -1082,7 +1136,6 @@ function CreateFlowLayoutContent({
               ? "border-black has-[[role=alert]]:border-b-[length:var(--space-200)]"
               : ""
           }`}
-          aria-live="polite"
         >
           {guestClaims}
           <Suspense fallback={null}>
@@ -1167,9 +1220,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="medium"
-                  disabled={
-                    isPublishing || communitySaveMagicLinkSubmitting
-                  }
+                  disabled={isPublishing}
                 >
                   {communitySaveMagicLinkSubmitting
                     ? footer.submitEmailSending
