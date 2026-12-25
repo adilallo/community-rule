@@ -40,6 +40,9 @@ async function openAndType(
     await route.continue();
   });
   await page.goto(path, { waitUntil: "commit" });
+  // Autofocus can land between `fill`'s focus and its text, which then goes to
+  // the wrong box.
+  await expect(page.locator("[autofocus]")).toBeFocused();
   await type();
   const loaded = page.waitForLoadState("networkidle");
   release();
