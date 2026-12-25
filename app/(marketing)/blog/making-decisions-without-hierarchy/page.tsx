@@ -355,8 +355,8 @@ export default function RolesYesBossesNo() {
         <ZineArt
           name="001-sort-a-decision"
           alt="A grid of four fields sorts a decision by how hard it is to undo and who it touches. Just do it holds one note, Ask first holds three, Do it and tell holds five and Decide together holds a tall stem crowded with notes."
-          size={[564, 864]}
-          phone={[350, 604]}
+          size={[564, 800]}
+          phone={[350, 541]}
           className="mt-[50px] max-w-[564px] lg:col-span-6 lg:col-start-6 lg:mt-0"
         />
       </ZineGrid>

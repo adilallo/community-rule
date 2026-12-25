@@ -523,14 +523,8 @@ export default function NotAllAtOnce() {
             give it more time and every member’s say.
           </p>
         </div>
-        <div
-          className={`mt-14 text-[17px] leading-6 lg:col-span-6 lg:mt-20 ${MONO}`}
-        >
-          <p>Our next step</p>
-          <Blank className="mt-px min-h-10 w-[265px] lg:w-[455px]" />
-        </div>
       </ZineGrid>
-      <figure className="mt-19 lg:-mt-[62px]">
+      <figure className="mt-14 lg:mt-[83px]">
         <ZineArt
           name="010-six-steps"
           alt="A black stair of six steps. It climbs from a one-page Rule to open membership, one step for each season."
@@ -540,7 +534,7 @@ export default function NotAllAtOnce() {
         <ol className="sr-only">
           {SEASONS.map((step, season) => (
             <li key={step}>
-              Season {season + 1}: {step}. Check it on <Blank />
+              Season {season + 1}: {step}
             </li>
           ))}
         </ol>
