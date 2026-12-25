@@ -435,6 +435,87 @@ describe("Save and exit for someone logged in", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
     expect(calls("/api/drafts/me", "PUT")).toHaveLength(1);
   });
+
+  describe("when the account holds another draft", () => {
+    const words = messages.draftQuestion.saveAndExit;
+    const saves = () =>
+      calls("/api/drafts/me", "PUT").map(({ payload }) => payload);
+    const question = () => screen.findByRole("dialog", { name: words.title });
+    const press = async (user: ReturnType<typeof openStep>, name: string) =>
+      user.click(within(await question()).getByRole("button", { name }));
+    let accountSave: string;
+
+    beforeEach(() => {
+      accountSave = "2026-01-02T00:00:00.000Z";
+      saveDraft = () =>
+        saves().at(-1).serverDraftRevision === accountSave
+          ? Response.json({ draft: { payload: {}, updatedAt: SAVED_AT } })
+          : Response.json(
+              {
+                error: { code: "conflict", message: "Another draft" },
+                details: { anotherDraft: accountSave },
+              },
+              { status: 409 },
+            );
+    });
+
+    it.each([
+      ["Keep the saved draft", (user) => press(user, words.keep)],
+      ["Close", (user) => press(user, "Close")],
+      ["Escape", (user) => user.keyboard("{Escape}")],
+    ] as [string, (_user: ReturnType<typeof openStep>) => Promise<void>][])(
+      "leaves both drafts where they are on %s, and asks again next time",
+      async (_name, close) => {
+        const user = openStep({ ...DRAFT, serverDraftRevision: "older" });
+        const button = await saveButton();
+        await user.click(button);
+        expect(await question()).toHaveTextContent(words.description);
+        await close(user);
+
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+        expect(button).toHaveFocus();
+        expect(router.push).not.toHaveBeenCalled();
+        expect(saves()).toHaveLength(1);
+        expect(storedDraft()).toMatchObject({
+          ...DRAFT,
+          serverDraftRevision: "older",
+        });
+
+        await user.click(button);
+        expect(await question()).toBeInTheDocument();
+      },
+    );
+
+    it("saves over it and opens Profile on Save this draft", async () => {
+      const user = openStep();
+      await user.click(await saveButton());
+      await press(user, words.proceed);
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(saves()).toHaveLength(2);
+      expect(saves()[1]).toMatchObject({
+        ...DRAFT,
+        serverDraftRevision: accountSave,
+      });
+      expect(storedDraft()).toEqual({});
+    });
+
+    it("asks again when that draft was saved once more while the question was open", async () => {
+      const user = openStep();
+      await user.click(await saveButton());
+      await question();
+      accountSave = "2026-01-03T00:00:00.000Z";
+      await press(user, words.proceed);
+      await waitFor(() => expect(saves()).toHaveLength(2));
+      expect(router.push).not.toHaveBeenCalled();
+
+      await press(user, words.proceed);
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(saves().at(-1).serverDraftRevision).toBe(accountSave);
+    });
+  });
 });
 
 describe("what is written while Save and exit is still saving", () => {
@@ -490,6 +571,8 @@ describe("what is written while Save and exit is still saving", () => {
         "Oak Street Garden North",
         "Oak Street Garden North Lot",
       ]);
+      // The page never saw the first save, which is no other draft.
+      expect(drafts()[1].serverDraftRevision).toBe(SAVED_AT);
       expect(router.push).toHaveBeenCalledTimes(1);
       expect(storedDraft()).toEqual({});
     });

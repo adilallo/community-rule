@@ -366,6 +366,61 @@ describe("PostLoginDraftTransfer", () => {
       );
     });
 
+    describe("the save it may replace", () => {
+      const LINK_SAVE = "2026-01-02T00:00:00.000Z";
+      const sent = () => vi.mocked(saveDraftToServer).mock.calls[0]?.[0];
+
+      beforeEach(() =>
+        mockSearchParams(
+          `syncDraft=1&draftSave=save-1&draftRevision=${LINK_SAVE}`,
+        ),
+      );
+
+      it("is the one the link just made, and the address forgets it", async () => {
+        renderTransfer();
+        await waitFor(() =>
+          expect(replace).toHaveBeenCalledWith("/create/community-save"),
+        );
+        expect(sent()?.serverDraftRevision).toBe(LINK_SAVE);
+      });
+
+      it("is not the link's when the browser waits for another link", async () => {
+        localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-2");
+        accountHolds({ title: "Garden Club", serverDraftRevision: "read" });
+        renderTransfer();
+        await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+        expect(sent()?.serverDraftRevision).toBe("read");
+      });
+
+      it("stays known after a failed save, for Save and exit", async () => {
+        vi.mocked(saveDraftToServer).mockResolvedValue({
+          ok: false,
+          message: "offline",
+        });
+        renderTransfer();
+        await waitFor(() =>
+          expect(screen.getByTestId("revision")).toHaveTextContent(LINK_SAVE),
+        );
+      });
+
+      it("keeps both drafts when another device saved since", async () => {
+        vi.mocked(saveDraftToServer).mockResolvedValue({
+          ok: false,
+          message: "Another draft",
+          status: 409,
+          anotherDraft: "2026-01-03T00:00:00.000Z",
+        });
+        renderTransfer();
+        await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
+        expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+        expect(storedDraft()).toEqual({ title: "Garden Club" });
+        expect(hasFlag()).toBe(false);
+        expect(
+          screen.queryByText(messages.create.topNav.draftSaveBannerTitle),
+        ).not.toBeInTheDocument();
+      });
+    });
+
     it("saves the same draft even when the flag names no link", async () => {
       localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
       accountHolds({ title: "Garden Club" });

@@ -420,6 +420,7 @@ function CreateFlowLayoutContent({
     user: sessionUser ?? null,
     isUploading: uploadBusy,
     hasUploadFailed,
+    requestConfirm,
     setDraftSaveBannerMessage,
   });
 

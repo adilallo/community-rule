@@ -63,15 +63,33 @@ function rewriteReturnPathQuery(
 }
 
 /** Only a `syncDraft` path moves a draft, so any other path stays as it is. */
-export function withDraftSaveId(path: string, saveId: string): string {
+function withDraftReturnQuery(
+  path: string,
+  name: string,
+  value: string,
+): string {
   if (!path.includes("?")) return path;
   let isDraftReturn = false;
   const named = rewriteReturnPathQuery(path, (params) => {
     isDraftReturn =
       params.get(CREATE_FLOW_SYNC_DRAFT_QUERY) === CREATE_FLOW_SYNC_DRAFT_VALUE;
-    params.set(CREATE_FLOW_DRAFT_SAVE_QUERY, saveId);
+    params.set(name, value);
   });
   return isDraftReturn ? named : path;
+}
+
+export function withDraftSaveId(path: string, saveId: string): string {
+  return withDraftReturnQuery(path, CREATE_FLOW_DRAFT_SAVE_QUERY, saveId);
+}
+
+/**
+ * The save a login link made of its own draft. Without it the browser that
+ * asked for the link could not tell that save from another device's.
+ */
+export const CREATE_FLOW_LINK_REVISION_QUERY = "draftRevision" as const;
+
+export function withLinkRevision(path: string, revision: string): string {
+  return withDraftReturnQuery(path, CREATE_FLOW_LINK_REVISION_QUERY, revision);
 }
 
 /** True for a page of the create flow that a login link brings a draft back to. */
