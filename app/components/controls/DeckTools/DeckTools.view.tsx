@@ -81,8 +81,9 @@ export function DeckToolsView({
             onMouseDown={onMouseDown}
             onBlur={onBlur}
             aria-label={copy.label}
+            placeholder={copy.label}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 appearance-none bg-transparent px-[var(--space-300)] text-medium-paragraph text-[color:var(--color-content-default-brand-primary)] caret-[color:var(--color-content-default-primary)] outline-none md:text-x-small-paragraph [&::-webkit-search-cancel-button]:hidden"
+            className="h-full min-w-0 flex-1 appearance-none bg-transparent px-[var(--space-300)] text-medium-paragraph text-[color:var(--color-content-default-brand-primary)] caret-[color:var(--color-content-default-primary)] outline-none placeholder:text-[color:var(--color-content-default-tertiary)] md:text-x-small-paragraph [&::-webkit-search-cancel-button]:hidden"
           />
           {countLabel ? (
             <span

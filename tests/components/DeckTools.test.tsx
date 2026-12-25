@@ -60,6 +60,15 @@ describe("DeckTools", () => {
     expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
   });
 
+  it("shows what the field searches while it is empty", () => {
+    render(<Tools />);
+    press("Search");
+    expect(screen.getByRole("searchbox")).toHaveAttribute(
+      "placeholder",
+      "Search these agreements",
+    );
+  });
+
   it.each([
     [12, "12 agreements"],
     [1, "1 agreement"],
