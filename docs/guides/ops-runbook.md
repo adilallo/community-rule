@@ -185,6 +185,10 @@ at last good deploy).
 - If the bad release broke because of a **destructive or incompatible**
   migration, do **not** reset production. Restore from a Cloudron backup
   (§5) or fix forward with a corrective migration.
+- Do not roll back past `20261225120000_deleted_rule_copies` while deleted
+  Rules are waiting (§9.1). An older image does not know they are waiting, and
+  its daily cleanup deletes them as old guest Rules, before everyone has their
+  PDF. Count them first, and roll back only at 0.
 
 **Never** `prisma migrate reset` on staging or production.
 
@@ -278,6 +282,7 @@ Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-v
 | Image pull error on update | Private repo, wrong tag, or amd64 manifest missing | Confirm repo is public; verify pull with `--platform linux/amd64` (§3.1) |
 | Health `503` / `database: disconnected` | Postgres addon or `CLOUDRON_POSTGRESQL_URL` missing | Cloudron app → Environment |
 | Container crash on start | Migration failure | App logs around `prisma migrate deploy`; fix forward with new migration |
+| Log line “Deleted Rules are still here because people wait for their PDF” | Mail is down, or the mail server refuses an address | Fix mail as in the next row; the hourly job then finishes by itself (§9.1) |
 | Magic link not sent | Mail addon, `SMTP_FROM`, or SES DNS | Cloudron mail logs (`CLOUDRON_MAIL_SMTP_*`); inbox/spam; SPF/DKIM for SES (§8.1) |
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
@@ -316,9 +321,10 @@ Periods the privacy policy states. Source of truth:
 `node /app/prune-expired.bundle.cjs` (the production bundle of
 [`scripts/prune-sessions.ts`](../../scripts/prune-sessions.ts)) and
 deletes expired sessions, unused login / save-progress / email-change
-tokens and the drafts they carry, and workshop inquiries older than 12
-months. It leaves invitation token hashes in place: an expired link cannot
-be used to join, and that hash is how the person requests a new link.
+tokens and the drafts they carry, workshop inquiries older than 12
+months, and PDFs of deleted Rules 30 days after their last email. It
+leaves invitation token hashes in place: an expired link cannot be used
+to join, and that hash is how the person requests a new link.
 
 The same run deletes uploaded files that no Rule or draft uses any more, and
 the unclaimed Rules of visitors without an account together with their files.
@@ -358,6 +364,28 @@ seven days. The claim is written before the message is sent, and cleared
 again if sending fails, so overlapping runs cannot deliver it twice. A Rule
 saved during the run waits for the next one. The mail leads with inviting
 members when nobody was invited, and with the PDF otherwise.
+
+The same run finishes deleted Rules. When someone deletes a finished Rule, or
+their account, everyone they invited first gets an email with a PDF of it. Each
+person can read the Rule until the mail server has accepted their email, and
+the Rule itself is deleted after the last one. This normally takes seconds and
+does not wait for the job. The job tries again when mail was down, every hour,
+and when the mail server refused an address, less and less often, down to once
+a day. It never gives up, so a Rule can wait for days. Its owner already sees
+it as deleted.
+
+Each run prints `waitingRules` and `waitingPeople`, and logs an error with the
+Rule ids while anyone is waiting. To count the Rules without sending anything:
+
+```bash
+cloudron exec --app staging.communityrule.info -- node -e '
+  const { PrismaClient } = require("@prisma/client");
+  const db = new PrismaClient();
+  db.publishedRule
+    .count({ where: { deletingSince: { not: null } } })
+    .then((n) => console.log("Rules waiting:", n))
+    .finally(() => db.$disconnect());'
+```
 
 Manual run:
 
