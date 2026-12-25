@@ -3,6 +3,7 @@ import conflictManagementMessages from "../../messages/en/create/customRule/conf
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import membershipMessages from "../../messages/en/create/customRule/membership.json";
+import { isEarlierAgreementText } from "./earlierLibraryWords";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 import type {
   CommunicationMethodDetailEntry,
@@ -108,6 +109,18 @@ export function methodSupportTextFor(
   id: string,
 ): string {
   return findMethod(METHOD_CATALOG_BY_GROUP[groupKey], id)?.supportText ?? "";
+}
+
+/** Also true for a Summary the library has changed since it was saved. */
+export function isLibrarySummary(
+  groupKey: keyof typeof METHOD_CATALOG_BY_GROUP,
+  id: string,
+  summary: string,
+): boolean {
+  return (
+    summary === methodSupportTextFor(groupKey, id) ||
+    isEarlierAgreementText(groupKey, id, "supportText", summary)
+  );
 }
 
 /** Preset-default communication sections for a given method id. */
