@@ -10,8 +10,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
  *
  * @returns `[working, run, openPage]`. `run(action)` lasts until the promise
  * settles. `openPage(change)` lasts until the page from `router.push` shows,
- * and may be called inside `run`. A second call of either does nothing. Without it the
- * button is at rest again before the new page is there.
+ * and may be called inside `run`; a bare `router.push` there lets the button
+ * rest before the new page shows. A second call of either does nothing.
  *
  * @example
  * const [working, run, openPage] = useWorking();
