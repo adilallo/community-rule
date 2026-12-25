@@ -49,7 +49,7 @@ export default async function SiteMapPage() {
           </p>
         </div>
       </header>
-      <div className="px-[39px] pb-[var(--space-1200)] pt-[var(--space-600)] md:page-container md:pb-[var(--space-2400)] md:pt-[var(--space-1200)]">
+      <div className="pl-[59px] pr-[39px] pb-[var(--space-1200)] pt-[var(--space-600)] md:page-container md:pb-[var(--space-2400)] md:pt-[var(--space-1200)]">
         <div className="page-measure flex flex-col gap-[var(--space-1000)] md:grid md:grid-cols-2 md:gap-x-[var(--space-600)]">
           {[groups.slice(0, 3), groups.slice(3)].map((column) => (
             <div

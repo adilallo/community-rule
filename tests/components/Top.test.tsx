@@ -301,7 +301,7 @@ describe("Top header chrome", () => {
     expect(nav?.className).not.toMatch(/\babsolute\b/);
     expect(headerNav?.className).toContain("flex");
     expect(headerNav?.className).toContain(
-      "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+      "lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]",
     );
   });
 

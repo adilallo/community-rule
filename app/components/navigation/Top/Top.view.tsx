@@ -203,7 +203,7 @@ function TopView({
         data-figma-node="5944-17779"
       >
         <nav
-          className="mx-auto flex max-w-[1440px] items-center gap-[var(--space-200)] px-[var(--space-500)] py-[var(--space-200)] max-sm:min-h-[44px] sm:gap-[var(--space-100)] smd:gap-[var(--space-400)] md:px-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
+          className="mx-auto flex max-w-[1440px] items-center gap-[var(--space-200)] px-[var(--space-500)] py-[var(--space-200)] max-sm:min-h-[44px] sm:gap-[var(--space-100)] smd:gap-[var(--space-400)] md:px-[var(--space-800)] lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] lg:gap-0 lg:px-[var(--space-1800)] lg:py-[var(--space-400)]"
           aria-label={navLabel}
         >
           <div className="mr-auto shrink-0" data-top="logo">
@@ -211,7 +211,7 @@ function TopView({
           </div>
           <Menu
             size="X Small"
-            className="shrink-0 max-md:p-0 max-sm:gap-0 sm:max-md:gap-0.5 lg:gap-[var(--space-300)]"
+            className="shrink-0 max-md:p-0 max-sm:gap-0 sm:max-md:gap-0.5 lg:gap-0 lg2:gap-[var(--space-300)]"
             data-top="nav"
           >
             {links.map((link) => (

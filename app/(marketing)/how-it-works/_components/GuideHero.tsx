@@ -14,18 +14,36 @@ const TILE_COLUMN: Record<string, string> = {
 };
 
 const TILE_CLASSES: Record<string, string[]> = {
-  "1": ["border border-dashed border-[var(--color-border-default-tertiary)]"],
+  "1": [],
   "2": [
     "bg-[var(--color-surface-invert-brand-secondary)] text-[var(--color-content-invert-brand-secondary)]",
     "bg-[var(--color-surface-invert-brand-teal)] text-[var(--color-content-invert-brand-teal)]",
     "bg-[var(--color-surface-invert-brand-lavender)] text-[var(--color-content-invert-brand-lavender)]",
     "bg-[var(--color-surface-invert-brand-red)] text-[var(--color-content-invert-brand-red)]",
-    "bg-[var(--color-surface-invert-brand-lime)] text-[var(--color-content-invert-brand-lime)]",
+    "bg-[var(--color-surface-invert-brand-kiwi)] text-[var(--color-content-invert-brand-kiwi)]",
   ],
   "3": [
     "bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)]",
   ],
 };
+
+/** Browsers choose their own dash length for a CSS border, so the drawn one is an SVG stroke. */
+function DashedEdge() {
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 size-full text-[var(--color-content-default-secondary)]"
+    >
+      <rect
+        x="0.75"
+        y="0.75"
+        rx="11.25"
+        className="h-[calc(100%-1.5px)] w-[calc(100%-1.5px)] fill-none stroke-current stroke-[1.5]"
+        strokeDasharray="6 6"
+      />
+    </svg>
+  );
+}
 
 function PathTile({
   stage,
@@ -48,7 +66,7 @@ function PathTile({
       >
         {isFirst ? (
           <>
-            <span className="text-[var(--color-content-default-brand-primary)]">
+            <span className="mr-[var(--space-100)] text-[var(--color-content-default-brand-primary)]">
               {stage.number}
             </span>{" "}
             {stage.title}
@@ -56,8 +74,9 @@ function PathTile({
         ) : null}
       </p>
       <div
-        className={`flex flex-1 flex-col gap-[var(--space-100)] rounded-[var(--radius-400)] ${TILE_CLASSES[stage.number][index]} p-[var(--space-400)] min-[768px]:max-lg2:p-[var(--space-300)] ${isMeeting ? "min-[768px]:gap-[var(--space-400)]" : "min-[768px]:max-lg:min-h-[84px]"} lg:min-h-[216px] lg2:min-h-[264px]`}
+        className={`relative flex flex-1 flex-col gap-[var(--space-100)] rounded-[var(--radius-300)] ${TILE_CLASSES[stage.number][index] ?? ""} p-[var(--space-400)] min-[768px]:max-lg2:p-[var(--space-300)] ${isMeeting ? "min-[768px]:gap-[var(--space-400)]" : "min-[768px]:max-lg:min-h-[84px]"} lg:min-h-[216px] lg2:min-h-[264px]`}
       >
+        {stage.number === "1" ? <DashedEdge /> : null}
         <p className="font-bricolage-grotesque text-x-small-display min-[768px]:max-lg2:text-xx-small-display">
           {tile.title}
         </p>
