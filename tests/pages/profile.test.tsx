@@ -23,6 +23,7 @@ function viewProps(
 ): ProfilePageViewProps {
   return {
     greeting: "return",
+    hadRule: false,
     profileLgUp: true,
     profileListSize: "l",
     rules: [],
@@ -81,7 +82,7 @@ function viewProps(
 }
 
 describe("ProfilePageView", () => {
-  test("puts delete account in the options list as a danger row", () => {
+  test("puts delete account in the options list as a danger row, its icon red from 1024 up", () => {
     render(<ProfilePageView {...viewProps()} />);
 
     const options = screen.getByRole("navigation", {
@@ -101,8 +102,9 @@ describe("ProfilePageView", () => {
     expect(deleteTitle.className).toContain(
       "!text-[var(--color-content-default-negative-primary)]",
     );
-    expect(deleteAccount.firstElementChild?.className).not.toContain(
-      "negative-primary",
+    expect(deleteAccount.firstElementChild).toHaveClass(
+      "text-[var(--color-content-default-primary)]",
+      "lg:text-[var(--color-content-default-negative-primary)]",
     );
     expect(deleteAccount.lastElementChild?.className).not.toContain(
       "negative-primary",
@@ -184,6 +186,29 @@ describe("ProfilePageView", () => {
     expect(onStartNewCustomRule).toHaveBeenCalledTimes(1);
   });
 
+  test("welcomes back a person who deleted their last Rule", () => {
+    render(
+      <ProfilePageView
+        {...viewProps({ greeting: "finished", hadRule: true })}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitleReturn }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: copy.emptyCardTitleReturn }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(copy.emptyCardBodyReturn)).toBeInTheDocument();
+    for (const words of [
+      copy.welcomeBodyReturn,
+      copy.welcomeBodyFirstRule,
+      copy.emptyCardTitle,
+      copy.emptyCardBody,
+    ]) {
+      expect(screen.queryByText(words)).not.toBeInTheDocument();
+    }
+  });
+
   test("keeps the No Rules card hidden when a failed load warning is dismissed", () => {
     const { rerender } = render(
       <ProfilePageView
@@ -236,7 +261,11 @@ describe("ProfilePageView", () => {
     const dialog = screen.getByRole("dialog", {
       name: messages.modals.deleteAccount.title,
     });
-    expect(dialog).toHaveTextContent(messages.modals.deleteAccount.description);
+    expect(
+      within(dialog).getByText(
+        messages.modals.deleteAccount.descriptionNoRules,
+      ),
+    ).toBeInTheDocument();
     const confirm = within(dialog).getByRole("button", {
       name: messages.modals.deleteAccount.confirm,
     });
@@ -284,7 +313,7 @@ describe("ProfilePageView", () => {
     expect(onCloseDeleteAccount).toHaveBeenCalledTimes(1);
   });
 
-  test("finished owner cards offer Invite your members beside Duplicate and Delete", async () => {
+  test("finished owner cards offer Invite your members beside Make a copy and Delete", async () => {
     const user = userEvent.setup();
     const onInviteMembers = vi.fn();
     render(
@@ -327,7 +356,7 @@ describe("ProfilePageView", () => {
     await user.click(invite);
     expect(onInviteMembers).toHaveBeenCalledWith("rule-1");
     expect(
-      screen.getByRole("button", { name: "Duplicate Garden coop" }),
+      screen.getByRole("button", { name: "Make a copy of Garden coop" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Delete Garden coop" }),

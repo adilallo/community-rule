@@ -9,23 +9,38 @@ export type ProfileGreeting = "first" | "return" | "finished";
 const PROFILE_LAST_VISIT_KEY = "profile.lastVisit";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function readLastProfileVisit(userId: string): number | null {
+export type ProfileVisit = {
+  at: number;
+  /** The account has held a Rule of its own, deleted or not. */
+  hadRule: boolean;
+};
+
+export function readLastProfileVisit(userId: string): ProfileVisit | null {
   try {
     const raw = window.localStorage.getItem(PROFILE_LAST_VISIT_KEY);
-    const stored = raw ? (JSON.parse(raw) as { userId?: unknown; at?: unknown }) : null;
+    const stored = raw
+      ? (JSON.parse(raw) as {
+          userId?: unknown;
+          at?: unknown;
+          hadRule?: unknown;
+        })
+      : null;
     return stored?.userId === userId && typeof stored.at === "number"
-      ? stored.at
+      ? { at: stored.at, hadRule: stored.hadRule === true }
       : null;
   } catch {
     return null;
   }
 }
 
-export function writeLastProfileVisit(userId: string, at: number): void {
+export function writeLastProfileVisit(
+  userId: string,
+  { at, hadRule }: ProfileVisit,
+): void {
   try {
     window.localStorage.setItem(
       PROFILE_LAST_VISIT_KEY,
-      JSON.stringify({ userId, at }),
+      JSON.stringify({ userId, at, hadRule }),
     );
   } catch {
     // Storage is off: every visit is greeted by what the account holds.

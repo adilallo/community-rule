@@ -786,7 +786,11 @@ export async function resendRuleStakeholderInvite(
 }
 
 export type DeleteRuleResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** The Rule had people invited to it. */
+      invitedPeople: boolean;
+    }
   | { ok: false; error: string; status: number };
 
 export async function deletePublishedRule(
@@ -798,7 +802,13 @@ export async function deletePublishedRule(
       credentials: "include",
     });
     if (res.ok) {
-      return { ok: true as const };
+      const deleted = (await safeParseJsonResponse(res)) as {
+        invitedPeople?: unknown;
+      } | null;
+      return {
+        ok: true as const,
+        invitedPeople: deleted?.invitedPeople === true,
+      };
     }
     const data = await safeParseJsonResponse(res);
     return {

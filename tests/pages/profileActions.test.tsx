@@ -107,7 +107,7 @@ describe("Profile: logging out", () => {
     await screen.findByText(copy.signInPrompt);
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { level: 1, name: copy.pageTitle }),
+        screen.getByRole("heading", { level: 1, name: copy.signInPrompt }),
       ).toHaveFocus(),
     );
     await waitFor(() =>
@@ -189,8 +189,12 @@ describe("Profile: what could not be read", () => {
   });
 });
 
-describe("Profile: duplicating a Rule", () => {
-  const COPY = { ...RULE, id: "r2", title: "Oak Street Garden (copy)" };
+describe("Profile: making a copy of a Rule", () => {
+  const COPY = {
+    ...RULE,
+    id: "r2",
+    title: "Oak Street Garden 2",
+  };
 
   it("says which copy is ready and moves to its card, also when the message closes", async () => {
     replies["POST /api/rules/r1/duplicate"] = () => {
@@ -199,7 +203,7 @@ describe("Profile: duplicating a Rule", () => {
     };
     const user = await openProfile();
     await user.click(
-      screen.getByRole("button", { name: `Duplicate ${RULE.title}` }),
+      screen.getByRole("button", { name: `Make a copy of ${RULE.title}` }),
     );
 
     await screen.findByText(copy.duplicateSuccessTitle);
@@ -215,25 +219,36 @@ describe("Profile: duplicating a Rule", () => {
     expect(card).toHaveFocus();
   });
 
-  it("does not greet the copy as a Rule that was just finished", async () => {
+  it("greets the person as usual, also when the Rule itself was just finished", async () => {
     const now = new Date().toISOString();
+    replies["GET /api/rules/me"] = () => ({
+      body: { rules: [{ ...RULE, createdAt: now }] },
+    });
     replies["POST /api/rules/r1/duplicate"] = () => {
       replies["GET /api/rules/me"] = () => ({
-        body: { rules: [{ ...COPY, createdAt: now }, RULE] },
+        body: {
+          rules: [
+            { ...COPY, createdAt: now },
+            { ...RULE, createdAt: now },
+          ],
+        },
       });
       return { body: { rule: { id: COPY.id, title: COPY.title } } };
     };
     const user = await openProfile();
+    const usual = { level: 1, name: copy.welcomeTitleReturn };
+    expect(
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitle }),
+    ).toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: `Duplicate ${RULE.title}` }),
+      screen.getByRole("button", { name: `Make a copy of ${RULE.title}` }),
     );
     await screen.findByText(copy.duplicateSuccessTitle);
+    expect(screen.getByRole("heading", usual)).toBeInTheDocument();
     cleanup();
 
     await openProfile();
-    expect(
-      screen.getByRole("heading", { level: 1, name: copy.welcomeTitleReturn }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", usual)).toBeInTheDocument();
   });
 });
 
@@ -244,7 +259,7 @@ describe("Profile: opening a Rule from its card", () => {
     name.focus();
     for (const button of [
       `Invite your members to ${RULE.title}`,
-      `Duplicate ${RULE.title}`,
+      `Make a copy of ${RULE.title}`,
       `Delete ${RULE.title}`,
     ]) {
       await user.tab();

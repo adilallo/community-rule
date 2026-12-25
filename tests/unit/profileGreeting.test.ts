@@ -63,9 +63,18 @@ describe("profileGreeting", () => {
 
 describe("last Profile visit", () => {
   it("belongs to one account", () => {
-    writeLastProfileVisit("u1", NOW);
-    expect(readLastProfileVisit("u1")).toBe(NOW);
+    const visit = { at: NOW, hadRule: true };
+    writeLastProfileVisit("u1", visit);
+    expect(readLastProfileVisit("u1")).toEqual(visit);
     expect(readLastProfileVisit("u2")).toBeNull();
+  });
+
+  it("reads a visit stored before Rules were remembered", () => {
+    localStorage.setItem(
+      "profile.lastVisit",
+      JSON.stringify({ userId: "u1", at: NOW }),
+    );
+    expect(readLastProfileVisit("u1")).toEqual({ at: NOW, hadRule: false });
   });
 
   it("reads as no visit when storage is off or holds something else", () => {
@@ -77,7 +86,9 @@ describe("last Profile visit", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("denied");
     });
-    expect(() => writeLastProfileVisit("u1", NOW)).not.toThrow();
+    expect(() =>
+      writeLastProfileVisit("u1", { at: NOW, hadRule: true }),
+    ).not.toThrow();
     expect(readLastProfileVisit("u1")).toBeNull();
   });
 });
