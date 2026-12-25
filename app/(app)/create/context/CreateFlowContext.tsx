@@ -100,6 +100,8 @@ export function CreateFlowProvider({
    * draft has to win.
    */
   const typedBeforeReadRef = useRef<Partial<CreateFlowState>>({});
+  const earlyTextRef = useRef<Partial<CreateFlowState> | null>(null);
+  const otherEditsRef = useRef(false);
   const coreValueWriteSkipRef = useRef(true);
   const initialHydrateDoneRef = useRef(false);
   /** True after applying a draft from storage so persist does not write it back. */
@@ -301,8 +303,14 @@ export function CreateFlowProvider({
   }, [enableLocalDraftMirroring]);
 
   const markCreateFlowInteraction = useCallback(() => {
+    otherEditsRef.current = true;
     setInteractionTouched(true);
   }, []);
+
+  const readEarlyText = useCallback(
+    () => (otherEditsRef.current ? null : earlyTextRef.current),
+    [],
+  );
 
   const setMethodSectionsPinCommitted = useCallback(
     (section: CreateFlowMethodCardFacetSection, committed: boolean) => {
@@ -323,6 +331,10 @@ export function CreateFlowProvider({
       persistWriteSkipRef.current = false;
       if (options?.typed && !storedDraftReadRef.current) {
         Object.assign(typedBeforeReadRef.current, updates);
+      }
+      if (options?.early) {
+        earlyTextRef.current = { ...earlyTextRef.current, ...updates };
+        setInteractionTouched(true);
       }
       setState((prevState) => {
         const merged: CreateFlowState = { ...prevState, ...updates };
@@ -355,6 +367,8 @@ export function CreateFlowProvider({
 
   const clearState = useCallback(() => {
     typedBeforeReadRef.current = {};
+    earlyTextRef.current = null;
+    otherEditsRef.current = false;
     setState({});
     setInteractionTouched(false);
     clearAnonymousCreateFlowStorage();
@@ -380,6 +394,7 @@ export function CreateFlowProvider({
     setMethodSectionsPinCommitted,
     interactionTouched,
     markCreateFlowInteraction,
+    readEarlyText,
     draftRead: draftRead && !accountDraftLoading,
     setAccountDraftLoading,
   };

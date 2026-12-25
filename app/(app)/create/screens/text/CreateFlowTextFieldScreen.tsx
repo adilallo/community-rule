@@ -3,6 +3,7 @@
 import {
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   type HTMLInputTypeAttribute,
   type KeyboardEvent,
@@ -20,6 +21,7 @@ import {
   CREATE_FLOW_TEXT_STEP_FORM_ID,
 } from "../../utils/createFlowPaths";
 import { isValidCreateFlowSaveEmail } from "../../../../../lib/create/isValidCreateFlowSaveEmail";
+import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
 import type { CreateFlowTextStateField } from "../../types";
 import {
   CREATE_FLOW_CITY_MAX_CHARS,
@@ -83,6 +85,11 @@ export function CreateFlowTextFieldScreen({
    */
   const fieldTypingRef = useRef(false);
   const locationTypingRef = useRef(false);
+  const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const locationRef = useRef<HTMLInputElement>(null);
+  /** The box held text before the page was ready. Later edits of it count too. */
+  const fieldEarlyRef = useRef(false);
+  const locationEarlyRef = useRef(false);
 
   useEffect(() => {
     if (fieldTypingRef.current) return;
@@ -98,17 +105,54 @@ export function CreateFlowTextFieldScreen({
   const persistValue = (next: string) => {
     const clamped = clampCreateFlowField(next, maxLength);
     setValue(clamped);
-    markCreateFlowInteraction();
+    if (!fieldEarlyRef.current) markCreateFlowInteraction();
     updateState({ [stateField]: clamped } as Record<string, string>, {
       typed: true,
+      early: fieldEarlyRef.current,
     });
   };
   const persistLocation = (next: string) => {
     const clamped = clampCreateFlowField(next, CREATE_FLOW_CITY_MAX_CHARS);
     setLocationValue(clamped);
-    markCreateFlowInteraction();
-    updateState({ communityLocation: clamped }, { typed: true });
+    if (!locationEarlyRef.current) markCreateFlowInteraction();
+    updateState(
+      { communityLocation: clamped },
+      { typed: true, early: locationEarlyRef.current },
+    );
   };
+  const tidyValue = (text: string) =>
+    isEmail ? text.trim().toLowerCase() : text.trim();
+
+  // Text typed before the page's scripts arrive fires no `onChange`, and the
+  // next render empties the box. A plain effect can run after that render.
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    const location = locationRef.current;
+    if (!field?.value && !location?.value) return;
+    // A browser may put the text back itself on a reload. That is no edit.
+    const stored = readAnonymousCreateFlowStateUntracked();
+    if (
+      field?.value &&
+      field.value !== value &&
+      field.value !== stored[stateField]
+    ) {
+      const typing = document.activeElement === field;
+      fieldTypingRef.current = typing;
+      fieldEarlyRef.current = true;
+      persistValue(typing ? field.value : tidyValue(field.value));
+    }
+    if (
+      location?.value &&
+      location.value !== locationValue &&
+      location.value !== stored.communityLocation
+    ) {
+      const typing = document.activeElement === location;
+      locationTypingRef.current = typing;
+      locationEarlyRef.current = true;
+      persistLocation(typing ? location.value : location.value.trim());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the step becomes ready
+  }, []);
 
   const nameError =
     required &&
@@ -170,6 +214,7 @@ export function CreateFlowTextFieldScreen({
         >
           {multiline ? (
             <TextArea
+              ref={fieldRef}
               label={fieldLabel}
               placeholder={t("placeholder")}
               value={value}
@@ -179,7 +224,7 @@ export function CreateFlowTextFieldScreen({
               }}
               onBlur={() => {
                 fieldTypingRef.current = false;
-                const trimmed = value.trim();
+                const trimmed = tidyValue(value);
                 if (trimmed !== value) persistValue(trimmed);
               }}
               hasFormHeader={false}
@@ -191,6 +236,7 @@ export function CreateFlowTextFieldScreen({
             />
           ) : (
             <TextInput
+              ref={fieldRef}
               type={inputType}
               name={isEmail ? "email" : undefined}
               label={fieldLabel}
@@ -202,9 +248,7 @@ export function CreateFlowTextFieldScreen({
               }}
               onBlur={() => {
                 fieldTypingRef.current = false;
-                const trimmed = isEmail
-                  ? value.trim().toLowerCase()
-                  : value.trim();
+                const trimmed = tidyValue(value);
                 if (trimmed !== value) persistValue(trimmed);
               }}
               onKeyDown={submitOnEnter}
@@ -226,6 +270,7 @@ export function CreateFlowTextFieldScreen({
           )}
           {locationField ? (
             <TextInput
+              ref={locationRef}
               type="text"
               label={t("locationLabel")}
               placeholder={t("locationPlaceholder")}

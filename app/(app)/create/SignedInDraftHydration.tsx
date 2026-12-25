@@ -55,8 +55,12 @@ export function SignedInDraftHydration({
   const pathname = usePathname();
   const router = useRouter();
   const syncDraftParam = searchParams.get("syncDraft");
-  const { replaceState, interactionTouched, setAccountDraftLoading } =
-    useCreateFlow();
+  const {
+    replaceState,
+    interactionTouched,
+    readEarlyText,
+    setAccountDraftLoading,
+  } = useCreateFlow();
   const touchedRef = useRef(interactionTouched);
   touchedRef.current = interactionTouched;
 
@@ -130,7 +134,7 @@ export function SignedInDraftHydration({
     if (isCreateFlowTemplatesPickerPath(pathname)) {
       return;
     }
-    if (touchedRef.current) {
+    if (touchedRef.current && !readEarlyText()) {
       finishedUserIdRef.current = userId;
       return;
     }
@@ -151,16 +155,18 @@ export function SignedInDraftHydration({
         }
         const serverDraft = loaded.draft;
 
-        if (touchedRef.current) {
+        const early = readEarlyText();
+        if (touchedRef.current && !early) {
           finishedUserIdRef.current = userId;
           return;
         }
 
         if (serverDraft != null && createFlowStateHasKeys(serverDraft)) {
           const next = serverDraft as CreateFlowState;
-          replaceState(next);
+          replaceState({ ...next, ...early });
           const saved = next.currentStep;
-          if (saved && isValidStep(saved)) {
+          // Someone still typing here is not moved to another step.
+          if (!early && saved && isValidStep(saved)) {
             const urlStep = parseCreateFlowScreenFromPathname(pathname ?? null);
             if (urlStep !== saved) {
               router.replace(`/create/${saved}`);
@@ -185,6 +191,7 @@ export function SignedInDraftHydration({
     sessionUser,
     syncDraftParam,
     replaceState,
+    readEarlyText,
     pathname,
     router,
     freshEntryPending,
