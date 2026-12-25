@@ -72,20 +72,18 @@ function HeroBannerView({
               <Button
                 buttonType="filled"
                 palette="inverse"
-                size="small"
-                className="md:button-m lg:button-l"
-                href={facilitatorHref}
+                size="large"
+                {...createRuleLink}
               >
-                {facilitatorCta}
+                {createRuleCta}
               </Button>
               <Button
                 buttonType="outline"
                 palette="inverse"
-                size="small"
-                className="md:button-m lg:button-l"
-                {...createRuleLink}
+                size="large"
+                href={facilitatorHref}
               >
-                {createRuleCta}
+                {facilitatorCta}
               </Button>
             </div>
           </div>

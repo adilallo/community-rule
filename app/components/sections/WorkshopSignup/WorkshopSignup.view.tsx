@@ -70,10 +70,8 @@ function WorkshopSignupView({
 
   return (
     <section
-      id={WORKSHOP_SIGNUP_ANCHOR_ID}
       data-figma-node="24323-55538"
-      tabIndex={-1}
-      className={`scroll-mt-28 overflow-x-clip outline-none bg-[var(--color-surface-default-primary)] py-[var(--space-1000)] md:py-[var(--space-1800)] lg:py-[var(--space-3000)] ${className}`}
+      className={`overflow-x-clip bg-[var(--color-surface-default-primary)] py-[var(--space-1000)] md:py-[var(--space-1800)] lg:py-[var(--space-3000)] ${className}`}
     >
       <div className="page-container grid gap-6 lg:grid-cols-[minmax(0,1fr)_max(368px,calc((100%-var(--space-1200))/3))] ">
         <div className="relative min-w-0">
@@ -87,7 +85,11 @@ function WorkshopSignupView({
                 />
               ))}
           <div className="relative flex flex-col gap-4 text-[var(--color-content-default-primary)]">
-            <h2 className="font-bricolage-grotesque text-x-large-heading">
+            <h2
+              id={WORKSHOP_SIGNUP_ANCHOR_ID}
+              tabIndex={-1}
+              className="scroll-mt-6 font-bricolage-grotesque text-x-large-heading outline-none"
+            >
               {copy.title}
             </h2>
             <p className="text-medium-paragraph text-[var(--color-content-default-tertiary)] lg:text-[var(--color-content-default-primary)]">

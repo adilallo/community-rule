@@ -114,7 +114,7 @@ describe("LearnPage", () => {
     }
     expect(
       screen.getByRole("heading", {
-        name: "Every group has a structure",
+        name: "A horizontal group still has a structure",
       }),
     ).toBeInTheDocument();
     expect(

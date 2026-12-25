@@ -11,6 +11,7 @@ import {
   zinePdfHref,
   zineSlug,
 } from "../../lib/zines";
+import learn from "../../messages/en/pages/learn.json";
 
 const root = process.cwd();
 const pagePath = (slug: string) =>
@@ -80,6 +81,13 @@ describe("the Anthology's on and off list", () => {
     )!.frontmatter;
     expect(card).toBeUndefined();
     expect(thumbnail?.vertical).toBeTruthy();
+  });
+
+  it("lists every zine that is on, and no held one, on Learn", () => {
+    const slugs = on.map(zineSlug).sort();
+    expect([...learn.articleOrder].sort()).toEqual(slugs);
+    expect(Object.keys(learn.articleTitles).sort()).toEqual(slugs);
+    expect(Object.keys(learn.articleSummaries).sort()).toEqual(slugs);
   });
 
   it.each(held)("held zine %s has no page of its own", (number) => {

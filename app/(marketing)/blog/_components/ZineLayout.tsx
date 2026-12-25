@@ -19,24 +19,3 @@ export function ZineGrid({
     </div>
   );
 }
-
-/**
- * A button that belongs to a drawing. It does nothing, so a screen reader never
- * hears of it.
- */
-export function DrawnButton({
-  className = "",
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex h-11 items-center justify-center leading-6 select-none ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
