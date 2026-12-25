@@ -64,4 +64,26 @@ describe("ZineCard", () => {
       "",
     );
   });
+
+  it("shows the date alone without a reading time", () => {
+    render(
+      <ZineCard {...props} card={{ ...props.card, minutes: undefined }} />,
+    );
+    expect(screen.getByText("18 February 2027")).toBeInTheDocument();
+  });
+
+  it("swaps the title for a cover that says the same, at one width", () => {
+    render(<ZineCard {...props} coverIsTitle />);
+    const [above, beside] = screen.getAllByRole("heading", { name: "A Zine" });
+
+    expect(above).toHaveClass("hidden", "md:block");
+    expect(within(above).getByRole("img", { name: "A Zine" })).toHaveAttribute(
+      "src",
+      "/content/blog/zines/000-card.svg",
+    );
+    expect(beside).toHaveClass("md:hidden");
+    expect(beside).toHaveTextContent("A Zine");
+    const besideCover = screen.getByRole("link").querySelector("img[alt='']");
+    expect(besideCover).toHaveClass("md:hidden");
+  });
 });

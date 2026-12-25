@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import messages from "../../../messages/en/index";
-import { getAllBlogPosts, type BlogPost } from "../../../lib/content";
+import { getAllBlogPosts } from "../../../lib/content";
 import { isPageEnabled } from "../../../lib/pageSwitches";
 import { routeMetadata } from "../../../lib/siteMetadata";
 import PageHeader from "../../components/type/PageHeader";
@@ -13,6 +13,7 @@ import TripleStep from "../../components/type/TripleStep";
 import Button from "../../components/buttons/Button";
 import ContentLockup from "../../components/type/ContentLockup";
 import ContentThumbnailTemplate from "../../components/content/ContentThumbnailTemplate";
+import ZineCard from "../../components/content/ZineCard";
 import TripleTextBlock from "../../components/type/TripleTextBlock";
 import type { TripleTextBlockColumn } from "../../components/type/TripleTextBlock";
 import FaqAccordion from "../../components/sections/Accordion";
@@ -45,7 +46,7 @@ const ARTICLE_GRID_CLASS = [
   "lg:[&>*]:w-[calc((100%-2*var(--space-600))/3)]",
 ].join(" ");
 
-const GUIDE_TAG_SRC = "/content/blog/how-communityrule-works-tag.svg";
+const GUIDE_CARD = { cover: "guide-card-poster.webp", color: "#D1BDF3" };
 
 const CASE_STUDY_LINK_CLASS = [
   CASE_STUDY_TILE_RADIUS_CLASS,
@@ -89,23 +90,6 @@ export default function LearnPage() {
   const postsBySlug = new Map(
     getAllBlogPosts().map((post) => [post.slug, post]),
   );
-  const guidePost: BlogPost = {
-    slug: "how-communityrule-works",
-    frontmatter: {
-      title: page.guideCard.title,
-      description: page.guideCard.summary,
-      author: page.guideCard.author,
-      date: "2027-02-18",
-      thumbnail: {
-        vertical: "how-communityrule-works-team-rule-vertical.webp",
-        horizontal: "how-communityrule-works-team-rule-horizontal.webp",
-      },
-    },
-    content: "",
-    htmlContent: "",
-    filePath: "messages/en/pages/learn.json#guideCard",
-    lastModified: new Date("2027-02-18"),
-  };
   const articlePosts = page.articleOrder.flatMap((slug) => {
     const post = postsBySlug.get(slug);
     if (!post) return [];
@@ -116,7 +100,9 @@ export default function LearnPage() {
         ? summary
         : post.frontmatter.description;
     const nextTitle =
-      title && title !== post.frontmatter.title ? title : post.frontmatter.title;
+      title && title !== post.frontmatter.title
+        ? title
+        : post.frontmatter.title;
     if (
       nextDescription === post.frontmatter.description &&
       nextTitle === post.frontmatter.title
@@ -212,17 +198,14 @@ export default function LearnPage() {
         />
       </div>
 
-      <div
-        data-testid="learn-article-grid"
-        className={ARTICLE_GRID_CLASS}
-      >
-        <ContentThumbnailTemplate
-          post={guidePost}
-          variant="responsive"
+      <div data-testid="learn-article-grid" className={ARTICLE_GRID_CLASS}>
+        <ZineCard
+          title={page.guideCard.title}
+          description={page.guideCard.summary}
+          date="2027-02-18"
+          card={GUIDE_CARD}
+          coverIsTitle
           href={page.guideCard.href}
-          dateLabel={page.guideCard.date}
-          leadingImageSrc={GUIDE_TAG_SRC}
-          leadingImageAlt=""
         />
         {articlePosts.map((post) => (
           <ContentThumbnailTemplate

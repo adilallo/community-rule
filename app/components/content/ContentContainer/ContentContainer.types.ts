@@ -24,8 +24,6 @@ export interface ContentContainerProps {
   showLeadingImage?: boolean;
   /** When false, omits author and date. Default true. */
   showByline?: boolean;
-  /** Exact date text. Without it the byline shows the post's month and year. */
-  dateLabel?: string;
   /** Heading level of the title. Default `h1` for `useCase`, otherwise `h3`. */
   titleTag?: "h1" | "h3";
 }

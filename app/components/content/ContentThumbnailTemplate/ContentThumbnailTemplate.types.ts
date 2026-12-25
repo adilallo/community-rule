@@ -26,14 +26,10 @@ export interface ContentThumbnailTemplateProps {
   href?: string;
   /** Author and date. Learn hides these until byline dates are approved. */
   showByline?: boolean;
-  /** Exact date text for the byline, in place of month and year. */
-  dateLabel?: string;
   /** Tag mark above the title. Decorative on catalog cards. */
   showLeadingImage?: boolean;
   /** Alt for the tag mark. Empty when the mark repeats the title. */
   leadingImageAlt?: string;
-  /** Tag mark source. Falls back to the catalog tag for the post slug. */
-  leadingImageSrc?: string;
 }
 
 export interface ContentThumbnailTemplateViewProps {
@@ -48,7 +44,5 @@ export interface ContentThumbnailTemplateViewProps {
   href: string;
   showByline: boolean;
   showLeadingImage: boolean;
-  dateLabel?: string;
   leadingImageAlt?: string;
-  leadingImageSrc?: string;
 }

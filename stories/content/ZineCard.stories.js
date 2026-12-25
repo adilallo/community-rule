@@ -8,7 +8,7 @@ export default {
     docs: {
       description: {
         component:
-          "The card of one Anthology zine. The cover sits beside the words on a phone and above them from `verticalFrom` up, and its color fills the whole card.",
+          "The card of one Anthology zine, or of the guide on Learn. The cover sits beside the words on a phone and above them from `verticalFrom` up, and its color fills the whole card.",
       },
     },
   },
@@ -47,5 +47,17 @@ export const LightWords = {
       lightWords: true,
       minutes: 13,
     },
+  },
+};
+
+export const Guide = {
+  args: {
+    title: "How your community writes its Rule",
+    description:
+      "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
+    date: "2027-02-18",
+    href: "/how-it-works",
+    card: { cover: "guide-card-poster.webp", color: "#D1BDF3" },
+    coverIsTitle: true,
   },
 };

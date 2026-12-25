@@ -25,9 +25,7 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
     href,
     showByline = true,
     showLeadingImage = true,
-    dateLabel,
     leadingImageAlt,
-    leadingImageSrc,
   }) => {
     const { title, description, date, card } = post.frontmatter;
     if (card) {
@@ -97,9 +95,7 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
         href={href ?? `/blog/${post.slug}`}
         showByline={showByline}
         showLeadingImage={showLeadingImage}
-        dateLabel={dateLabel}
         leadingImageAlt={leadingImageAlt}
-        leadingImageSrc={leadingImageSrc}
       />
     );
   },

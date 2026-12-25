@@ -31,9 +31,7 @@ function ContentThumbnailTemplateView({
   href,
   showByline,
   showLeadingImage,
-  dateLabel,
   leadingImageAlt,
-  leadingImageSrc,
 }: ContentThumbnailTemplateViewProps) {
   if (variant === "responsive") {
     const wide = RESPONSIVE[verticalFrom];
@@ -62,9 +60,7 @@ function ContentThumbnailTemplateView({
               size="xs"
               showByline={showByline}
               showLeadingImage={showLeadingImage}
-              dateLabel={dateLabel}
               leadingImageAlt={leadingImageAlt}
-              leadingImageSrc={leadingImageSrc}
             />
           </div>
         </div>
@@ -92,9 +88,7 @@ function ContentThumbnailTemplateView({
                 size="xs"
                 showByline={showByline}
                 showLeadingImage={showLeadingImage}
-                dateLabel={dateLabel}
                 leadingImageAlt={leadingImageAlt}
-                leadingImageSrc={leadingImageSrc}
               />
             </div>
           </div>
@@ -119,9 +113,7 @@ function ContentThumbnailTemplateView({
               size="xs"
               showByline={showByline}
               showLeadingImage={showLeadingImage}
-              dateLabel={dateLabel}
               leadingImageAlt={leadingImageAlt}
-                leadingImageSrc={leadingImageSrc}
             />
           </div>
         </div>
@@ -148,9 +140,7 @@ function ContentThumbnailTemplateView({
               size="xs"
               showByline={showByline}
               showLeadingImage={showLeadingImage}
-              dateLabel={dateLabel}
               leadingImageAlt={leadingImageAlt}
-                leadingImageSrc={leadingImageSrc}
             />
           </div>
         </div>
@@ -175,9 +165,7 @@ function ContentThumbnailTemplateView({
             size="xs"
             showByline={showByline}
             showLeadingImage={showLeadingImage}
-            dateLabel={dateLabel}
             leadingImageAlt={leadingImageAlt}
-                leadingImageSrc={leadingImageSrc}
           />
         </div>
       </div>
