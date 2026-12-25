@@ -11,7 +11,10 @@ import { useSearchParams } from "next/navigation";
 import Upload from "../../../../components/controls/Upload";
 import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
-import { useCreateFlowUploadBusy } from "../../context/CreateFlowUploadBusyContext";
+import {
+  useCreateFlowUploadBusy,
+  type CreateFlowUploadFailure,
+} from "../../context/CreateFlowUploadBusyContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import {
@@ -132,29 +135,25 @@ export function CommunityUploadScreen() {
     async (file: File) => {
       markCreateFlowInteraction();
       setErrorMessage(null);
-      const validated = await validateCreateFlowUploadFile(
-        file,
-        "communityAvatar",
-      );
-      if (validated.ok === false) {
-        const message = resolveUploadError(
-          new CreateFlowUploadValidationError(validated.reason),
-        );
-        setErrorMessage(message);
-        setStatusMessage(message);
-        return;
-      }
-      const objectUrl = URL.createObjectURL(file);
-      setLocalPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return objectUrl;
-      });
-      setLocalFileName(file.name);
-      setBusy(true);
+      // Before the file is read: a save that ends meanwhile would leave without it.
       setUploadBusy(true);
-      setStatusMessage(u.uploadingLabel);
-      let failed = false;
+      let failure: CreateFlowUploadFailure | null = null;
       try {
+        const validated = await validateCreateFlowUploadFile(
+          file,
+          "communityAvatar",
+        );
+        if (validated.ok === false) {
+          throw new CreateFlowUploadValidationError(validated.reason);
+        }
+        const objectUrl = URL.createObjectURL(file);
+        setLocalPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return objectUrl;
+        });
+        setLocalFileName(file.name);
+        setBusy(true);
+        setStatusMessage(u.uploadingLabel);
         const { url } = await uploadCreateFlowFile(file, "communityAvatar");
         if (backOnCardRef.current) return;
         setLocalPreviewUrl((prev) => {
@@ -170,10 +169,10 @@ export function CommunityUploadScreen() {
         const message = resolveUploadError(err);
         setErrorMessage(message);
         setStatusMessage(message);
-        failed = !backOnCardRef.current;
+        if (!backOnCardRef.current) failure = { message };
       } finally {
         setBusy(false);
-        setUploadBusy(false, failed);
+        setUploadBusy(false, failure);
       }
     },
     [

@@ -40,14 +40,16 @@ const NOT_THEIR_RULE = new Set([401, 403, 404]);
 /**
  * `failed` stays on the step with a message. `refused` is a guest whose answers
  * have no account to go to, or a Rule this browser may no longer change.
- * `uploading` and `writing` are saved but stay, for a picture on its way up and
- * for a dialog whose words are only on the screen.
+ * `uploading`, `uploadFailed` and `writing` are saved but stay, for a picture on
+ * its way up, for one that got lost and for a dialog whose words are only on the
+ * screen.
  */
 export type CreateFlowExitOutcome =
   | "left"
   | "failed"
   | "refused"
   | "uploading"
+  | "uploadFailed"
   | "writing";
 
 /**
@@ -65,6 +67,7 @@ export function useCreateFlowExit({
   router,
   user,
   isUploading = false,
+  hasUploadFailed,
   setDraftSaveBannerMessage,
 }: {
   state: CreateFlowState;
@@ -74,6 +77,8 @@ export function useCreateFlowExit({
   router: AppRouterLike;
   user: { id: string; email: string } | null;
   isUploading?: boolean;
+  /** Whether a picture failed since the press. Asked after the save. */
+  hasUploadFailed?: () => boolean;
   /** Shown when a save fails. The person stays on the step and the browser copy is kept. */
   setDraftSaveBannerMessage?: (_message: string | null) => void;
 }): () => Promise<CreateFlowExitOutcome> {
@@ -184,6 +189,7 @@ export function useCreateFlowExit({
           sameCreateFlowDraftSnapshot(latest.state, stored));
       if (!isStored) continue;
       if (latest.isUploading) return stay("uploading", null);
+      if (hasUploadFailed?.()) return stay("uploadFailed", null);
       if (isCreateDialogOpen()) return stay("writing", null);
 
       setDraftSaveBannerMessage?.(null);
@@ -194,5 +200,12 @@ export function useCreateFlowExit({
       router.push(savedDraft ? "/profile" : CREATE_ROUTES.root);
       return "left";
     }
-  }, [clearState, updateState, router, user, setDraftSaveBannerMessage]);
+  }, [
+    clearState,
+    updateState,
+    router,
+    user,
+    hasUploadFailed,
+    setDraftSaveBannerMessage,
+  ]);
 }

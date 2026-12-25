@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
 import topNav from "../../messages/en/create/topNav.json";
+import upload from "../../messages/en/create/upload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
 
@@ -10,6 +11,9 @@ const DRAFT = {
   title: "Oak Street Garden",
   communityContext: "We grow food on a shared lot.",
 };
+
+const ONE_PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /** The server log of a local run with no mail server, where the links are written. */
 const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
@@ -333,6 +337,56 @@ test.describe("Emailed links to Profile", () => {
     await page.getByRole("button", { name: /^Continue/ }).click();
     await expect(page).toHaveURL(/\/create\/community-context$/);
     await expect(page.getByRole("textbox").first()).toHaveValue(later);
+  });
+
+  test("a picture that fails to upload while Save and exit is still saving keeps the person on its step", async ({
+    page,
+  }, testInfo) => {
+    const email = `picture-${testInfo.project.name}-${Date.now()}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/review$/);
+
+    await page.goto("/create/community-upload");
+    const saveAndExit = page.getByRole("button", { name: topNav.saveAndExit });
+    await expect(saveAndExit).toBeVisible();
+    const held: (() => void)[] = [];
+    await page.route("**/api/drafts/me", async (route) => {
+      if (route.request().method() === "PUT" && held.length === 0) {
+        await new Promise<void>((resolve) => held.push(resolve));
+      }
+      await route.continue();
+    });
+    await page.route("**/api/uploads", (route) => route.abort());
+    await saveAndExit.click();
+    await expect.poll(() => held.length).toBe(1);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "oak.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
+    });
+    const reason = page
+      .getByText(upload.errors.generic)
+      .filter({ visible: true })
+      .first();
+    await expect(reason).toBeVisible();
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/drafts/me") &&
+        response.request().method() === "PUT",
+    );
+    held[0]!();
+    await saved;
+
+    await expect(saveAndExit).toBeEnabled();
+    await expect(reason).toBeVisible();
+    await expect(page).toHaveURL(/\/create\/community-upload$/);
+    expect(await browserDraftTitle(page)).toBe(DRAFT.title);
+
+    await saveAndExit.click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
   });
 
   for (const { name, status, opens } of [

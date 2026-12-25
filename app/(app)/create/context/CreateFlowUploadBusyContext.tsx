@@ -9,11 +9,14 @@ import {
   type ReactNode,
 } from "react";
 
+/** A new object each time, so two failures with the same words stay apart. */
+export type CreateFlowUploadFailure = { message: string };
+
 type CreateFlowUploadBusyContextValue = {
   busy: boolean;
-  /** The last upload ended without a picture, and its screen says why. */
-  failed: boolean;
-  setBusy: (_busy: boolean, _failed?: boolean) => void;
+  /** Set while the last upload is one that ended without a picture. */
+  failure: CreateFlowUploadFailure | null;
+  setBusy: (_busy: boolean, _failure?: CreateFlowUploadFailure | null) => void;
 };
 
 const CreateFlowUploadBusyContext =
@@ -24,16 +27,19 @@ export function CreateFlowUploadBusyProvider({
 }: {
   children: ReactNode;
 }) {
-  const [{ busy, failed }, setUpload] = useState({
-    busy: false,
-    failed: false,
-  });
-  const setBusy = useCallback((next: boolean, hasFailed = false) => {
-    setUpload({ busy: next, failed: hasFailed });
-  }, []);
+  const [{ busy, failure }, setUpload] = useState<{
+    busy: boolean;
+    failure: CreateFlowUploadFailure | null;
+  }>({ busy: false, failure: null });
+  const setBusy = useCallback(
+    (next: boolean, nextFailure: CreateFlowUploadFailure | null = null) => {
+      setUpload({ busy: next, failure: nextFailure });
+    },
+    [],
+  );
   const value = useMemo(
-    () => ({ busy, failed, setBusy }),
-    [busy, failed, setBusy],
+    () => ({ busy, failure, setBusy }),
+    [busy, failure, setBusy],
   );
   return (
     <CreateFlowUploadBusyContext.Provider value={value}>
@@ -45,7 +51,7 @@ export function CreateFlowUploadBusyProvider({
 export function useCreateFlowUploadBusy(): CreateFlowUploadBusyContextValue {
   const value = useContext(CreateFlowUploadBusyContext);
   if (!value) {
-    return { busy: false, failed: false, setBusy: () => {} };
+    return { busy: false, failure: null, setBusy: () => {} };
   }
   return value;
 }

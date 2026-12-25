@@ -142,6 +142,19 @@ function DialogButton() {
   );
 }
 
+/** The picture step, with a way off it while its upload runs. */
+function LeavableUpload() {
+  const [here, setHere] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setHere(false)}>
+        Next step
+      </button>
+      {here ? <CommunityUploadScreen /> : null}
+    </>
+  );
+}
+
 const saveButton = () =>
   screen.findByRole("button", { name: copy.saveAndExit });
 
@@ -645,6 +658,252 @@ describe("what is written while Save and exit is still saving", () => {
       expect(router.push).not.toHaveBeenCalled();
       await user.click(await saveButton());
       await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+    });
+
+    describe("and the upload fails during the save", () => {
+      const generic = messages.create.upload.errors.generic;
+      const RULE = { ...DRAFT, editingPublishedRuleId: "rule-1" };
+      const ruleSaved = () => Response.json({ rule: { id: "rule-1" } });
+
+      const targets = [
+        {
+          what: "a draft",
+          draft: DRAFT,
+          saved: ok,
+          opens: "/profile",
+          bodies: drafts,
+          holdSaves: (request: typeof saveDraft) => (saveDraft = request),
+          picture: (body: Record<string, unknown>) => body.communityAvatarUrl,
+        },
+        {
+          what: "a finished Rule",
+          draft: RULE,
+          saved: ruleSaved,
+          opens: "/",
+          bodies: () => calls("/api/rules/rule-1", "PATCH"),
+          holdSaves: (request: typeof saveDraft) => (patchRule = request),
+          picture: ({ document }: Record<string, unknown>) =>
+            JSON.stringify(document).includes(URL_OF_PICTURE)
+              ? URL_OF_PICTURE
+              : undefined,
+        },
+      ];
+
+      beforeEach(() => {
+        sessionUser = ANA;
+        nav.path = "/create/community-upload";
+      });
+
+      async function pressAndPick(target: (typeof targets)[number]) {
+        const saves = hold();
+        target.holdSaves(saves.request);
+        const user = openStep(target.draft, <CommunityUploadScreen />);
+        await user.click(await saveButton());
+        await waitFor(() => expect(saves.waiting).toHaveLength(1));
+        await pickPicture(user);
+        return { user, saves };
+      }
+
+      async function expectStayed() {
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("button", { name: copy.saveAndExit }),
+          ).toBeEnabled(),
+        );
+        expect(screen.getAllByText(generic).length).toBeGreaterThan(0);
+        expect(router.push).not.toHaveBeenCalled();
+        expect(storedDraft().title).toMatch(DRAFT.title);
+        expect(draftSavedMessage.take()).toBeNull();
+      }
+
+      async function expectNextPressLeaves(
+        user: ReturnType<typeof openStep>,
+        target: (typeof targets)[number],
+      ) {
+        target.holdSaves(target.saved);
+        await user.click(await saveButton());
+        await waitFor(() =>
+          expect(router.push).toHaveBeenCalledWith(target.opens),
+        );
+        expect(router.push).toHaveBeenCalledTimes(1);
+        expect(storedDraft()).toEqual({});
+      }
+
+      describe.each(targets)("of $what", (target) => {
+        it("before the save returns: it stays, and the next press leaves", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await fail();
+          await saves.answer(target.saved());
+          await expectStayed();
+          expect(target.bodies()).toHaveLength(1);
+          await expectNextPressLeaves(user, target);
+        });
+
+        it("after the save returns: it stays, and the next press leaves", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await saves.answer(target.saved());
+          expect(router.push).not.toHaveBeenCalled();
+          await fail();
+          await expectStayed();
+          await expectNextPressLeaves(user, target);
+        });
+
+        it("during a second save: it stays, and the next press leaves", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await type(user, " North");
+          await saves.answer(target.saved());
+          await waitFor(() => expect(target.bodies()).toHaveLength(2));
+          await fail();
+          await saves.answer(target.saved());
+          await expectStayed();
+          expect(storedDraft().title).toBe("Oak Street Garden North");
+          await expectNextPressLeaves(user, target);
+        });
+
+        it("during the first of two saves: it still stays after the second", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await fail();
+          await type(user, " North");
+          await saves.answer(target.saved());
+          await waitFor(() => expect(target.bodies()).toHaveLength(2));
+          await saves.answer(target.saved());
+          await expectStayed();
+          await expectNextPressLeaves(user, target);
+        });
+
+        it("but a second picture arrives before the save returns: that one is saved and it leaves", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await fail();
+          await pickPicture(user);
+          await finish();
+          target.holdSaves(target.saved);
+          await saves.answer(target.saved());
+          await waitFor(() =>
+            expect(router.push).toHaveBeenCalledWith(target.opens),
+          );
+          expect(target.picture(target.bodies().at(-1))).toBe(URL_OF_PICTURE);
+        });
+
+        it("but a second picture arrives after the save returns: that one is saved and it leaves", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await fail();
+          await pickPicture(user);
+          target.holdSaves(target.saved);
+          await saves.answer(target.saved());
+          expect(router.push).not.toHaveBeenCalled();
+          await finish();
+          await waitFor(() =>
+            expect(router.push).toHaveBeenCalledWith(target.opens),
+          );
+          expect(target.picture(target.bodies().at(-1))).toBe(URL_OF_PICTURE);
+        });
+
+        it("and so does a second picture: it stays, and the next press leaves", async () => {
+          const { user, saves } = await pressAndPick(target);
+          await fail();
+          await pickPicture(user);
+          await saves.answer(target.saved());
+          await fail();
+          await expectStayed();
+          await expectNextPressLeaves(user, target);
+        });
+
+        it("before the press: it is not held against that press", async () => {
+          const user = openStep(target.draft, <CommunityUploadScreen />);
+          await saveButton();
+          await pickPicture(user);
+          await fail();
+          await screen.findAllByText(generic);
+          await expectNextPressLeaves(user, target);
+        });
+      });
+
+      it("stays when the file is one it cannot take", async () => {
+        const saves = hold();
+        saveDraft = saves.request;
+        const user = openStep(DRAFT, <CommunityUploadScreen />);
+        await user.click(await saveButton());
+        await waitFor(() => expect(saves.waiting).toHaveLength(1));
+        await user.upload(
+          document.querySelector<HTMLInputElement>('input[type="file"]')!,
+          new File([], "oak.png", { type: "image/png" }),
+        );
+        const words = messages.create.upload.errors.empty;
+        await screen.findAllByText(words);
+        await saves.answer(ok());
+        await waitFor(() =>
+          expect(storedDraft().serverDraftRevision).toBe(SAVED_AT),
+        );
+        expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+        expect(router.push).not.toHaveBeenCalled();
+        saveDraft = ok;
+        await user.click(await saveButton());
+        await waitFor(() =>
+          expect(router.push).toHaveBeenCalledWith("/profile"),
+        );
+      });
+
+      it("says so on the step the person has gone on to", async () => {
+        const saves = hold();
+        saveDraft = saves.request;
+        const user = openStep(DRAFT, <LeavableUpload />);
+        await user.click(await saveButton());
+        await waitFor(() => expect(saves.waiting).toHaveLength(1));
+        await pickPicture(user);
+        nav.path = "/create/community-name";
+        await user.click(screen.getByRole("button", { name: "Next step" }));
+        await type(user, " North");
+        await fail();
+        saveDraft = ok;
+        await saves.answer(ok());
+        expect(await screen.findByText(generic)).toBeVisible();
+        expect(router.push).not.toHaveBeenCalled();
+      });
+
+      it("stays when it fails while the press still waits for the session", async () => {
+        let answer = () => {};
+        const respond = vi.mocked(fetch).getMockImplementation()!;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          if (!String(input).includes("session")) return respond(input, init);
+          await new Promise<void>((resolve) => (answer = resolve));
+          return respond(input, init);
+        });
+        const user = openStep(DRAFT, <CommunityUploadScreen />);
+        await user.click(
+          await screen.findByRole("button", {
+            name: new RegExp(`^(${copy.exit}|${copy.saveAndExit})$`),
+          }),
+        );
+        await pickPicture(user);
+        await fail();
+        await act(async () => answer());
+        await expectStayed();
+        await user.click(await saveButton());
+        await waitFor(() =>
+          expect(router.push).toHaveBeenCalledWith("/profile"),
+        );
+      });
+
+      it("stays while a guest's link is sent, and the next press leaves", async () => {
+        sessionUser = null;
+        localStorage.setItem(PENDING_KEY, "save-1");
+        const sends = hold();
+        sendLink = sends.request;
+        const user = openStep(
+          { ...DRAFT, communitySaveEmail: EMAIL },
+          <CommunityUploadScreen />,
+        );
+        await user.click(await saveButton());
+        await waitFor(() => expect(sends.waiting).toHaveLength(1));
+        await pickPicture(user);
+        await fail();
+        await sends.answer(Response.json({ ok: true }));
+        await expectStayed();
+        expect(saveLinkSentMessage.take()).toBeNull();
+        sendLink = () => Response.json({ ok: true });
+        await user.click(await saveButton());
+        await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+      });
     });
 
     it("stays in a guest's browser when it was picked while the link was sent", async () => {
