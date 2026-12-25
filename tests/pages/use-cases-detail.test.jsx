@@ -119,7 +119,7 @@ describe("UseCaseDetailPage", () => {
           ? /The network grew on relationships/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
-            : /one person makes most of its decisions/;
+            : /the core has the final say/;
       expect(screen.getByText(bodySnippet)).toBeInTheDocument();
 
       expect(

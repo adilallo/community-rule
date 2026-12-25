@@ -54,14 +54,14 @@
   "boulderCountyStreetMedics": {
     "pageBackground": "var(--color-content-default-brand-red)",
     "banner": {
-      "title": "One person decides for now",
-      "description": "Boulder Street Medics teach first aid free to anyone. Their Rule says where a class ends, who decides for now and when that changes.",
-      "author": "CommunityRule Creative Team",
+      "title": "How we started over",
+      "description": "We had to start our group again. This is the Rule we did it with.",
+      "author": "Boulder Street Medics",
       "date": "2027-02-18"
     },
     "ruleCard": {
       "title": "Boulder Street Medics",
-      "description": "We teach first aid skills in Boulder, free, to anyone. We are a teaching group, not a care service. In an emergency, call 911. We are a small crew building the team.",
+      "description": "We teach first aid skills in Boulder, free, so people can look after each other. In an emergency, call 911.",
       "backgroundColor": "bg-[var(--color-surface-invert-brand-red)]",
       "iconPath": "assets/case-study/case-study-boulder-county-street-medics.svg",
       "iconRound": true
@@ -70,7 +70,7 @@
       "src": "assets/case-study/case-study-boulder-county-street-medics.svg",
       "alt": "Boulder Street Medics logo"
     },
-    "bodyMarkdown": "Boulder Street Medics is a small crew and one person makes most of its decisions. Its Rule says so in print. It also says how that ends.\n\nThe crew teaches first aid skills in Boulder, free to anyone. It is a teaching group, not a care service. In an emergency, call 911. Every lesson comes from a card that two people have checked and the card says where the lesson ends. A session with too few instructors does not run unless someone steps in. It goes in the log as not run.\n\nFor now the founder makes the decisions that affect everyone after asking members for advice. Each one goes in a log with a line on why and any member can read it. Once a second person holds a role the founder talks big decisions through with them first. Once three or more hold roles those decisions go to a meeting or a written round.\n\nOnce seven people hold roles the founder offers a charter. Members decide by consent once seven of them sign it. From then on the founder has the same say as any other member.\n\nThe Rule also covers a complaint about the founder. A member can put it in writing or say it out loud to any other member. The founder does not decide it. A written answer is due within fourteen days. If that does not settle it, someone from outside the group recommends what to do and the founder follows the advice or logs why not.\n\nA member can spend up to $500 on one item without asking. Anything over that needs the founder’s yes in writing first. The crew holds no funds yet, so the Rule tells members to spend only what they are willing to give.\n\nAny adult who has come to a session can ask to join. There are no dues and no set hours. Once a quarter the crew asks what is working, whether the Rule still fits and how many people hold roles.",
+    "bodyMarkdown": "For a while there, things were going really well. We were teaching first aid around Boulder, always for free, and we’d trained hundreds of people, a lot of them in Stop the Bleed. The group was just starting to find its stride.\n\nThen someone caused serious harm. We’ll leave it at that, because the details aren’t ours to share, but it shook the whole group.\n\nWe were lucky in one way. Before any of this happened we had all agreed on an operating manual, so we weren’t making up a process in the middle of the worst week we’d had. We could put people’s safety first, and that person had to leave. Without the manual it would have torn the group apart.\n\nEven so, it was hard, and we basically had to start over. We believe in restorative and transformative justice, and living up to that is a lot harder when it’s your own group. We also believe safety comes first, and that nobody who has been hurt owes anyone a conversation.\n\nThis Rule is how we started again. We’ve agreed to it, and it’s how we work now.\n\nWe try to treat each other as equals, and we’re not all the way there yet. While we rebuild, the core has the final say. We’d rather tell you that than pretend nobody is in charge. It opens up as people do the work and we learn to trust each other. Once the crew reaches five people, they’ll sit down together and agree what members decide from then on.\n\nIf you’re starting a group of your own, write down what you’ll do about harm while everyone still gets along. We hope you never need it. We’re really glad we had it.",
     "askOrganizer": {
       "title": "Still have questions?",
       "subtitle": "Get answers from an experienced organizer",

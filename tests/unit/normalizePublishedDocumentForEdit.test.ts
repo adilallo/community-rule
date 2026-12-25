@@ -4,6 +4,7 @@ import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocu
 import type { PublishedMethodSelections } from "../../lib/create/buildPublishPayload";
 import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { textOnlyRule } from "../fixtures/textOnlyRule";
 
 describe("normalizePublishedDocumentForEdit", () => {
   it("derives methodSelections and coreValues from use-case display sections", () => {
@@ -170,10 +171,9 @@ describe("words of a Rule stored only as text", () => {
     ]);
   });
 
-  it("reads the scopes an example Rule lists on one line of a decision card one by one", () => {
-    const ms = normalizePublishedDocumentForEdit(
-      useCasesCompletedRules.boulderCountyStreetMedics.document,
-    ).methodSelections as PublishedMethodSelections;
+  it("reads the scopes a Rule lists on one line of a decision card one by one", () => {
+    const ms = normalizePublishedDocumentForEdit(textOnlyRule)
+      .methodSelections as PublishedMethodSelections;
     const scopeOf = (label: string) => {
       const sections = ms.decisionApproaches?.find(
         (row) => row.label === label,
@@ -253,8 +253,7 @@ describe("words of a Rule stored only as text", () => {
   });
 
   it("brings back parts with names of their own for a copy that was stored without them", () => {
-    const { document } = useCasesCompletedRules.boulderCountyStreetMedics;
-    const whole = normalizePublishedDocumentForEdit(document);
+    const whole = normalizePublishedDocumentForEdit(textOnlyRule);
     const { customMethodCardFieldBlocksById: added, ...rest } = whole;
     const ms = whole.methodSelections as PublishedMethodSelections;
     expect(Object.keys(added ?? {})).not.toHaveLength(0);

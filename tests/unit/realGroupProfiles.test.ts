@@ -240,9 +240,9 @@ describe("real-group profiles", () => {
       mutualAidColorado: { chosen: 7, resolved: 6, recommendedOnMost: 4 },
       foodNotBombs: { chosen: 8, resolved: 8, recommendedOnMost: 4 },
       boulderCountyStreetMedics: {
-        chosen: 16,
-        resolved: 13,
-        recommendedOnMost: 10,
+        chosen: 17,
+        resolved: 8,
+        recommendedOnMost: 7,
       },
     });
   });
