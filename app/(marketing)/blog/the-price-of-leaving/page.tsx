@@ -310,8 +310,8 @@ export default function ThePriceOfLeaving() {
       className={`text-[18px] leading-[25px] font-[family-name:var(--font-stix)] text-[#141414] lg:text-[19px] lg:leading-[27px] ${serif.variable} ${sans.variable} ${mono.variable}`}
     >
       <div className="isolate mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,758fr)_minmax(0,522fr)]">
-        <div className="relative bg-[#4f92c7] px-2.5 pt-6 pb-6 before:absolute before:inset-y-0 before:right-0 before:-z-10 before:w-screen before:bg-[#4f92c7] lg:py-12 lg:pr-8 lg:pl-[calc(64*var(--px))]">
-          <Paper className="px-3.5 pt-8 pb-[31px] lg:px-[calc(36*var(--px))] lg:pt-[calc(44*var(--px))] lg:pb-[calc(118*var(--px))] lg:text-[length:calc(21.2*var(--px))]">
+        <div className="relative bg-[#4f92c7] px-[calc(10*var(--px))] pt-6 pb-6 before:absolute before:inset-y-0 before:right-0 before:-z-10 before:w-screen before:bg-[#4f92c7] lg:py-12 lg:pr-8 lg:pl-[calc(64*var(--px))]">
+          <Paper className="px-[calc(14*var(--px))] pt-8 pb-[31px] lg:px-[calc(36*var(--px))] lg:pt-[calc(44*var(--px))] lg:pb-[calc(118*var(--px))] lg:text-[length:calc(21.2*var(--px))]">
             <p className="text-center font-bold tracking-[0.6em]">DEFAULT</p>
             <p className="text-center">what runs when nobody chooses</p>
             <div className="leading-[1.1]">
@@ -1111,12 +1111,15 @@ export default function ThePriceOfLeaving() {
           label="Date"
           className="mt-5 lg:col-span-4 lg:col-start-9 lg:mt-11 lg:-ml-2"
         />
-        <ul className="mt-9 grid grid-cols-[195px_1fr] text-[46.8px] leading-[1.1] tracking-[-0.045em] lg:col-span-full lg:grid-cols-2 lg:gap-x-6 lg:text-[length:calc(92*var(--px))]">
+        <ul className="mt-9 grid grid-cols-[minmax(0,195fr)_minmax(0,155fr)] text-[length:calc(46.8*var(--px))] leading-[1.1] tracking-[-0.045em] lg:col-span-full lg:grid-cols-2 lg:gap-x-6 lg:text-[length:calc(92*var(--px))]">
           {["Lower", "Raise"].map((answer) => (
-            <li key={answer} className="flex items-center gap-4 lg:gap-5">
+            <li
+              key={answer}
+              className="flex items-center gap-[calc(16*var(--px))] lg:gap-5"
+            >
               <span
                 aria-hidden="true"
-                className="size-12 shrink-0 border border-[#141414] lg:size-24"
+                className="size-[calc(48*var(--px))] shrink-0 border border-[#141414] lg:size-24"
               />
               {answer}
             </li>
@@ -1166,14 +1169,11 @@ export default function ThePriceOfLeaving() {
           </ZineGrid>
           <ZineGrid className="relative order-2 pt-2 pb-9 lg:mt-auto lg:pb-12">
             <p className={`lg:col-span-4 lg:-mr-6 ${LEAD}`}>
-              Default will not fall this year.
-              <br />
-              Lower one fee anyway. Alasdair
-              <br />
-              Gray reworked a line by Dennis
-              <br />
-              Lee into “Work as if you live in the
-              <br />
+              Default will not fall this year. <br className="max-lg:hidden" />
+              Lower one fee anyway. Alasdair <br className="max-lg:hidden" />
+              Gray reworked a line by Dennis <br className="max-lg:hidden" />
+              Lee into “Work as if you live in the{" "}
+              <br className="max-lg:hidden" />
               early days of a better nation.”
             </p>
           </ZineGrid>
@@ -1230,7 +1230,7 @@ export default function ThePriceOfLeaving() {
         <div className="mt-9 flex flex-col gap-6 lg:col-span-6 lg:max-w-[564px]">
           <Field label="The fee we pick" />
           <Field label="What we will do" />
-          <div className="grid grid-cols-[159px_1fr] gap-x-5 lg:grid-cols-[270px_1fr] lg:gap-x-6">
+          <div className="grid grid-cols-[minmax(0,159fr)_minmax(0,171fr)] gap-x-5 lg:grid-cols-[270px_1fr] lg:gap-x-6">
             <Field label="By" />
             <Field label="Who" />
           </div>
@@ -1245,7 +1245,7 @@ export default function ThePriceOfLeaving() {
             {Array.from({ length: 8 }, (_, line) => (
               <li
                 key={line}
-                className="grid grid-cols-[199px_1fr] gap-x-4 lg:grid-cols-[151px_1fr]"
+                className="grid grid-cols-[minmax(0,199fr)_minmax(0,135fr)] gap-x-4 lg:grid-cols-[151px_1fr]"
               >
                 <Field label="Job" />
                 <Field label="Hours" />
@@ -1297,7 +1297,7 @@ export default function ThePriceOfLeaving() {
       </ZineGrid>
 
       <div className="mt-[55px] bg-[#4f92c7] pt-6 pb-10 lg:mt-20 lg:pt-12 lg:pb-14">
-        <Paper className="mx-2.5 max-w-[760px] px-3.5 pt-8 pb-[59px] sm:mx-auto lg:px-12 lg:pt-11 lg:pb-[82px] lg:text-[23.9px]">
+        <Paper className="mx-[calc(10*var(--px))] max-w-[760px] px-[calc(14*var(--px))] pt-8 pb-[59px] sm:mx-auto lg:px-12 lg:pt-11 lg:pb-[82px] lg:text-[23.9px]">
           <div className="leading-[1.1]">
             <Printed character="=" />
           </div>
@@ -1340,18 +1340,18 @@ export default function ThePriceOfLeaving() {
                     scope="row"
                     className="pt-[3px]! pb-[11px]! lg:pt-0! lg:pb-1.5!"
                   >
-                    <span className="flex items-center gap-[13px] text-[14px] leading-[25px] whitespace-nowrap lg:gap-[18px] lg:text-[1em] lg:leading-[37px]">
+                    <span className="flex items-center gap-[calc(13*var(--px))] text-[length:calc(14*var(--px))] leading-[25px] whitespace-nowrap lg:gap-[18px] lg:text-[1em] lg:leading-[37px]">
                       <span
                         aria-hidden="true"
                         className="size-7 shrink-0 border-2 border-[#141414] bg-[#141414] bg-clip-content p-1"
                       />
                       {fee}
                     </span>
-                    <span className="-mr-[84px] block text-right text-[18px] leading-[23.4px] font-bold text-[#4f92c7] italic lg:-mr-[133.8px] lg:text-[27.5px] lg:leading-[35.7px]">
+                    <span className="-mr-[calc(84*var(--px))] block text-right text-[length:calc(18*var(--px))] leading-[1.3] font-bold text-[#4f92c7] italic lg:-mr-[133.8px] lg:text-[27.5px] lg:leading-[35.7px]">
                       {help}
                     </span>
                   </th>
-                  <td className="text-right text-[18px] leading-[25px] font-bold text-[#4f92c7] italic lg:text-[27.5px] lg:leading-[37px]">
+                  <td className="text-right text-[length:calc(18*var(--px))] leading-[25px] font-bold text-[#4f92c7] italic lg:text-[27.5px] lg:leading-[37px]">
                     {amount}
                   </td>
                 </tr>

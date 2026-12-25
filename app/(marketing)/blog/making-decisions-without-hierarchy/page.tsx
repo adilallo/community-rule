@@ -65,9 +65,9 @@ function StaffHeading({ id, children }: { id?: string; children: ReactNode }) {
 function Play({ className }: { className: string }) {
   return (
     <DrawnButton
-      className={`absolute left-5 w-[104px] gap-2 bg-black text-[22px] text-white lg:left-[5%] ${className} ${CASLON}`}
+      className={`absolute left-5 h-[calc(44*var(--px))] w-[calc(104*var(--px))] gap-[calc(8*var(--px))] bg-black px-0 text-[length:calc(22*var(--px))] text-white lg:left-[5%] ${className} ${CASLON}`}
     >
-      <svg viewBox="0 0 18 16" className="h-4 w-[18px] fill-current">
+      <svg viewBox="0 0 18 16" className="w-[0.82em] fill-current">
         <path d="M18 0v16H0z" />
       </svg>
       Play
