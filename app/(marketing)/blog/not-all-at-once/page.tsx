@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import { Blank } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
-import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
+import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 
@@ -36,7 +36,6 @@ const BAND = "bg-[#12110e] text-[#f8e45c]";
 const TWO = "grid gap-x-6 gap-y-3.5 lg:col-span-full lg:grid-cols-2 lg:gap-y-0";
 const NARROW = `${TWO} lg:[&>*]:max-w-[466px]`;
 const WIDE = `${TWO} lg:text-[24px] lg:leading-[34px] [&>div>p+p]:indent-[1.5em]`;
-const BUTTON = `w-fit bg-[#12110e] px-[calc(18*var(--px))] text-[length:calc(17*var(--px))] text-[#f8e45c] lg:px-[18px] lg:text-[17px] ${SANS}`;
 const RING =
   "size-[18px] shrink-0 rounded-full border-2 border-current lg:size-[22px]";
 const HEAD = `text-[17px] leading-[26px] ${SANS}`;
@@ -528,14 +527,7 @@ export default function NotAllAtOnce() {
           className={`mt-14 text-[17px] leading-6 lg:col-span-6 lg:mt-20 ${MONO}`}
         >
           <p>Our next step</p>
-          <div className="mt-px flex items-end gap-4">
-            <Blank className="min-h-10 w-[265px] min-w-0 lg:w-[455px]" />
-            <DrawnButton className={BUTTON}>Add</DrawnButton>
-          </div>
-          <div className="mt-5 flex gap-3">
-            <DrawnButton className={BUTTON}>Wait a season</DrawnButton>
-            <DrawnButton className={BUTTON}>Take it back</DrawnButton>
-          </div>
+          <Blank className="mt-px min-h-10 w-[265px] lg:w-[455px]" />
         </div>
       </ZineGrid>
       <figure className="mt-19 lg:-mt-[62px]">
@@ -553,11 +545,9 @@ export default function NotAllAtOnce() {
           ))}
         </ol>
         <ZineGrid className="mt-5">
-          <div className="flex items-center gap-3 lg:col-span-full">
-            <figcaption className={`mr-auto ${CAPTION}`}>fig. 6</figcaption>
-            <DrawnButton className={BUTTON}>Print</DrawnButton>
-            <DrawnButton className={BUTTON}>Clear</DrawnButton>
-          </div>
+          <figcaption className={`lg:col-span-full ${CAPTION}`}>
+            fig. 6
+          </figcaption>
         </ZineGrid>
       </figure>
 
@@ -796,10 +786,6 @@ export default function NotAllAtOnce() {
               </p>
             ),
           )}
-          <div className="flex gap-3 lg:mt-1">
-            <DrawnButton className={BUTTON}>Print</DrawnButton>
-            <DrawnButton className={BUTTON}>Clear</DrawnButton>
-          </div>
         </div>
       </ZineGrid>
 
