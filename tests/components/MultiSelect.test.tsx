@@ -336,7 +336,7 @@ describe("MultiSelect – behaviour specifics", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Signal" }),
-    ).toBeInTheDocument();
+    ).not.toHaveAttribute("aria-pressed");
     expect(
       screen.queryByRole("button", { name: "Select Signal" }),
     ).not.toBeInTheDocument();

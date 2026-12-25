@@ -115,6 +115,7 @@ function MultiSelectView({
               disabled={chipDisabled || option.state === "disabled"}
               hasWarning={option.hasWarning}
               role={isRadioGroup && !isCustom ? "radio" : undefined}
+              isToggle={chipAriaMode === "toggle"}
               ariaLabel={
                 isCustom || !option.label
                   ? undefined
