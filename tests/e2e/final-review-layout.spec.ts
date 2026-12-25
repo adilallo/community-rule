@@ -300,6 +300,53 @@ test.describe("Template detail layout", () => {
     expect(Math.abs(at.card - 450)).toBeLessThanOrEqual(1);
   });
 
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`gray shapes wait before they show, then stop fading (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      let answer = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      await page.route(
+        "**/create/review-template/consensus?*",
+        async (route) => {
+          if (!route.request().headers()["next-router-prefetch"]) await held;
+          await route.continue();
+        },
+      );
+      await page.goto("/templates", { waitUntil: "networkidle" });
+      await page
+        .locator('a[href^="/create/review-template/consensus"]')
+        .first()
+        .click();
+
+      const shapes = page.locator(".loading-shapes").first();
+      await shapes.waitFor();
+      const at = (time: number) =>
+        shapes.evaluate((element, now) => {
+          for (const motion of element.getAnimations()) {
+            motion.pause();
+            motion.currentTime = now;
+          }
+          const { visibility, opacity } = getComputedStyle(element);
+          return `${visibility} ${Number(opacity).toFixed(1)}`;
+        }, time);
+      const customize = page.getByRole("button", { name: "Customize" });
+      await expect(customize).toBeDisabled();
+      expect(await at(190)).toBe("hidden 1.0");
+      expect(await at(210)).toBe("visible 1.0");
+      expect(await at(1450)).toBe(
+        reducedMotion === "reduce" ? "visible 1.0" : "visible 0.5",
+      );
+      expect(await at(5210)).toBe("visible 1.0");
+
+      answer();
+      await shownCard(page).waitFor();
+      await expect(customize).toBeEnabled();
+      await expect(shapes).toHaveCount(0);
+    });
+  }
+
   test("the card keeps its drawn width beside the heading at 1024", async ({
     page,
   }) => {

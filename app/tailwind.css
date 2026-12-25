@@ -85,6 +85,43 @@
   }
 }
 
+/* Gray shapes: how long they wait to show, and one of their two fades. */
+:root {
+  --motion-shapes: 200ms;
+  --motion-breath: 2500ms;
+}
+
+/*
+ * What stands for content that is on its way stays out of sight at first, so a
+ * quick answer never flashes it. `!important` keeps this wait from the reset
+ * for reduced motion above, which would show the shapes at once.
+ */
+@utility loading-wait {
+  animation: loading-wait var(--motion-shapes) step-end !important;
+}
+
+/* The same wait, then two fades of the shapes, which then hold still. */
+@utility loading-shapes {
+  animation:
+    loading-wait var(--motion-shapes) step-end,
+    loading-fade var(--motion-breath) var(--motion-shapes) 2;
+  @media (prefers-reduced-motion: reduce) {
+    animation: loading-wait var(--motion-shapes) step-end !important;
+  }
+}
+
+@keyframes loading-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes loading-fade {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 /*
  * Dark text fields: drop OS chrome (Safari/Chrome inner bevel on focus)
  * and the yellow autofill wash. Utilities on each control still win.

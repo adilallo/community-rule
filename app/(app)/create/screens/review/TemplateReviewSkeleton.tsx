@@ -3,7 +3,6 @@ import { CreateFlowLockupCardStepShell } from "../../components/CreateFlowLockup
 
 const BAR_CLASS =
   "shrink-0 max-w-full bg-[var(--color-border-default-tertiary)] rounded-[var(--radius-200)]";
-const FADE_CLASS = "animate-pulse motion-reduce:animate-none";
 
 /**
  * Rows of template text, as wide as each bar; no width is the empty row. Each
@@ -45,7 +44,7 @@ export function TemplateReviewSkeleton() {
           </p>
           <div
             aria-hidden="true"
-            className={`flex flex-col gap-[var(--space-200)] py-[var(--space-300)] ${FADE_CLASS}`}
+            className="loading-shapes flex flex-col gap-[var(--space-200)] py-[var(--space-300)]"
           >
             <div className="flex h-9 items-center md:h-11">
               <div className={`h-7 w-[260px] ${BAR_CLASS}`} />
@@ -69,9 +68,9 @@ export function TemplateReviewSkeleton() {
       <div
         aria-hidden="true"
         data-expanded
-        className="rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
+        className="loading-wait rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
       >
-        <div className={`flex flex-col gap-[var(--rule-gap)] ${FADE_CLASS}`}>
+        <div className="loading-shapes flex flex-col gap-[var(--rule-gap)]">
           <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-transparent pb-[var(--rule-mark-space)]">
             <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
             <div className="border-l border-transparent" />

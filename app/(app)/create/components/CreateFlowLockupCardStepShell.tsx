@@ -49,6 +49,8 @@ type CreateFlowLockupCardStepShellProps = {
   pinLockup?: boolean;
   /** Whether the step's footer has a progress bar. */
   hasProgressBar?: boolean;
+  /** The page takes the place of its loading shapes. */
+  fadeIn?: boolean;
   /** Alerts shown above the card. */
   notices?: ReactNode;
   children: ReactNode;
@@ -61,6 +63,7 @@ export function CreateFlowLockupCardStepShell({
   lockup,
   pinLockup = false,
   hasProgressBar = false,
+  fadeIn = false,
   notices,
   children,
 }: CreateFlowLockupCardStepShellProps) {
@@ -72,7 +75,9 @@ export function CreateFlowLockupCardStepShell({
       contentTopBelowMd="space-800"
       className={`md:pt-[var(--space-600)] lg:my-auto ${sideBySide.shell}`}
     >
-      <div className="flex w-full min-w-0 flex-col gap-4 md:gap-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(564px,1fr)] lg:gap-[var(--space-600)]">
+      <div
+        className={`flex w-full min-w-0 flex-col gap-4 md:gap-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(564px,1fr)] lg:gap-[var(--space-600)] ${fadeIn ? "motion-fade" : ""}`}
+      >
         <div
           className={`title-column flex min-w-0 flex-col lg:justify-center tall:lg:sticky tall:lg:self-start ${sideBySide.lockup} ${sideBySide.column} ${pinLockup ? PINNED_ABOVE_CLASS : ""}`}
         >
