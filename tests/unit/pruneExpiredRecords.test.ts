@@ -92,7 +92,11 @@ describe("pruneExpiredRecords", () => {
     const result = await pruneExpiredRecords(
       {
         ...mocks.db,
-        upload: { findMany: uploadFindMany, deleteMany: uploadDeleteMany },
+        upload: {
+          findMany: uploadFindMany,
+          updateMany: vi.fn(),
+          deleteMany: uploadDeleteMany,
+        },
         publishedRule: { findMany: ruleFindMany, deleteMany: ruleDeleteMany },
       },
       now,
@@ -123,6 +127,47 @@ describe("pruneExpiredRecords", () => {
     ).toBe(GUEST_RULE_CLAIM_MAX_AGE_MS);
     expect(ruleWhere.where).not.toHaveProperty("claimTokenHash");
     expect(ruleWhere.where.OR).toBeUndefined();
+  });
+
+  it("keeps the files a Rule or draft still shows", async () => {
+    const uploadDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const uploadUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const deleteUploadFiles = vi.fn().mockResolvedValue(undefined);
+    const queryRaw = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: "up-shown" }])
+      .mockResolvedValueOnce([{ id: "logo-shown" }]);
+    const mocks = store({});
+    await pruneExpiredRecords(
+      {
+        ...mocks.db,
+        $queryRaw: queryRaw as never,
+        upload: {
+          findMany: vi
+            .fn()
+            .mockResolvedValueOnce([{ id: "up-1" }, { id: "up-shown" }])
+            .mockResolvedValueOnce([{ id: "logo-1" }, { id: "logo-shown" }]),
+          updateMany: uploadUpdateMany,
+          deleteMany: uploadDeleteMany,
+        },
+        publishedRule: {
+          findMany: vi.fn().mockResolvedValue([{ id: "rule-guest" }]),
+          deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+      },
+      new Date(),
+      { deleteUploadFiles },
+    );
+
+    expect(deleteUploadFiles.mock.calls).toEqual([[["up-1"]], [["logo-1"]]]);
+    expect(uploadDeleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["up-1"] } },
+    });
+    // Unlinked first, or the file's row would go with the guest Rule.
+    expect(uploadUpdateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["logo-shown"] } },
+      data: { ruleId: null },
+    });
   });
 
   it("does not treat a missing claim hash as an immediate delete", async () => {

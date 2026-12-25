@@ -1,11 +1,15 @@
 import { WORKSHOP_INQUIRY_RETENTION_MS } from "../privacyRetention";
 import { RULE_VISIBILITY } from "../ruleVisibility";
 import { GUEST_RULE_CLAIM_MAX_AGE_MS } from "./guestRuleClaim";
+import {
+  uploadIdsStillNamed,
+  type NamedUploadReader,
+} from "./uploads/namedUploads";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const UNLINKED_UPLOAD_MAX_AGE_MS = DAY_MS;
 
-export interface PruneStore {
+export interface PruneStore extends Partial<NamedUploadReader> {
   session: {
     deleteMany: (args: {
       where: { expiresAt: { lt: Date }; userId?: string };
@@ -31,6 +35,10 @@ export interface PruneStore {
       where: Record<string, unknown>;
       select: { id: true };
     }) => Promise<Array<{ id: string }>>;
+    updateMany: (args: {
+      where: { id: { in: string[] } };
+      data: { ruleId: null };
+    }) => Promise<{ count: number }>;
     deleteMany: (args: {
       where: Record<string, unknown>;
     }) => Promise<{ count: number }>;
@@ -109,6 +117,15 @@ export async function pruneExpiredRecords(
   };
 }
 
+async function stillNamed(
+  db: PruneStore,
+  ids: string[],
+  exceptRuleIds?: string[],
+): Promise<Set<string>> {
+  if (!db.$queryRaw) return new Set();
+  return uploadIdsStillNamed(db as NamedUploadReader, ids, exceptRuleIds);
+}
+
 async function pruneUnlinkedUploads(
   db: PruneStore,
   now: Date,
@@ -124,7 +141,9 @@ async function pruneUnlinkedUploads(
     },
     select: { id: true },
   });
-  const ids = rows.map((row) => row.id);
+  const found = rows.map((row) => row.id);
+  const named = await stillNamed(db, found);
+  const ids = found.filter((id) => !named.has(id));
   if (ids.length === 0) return 0;
   if (opts.deleteUploadFiles) {
     await opts.deleteUploadFiles(ids);
@@ -158,8 +177,17 @@ async function pruneOwnerlessGuestRules(
       where: { ruleId: { in: ids } },
       select: { id: true },
     });
-    if (opts.deleteUploadFiles && uploads.length > 0) {
-      await opts.deleteUploadFiles(uploads.map((row) => row.id));
+    const uploadIds = uploads.map((row) => row.id);
+    const named = await stillNamed(db, uploadIds, ids);
+    if (named.size > 0) {
+      await db.upload.updateMany({
+        where: { id: { in: [...named] } },
+        data: { ruleId: null },
+      });
+    }
+    const unused = uploadIds.filter((id) => !named.has(id));
+    if (opts.deleteUploadFiles && unused.length > 0) {
+      await opts.deleteUploadFiles(unused);
     }
   }
   const deleted = await db.publishedRule.deleteMany({

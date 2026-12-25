@@ -320,6 +320,11 @@ tokens and the drafts they carry, and workshop inquiries older than 12
 months. It leaves invitation token hashes in place: an expired link cannot
 be used to join, and that hash is how the person requests a new link.
 
+The same run deletes uploaded files that no Rule or draft uses any more, and
+the unclaimed Rules of visitors without an account together with their files.
+It needs `UPLOAD_ROOT` (§7). If that is unset while there are files to delete,
+the run fails and keeps them, so set it and run again.
+
 Manual runs:
 
 ```bash
