@@ -152,12 +152,21 @@ describe("Community card", () => {
     expect(saved().selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
   });
 
-  it("removes one setup answer and keeps the others", async () => {
+  it("opens the full list from a setup answer, where unticking removes it", async () => {
     openCard(FULL);
-    await userEvent.click(await button("Remove Physical risk"));
-    await waitFor(() =>
-      expect(screen.queryByText("Physical risk")).not.toBeInTheDocument(),
-    );
+    const chip = "Change Good to know, Physical risk";
+    const risk = { name: /^Our work carries physical risk/ };
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
+    await userEvent.click(await button(chip));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(6);
+    expect(screen.getByRole("checkbox", risk)).toBeChecked();
+    await userEvent.click(await button("Done"));
+    expect(await button(chip)).toHaveFocus();
+    await userEvent.click(await button(chip));
+    await userEvent.click(screen.getByRole("checkbox", risk));
+    await userEvent.click(await button("Done"));
+    expect(screen.queryByText("Physical risk")).not.toBeInTheDocument();
+    expect(await button("Add to Good to know")).toHaveFocus();
     expect(screen.getByText("Paid work")).toBeInTheDocument();
     reload();
     expect(await screen.findByText("Paid work")).toBeInTheDocument();
@@ -199,7 +208,7 @@ describe("Community card", () => {
 
   it("saves ticked setup answers with Done only", async () => {
     openCard(FULL);
-    await userEvent.click(await button("Add to good to know"));
+    await userEvent.click(await button("Add to Good to know"));
     await userEvent.click(
       screen.getByRole("checkbox", {
         name: "We pay some people to do our work",
@@ -207,7 +216,7 @@ describe("Community card", () => {
     );
     await userEvent.keyboard("{Escape}");
     expect(screen.getByText("Paid work")).toBeInTheDocument();
-    await userEvent.click(await button("Add to good to know"));
+    await userEvent.click(await button("Add to Good to know"));
     await userEvent.click(
       screen.getByRole("checkbox", {
         name: "We pay some people to do our work",

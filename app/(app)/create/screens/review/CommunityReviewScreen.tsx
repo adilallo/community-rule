@@ -173,7 +173,7 @@ export function CommunityReviewScreen() {
   });
 
   const openPanel = (part: CommunityCardPart) => {
-    switch (part) {
+    switch (part.startsWith("setup:") ? "setup" : part) {
       case "logo":
         return {
           title: card.logoTitle,
@@ -278,7 +278,11 @@ export function CommunityReviewScreen() {
               value={setupIds}
               doneLabel={card.done}
               onSave={(ticked) =>
-                save({ setupTraits: setupTraitsFromTickedIds(ticked) })
+                save(
+                  { setupTraits: setupTraitsFromTickedIds(ticked) },
+                  // The chip that opened the list goes when its answer does.
+                  ticked.some((id) => part === `setup:${id}`) ? part : "setup",
+                )
               }
             />
           ),
@@ -364,16 +368,6 @@ export function CommunityReviewScreen() {
                   kinds: kindIds.filter((kind) => kind !== id),
                 }),
                 "addKind",
-              )
-            }
-            onRemoveSetup={(id) =>
-              save(
-                {
-                  setupTraits: setupTraitsFromTickedIds(
-                    setupIds.filter((answer) => answer !== id),
-                  ),
-                },
-                "setup",
               )
             }
             canAddKind={moreKinds.length > 0}

@@ -10,7 +10,10 @@ import type messages from "../../../../../messages/en/index";
 
 type CardCopy = typeof messages.create.community.review.card;
 
-/** What the card can have open. `scale:<id>` changes one of several places of work. */
+/**
+ * What the card can have open. `scale:<id>` changes one of several places of
+ * work. `setup:<id>` opens the same list as `setup`, from that answer's chip.
+ */
 export type CommunityCardPart =
   | "logo"
   | "name"
@@ -22,7 +25,8 @@ export type CommunityCardPart =
   | `scale:${string}`
   | "size"
   | "stage"
-  | "setup";
+  | "setup"
+  | `setup:${string}`;
 
 export function communityCardOpenerId(part: CommunityCardPart): string {
   return `community-card-${part}`;
@@ -53,7 +57,6 @@ interface CommunityCardProps {
   open: CommunityCardPart | null;
   onOpen: (_part: CommunityCardPart) => void;
   onRemoveKind: (_id: string) => void;
-  onRemoveSetup: (_id: string) => void;
   /** Leaves out "Add another" once every kind is picked. */
   canAddKind: boolean;
   /** The list or field of the open answer, drawn beside its button. */
@@ -140,7 +143,6 @@ export function CommunityCard({
   open,
   onOpen,
   onRemoveKind,
-  onRemoveSetup,
   canAddKind,
   panel,
   inlineEdit,
@@ -374,7 +376,12 @@ export function CommunityCard({
         <div className={chips}>
           {mdUp
             ? answers.setup.map((answer) =>
-                removableChip(answer, onRemoveSetup),
+                chip(`setup:${answer.id}`, {
+                  label: answer.label,
+                  name: copy.changeGoodToKnow.replace("{answer}", answer.label),
+                  icon: "expand_more",
+                  opens: "dialog",
+                }),
               )
             : null}
           {!mdUp && setupCount > 0
