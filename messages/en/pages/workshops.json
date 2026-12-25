@@ -3,7 +3,7 @@
   "hero": {
     "eyebrow": "For credit unions, mutuals and co-ops",
     "title": "Get the rules right before the hard decision",
-    "body": "Facilitators from the Media Economies Design Lab at the University of Colorado Boulder help your board, committee or council work through a hard challenge and agree on the rules that will carry you through it.",
+    "body": "Facilitators from the Media Economies Design Lab at the University of Colorado Boulder help your board, committee or council work through a hard challenge and agree on the rules you will use to decide it.",
     "button": "Talk to a facilitator",
     "kitLine": "The kit is free for volunteer-run groups. Any member can run it.",
     "kitLink": "Get the kit",
@@ -18,7 +18,7 @@
     ]
   },
   "overview": {
-    "title": "Start with one room",
+    "title": "Start with one group of people",
     "body": "Bring the challenge you keep putting off",
     "button": "Talk to a facilitator",
     "rooms": [
@@ -29,10 +29,10 @@
     ]
   },
   "circle": {
-    "title": "Then we get around a table",
+    "title": "Then we meet and work on it with you",
     "paragraphs": [
       "We work on the challenge you brought. Big votes, boards that split on every big call, members who stopped showing up to vote. We have studied how co-ops, mutual aid groups and open source projects keep going when members disagree.",
-      "We also bring the deck, hundreds of cards on values, decision-making, membership, communication and conflict. We ask four questions about how you talk, who belongs, how you decide and what happens when you disagree.",
+      "We also bring the library, hundreds of agreements on values, decision-making, membership, communication and conflict. We ask four questions about how you talk, who belongs, how you decide and what happens when you disagree.",
       "We use the answers to those questions to work through your organization’s challenge with you. You leave with written rules for what you are facing. The next time it comes up your members know who decides."
     ],
     "button": "Talk to a facilitator",
@@ -72,7 +72,7 @@
   },
   "signup": {
     "title": "Tell us about your organization",
-    "intro": "We bring a facilitator and four questions your people have been answering by habit. Tell us a little about your organization. It takes a few minutes.",
+    "intro": "We bring a facilitator and four questions about how your organization works. Tell us a little about it. It takes a few minutes.",
     "optional": "Optional",
     "send": "Send to a facilitator",
     "sending": "Sending",
@@ -89,7 +89,7 @@
       "options": [
         { "id": "members-rarely-vote", "label": "Members rarely vote or take part" },
         { "id": "preparing-the-board", "label": "Finding and preparing people for the board" },
-        { "id": "board-and-management", "label": "Unclear lines between the board and management" },
+        { "id": "board-and-management", "label": "Unclear what the board decides and what managers decide" },
         { "id": "committees-unsure", "label": "Committees or councils unsure what they decide" },
         { "id": "disagreement", "label": "Disagreement on the board or a split to avoid" },
         { "id": "big-change", "label": "A big change ahead, such as a merger, a bylaw change or a new CEO or board chair" },
@@ -100,7 +100,7 @@
     },
     "question": {
       "label": "What question has nobody at your organization asked out loud?",
-      "hint": "The one everyone works around"
+      "hint": "The question people avoid asking"
     },
     "organizationName": { "label": "Organization name" },
     "organizationKind": {
@@ -174,7 +174,7 @@
       "questions": [
         {
           "q": "Would this replace our bylaws?",
-          "a": "No. Bylaws say what is legal, and your regulator’s rules still apply. A Rule says how you actually decide, and it sits beside them."
+          "a": "No. Bylaws say what is legal, and your regulator’s rules still apply. A Rule says how you actually decide. You keep both."
         },
         {
           "q": "What does it cost?",
@@ -202,14 +202,14 @@
     "honeypotLabel": "Company website"
   },
   "confirmationMail": {
-    "subject": "Got it",
-    "heading": "Got it",
+    "subject": "We got your message",
+    "heading": "We got your message",
     "preview": "Thanks for writing to us about {organization}.",
     "previewUnnamed": "Thanks for writing to us.",
     "reply": "Dani Shipley will read it closely and reply within two working days, usually with a question or two and a few times to talk.",
     "scheduleLead": "Want to pick a time now?",
     "scheduleButton": "Choose a time",
-    "kit": "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what the room works through, at communityrule.info/kit.",
+    "kit": "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what people do in each meeting, at communityrule.info/kit.",
     "signOff": "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder",
     "why": "Sent because you wrote to us at {host}.",
     "madeBy": "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309"

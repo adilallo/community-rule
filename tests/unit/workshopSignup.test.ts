@@ -109,15 +109,15 @@ describe("buildWorkshopConfirmationMail", () => {
     "carries the approved words when largeOrganization is %s",
     (largeOrganization) => {
       const mail = build({ largeOrganization, schedulingUrl: bookingUrl });
-      expect(mail.subject).toBe("Got it");
+      expect(mail.subject).toBe("We got your message");
       const doc = read(mail.html);
-      expect(doc.querySelector("h1")?.textContent).toBe("Got it");
+      expect(doc.querySelector("h1")?.textContent).toBe("We got your message");
       for (const body of [mail.text, doc.body.textContent ?? ""]) {
         expect(body).toContain(
           "Thanks for writing to us about Northside Credit Union. Dani Shipley will read it closely and reply within two working days, usually with a question or two and a few times to talk.",
         );
         expect(body).toContain(
-          "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what the room works through, at communityrule.info/kit.",
+          "The kit has the facilitator guide and its printable worksheets for five short meetings. It shows what people do in each meeting, at communityrule.info/kit.",
         );
         expect(body).toContain(
           "Dani Shipley, CommunityRule workshops, Media Economies Design Lab, University of Colorado Boulder",

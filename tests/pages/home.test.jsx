@@ -49,7 +49,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
+        "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
       ).length,
     ).toBeGreaterThan(0);
 
@@ -119,7 +119,7 @@ describe("Page", () => {
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Invite your members and change it together as you grow",
+        "Invite your members to read it and agree on changes as you grow",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -136,7 +136,7 @@ describe("Page", () => {
     });
     expect(
       screen.getAllByText(
-        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
+        "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
       ).length,
     ).toBeGreaterThan(0);
     const learnMore = screen.getAllByRole("link", {
@@ -282,7 +282,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
+          "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
         ).length,
       ).toBeGreaterThan(0);
     });
@@ -334,7 +334,7 @@ describe("Page", () => {
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
-        "Invite your members and change it together as you grow",
+        "Invite your members to read it and agree on changes as you grow",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -356,7 +356,7 @@ describe("Page", () => {
     await waitFor(() => {
       expect(
         screen.getAllByText(
-          "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
+          "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
         ).length,
       ).toBeGreaterThan(0);
     });
