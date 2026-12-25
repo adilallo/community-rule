@@ -7,9 +7,12 @@ import Button from "../../buttons/Button";
 import InputLabel from "../../type/InputLabel";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
-/** A filled button that becomes a round one from 640, edged like the chips. */
+/**
+ * An unselected chip with a plus, and a round + from 640. `enabled:` because
+ * Button's own ghost colors would win over plain ones.
+ */
 const COMPACT_ADD_CLASS =
-  "max-md:bg-[var(--color-surface-default-secondary)] max-md:text-[var(--color-content-default-tertiary)] md:px-[var(--space-200)] md:outline-solid md:outline-[length:var(--edge)] md:outline-offset-[calc(var(--edge)*-1)] md:outline-[var(--color-border-default-control)] md:hover:outline-[var(--color-border-default-brand-primary)] md:hover:[--edge:1.5px]";
+  "gap-[var(--space-100)] max-md:[--button-icon:12px] enabled:text-[color:var(--color-content-default-brand-primary)] enabled:outline-[var(--color-border-default-control)] enabled:hover:outline-[var(--color-border-default-brand-primary)] enabled:hover:[--edge:1.5px]";
 
 function MultiSelectView({
   label,
@@ -178,7 +181,7 @@ function MultiSelectView({
                 hasText={Boolean(addButtonText)}
                 className={
                   hasCompactAddButton
-                    ? `${COMPACT_ADD_CLASS} ${isSmall ? "[--edge:1.25px]" : "[--edge:2px]"}`
+                    ? `${COMPACT_ADD_CLASS} ${isSmall ? "p-[var(--space-200)] enabled:[--edge:1.25px]" : "p-[var(--space-300)] enabled:[--edge:2px]"}`
                     : ""
                 }
                 leadingIcon={
