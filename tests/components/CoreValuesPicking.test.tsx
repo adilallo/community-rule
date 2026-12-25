@@ -370,6 +370,42 @@ describe("Six picked", () => {
   });
 });
 
+describe("Seven picked, from a copied Rule", () => {
+  it("shows all seven, and saving one keeps the other six", async () => {
+    const seven = [...SIX, SEVENTH];
+    const ids = seven.map((value) => value.id);
+    openValues({
+      selectedCoreValueIds: ids,
+      coreValuesChipsSnapshot: seven.map(({ id, label }) => ({
+        id,
+        label,
+        state: "selected",
+      })),
+    });
+    for (const { label } of seven) {
+      expect(
+        await screen.findByRole("button", { name: label }),
+      ).toHaveAttribute("aria-pressed", "true");
+    }
+
+    const dialog = await openValue(SEVENTH.label);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: MEANING_ROW }),
+    );
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "We own up." },
+    });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
+        "We own up.",
+      ),
+    );
+    expect(savedPicks()).toEqual(ids);
+  });
+});
+
 describe("Value steps", () => {
   const picked = {
     selectedCoreValueIds: ["accountability"],

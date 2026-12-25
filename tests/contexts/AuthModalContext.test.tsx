@@ -238,9 +238,10 @@ describe("AuthModalProvider (header overlay)", () => {
       await user.click(
         screen.getByRole("button", { name: /open save and exit/i }),
       );
-      await user.click(
-        await screen.findByRole("button", { name: /leave without an email/i }),
-      );
+      const [leave] = await screen.findAllByRole("button", {
+        name: /leave without an email/i,
+      });
+      await user.click(leave);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.getByText("Left the flow: 1")).toBeInTheDocument();
     });

@@ -1,5 +1,19 @@
 {
   "_comment": "Article page. Figma: Archive / Learn article (22043:24010; phone 26205:201762)",
+  "printZine": {
+    "label": "Print this zine",
+    "ariaLabel": "Print this zine, opens in a new tab",
+    "pages": "PDF, {pages} pages on {sheets} sheets of letter paper",
+    "fold": "Print on both sides and flip on the short edge. Fold in half and staple."
+  },
+  "card": {
+    "dateLine": "{date}. {minutes}\u00a0minute\u00a0read"
+  },
+  "alsoInAnthology": "Also in the CommunityRule Anthology.",
+  "writeIn": {
+    "blank": "blank",
+    "blankDate": "blank for a date"
+  },
   "writeItDown": {
     "heading": "Write it down",
     "line": "Put what your community settles into its Rule, so the next person can read it on day one.",

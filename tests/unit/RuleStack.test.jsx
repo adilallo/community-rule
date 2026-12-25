@@ -62,6 +62,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   cleanup();
+  window.localStorage.clear();
 });
 
 async function waitForRuleStackCards() {
@@ -234,15 +235,13 @@ describe("RuleStack Component", () => {
     debugSpy.mockRestore();
   });
 
-  test("template click from home wipes any stale anonymous draft", async () => {
-    window.localStorage.setItem(
-      CREATE_FLOW_ANONYMOUS_KEY,
-      JSON.stringify({ title: "Stale Community" }),
-    );
-    window.localStorage.setItem(
-      CORE_VALUE_DETAILS_STORAGE_KEY,
-      JSON.stringify({ "1": { meaning: "stale", signals: "stale" } }),
-    );
+  test("opening a template from home preserves the draft and value details", async () => {
+    const draft = JSON.stringify({ title: "Oak Park Commons" });
+    const valueDetails = JSON.stringify({
+      "1": { meaning: "Trust", signals: "Share the minutes" },
+    });
+    window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, draft);
+    window.localStorage.setItem(CORE_VALUE_DETAILS_STORAGE_KEY, valueDetails);
 
     const user = userEvent.setup();
     render(<RuleStack />);
@@ -251,12 +250,10 @@ describe("RuleStack Component", () => {
     const consensusCard = screen.getByRole("link", { name: /Consensus/i });
     await user.click(consensusCard);
 
-    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
-    expect(
-      window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY),
-    ).toBeNull();
-
-    window.localStorage.clear();
+    expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(draft);
+    expect(window.localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY)).toBe(
+      valueDetails,
+    );
   });
 
   test("renders with proper semantic structure", async () => {

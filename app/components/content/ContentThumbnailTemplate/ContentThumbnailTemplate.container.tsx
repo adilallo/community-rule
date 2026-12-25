@@ -11,6 +11,7 @@ import {
   contentCatalogSlugForFallback,
   CONTENT_CATALOG_SLUG_ORDER,
 } from "../../../../lib/assetUtils";
+import ZineCard from "../ZineCard";
 import ContentThumbnailTemplateView from "./ContentThumbnailTemplate.view";
 import type { ContentThumbnailTemplateProps } from "./ContentThumbnailTemplate.types";
 
@@ -24,10 +25,23 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
     href,
     showByline = true,
     showLeadingImage = true,
-    dateLabel,
     leadingImageAlt,
-    leadingImageSrc,
   }) => {
+    const { title, description, date, card } = post.frontmatter;
+    if (card) {
+      return (
+        <ZineCard
+          title={title}
+          description={description}
+          date={date}
+          card={card}
+          href={href ?? `/blog/${post.slug}`}
+          verticalFrom={verticalFrom}
+          className={className}
+        />
+      );
+    }
+
     const variant = variantProp;
     const sizing = sizingProp;
     const getBackgroundImage = (
@@ -81,9 +95,7 @@ const ContentThumbnailTemplateContainer = memo<ContentThumbnailTemplateProps>(
         href={href ?? `/blog/${post.slug}`}
         showByline={showByline}
         showLeadingImage={showLeadingImage}
-        dateLabel={dateLabel}
         leadingImageAlt={leadingImageAlt}
-        leadingImageSrc={leadingImageSrc}
       />
     );
   },

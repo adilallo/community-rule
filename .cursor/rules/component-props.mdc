@@ -22,7 +22,7 @@ is a Figma-side concern only.
   consume that array as the single source of valid values.
 
 ```typescript
-export const CHIP_PALETTE_OPTIONS = ["primary", "secondary"] as const;
+export const CHIP_PALETTE_OPTIONS = ["default", "inverse"] as const;
 export type ChipPaletteValue = (typeof CHIP_PALETTE_OPTIONS)[number];
 ```
 

@@ -85,9 +85,9 @@ control receives a mutable array.
 
 - `MessagesProvider` with `messages/en` → access copy via `useMessages()`
   inside stories exactly like app code. Never hard-code user-facing strings.
-- `AuthModalProvider` and `CreateFlowProvider` (same stack as
+- `EnabledPagesProvider`, `AuthModalProvider` and `CreateFlowProvider` (same stack as
   `tests/utils/test-utils.tsx`) so `Top` and create-flow screens can mount.
-- `app/globals.css` + Inter / Bricolage Grotesque / Space Grotesk CSS
+- `app/globals.css` + Inter / Bricolage Grotesque CSS
   variables + `.font-inter` wrapper.
 - Dark canvas default and Figma breakpoints (`sm` 430, `md` 640, `lg` 1024,
   `xl` 1440).

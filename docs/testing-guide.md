@@ -45,6 +45,10 @@ TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.
 **the follow-up mail** (`tests/unit/ruleFollowUpDatabase.test.ts`) use the same
 variable: the limits count stored rows, and the mail claims them.
 
+**Pilot Rule seed** (`tests/unit/seedPilotRulesDatabase.test.ts`): the same
+setup. It rewrites and deletes Rules with a pilot name, and proves that the seed
+leaves a Rule alone when someone claims it between the read and the write.
+
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.

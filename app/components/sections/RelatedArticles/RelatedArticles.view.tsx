@@ -25,7 +25,7 @@ export function RelatedArticlesView({
         {posts.map((post) => (
           <li
             key={post.slug}
-            className="col-span-4 md:max-lg:last:odd:col-start-3"
+            className="col-span-4 flex md:max-lg:last:odd:col-start-3"
             data-testid={`related-${post.slug}`}
           >
             <ContentThumbnailTemplate

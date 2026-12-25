@@ -109,7 +109,6 @@ export function EmailChangeDialog({
               hasHelpIcon={false}
               autoComplete="email"
               inputMode="email"
-              className="max-md:h-11"
             />
           )}
         </form>

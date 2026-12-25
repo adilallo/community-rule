@@ -12,6 +12,12 @@ Single-locale (English) today; designed for i18n via `messages/`.
 
 ## Read before editing
 
+Read [coding guidelines](.cursor/rules/coding-guidelines.mdc) and the
+[contributor guide](CONTRIBUTING.md) first. Use its [Gitea workflow](CONTRIBUTING.md#gitea-workflow) and
+[public reporting precautions](CONTRIBUTING.md#public-reports). Keep
+credentials and personal editor settings local. Push or open a PR only
+when authorized. Use Gitea (`gt` for CLI work), never GitHub's `gh`.
+
 | If you're touching… | Load this rule |
 | --- | --- |
 | `app/components/**` | `component-structure.mdc`, `component-props.mdc`, `tailwind-styling.mdc` |
@@ -38,16 +44,14 @@ priors — they reflect deliberate decisions.
 3. **All user-visible text lives in `messages/`.** Hardcoded strings in
    components are a bug — even for placeholders.
 4. **Tests live in `tests/`, not co-located.** Mirror the source path
-   (`app/components/Foo` → `tests/components/Foo.test.tsx`).
-5. **Routes live inside groups** — `(marketing)`, `(app)`, `(admin)`,
-   `(dev)`. Don't drop a new route folder loose at the top of `app/`.
+   (`app/components/controls/Foo` → `tests/components/Foo.test.tsx`).
+5. **Routes live inside groups** — `(marketing)`, `(marketing-case-study)`,
+   `(app)`, `(admin)`, `(dev)`. Don't drop a new route folder loose at the top of `app/`.
    **Admin-only widgets** may live in **`app/(admin)/<route>/_components/`**
    when only that route uses them (e.g. **`WebVitalsDashboard`** on **`/monitor`**).
 6. **No new pathname-sniffing chrome.** Compose chrome via group/nested
    layouts, not `usePathname()` checks. (`ConditionalNavigation` is the
    sole tolerated exception — it carries SSR session state.)
-7. **No Linear ticket IDs in comments, commits, or PR copy.** Branch names
-   still carry `CR-<n>`. See `coding-guidelines.mdc`.
 
 ## Legacy / scaffolding
 
@@ -65,26 +69,14 @@ removal trigger.
 
 ## Verification recipe
 
-Run these (in order) before declaring a change done:
-
-```bash
-rm -rf .next            # only if you moved/renamed routes or layouts
-npx tsc --noEmit        # type check
-npm run knip            # unused files / exports (local; no remote CI)
-npx vitest run          # unit + component (~185 test files)
-npx next build          # production build + route manifest
-```
-
-For UI-only changes, also: `npm run storybook` and visually confirm.
-For E2E-relevant changes: `npm run e2e`.
-For changes under `prisma/`: `npm run migrate:smoke` (see
-[docs/testing-guide.md](docs/testing-guide.md) § *Running tests*).
+Follow [Verification](CONTRIBUTING.md#verification) in order, including
+the checks for UI, stories, browser journeys and Prisma when applicable.
+If you moved or renamed routes or layouts, remove only this checkout’s
+generated `.next` directory first. Report failed or skipped checks.
 
 ## Where else to look
 
 - [README.md](README.md) — human onboarding, scripts, project layout.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — local Postgres + Prisma + magic-link
-  setup, PR workflow.
 - [docs/README.md](docs/README.md) — index of user-facing docs.
 - [docs/create-flow.md](docs/create-flow.md) — wizard URL/persistence canon
   (read alongside `create-flow.mdc`).

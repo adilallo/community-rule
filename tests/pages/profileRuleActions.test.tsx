@@ -45,6 +45,7 @@ vi.mock("../../lib/create/api", () => ({
     viewerIsOwner: true,
   }),
   fetchServerDraftForProfile: async () => ({ hasDraft: false }),
+  loadServerDraft: async () => ({ ok: true, draft: null }),
   logout: vi.fn(),
   requestEmailChange: vi.fn(),
   respondToPendingGuestClaims: vi.fn(),

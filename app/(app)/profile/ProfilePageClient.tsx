@@ -162,7 +162,10 @@ export default function ProfilePageClient() {
   >(null);
   useEffect(() => {
     if (draftSavedMessage.take() === null) return;
-    setProfileSuccessMessage({ title: t("draftSavedTitle") });
+    setProfileSuccessMessage({
+      title: t("draftSavedTitle"),
+      description: t("draftSavedDescription"),
+    });
   }, [t]);
 
   /** State, so focus moves after the render that puts its target on the page. */
@@ -533,9 +536,11 @@ export default function ProfilePageClient() {
         setActionError(t("actionError"));
         return;
       }
-      if (!(await openRuleForInvitesFromProfile(stored, requestConfirm))) {
-        return;
-      }
+      const opened = await openRuleForInvitesFromProfile(
+        stored,
+        requestConfirm,
+      );
+      if (!opened) return;
       router.push(
         createFlowStepPath("confirm-stakeholders", {
           [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:

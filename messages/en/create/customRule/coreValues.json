@@ -31,6 +31,7 @@
     "placeholder": "Write a sentence or two.",
     "generateDraftHint": "See our first draft for this value",
     "filledHint": "These are your community’s words. Change anything that does not fit.",
+    "draftedHint": "A first draft. Change anything that does not fit.",
     "addValueButton": "Add to Rule",
     "customizeValueNameLabel": "Value name",
     "discardTitle": "Discard unsaved changes?",

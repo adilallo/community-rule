@@ -51,14 +51,24 @@ function isUntouched(key: string, value: unknown): boolean {
   );
 }
 
+/** Every answer a person gave. A key nobody thought of counts as one. */
+export function givenAnswers(state: CreateFlowState): Record<string, unknown> {
+  const answers: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(state)) {
+    if (NOT_ANSWERS.has(key)) continue;
+    const saved = savedForm(key, value);
+    if (!isBlank(saved) && !isUntouched(key, saved)) answers[key] = saved;
+  }
+  return answers;
+}
+
 /** True once a person has given an answer: only then is there a draft to lose. */
 export function createFlowStateHasAnswers(state: CreateFlowState): boolean {
-  return Object.entries(state).some(([key, value]) => {
-    // A guest's logo can be no more than this name until they log in.
-    if (NOT_ANSWERS.has(key) && key !== "communityAvatarFileName") return false;
-    const saved = savedForm(key, value);
-    return !isBlank(saved) && !isUntouched(key, saved);
-  });
+  // A guest's logo can be no more than this name until they log in.
+  return (
+    Boolean(state.communityAvatarFileName?.trim()) ||
+    Object.keys(givenAnswers(state)).length > 0
+  );
 }
 
 /** 53 bits: enough to tell one person's versions apart, not a secret. */

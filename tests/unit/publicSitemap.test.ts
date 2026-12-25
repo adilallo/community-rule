@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ARTICLES_AWAITING_FINAL_COPY } from "../../lib/content";
 import { buildPublicSitemap } from "../../lib/publicSitemap";
 import { PRODUCTION_SITE_ORIGIN, sitemapUrl } from "../../lib/siteMetadata";
 import { GOVERNANCE_TEMPLATE_CATALOG } from "../../lib/templates/governanceTemplateCatalog";
+import { ZINE_NUMBERS, zineHref, zinePdfHref } from "../../lib/zines";
 
 const urls = buildPublicSitemap().map((entry) => entry.url);
 
@@ -13,9 +13,20 @@ describe("buildPublicSitemap", () => {
     expect(GOVERNANCE_TEMPLATE_CATALOG).toHaveLength(13);
     expect(urls).toEqual([
       PRODUCTION_SITE_ORIGIN,
-      ...["/about", "/workshops", "/learn", "/templates", "/how-it-works"].map(
-        sitemapUrl,
-      ),
+      ...[
+        "/about",
+        "/workshops",
+        "/learn",
+        "/templates",
+        "/how-it-works",
+        "/blog/making-decisions-without-hierarchy",
+        "/blog/operational-security-mutual-aid",
+        "/blog/integrating-new-members-without-dilution",
+        "/blog/resolving-active-conflicts",
+        "/blog/how-chaos-concentrates-control",
+        "/blog/the-price-of-leaving",
+        "/blog/not-all-at-once",
+      ].map(sitemapUrl),
       ...GOVERNANCE_TEMPLATE_CATALOG.map(({ slug }) =>
         sitemapUrl(`/create/review-template/${slug}`),
       ),
@@ -26,7 +37,7 @@ describe("buildPublicSitemap", () => {
     const held = [
       "/press",
       "/privacy",
-      ...[...ARTICLES_AWAITING_FINAL_COPY].map((slug) => `/blog/${slug}`),
+      ...ZINE_NUMBERS.filter((number) => !zinePdfHref(number)).map(zineHref),
     ];
     for (const path of held) expect(urls).not.toContain(sitemapUrl(path));
   });

@@ -28,10 +28,10 @@ describe("resolveBlogPageBackgroundColor", () => {
   it("uses the section SVG fill when the banner file exists", () => {
     expect(
       resolveBlogPageBackgroundColor({
-        slug: "making-decisions-without-hierarchy",
+        slug: "digital-mediation-and-the-death-of-nuance",
         frontmatterColor: "#F3F3F1",
       }),
-    ).toBe("#ECC98E");
+    ).toBe("#FDEFD2");
   });
 
   it("falls back to frontmatter when there is no section SVG", () => {

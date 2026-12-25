@@ -6,6 +6,7 @@ import {
   getAssetPath,
 } from "./assetUtils";
 import { cloudronAppOrigin } from "./cloudronAppOrigin";
+import { isZineSlug } from "./zines";
 import metadataMessages from "../messages/en/metadata.json";
 
 /**
@@ -164,7 +165,10 @@ export function articleShareImages(
   slug: string,
   alt: string,
 ): ShareImage[] | undefined {
-  if (!(CONTENT_CATALOG_SLUG_ORDER as readonly string[]).includes(slug)) {
+  if (
+    !isZineSlug(slug) &&
+    !(CONTENT_CATALOG_SLUG_ORDER as readonly string[]).includes(slug)
+  ) {
     return undefined;
   }
   return [shareImage(contentBlogOgPath(slug), alt)];
@@ -218,7 +222,8 @@ export function routeMetadata(
   const defaultImages = defaultShareImages();
   const openGraph = metadata.openGraph ?? {};
   const twitter = metadata.twitter ?? {};
-  const pageTitle = typeof metadata.title === "string" ? metadata.title : undefined;
+  const pageTitle =
+    typeof metadata.title === "string" ? metadata.title : undefined;
   const pageDescription =
     typeof metadata.description === "string" ? metadata.description : undefined;
   const mergedOpenGraph = {

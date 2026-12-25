@@ -79,12 +79,14 @@ describe("ContentBanner", () => {
       <ContentBanner
         post={{
           ...mockPost,
-          slug: "resolving-active-conflicts",
+          slug: "knowledge-management-and-institutional-amnesia",
           frontmatter: {
             ...mockPost.frontmatter,
             thumbnail: {
-              vertical: "resolving-active-conflicts-vertical.svg",
-              horizontal: "resolving-active-conflicts-horizontal.svg",
+              vertical:
+                "knowledge-management-and-institutional-amnesia-vertical.svg",
+              horizontal:
+                "knowledge-management-and-institutional-amnesia-horizontal.svg",
             },
           },
         }}
@@ -104,7 +106,7 @@ describe("ContentBanner", () => {
     );
     expect(horizontalBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/resolving-active-conflicts-horizontal.svg",
+      "/content/blog/knowledge-management-and-institutional-amnesia-horizontal.svg",
     );
 
     const sectionBackground = container.querySelector(
@@ -118,7 +120,7 @@ describe("ContentBanner", () => {
     );
     expect(sectionBackground?.querySelector("img")).toHaveAttribute(
       "src",
-      "/content/blog/resolving-active-conflicts-section.svg",
+      "/content/blog/knowledge-management-and-institutional-amnesia-section.svg",
     );
 
     const copyColumn = container.querySelector('[data-node-id="19189:9010"]');

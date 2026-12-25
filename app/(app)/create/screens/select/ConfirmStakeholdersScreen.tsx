@@ -164,7 +164,6 @@ function SuggestChangesField({
         ref={fieldRef}
         id={id}
         inputSize="medium"
-        className="min-h-11"
         hasHelpIcon={false}
         label={t("suggestChangesLabel")}
         value={value}
@@ -424,7 +423,6 @@ export function ConfirmStakeholdersScreen() {
                 id="invite-member-email"
                 type="email"
                 inputSize="medium"
-                className="min-h-11"
                 hasHelpIcon={false}
                 label={t("emailLabel")}
                 placeholder={t("emailPlaceholder")}

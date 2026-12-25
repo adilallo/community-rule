@@ -1,10 +1,13 @@
 # Recommendation Matrix — Implementation Context
 
-**Status:** Implemented. This doc is the canonical spec — keep code in sync with it.
+> **Historical design.** This records the original matrix, including proposed
+> endpoints. For current behavior see the [API reference](../api.md),
+> [facet definitions](../../lib/create/customRuleFacets.ts) and
+> [ranking code](../../lib/server/methodRecommendations.ts).
 
 **Authoring:** Committed JSON under `data/create/customRule/` plus `npx prisma db seed` — no runtime `.xlsx` import.
 
-**Related:** [`docs/create-flow.md`](../create-flow.md) (wizard URLs and stages), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) (API route table).
+**Related:** [`docs/create-flow.md`](../create-flow.md) (wizard URLs and stages).
 
 This doc documents the **method facet matrix** that powers ranking from shared facet data:
 

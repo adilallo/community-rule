@@ -52,7 +52,6 @@ describe("press page", () => {
       "Email the press contact",
       "Ask to interview them, Mutual Aid Colorado",
       "Ask to interview them, Boulder Food Not Bombs",
-      "Ask to interview them, Boulder Street Medics",
     ]) {
       for (const link of screen.getAllByRole("link", { name })) {
         expect(link).toHaveAttribute("href", MAILTO);
@@ -86,12 +85,25 @@ describe("press page", () => {
     for (const [name, slug] of [
       ["Mutual Aid Colorado", "mutual-aid-colorado"],
       ["Boulder Food Not Bombs", "food-not-bombs"],
-      ["Boulder Street Medics", "boulder-county-street-medics"],
+      ["Boulder County Street Medics", "boulder-county-street-medics"],
     ]) {
       expect(
         screen.getByRole("link", { name: `Read their story, ${name}` }),
       ).toHaveAttribute("href", `/use-cases/${slug}`);
     }
+  });
+
+  test("only the medics' card offers no interview", async () => {
+    await renderPressPage();
+
+    expect(
+      screen
+        .getAllByRole("link", { name: /^Ask to interview them/ })
+        .map((link) => link.getAttribute("aria-label")),
+    ).toEqual([
+      "Ask to interview them, Mutual Aid Colorado",
+      "Ask to interview them, Boulder Food Not Bombs",
+    ]);
   });
 
   test("says what the medics do and not where", async () => {

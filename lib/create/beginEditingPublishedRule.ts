@@ -1,10 +1,7 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { buildPublishPayload } from "./buildPublishPayload";
-import {
-  CUSTOM_RULE_FACETS,
-  PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
-} from "./customRuleFacets";
-import { createFlowStateHasAnswers } from "./finishedAnswers";
+import { PUBLISHED_CUSTOM_RULE_SELECTION_KEYS } from "./customRuleFacets";
+import { createFlowStateHasAnswers, givenAnswers } from "./finishedAnswers";
 import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
@@ -61,55 +58,63 @@ function sameCopy(a: unknown, b: unknown): boolean {
   );
 }
 
+/** Printed values only: the page lists every value it offers beside them. */
+function pickedValues(rows: unknown): unknown {
+  if (!Array.isArray(rows)) return null;
+  return rows
+    .filter((row) => row?.state !== "unselected")
+    .map((row) => `${row?.id}: ${trimmedText(row?.label)}`)
+    .sort();
+}
+
+const SELECTION_KEYS = new Set<PropertyKey>(
+  PUBLISHED_CUSTOM_RULE_SELECTION_KEYS,
+);
+
+/** An answer without what the site changes on its own, such as the order of picks. */
+function comparable(key: string, value: unknown): unknown {
+  if (SELECTION_KEYS.has(key)) return sortedIds(value);
+  if (key === "coreValuesChipsSnapshot") return pickedValues(value);
+  if (key === "howToSuggestChanges") return tidyHowToSuggestChanges(value);
+  return typeof value === "string" ? value.trim() : value;
+}
+
+/**
+ * True when loading this finished Rule over `state` loses nothing. Answers the
+ * Rule cannot bring back, such as the size or people not invited yet, make it
+ * false as soon as they are given.
+ */
 export function createFlowStateMatchesPublishedRule(
   state: CreateFlowState,
   last: StoredLastPublishedRule,
 ): boolean {
-  const patch = createFlowStateFromPublishedRule(last);
-  const title = typeof state.title === "string" ? state.title.trim() : "";
-  const patchTitle = typeof patch.title === "string" ? patch.title.trim() : "";
-  if (title !== patchTitle) return false;
-  if (
-    trimmedText(state.communityContext) !== trimmedText(patch.communityContext)
-  ) {
+  const given = givenAnswers(state);
+  const restored = givenAnswers(createFlowStateFromPublishedRule(last));
+  return Object.keys({ ...given, ...restored }).every((key) =>
+    sameCopy(comparable(key, given[key]), comparable(key, restored[key])),
+  );
+}
+
+/**
+ * True when Finish would make this very Rule from `state`: it is the draft the
+ * Rule came from, also with answers a Rule does not hold. A logo still staged
+ * in the browser is not in `state`, so ask for that apart.
+ */
+export function publishedRuleWasMadeFrom(
+  state: CreateFlowState,
+  last: StoredLastPublishedRule,
+): boolean {
+  try {
+    const made = buildPublishPayload(state);
+    return (
+      made.ok &&
+      made.title === last.title.trim() &&
+      trimmedText(made.summary) === trimmedText(last.summary) &&
+      sameCopy(made.document, last.document)
+    );
+  } catch {
     return false;
   }
-  if (trimmedText(state.summary) !== trimmedText(patch.summary)) {
-    return false;
-  }
-  if (
-    tidyHowToSuggestChanges(state.howToSuggestChanges) !==
-    tidyHowToSuggestChanges(patch.howToSuggestChanges)
-  ) {
-    return false;
-  }
-  for (const key of PUBLISHED_CUSTOM_RULE_SELECTION_KEYS) {
-    if (sortedIds(state[key]) !== sortedIds(patch[key])) return false;
-  }
-  for (const row of CUSTOM_RULE_FACETS) {
-    if (
-      !sameCopy(
-        state[row.detailOverridesStateKey],
-        patch[row.detailOverridesStateKey],
-      )
-    ) {
-      return false;
-    }
-  }
-  if (
-    !sameCopy(
-      state.customMethodCardFieldBlocksById,
-      patch.customMethodCardFieldBlocksById,
-    )
-  ) {
-    return false;
-  }
-  if (
-    !sameCopy(state.customMethodCardMetaById, patch.customMethodCardMetaById)
-  ) {
-    return false;
-  }
-  return true;
 }
 
 /**

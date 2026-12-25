@@ -408,36 +408,40 @@
   },
   "boulderCountyStreetMedics": {
     "pageBackground": "var(--color-surface-invert-brand-red)",
-    "title": "Boulder Street Medics",
-    "summary": "We teach first aid skills in Boulder, free, to anyone. We are a teaching group, not a care service. In an emergency, call 911. We are a small crew building the team.",
+    "title": "Boulder County Street Medics",
+    "summary": "We teach first aid skills in Boulder, free, so people can look after each other. In an emergency, call 911.",
     "document": {
       "sections": [
         {
           "categoryName": "Values",
           "entries": [
             {
-              "title": "Free, always",
-              "body": "No dues, no fees, no ticketed sessions.\n\nWe are slipping if someone is charged or made to feel they owe us."
-            },
-            {
               "title": "Competence",
-              "body": "We practise a skill until it is solid and teach it from published sources.\n\nWe are slipping if someone teaches from memory or past their own training."
+              "body": "We practice until we are good at it and teach what we know well. Nobody keeps a job they cannot do."
             },
             {
-              "title": "Accountability",
-              "body": "We answer to the people we teach, and members can read every decision that lasts.\n\nWe are slipping if nobody can find or explain a decision."
+              "title": "Solidarity",
+              "body": "We teach each other as equals and look after each other. In an emergency, we help."
+            },
+            {
+              "title": "Consent",
+              "body": "We ask first, and no is a full answer."
+            },
+            {
+              "title": "Free, always",
+              "body": "Nobody is charged or made to feel they owe us."
             },
             {
               "title": "Honesty",
-              "body": "A session that did not run is recorded as not run.\n\nWe are slipping if the numbers look better than the day did."
+              "body": "We say what happened and where a class ends. Members can read every decision that lasts and ask why."
             },
             {
-              "title": "A hard boundary",
-              "body": "Every class says where it ends.\n\nWe are slipping if a student leaves thinking they learned more than we taught."
+              "title": "Shared power",
+              "body": "We share more of the decisions as people do the work and finish trials."
             },
             {
               "title": "Joy",
-              "body": "Sessions and meetings stay short and worth coming to.\n\nWe are slipping if people leave more tired than they came."
+              "body": "Sessions and meetings stay short and worth coming to."
             }
           ]
         },
@@ -445,114 +449,20 @@
           "categoryName": "Communication",
           "entries": [
             {
-              "title": "Every session",
-              "blocks": [
-                {
-                  "label": "Before we start",
-                  "body": "Two instructors stay the whole time. A safety officer teaches no station and may be one of the two. Releases are ready to sign.\n\nIf one of these is missing and nobody can step in, the session does not run. The coordinator tells students and logs it as not run.\n\nThe safety officer checks each person’s signed release before their first drill. An adult who has not signed may watch.\n\nIf a lesson card is not checked, skip that skill."
-                },
-                {
-                  "label": "Say this out loud",
-                  "body": "We are a teaching group, not a care service.\n\nAnyone can say REAL REAL with both arms crossed overhead, and every drill stops. Saying stop can be part of a drill, so it does not end one. Let’s all try it now.\n\nYou can sit out anything and never say why.\n\nAsk before you touch someone, wait for a yes, and ask again if the touch changes.\n\nIf you feel faint, sit down and tell us."
-                },
-                {
-                  "label": "While we practise",
-                  "body": "At most six students for each instructor teaching a station, and four when moving someone. Tourniquets and wound packing go on trainers only. No real needles or blades."
-                },
-                {
-                  "label": "If something real happens",
-                  "body": "Say REAL REAL. The safety officer takes charge and makes sure 911 is called and given our address. The other instructor takes everyone who is not helping out of the room. Members may help as any bystander may."
-                },
-                {
-                  "label": "Afterwards",
-                  "body": "Write one page on what happened before the next session. Write up any incident the same day."
-                }
-              ]
+              "title": "How we treat each other",
+              "body": "Be kind and direct. Ask before you touch. No harassment and no discrimination. Instructors do not flirt with or pursue students. Everyone gets a turn to talk."
             },
             {
               "title": "Signal",
-              "blocks": [
-                {
-                  "label": "Core principle and scope",
-                  "body": "Members talk between sessions in one Signal group, for scheduling and quick questions. Ask the coordinator to add you."
-                },
-                {
-                  "label": "How it works",
-                  "body": "If a chat settles something that outlasts a session, someone copies it to the decision log. A member with no phone or email picks up notices at sessions."
-                },
-                {
-                  "label": "Norms",
-                  "body": "Keep it short. No health details about anyone. Our channels are never used to plan, recruit for or promote any protest or other action."
-                }
-              ]
-            },
-            {
-              "title": "Shared records",
-              "blocks": [
-                {
-                  "label": "Core principle and scope",
-                  "body": "A decision that outlasts a session goes in the decision log. It counts once it is there. Safety calls happen first and are logged after."
-                },
-                {
-                  "label": "How it works",
-                  "body": "Whoever decides writes one line. The date, what was decided, who decided, why, and when we look at it again."
-                },
-                {
-                  "label": "Norms",
-                  "body": "Every member can read the log. It holds no student names and no health details."
-                }
-              ]
-            },
-            {
-              "title": "How we run meetings",
-              "blocks": [
-                {
-                  "label": "Core principle and scope",
-                  "body": "We aim to hold one free session a month. Once two people hold roles, the crew also meets for up to an hour in the week after it."
-                },
-                {
-                  "label": "How it works",
-                  "body": "Open with one word each on how you are, or pass. Agree who keeps the meeting moving and who writes, and swap next time. Decisions first. When the founder brings a proposal, someone else keeps the meeting moving and the founder speaks last. Close by reading back each decision and who does what. Once a quarter, ask what is working, whether this Rule still fits and how many people hold roles."
-                },
-                {
-                  "label": "Norms",
-                  "body": "Start and end on time. Before a decision, leave a quiet half minute, then everyone gets a turn or passes. Anyone may ask for a pause and never has to say why. Tell the coordinator what would make meetings easier for you."
-                }
-              ]
+              "body": "We use one Signal group, and any decision that lasts goes in the log with a reason.\n\nOur channels are never used to plan or promote a protest or other action."
             },
             {
               "title": "Speaking for the group",
-              "blocks": [
-                {
-                  "label": "Core principle and scope",
-                  "body": "The coordinator speaks for the group. Anyone else asks the coordinator first. You can always speak for yourself."
-                },
-                {
-                  "label": "How it works",
-                  "body": "If a reporter, an official or another group contacts you, say you will pass it on and tell the coordinator the same day. If someone asks the group for care, say we are a teaching group, not a care service, and there is no way to book it."
-                },
-                {
-                  "label": "Norms",
-                  "body": "After an incident only the coordinator speaks, briefly, with facts only and no names or health details."
-                }
-              ]
+              "body": "The core speaks for the group. Anyone can speak for themselves. Anyone may help in an emergency, as any bystander may. Beyond that, nobody offers care in our name. Nobody collects money or signs anything for us."
             },
             {
               "title": "Records about people",
-              "blocks": [
-                {
-                  "label": "Core principle and scope",
-                  "body": "We keep the least we can."
-                },
-                {
-                  "label": "How it works",
-                  "body": "We accept any name and never ask for ID or immigration status. Only a parent or guardian signing a release uses their legal name."
-                },
-                {
-                  "label": "Norms",
-                  "body": "We delete on request, except the few legal and safety records we have to keep."
-                }
-              ]
+              "body": "We accept any name and never ask for ID or immigration status. The log and chat hold no student names or health details. We delete what we hold about you if you ask, except the few legal and safety records we have to keep."
             }
           ]
         },
@@ -561,50 +471,32 @@
           "entries": [
             {
               "title": "Open admission",
-              "blocks": [
-                {
-                  "label": "Who it covers and why",
-                  "body": "Any adult who has come to a session can ask to join. You never have to join to come to a class."
-                },
-                {
-                  "label": "How it works",
-                  "body": "Ask the coordinator. You sign one line saying you join by mutual consent for the group’s purpose, using the name you go by. The coordinator writes back to confirm. Someone usually walks you through this Rule in your first month."
-                },
-                {
-                  "label": "Expectations and limits",
-                  "body": "No dues and no set hours. You get a voice in decisions and can read the log. Take a break or leave whenever you like, and hand back anything you hold. Membership ends against someone’s will only for a serious breach, with the concern in writing, at least 7 days to respond and a support person if they want one."
-                }
-              ]
+              "body": "Any adult who has come to a session can ask to join. Every core member approves each new member. Read this Rule, then sign one line saying you join. There are no dues or set hours. Leave whenever you like and hand back what you hold."
+            },
+            {
+              "title": "Trials",
+              "body": "Everyone who joins the crew or the core does a trial first. It is the same for everyone, and it goes both ways. You are also finding out if you trust us.\n\nWe agree an end date, three to six months away.\n\nWe run sessions together and you take on one real area of work.\n\nWe check in along the way.\n\nAnyone can tell the core a concern about someone on a trial, in private.\n\nAt the end, you and the core each say yes or no. Either can stop sooner without giving a reason, and you can stay a member."
             },
             {
               "title": "Roles and teaching",
               "blocks": [
                 {
-                  "label": "Roles",
-                  "body": "We start with four. Coordinator, money, sessions and courses. For now the founder is the coordinator and covers every role. Any member may ask to take one and gets a written answer within 14 days. If none is free, we split one. Once three people hold roles, nobody holds more than two."
+                  "label": "The guide",
+                  "body": "Every class follows our approved teaching guide. The core approves it and any change to it. It covers safety, consent, releases, emergencies, group sizes and under 18s. A class that cannot meet it does not run."
                 },
                 {
-                  "label": "How you become an instructor",
-                  "body": "Tell the coordinator. You assist, then teach beside someone, then teach while someone watches. Two people sign you off for each lesson card, and neither is you. To run a station you hold a current CPR and AED card and the training that lesson needs. A guest with a current instructor credential for that skill can teach too."
+                  "label": "Instructors",
+                  "body": "You hold a current CPR and AED card and are signed off for what you teach, as the guide sets out. Until the crew first reaches five people, the core can waive the sign off. Nothing else is waived."
                 },
                 {
-                  "label": "What we teach",
-                  "body": "Only from checked lesson cards. Each card names its source, is checked by two people and says where the lesson ends."
+                  "label": "Children",
+                  "body": "No member is ever alone with a minor, or messages one privately, unless it is their own child."
                 }
               ]
             },
             {
-              "title": "Acting for the group",
-              "blocks": [
-                {
-                  "label": "Do",
-                  "body": "Follow the safety officer’s calls. If you stand to gain from a decision, say so and step out of it."
-                },
-                {
-                  "label": "Do not",
-                  "body": "Offer, promise or arrange care in the group’s name. Collect or hold money for the group. Sign anything for the group unless your role covers it. Wear our name or logo outside our sessions and courses, unless you are speaking for the group with agreement."
-                }
-              ]
+              "title": "What belongs to whom",
+              "body": "Joining gives you a part in the work, not a share of what the group uses. What each person has put in, such as domains, equipment and money, stays theirs. Membership, a trial, a role or a core seat transfers none of it. Only a signed agreement does. What you lend stays yours. What you buy for the group is a gift unless you list it as a loan first. We keep one written list of what each person put in or lent. The group may repay some of it if it can afford to."
             }
           ]
         },
@@ -612,88 +504,24 @@
           "categoryName": "Decision-making",
           "entries": [
             {
-              "title": "Decision speeds",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "Find the line that fits and follow it."
-                },
-                {
-                  "label": "Step-by-step instructions",
-                  "body": "Someone could get hurt. The safety officer decides at once, or the other instructor if the safety officer cannot.\n\nIt is inside your role. You decide.\n\nIt costs money. See Spending limits.\n\nIt affects other people or the whole group. For now the founder decides after asking for advice.\n\nIt changes this Rule. Send the coordinator your new words. For now the founder decides the same way, and members get 7 days notice."
-                },
-                {
-                  "label": "Objections and deadlocks",
-                  "body": "Changes to where a class ends or how we describe care wait for legal review. Teaching scope never widens and there is never a way to request care."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "Which card to use, Everyday decisions, Emergencies, Roles and working groups"
-                }
-              ]
+              "title": "The core decides",
+              "body": "The core has the final say for now. Members take part and the crew runs the day to day. When the crew reaches five people, they sit down and agree what members decide. Whatever all five agree on starts then. On the rest, the core keeps the final say until they agree. Until something is agreed, members do not vote on the core."
             },
             {
-              "title": "One person decides",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "While the group is small, the founder makes the decisions that affect everyone, after asking members for advice. It is a stage and is meant to end."
-                },
-                {
-                  "label": "Step-by-step instructions",
-                  "body": "The founder asks the people it affects, decides, and logs it with a line on why.\n\nWhen a second person holds a role, the founder talks it through with them first and looks for agreement.\n\nWhen three or more do, big decisions go to a meeting or a written round first.\n\nWhen seven people hold roles, the founder included, the founder offers a charter at the next quarterly review. If it is not signed, the founder logs why and asks again each quarter.\n\nOnce seven members sign, members decide by consent, the founder has the same say as any other member, and at least one other member gets full access to every account."
-                },
-                {
-                  "label": "Objections and deadlocks",
-                  "body": "Any member may ask for a decision to be looked at again, read the charter draft, or ask for the charter sooner. Each request gets a written answer within 14 days. Until the charter is signed, no change to this Rule removes, delays or narrows this path, the consent steps or the way to raise a concern about the founder."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "Decisions that affect everyone, Big decisions, Changing this Rule"
-                }
-              ]
+              "title": "Founding principles",
+              "body": "These change only with the core’s yes.\n\nWe teach so people can look after each other.\n\nTeaching is free.\n\nNobody teaches past their training.\n\nThe teaching guide’s safety, consent and child safety rules are never skipped."
             },
             {
-              "title": "Consent (sociocracy)",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "Not in force yet. It starts when seven members sign the charter."
-                },
-                {
-                  "label": "Step-by-step instructions",
-                  "body": "Send the proposal to everyone 3 days ahead, or 7 for a change to this Rule. Ask questions, then give reactions, then ask each person if they object. With no objection it passes. Log it with a date to look at it again. More than half the members take part, and never fewer than two."
-                },
-                {
-                  "label": "Objections and deadlocks",
-                  "body": "An objection names a harm to the group, the people we teach or our purpose. A preference is not an objection. Ask what would fix it and change the proposal. After two rounds without an answer, things stay as they are and someone reworks it."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "After the charter"
-                }
-              ]
+              "title": "The crew runs the day to day",
+              "body": "The crew is the core and every current member whose trial ended in a yes from both sides. It starts with its second person. Until then, the core asks people on a trial what they think. The crew picks dates, rooms and checked lessons and shares out the work. Tell everyone what you propose and ask each person if they object. An objection names a harm, not a preference. With no objection it passes. If someone objects, change it together. If that fails, the core decides and says why. Otherwise the core steps in only for safety, the law, this Rule or our purpose, and says why."
             },
             {
               "title": "Spending limits",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "Up to $500 on one item, a member decides alone. Over $500, get the founder’s yes in writing before you spend. A message is enough."
-                },
-                {
-                  "label": "Step-by-step instructions",
-                  "body": "Send the receipt to whoever keeps the costs ledger. The group holds no funds yet, so spend only what you are willing to give."
-                },
-                {
-                  "label": "Objections and deadlocks",
-                  "body": "No yes, no spending. The founder’s own costs go on the same ledger. After a charter, members set this rule."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "What a member spends, Spending"
-                }
-              ]
+              "body": "Up to $500 on one item, a member decides alone and spends only what they are willing to give. Over $500, get the core’s yes in writing first."
+            },
+            {
+              "title": "Changing this Rule",
+              "body": "The core can change this Rule after telling members 7 days ahead."
             }
           ]
         },
@@ -701,67 +529,20 @@
           "categoryName": "Conflict management",
           "entries": [
             {
-              "title": "Conflict ladder",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "Conflict is normal. Deal with it early, with as few people as it takes."
-                },
-                {
-                  "label": "How it works",
-                  "body": "One. Talk to each other within 14 days, or skip this if it feels unsafe. You can start with this. When this happened, it affected me like this. Next time I would like this. How was it for you?\n\nTwo. Either of you may ask for outside mediation through a local community service.\n\nThree. With no agreement after 45 days, the coordinator decides what the group needs. Once three people hold roles, two members who are not part of it decide instead. You both get the reason in writing."
-                },
-                {
-                  "label": "Protections and fallbacks",
-                  "body": "If the founder is part of it, the founder does not decide.\n\nRaise a concern about the founder in writing, or out loud to any member, who writes it down and passes it on without your name if you ask. People may still guess, so you can go straight to outside mediation. You get a written answer within 14 days.\n\nIf that does not settle it, someone from outside recommends. We ask the mediation service first. If it has nobody, you name up to three people with no tie to us and the founder may turn down one. The founder answers in writing within 7 days, and follows the advice or logs why not."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "Any conflict between people in the group, the founder included."
-                }
-              ]
+              "title": "Danger",
+              "body": "Call 911. Serious harm, or anything involving a child, can go straight to 911. Ask nobody first, whoever it is about, the core included. If your job requires you to report, telling us does not count."
             },
             {
               "title": "Precautionary suspension",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "Harm, threats, harassment, violence, sexual misconduct, touching someone without asking or a risk to a student skip the ladder. Act now."
-                },
-                {
-                  "label": "How it works",
-                  "body": "If anyone is in danger, call 911. At a session either instructor or the safety officer may stop everything or ask anyone to leave. Between sessions the coordinator may suspend someone at once for 30 days. A decision follows in that time, with the reason in writing. It is renewed only in writing with a reason."
-                },
-                {
-                  "label": "Protections and fallbacks",
-                  "body": "The person harmed never has to meet or speak with the other person. If the concern is about the founder, the founder has no contact with that person and stays away from sessions they attend until someone from outside recommends what happens next."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "Anyone at a session or in the group."
-                }
-              ]
+              "body": "This covers threats, harassment, violence, sexual misconduct and touching someone without asking. Either instructor can stop a session or send anyone home for the day. Only the safety group can suspend someone. It is made of core members, and for now nobody in the group can suspend them. A suspension lasts up to 30 days while the person is heard and a decision is made in writing. It ends then unless renewed in writing with a reason. The person harmed never has to meet or speak with the other person. Decisions about harm go in the log without names or details."
             },
             {
-              "title": "Working with children",
-              "blocks": [
-                {
-                  "label": "Core principle",
-                  "body": "Under 18s may come to a session at our discretion. No walk ins under 18."
-                },
-                {
-                  "label": "How it works",
-                  "body": "A parent or guardian asks ahead with the RSVP, signs the release in their legal name and stays in the room the whole time. The coordinator says yes or no before the day. Under 18s practise only on their own guardian or on trainers. No tourniquet goes on them and they are never the person being moved."
-                },
-                {
-                  "label": "Protections and fallbacks",
-                  "body": "No member is ever alone with a minor other than their own child. Members take no photographs while a minor is in the room. If you suspect abuse or neglect of a child, call 1-844-CO-4-KIDS, or 911 first if the child is in danger. That never goes through the conflict steps."
-                },
-                {
-                  "label": "Applies to",
-                  "body": "Every session and course."
-                }
-              ]
+              "title": "Conflict ladder",
+              "body": "Talk to each other first if it feels safe. Either of you can ask for outside mediation. If that does not settle it, the core decides and says why in writing. The core can end a membership for a serious breach, after 7 days to respond."
+            },
+            {
+              "title": "A concern about the core",
+              "body": "Tell the core or any member, who can pass it on without your name. While we are this small, the core may still guess who you are. The core may not respond, and nobody outside reviews it. Sometimes it only means we are not the right fit. If you say someone in the core harmed you, they do not contact you unless you ask. Raising a concern or leaving is never a breach."
             }
           ]
         }

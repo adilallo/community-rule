@@ -269,7 +269,6 @@ export const ShareView = memo(function ShareView({
                     ref={inviteFieldRef}
                     type="email"
                     inputSize="medium"
-                    className="min-h-11"
                     hasFormHeader={false}
                     hasHelpIcon={false}
                     label={copy.addPeoplePlaceholder}
