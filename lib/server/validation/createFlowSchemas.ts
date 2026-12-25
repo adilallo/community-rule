@@ -5,8 +5,9 @@ import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../lib/create/customMethodCardWizardConstants";
+import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChanges";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
-import { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
+import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
 import { assertPlainJsonValue, DEFAULT_PLAIN_JSON_LIMITS } from "./plainJson";
 
 const flowStepTuple = FLOW_STEP_ORDER as unknown as [string, ...string[]];
@@ -74,12 +75,21 @@ const customMethodCardMetaEntrySchema = z.object({
   supportText: z.string().max(CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS),
 });
 
-/** Normalized (trim + lowercase) stakeholder email for drafts + publish. */
+/** One invitation at a time: trimmed, lowercased, and refused when it is no address. */
 const stakeholderEmailSchema = z
   .string()
   .max(320)
   .transform((s) => s.trim().toLowerCase())
   .pipe(z.string().email());
+
+/**
+ * Any text, or one bad address would refuse the whole Rule or draft. Publishing
+ * sorts the bad ones out and names them. This caps the size only: the routes
+ * know the owner's address and count the people with `overReaderCap()`.
+ */
+const stakeholderEmailListSchema = z
+  .array(z.string().transform((s) => s.trim().toLowerCase()))
+  .max(MAX_LISTED_EMAILS);
 
 export { MAX_STAKEHOLDER_EMAILS } from "../../../lib/create/stakeholderLimits";
 
@@ -183,10 +193,8 @@ export const createFlowStateSchema = z
     serverDraftRevision: z.string().max(40).optional(),
     lastFinish: z.string().max(40).optional(),
     sections: z.array(z.unknown()).optional(),
-    stakeholderEmails: z
-      .array(stakeholderEmailSchema)
-      .max(MAX_STAKEHOLDER_EMAILS)
-      .optional(),
+    stakeholderEmails: stakeholderEmailListSchema.optional(),
+    howToSuggestChanges: z.string().max(HOW_TO_SUGGEST_CHANGES_MAX).optional(),
   })
   .passthrough()
   .superRefine((data, ctx) => {
@@ -219,10 +227,7 @@ export const publishRuleBodySchema = z.object({
       return t.length > 0 ? t : null;
     }),
   document: publishedRuleDocumentSchema,
-  stakeholderEmails: z
-    .array(stakeholderEmailSchema)
-    .max(MAX_STAKEHOLDER_EMAILS)
-    .optional(),
+  stakeholderEmails: stakeholderEmailListSchema.optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z
     .object({
@@ -295,7 +300,7 @@ export function uniqueStakeholderEmailsForPublish(
   const out: string[] = [];
   for (const raw of emails) {
     const e = raw.trim().toLowerCase();
-    if (e === pub || seen.has(e)) continue;
+    if (e === "" || e === pub || seen.has(e)) continue;
     seen.add(e);
     out.push(e);
   }

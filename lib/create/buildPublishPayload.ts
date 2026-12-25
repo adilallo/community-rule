@@ -17,6 +17,7 @@ import {
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
+import { tidyHowToSuggestChanges } from "./howToSuggestChanges";
 import {
   hasLibraryDecisionSteps,
   libraryWordingRecord,
@@ -203,6 +204,13 @@ export function buildPublishPayload(
       : undefined;
   if (avatar) {
     document.communityAvatarUrl = avatar;
+  }
+
+  const howToSuggestChanges = tidyHowToSuggestChanges(
+    state.howToSuggestChanges,
+  );
+  if (howToSuggestChanges) {
+    document.howToSuggestChanges = howToSuggestChanges;
   }
 
   const fieldBlocks = state.customMethodCardFieldBlocksById;

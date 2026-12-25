@@ -125,7 +125,11 @@ export function useCreateFlowExit({
             setDraftSaveBannerMessage?.(saveFailed);
             return;
           }
-          answers = mergeIntoAccountDraft(account.draft ?? {}, draftState);
+          answers = mergeIntoAccountDraft(
+            account.draft ?? {},
+            draftState,
+            user.email,
+          );
         }
         const result = await saveDraftToServer({
           ...answers,

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   formatInviteCountWord,
+  invitedPeople,
   isInviteEmail,
   parseInvitePaste,
 } from "../../lib/create/parseInviteEmails";
-import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
+import { postRuleStakeholderBodySchema } from "../../lib/server/validation/createFlowSchemas";
 
 describe("parseInviteEmails", () => {
   it("splits comma, semicolon, tab, line and space lists", () => {
@@ -85,8 +86,8 @@ describe("parseInviteEmails", () => {
       "jo@example.org.",
       "not an address",
     ]) {
-      const { success } = createFlowStateSchema.safeParse({
-        stakeholderEmails: [address],
+      const { success } = postRuleStakeholderBodySchema.safeParse({
+        email: address,
       });
       expect([address, isInviteEmail(address)]).toEqual([address, success]);
     }
@@ -127,6 +128,38 @@ describe("parseInviteEmails", () => {
     expect(result).toEqual({
       added: ["ana@example.org", "bo@example.org"],
       invalid: ["jo@example"],
+      overLimit: ["cy@example.org"],
+      skippedDuplicate: 1,
+    });
+  });
+
+  it("counts each good address once, and never the owner", () => {
+    expect(
+      invitedPeople(
+        [
+          " Ana@example.org ",
+          "ana@example.org",
+          "<dev@example.org>",
+          "",
+          "maya@example.org",
+        ],
+        "Maya@example.org",
+      ),
+    ).toEqual(["ana@example.org"]);
+    expect(invitedPeople(undefined)).toEqual([]);
+  });
+
+  it("gives refused addresses and the owner none of the places", () => {
+    expect(
+      parseInvitePaste(
+        "bo@example.org, maya@example.org, cy@example.org",
+        ["ana@example.org", "<dev@example.org>", "maya@example.org"],
+        2,
+        "maya@example.org",
+      ),
+    ).toEqual({
+      added: ["bo@example.org"],
+      invalid: [],
       overLimit: ["cy@example.org"],
       skippedDuplicate: 1,
     });

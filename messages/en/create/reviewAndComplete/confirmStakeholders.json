@@ -2,6 +2,7 @@
   "title": "Invite people to\u00a0read\u00a0your\u00a0Rule",
   "description": "Everyone you add gets a private link by email. They can read the Rule but not edit it.",
   "previewCaption": "What people will see",
+  "suggestChangesLabel": "How people can suggest changes, optional",
   "emailLabel": "Add people by email",
   "emailPlaceholder": "name@example.org",
   "add": "Add",

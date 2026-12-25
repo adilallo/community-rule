@@ -18,6 +18,7 @@ import {
 import { getSessionUser } from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
+import { withoutHowToSuggestChanges } from "../../../../../lib/create/howToSuggestChanges";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
 import { nextCopyTitle } from "../../../../../lib/create/nextCopyTitle";
 
@@ -77,7 +78,7 @@ export const POST = apiRoute<RouteContext>(
             owned.map((rule) => rule.title),
           ),
           summary: source.summary,
-          document: source.document,
+          document: withoutHowToSuggestChanges(source.document),
           uneditedCopy: true,
         },
       });

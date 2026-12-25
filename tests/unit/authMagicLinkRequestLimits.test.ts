@@ -55,6 +55,31 @@ describe("magic link request limits, with the real limiter", () => {
   });
 });
 
+describe("a draft sent along with a login link", () => {
+  const people = Array.from({ length: 300 }, (_, i) => `p${i}@example.org`);
+  const withList = (email: string, stakeholderEmails: string[]) =>
+    request(email, "10.0.9.1", { draft: { title: "T", stakeholderEmails } });
+
+  it("may invite 300 people beside refused addresses and the person's own, not 301", async () => {
+    const refused = await withList("own@example.com", [
+      ...people,
+      "one-more@example.org",
+    ]);
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error.message).toBe(
+      "You can invite up to 300 people to a Rule. Ask an organizer if your community needs more.",
+    );
+
+    // The refusal spent neither wait.
+    const sent = await withList("own@example.com", [
+      "own@example.com",
+      "<dev@example.org>",
+      ...people,
+    ]);
+    expect(sent.status).toBe(200);
+  });
+});
+
 describe("the wait between two emails to one address", () => {
   let ip = 0;
   let person = 0;
