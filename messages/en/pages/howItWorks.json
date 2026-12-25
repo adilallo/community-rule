@@ -181,7 +181,7 @@
       },
       {
         "title": "Choose whose email can edit the Rule",
-        "answer": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. Use your community’s shared inbox if it has one. Write down who can open that inbox and check the list whenever someone leaves. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
+        "answer": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. You can use a shared inbox. Everyone who can open it can edit the Rule. Write down who can open it and check the list whenever someone leaves. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
       },
       {
         "title": "List the keys people forget",
