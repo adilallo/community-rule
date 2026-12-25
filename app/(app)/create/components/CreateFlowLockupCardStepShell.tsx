@@ -17,17 +17,17 @@ const PINNED_ABOVE_CLASS =
 
 /**
  * Side by side, heading and card center on the middle of the window. The top
- * bar is 72 tall and the footer 82, or 62 with no progress bar, so the paddings
+ * bar is 72 tall and the footer 70, or 62 with no progress bar, so the paddings
  * differ to make up for it. A change to either bar's height moves these numbers.
  */
 const SIDE_BY_SIDE_CLASS = {
   progressBar: {
-    shell: "tall:lg:pt-[22px]",
+    shell: "pb-[var(--space-600)] tall:lg:pt-[22px]",
     lockup: "tall:lg:top-[22px]",
     column: "tall:lg:min-h-[calc(100dvh-188px)]",
   },
   noProgressBar: {
-    shell: "tall:lg:pt-[2px]",
+    shell: "pb-[var(--space-300)] tall:lg:pt-[2px]",
     lockup: "tall:lg:top-[2px]",
     column: "tall:lg:min-h-[calc(100dvh-148px)]",
   },
@@ -52,7 +52,7 @@ type CreateFlowLockupCardStepShellProps = {
   children: ReactNode;
 };
 
-/** Lockup + card: two halves from `lg`, where only the card scrolls. */
+/** Lockup + card, side by side from `lg`, where only the card scrolls. */
 export function CreateFlowLockupCardStepShell({
   lockupTitle,
   lockupDescription,
@@ -67,9 +67,9 @@ export function CreateFlowLockupCardStepShell({
   return (
     <CreateFlowStepShell
       contentTopBelowMd="space-800"
-      className={`pb-[var(--space-300)] md:pt-[var(--space-600)] lg:my-auto ${sideBySide.shell}`}
+      className={`md:pt-[var(--space-600)] lg:my-auto ${sideBySide.shell}`}
     >
-      <div className="flex w-full min-w-0 flex-col gap-4 md:gap-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)]">
+      <div className="flex w-full min-w-0 flex-col gap-4 md:gap-[var(--space-800)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(564px,1fr)] lg:gap-[var(--space-600)]">
         <div
           className={`title-column flex min-w-0 flex-col lg:justify-center tall:lg:sticky tall:lg:self-start ${sideBySide.lockup} ${sideBySide.column} ${pinLockup ? PINNED_ABOVE_CLASS : ""}`}
         >

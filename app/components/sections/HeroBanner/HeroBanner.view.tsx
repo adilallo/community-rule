@@ -97,7 +97,7 @@ function HeroBannerView({
             ariaLabel={ruleAriaLabel}
             onOpen={onOpenRule}
             className="z-10 lg:min-w-0 lg:flex-1"
-            ruleClassName="md:rule-l lg:max-lg2:[--rule-title:var(--text-medium-heading)] lg:max-lg2:[--rule-title-line:var(--text-medium-heading--line-height)] md:[--rule-description-inset:var(--space-300)] md:[--rule-edge-space:var(--space-400)] md:[--rule-gap:var(--space-400)] md:[--rule-header:136px] md:[--rule-section-gap:var(--space-400)] md:[--rule-title-pad:var(--space-600)_var(--space-400)]"
+            ruleClassName="md:rule-l lg:max-lg2:[--rule-title:var(--text-medium-heading)] lg:max-lg2:[--rule-title-line:var(--text-medium-heading--line-height)] md:[--rule-description-inset:var(--space-300)] md:[--rule-edge-space:var(--space-400)] md:[--rule-gap:var(--space-400)] md:[--rule-header:136px] md:[--rule-section-gap:var(--space-400)] md:[--rule-text-line:var(--text-label-l--line-height)] md:[--rule-text:var(--text-label-l)] md:[--rule-title-line:var(--text-heading-xl--line-height)] md:[--rule-title:var(--text-heading-xl)] md:[--rule-title-pad:var(--space-600)_var(--space-400)]"
           />
         </div>
       </div>

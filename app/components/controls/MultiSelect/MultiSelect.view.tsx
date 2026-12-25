@@ -164,7 +164,13 @@ function MultiSelectView({
                 ariaLabel={addButtonAriaLabel}
                 disabled={atLimit}
                 hasText={Boolean(addButtonText)}
-                className={hasCompactAddButton ? COMPACT_ADD_CLASS : ""}
+                className={
+                  hasCompactAddButton
+                    ? COMPACT_ADD_CLASS
+                    : addButtonText
+                      ? "px-0"
+                      : ""
+                }
                 leadingIcon={
                   <Icon
                     name="add"

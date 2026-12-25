@@ -15,7 +15,8 @@ import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
 
 const INK = "text-[color:var(--color-content-invert-primary)]";
 const TITLE = `w-full min-w-0 break-words font-bricolage-grotesque text-[length:var(--rule-title)] font-bold leading-[var(--rule-title-line)] ${INK}`;
-const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-medium leading-[var(--rule-text-line)] ${INK}`;
+const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-[number:var(--rule-text-weight)] leading-[var(--rule-text-line)] ${INK}`;
+const SECTION_NAME = `w-full min-w-0 break-words [font-family:var(--rule-section-font)] text-[length:var(--rule-section)] font-[number:var(--rule-section-weight)] leading-[var(--rule-section-line)] ${INK}`;
 const HOVER_EDGE =
   "outline-2 -outline-offset-2 outline-transparent outline-solid hover:outline-[var(--color-border-invert-brand-primary)]";
 const FOCUS_RING =
@@ -305,35 +306,38 @@ export function RuleView({
       {hasCategories ? (
         <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
           {categories?.map((category, categoryIndex) => (
-            <MultiSelect
+            <div
               key={categoryIndex}
-              label={category.name}
-              hasHelpIcon={false}
-              size="s"
-              palette="inverse"
-              chipSelectAriaLabel={category.chipSelectAriaLabel}
-              options={category.chipOptions}
-              onChipClick={(chipId) => {
-                category.onChipClick?.(category.name, chipId);
-              }}
-              onAddClick={() => {
-                category.onAddClick?.(category.name);
-              }}
-              onCustomChipConfirm={(chipId, value) => {
-                category.onCustomChipConfirm?.(category.name, chipId, value);
-              }}
-              onCustomChipClose={(chipId) => {
-                category.onCustomChipClose?.(category.name, chipId);
-              }}
-              hasAddButton={
-                !hideCategoryAddButton && category.hasAddButton !== false
-              }
-              addButtonText={category.addButtonText ?? ""}
-              addButtonAriaLabel={category.addButtonAriaLabel}
-              chipAriaMode={category.chipAriaMode}
-              flag={category.flag}
-              className="w-full"
-            />
+              className="flex w-full min-w-0 flex-col gap-[var(--space-200)]"
+            >
+              <p className={SECTION_NAME}>{category.name}</p>
+              <MultiSelect
+                hasFormHeader={false}
+                size="s"
+                palette="inverse"
+                chipSelectAriaLabel={category.chipSelectAriaLabel}
+                options={category.chipOptions}
+                onChipClick={(chipId) => {
+                  category.onChipClick?.(category.name, chipId);
+                }}
+                onAddClick={() => {
+                  category.onAddClick?.(category.name);
+                }}
+                onCustomChipConfirm={(chipId, value) => {
+                  category.onCustomChipConfirm?.(category.name, chipId, value);
+                }}
+                onCustomChipClose={(chipId) => {
+                  category.onCustomChipClose?.(category.name, chipId);
+                }}
+                hasAddButton={
+                  !hideCategoryAddButton && category.hasAddButton !== false
+                }
+                addButtonText={category.addButtonText ?? ""}
+                addButtonAriaLabel={category.addButtonAriaLabel}
+                chipAriaMode={category.chipAriaMode}
+                flag={category.flag}
+              />
+            </div>
           ))}
         </div>
       ) : null}
