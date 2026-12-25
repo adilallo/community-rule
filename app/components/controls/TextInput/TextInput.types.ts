@@ -5,7 +5,7 @@ export interface TextInputProps extends Omit<
   "size" | "value" | "onChange" | "onFocus" | "onBlur"
 > {
   /**
-   * "medium" is 40px on phones and 44px from 640. "small" stays 40px.
+   * "medium" is 44px and "small" is 40px, at every width.
    * @default "medium"
    */
   inputSize?: TextInputSizeValue;

@@ -192,6 +192,25 @@ test("a value step returns to its row and asks about changed words", async ({
   expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(76);
 });
 
+for (const width of [1280, 390]) {
+  test(`one-line fields are 44 tall at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await page.goto("/create/community-name", { waitUntil: "networkidle" });
+    const name = page.getByRole("main").getByRole("textbox");
+    expect((await name.boundingBox())!.height).toBe(44);
+    await page.goto("/create/review-template/consensus", {
+      waitUntil: "networkidle",
+    });
+    await page.getByRole("button", { name: "Customize", exact: true }).click();
+    for (const label of [/what is your community called/i, /where/i]) {
+      const field = page
+        .getByRole("dialog")
+        .getByRole("textbox", { name: label });
+      expect((await field.boundingBox())!.height).toBeCloseTo(44, 1);
+    }
+  });
+}
+
 for (const label of [/what is your community called/i, /where/i]) {
   test(`Enter in ${label} continues to values with focus on the step`, async ({
     page,

@@ -400,7 +400,6 @@ export default function LoginForm({
                 }
                 hasHelpIcon={false}
                 maxLength={EMAIL_MAX_LEN}
-                className="max-md:h-11"
               />
             </form>
             {terms || privacy ? (
