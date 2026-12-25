@@ -336,6 +336,7 @@ describe("MultiSelect – behaviour specifics", () => {
         .getByRole("button", { name: "Add card" })
         .compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(note.parentElement).toHaveClass("max-md:flex-wrap");
     expect(note.querySelector("svg, img")).toBeNull();
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });

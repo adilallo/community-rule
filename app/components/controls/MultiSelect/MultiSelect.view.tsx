@@ -5,6 +5,7 @@ import Chip from "../Chip";
 import Icon from "../../asset/icon";
 import Button from "../../buttons/Button";
 import InputLabel from "../../type/InputLabel";
+import { SentenceWithList } from "../../type/SentenceWithList";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
 /** A ghost button that becomes the round outline one from 640. */
@@ -153,7 +154,11 @@ function MultiSelectView({
         })}
 
         {(showAddButton || flag || note) && (
-          <span className="inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)]">
+          <span
+            className={`inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)] ${
+              note ? "max-md:flex-wrap" : ""
+            }`}
+          >
             {showAddButton ? (
               <Button
                 buttonType={addButtonText ? "ghost" : "outline"}
@@ -201,13 +206,13 @@ function MultiSelectView({
             ) : null}
             {note ? (
               <span
-                className={`min-w-0 text-x-small-paragraph ${
+                className={`min-w-0 text-x-small-paragraph wrap-break-word ${
                   isInverse
                     ? "text-[color:var(--color-content-invert-primary)]"
                     : "text-[color:var(--color-content-default-primary)]"
                 }`}
               >
-                {note}
+                <SentenceWithList text={note} />
               </span>
             ) : null}
           </span>

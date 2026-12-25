@@ -1,5 +1,6 @@
 import ProportionBar from "../../progress/ProportionBar";
 import Button from "../../buttons/Button";
+import { SentenceWithList } from "../../type/SentenceWithList";
 import type { CreateFlowFooterProps } from "./CreateFlowFooter.types";
 import { CREATE_FLOW_FOOTER_SCRIM_CLASS } from "../../../(app)/create/components/createFlowLayoutTokens";
 
@@ -14,6 +15,7 @@ export function CreateFlowFooterView({
   className = "",
   footerAriaLabel,
 }: CreateFlowFooterProps) {
+  const hasLine = message !== undefined;
   return (
     <footer
       className={`relative bg-black w-full pb-[env(safe-area-inset-bottom,0px)] ${className}`}
@@ -21,14 +23,27 @@ export function CreateFlowFooterView({
       aria-label={footerAriaLabel}
     >
       <div className={CREATE_FLOW_FOOTER_SCRIM_CLASS} aria-hidden />
-      <div className="page-container">
+      {/*
+       * 29.1em is the width inside the margins on a 390px phone, at the line's
+       * 12px. Below that, and with much larger text, the line has its own row
+       * above both buttons. Two lines are taller than a button, so on a phone
+       * their height is kept while there is no line yet. Otherwise the first
+       * pick moves the footer.
+       */}
+      <div className="page-container @container text-x-small-paragraph">
         {hasProgressBar && (
           <div className="pt-[var(--space-300)]">
             <ProportionBar progress={proportionBarProgress} />
           </div>
         )}
 
-        <div className="flex items-center justify-between py-[var(--space-300)] gap-[var(--space-300)]">
+        <div
+          className={`flex items-center justify-between py-[var(--space-300)] gap-[var(--space-300)] ${
+            hasLine
+              ? "@max-[29.1em]:flex-wrap @max-[29.1em]:gap-y-[var(--space-200)]"
+              : ""
+          }`}
+        >
           <Button
             buttonType="ghost"
             palette="default"
@@ -40,25 +55,40 @@ export function CreateFlowFooterView({
             Back
           </Button>
 
-          {/* The basis puts the line on its own row at 200 percent text. */}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[var(--space-300)] gap-y-[var(--space-200)]">
-            {message !== undefined && (
+          <div
+            className={`flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[var(--space-300)] gap-y-[var(--space-200)] ${
+              hasLine ? "max-md:min-h-[2lh] @max-[29.1em]:contents" : ""
+            }`}
+          >
+            {hasLine && (
               <p
                 id={messageId}
                 role="status"
-                className="min-w-0 flex-1 basis-[7.5rem] text-right text-x-small-paragraph text-[color:var(--color-content-default-tertiary)] empty:basis-0 md:text-small-paragraph"
+                className="min-w-0 flex-1 basis-[min-content] text-right text-x-small-paragraph wrap-break-word text-[color:var(--color-content-default-tertiary)] empty:basis-0 @max-[29.1em]:order-first @max-[29.1em]:flex @max-[29.1em]:min-h-[2lh] @max-[29.1em]:min-w-full @max-[29.1em]:flex-col @max-[29.1em]:justify-end md:basis-[7.5rem] md:text-small-paragraph"
               >
                 {shortMessage === message ? (
                   message
                 ) : (
                   <>
-                    <span className="md:hidden">{shortMessage}</span>
+                    <span className="md:hidden">
+                      <SentenceWithList text={shortMessage ?? ""} />
+                    </span>
                     <span className="max-md:hidden">{message}</span>
                   </>
                 )}
               </p>
             )}
-            {secondButton && <div className="min-w-0">{secondButton}</div>}
+            {secondButton && (
+              <div
+                className={`min-w-0 ${
+                  hasLine
+                    ? "@max-[29.1em]:flex @max-[29.1em]:flex-1 @max-[29.1em]:justify-end"
+                    : ""
+                }`}
+              >
+                {secondButton}
+              </div>
+            )}
           </div>
         </div>
       </div>

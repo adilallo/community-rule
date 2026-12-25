@@ -80,6 +80,7 @@
   "missingParts": {
     "noCard": "No agreement yet for {parts}.",
     "ownCard": "Check that your own agreement covers {parts}.",
+    "ownCardShort": "Check that yours covers {parts}.",
     "or": "or",
     "and": "and",
     "more": "{parts} and {count} more",
@@ -88,7 +89,7 @@
         "chat": "your group chat",
         "meetings": "meetings",
         "records": "records",
-        "passwords": "who holds the passwords"
+        "passwords": "passwords"
       },
       "membership": {
         "joining": "joining",

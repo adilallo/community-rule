@@ -40,6 +40,7 @@ const PARTS = {
 export type MissingPartsCopy = {
   noCard: string;
   ownCard: string;
+  ownCardShort: string;
   or: string;
   and: string;
   more: string;
@@ -47,9 +48,8 @@ export type MissingPartsCopy = {
   questions: Record<DeckId, string>;
 };
 
-/** Below 640 a longer list names this many and counts the rest. */
-const NAMED_WHEN_SHORT = 3;
-const LONGEST_SHORT_LIST = 4;
+/** A longer list, with its commas, spaces and period, takes a third line at 390. */
+const LONGEST_SHORT_LIST = 33;
 
 const jobs = jobsFile as unknown as JobsFile;
 
@@ -79,6 +79,29 @@ function joinNames(names: readonly string[], word: string): string {
   return `${names.slice(0, -1).join(", ")} ${word} ${names[names.length - 1]}`;
 }
 
+/** A word joiner is needed too: a line can break after a hyphen. */
+function onOneLine(text: string): string {
+  return text.replaceAll(" ", "\u00a0").replaceAll("-", "-\u2060");
+}
+
+/** The words for below 640, where the only line break comes before the list. */
+function shortSentence(
+  sentence: string,
+  names: readonly string[],
+  word: string,
+  copy: MissingPartsCopy,
+): string {
+  const [lead, end] = sentence.split(" {parts}");
+  const all = joinNames(names, word) + end;
+  const list =
+    all.length <= LONGEST_SHORT_LIST
+      ? all
+      : copy.more
+          .replace("{parts}", names[0])
+          .replace("{count}", String(names.length - 1)) + end;
+  return `${onOneLine(lead)} ${onOneLine(list)}`;
+}
+
 /**
  * The sentence beside Confirm and in a review row. Empty before the first
  * pick and when every part has a card.
@@ -95,26 +118,26 @@ export function missingPartsSentence(
   );
   if (names.length === 0) return "";
   const hasOwnCard = cardIds.some((id) => !isLibraryCard(deck, id));
-  const parts =
-    short && names.length > LONGEST_SHORT_LIST
-      ? copy.more
-          .replace("{parts}", names.slice(0, NAMED_WHEN_SHORT).join(", "))
-          .replace("{count}", String(names.length - NAMED_WHEN_SHORT))
-      : joinNames(names, hasOwnCard ? copy.and : copy.or);
-  return (hasOwnCard ? copy.ownCard : copy.noCard).replace("{parts}", parts);
+  const word = hasOwnCard ? copy.and : copy.or;
+  if (short) {
+    const sentence = hasOwnCard ? copy.ownCardShort : copy.noCard;
+    return shortSentence(sentence, names, word, copy);
+  }
+  return (hasOwnCard ? copy.ownCard : copy.noCard).replace(
+    "{parts}",
+    joinNames(names, word),
+  );
 }
 
 /** The review footer's sentence, naming each question with no card at all. */
 export function emptyQuestionsSentence(
   decks: readonly DeckId[],
   copy: MissingPartsCopy,
+  { short = false }: { short?: boolean } = {},
 ): string {
   if (decks.length === 0) return "";
-  return copy.noCard.replace(
-    "{parts}",
-    joinNames(
-      decks.map((deck) => copy.questions[deck]),
-      copy.or,
-    ),
-  );
+  const names = decks.map((deck) => copy.questions[deck]);
+  return short
+    ? shortSentence(copy.noCard, names, copy.or, copy)
+    : copy.noCard.replace("{parts}", joinNames(names, copy.or));
 }

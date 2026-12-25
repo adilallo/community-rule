@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import jobsFile from "../../data/create/customRule/_jobs.json";
-import { DECK_IDS } from "../../lib/create/deckTypes";
+import { DECK_IDS, type DeckId } from "../../lib/create/deckTypes";
 import {
   emptyQuestionsSentence,
   missingPartsFor,
   missingPartsSentence,
 } from "../../lib/create/missingParts";
 import messages from "../../messages/en/index";
+import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
 
 const copy = messages.create.customRule.recommendations.missingParts;
-const OWN_CARD = "8f0e6a52-6c0e-4b53-9a43-0b7f1f1f2a11";
+/** Where a line can break: a space, or a hyphen with no word joiner after it. */
+const BREAKS = / |(?<=-)(?!\u2060)/;
+const asRead = (sentence: string) =>
+  sentence.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
 
 describe("missingPartsFor", () => {
   it.each([
@@ -80,7 +84,7 @@ describe("missingPartsSentence", () => {
         ["signal", "records-about-people"],
         copy,
       ),
-    ).toBe("No agreement yet for meetings or who holds the passwords.");
+    ).toBe("No agreement yet for meetings or passwords.");
     expect(
       missingPartsSentence("conflictManagement", ["conflict-ladder"], copy),
     ).toBe("No agreement yet for serious cases, safety or repair.");
@@ -96,20 +100,60 @@ describe("missingPartsSentence", () => {
     ).toBe("Check that your own agreement covers meetings and records.");
   });
 
-  it("names three and counts the rest when short and more than four are missing", () => {
-    const six = ["when-to-ask-the-group"];
-    expect(
-      missingPartsSentence("decisionApproaches", six, copy, { short: true }),
-    ).toBe(
-      "No agreement yet for big decisions, changing this Rule, emergencies and 3 more.",
-    );
-    expect(missingPartsSentence("decisionApproaches", six, copy)).toBe(
-      "No agreement yet for big decisions, changing this Rule, emergencies, shared money, spending or roles.",
-    );
-    const four = [...six, "lazy-consensus", "changing-this-rule"];
-    expect(
-      missingPartsSentence("decisionApproaches", four, copy, { short: true }),
-    ).toBe("No agreement yet for emergencies, shared money, spending or roles.");
+  it.each([
+    [
+      "conflictManagement",
+      ["conflict-ladder"],
+      "No agreement yet for serious cases, safety or repair.",
+    ],
+    [
+      "decisionApproaches",
+      ["when-to-ask-the-group", "lazy-consensus", "changing-this-rule"],
+      "No agreement yet for emergencies and 3 more.",
+    ],
+    [
+      "communication",
+      ["signal", OWN_CARD],
+      "Check that yours covers meetings, records and passwords.",
+    ],
+    [
+      "communication",
+      [OWN_CARD],
+      "Check that yours covers your group chat and 3 more.",
+    ],
+  ] as const)(
+    "on a phone, %s with %s names the parts or counts them",
+    (deck, cardIds, sentence) => {
+      const short = missingPartsSentence(deck, cardIds, copy, { short: true });
+      expect(asRead(short)).toBe(sentence);
+    },
+  );
+
+  it("on a phone breaks only before a list of 33 characters or fewer, whatever is missing", () => {
+    const cases = missingPartsCases();
+    for (const deck of DECK_IDS) {
+      const parts = missingPartsFor(deck, []).length;
+      const combinations = new Set(
+        cases
+          .filter((one) => one.deck === deck)
+          .map(({ missing }) => missing.join()),
+      );
+      expect(combinations.size).toBe(2 ** parts - 1);
+    }
+    for (const { deck, missing, short } of cases) {
+      const [lead, list, ...rest] = short.split(BREAKS);
+      expect(rest).toEqual([]);
+      expect(asRead(lead)).toMatch(
+        /^(No agreement yet for|Check that yours covers)$/,
+      );
+      const names = missing.map((part) => copy.parts[deck][part]);
+      const word = asRead(lead).startsWith("No") ? "or" : "and";
+      const all = `${names.slice(0, -1).join(", ")}${names.length > 1 ? ` ${word} ` : ""}${names.at(-1)}.`;
+      expect(asRead(list)).toBe(
+        all.length <= 33 ? all : `${names[0]} and ${names.length - 1} more.`,
+      );
+      expect(asRead(list).length).toBeLessThanOrEqual(33);
+    }
   });
 });
 
@@ -122,5 +166,17 @@ describe("emptyQuestionsSentence", () => {
     expect(
       emptyQuestionsSentence(["communication", "decisionApproaches"], copy),
     ).toBe("No agreement yet for communication or decision-making.");
+  });
+
+  it("on a phone follows the same rule", () => {
+    const short = (...decks: DeckId[]) =>
+      emptyQuestionsSentence(decks, copy, { short: true });
+    expect(asRead(short("communication", "decisionApproaches"))).toBe(
+      "No agreement yet for communication or decision-making.",
+    );
+    expect(asRead(short("communication", "conflictManagement"))).toBe(
+      "No agreement yet for communication and 1 more.",
+    );
+    expect(short("decisionApproaches").split(BREAKS)).toHaveLength(2);
   });
 });

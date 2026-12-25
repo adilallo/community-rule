@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
 
 /**
  * The four card decks at each window size, on their own path and on a
@@ -158,7 +159,7 @@ const readPlace = (page: Page) =>
 /** Where every agreement and the title are. */
 const readTops = (page: Page) =>
   page
-    .locator("main h1, [data-card-id]")
+    .locator("main h1, [data-card-id], footer button, [role=progressbar]")
     .evaluateAll((parts) =>
       parts.map((part) => part.getBoundingClientRect().top),
     );
@@ -229,14 +230,17 @@ test.describe("a window too short to keep the footer in view", () => {
   });
 });
 
-for (const viewport of [
-  { width: 768, height: 1024 },
-  { width: 1280, height: 800 },
+for (const { decks, ...viewport } of [
+  { width: 320, height: 640, decks: DECKS },
+  { width: 360, height: 740, decks: DECKS },
+  { width: 390, height: 844, decks: DECKS },
+  { width: 768, height: 1024, decks: THREE_DECKS },
+  { width: 1280, height: 800, decks: THREE_DECKS },
 ]) {
   test.describe(`picking at ${viewport.width} by ${viewport.height}`, () => {
     test.use({ viewport });
 
-    for (const deck of THREE_DECKS) {
+    for (const deck of decks) {
       test(`${deck.step} moves nothing, nor does taking it out`, async ({
         page,
       }) => {
@@ -391,6 +395,232 @@ test("opening Search moves no agreement", async ({ page }) => {
   ).toHaveCount(0);
   expect(await tops()).toEqual(before);
 });
+
+const SELECTED = {
+  communication: "selectedCommunicationMethodIds",
+  membership: "selectedMembershipMethodIds",
+  decisionApproaches: "selectedDecisionApproachIds",
+  conflictManagement: "selectedConflictManagementIds",
+} as const;
+const STEP = {
+  communication: DECKS[0],
+  membership: DECKS[1],
+  decisionApproaches: DECKS[2],
+  conflictManagement: DECKS[3],
+} as const;
+const SENTENCES = missingPartsCases();
+/** The widest list each deck can show, for a library pick and for its own. */
+const LONGEST = Object.keys(STEP).flatMap((deck) =>
+  [false, true].map(
+    (ownCard) =>
+      SENTENCES.filter(
+        (one) =>
+          one.deck === deck && one.cardIds.includes(OWN_CARD) === ownCard,
+      ).sort((a, b) => b.short.length - a.short.length)[0]!,
+  ),
+);
+const draftFor = (cases: (typeof SENTENCES)[number][]) => ({
+  title: "Tern Street Tool Library",
+  customMethodCardMetaById: {
+    [OWN_CARD]: { label: "Tea first", supportText: "We sit down." },
+  },
+  ...Object.fromEntries(
+    cases.map(({ deck, cardIds }) => [SELECTED[deck], cardIds]),
+  ),
+});
+
+const asRead = (sentence: string) =>
+  sentence.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
+
+/** Lines of text in each sentence, and whether any of it is cut off or split. */
+const readSentence = (page: Page, sentences: string[] = []) =>
+  page.evaluate((all) => {
+    const line = document.querySelector("footer [role=status]")!;
+    const words = [...line.querySelectorAll("span")].find(
+      (span) => getComputedStyle(span).display !== "none",
+    )!;
+    const [lead, list] = [words.firstChild!, words.lastElementChild!];
+    const measure = () => {
+      const range = document.createRange();
+      const lines = new Set<number>();
+      const listLines = new Set<number>();
+      const splitWords: string[] = [];
+      for (const node of [lead, list.firstChild!]) {
+        for (const word of node.textContent!.matchAll(/\S+/g)) {
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const tops = new Set(
+            [...range.getClientRects()].map(({ top }) => Math.round(top)),
+          );
+          for (const top of tops) {
+            lines.add(top);
+            if (node !== lead) listLines.add(top);
+          }
+          if (tops.size > 1) splitWords.push(word[0]);
+        }
+      }
+      return {
+        text: words.textContent,
+        lines: lines.size,
+        listLines: listLines.size,
+        splitWords,
+        cutOff: line.scrollWidth > line.clientWidth,
+      };
+    };
+    const [ownLead, ownList] = [lead.textContent, list.textContent];
+    const shown = measure();
+    const others = all.map((sentence) => {
+      const start = sentence.lastIndexOf(" for ") + 5;
+      const at = start > 4 ? start : sentence.indexOf(" covers ") + 8;
+      lead.textContent = sentence.slice(0, at);
+      list.textContent = sentence.slice(at);
+      return measure();
+    });
+    lead.textContent = ownLead;
+    list.textContent = ownList;
+    const box = (element: Element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      return { top, bottom, left, right };
+    };
+    const [back, confirm] = [...document.querySelectorAll("footer button")];
+    return {
+      shown,
+      others,
+      line: box(line),
+      back: box(back!),
+      confirm: box(confirm!),
+      bar: box(document.querySelector("footer [role=progressbar]")!),
+    };
+  }, sentences);
+
+function expectClear(place: Awaited<ReturnType<typeof readSentence>>) {
+  expect(place.shown.cutOff).toBe(false);
+  expect(place.shown.splitWords).toEqual([]);
+  expect(place.line.top).toBeGreaterThanOrEqual(place.bar.bottom);
+  for (const button of [place.back, place.confirm]) {
+    expect(
+      place.line.bottom <= button.top ||
+        place.line.left >= button.right ||
+        place.line.right <= button.left,
+    ).toBe(true);
+  }
+}
+
+for (const { ownRow, ...viewport } of [
+  { width: 320, height: 640, ownRow: true },
+  { width: 360, height: 740, ownRow: true },
+  { width: 389, height: 844, ownRow: true },
+  { width: 390, height: 844, ownRow: false },
+  { width: 430, height: 932, ownRow: false },
+]) {
+  test.describe(`the sentence at ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    test("takes two lines at most, whatever is missing", async ({ page }) => {
+      await openDeck(page, DECKS[0], draftFor([LONGEST[0]!]));
+      const { others } = await readSentence(
+        page,
+        SENTENCES.map(({ short }) => asRead(short)),
+      );
+      expect(others.length).toBe(SENTENCES.length);
+      expect(
+        others.filter(
+          ({ lines, listLines, cutOff, splitWords }) =>
+            lines > 2 || listLines > 1 || cutOff || splitWords.length > 0,
+        ),
+      ).toEqual([]);
+    });
+
+    for (const one of LONGEST) {
+      test(`stays clear of the buttons with ${one.cardIds.join(", ")}`, async ({
+        page,
+      }) => {
+        await openDeck(page, STEP[one.deck], draftFor([one]));
+        const place = await readSentence(page);
+        expect(place.shown.text).toBe(asRead(one.short));
+        expect(place.shown.lines).toBeLessThanOrEqual(2);
+        expect(place.shown.listLines).toBe(1);
+        expectClear(place);
+        expect(place.line.bottom <= place.back.top).toBe(ownRow);
+        await expect(
+          page.getByRole("button", { name: "Confirm", exact: true }),
+        ).toHaveAccessibleDescription(asRead(one.short));
+      });
+    }
+
+    test("takes two lines at most in each row on final review", async ({
+      page,
+    }) => {
+      for (const ownCard of [0, 1]) {
+        const cases = LONGEST.filter((_one, index) => index % 2 === ownCard);
+        await page.goto("/create/communication-methods");
+        await page.evaluate(
+          (stored) => localStorage.setItem("create-flow-anonymous", stored),
+          JSON.stringify(draftFor(cases)),
+        );
+        await page.goto("/create/final-review", { waitUntil: "networkidle" });
+        for (const { short } of cases) {
+          const note = page
+            .getByRole("article")
+            .getByText(asRead(short), { exact: true });
+          const { lines, right } = await note.evaluate((element) => {
+            const range = document.createRange();
+            const text = document.createTreeWalker(
+              element,
+              NodeFilter.SHOW_TEXT,
+            );
+            const rects: DOMRect[] = [];
+            while (text.nextNode()) {
+              range.selectNodeContents(text.currentNode);
+              rects.push(...range.getClientRects());
+            }
+            return {
+              lines: new Set(rects.map(({ top }) => Math.round(top))).size,
+              right: Math.max(...rects.map((rect) => rect.right)),
+            };
+          });
+          expect(lines).toBeLessThanOrEqual(2);
+          const rule = (await page.getByRole("article").boundingBox())!;
+          expect(right).toBeLessThanOrEqual(rule.x + rule.width);
+        }
+      }
+    });
+  });
+}
+
+for (const width of [320, 390]) {
+  test.describe(`text at 200 percent at ${width}`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test("gives the sentence its own row above the buttons", async ({
+      page,
+    }) => {
+      for (const one of LONGEST) {
+        await page.goto(`/create/${STEP[one.deck].step}`);
+        await page.evaluate(
+          (stored) => localStorage.setItem("create-flow-anonymous", stored),
+          JSON.stringify(draftFor([one])),
+        );
+        await page.reload({ waitUntil: "networkidle" });
+        await page.evaluate(() => {
+          const all = [...document.querySelectorAll<HTMLElement>("footer *")];
+          const sizes = all.map((element) => {
+            const { fontSize, lineHeight } = getComputedStyle(element);
+            return [parseFloat(fontSize), parseFloat(lineHeight)];
+          });
+          all.forEach((element, index) => {
+            element.style.fontSize = `${sizes[index]![0]! * 2}px`;
+            element.style.lineHeight = `${sizes[index]![1]! * 2}px`;
+          });
+        });
+        const place = await readSentence(page);
+        expect(place.shown.text).toBe(asRead(one.short));
+        expect(place.line.bottom).toBeLessThanOrEqual(place.back.top);
+        expectClear(place);
+      }
+    });
+  });
+}
 
 const own = (n: number) => `00000000-0000-4000-8000-00000000020${n}`;
 

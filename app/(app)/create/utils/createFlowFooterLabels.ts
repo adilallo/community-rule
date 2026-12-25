@@ -122,13 +122,13 @@ export function createFlowFooterMessage(
   copy: MissingPartsCopy,
 ): { message: string; shortMessage: string } | undefined {
   if (step === "final-review") {
-    const message = emptyQuestionsSentence(
-      questionsWithoutCard(
-        buildFinalReviewCategoryRowsDetailed(state, FINAL_REVIEW_BLOCK_NAMES),
-      ),
-      copy,
+    const empty = questionsWithoutCard(
+      buildFinalReviewCategoryRowsDetailed(state, FINAL_REVIEW_BLOCK_NAMES),
     );
-    return { message, shortMessage: message };
+    return {
+      message: emptyQuestionsSentence(empty, copy),
+      shortMessage: emptyQuestionsSentence(empty, copy, { short: true }),
+    };
   }
   const confirm = step && CUSTOM_RULE_CONFIRM_FOOTER_STEP_BY_STEP.get(step);
   const deck = confirm && methodCardFacetSectionForConfirmStep(confirm.step);

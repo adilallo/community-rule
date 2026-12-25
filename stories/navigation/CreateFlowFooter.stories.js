@@ -67,8 +67,7 @@ export const WithoutSecondButton = {
 export const WithMessage = {
   args: {
     hasProgressBar: true,
-    message:
-      "No agreement yet for meetings, records or who holds the passwords.",
+    message: "No agreement yet for meetings, records or passwords.",
     secondButton: (
       <Button buttonType="filled" palette="default" size="xsmall">
         Confirm

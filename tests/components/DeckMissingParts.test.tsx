@@ -41,6 +41,16 @@ function open(step: string, screenNode: ReactNode, draft: CreateFlowState) {
 
 const line = () => document.getElementById("create-flow-footer-message");
 
+/** Both sentences are in the page. The window's width shows one of them. */
+function expectLine(phone: string, wide: string) {
+  expect([...line()!.children].map((words) => words.className)).toEqual([
+    "md:hidden",
+    "max-md:hidden",
+  ]);
+  expect(line()!.children[0]).toHaveTextContent(phone);
+  expect(line()!.children[1]).toHaveTextContent(wide);
+}
+
 describe("the line beside Confirm", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -70,13 +80,12 @@ describe("the line beside Confirm", () => {
     );
     await user.click(screen.getByRole("button", { name: "Add to Rule" }));
 
-    expect(line()).toHaveTextContent(
-      "No agreement yet for meetings, records or who holds the passwords.",
+    expectLine(
+      "No agreement yet for meetings, records or passwords.",
+      "No agreement yet for meetings, records or passwords.",
     );
     expect(confirm).toBeEnabled();
-    expect(confirm).toHaveAccessibleDescription(
-      "No agreement yet for meetings, records or who holds the passwords.",
-    );
+    expect(confirm).toHaveAttribute("aria-describedby", line()!.id);
   });
 
   it("asks about the community's own agreement", async () => {
@@ -85,27 +94,26 @@ describe("the line beside Confirm", () => {
       selectedCommunicationMethodIds: ["own"],
       customMethodCardMetaById: { own: { label: "Radio", supportText: "" } },
     });
-    await waitFor(() =>
-      expect(line()).toHaveTextContent(
-        "Check that your own agreement covers your group chat, meetings, records and who holds the passwords.",
-      ),
+    await waitFor(() => expect(line()?.children).toHaveLength(2));
+    expectLine(
+      "Check that yours covers your group chat and 3 more.",
+      "Check that your own agreement covers your group chat, meetings, records and passwords.",
     );
   });
 
-  it("names three and counts the rest on a phone", async () => {
+  it("names one and counts the rest on a phone", async () => {
     open("decision-approaches", <DecisionApproachesScreen />, {
       title: "Oak Park Commons",
       selectedDecisionApproachIds: ["own"],
-      customMethodCardMetaById: { own: { label: "Coin toss", supportText: "" } },
+      customMethodCardMetaById: {
+        own: { label: "Coin toss", supportText: "" },
+      },
     });
     await waitFor(() => expect(line()?.children).toHaveLength(2));
-    const [phone, wide] = [...line()!.children];
-    expect(phone).toHaveTextContent(
-      "Check that your own agreement covers everyday decisions, big decisions, changing this Rule and 4 more.",
+    expectLine(
+      "Check that yours covers everyday decisions and 6 more.",
+      "Check that your own agreement covers everyday decisions, big decisions, changing this Rule, emergencies, shared money, spending and roles.",
     );
-    expect(phone).toHaveClass("md:hidden");
-    expect(wide).toHaveTextContent("shared money, spending and roles.");
-    expect(wide).toHaveClass("max-md:hidden");
   });
 
   it("names the question without an agreement on final review", async () => {
@@ -116,12 +124,12 @@ describe("the line beside Confirm", () => {
       selectedConflictManagementIds: ["conflict-ladder"],
     });
     const next = await screen.findByRole("button", { name: "Continue" });
-    await waitFor(() =>
-      expect(line()).toHaveTextContent(/^No agreement yet for membership\.$/),
-    );
-    expect(next).toBeDisabled();
-    expect(next).toHaveAccessibleDescription(
+    await waitFor(() => expect(line()?.children).toHaveLength(2));
+    expectLine(
+      "No agreement yet for membership.",
       "No agreement yet for membership.",
     );
+    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute("aria-describedby", line()!.id);
   });
 });

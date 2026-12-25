@@ -1020,7 +1020,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
   it("names what a row's agreements leave open", async () => {
     render(<FinalReviewWithCustomizeSelections />);
     expect(
-      (await screen.findAllByText(/^No agreement yet for /)).length,
+      (await screen.findAllByText(/^No agreement yet for/)).length,
     ).toBeGreaterThan(0);
   });
 
