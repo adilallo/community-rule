@@ -149,6 +149,24 @@ empty), no claim (`claimTokenHash` is empty), are not marked as seeded
 If there is any besides the pilot's own Rule, stop. The seed could write
 over it or take it off the public list.
 
+Also record every Rule under these five names, whoever owns it. This query
+only reads. It shows yes or no for the owner and the claim, never an email
+address or a token hash. Keep the result in private operator records.
+
+```sql
+SELECT id, title,
+       "userId" IS NOT NULL AS has_owner,
+       "claimTokenHash" IS NOT NULL AS has_claim,
+       seeded, visibility, "createdAt", "updatedAt"
+FROM "PublishedRule"
+WHERE title IN (
+  'Mutual Aid Colorado',
+  'Boulder Food Not Bombs', 'Food Not Bombs Boulder',
+  'Boulder County Street Medics', 'Boulder Street Medics'
+)
+ORDER BY title, "createdAt";
+```
+
 After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
 ```bash
@@ -156,9 +174,27 @@ cloudron exec --app staging.communityrule.info -- \
   node prisma/seed.bundle.cjs
 ```
 
-Afterwards `/api/rules` must list each pilot group once. A group listed twice
-means someone claimed its old Rule before the seed ran. The seed leaves a
-claimed Rule alone and makes a new one.
+Afterwards `/api/rules?limit=100` must list each pilot group once. It returns
+at most the 100 most recently updated featured Rules, so it cannot prove that
+a group has only one.
+
+The check that counts is the database. Run the query above again and compare
+it with the first result. The seed prints titles and no ids, so go by these fields:
+
+- Each pilot group has exactly one Rule that is `seeded` and
+  `public_and_featured`. It carries the group's present name and has no owner
+  and no claim. If the first result had Rules for this group that the seed may
+  write (no owner, and either seeded or without a claim), its id is one of
+  theirs. Otherwise it is new.
+- No other Rule under the group's names is `public_and_featured`.
+- Every Rule that had an owner, or had a claim and was not seeded, is
+  unchanged, `updatedAt` included.
+
+If a group is listed twice or any of these checks fails, stop and ask. Someone
+may have claimed the old Rule before the seed ran, so the seed left it alone and
+made a new one. Or another featured Rule has the same name and the seed must
+not touch it, because it has an owner or a browser can still claim it. Do not
+rerun the seed or change a Rule's visibility to make the list look right.
 
 ### 3.5 Smoke after deploy
 
