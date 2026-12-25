@@ -45,6 +45,10 @@ TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.
 **the follow-up mail** (`tests/unit/ruleFollowUpDatabase.test.ts`) use the same
 variable: the limits count stored rows, and the mail claims them.
 
+**Weekly counts** (`tests/unit/weeklyCountsDatabase.test.ts`): the same setup.
+Postgres works out the week and adds to the totals. The file empties the
+`WeeklyCount` table.
+
 **Pilot Rule seed** (`tests/unit/seedPilotRulesDatabase.test.ts`): the same
 setup. It rewrites and deletes Rules with a pilot name, and proves that the seed
 leaves a Rule alone when someone claims it between the read and the write.

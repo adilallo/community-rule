@@ -26,6 +26,7 @@ Rule. It grants only the access described below.
 | POST | `/api/uploads` | Multipart `file` and `purpose`. Guests can send `communityAvatar` with Content-Length. A session also allows `customMethodAttachment`. | JSON file metadata. The server attempts to set a guest grant cookie. |
 | GET | `/api/uploads/[id]` | Depends on the linked Rule, draft or upload grant. See below. | File bytes with the stored content type. PDFs download as attachments. |
 | GET | `/api/create-flow/methods` | Public. Supply `section` for methods or core values. | JSON catalog. |
+| POST | `/api/create-flow/started` | Anyone. The browser sends it, empty and without cookies, when a new Rule gets its first answer. Adds one to that week's total. Limited per network and for the whole site. | 204. |
 | GET | `/api/templates` | Public. Repeat `facet.<group>=<value>` to rank templates. | JSON templates and optional scores. |
 | GET | `/api/templates/[slug]` | Public. Read one template. | JSON template with composition. |
 | POST | `/api/use-cases/[slug]/duplicate` | Session. Copy an available example Rule. | JSON copy summary. |

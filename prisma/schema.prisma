@@ -106,6 +106,10 @@ model PublishedRule {
   /// says nothing about copies made before this column. An older Duplicate gets
   /// it on its first save if nothing but the title changed.
   uneditedCopy   Boolean        @default(false)
+  /// In that week's finished total, with no invitation sent yet. The first one
+  /// within seven days turns it off. False on copies and on Rules finished
+  /// before the weekly counts began, so their invitations are never counted.
+  awaitsFirstInvite Boolean     @default(false)
   /// Rotating public path `/r/{shareSlug}`. Null while private. Replaced when a link is turned back on.
   shareSlug      String?        @unique
   /// Optional city or region from the description step. Used for launch counts.
@@ -151,6 +155,18 @@ model Upload {
   @@index([ruleId])
   @@index([draftId])
   @@index([userId])
+}
+
+/// Four totals a week for the team, and nothing that says who or which Rule.
+/// `weekStart` is the Monday in Denver. See lib/server/weeklyCounts.ts.
+model WeeklyCount {
+  weekStart    DateTime @id @db.Date
+  started      Int      @default(0)
+  saveLinks    Int      @default(0)
+  finished     Int      @default(0)
+  /// Of the Rules finished that week, those with an invitation sent within
+  /// seven days. It can rise until seven days after the week ends.
+  firstInvited Int      @default(0)
 }
 
 /// Named-admin reads of Rules they do not already hold the pen for or belong to.
