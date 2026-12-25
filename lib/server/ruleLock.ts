@@ -39,6 +39,27 @@ export async function changeInvitations<T>(
   }, RULE_LOCK_TRANSACTION);
 }
 
+/**
+ * For an account that has just changed its address: PDFs it still waits for go
+ * to the new one at once, without the refusals of the old one. Call it after
+ * the change, in the same transaction, so the account is locked first.
+ */
+export async function restartCopies(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  const rules = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "PublishedRule"
+    WHERE "deletingSince" IS NOT NULL AND "id" IN (
+      SELECT "ruleId" FROM "RuleStakeholder" WHERE "userId" = ${userId}
+    )
+    ORDER BY "id" FOR UPDATE`;
+  await tx.ruleStakeholder.updateMany({
+    where: { userId, ruleId: { in: rules.map((rule) => rule.id) } },
+    data: { copyRefusals: 0, copyTryAt: null },
+  });
+}
+
 /** For a change only the owner may make, and only until the Rule is deleted. */
 export async function changeOwnInvitations<T>(
   db: PrismaClient,

@@ -404,6 +404,11 @@ and when the mail server refused an address, less and less often, down to once
 a day. It never gives up, so a Rule can wait for days. Its owner already sees
 it as deleted.
 
+The list is read again right before each email, so someone who changed their
+account's address gets it at the new one, at the next run at the latest, and
+someone who deleted their account gets none. If the address changes while that
+very email is being sent, the old mailbox gets the PDF and the new one does too.
+
 The link in each email ends 30 days after that email. A later attempt for
 somebody else does not change it. The stored PDF stays while anyone is waiting
 and until 30 days after the last email that was accepted, so one address that

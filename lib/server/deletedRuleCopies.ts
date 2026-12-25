@@ -10,10 +10,9 @@ import {
   copyAddress,
   isInviteOnItsWay,
   rowsOwedACopy,
-  type InvitedRow,
 } from "./invitedReaders";
 import { sendDeletedRuleEmail } from "./mail";
-import { mailFailure } from "./mailFailure";
+import { mailFailure, type MailFailure } from "./mailFailure";
 import { changeInvitations } from "./ruleLock";
 import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
 
@@ -26,10 +25,14 @@ const MAX_REFUSED_WAIT_HOURS = 24;
 const SENDS_AT_ONCE = 5;
 const REMOVE_ATTEMPTS = 3;
 
-type WaitingRow = InvitedRow & {
-  copyTryAt: Date | null;
-  copyRefusals: number;
-};
+const WAITING_ROW_SELECT = {
+  ...INVITED_ROW_SELECT,
+  copyTryAt: true,
+  copyRefusals: true,
+} as const;
+
+/** Only the place on the list: what the row says can change until its turn. */
+type Waiting = { id: string; ruleId: string };
 
 export type DeletedRuleCopiesResult = { sent: number; failed: number };
 
@@ -41,24 +44,68 @@ function message(err: unknown): string {
 }
 
 /**
- * The person's access ends with this row. `linkEndsAt` is for someone whose
- * mail went out: the PDF has to stay for as long as their link.
+ * Gives the address to mail now and keeps other senders off it, or `null` when
+ * there is nothing to mail. Reads the person again: the mails ahead of theirs
+ * take time, and their address or their account can change meanwhile.
  */
-async function takeOffList(
+async function claimCopy(
   db: PrismaClient,
-  { id, ruleId }: WaitingRow,
-  linkEndsAt?: Date,
+  { id, ruleId }: Waiting,
+): Promise<string | null> {
+  return changeInvitations(db, ruleId, async (tx) => {
+    const rows = await tx.ruleStakeholder.findMany({
+      where: { ruleId },
+      select: WAITING_ROW_SELECT,
+    });
+    const row = rows.find((one) => one.id === id);
+    if (!row || isInviteOnItsWay(row)) return null;
+    const owed = await rowsOwedACopy(tx, [row]);
+    if (owed.length === 0) {
+      await tx.ruleStakeholder.deleteMany({ where: { id } });
+      return null;
+    }
+    const to = copyAddress(row);
+    const now = new Date();
+    // Also when it is another row's turn: an account can come to be on the list
+    // twice, and the mail for one row settles both.
+    const isTaken = rows.some(
+      (one) => copyAddress(one) === to && one.copyTryAt && one.copyTryAt > now,
+    );
+    if (isTaken) return null;
+    await tx.ruleStakeholder.updateMany({
+      where: { id },
+      data: { copyTryAt: afterHours(1) },
+    });
+    return to;
+  });
+}
+
+/**
+ * Ends the access of the person whose mail went out to `to`. Someone who
+ * changed their address during that mail stays and gets one there as well. The
+ * PDF has to stay for as long as the link in the mail.
+ */
+async function settleSent(
+  db: PrismaClient,
+  { ruleId }: Waiting,
+  to: string,
+  linkEndsAt: Date,
 ): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await changeInvitations(db, ruleId, async (tx) => {
-        if (linkEndsAt) {
-          await tx.deletedRuleCopy.updateMany({
-            where: { ruleId, expiresAt: { lt: linkEndsAt } },
-            data: { expiresAt: linkEndsAt },
-          });
-        }
-        await tx.ruleStakeholder.deleteMany({ where: { id } });
+        await tx.deletedRuleCopy.updateMany({
+          where: { ruleId, expiresAt: { lt: linkEndsAt } },
+          data: { expiresAt: linkEndsAt },
+        });
+        const rows = await tx.ruleStakeholder.findMany({
+          where: { ruleId },
+          select: INVITED_ROW_SELECT,
+        });
+        const done = rows.filter((row) => copyAddress(row) === to);
+        await tx.ruleStakeholder.deleteMany({
+          where: { id: { in: done.map((row) => row.id) } },
+        });
       });
       return;
     } catch (err) {
@@ -67,20 +114,49 @@ async function takeOffList(
   }
 }
 
+/** Says when to try again. A failure at an address they left says nothing. */
+async function settleFailed(
+  db: PrismaClient,
+  { id, ruleId }: Waiting,
+  to: string,
+  failure: MailFailure,
+): Promise<void> {
+  await changeInvitations(db, ruleId, async (tx) => {
+    const row = await tx.ruleStakeholder.findUnique({
+      where: { id },
+      select: WAITING_ROW_SELECT,
+    });
+    if (!row || copyAddress(row) !== to) return;
+    await tx.ruleStakeholder.updateMany({
+      where: { id },
+      data:
+        failure === "refused"
+          ? {
+              copyRefusals: { increment: 1 },
+              copyTryAt: afterHours(
+                Math.min(MAX_REFUSED_WAIT_HOURS, 2 ** row.copyRefusals),
+              ),
+            }
+          : { copyTryAt: null },
+    });
+  });
+}
+
 /** Gives the end of the link in this mail: 30 days from now, as it promises. */
 async function sendCopy(
   db: PrismaClient,
-  row: WaitingRow,
+  ruleId: string,
+  to: string,
   origin: string,
   pepper: string,
 ): Promise<Date> {
   const endsAt = Date.now() + DELETED_RULE_COPY_TTL_MS;
   const copy = await db.deletedRuleCopy.findUniqueOrThrow({
-    where: { ruleId: row.ruleId },
+    where: { ruleId },
     select: { id: true, title: true, filename: true, pdf: true },
   });
   await sendDeletedRuleEmail({
-    to: copyAddress(row),
+    to,
     origin,
     communityName: copy.title,
     pdfUrl: deletedRuleCopyUrl(
@@ -106,38 +182,27 @@ export async function sendDeletedRuleCopies(
   const origin = opts.origin ?? originFromHost(null);
   const pepper = getSessionPepper();
   const now = new Date();
-  const rows: WaitingRow[] = await db.ruleStakeholder.findMany({
+  const rows: Waiting[] = await db.ruleStakeholder.findMany({
     where: {
       rule: { deletingSince: { not: null } },
       ...(opts.ruleIds ? { ruleId: { in: opts.ruleIds } } : {}),
       OR: [{ copyTryAt: null }, { copyTryAt: { lte: now } }],
     },
-    select: { ...INVITED_ROW_SELECT, copyTryAt: true, copyRefusals: true },
+    select: { id: true, ruleId: true },
     orderBy: { invitedAt: "asc" },
   });
-  const settled = rows.filter((row) => !isInviteOnItsWay(row));
-  const owed = new Set(await rowsOwedACopy(db, settled));
 
   let mailIsDown = false;
-  const next = settled[Symbol.iterator]();
+  const next = rows[Symbol.iterator]();
 
   async function work(): Promise<void> {
     for (const row of next) {
       if (mailIsDown) return;
-      if (!owed.has(row)) {
-        await takeOffList(db, row);
-        continue;
-      }
-      const claimed = await changeInvitations(db, row.ruleId, (tx) =>
-        tx.ruleStakeholder.updateMany({
-          where: { id: row.id, copyTryAt: row.copyTryAt },
-          data: { copyTryAt: afterHours(1) },
-        }),
-      );
-      if (!claimed?.count) continue;
+      const to = await claimCopy(db, row);
+      if (!to) continue;
       let linkEndsAt: Date;
       try {
-        linkEndsAt = await sendCopy(db, row, origin, pepper);
+        linkEndsAt = await sendCopy(db, row.ruleId, to, origin, pepper);
       } catch (err) {
         result.failed += 1;
         const failure = mailFailure(err);
@@ -148,24 +213,11 @@ export async function sendDeletedRuleCopies(
           failure,
           code: (err as { responseCode?: number }).responseCode,
         });
-        await changeInvitations(db, row.ruleId, (tx) =>
-          tx.ruleStakeholder.updateMany({
-            where: { id: row.id },
-            data:
-              failure === "refused"
-                ? {
-                    copyRefusals: { increment: 1 },
-                    copyTryAt: afterHours(
-                      Math.min(MAX_REFUSED_WAIT_HOURS, 2 ** row.copyRefusals),
-                    ),
-                  }
-                : { copyTryAt: null },
-          }),
-        );
+        await settleFailed(db, row, to, failure);
         continue;
       }
       result.sent += 1;
-      await takeOffList(db, row, linkEndsAt);
+      await settleSent(db, row, to, linkEndsAt);
     }
   }
 

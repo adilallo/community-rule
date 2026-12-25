@@ -19,6 +19,7 @@ const databaseUrl = process.env.TEST_DATABASE_URL?.trim() ?? "";
 const getSessionUserMock = vi.fn();
 const sendCopyMock = vi.fn();
 const sendInviteMock = vi.fn();
+const sendFollowUpMock = vi.fn();
 const exportFault = vi.hoisted(() => ({ title: null as string | null }));
 
 vi.mock("../../lib/server/db", async () => {
@@ -40,6 +41,7 @@ vi.mock("../../lib/server/session", () => ({
   clearSessionCookie: async () => {},
   createSessionForUser: async () => ({ token: "t", expiresAt: new Date() }),
   setSessionCookie: async () => {},
+  getValidatedSessionTokenHashForUser: async () => null,
 }));
 
 vi.mock("next/headers", () => ({
@@ -54,7 +56,7 @@ vi.mock("../../lib/server/mail", () => ({
   sendDeletedRuleEmail: (...args: unknown[]) => sendCopyMock(...args),
   sendRuleStakeholderInviteEmail: (...args: unknown[]) =>
     sendInviteMock(...args),
-  sendRuleFollowUpEmail: async () => {},
+  sendRuleFollowUpEmail: (...args: unknown[]) => sendFollowUpMock(...args),
 }));
 
 vi.mock("../../lib/create/ruleExport", async (importOriginal) => {
@@ -82,6 +84,7 @@ import { claimGuestRulesByHashes } from "../../lib/server/guestRuleClaim";
 import { hashSessionToken } from "../../lib/server/hash";
 import { pruneExpiredRecords } from "../../lib/server/pruneExpiredRecords";
 import { deleteFinishedRule } from "../../lib/server/ruleDeletion";
+import { sendDueRuleFollowUpEmails } from "../../lib/server/ruleFollowUp";
 import { loadRuleLaunchCounts } from "../../lib/server/ruleLaunchCounts";
 import { TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 import {
@@ -106,6 +109,7 @@ import { DELETE as REMOVE_PERSON } from "../../app/api/rules/[id]/stakeholders/[
 import { POST as RESEND } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/resend/route";
 import { POST as INVITE } from "../../app/api/rules/[id]/stakeholders/route";
 import { GET as PICTURE } from "../../app/api/uploads/[id]/route";
+import { POST as CHANGE_EMAIL } from "../../app/api/user/email-change/verify/route";
 import { DELETE as DELETE_ACCOUNT } from "../../app/api/user/me/route";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -257,9 +261,11 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     vi.waitFor(check, { timeout: 5_000, interval: 20 });
   const untilGone = (id: string) =>
     until(async () => expect(await stored(id)).toBeNull());
-  const untilTried = (count: number) =>
+  /** Without `count` one mail or more: a mail server that is down stops the rest. */
+  const untilTried = (count?: number) =>
     until(async () => {
-      expect(sendCopyMock).toHaveBeenCalledTimes(count);
+      if (count === undefined) expect(sendCopyMock).toHaveBeenCalled();
+      else expect(sendCopyMock).toHaveBeenCalledTimes(count);
       expect(
         await prisma.ruleStakeholder.count({
           where: { ruleId: { in: ruleIds }, copyTryAt: { not: null } },
@@ -278,6 +284,31 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       await until(async () => expect(held.has(to)).toBe(true));
       held.get(to)!();
     };
+  }
+
+  /** Opens the link that changes the address of `person`'s account. */
+  async function changeEmail(person: Person, name: string): Promise<string> {
+    const newEmail = `${name}-${run}@example.org`;
+    const token = `change-${randomUUID()}`;
+    people.push(newEmail);
+    await prisma.emailChangeToken.create({
+      data: {
+        userId: person.id,
+        newEmail,
+        tokenHash: hashSessionToken(token, PEPPER),
+        expiresAt: new Date(Date.now() + HOUR_MS),
+      },
+    });
+    const body = new FormData();
+    body.set("token", token);
+    const res = await CHANGE_EMAIL(
+      new NextRequest(new URL("/api/user/email-change/verify", ORIGIN), {
+        method: "POST",
+        body,
+      }),
+    );
+    expect(res.headers.get("location")).toContain("email_change=ok");
+    return newEmail;
   }
 
   const openCopy = (url: string) =>
@@ -397,6 +428,8 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     sendCopyMock.mockResolvedValue(undefined);
     sendInviteMock.mockReset();
     sendInviteMock.mockResolvedValue(undefined);
+    sendFollowUpMock.mockReset();
+    sendFollowUpMock.mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
@@ -507,8 +540,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
       sendCopyMock.mockRejectedValue(isDown());
       const id = await rule([invited(sam), invited(ida)]);
       expect((await press(id)).status).toBe(200);
-      await until(async () => expect(sendCopyMock).toHaveBeenCalled());
-      await untilTried(sendCopyMock.mock.calls.length);
+      await untilTried();
 
       later(3 * DAY_MS);
       expect(await sendDueDeletedRuleCopies(prisma)).toMatchObject({
@@ -897,9 +929,31 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         return { id, emails, held, answer };
       }
 
+      /** Deletes, and waits until everyone on the list had their turn once. */
+      async function removeAndTryAll(id: string) {
+        let isOver = false;
+        const watched = new Proxy(elsewhere, {
+          get(db, key) {
+            if (key !== "publishedRule") return Reflect.get(db, key);
+            return new Proxy(db.publishedRule, {
+              get(rules, method) {
+                if (method !== "findMany") return Reflect.get(rules, method);
+                return (args: Prisma.PublishedRuleFindManyArgs) => {
+                  // The round of mails ends by looking for finished deletions.
+                  if (args.where?.deletingSince) isOver = true;
+                  return rules.findMany(args);
+                };
+              },
+            });
+          },
+        });
+        await remove(watched, id);
+        await until(async () => expect(isOver).toBe(true));
+      }
+
       it("those already handed over get the PDF too, and the rest get neither", async () => {
         const { id, emails, held, answer } = await finishAndHold();
-        await remove(elsewhere, id);
+        await removeAndTryAll(id);
         sendInviteMock.mockResolvedValue(undefined);
         for (const mail of held) mail.settle();
         expect((await answer).status).toBe(200);
@@ -918,7 +972,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
 
       it("one that fails gets no PDF and holds nothing up", async () => {
         const { id, held, answer } = await finishAndHold();
-        await remove(elsewhere, id);
+        await removeAndTryAll(id);
         sendInviteMock.mockResolvedValue(undefined);
         const [failing, ...others] = held;
         failing!.settle(isRefused());
@@ -980,6 +1034,166 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
 
       expect(mailedTo()).toEqual([email]);
       expect(await stored(id)).toBeNull();
+    });
+
+    describe("when an account changes while the mails go out", () => {
+      /** Five people whose mails take all the places, so `rest` has to wait. */
+      async function fillThePlaces(rest: ReturnType<typeof invited>[]) {
+        const first = Array.from(
+          { length: 5 },
+          (_, i) => `first-${i}-${run}@example.org`,
+        );
+        const release = holdMail();
+        const id = await rule([
+          ...first.map((email) =>
+            invited(email, { invitedAt: new Date(Date.now() - DAY_MS) }),
+          ),
+          ...rest,
+        ]);
+        await press(id);
+        await until(async () => expect(sendCopyMock).toHaveBeenCalledTimes(5));
+        return {
+          id,
+          first,
+          release,
+          async releaseAll() {
+            sendCopyMock.mockResolvedValue(undefined);
+            for (const email of first) await release(email);
+          },
+        };
+      }
+
+      it("mails only the new address of a person whose turn comes later", async () => {
+        const { id, first, releaseAll } = await fillThePlaces([invited(sam)]);
+        const email = await changeEmail(sam, "sam-new");
+        await releaseAll();
+        await untilGone(id);
+        expect(mailedTo()).toEqual([...first, email].sort());
+      });
+
+      it("mails nobody who deletes their account before their turn", async () => {
+        const { id, first, releaseAll } = await fillThePlaces([invited(sam)]);
+        const res = await as(sam, () => pressDeleteAccount());
+        expect(res.status).toBe(200);
+        await releaseAll();
+        await untilGone(id);
+        expect(mailedTo()).toEqual(first);
+      });
+
+      it("mails once when two people on the list become the same one", async () => {
+        const both = `both-${run}@example.org`;
+        const { id, first, releaseAll } = await fillThePlaces([
+          invited(sam),
+          invited(both),
+        ]);
+        await changeEmail(sam, "both");
+        await releaseAll();
+        await untilGone(id);
+        expect(mailedTo()).toEqual([...first, both].sort());
+      });
+
+      it("mails once when a person takes an address that is being mailed", async () => {
+        const { id, first, release, releaseAll } = await fillThePlaces([
+          invited(sam),
+        ]);
+        await changeEmail(sam, "first-0");
+        sendCopyMock.mockResolvedValue(undefined);
+        await release(first[1]!);
+        await until(async () =>
+          expect(await waitingFor(id)).toEqual(
+            [...first.filter((email) => email !== first[1]), sam.email].sort(),
+          ),
+        );
+        await releaseAll();
+        await untilGone(id);
+        expect(mailedTo()).toEqual(first);
+      });
+
+      it("mails the new address too when the old one was being mailed", async () => {
+        const release = holdMail();
+        const id = await rule([invited(sam)]);
+        await press(id);
+        await until(async () => expect(sendCopyMock).toHaveBeenCalledTimes(1));
+        const email = await changeEmail(sam, "sam-new");
+        await release(sam.email);
+        // The first mail is settled when its link's end is stored.
+        await until(async () => {
+          const copy = await prisma.deletedRuleCopy.findUniqueOrThrow({
+            where: { ruleId: id },
+          });
+          expect(copy.expiresAt.getTime()).toBeGreaterThan(Date.now());
+        });
+        expect(await reads({ ...sam, email }, id)).toBe(true);
+
+        sendCopyMock.mockResolvedValue(undefined);
+        await sendDueDeletedRuleCopies(prisma);
+        expect(mailedTo()).toEqual([sam.email, email].sort());
+        expect(await stored(id)).toBeNull();
+      });
+
+      it("counts no refusal of the old address against the new one", async () => {
+        const refusals = async () =>
+          (await stored(id))?.stakeholders.map((row) => row.copyRefusals);
+        sendCopyMock.mockRejectedValue(isRefused());
+        const id = await rule([invited(sam)]);
+        await press(id);
+        await until(async () => expect(await refusals()).toEqual([1]));
+        for (let day = 0; day < 5; day += 1) {
+          later(DAY_MS);
+          await sendDueDeletedRuleCopies(prisma);
+        }
+        expect(await refusals()).toEqual([6]);
+
+        // Changed while the old address is asked once more.
+        let refuse!: (_err: Error) => void;
+        sendCopyMock.mockReset();
+        sendCopyMock.mockImplementationOnce(
+          () => new Promise((_, reject) => (refuse = reject)),
+        );
+        later(DAY_MS);
+        const job = sendDueDeletedRuleCopies(prisma);
+        await until(async () => expect(sendCopyMock).toHaveBeenCalledTimes(1));
+        const email = await changeEmail(sam, "sam-new");
+        refuse(isRefused());
+        await job;
+        expect(await refusals()).toEqual([0]);
+
+        // The new address does not wait out the old one's day.
+        sendCopyMock.mockResolvedValue(undefined);
+        await sendDueDeletedRuleCopies(prisma);
+        expect(mailedTo()).toEqual([sam.email, email].sort());
+        expect(await stored(id)).toBeNull();
+      });
+    });
+
+    it("sends the owner no print follow-up that was about to go out", async () => {
+      sendCopyMock.mockRejectedValue(isDown());
+      const id = await rule([invited(sam)], {
+        createdAt: new Date(Date.now() - 3 * DAY_MS),
+      });
+      // The job has read the Rule when the deletion comes.
+      const reading = new Proxy(prisma, {
+        get(db, key) {
+          if (key !== "publishedRule") return Reflect.get(db, key);
+          return new Proxy(db.publishedRule, {
+            get(rules, method) {
+              if (method !== "findMany") return Reflect.get(rules, method);
+              return async (args: Prisma.PublishedRuleFindManyArgs) => {
+                const rows = await rules.findMany({
+                  ...args,
+                  where: { AND: [args.where!, { id }] },
+                });
+                expect(rows).toHaveLength(1);
+                await press(id);
+                await untilTried(1);
+                return rows;
+              };
+            },
+          });
+        },
+      });
+      await sendDueRuleFollowUpEmails(reading);
+      expect(sendFollowUpMock).not.toHaveBeenCalled();
     });
 
     it("ends each link 30 days after its own mail, whatever happens to the others", async () => {
@@ -1098,6 +1312,25 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
     expect(await sees(sam, sharedLogo)).toBe(true);
   });
 
+  it("takes the address an account has now off other people's lists", async () => {
+    sendCopyMock.mockRejectedValue(isDown());
+    const both = `both-${run}@example.org`;
+    const id = await rule([invited(both)]);
+    await pressDelete(id);
+    await untilTried(1);
+
+    await deleteAccount(
+      beforeLock(async (attempt) => {
+        if (attempt === 1) await changeEmail(sam, "both");
+      }),
+      { userId: sam.id, origin: ORIGIN },
+    );
+    expect(await prisma.ruleStakeholder.count({ where: { email: both } })).toBe(
+      0,
+    );
+    expect(await stored(id)).toBeNull();
+  });
+
   it("deletes nothing of an account when one of its PDFs cannot be made", async () => {
     exportFault.title = "Fern Hall";
     const good = await rule([invited(sam)]);
@@ -1192,7 +1425,7 @@ describe.skipIf(databaseUrl === "")("Deleting a Rule on Postgres", () => {
         visibility: "private",
         shareSlug: null,
         userId: null,
-        followUpEmailSentAt: null,
+        followUpEmailSentAt: expect.any(Date),
       });
       expect(await claimGuestRulesByHashes(ida.id, [claimTokenHash])).toBe(0);
       expect(await reads(ida, id)).toBe(false);

@@ -54,9 +54,11 @@ export async function deleteAccount(
       return db.$transaction(async (tx): Promise<Outcome | null> => {
         // With the account locked no new Rule can be added to it.
         const locked = await tx.$queryRaw<
-          { id: string }[]
-        >`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+          { email: string }[]
+        >`SELECT "email" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
         if (locked.length === 0) return GONE;
+        // Rows are found by address below, so an older one would miss some.
+        if (locked[0]!.email !== owner.email) return null;
         // Also other people's Rules with an invitation this delete changes: it
         // takes the account's id out of them, or the whole row further down.
         await tx.$queryRaw`

@@ -95,6 +95,9 @@ export async function markRuleDeleting(
       visibility: "private",
       shareSlug: null,
       exportTokenVersion: { increment: 1 },
+      // The hourly job may have read this Rule already. Its follow-up would
+      // bring the owner links to a Rule they deleted.
+      followUpEmailSentAt: now,
       // The page of an invited person shows this as the last change.
       updatedAt,
     },

@@ -10,6 +10,7 @@ const setSessionCookieMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const emailChangeFindUniqueMock = vi.fn();
 const transactionMock = vi.fn();
+const restartCopiesMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -27,6 +28,10 @@ vi.mock("../../lib/server/session", () => ({
   createSessionForUser: (...args: unknown[]) =>
     createSessionForUserMock(...args),
   setSessionCookie: (...args: unknown[]) => setSessionCookieMock(...args),
+}));
+
+vi.mock("../../lib/server/ruleLock", () => ({
+  restartCopies: (...args: unknown[]) => restartCopiesMock(...args),
 }));
 
 vi.mock("../../lib/server/db", () => ({
@@ -49,6 +54,7 @@ beforeEach(() => {
   setSessionCookieMock.mockReset();
   emailChangeFindUniqueMock.mockReset();
   transactionMock.mockReset();
+  restartCopiesMock.mockReset();
 
   getSessionUserMock.mockReset();
   getSessionUserMock.mockResolvedValue({ id: "u1", email: "old@x.com" });
@@ -239,6 +245,7 @@ describe("POST /api/user/email-change/verify", () => {
       where: { id: "u1" },
       data: { email: "new@x.com" },
     });
+    expect(restartCopiesMock).toHaveBeenCalledWith(expect.anything(), "u1");
     expect(sessionDeleteMany).toHaveBeenCalledWith({
       where: { userId: "u1", tokenHash: { not: "keep-hash" } },
     });
