@@ -305,13 +305,14 @@ describe("Top header chrome", () => {
     );
   });
 
-  it("puts the home links at the tab's end below md and centers them on the page from md", () => {
+  it("puts the home links at the tab's end below md, between the wordmark and the tab's edge from md, and centers them on the page from 700", () => {
     renderWithProviders(<Top folderTop />);
     const nav = document.querySelector("[data-top='nav']");
     expect(nav?.className).toContain("max-md:justify-self-end");
-    expect(nav?.className).toContain("md:absolute");
-    expect(nav?.className).toContain("md:left-1/2");
-    expect(nav?.className).toContain("md:-translate-x-1/2");
+    expect(nav?.className).toContain("md:max-[700px]:justify-self-center");
+    expect(nav?.className).toContain("min-[700px]:absolute");
+    expect(nav?.className).toContain("min-[700px]:left-1/2");
+    expect(nav?.className).toContain("min-[700px]:-translate-x-1/2");
   });
 
   it("keeps a single home nav cluster and hides the folder wordmark below md", () => {
