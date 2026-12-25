@@ -13,6 +13,7 @@ import {
   COPIED_CONSENSUS_LEVEL_ID,
   foldCopiedOwnParts,
 } from "./methodCardOwnParts";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
 /** Uses filename extension and/or URL path so uploads render as `<img>` vs file link on read-only surfaces. */
@@ -95,15 +96,6 @@ export type CommunityRuleEntryFromChipOptions = {
   /** Catalog method id, used when stored consensus copy is not a percentage. */
   methodId?: string;
 };
-
-/** Canonical `categoryName` strings for method groups in published documents. */
-export const RULE_SECTION_CATEGORY = {
-  values: "Values",
-  communication: "Communication",
-  membership: "Membership",
-  decisionMaking: "Decision-making",
-  conflictManagement: "Conflict management",
-} as const;
 
 const COMM_LABELS: Record<string, string> = {
   corePrinciple: "Core principle and scope",

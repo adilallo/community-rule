@@ -2,6 +2,11 @@ import { describe, test, expect, vi } from "vitest";
 import RootLayout, { metadata } from "../../app/layout";
 import MarketingLayout from "../../app/(marketing)/layout";
 import AppLayout from "../../app/(app)/layout";
+import { AppMain } from "../../app/(app)/_components/AppMain";
+import LoginLayout from "../../app/(app)/login/layout";
+import ProfileLayout from "../../app/(app)/profile/layout";
+import InviteLayout from "../../app/(app)/invite/layout";
+import EmailChangeLayout from "../../app/(app)/email-change/layout";
 
 // Mock the font imports since they're Next.js specific
 vi.mock("next/font/google", () => ({
@@ -154,15 +159,25 @@ describe("Group layouts (chrome composition)", () => {
     expect(siblings.length).toBeGreaterThan(1);
   });
 
-  test("AppLayout wraps children in <main flex-1> with no footer", () => {
+  test("AppLayout leaves <main> to the layout of each route", () => {
     const tree = AppLayout({ children: <div>app-child</div> });
-    const main = findDescendant(
-      tree,
-      (n) => n?.type === "main" && n.props?.className?.includes("flex-1"),
-    );
-    expect(main).toBeTruthy();
+    expect(findDescendant(tree, (n) => n?.type === "main")).toBeFalsy();
     expect(
-      findDescendant(main, (n) => typeof n === "string" && n.includes("app-child")),
+      findDescendant(tree, (n) => typeof n === "string" && n.includes("app-child")),
     ).toBeTruthy();
+  });
+
+  test.each([
+    ["login", LoginLayout],
+    ["profile", ProfileLayout],
+    ["invite", InviteLayout],
+    ["email-change", EmailChangeLayout],
+  ])("the %s layout puts its page in the one main", (_, RouteLayout) => {
+    const tree = RouteLayout({ children: <div>route-child</div> });
+    const main = findDescendant(tree, (n) => n?.type === AppMain);
+    expect(
+      findDescendant(main, (n) => typeof n === "string" && n.includes("route-child")),
+    ).toBeTruthy();
+    expect(AppMain({ children: null }).props.id).toBe("main-content");
   });
 });

@@ -245,7 +245,9 @@ describe("guest finish without an account", () => {
 
     expect(requestMagicLink).toHaveBeenCalledWith(
       "maya@example.org",
-      `/create/confirm-stakeholders?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`,
+      expect.stringContaining(
+        `/create/confirm-stakeholders?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}&draftSave=`,
+      ),
       expect.anything(),
     );
   });

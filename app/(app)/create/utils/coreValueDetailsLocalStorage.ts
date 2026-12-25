@@ -1,3 +1,4 @@
+import { remapCoreValueRecord } from "../../../../lib/create/idAliases";
 import type { CoreValueDetailEntry } from "../types";
 
 /** Persists meaning/signals per chip id across refresh (esp. signed-in create flow, in-memory only). */
@@ -29,7 +30,7 @@ export function readCoreValueDetailsFromLocalStorage(): Record<
           : {}),
       };
     }
-    return out;
+    return remapCoreValueRecord(out);
   } catch {
     return {};
   }

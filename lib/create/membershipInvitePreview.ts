@@ -1,6 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
-import { RULE_SECTION_CATEGORY } from "./ruleSectionsFromMethodSelections";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import {
   membershipPresetFor,
   publishedMethodDisplayLabel,

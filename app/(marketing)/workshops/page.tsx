@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { cookies, headers } from "next/headers";
 import messages from "../../../messages/en/index";
 import { routeMetadata } from "../../../lib/siteMetadata";
-import { EMPTY_WORKSHOP_FORM_VALUES } from "../../../lib/workshopSignup";
-import {
-  WORKSHOP_SIGNUP_DRAFT_COOKIE,
-  decodeWorkshopSignupDraft,
-} from "../../../lib/server/workshopSignupDraft";
 import WorkshopHero from "../../components/sections/WorkshopHero";
 import WorkshopOverview from "../../components/sections/WorkshopOverview";
 import WorkshopCircle from "../../components/sections/WorkshopCircle";
@@ -28,26 +22,6 @@ interface PageProps {
 export default async function WorkshopsPage({ searchParams }: PageProps) {
   await connection();
   const params = await searchParams;
-  const headerStore = await headers();
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "https";
-  const sourceUrl = host ? `${proto}://${host}/workshops` : "";
-
-  const signup = params.signup;
-  const draft =
-    signup === "invalid" || signup === "failed"
-      ? decodeWorkshopSignupDraft((await cookies()).get(WORKSHOP_SIGNUP_DRAFT_COOKIE)?.value)
-      : null;
-
-  const initialStatus =
-    signup === "sent"
-      ? "sent"
-      : signup === "invalid"
-        ? "invalid"
-        : signup === "failed"
-          ? "failed"
-          : "idle";
-
   const page = messages.pages.workshops;
   const ask = messages.pages.home.askOrganizer;
 
@@ -67,11 +41,8 @@ export default async function WorkshopsPage({ searchParams }: PageProps) {
       <WorkshopSignup
         issuedAt={Date.now()}
         schedulingUrl={process.env.NEXT_PUBLIC_WORKSHOP_SCHEDULING_URL ?? ""}
-        sourceUrl={sourceUrl}
-        initialStatus={initialStatus}
+        initialStatus={params.signup === "sent" ? "sent" : "idle"}
         initialLarge={params.band === "large"}
-        initialValues={draft?.values ?? EMPTY_WORKSHOP_FORM_VALUES}
-        initialFieldErrors={draft?.fieldErrors}
       />
       <section className="bg-black">
         <AskOrganizer

@@ -34,6 +34,11 @@ export interface MultiSelectProps {
    */
   size?: MultiSelectSizeValue;
   /**
+   * Size of the label row when it differs from the chips.
+   * @default the value of `size`
+   */
+  labelSize?: MultiSelectSizeValue;
+  /**
    * Palette for chips: "default" or "inverse"
    */
   palette?: ChipPaletteValue;
@@ -129,6 +134,7 @@ export interface MultiSelectViewProps {
   label?: string;
   hasHelpIcon: boolean;
   size: "s" | "m";
+  labelSize: "s" | "m";
   palette: "default" | "inverse";
   options: ChipOption[];
   onChipClick?: (chipId: string) => void;
@@ -139,6 +145,7 @@ export interface MultiSelectViewProps {
   flag?: string;
   note?: string;
   addButtonAriaLabel: string;
+  addButtonId: string;
   chipAriaMode: "toggle" | "label";
   chipMissingWordsAriaLabel: string;
   chipMissingSignalsAriaLabel: string;

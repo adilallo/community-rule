@@ -61,6 +61,19 @@ describe("Templates page (/templates)", () => {
     expect(screen.queryByText("RECOMMENDED")).not.toBeInTheDocument();
   });
 
+  test("card titles come one level under the page title", () => {
+    render(
+      <TemplatesPageClient initialGridEntries={GOVERNANCE_TEMPLATE_CATALOG} />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(GOVERNANCE_TEMPLATE_CATALOG.map((entry) => entry.title));
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
   test("each template card is a link to review flow for its slug", () => {
     render(
       <TemplatesPageClient initialGridEntries={GOVERNANCE_TEMPLATE_CATALOG} />,

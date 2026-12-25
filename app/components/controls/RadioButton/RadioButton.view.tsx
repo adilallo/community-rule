@@ -20,7 +20,7 @@ export function RadioButtonView({
 
   return (
     <label
-      className={`inline-flex max-w-full min-w-0 items-start gap-[var(--space-200)] select-none ${
+      className={`inline-flex max-w-full min-w-0 items-center gap-[var(--space-200)] select-none ${
         disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
       } ${className}`}
       data-figma-node="5944-59666"
@@ -57,7 +57,7 @@ export function RadioButtonView({
         </span>
       </span>
       {label ? (
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)] pt-[var(--space-050)] text-small-paragraph break-words">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)] text-small-paragraph break-words">
           <span
             id={labelId}
             className={

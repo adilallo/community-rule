@@ -38,9 +38,15 @@ componentTestSuite<CreateFlowFooterProps>(config);
 
 describe("CreateFlowFooter (behavioral tests)", () => {
   it("renders Back button", () => {
-    render(<CreateFlowFooter />);
+    render(<CreateFlowFooter onBackClick={() => {}} />);
     const backButton = screen.getByRole("button", { name: "Back" });
     expect(backButton).toBeInTheDocument();
+  });
+
+  it("has no Back button when there is nowhere to go back to", () => {
+    render(<CreateFlowFooter secondButton={<Button>Next</Button>} />);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 
   it("renders progress bar when hasProgressBar is true", () => {
@@ -77,7 +83,7 @@ describe("CreateFlowFooter (behavioral tests)", () => {
   });
 
   it("does not render secondButton when not provided", () => {
-    render(<CreateFlowFooter />);
+    render(<CreateFlowFooter onBackClick={() => {}} />);
     const buttons = screen.getAllByRole("button");
     expect(buttons).toHaveLength(1);
     expect(buttons[0]).toHaveTextContent("Back");
@@ -106,7 +112,7 @@ describe("CreateFlowFooter (behavioral tests)", () => {
   });
 
   it("lines its buttons and progress bar up with the page margins", () => {
-    const { container } = render(<CreateFlowFooter />);
+    const { container } = render(<CreateFlowFooter onBackClick={() => {}} />);
     const footer = screen.getByRole("contentinfo", {
       name: "Create Flow Footer",
     });

@@ -21,7 +21,10 @@ export const CREATE_FLOW_ANONYMOUS_REV_KEY =
 
 /**
  * Set when the user submits magic link from “Save your progress?” so after verify we PUT to server.
- * Value is arbitrary truthy string; cleared after successful transfer or abandon.
+ * Holds the random id of that request, never the address or the link's token.
+ * Browsers from before the id hold "1", which matches no link.
+ * Cleared after successful transfer or abandon, and whenever another draft
+ * replaces the one the link was asked for.
  */
 export const CREATE_FLOW_TRANSFER_PENDING_KEY =
   "create-flow-transfer-pending" as const;
@@ -170,10 +173,10 @@ export function clearAnonymousCreateFlowStorage(options?: {
   void clearPendingCommunityAvatarFile();
 }
 
-export function setTransferPendingFlag(): void {
+export function setTransferPendingFlag(saveId: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
+    window.localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, saveId);
   } catch {
     // ignore
   }
@@ -184,6 +187,19 @@ export function hasTransferPendingFlag(): boolean {
   try {
     return Boolean(
       window.localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** True only for the link this browser asked for last. */
+export function isPendingTransfer(saveId: string | null): boolean {
+  // "1" is what browsers from before the id hold, and it names no request.
+  if (typeof window === "undefined" || !saveId || saveId === "1") return false;
+  try {
+    return (
+      window.localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) === saveId
     );
   } catch {
     return false;

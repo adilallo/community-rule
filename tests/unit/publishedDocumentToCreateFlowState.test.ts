@@ -95,7 +95,6 @@ describe("isPublishedRuleHydratePatchIncomplete", () => {
     const state = {
       sections: [],
       title: "T",
-      editingPublishedRuleId: "r",
       selectedCommunicationMethodIds: [customId],
     } as CreateFlowState;
     expect(isPublishedRuleSelectionMissing(state, patch)).toBe(false);
@@ -133,6 +132,50 @@ describe("isPublishedRuleHydratePatchIncomplete", () => {
     } as CreateFlowState;
     expect(isPublishedRuleHydratePatchIncomplete(state, patch)).toBe(false);
   });
+
+  const finished: Partial<CreateFlowState> = {
+    editingPublishedRuleId: "r",
+    title: "T",
+    selectedCoreValueIds: ["ecology"],
+    selectedCommunicationMethodIds: ["signal"],
+    selectedMembershipMethodIds: ["own-card"],
+    customMethodCardMetaById: {
+      "own-card": { label: "Shed key", supportText: "" },
+    },
+  };
+
+  it.each([
+    ["one part", { ...finished, selectedCommunicationMethodIds: [] }],
+    [
+      "every part",
+      {
+        editingPublishedRuleId: "r",
+        title: "T",
+        selectedCoreValueIds: [],
+        selectedCommunicationMethodIds: [],
+        selectedMembershipMethodIds: [],
+      },
+    ],
+    ["a community's own card", { ...finished, customMethodCardMetaById: {} }],
+  ])("leaves an edit of this Rule alone after %s is emptied", (_, state) => {
+    expect(isPublishedRuleHydratePatchIncomplete(state, finished)).toBe(false);
+  });
+
+  it.each([undefined, "another-rule"])(
+    "fills an empty part in when the draft is not an edit of this Rule (%s)",
+    (editingPublishedRuleId) => {
+      expect(
+        isPublishedRuleHydratePatchIncomplete(
+          {
+            ...finished,
+            editingPublishedRuleId,
+            selectedCommunicationMethodIds: [],
+          },
+          finished,
+        ),
+      ).toBe(true);
+    },
+  );
 });
 
 describe("methodSectionsPinsForHydratedSelections / methodSectionsPinsFromPublishedHydratePatch", () => {
@@ -343,6 +386,31 @@ describe("createFlowStateFromPublishedRule", () => {
       label: "Forum proposals",
       supportText: "Anyone can start a thread.",
     });
+  });
+
+  it("does not take an old library name for the community's own", () => {
+    const patch = createFlowStateFromPublishedRule({
+      id: "r1",
+      title: "T",
+      summary: "",
+      document: {
+        methodSelections: {
+          membership: [
+            {
+              id: "open-access",
+              label: "Open Access",
+              sections: {
+                eligibility: "Anyone",
+                joiningProcess: "",
+                expectations: "",
+              },
+            },
+          ],
+        },
+      },
+    });
+    expect(patch.selectedMembershipMethodIds).toEqual(["open-admission"]);
+    expect(patch.customMethodCardMetaById).toBeUndefined();
   });
 
   it("sets sections to [] even when methodSelections is missing (edit hydrate)", () => {

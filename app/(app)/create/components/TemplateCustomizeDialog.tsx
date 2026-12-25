@@ -6,7 +6,7 @@
  * template decks.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Button from "../../../components/buttons/Button";
 import Icon from "../../../components/asset/icon";
 import TextInput from "../../../components/controls/TextInput";
@@ -17,6 +17,7 @@ import { useMessages, useTranslation } from "../../../contexts/MessagesContext";
 import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "./FinalReviewTitleEditModal";
 import { COMMUNITY_CONTEXT_FIELD_MAX_LENGTH } from "./FinalReviewCommunityContextEditModal";
 import { useAskBeforeClosing } from "../../../hooks/useAskBeforeClosing";
+import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
 import { useCommunityAvatarUpload } from "../hooks/useCommunityAvatarUpload";
 import type { TemplateCustomizeFields } from "../hooks/useTemplateReviewActions";
 
@@ -100,12 +101,14 @@ export function TemplateCustomizeDialog({
   const tName = useTranslation("create.community.communityName");
   const tDialogs = useTranslation("common.dialogs");
   const tContext = useTranslation("create.community.communityContext");
-  const avatar = useCommunityAvatarUpload();
+  const { fileInputRef, ...avatar } = useCommunityAvatarUpload();
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
   const [location, setLocation] = useState(initialLocation);
   const [attempted, setAttempted] = useState(false);
+  const formId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -142,11 +145,20 @@ export function TemplateCustomizeDialog({
     (hideName ? initialTitle.trim().length > 0 : trimmedTitle.length > 0) &&
     !avatar.busy;
 
-  const nameHint = nameError ? copy.nameRequired : copy.nameHint;
+  const nameCount = tName("characterCountTemplate")
+    .replace("{current}", String(title.length))
+    .replace("{max}", String(COMMUNITY_TITLE_FIELD_MAX_LENGTH));
+  const nameHint = nameError
+    ? copy.nameRequired
+    : `${copy.nameHint} ${nameCount}`;
 
-  const handleContinue = () => {
+  const handleContinue = (event: FormEvent) => {
+    event.preventDefault();
     setAttempted(true);
-    if (!canContinue) return;
+    if (!canContinue) {
+      if (trimmedTitle.length === 0) nameRef.current?.focus();
+      return;
+    }
     onContinue({
       title: hideName ? initialTitle.trim() : trimmedTitle,
       communityContext: hideDescription
@@ -168,6 +180,7 @@ export function TemplateCustomizeDialog({
     isDirty,
     onClose,
   );
+  useBeforeUnloadGuard(isOpen && isDirty);
 
   return (
     <>
@@ -184,11 +197,17 @@ export function TemplateCustomizeDialog({
       nextButtonText={copy.continue}
       nextButtonDisabled={avatar.busy}
       onCancel={requestClose}
-      onNext={handleContinue}
+      nextButtonForm={formId}
     >
-      <div className="flex flex-col gap-6">
+      <form
+        id={formId}
+        onSubmit={handleContinue}
+        noValidate
+        className="flex flex-col gap-6"
+      >
         {hideName ? null : (
         <TextInput
+          ref={nameRef}
           type="text"
           label={tName("title")}
           placeholder={tName("placeholder")}
@@ -212,7 +231,7 @@ export function TemplateCustomizeDialog({
           />
           <div className="flex items-center gap-[12px]">
             <input
-              ref={avatar.fileInputRef}
+              ref={fileInputRef}
               type="file"
               className="sr-only"
               tabIndex={-1}
@@ -224,7 +243,7 @@ export function TemplateCustomizeDialog({
               type="button"
               buttonType="outline"
               palette="default"
-              size="xsmall"
+              size="small"
               leadingIcon={<Icon name="image" size={12} />}
               disabled={avatar.busy}
               onClick={avatar.handlePickFile}
@@ -247,9 +266,12 @@ export function TemplateCustomizeDialog({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           hasHelpIcon={false}
-          textHint={tContext("characterCountTemplate")
-            .replace("{current}", String(description.length))
-            .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))}
+          textHint={
+            description.length > 0 &&
+            tContext("characterCountTemplate")
+              .replace("{current}", String(description.length))
+              .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))
+          }
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
         />
         )}
@@ -269,7 +291,7 @@ export function TemplateCustomizeDialog({
         <p className="text-medium-paragraph text-[color:var(--color-content-default-tertiary)]">
           {copy.privacyNote}
         </p>
-      </div>
+      </form>
     </Create>
     {confirmDialog}
     </>

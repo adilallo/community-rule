@@ -54,27 +54,6 @@ describe("CommunityReviewScreen", () => {
     vi.mocked(readPendingCommunityAvatarFile).mockResolvedValue(null);
   });
 
-  it("renders without crashing", () => {
-    render(<CommunityReviewScreen />);
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-  });
-
-  it("shows an empty state instead of a baked-in community name", () => {
-    render(<CommunityReviewScreen />);
-    expect(
-      screen.getByRole("heading", { name: "No community in progress yet" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Mutual Aid Mondays")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", {
-        name: "Your community is added - congrats!",
-      }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Start creating" }),
-    ).toHaveAttribute("href", "/create/informational");
-  });
-
   it("renders HeaderLockup with expected title when a community name exists", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(
@@ -93,7 +72,7 @@ describe("CommunityReviewScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders Rule with the community name from state", () => {
+  it("renders the card with the community name from state", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(screen.getAllByText("Garden Club").length).toBeGreaterThanOrEqual(1);
   });
@@ -125,7 +104,7 @@ describe("CommunityReviewScreen", () => {
     expect(readPendingCommunityAvatarFile).toHaveBeenCalled();
   });
 
-  it("omits the Rule description when the user has not entered community context", () => {
+  it("omits the card description when the user has not entered community context", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(
       screen.queryByText(
@@ -134,38 +113,19 @@ describe("CommunityReviewScreen", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lists every community answer with Edit controls", () => {
+  it("shows each answer once, with a way to change it on the card", () => {
     render(<ReviewWithAnswers />);
-    expect(screen.getByText("Name")).toBeInTheDocument();
-    expect(screen.getByText("Kind")).toBeInTheDocument();
-    expect(screen.getByText("Mutual aid")).toBeInTheDocument();
-    expect(screen.getByText("Also fits")).toBeInTheDocument();
-    expect(screen.getByText("Scale")).toBeInTheDocument();
-    expect(screen.getByText("Size")).toBeInTheDocument();
-    expect(screen.getByText("13 to 100 members")).toBeInTheDocument();
-    expect(screen.getByText("Maturity")).toBeInTheDocument();
-    expect(screen.getByText("Established")).toBeInTheDocument();
-    expect(screen.getByText("A few more things")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Name" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Edit Description" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Place" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Kind" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Edit Also fits" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Scale" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Size" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Edit Maturity" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Edit A few more things" }),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Change kind, Mutual aid",
+      "Change size, 13 to 100 members",
+      "Change stage, Established",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Not answered")).not.toBeInTheDocument();
   });
 
-  it("renders Rule as an article when a community name exists", () => {
+  it("renders the card as an article when a community name exists", () => {
     render(<ReviewWithTitle title="Garden Club" />);
     expect(screen.getByRole("article")).toHaveTextContent("Garden Club");
     expect(
@@ -225,8 +185,8 @@ describe("CommunityReviewScreen — pendingTemplateAction redirect", () => {
     expect(testRouter.push).not.toHaveBeenCalled();
   });
 
-  it("does not redirect when no pendingTemplateAction is set", () => {
-    render(<CommunityReviewScreen />);
+  it("does not redirect a named draft with no pendingTemplateAction", () => {
+    render(<ReviewWithTitle title="Garden Club" />);
     expect(testRouter.replace).not.toHaveBeenCalled();
   });
 });

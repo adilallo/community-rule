@@ -7,7 +7,7 @@ function RebuildProcessView({ heading, body }: RebuildProcessViewProps) {
   return (
     <section
       data-figma-node="24237:1085"
-      className="border-b border-white/15 bg-black"
+      className="border-b border-white bg-black"
       aria-labelledby="about-rebuild-heading"
     >
       <div className="page-container section-space flex flex-col gap-6 lg:grid lg:grid-cols-12">
@@ -17,7 +17,7 @@ function RebuildProcessView({ heading, body }: RebuildProcessViewProps) {
         >
           {heading}
         </h2>
-        <p className="font-inter text-paragraph-l text-[var(--color-content-default-tertiary)] lg:col-span-8 lg:text-paragraph-xl">
+        <p className="font-inter text-paragraph-l text-[#8e8e93] lg:col-span-8 lg:text-paragraph-xl">
           {body}
         </p>
       </div>

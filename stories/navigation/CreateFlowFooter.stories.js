@@ -32,6 +32,7 @@ export default {
       description: "Shorter words for below 640",
     },
   },
+  args: { onBackClick: () => {} },
   tags: ["autodocs"],
 };
 
@@ -39,7 +40,7 @@ export const Default = {
   args: {
     hasProgressBar: true,
     secondButton: (
-      <Button buttonType="filled" palette="default" size="xsmall">
+      <Button buttonType="filled" palette="default" size="medium">
         Next
       </Button>
     ),
@@ -50,7 +51,7 @@ export const WithoutProgressBar = {
   args: {
     hasProgressBar: false,
     secondButton: (
-      <Button buttonType="filled" palette="default" size="xsmall">
+      <Button buttonType="filled" palette="default" size="medium">
         Next
       </Button>
     ),

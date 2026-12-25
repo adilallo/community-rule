@@ -16,11 +16,11 @@ import {
   membershipPresetFor,
   mergeCoreValueDetailWithPresets,
 } from "./finalReviewChipPresets";
+import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import {
   communityRuleEntryFromMethodChip,
   formatScopePayload,
   nonEmptyTrimmed,
-  RULE_SECTION_CATEGORY,
   sectionFromCommunication,
   sectionFromConflict,
   sectionFromDecision,
@@ -156,7 +156,7 @@ function enrichCoreValueEntryIfPlaceholder(
   return { ...entry, body };
 }
 
-function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
+export function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
   const groupKey = templateCategoryToGroupKey(section.categoryName);
   if (groupKey === "coreValues") {
     return {
@@ -304,5 +304,7 @@ export function parsePublishedDocumentForCommunityRuleDisplay(
 
   const sorted = sortSectionsCanonical(displaySections.map(enrichDisplaySection));
   if (sorted.length === 0) return sorted;
+  // The team's own Rule says "our records" but never adopted that definition.
+  if (doc.omitSharedTerms === true) return sorted;
   return withSharedTerms(sorted);
 }

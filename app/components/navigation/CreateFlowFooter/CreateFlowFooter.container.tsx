@@ -22,6 +22,7 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
     footerAriaLabel,
   }) => {
     const t = useTranslation("controlsChrome");
+    const tCommon = useTranslation("common");
 
     return (
       <CreateFlowFooterView
@@ -33,6 +34,7 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
         proportionBarProgress={proportionBarProgress}
         onBackClick={onBackClick}
         className={className}
+        backLabel={tCommon("buttons.back")}
         footerAriaLabel={footerAriaLabel ?? t("createFlowFooterAriaLabel")}
       />
     );

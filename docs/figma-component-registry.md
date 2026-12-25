@@ -143,7 +143,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 
 **Cross-bucket:** Figma **Type / SectionHeader** ([17411:10981](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=17411-10981)) is implemented as **`type/SectionHeader/`** and composed by **`sections/CardSteps`**, **`sections/RuleStack`**, etc. The **Community Rule** long-form body ([16489:4507](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=16489-4507)) is filed under **Sections** in Figma but implemented in **`type/CommunityRule/`** — see **Type conventions**.
 
-**Page grid:** sections sit on `page-container`, `page-cols` and `section-space` from **`app/tailwind.css`**. A new section uses those, not its own margins.
+**Page grid:** sections sit on `page-container`, `page-cols` and `section-space` from **`app/tailwind.css`**. A new section uses those, not its own margins. A title beside its content sits in `title-column`.
 
 | Figma / product (typical) | Code (`app/components/sections/`) | Notes |
 | --- | --- | --- |

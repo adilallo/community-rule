@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
+import type {
+  CommunityRuleLabeledBlock,
+  CommunityRuleSection,
+} from "../../app/components/type/CommunityRule/CommunityRule.types";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
@@ -48,6 +51,12 @@ const LEVELS_AS_SENTENCES: Record<string, string> = {
   "0%": "No number set. It depends on how each decision is made.",
 };
 
+/** A list of scopes on one line prints one below the other. */
+const scopeOnLines = ({ label, body }: CommunityRuleLabeledBlock) =>
+  /^(applicable scope|applies to)$/i.test(label)
+    ? body.replaceAll(", ", "\n")
+    : body;
+
 type PrintedCard = { group: string; title: string; words: string };
 
 function cards(sections: CommunityRuleSection[]): PrintedCard[] {
@@ -57,7 +66,7 @@ function cards(sections: CommunityRuleSection[]): PrintedCard[] {
     return section.entries.map(({ title, body, blocks }) => ({
       group,
       title,
-      words: [body, ...(blocks ?? []).map((block) => block.body)].join("\n"),
+      words: [body, ...(blocks ?? []).map(scopeOnLines)].join("\n"),
     }));
   });
 }

@@ -8,6 +8,25 @@ let nextLayerId = 0;
 const openLayers: number[] = [];
 /** True while a nested dialog drops its own history entry without user Back. */
 let ignoreProgrammaticPop = false;
+/** True from a closing dialog's `history.back()` until the browser has done it. */
+let isDroppingEntry = false;
+
+const DROP_ENTRY_TIMEOUT_MS = 1000;
+
+/**
+ * Wait for this before leaving the page from a dialog's button. The dialog
+ * drops its history entry with `history.back()`, and the router cancels a
+ * `push` that has not finished when that arrives, so the person stays put.
+ */
+export async function dialogHistoryDropped(): Promise<void> {
+  const deadline = Date.now() + DROP_ENTRY_TIMEOUT_MS;
+  while (
+    (openLayers.length > 0 || isDroppingEntry) &&
+    Date.now() < deadline
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
 
 /**
  * Browser Back with a create-flow dialog open closes the dialog and stays
@@ -58,6 +77,14 @@ export function useCreateFlowDialogHistory(
       if (idx >= 0) openLayers.splice(idx, 1);
       if (ownsHistory && window.history.state?.createFlowDialog) {
         ignoreProgrammaticPop = true;
+        isDroppingEntry = true;
+        window.addEventListener(
+          "popstate",
+          () => {
+            isDroppingEntry = false;
+          },
+          { once: true },
+        );
         window.history.back();
         requestAnimationFrame(() => {
           ignoreProgrammaticPop = false;

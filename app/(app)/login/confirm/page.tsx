@@ -1,48 +1,56 @@
-"use client";
-
-import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { useTranslation } from "../../../contexts/MessagesContext";
-import { magicLinkVerifyPath } from "../../../../lib/create/confirmLinkPaths";
+import type { Metadata } from "next";
+import messages from "../../../../messages/en/index";
+import {
+  isWholeLinkToken,
+  magicLinkVerifyPath,
+} from "../../../../lib/create/confirmLinkPaths";
+import { NO_INDEX_ROBOTS, routeMetadata } from "../../../../lib/siteMetadata";
 import { ConfirmLinkScreen } from "../../_components/ConfirmLinkScreen";
 
-function LoginConfirmFallback() {
-  const t = useTranslation("pages.login");
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-invert-brand-primary)]">
-      <p className="text-[14px] text-[var(--color-content-default-primary)]">
-        {t("loadingFallback")}
-      </p>
-    </div>
-  );
+const copy = messages.pages.login;
+
+type PageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+async function readToken(searchParams: PageProps["searchParams"]) {
+  const { token } = await searchParams;
+  return typeof token === "string" ? token : "";
 }
 
-function LoginConfirmWithParams() {
-  const t = useTranslation("pages.login");
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const title = isWholeLinkToken(await readToken(searchParams))
+    ? copy.confirmTitle
+    : copy.confirmMissingTitle;
+  return {
+    ...routeMetadata("/login/confirm", {
+      title,
+      description: messages.metadata.loginConfirm.description,
+      robots: NO_INDEX_ROBOTS,
+    }),
+    // The login layout's own title stops the site name being added below it.
+    title: { absolute: messages.metadata.titleTemplate.replace("%s", title) },
+  };
+}
+
+export default async function LoginConfirmPage({ searchParams }: PageProps) {
+  const token = await readToken(searchParams);
 
   return (
     <ConfirmLinkScreen
-      title={t("confirmTitle")}
-      description={t("confirmDescription")}
-      buttonLabel={t("confirmButton")}
+      title={copy.confirmTitle}
+      description={copy.confirmDescription}
+      buttonLabel={copy.confirmButton}
       action={magicLinkVerifyPath(token)}
       token={token}
       backHref="/"
-      backLabel={t("backToHome")}
-      missingTitle={t("confirmMissingTitle")}
-      missingDescription={t("confirmMissingDescription")}
+      backLabel={copy.backToHome}
+      missingTitle={copy.confirmMissingTitle}
+      missingDescription={copy.confirmMissingDescription}
       missingHref="/login"
-      missingButtonLabel={t("confirmMissingButton")}
+      missingButtonLabel={copy.confirmMissingButton}
     />
-  );
-}
-
-export default function LoginConfirmPage() {
-  return (
-    <Suspense fallback={<LoginConfirmFallback />}>
-      <LoginConfirmWithParams />
-    </Suspense>
   );
 }

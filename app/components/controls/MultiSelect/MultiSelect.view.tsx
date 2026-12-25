@@ -8,14 +8,15 @@ import InputLabel from "../../type/InputLabel";
 import { SentenceWithList } from "../../type/SentenceWithList";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
-/** A ghost button that becomes the round outline one from 640. */
+/** A filled button that becomes the round outline one from 640. */
 const COMPACT_ADD_CLASS =
-  "md:px-[var(--space-200)] md:outline-[var(--color-border-invert-primary)] md:hover:outline-[var(--color-border-default-brand-primary)]";
+  "max-md:bg-[var(--color-surface-default-secondary)] max-md:text-[var(--color-content-default-tertiary)] md:px-[var(--space-200)] md:outline-[var(--color-border-invert-primary)] md:hover:outline-[var(--color-border-default-brand-primary)]";
 
 function MultiSelectView({
   label,
   hasHelpIcon,
   size,
+  labelSize,
   palette,
   options,
   onChipClick,
@@ -26,6 +27,7 @@ function MultiSelectView({
   flag,
   note,
   addButtonAriaLabel,
+  addButtonId,
   chipAriaMode,
   chipSelectAriaLabel,
   chipDeselectAriaLabel,
@@ -76,7 +78,7 @@ function MultiSelectView({
           label={label}
           hasHelpIcon={hasHelpIcon}
           helperText={headerHelper}
-          size={size}
+          size={labelSize}
           palette={palette}
           tone="primary"
         />
@@ -161,6 +163,7 @@ function MultiSelectView({
           >
             {showAddButton ? (
               <Button
+                id={addButtonId}
                 buttonType={addButtonText ? "ghost" : "outline"}
                 size={isSmall ? "small" : "large"}
                 palette={palette}

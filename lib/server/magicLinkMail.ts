@@ -1,8 +1,14 @@
 import { ASSETS, getAssetPath } from "../assetUtils";
+import { communityPossessive } from "../create/ruleInviteCardMeta";
 import { MAGIC_LINK_TTL_MINUTES } from "../privacyRetention";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
 
 export const MAGIC_LINK_LOGO_PATH = getAssetPath(ASSETS.LOGO_MARK);
+/** 2x PNG: Gmail and Outlook drop SVG. */
+export const MEDLAB_LOGO_PATH = getAssetPath("assets/logos/medlab.png");
+
+const MADE_BY =
+  "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder. 1511 University Ave, Boulder, CO 80309";
 
 export type MagicLinkMailInput = {
   verifyUrl: string;
@@ -40,8 +46,12 @@ type BrandedVerifyMailCopy = {
   heading: string;
   intro: string;
   buttonLabel: string;
-  ignore: string;
+  /** Small print under the button. */
+  buttonNote?: string;
+  closing: string;
   why: string;
+  /** The save-progress frame shows `why` in the footer; the others keep it to plain text. */
+  hasVisibleWhy?: boolean;
 };
 
 function buildBrandedVerifyMail(
@@ -49,10 +59,17 @@ function buildBrandedVerifyMail(
 ): MagicLinkMailContent {
   const origin = copy.origin.replace(/\/$/, "");
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
-  const madeBy =
-    "CommunityRule is made by the Media Economies Design Lab at the University of Colorado Boulder.";
   const logoUrl = `${origin}${MAGIC_LINK_LOGO_PATH}`;
+  const medlabLogoUrl = `${origin}${MEDLAB_LOGO_PATH}`;
   const href = escapeHtml(copy.verifyUrl);
+  const buttonNoteHtml = copy.buttonNote
+    ? `
+            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(copy.buttonNote)}</p>`
+    : "";
+  const whyHtml = copy.hasVisibleWhy
+    ? `
+              <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(copy.why)}</p>`
+    : "";
 
   const text = [
     copy.heading,
@@ -61,10 +78,11 @@ function buildBrandedVerifyMail(
     "",
     `${copy.buttonLabel}: ${copy.verifyUrl}`,
     "",
-    copy.ignore,
+    ...(copy.buttonNote ? [copy.buttonNote, ""] : []),
+    copy.closing,
     "",
-    madeBy,
-    ...(privacyUrl ? [`Privacy policy ${privacyUrl}`] : []),
+    MADE_BY,
+    ...(privacyUrl ? [`Privacy ${privacyUrl}`] : []),
     `About CommunityRule ${aboutUrl}`,
     "",
     copy.why,
@@ -101,13 +119,14 @@ function buildBrandedVerifyMail(
           <td style="padding:40px 32px 56px;">
             <h1 style="margin:0 0 16px;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:36px;line-height:44px;font-weight:700;color:#000000;">${escapeHtml(copy.heading)}</h1>
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${escapeHtml(copy.intro)}</p>
-            <p style="margin:0 0 32px;">
+            <p style="margin:0 0 ${copy.buttonNote ? "16px" : "32px"};">
               <a href="${href}" style="display:inline-block;background:#141414;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;text-decoration:none;border-radius:9999px;padding:12px 16px;">${escapeHtml(copy.buttonLabel)}</a>
-            </p>
+            </p>${buttonNoteHtml}
             <div style="height:1px;background:#e4e4e4;margin:0 0 32px;"></div>
-            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${escapeHtml(copy.ignore)}</p>
-            <div style="border-top:1px solid #e4e4e4;padding-top:24px;">
-              <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(madeBy)}</p>
+            <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#303030;">${escapeHtml(copy.closing)}</p>
+            <div style="border-top:1px solid #e4e4e4;padding-top:24px;">${whyHtml}
+              <img src="${escapeHtml(medlabLogoUrl)}" width="98" height="24" alt="MEDLab" style="display:block;border:0;width:98px;height:24px;margin:0 0 12px;" />
+              <p style="margin:0 0 12px;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">${escapeHtml(MADE_BY)}</p>
               <p style="margin:0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#464646;">
                 ${mailLegalFooterHtml(origin)}
               </p>
@@ -142,7 +161,7 @@ export function buildMagicLinkMail(
     heading: "Log in to CommunityRule",
     intro: `Use the button to log in. It works once, for ${minutes} minutes.`,
     buttonLabel: "Log in",
-    ignore:
+    closing:
       "If you did not ask to log in, ignore this email. Nobody can log in without the link.",
     why: `Sent because you asked to log in at ${originHost(origin)}.`,
   });
@@ -161,8 +180,50 @@ export function buildEmailChangeMail(
     heading: "Confirm your new email",
     intro: `Use the button to confirm the new address on your CommunityRule account. It works once, for ${minutes} minutes.`,
     buttonLabel: "Confirm email",
-    ignore:
+    closing:
       "If you did not request this change, ignore this email. Your current login is unchanged until you confirm.",
     why: `Sent because you asked to change the email on your CommunityRule account at ${originHost(origin)}.`,
+  });
+}
+
+/** Longer than any name the create flow accepts. */
+const SAVED_DRAFT_NAME_MAX_CHARS = 100;
+
+/**
+ * The name comes from a request anyone can make for any address, so a name
+ * that a mail app could turn into a link never reaches the mail.
+ */
+function safeCommunityNameForMail(raw: string | null | undefined): string {
+  const name = (raw ?? "").replace(/[\p{Cc}‪-‮⁦-⁩\s]+/gu, " ").trim();
+  if (name.length > SAVED_DRAFT_NAME_MAX_CHARS) return "";
+  if (/:\/\/|@|\bwww\.|[\p{L}\p{N}]\.\p{L}{2,}/iu.test(name)) return "";
+  return name;
+}
+
+export type SaveProgressMailInput = MagicLinkMailInput & {
+  communityName?: string | null;
+};
+
+export function buildSaveProgressMail(
+  input: SaveProgressMailInput,
+): MagicLinkMailContent {
+  const origin = input.origin.replace(/\/$/, "");
+  const host = originHost(origin);
+  const name = safeCommunityNameForMail(input.communityName);
+  const possessive = name ? communityPossessive(name) : null;
+  return buildBrandedVerifyMail({
+    verifyUrl: input.verifyUrl,
+    origin,
+    subject: possessive
+      ? `Your draft of ${possessive} Rule is saved`
+      : "Your draft Rule is saved",
+    previewText: "Pick up where you left off.",
+    heading: "Your draft is saved",
+    intro: `You can pick up ${possessive ?? "your"} Rule where you left off. The button logs you in and opens your draft.`,
+    buttonLabel: "Open your draft",
+    buttonNote: `The link works once, within ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at ${host} with this email address.`,
+    closing: "Only you can see your draft until you invite your members.",
+    why: `Sent because you saved a draft at ${host}.`,
+    hasVisibleWhy: true,
   });
 }

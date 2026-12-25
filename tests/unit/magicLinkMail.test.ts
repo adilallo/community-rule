@@ -3,6 +3,7 @@ import { MAGIC_LINK_TTL_MINUTES } from "../../lib/privacyRetention";
 import {
   buildEmailChangeMail,
   buildMagicLinkMail,
+  buildSaveProgressMail,
 } from "../../lib/server/magicLinkMail";
 
 const VERIFY_URL =
@@ -76,5 +77,92 @@ describe("buildEmailChangeMail", () => {
     expect(mail.subject).not.toMatch(/Community Rule/);
     expect(mail.html).not.toMatch(/Community Rule/);
     expect(mail.text).not.toMatch(/Community Rule/);
+  });
+});
+
+describe("shared footer", () => {
+  const origin = "https://communityrule.info";
+  it.each([
+    ["login", buildMagicLinkMail({ verifyUrl: VERIFY_URL, origin })],
+    ["email change", buildEmailChangeMail({ verifyUrl: VERIFY_URL, origin })],
+    ["saved draft", buildSaveProgressMail({ verifyUrl: VERIFY_URL, origin })],
+  ])("the %s mail carries the MEDLab logo and postal address", (_label, mail) => {
+    expect(mail.html).toContain(
+      'src="https://communityrule.info/assets/logos/medlab.png"',
+    );
+    expect(mail.html).toContain('alt="MEDLab"');
+    expect(mail.html).toContain("1511 University Ave, Boulder, CO 80309");
+    expect(mail.text).toContain("1511 University Ave, Boulder, CO 80309");
+  });
+});
+
+describe("buildSaveProgressMail", () => {
+  const build = (communityName?: string | null) =>
+    buildSaveProgressMail({
+      verifyUrl: VERIFY_URL,
+      origin: "https://communityrule.info/",
+      communityName,
+    });
+
+  it("names the Rule and says why it was sent", () => {
+    const mail = build("Oak Street");
+    expect(mail.subject).toBe("Your draft of Oak Street\u2019s Rule is saved");
+    expect(mail.previewText).toBe("Pick up where you left off.");
+    expect(mail.html).toContain(">Your draft is saved</h1>");
+    expect(mail.html).toContain(">Open your draft</a>");
+    expect(mail.html).toContain(`href="${VERIFY_URL}"`);
+    expect(mail.html).toContain(
+      `The link works once, within ${MAGIC_LINK_TTL_MINUTES} minutes. After that, log in at communityrule.info with this email address.`,
+    );
+    const why = "Sent because you saved a draft at communityrule.info.";
+    expect(mail.html).toContain(why);
+    expect(mail.text).toContain(why);
+    expect(mail.text).toContain(VERIFY_URL);
+  });
+
+  it("is not the login mail", () => {
+    const mail = build("Oak Street");
+    for (const part of [mail.subject, mail.html, mail.text]) {
+      expect(part).not.toContain("asked to log in");
+      expect(part).not.toContain("Log in to CommunityRule");
+    }
+  });
+
+  it("reads whole without a name", () => {
+    for (const name of [undefined, null, "", "   "]) {
+      const mail = build(name);
+      expect(mail.subject).toBe("Your draft Rule is saved");
+      expect(mail.text).toContain(
+        "You can pick up your Rule where you left off.",
+      );
+    }
+  });
+
+  it("escapes a name in the HTML", () => {
+    const mail = build("<b>Oak</b> & Elm");
+    expect(mail.html).not.toContain("<b>Oak</b>");
+    expect(mail.html).toContain("&lt;b&gt;Oak&lt;/b&gt; &amp; Elm");
+  });
+
+  it("keeps a line break in the name out of the subject", () => {
+    const mail = build("Oak\r\nBcc: someone");
+    expect(mail.subject).not.toMatch(/[\r\n]/);
+  });
+
+  it.each([
+    "Win at http://evil.example",
+    "evil.example",
+    "www.evil",
+    "write to me@evil.example",
+    "x".repeat(101),
+  ])("leaves out a name that could carry a message: %s", (name) => {
+    const mail = build(name);
+    expect(mail.subject).toBe("Your draft Rule is saved");
+    expect(mail.html).not.toContain("evil");
+    expect(mail.text).not.toContain("evil");
+  });
+
+  it("keeps an ordinary name with a full stop", () => {
+    expect(build("St. Mary Housing").subject).toContain("St. Mary Housing");
   });
 });

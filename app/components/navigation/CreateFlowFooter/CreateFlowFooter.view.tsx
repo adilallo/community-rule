@@ -1,7 +1,7 @@
 import ProportionBar from "../../progress/ProportionBar";
 import Button from "../../buttons/Button";
 import { SentenceWithList } from "../../type/SentenceWithList";
-import type { CreateFlowFooterProps } from "./CreateFlowFooter.types";
+import type { CreateFlowFooterViewProps } from "./CreateFlowFooter.types";
 import { CREATE_FLOW_FOOTER_SCRIM_CLASS } from "../../../(app)/create/components/createFlowLayoutTokens";
 
 export function CreateFlowFooterView({
@@ -14,7 +14,8 @@ export function CreateFlowFooterView({
   onBackClick,
   className = "",
   footerAriaLabel,
-}: CreateFlowFooterProps) {
+  backLabel,
+}: CreateFlowFooterViewProps) {
   const hasLine = message !== undefined;
   return (
     <footer
@@ -31,11 +32,7 @@ export function CreateFlowFooterView({
        * pick moves the footer.
        */}
       <div className="page-container @container text-x-small-paragraph">
-        {hasProgressBar && (
-          <div className="pt-[var(--space-300)]">
-            <ProportionBar progress={proportionBarProgress} />
-          </div>
-        )}
+        {hasProgressBar && <ProportionBar progress={proportionBarProgress} />}
 
         <div
           className={`flex items-center justify-between py-[var(--space-300)] gap-[var(--space-300)] ${
@@ -44,16 +41,16 @@ export function CreateFlowFooterView({
               : ""
           }`}
         >
-          <Button
-            buttonType="ghost"
-            palette="default"
-            size="small"
-            className="md:button-m"
-            onClick={onBackClick}
-            disabled={!onBackClick}
-          >
-            Back
-          </Button>
+          {onBackClick && (
+            <Button
+              buttonType="ghost"
+              palette="default"
+              size="medium"
+              onClick={onBackClick}
+            >
+              {backLabel}
+            </Button>
+          )}
 
           <div
             className={`flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[var(--space-300)] gap-y-[var(--space-200)] ${

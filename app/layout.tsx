@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import Script from "next/script";
 import messages from "../messages/en/index";
 import { ASSETS, getAssetPath } from "../lib/assetUtils";
 import {
@@ -11,7 +10,8 @@ import {
   originFromHost,
   resolveRequestHost,
 } from "../lib/siteMetadata";
-import { umamiTracker } from "../lib/umami";
+import { umamiPublicPaths, umamiTracker } from "../lib/umami";
+import UmamiScript from "./_components/UmamiScript";
 import "./globals.css";
 
 // Session chrome (`ConditionalNavigation`) lives in `(marketing)`, `(app)`, and
@@ -23,20 +23,22 @@ import "./globals.css";
 // per static page); `(app)`/`(admin)`/`(dev)` get the full tree. See
 // `messages/en/marketing.ts` and `docs/perf/next16-eval.md`.
 
+// The italic is in globals.css. Asked for here, it would load first on every
+// page, and a second call for it alone makes some builds fail.
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   variable: "--font-inter",
   display: "swap",
   preload: true,
   fallback: ["system-ui", "arial"],
 });
 
+// No size axis: every heading style fixes it at 14, which is how the plain file
+// is drawn. A style with another size would need `axes: ["opsz"]` back.
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: "variable",
-  axes: ["opsz"],
   variable: "--font-bricolage-grotesque",
   display: "swap",
   preload: true,
@@ -126,17 +128,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-async function UmamiScript() {
+async function Umami() {
   await connection();
   const umami = umamiTracker();
   if (!umami) return null;
   return (
-    <Script
+    <UmamiScript
       src={umami.src}
-      strategy="afterInteractive"
       data-website-id={umami.websiteId}
-      data-do-not-track="true"
-      data-exclude-search="true"
+      publicPaths={umamiPublicPaths()}
     />
   );
 }
@@ -144,29 +144,9 @@ async function UmamiScript() {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="font-sans">
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href={getAssetPath(ASSETS.AVATAR_1)}
-          type="image/png"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href={getAssetPath(ASSETS.AVATAR_2)}
-          type="image/png"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href={getAssetPath(ASSETS.AVATAR_3)}
-          type="image/png"
-        />
-      </head>
       <body className={`${inter.variable} ${bricolageGrotesque.variable}`}>
         <Suspense fallback={null}>
-          <UmamiScript />
+          <Umami />
         </Suspense>
         <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
           {children}

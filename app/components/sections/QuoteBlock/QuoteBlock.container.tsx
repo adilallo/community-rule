@@ -25,7 +25,7 @@ const PORTRAIT: VariantConfig = {
     "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
   source:
     "text-x-small-uppercase md:text-large-uppercase lg:text-x-large-uppercase xl:text-xx-large-uppercase",
-  showDecor: true,
+  shapes: "portrait",
   hasAvatar: true,
   isSourceQuoted: true,
 };
@@ -35,8 +35,13 @@ const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
   citation: {
     ...PORTRAIT,
     figmaNode: "23983-53436",
-    surface: "bg-[var(--color-lavender-lavender200)]",
+    card: PORTRAIT.card.replace(
+      "lg:pr-[320px]",
+      "lg:pr-[120px] lg2:pr-[320px]",
+    ),
+    surface: "bg-[#bba3e3]",
     decor: "text-[color:var(--color-surface-invert-brand-lavender)]",
+    shapes: "citation",
     hasAvatar: false,
     isSourceQuoted: false,
   },
@@ -53,7 +58,7 @@ const VARIANTS: Record<QuoteBlockVariantValue, VariantConfig> = {
     quote: "",
     author: "",
     source: "",
-    showDecor: false,
+    shapes: "none",
     hasAvatar: false,
     isSourceQuoted: false,
     statementLayout: true,

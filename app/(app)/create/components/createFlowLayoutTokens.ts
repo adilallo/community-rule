@@ -6,8 +6,11 @@
 export const CREATE_FLOW_VIEWPORT_FRAME_CLASS =
   "relative flex min-h-dvh flex-col tall:h-dvh tall:max-h-dvh tall:min-h-0 tall:overflow-hidden";
 
-/** Design-system scrollbar for create-flow scroll regions (not `scrollbar-hide`). */
-export const CREATE_FLOW_SCROLL_REGION_CLASS = "scrollbar-design";
+/**
+ * Design-system scrollbar for create-flow scroll regions (not `scrollbar-hide`).
+ * The scroll padding stops the footer fade from covering a control that takes focus.
+ */
+export const CREATE_FLOW_SCROLL_REGION_CLASS = "scrollbar-design scroll-pb-4";
 
 /** Fade above the action bar, a cue that content continues below the fold. */
 export const CREATE_FLOW_FOOTER_SCRIM_CLASS =

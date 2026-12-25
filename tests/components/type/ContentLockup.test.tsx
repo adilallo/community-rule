@@ -172,6 +172,22 @@ describe("ContentLockup", () => {
     expect(aboutHeading.className).not.toContain("flex-col");
   });
 
+  it("keeps the line under the learn heading out of the headings", () => {
+    renderWithProviders(
+      <ContentLockup
+        variant="learn"
+        headingLevel="h2"
+        title="Organizing is hard"
+        subtitle="Find answers to your questions."
+      />,
+    );
+
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    expect(
+      screen.getByText("Find answers to your questions.").tagName,
+    ).toBe("P");
+  });
+
   it("renders the title as h2 when headingLevel is h2", () => {
     renderWithProviders(
       <ContentLockup

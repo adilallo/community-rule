@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppMain } from "../_components/AppMain";
 import messages from "../../../messages/en/index";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../../../lib/siteMetadata";
 
@@ -13,5 +14,5 @@ export default function LoginLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <AppMain>{children}</AppMain>;
 }

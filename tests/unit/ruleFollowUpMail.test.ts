@@ -24,7 +24,7 @@ describe("buildRuleFollowUpMail", () => {
     expect(mail.html).toContain("Download the PDF");
     expect(mail.html).toContain("RULE.md");
     expect(mail.html).toContain("/kit");
-    expect(mail.html).toContain(">Privacy policy</a>");
+    expect(mail.html).toContain(">Privacy</a>");
     expect(mail.html).not.toMatch(/tracking pixel|1x1/i);
   });
 

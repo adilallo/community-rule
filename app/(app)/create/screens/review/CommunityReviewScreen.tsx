@@ -1,329 +1,407 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Rule from "../../../../components/cards/Rule";
-import Button from "../../../../components/buttons/Button";
-import InlineTextButton from "../../../../components/buttons/InlineTextButton";
-import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
+import { useMessages } from "../../../../contexts/MessagesContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
-import { useCreateFlow } from "../../context/CreateFlowContext";
-import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
-import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
+import { COMMUNITY_TITLE_FIELD_MAX_LENGTH } from "../../components/FinalReviewTitleEditModal";
+import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useCreateFlowUploadBusy } from "../../context/CreateFlowUploadBusyContext";
+import { useCommunityAvatarDisplayUrl } from "../../hooks/useCommunityAvatarDisplayUrl";
+import { useCommunityAvatarUpload } from "../../hooks/useCommunityAvatarUpload";
+import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useFitsCreateFlowMain } from "../../hooks/useFitsCreateFlowMain";
+import type { CreateFlowState } from "../../types";
 import { CREATE_ROUTES, createFlowStepPath } from "../../utils/createFlowPaths";
-import { CREATE_FLOW_REVIEW_RETURN_QUERY_KEY } from "../../utils/flowSteps";
-import type { CreateFlowStep } from "../../types";
-import { tickedSetupTraitIds } from "../../../../../lib/create/setupTraits";
+import {
+  communityAnswersPatch,
+  communityCardAnswers,
+  communityKindChoices,
+  communityScaleChoices,
+  communitySizeChoices,
+  type CommunityCardAnswer,
+} from "../../../../../lib/create/communityCardAnswers";
+import { communityInitialsFromTitle } from "../../../../../lib/create/communityInitials";
+import {
+  CREATE_FLOW_CITY_MAX_CHARS,
+  CREATE_FLOW_DESCRIPTION_MAX_CHARS,
+} from "../../../../../lib/create/createFlowFieldLimits";
+import { clearPendingCommunityAvatarFile } from "../../../../../lib/create/pendingCommunityAvatarUpload";
+import { setupTraitsFromTickedIds } from "../../../../../lib/create/setupTraits";
+import {
+  COMMUNITY_CARD_DESCRIPTION_TEXT,
+  COMMUNITY_CARD_NAME_TEXT,
+  CommunityCard,
+  communityCardOpenerId,
+  type CommunityCardPart,
+} from "./CommunityCard";
+import {
+  CommunityCardChecks,
+  CommunityCardInlineEdit,
+  CommunityCardList,
+  CommunityCardPanel,
+  CommunityCardTextForm,
+} from "./CommunityCardPanel";
 
-function firstId(ids: readonly string[] | undefined): string | undefined {
-  return ids?.find((id) => id.length > 0);
-}
+const ids = (answers: readonly CommunityCardAnswer[]) =>
+  answers.map(({ id }) => id);
 
-function chipLabel(
-  id: string | undefined,
-  rows: readonly { id: string; label: string }[] | undefined,
-  snapshots: readonly { id: string; label: string }[] | undefined,
-): string | undefined {
-  if (!id) return undefined;
-  const fromSnap = snapshots?.find((row) => row.id === id)?.label.trim();
-  if (fromSnap) return fromSnap;
-  return rows?.find((row) => row.id === id)?.label;
-}
-
-function reviewSizeValue(
-  id: string | undefined,
-  sizes: readonly { id: string; label: string }[],
-  peopleTemplate: string,
-): string | undefined {
-  if (!id) return undefined;
-  const row = sizes.find((item) => item.id === id);
-  if (!row) return undefined;
-  if (id === "oneMember") return row.label;
-  return peopleTemplate.replace("{label}", row.label);
-}
-
-function CommunityReviewAnswerRow({
-  label,
-  value,
-  editLabel,
-  editAria,
-  onEdit,
-}: {
-  label: string;
-  value: string;
-  editLabel: string;
-  editAria: string;
-  onEdit: () => void;
-}) {
-  return (
-    <div className="flex w-full items-start justify-between gap-[var(--space-400)] py-[var(--space-300)]">
-      <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-100)]">
-        <p className="text-small-label text-[color:var(--color-content-default-secondary)]">
-          {label}
-        </p>
-        <p className="text-medium-paragraph text-[color:var(--color-content-default-primary)]">
-          {value}
-        </p>
-      </div>
-      <InlineTextButton onClick={onEdit} ariaLabel={editAria}>
-        {editLabel}
-      </InlineTextButton>
-    </div>
-  );
-}
-
-/** Create Community review — Figma `19706:12135` (`/create/review`; two columns from `lg:`; column caps in `createFlowLayoutTokens`). */
+/** Create Community review. Figma: "Review" (19706:12135, card 26763:422224) */
 export function CommunityReviewScreen() {
   const router = useRouter();
-  const messages = useMessages();
-  const t = useTranslation("create.community.review");
-  const { state } = useCreateFlow();
-  /**
-   * Server layout has an empty context; the client layout may already hold a
-   * named draft. Defer empty-vs-congrats until after mount so the first paint
-   * matches SSR (`null`) instead of swapping HeaderLockup titles.
-   */
-  const [reviewReady, setReviewReady] = useState(false);
-  useEffect(() => {
-    setReviewReady(true);
-  }, []);
+  const copy = useMessages().create.community;
+  const card = copy.review.card;
+  const { state, updateState, markCreateFlowInteraction, draftRead } =
+    useCreateFlow();
+  const mdUp = useCreateFlowMdUp();
+  const [rowRef, fits] = useFitsCreateFlowMain();
 
   /**
-   * Leftover pin from an older draft: bounce off community review onto the
-   * template path. Customize walks the decks; Use without changes opens
-   * name, then description and photo. The pin stays so decks skip the engine.
-   *
-   * Ref guard covers React 18 StrictMode's double-mount in dev so we don't
-   * fire `router.replace` twice on the same transition.
+   * Leftover pin from an older draft: go on to the template path. The pin stays
+   * so decks skip the engine. The ref stops StrictMode's second mount from
+   * replacing the route twice.
    */
   const firedRedirectRef = useRef(false);
+  /** Leave empties the draft before the next page opens. That is no empty visit. */
+  const hadNameRef = useRef(false);
+  const pending = state.pendingTemplateAction;
+  const answers = communityCardAnswers(state, copy);
+  const { name } = answers;
   useEffect(() => {
+    if (name) hadNameRef.current = true;
     if (firedRedirectRef.current) return;
-    const pending = state.pendingTemplateAction;
-    if (!pending) return;
-    firedRedirectRef.current = true;
-    router.replace(
-      createFlowStepPath(
-        pending.mode === "customize" ? "core-values" : "community-name",
-      ),
-    );
-  }, [router, state.pendingTemplateAction]);
+    if (pending) {
+      firedRedirectRef.current = true;
+      router.replace(
+        createFlowStepPath(
+          pending.mode === "customize" ? "core-values" : "community-name",
+        ),
+      );
+    } else if (draftRead && !name && !hadNameRef.current) {
+      firedRedirectRef.current = true;
+      router.replace(CREATE_ROUTES.createFirstStep);
+    }
+  }, [router, pending, draftRead, name]);
 
-  const cardTitle =
-    typeof state.title === "string" && state.title.trim().length > 0
-      ? state.title.trim()
-      : "";
-  /**
-   * No placeholder fallback: if the user skipped `community-context`, leave
-   * the card description off rather than render sample copy as real user data.
-   */
-  const cardDescription =
-    typeof state.communityContext === "string" &&
-    state.communityContext.trim().length > 0
-      ? state.communityContext.trim()
-      : undefined;
-
-  const avatarUrl = useCommunityAvatarDisplayUrl(state.communityAvatarUrl);
-
-  const structure = messages.create.community.communityStructure;
-  const sizes = messages.create.community.communitySize.communitySizes;
-  const setupQuestions = messages.create.community.setupQuestions.questions;
-  const nameValue =
-    typeof state.title === "string" && state.title.trim().length > 0
-      ? state.title.trim()
-      : t("rows.notAnswered");
-  const descriptionValue =
-    typeof state.communityContext === "string" &&
-    state.communityContext.trim().length > 0
-      ? state.communityContext.trim()
-      : t("rows.notAnswered");
-  const placeValue =
-    typeof state.communityLocation === "string" &&
-    state.communityLocation.trim().length > 0
-      ? state.communityLocation.trim()
-      : t("rows.notAnswered");
-  const kindValue =
-    chipLabel(
-      firstId(state.selectedOrganizationTypeIds),
-      structure.organizationTypes,
-      state.communityStructureChipSnapshots?.organizationTypes,
-    ) ?? t("rows.notAnswered");
-  const otherKindIds = (state.selectedOrganizationTypeIds ?? []).slice(1);
-  const otherKindValue =
-    otherKindIds
-      .map(
-        (id) =>
-          chipLabel(
-            id,
-            structure.organizationTypes,
-            state.communityStructureChipSnapshots?.otherOrganizationTypes,
-          ) ?? chipLabel(id, structure.organizationTypes, undefined),
-      )
-      .filter((label): label is string => Boolean(label))
-      .join(", ") || t("rows.notAnswered");
-  const scaleValue =
-    (state.selectedScaleIds ?? [])
-      .map(
-        (id) =>
-          chipLabel(
-            id,
-            structure.scaleOptions,
-            state.communityStructureChipSnapshots?.scale,
-          ),
-      )
-      .filter((label): label is string => Boolean(label))
-      .join(", ") || t("rows.notAnswered");
-  const sizeValue =
-    reviewSizeValue(
-      firstId(state.selectedCommunitySizeIds),
-      sizes,
-      t("rows.sizePeople"),
-    ) ?? t("rows.notAnswered");
-  const maturityValue =
-    chipLabel(
-      firstId(state.selectedMaturityIds),
-      structure.maturityOptions,
-      state.communityStructureChipSnapshots?.maturity,
-    ) ?? t("rows.notAnswered");
-  const tickedSetup = new Set<string>(tickedSetupTraitIds(state.setupTraits));
-  const setupValue =
-    setupQuestions
-      .filter((question) => tickedSetup.has(question.id))
-      .map((question) => question.label)
-      .join("; ") || t("rows.notAnswered");
-
-  const goEdit = (step: CreateFlowStep) => {
-    router.push(
-      createFlowStepPath(step, {
-        [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "review",
-      }),
-    );
+  const [open, setOpen] = useState<CommunityCardPart | null>(null);
+  // An object, so that saving the same part twice moves focus both times.
+  const [focusAfter, setFocusAfter] = useState<{
+    part: CommunityCardPart;
+  } | null>(null);
+  const close = useCallback(() => {
+    if (open) setFocusAfter({ part: open });
+    setOpen(null);
+  }, [open]);
+  const onOpen = (part: CommunityCardPart) => {
+    if (part === open) close();
+    else if (part === "logo" && !logoUrl) avatar.handlePickFile();
+    else setOpen(part);
   };
 
-  if (state.pendingTemplateAction || !reviewReady) {
-    return null;
-  }
+  useEffect(() => {
+    if (!focusAfter) return;
+    document.getElementById(communityCardOpenerId(focusAfter.part))?.focus();
+  }, [focusAfter]);
 
-  if (!cardTitle) {
-    return (
-      <CreateFlowStepShell
-        contentTopBelowMd="space-1400"
-      >
-        <div className="page-measure flex flex-col items-start gap-6">
-          <CreateFlowHeaderLockup
-            title={t("empty.title")}
-            description={t("empty.description")}
-          />
-          <Button
-            buttonType="filled"
-            palette="default"
-            size="xsmall"
-            href={CREATE_ROUTES.createFirstStep}
-          >
-            {t("empty.startLabel")}
-          </Button>
-        </div>
-      </CreateFlowStepShell>
-    );
-  }
+  const save = (
+    patch: Partial<CreateFlowState>,
+    part: CommunityCardPart | null = open,
+  ) => {
+    markCreateFlowInteraction();
+    updateState(patch);
+    if (part) setFocusAfter({ part });
+    setOpen(null);
+  };
+
+  const { fileInputRef, ...avatar } = useCommunityAvatarUpload();
+  const { setBusy: setUploadBusy } = useCreateFlowUploadBusy();
+  useEffect(() => {
+    setUploadBusy(avatar.busy);
+    return () => setUploadBusy(false);
+  }, [avatar.busy, setUploadBusy]);
+  const storedLogoUrl = useCommunityAvatarDisplayUrl(state.communityAvatarUrl);
+  const [logoRemoved, setLogoRemoved] = useState(false);
+  const logoUrl =
+    logoRemoved && !state.communityAvatarUrl ? null : storedLogoUrl;
+  const removeLogo = () => {
+    void clearPendingCommunityAvatarFile();
+    setLogoRemoved(true);
+    save({ communityAvatarUrl: undefined, communityAvatarFileName: undefined });
+  };
+
+  if (pending || !name) return null;
+
+  const kindIds = ids(answers.kinds);
+  const scaleIds = ids(answers.scales);
+  const setupIds = ids(answers.setup);
+  const structure = copy.communityStructure;
+  const moreKinds = communityKindChoices(
+    state,
+    copy,
+    "otherOrganizationTypes",
+  ).filter(({ id }) => id !== "other" && !kindIds.includes(id));
+
+  const text = {
+    name: {
+      label: copy.communityName.inputLabel,
+      value: name,
+      maxLength: COMMUNITY_TITLE_FIELD_MAX_LENGTH,
+      // A community always has a name: clearing it keeps the old one.
+      onSave: (value: string) => save({ title: value.trim() || name }),
+    },
+    description: {
+      label: copy.communityContext.inputLabel,
+      value: answers.description ?? "",
+      maxLength: CREATE_FLOW_DESCRIPTION_MAX_CHARS,
+      onSave: (value: string) => save({ communityContext: value.trim() }),
+    },
+  };
+
+  const list = (
+    title: string,
+    items: readonly CommunityCardAnswer[],
+    currentId: string | undefined,
+    onPick: (_id: string) => void,
+  ) => ({
+    title,
+    children: (
+      <CommunityCardList
+        label={title}
+        items={items}
+        currentId={currentId}
+        onPick={onPick}
+      />
+    ),
+  });
+
+  const openPanel = (part: CommunityCardPart) => {
+    switch (part.startsWith("setup:") ? "setup" : part) {
+      case "logo":
+        return {
+          title: card.logoTitle,
+          children: (
+            <CommunityCardList
+              isMenu
+              label={card.logoTitle}
+              items={[
+                { id: "upload", label: card.uploadLogo },
+                { id: "remove", label: card.removeLogo },
+              ]}
+              onPick={(id) => {
+                if (id === "remove") return removeLogo();
+                close();
+                avatar.handlePickFile();
+              }}
+            />
+          ),
+        };
+      case "name":
+        return {
+          title: copy.communityName.title,
+          children: (
+            <CommunityCardTextForm {...text.name} doneLabel={card.done} />
+          ),
+        };
+      case "description":
+        return {
+          title: copy.communityContext.title,
+          widthClassName: "w-[552px]",
+          children: (
+            <CommunityCardTextForm
+              {...text.description}
+              placeholder={copy.communityContext.placeholder}
+              countTemplate={copy.communityContext.characterCountTemplate}
+              doneLabel={card.done}
+            />
+          ),
+        };
+      case "place":
+        return {
+          title: copy.communityContext.locationLabel,
+          widthClassName: "w-[353px]",
+          children: (
+            <CommunityCardTextForm
+              label={copy.communityContext.locationLabel}
+              value={answers.place ?? ""}
+              maxLength={CREATE_FLOW_CITY_MAX_CHARS}
+              placeholder={copy.communityContext.locationPlaceholder}
+              hint={copy.communityContext.locationHint}
+              doneLabel={card.done}
+              doneBeside={mdUp}
+              onSave={(value) => save({ communityLocation: value.trim() })}
+            />
+          ),
+        };
+      case "kind":
+        return list(
+          structure.mainKindMultiSelect.label,
+          communityKindChoices(state, copy, "organizationTypes"),
+          kindIds[0],
+          (id) =>
+            save(
+              communityAnswersPatch(state, {
+                kinds: [id, ...kindIds.slice(1).filter((kind) => kind !== id)],
+              }),
+            ),
+        );
+      case "addKind":
+        return list(
+          structure.otherKindMultiSelect.label,
+          moreKinds,
+          undefined,
+          (id) =>
+            save(
+              communityAnswersPatch(state, { kinds: [...kindIds, id] }),
+              moreKinds.length > 1 ? "addKind" : "kind",
+            ),
+        );
+      case "size":
+        return list(
+          copy.communitySize.header.title,
+          communitySizeChoices(copy),
+          answers.size?.id,
+          (id) => save({ selectedCommunitySizeIds: [id] }),
+        );
+      case "stage":
+        return list(
+          structure.maturityMultiSelect.label,
+          structure.maturityOptions,
+          answers.maturity?.id,
+          (id) => save(communityAnswersPatch(state, { maturity: id })),
+        );
+      case "setup":
+        return {
+          title: card.goodToKnowTitle,
+          widthClassName: "w-[552px]",
+          children: (
+            <CommunityCardChecks
+              label={card.goodToKnowTitle}
+              options={copy.setupQuestions.questions}
+              value={setupIds}
+              doneLabel={card.done}
+              onSave={(ticked) =>
+                save(
+                  { setupTraits: setupTraitsFromTickedIds(ticked) },
+                  // The chip that opened the list goes when its answer does.
+                  ticked.some((id) => part === `setup:${id}`) ? part : "setup",
+                )
+              }
+            />
+          ),
+        };
+      default: {
+        // "scale" adds the first place of work, "scale:<id>" changes that one.
+        const current = part.split(":")[1];
+        return list(
+          structure.scaleMultiSelect.label,
+          communityScaleChoices(copy),
+          current,
+          (id) =>
+            save(
+              communityAnswersPatch(state, {
+                scales: current
+                  ? [
+                      ...new Set(
+                        scaleIds.map((scale) =>
+                          scale === current ? id : scale,
+                        ),
+                      ),
+                    ]
+                  : [id],
+              }),
+              `scale:${id}`,
+            ),
+        );
+      }
+    }
+  };
+
+  const inline =
+    mdUp && (open === "name" || (open === "description" && answers.description))
+      ? open
+      : null;
 
   return (
-    <CreateFlowStepShell className="my-auto py-[var(--space-800)]">
-      <div className="flex w-full min-w-0 flex-col gap-3 md:gap-[var(--space-800)] lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-[var(--space-600)]">
-        <div className="flex flex-col lg:col-span-4">
+    <CreateFlowStepShell className="pb-[var(--space-800)] pt-3 md:pb-[var(--space-800)] md:pt-11 lg:py-0 tall:lg:my-auto">
+      <div
+        ref={rowRef}
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-1000)] lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-[var(--space-600)] lg:py-[18px] ${
+          fits ? "tall:lg:items-center" : ""
+        }`}
+      >
+        <div
+          className={`title-column lg:col-span-4 lg:pt-5 ${fits ? "tall:lg:pt-0" : ""}`}
+        >
           <CreateFlowHeaderLockup
-            title={t("header.title")}
-            description={t("header.description")}
+            title={copy.review.header.title}
+            description={copy.review.header.description}
           />
+          {avatar.errorMessage ? (
+            <p
+              role="alert"
+              className="text-small-paragraph pt-[var(--space-300)] text-[color:var(--color-content-default-negative-primary)]"
+            >
+              {avatar.errorMessage}
+            </p>
+          ) : null}
         </div>
-        <div className="flex min-w-0 flex-col lg:col-span-8">
-          <Rule
-            title={cardTitle}
-            description={cardDescription}
-            size="M"
-            backgroundColor="bg-[var(--color-teal-teal50,#c9fef9)]"
-            logoUrl={avatarUrl ?? undefined}
-            logoAlt={cardTitle}
-            communityInitials={
-              avatarUrl ? undefined : communityInitialsFromTitle(cardTitle)
-            }
-            className="w-full md:rule-l"
+        <div className="relative min-w-0 lg:col-span-8">
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            accept={avatar.accept}
+            onChange={avatar.handleFileChange}
           />
-          <div className="mt-[var(--space-600)] flex w-full flex-col divide-y divide-[var(--color-border-default-secondary)]">
-            <CommunityReviewAnswerRow
-              label={t("rows.name")}
-              value={nameValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace("{row}", t("rows.name"))}
-              onEdit={() => goEdit("community-name")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.description")}
-              value={descriptionValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace(
-                "{row}",
-                t("rows.description"),
-              )}
-              onEdit={() => goEdit("community-context")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.place")}
-              value={placeValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace("{row}", t("rows.place"))}
-              onEdit={() => goEdit("community-context")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.kind")}
-              value={kindValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace("{row}", t("rows.kind"))}
-              onEdit={() => goEdit("community-structure")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.otherKind")}
-              value={otherKindValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace(
-                "{row}",
-                t("rows.otherKind"),
-              )}
-              onEdit={() => goEdit("community-structure")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.scale")}
-              value={scaleValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace("{row}", t("rows.scale"))}
-              onEdit={() => goEdit("community-structure")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.size")}
-              value={sizeValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace("{row}", t("rows.size"))}
-              onEdit={() => goEdit("community-size")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.maturity")}
-              value={maturityValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace(
-                "{row}",
-                t("rows.maturity"),
-              )}
-              onEdit={() => goEdit("community-structure")}
-            />
-            <CommunityReviewAnswerRow
-              label={t("rows.setup")}
-              value={setupValue}
-              editLabel={t("rows.edit")}
-              editAria={t("rows.editAria").replace("{row}", t("rows.setup"))}
-              onEdit={() => goEdit("setup-questions")}
-            />
-          </div>
+          <CommunityCard
+            copy={card}
+            answers={answers}
+            logoUrl={logoUrl}
+            initials={communityInitialsFromTitle(name)}
+            logoBusy={avatar.busy}
+            mdUp={mdUp}
+            open={open}
+            onOpen={onOpen}
+            onRemoveKind={(id) =>
+              save(
+                communityAnswersPatch(state, {
+                  kinds: kindIds.filter((kind) => kind !== id),
+                }),
+                "addKind",
+              )
+            }
+            canAddKind={moreKinds.length > 0}
+            panel={
+              open && !inline ? (
+                <CommunityCardPanel
+                  key={open}
+                  mdUp={mdUp}
+                  openerId={communityCardOpenerId(open)}
+                  onClose={close}
+                  {...openPanel(open)}
+                />
+              ) : null
+            }
+            inlineEdit={
+              inline ? (
+                <CommunityCardInlineEdit
+                  key={inline}
+                  {...text[inline]}
+                  openerId={communityCardOpenerId(inline)}
+                  doneLabel={card.done}
+                  textClassName={
+                    inline === "name"
+                      ? COMMUNITY_CARD_NAME_TEXT
+                      : COMMUNITY_CARD_DESCRIPTION_TEXT
+                  }
+                  onClose={close}
+                />
+              ) : null
+            }
+          />
         </div>
       </div>
     </CreateFlowStepShell>

@@ -216,8 +216,9 @@ describe("CommunityUploadScreen", () => {
       },
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(copy.invalidType);
-    expect(screen.getByRole("alert")).not.toHaveTextContent("PDF");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That file type is not supported. Use a JPG, PNG, WebP or GIF.",
+    );
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
   });
 

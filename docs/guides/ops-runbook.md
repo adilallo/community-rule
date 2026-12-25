@@ -244,6 +244,10 @@ written to Postgres or local files. Setting `WEB_VITALS_STORAGE=local` uses a
 **per-process** file store under `.next/web-vitals` — suitable for dev/admin
 only, not multi-instance. See [`backend-roadmap.md` §7](backend-roadmap.md#7-api-responses-errors-and-observability).
 
+Only the people in `RULE_ADMIN_EMAILS` (§7) can open `/monitor` or read
+`GET /api/web-vitals`, after logging in with a login link. Sending numbers
+(`POST /api/web-vitals`) needs no login.
+
 ## 7. Environment variables (steady-state)
 
 Cloudron **auto-injects** addon vars (`CLOUDRON_POSTGRESQL_URL`,
@@ -254,12 +258,13 @@ persist across image updates unless changed:
 | -------- | ------- |
 | `SESSION_SECRET` | Session cookie signing (≥ 16 chars). Rotating logs everyone out. |
 | `SMTP_FROM` | Visible From on sign-in emails (e.g. `CommunityRule <hello@communityrule.info>`). The app rewrites a leftover `Community Rule` display name to one word. |
+| `RULE_FOLLOW_UP_FROM` | From and Reply-To on the 48-hour print mail. Unset: `SMTP_FROM` with no Reply-To. Set it only once the mailbox exists, or replies bounce. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
 | `NEXT_PUBLIC_ENABLE_BACKEND_SYNC` | `true` in staging/production — Postgres draft persistence. |
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
-| `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules and `/rule-counts`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
+| `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
 | `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
@@ -402,9 +407,13 @@ cloudron env set --app staging.communityrule.info \
 ```
 
 The app reads those two names at request time. Unset both to ship no
-tracker. The snippet sets `data-do-not-track` and `data-exclude-search`
-so query strings (share and export tokens) are not sent to Umami. The
-content security policy always allows `https://analytics.communityrule.info`.
+tracker. The app adds the tracker from the browser, together with a
+filter that hides private addresses and all page titles (see *Analytics*
+in [`../privacy-policy-facts.md`](../privacy-policy-facts.md)). Never
+paste Umami's own snippet into the page: without the filter it sends
+share links and group names. A new page is counted as `/other/` until it
+is added to `umamiPublicPaths()` in `lib/umami.ts`. The content security
+policy always allows `https://analytics.communityrule.info`.
 
 ### 9.4 Backups
 

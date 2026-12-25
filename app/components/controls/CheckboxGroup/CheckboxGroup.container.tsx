@@ -13,6 +13,7 @@ const CheckboxGroupContainer = ({
   value,
   onChange,
   palette = "default",
+  size = "s",
   disabled = false,
   options = [],
   className = "",
@@ -55,6 +56,7 @@ const CheckboxGroupContainer = ({
       groupId={groupId}
       value={checkedValues}
       palette={palette}
+      size={size}
       disabled={disabled}
       options={options}
       className={className}

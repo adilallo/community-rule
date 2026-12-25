@@ -30,13 +30,14 @@ export default {
       control: { type: "text" },
     },
   },
+  parameters: { layout: "fullscreen" },
 };
 
 const Template = (args) => {
   const [isVisible, setIsVisible] = useState(true);
   if (!isVisible) return <div>Alert closed</div>;
   return (
-    <div className="p-8 max-w-[600px]">
+    <div className={args.type === "toast" ? "" : "p-8 max-w-[600px]"}>
       <Alert {...args} onClose={() => setIsVisible(false)} />
     </div>
   );
@@ -51,6 +52,16 @@ export const ToastDefault = {
     type: "toast",
   },
   render: Template,
+};
+export const ToastWithAction = {
+  args: {
+    title: "Agreement removed",
+    status: "default",
+    type: "toast",
+    actionLabel: "Undo",
+    onAction: () => {},
+  },
+  render: (args) => <Alert {...args} />,
 };
 export const ToastPositive = {
   args: {
@@ -190,7 +201,7 @@ export const AllStatuses = () => {
   });
 
   return (
-    <div className="p-8 space-y-4 max-w-[600px]">
+    <div className="space-y-4">
       {visible.default && (
         <Alert
           title="Default alert"

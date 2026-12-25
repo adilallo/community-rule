@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useState,
-  useMemo,
-  useEffect,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
+import { useState, useEffect } from "react";
 import MultiSelect from "../../../../components/controls/MultiSelect";
 import type { ChipOption } from "../../../../components/controls/MultiSelect/MultiSelect.types";
 import { useMessages } from "../../../../contexts/MessagesContext";
@@ -16,35 +10,18 @@ import type { CommunityStructureChipSnapshotRow } from "../../types";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowTwoColumnSelectShell } from "../../components/CreateFlowTwoColumnSelectShell";
 
-function createListCustomHandlers(
-  setList: Dispatch<SetStateAction<ChipOption[]>>,
-  confirmState: "unselected" | "selected",
-  onInteraction?: () => void,
-) {
-  const touch = () => onInteraction?.();
-  return {
-    onAddClick: () => {
-      touch();
-      setList((prev) => [
-        ...prev,
-        { id: crypto.randomUUID(), label: "", state: "custom" },
-      ]);
-    },
-    onCustomChipConfirm: (chipId: string, value: string) => {
-      touch();
-      setList((prev) =>
-        prev.map((opt) =>
-          opt.id === chipId
-            ? { ...opt, label: value, state: confirmState }
-            : opt,
-        ),
-      );
-    },
-    onCustomChipClose: (chipId: string) => {
-      touch();
-      setList((prev) => prev.filter((o) => o.id !== chipId));
-    },
-  };
+function withOpenField(options: ChipOption[]): ChipOption[] {
+  return [...options, { id: crypto.randomUUID(), label: "", state: "custom" }];
+}
+
+function withTypedChip(
+  options: ChipOption[],
+  chipId: string,
+  label: string,
+): ChipOption[] {
+  return options.map((opt) =>
+    opt.id === chipId ? { ...opt, label, state: "selected" as const } : opt,
+  );
 }
 
 function chipRowsFromLabels(
@@ -131,8 +108,8 @@ function organizationIdsForPersist(
   return [mainId, ...otherIds.filter((id) => id !== mainId)];
 }
 
-/** Main-kind-only answers (Figma Type). They do not appear under Anything else. */
-const MAIN_KIND_ONLY_IDS = new Set(["tenantUnion", "collective", "other"]);
+/** "Other" says nothing as a second answer, so only the main kind offers it. */
+const MAIN_KIND_ONLY_ID = "other";
 
 function namedChipGroup(label: string, helper?: string): string {
   if (!helper) return label;
@@ -143,7 +120,7 @@ function namedChipGroup(label: string, helper?: string): string {
 function otherKindPresetRows(
   organizationTypes: readonly { id: string; label: string }[],
 ): { id: string; label: string }[] {
-  return organizationTypes.filter((row) => !MAIN_KIND_ONLY_IDS.has(row.id));
+  return organizationTypes.filter((row) => row.id !== MAIN_KIND_ONLY_ID);
 }
 
 /** Create Community type step — Figma `25224:105767`. */
@@ -274,25 +251,6 @@ export function CommunityStructureSelectScreen() {
     state.selectedMaturityIds,
   ]);
 
-  const mainKindCustomHandlers = useMemo(
-    () =>
-      createListCustomHandlers(
-        setMainKindOptions,
-        "unselected",
-        markCreateFlowInteraction,
-      ),
-    [markCreateFlowInteraction],
-  );
-  const otherKindCustomHandlers = useMemo(
-    () =>
-      createListCustomHandlers(
-        setOtherKindOptions,
-        "unselected",
-        markCreateFlowInteraction,
-      ),
-    [markCreateFlowInteraction],
-  );
-
   const persistKinds = (main: ChipOption[], others: ChipOption[]) => {
     markCreateFlowInteraction();
     setMainKindOptions(main);
@@ -336,6 +294,31 @@ export function CommunityStructureSelectScreen() {
     const current = firstSelectedId(mainKindOptions);
     const nextId = current === chipId ? null : chipId;
     persistKinds(withSoleSelection(mainKindOptions, nextId), otherKindOptions);
+  };
+
+  const mainKindCustomHandlers = {
+    onAddClick: () => setMainKindOptions(withOpenField),
+    onCustomChipConfirm: (chipId: string, value: string) =>
+      persistKinds(
+        withSoleSelection(
+          withTypedChip(mainKindOptions, chipId, value),
+          chipId,
+        ),
+        otherKindOptions,
+      ),
+    onCustomChipClose: (chipId: string) =>
+      setMainKindOptions((prev) => prev.filter((opt) => opt.id !== chipId)),
+  };
+
+  const otherKindCustomHandlers = {
+    onAddClick: () => setOtherKindOptions(withOpenField),
+    onCustomChipConfirm: (chipId: string, value: string) =>
+      persistKinds(
+        mainKindOptions,
+        withTypedChip(otherKindOptions, chipId, value),
+      ),
+    onCustomChipClose: (chipId: string) =>
+      setOtherKindOptions((prev) => prev.filter((opt) => opt.id !== chipId)),
   };
 
   const handleOtherKindClick = (chipId: string) => {
@@ -393,7 +376,7 @@ export function CommunityStructureSelectScreen() {
   }, [showMainError, showMaturityError]);
 
   const multiSelectBlock = (
-    <>
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)]">
       <div id="create-flow-main-kind" className="w-full min-w-0">
         <MultiSelect
           label={cs.mainKindMultiSelect.label}
@@ -404,6 +387,7 @@ export function CommunityStructureSelectScreen() {
           )}
           selectionMode="single"
           size="s"
+          labelSize="m"
           options={mainKindOptions}
           onChipClick={handleMainKindClick}
           {...mainKindCustomHandlers}
@@ -418,6 +402,7 @@ export function CommunityStructureSelectScreen() {
         label={cs.otherKindMultiSelect.label}
         groupName={cs.otherKindMultiSelect.label}
         size="s"
+        labelSize="m"
         options={otherKindOptions}
         onChipClick={handleOtherKindClick}
         {...otherKindCustomHandlers}
@@ -430,6 +415,7 @@ export function CommunityStructureSelectScreen() {
         label={cs.scaleMultiSelect.label}
         groupName={cs.scaleMultiSelect.label}
         size="s"
+        labelSize="m"
         options={scaleOptions}
         onChipClick={handleScaleClick}
         hasAddButton={false}
@@ -444,18 +430,18 @@ export function CommunityStructureSelectScreen() {
           )}
           selectionMode="single"
           size="s"
+          labelSize="m"
           options={maturityOptions}
           onChipClick={handleMaturityClick}
           hasAddButton={false}
           errorMessage={showMaturityError ? cs.pickOneError : undefined}
         />
       </div>
-    </>
+    </div>
   );
 
   return (
     <CreateFlowTwoColumnSelectShell
-      lgVerticalAlign="start"
       header={
         <CreateFlowHeaderLockup
           title={cs.header.title}

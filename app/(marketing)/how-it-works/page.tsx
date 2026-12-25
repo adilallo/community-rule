@@ -6,17 +6,17 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import messages from "../../../messages/en/index";
 import { getRelatedBlogPosts } from "../../../lib/content";
-import {
-  buildHowItWorksSyntheticPost,
-  HOW_IT_WORKS_SENTINEL_SLUG,
-} from "../../../lib/howItWorksSyntheticPost";
 import { getRequestSiteOrigin } from "../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../lib/siteMetadata";
-import ContentBanner from "../../components/sections/ContentBanner";
-import ContentTemplateDecorativeShapes from "../_components/ContentTemplateDecorativeShapes";
+import { HOW_IT_WORKS_SIX_THINGS_ID } from "../../../lib/sharePaths";
+import FaqAccordion from "../../components/sections/Accordion";
 import AskOrganizer from "../../components/sections/AskOrganizer";
-import HowItWorksGuideBody from "./_components/HowItWorksGuideBody";
-import "../blog/blog.css";
+import GuideCost from "./_components/GuideCost";
+import GuideHero from "./_components/GuideHero";
+import { AgreeStep, SketchStep, TalkStep } from "./_components/GuideSteps";
+import SmallestRoomText from "./_components/SmallestRoomText";
+
+const PATH = "/how-it-works";
 
 const RelatedArticles = dynamic(
   () => import("../../components/sections/RelatedArticles"),
@@ -28,35 +28,35 @@ const RelatedArticles = dynamic(
   },
 );
 
-export async function generateMetadata(): Promise<Metadata> {
+export function generateMetadata(): Metadata {
   const meta = messages.metadata.howItWorks;
-  const page = messages.pages.howItWorks;
+  const title = `${meta.title} | ${messages.metadata.siteName}`;
 
-  return routeMetadata("/how-it-works", {
-    title: meta.title,
+  return routeMetadata(PATH, {
+    title: { absolute: title },
     description: meta.description,
     keywords: meta.keywords,
     openGraph: {
-      title: page.banner.title,
+      title,
       description: meta.description,
       type: "website",
       siteName: messages.metadata.siteName,
     },
+    twitter: { title },
   });
 }
 
 export default async function HowItWorksPage() {
   const origin = await getRequestSiteOrigin();
   const page = messages.pages.howItWorks;
-  const syntheticPost = buildHowItWorksSyntheticPost(page);
-  const shareUrl = absoluteSiteUrl("/how-it-works", origin);
+  const pageUrl = absoluteSiteUrl(PATH, origin);
 
   const { articleTitles, articleSummaries } = messages.pages.learn as {
     articleTitles: Record<string, string>;
     articleSummaries: Record<string, string>;
   };
   const relatedPosts = getRelatedBlogPosts(
-    HOW_IT_WORKS_SENTINEL_SLUG,
+    "",
     page.relatedSlugs,
     3,
   ).map((post) => ({
@@ -78,9 +78,9 @@ export default async function HowItWorksPage() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: page.banner.title,
+    name: page.hero.title,
     description: messages.metadata.howItWorks.description,
-    url: shareUrl,
+    url: pageUrl,
     publisher: {
       "@type": "Organization",
       name: "CommunityRule",
@@ -101,8 +101,8 @@ export default async function HowItWorksPage() {
       {
         "@type": "ListItem",
         position: 2,
-        name: page.banner.title,
-        item: shareUrl,
+        name: page.hero.title,
+        item: pageUrl,
       },
     ],
   };
@@ -122,25 +122,35 @@ export default async function HowItWorksPage() {
         }}
       />
 
-      <div className="relative min-h-screen overflow-x-clip bg-transparent">
-        <ContentBanner post={syntheticPost} variant="guide" />
-
-        <div className="relative w-full overflow-x-clip">
-          <ContentTemplateDecorativeShapes variant="guide" />
-
-          <article className="page-container relative z-10 pb-[var(--space-1200)] pt-[var(--space-600)] md:pb-[var(--space-2400)] md:pt-[var(--space-1800)]">
-            <HowItWorksGuideBody page={page} shareUrl={shareUrl} />
-          </article>
-        </div>
-
-        <RelatedArticles
-          relatedPosts={relatedPosts}
-          currentPostSlug={HOW_IT_WORKS_SENTINEL_SLUG}
-          heading={page.relatedArticles.title}
-        />
-
-        <AskOrganizer {...askOrganizerData} />
-      </div>
+      <GuideHero />
+      <SketchStep />
+      <TalkStep />
+      <AgreeStep />
+      <GuideCost />
+      <FaqAccordion
+        id={HOW_IT_WORKS_SIX_THINGS_ID}
+        layout="split"
+        title={page.sixThings.title}
+        lead={page.sixThings.lead}
+        items={page.sixThings.items.map((item, index) =>
+          index === 0
+            ? { ...item, answer: <SmallestRoomText text={item.answer} /> }
+            : item,
+        )}
+      />
+      <FaqAccordion
+        layout="split"
+        firstOpen={false}
+        title={page.stuck.title}
+        lead={page.stuck.lead}
+        items={page.stuck.items}
+      />
+      <RelatedArticles
+        relatedPosts={relatedPosts}
+        currentPostSlug={PATH}
+        heading={page.relatedArticles.title}
+      />
+      <AskOrganizer {...askOrganizerData} />
     </>
   );
 }

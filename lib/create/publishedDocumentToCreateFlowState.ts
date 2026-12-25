@@ -11,15 +11,15 @@ import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
-import { migrateSavedDeckIds } from "./idAliases";
-import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
+import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
+import type { DeckId } from "./deckTypes";
 
 function customMethodCardMetaFromPublishedSelections(
   ms: PublishedMethodSelections,
 ): CreateFlowState["customMethodCardMetaById"] | undefined {
   const meta: NonNullable<CreateFlowState["customMethodCardMetaById"]> = {};
   const absorb = (
-    groupKey: MethodFacetGroupKey,
+    deck: DeckId,
     rows:
       | Array<{
           id: string;
@@ -32,18 +32,22 @@ function customMethodCardMetaFromPublishedSelections(
     for (const row of rows) {
       const id = typeof row.id === "string" ? row.id.trim() : "";
       if (!id) continue;
+      // The library's old name for a card would pass for one the community gave it.
+      const card = resolveMethodId(deck, id);
+      if (!card) continue;
+      const libraryLabel = methodLabelFor(card.deck, card.id);
+      if (libraryLabel && card.id !== id) continue;
       const label = typeof row.label === "string" ? row.label.trim() : "";
       if (!label) continue;
       const summary =
         typeof row.supportText === "string" ? row.supportText : "";
-      const libraryLabel = methodLabelFor(groupKey, id);
       // Rules published before the library changed its capitals.
       const keepsLibraryName =
         label.toLowerCase() === libraryLabel.toLowerCase();
       if (keepsLibraryName && !summary) continue;
       meta[id] = {
         label: keepsLibraryName ? libraryLabel : label,
-        supportText: summary || methodSupportTextFor(groupKey, id),
+        supportText: summary || methodSupportTextFor(deck, id),
       };
     }
   };
@@ -81,11 +85,17 @@ export function isPublishedRuleSelectionMissing(
  * empty, or {@link createFlowStateFromPublishedRule} produced
  * `customMethodCardMetaById` for user-authored method UUIDs that `state` does
  * not have yet (final-review chips use meta + id when no preset label exists).
+ *
+ * Never for a draft that already carries this Rule's id: the id is only written
+ * together with the whole Rule, so a part that is empty now was emptied by the
+ * person editing, and hydrating again would undo their edit.
  */
 export function isPublishedRuleHydratePatchIncomplete(
   state: CreateFlowState,
   patch: Partial<CreateFlowState>,
 ): boolean {
+  const editingId = state.editingPublishedRuleId?.trim();
+  if (editingId && editingId === patch.editingPublishedRuleId) return false;
   if (isPublishedRuleSelectionMissing(state, patch)) return true;
   const pm = patch.customMethodCardMetaById;
   if (!pm || Object.keys(pm).length === 0) return false;

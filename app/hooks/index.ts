@@ -21,7 +21,9 @@ export { useCreateRuleLink } from "./useCreateRuleLink";
 export { useAskBeforeClosing } from "./useAskBeforeClosing";
 export { useAsyncConfirm } from "./useAsyncConfirm";
 export type { AsyncConfirmOptions } from "./useAsyncConfirm";
+export { useResendWait } from "./useResendWait";
 export { useBeforeUnloadGuard } from "./useBeforeUnloadGuard";
+export { useStayOnBackspace } from "./useStayOnBackspace";
 export { useVisualViewportHeight } from "./useVisualViewportHeight";
 export type {
   SchemaOrganization,
