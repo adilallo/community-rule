@@ -1,0 +1,336 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Editing a finished Rule in a real browser against the local database. Each
+ * test finishes its own invented Rule as a guest, so nothing is shared.
+ */
+const DRAFT_KEY = "create-flow-anonymous";
+const OWN_CARD = "b7c0a9f3-0000-4000-8000-000000000001";
+
+const words = {
+  corePrinciple: "We say it plainly.",
+  applicableScope: [],
+  selectedApplicableScope: [],
+};
+const talk = {
+  corePrinciple: "We talk in the open.",
+  logisticsAdmin: "Post here.",
+  codeOfConduct: "No pile-ons.",
+};
+const conflict = {
+  ...words,
+  processProtocol: "Talk, then mediate.",
+  restorationFallbacks: "A panel.",
+};
+
+const draft = {
+  title: "Fern Street Garden",
+  communityContext: "We grow food together.",
+  selectedCoreValueIds: ["ecology", "art"],
+  coreValuesChipsSnapshot: [
+    { id: "ecology", label: "Ecology", state: "selected" },
+    { id: "art", label: "Art", state: "selected" },
+  ],
+  coreValueDetailsByChipId: {
+    ecology: { meaning: "We tend the soil.", signals: "Bare beds." },
+    art: { meaning: "We paint the sheds.", signals: "Bare walls." },
+  },
+  selectedCommunicationMethodIds: ["signal", OWN_CARD],
+  communicationMethodDetailsById: { signal: talk, [OWN_CARD]: talk },
+  customMethodCardMetaById: {
+    [OWN_CARD]: {
+      label: "Shed noticeboard",
+      supportText: "Pinned by the door.",
+    },
+  },
+  selectedMembershipMethodIds: ["open-admission"],
+  membershipMethodDetailsById: {
+    "open-admission": {
+      eligibility: "Anyone.",
+      joiningProcess: "Show up.",
+      expectations: "Water the beds.",
+    },
+  },
+  selectedDecisionApproachIds: ["lazy-consensus"],
+  decisionApproachDetailsById: {
+    "lazy-consensus": {
+      ...words,
+      stepByStepInstructions: "Post it.",
+      objectionsDeadlocks: "A named block.",
+    },
+  },
+  selectedConflictManagementIds: ["conflict-ladder", "peer-mediation"],
+  conflictManagementDetailsById: {
+    "conflict-ladder": conflict,
+    "peer-mediation": conflict,
+  },
+};
+
+let visitor = 0;
+
+async function openTheEdit(page: Page) {
+  // Finishing is limited to 8 a minute from one address.
+  visitor += 1;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${visitor}` });
+  await page.goto("/create/informational", { waitUntil: "networkidle" });
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [DRAFT_KEY, JSON.stringify(draft)],
+  );
+  await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
+  await settle(page);
+  await page.getByRole("button", { name: "Finish without inviting" }).click();
+  await page.waitForURL(/\/create\/completed$/);
+  await settle(page);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.waitForURL("**/create/edit-rule");
+  await expect(chip(page, "Shed noticeboard")).toBeVisible();
+}
+
+const main = (page: Page) => page.locator("[data-create-flow-main]");
+const chip = (page: Page, name: string) =>
+  main(page).getByRole("button", { name, exact: true });
+
+async function rename(page: Page, from: string, to: string) {
+  await page.getByRole("button", { name: `Edit ${from}`, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill(to);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function takeOut(page: Page, name: string) {
+  await chip(page, name).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Deselect" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** Read by the page itself: its cookies are `Secure`, and a request from the test drops them on http. */
+const readRule = (page: Page, id: string | null) =>
+  page.evaluate(
+    async (ruleId) => (await fetch(`/api/rules/${ruleId}`)).json(),
+    id,
+  );
+
+const saved = (page: Page) =>
+  page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? "{}"),
+    DRAFT_KEY,
+  );
+
+/** Hydration runs in effects, so let the page settle before reading it. */
+async function settle(page: Page) {
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+}
+
+/** Twice, because a reload that only spoils the stored copy shows on the next one. */
+async function reload(page: Page) {
+  for (let i = 0; i < 2; i += 1) {
+    await page.reload({ waitUntil: "networkidle" });
+    await settle(page);
+  }
+}
+
+for (const step of ["final-review", "edit-rule"]) {
+  test.describe(`on ${step}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openTheEdit(page);
+      if (step === "final-review") {
+        await page.goto("/create/final-review", { waitUntil: "networkidle" });
+        await settle(page);
+      }
+    });
+
+    test("a changed name survives a reload", async ({ page }) => {
+      await rename(page, "Fern Street Garden", "Fern Street Farm");
+      await reload(page);
+      await expect(page.getByText("Fern Street Farm").first()).toBeVisible();
+      expect((await saved(page)).title).toBe("Fern Street Farm");
+    });
+
+    test("a card with changed words survives a reload", async ({ page }) => {
+      await page.evaluate((key) => {
+        const now = JSON.parse(localStorage.getItem(key)!);
+        now.communicationMethodDetailsById.signal.corePrinciple =
+          "We talk on Sundays.";
+        localStorage.setItem(key, JSON.stringify(now));
+      }, DRAFT_KEY);
+      await reload(page);
+      expect(
+        (await saved(page)).communicationMethodDetailsById.signal.corePrinciple,
+      ).toBe("We talk on Sundays.");
+    });
+
+    for (const [kind, name] of [
+      ["library card", "Signal"],
+      ["community's own card", "Shed noticeboard"],
+      ["only card in a part", "Open admission"],
+      ["value", "Art"],
+    ]) {
+      test(`a removed ${kind} stays out, now and after a reload`, async ({
+        page,
+      }) => {
+        await rename(page, "Fern Street Garden", "Fern Street Farm");
+        await takeOut(page, name);
+        await settle(page);
+        await expect(chip(page, name)).toBeHidden();
+        await reload(page);
+        await expect(chip(page, name)).toBeHidden();
+        expect((await saved(page)).title).toBe("Fern Street Farm");
+      });
+    }
+
+    test("every card removed from one deck stays out", async ({ page }) => {
+      await takeOut(page, "Signal");
+      await takeOut(page, "Shed noticeboard");
+      await settle(page);
+      await reload(page);
+      await expect(chip(page, "Signal")).toBeHidden();
+      await expect(chip(page, "Shed noticeboard")).toBeHidden();
+      expect((await saved(page)).selectedCommunicationMethodIds).toEqual([]);
+    });
+
+    test("a removed card stays out after a visit to a deck and Back", async ({
+      page,
+    }) => {
+      await rename(page, "Fern Street Garden", "Fern Street Farm");
+      await takeOut(page, "Open admission");
+      await page
+        .getByRole("button", { name: "Add a conflict management card" })
+        .click();
+      await page.waitForURL("**/create/conflict-management**");
+      await settle(page);
+      // The dev overlay's badge sits on top of Back.
+      await page
+        .getByRole("button", { name: "Back", exact: true })
+        .dispatchEvent("click");
+      await page.waitForURL(`**/create/${step}`);
+      await settle(page);
+      await expect(chip(page, "Open admission")).toBeHidden();
+      expect((await saved(page)).title).toBe("Fern Street Farm");
+    });
+
+    test("a removed card stays out after Confirm on a deck", async ({
+      page,
+    }) => {
+      await takeOut(page, "Shed noticeboard");
+      await page
+        .getByRole("button", { name: "Add a conflict management card" })
+        .click();
+      await page.waitForURL("**/create/conflict-management**");
+      await settle(page);
+      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page.waitForURL(`**/create/${step}`);
+      await settle(page);
+      await expect(chip(page, "Shed noticeboard")).toBeHidden();
+    });
+  });
+}
+
+test("Save changes saves what the screen shows", async ({ page }) => {
+  await openTheEdit(page);
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await takeOut(page, "Shed noticeboard");
+  await page.goto("/create/edit-rule", { waitUntil: "networkidle" });
+  await settle(page);
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.waitForURL("**/create/completed?ruleId=**");
+  const id = new URL(page.url()).searchParams.get("ruleId");
+  const { rule } = await readRule(page, id);
+  expect(rule.title).toBe("Fern Street Farm");
+  expect(
+    rule.document.methodSelections.communication.map(
+      (card: { id: string }) => card.id,
+    ),
+  ).toEqual(["signal"]);
+});
+
+test("Save changes on Edit your Rule leaves no draft behind", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  await page.goto("/create/edit-rule", { waitUntil: "networkidle" });
+  await settle(page);
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.waitForURL("**/create/completed?ruleId=**");
+  await settle(page);
+  expect(await saved(page)).toEqual({});
+});
+
+test("a fresh browser fills the edit in from the finished Rule", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  await page.evaluate((key) => localStorage.removeItem(key), DRAFT_KEY);
+  await page.goto("/create/edit-rule", { waitUntil: "networkidle" });
+  await settle(page);
+  await expect(page.getByText("Fern Street Garden").first()).toBeVisible();
+  for (const name of [
+    "Signal",
+    "Shed noticeboard",
+    "Open admission",
+    "Ecology",
+  ]) {
+    await expect(chip(page, name)).toBeVisible();
+  }
+});
+
+test("Manage Stakeholders keeps the edit after a reload", async ({ page }) => {
+  await openTheEdit(page);
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await takeOut(page, "Open admission");
+  await page.goto(
+    "/create/confirm-stakeholders?reviewReturn=edit-rule&manageStakeholders=1",
+    { waitUntil: "networkidle" },
+  );
+  await settle(page);
+  await reload(page);
+  const now = await saved(page);
+  expect(now.title).toBe("Fern Street Farm");
+  expect(now.selectedMembershipMethodIds).toEqual([]);
+});
+
+test("a first draft survives two reloads of the review", async ({ page }) => {
+  await page.goto("/create/informational", { waitUntil: "networkidle" });
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [DRAFT_KEY, JSON.stringify(draft)],
+  );
+  await page.goto("/create/final-review", { waitUntil: "networkidle" });
+  await settle(page);
+  await reload(page);
+  await expect(chip(page, "Signal")).toBeVisible();
+  expect((await saved(page)).title).toBe("Fern Street Garden");
+});
+
+test("Cancel drops the edit and does not touch the finished Rule", async ({
+  page,
+}) => {
+  await openTheEdit(page);
+  const last = () =>
+    page.evaluate(() =>
+      JSON.parse(sessionStorage.getItem("createFlow.lastPublished")!),
+    );
+  const before = await last();
+  await rename(page, "Fern Street Garden", "Fern Street Farm");
+  await takeOut(page, "Open admission");
+  await expect(page.getByRole("button", { name: /Exit|Invite/ })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole("button", { name: "Cancel", exact: true })
+    .dispatchEvent("click");
+  await page.waitForURL(/\/create\/completed$/);
+  await settle(page);
+  expect(await last()).toEqual(before);
+  expect(await saved(page)).toEqual({});
+  const { rule } = await readRule(page, before.id);
+  expect(rule.title).toBe("Fern Street Garden");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.waitForURL("**/create/edit-rule");
+  await settle(page);
+  await expect(chip(page, "Open admission")).toBeVisible();
+  await expect(page.getByText("Fern Street Garden").first()).toBeVisible();
+});
