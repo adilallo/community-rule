@@ -404,8 +404,14 @@ describe("LoginForm", () => {
         />
       </Suspense>,
     );
-    await userEvent.setup().click(screen.getByRole("button", leave));
+    // One for phones and one for wider screens; the page shows one at a time.
+    const user = userEvent.setup();
+    const [line, button, ...rest] = screen.getAllByRole("button", leave);
+    expect(rest).toHaveLength(0);
+    await user.click(line);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    await user.click(button);
+    expect(onDismiss).toHaveBeenCalledTimes(2);
     expect(onSent).not.toHaveBeenCalled();
   });
 

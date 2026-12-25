@@ -6,8 +6,8 @@ alwaysApply: false
 
 # API route anatomy
 
-Every DB-touching handler in `app/api/**/route.ts` follows the same skeleton.
-Keep new routes within this shape so auth, config, and validation stay uniform.
+Use [the draft handlers](../../app/api/drafts/me/route.ts) as a reference
+for new database-backed routes. The examples below follow the PUT handler.
 
 1. **Config guard (first line of the handler).**
 
@@ -22,28 +22,33 @@ Keep new routes within this shape so auth, config, and validation stay uniform.
 
    ```typescript
    const user = await getSessionUser();
-   if (!user) {
-     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-   }
+   if (!user) return unauthorized();
    ```
 
-   From `lib/server/session`. Never read session cookies or tokens directly.
+   Use `getSessionUser` from `lib/server/session` and `unauthorized` from
+   `lib/server/responses`. Check access to the requested resource separately.
+   Never read session cookies or tokens directly.
 
 3. **Body parsing + validation (POST/PUT/PATCH).**
 
    ```typescript
-   const parsed = await readLimitedJson(request);
-   const result = mySchema.safeParse(parsed);
-   if (!result.success) return jsonFromZodError(result.error);
+   const parsedBody = await readLimitedJson(request);
+   if (parsedBody.ok === false) return parsedBody.response;
+
+   const validated = putDraftBodySchema.safeParse(parsedBody.value);
+   if (!validated.success) return jsonFromZodError(validated.error);
+
+   const { payload } = validated.data;
    ```
 
-   Helpers live in `lib/server/validation/{requestBody,zodHttp}.ts`. All
-   payload schemas belong in `lib/server/validation/*.ts` (today:
-   `createFlowSchemas.ts`) — colocate new schemas there rather than inline in
-   the route. `readLimitedJson` answers 415 unless the request says
-   `Content-Type: application/json`, so clients must set it.
+   For JSON, preserve the parser's 400 (invalid JSON), 413 (too large)
+   and 415 (missing or wrong content type) responses. Validate only
+   `.value` and use `.data` after validation. See `requestBody.ts`,
+   `zodHttp.ts` and `createFlowSchemas.ts` in `lib/server/validation/`.
+   Define shared schemas there. Clients must set
+   `Content-Type: application/json`.
 
-4. **Prisma access** via `import { prisma } from "lib/server/db"`. Do not
+4. **Prisma access** via the shared `prisma` export in `lib/server/db.ts`. Do not
    instantiate `PrismaClient` directly.
 
 5. **Responses** via `NextResponse.json(...)`. Shared shapes
@@ -52,7 +57,7 @@ Keep new routes within this shape so auth, config, and validation stay uniform.
    message, status, opts?)` live in `lib/server/responses.ts`. Add new
    shared responses there when a pattern repeats in two routes.
 
-6. **Errors + observability.** All 4xx/5xx bodies use the canonical shape
+6. **Errors + observability.** Use the canonical shape
    `{ error: { code, message }, details? }` with codes from the
    `ApiErrorCode` union in `lib/server/responses.ts`. Wrap handlers with
    `apiRoute("scope.name", async (req, ctx, { requestId }) => { ... })`
@@ -86,10 +91,9 @@ logic safe for both sides goes in `lib/*`.
 These areas are still settling. Match whatever the nearest route already does
 instead of introducing new patterns:
 
-- **Rate limiting.** `lib/server/rateLimit.ts` is an in-memory stopgap marked
-  for replacement. Reuse `rateLimitKey()` where limiting is needed; don't
-  design a new limiter. When returning 429, prefer `rateLimited(retryAfterMs)`
+- **Rate limiting.** `lib/server/rateLimit.ts` provides in-memory limits.
+  Reuse the helper that matches the route. When returning 429, prefer
+  `rateLimited(retryAfterMs)`
   from `responses.ts` so the body and `Retry-After` header stay uniform.
-- **Pagination / filtering.** Only `rules/route.ts` paginates (`take` capped
-  at 100). Mirror it if you add list endpoints; don't invent cursors or
-  offset contracts unilaterally.
+- **Pagination / filtering.** See `app/api/rules/route.ts` for a bounded
+  list (`take` capped at 100). Reuse that pattern for new list endpoints.

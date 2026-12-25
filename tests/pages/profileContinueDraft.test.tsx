@@ -75,6 +75,7 @@ describe("Profile after Save and exit", () => {
     fetchServerDraftForProfile.mockResolvedValue(freshDraft);
     draftSavedMessage.leave();
     const saved = messages.pages.profile.draftSavedTitle;
+    const how = messages.pages.profile.draftSavedDescription;
     const first = render(
       <StrictMode>
         <ProfilePageClient />
@@ -84,10 +85,12 @@ describe("Profile after Save and exit", () => {
       await screen.findByRole("button", { name: "Continue Fresh draft" }),
     ).toBeVisible();
     expect(screen.getByText(saved)).toBeVisible();
+    expect(screen.getByText(how)).toBeVisible();
     first.unmount();
     render(<ProfilePageClient />);
     await screen.findByRole("button", { name: "Continue Fresh draft" });
     expect(screen.queryByText(saved)).not.toBeInTheDocument();
+    expect(screen.queryByText(how)).not.toBeInTheDocument();
   });
 });
 

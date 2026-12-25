@@ -1,52 +1,53 @@
 # Documentation
 
-User-facing docs. Implementation conventions live in `.cursor/rules/`.
+## Contributors
 
-## Canonical references
+- [Set up the app and submit a change](../CONTRIBUTING.md). See the
+  [project overview](../README.md) for scripts and the [agent guide](../AGENTS.md)
+  for the [implementation conventions](../.cursor/rules/).
+- [Find an API route](api.md) by method, access requirement and response type.
+- [Change the create flow](create-flow.md). Check wizard steps, URLs, entry
+  points, draft recovery and publishing before moving a screen.
+- [Match a Figma component to its implementation](figma-component-registry.md).
+- [Choose and run tests](testing-guide.md), including migration smoke tests.
 
-- [create-flow.md](./create-flow.md) — Custom create-rule wizard: stages,
-  URLs, persistence. Source of truth for product/eng alignment.
-- [testing-guide.md](./testing-guide.md) — Testing philosophy, layer
-  coverage, and Prisma migration smoke before merge.
-- [privacy-policy-facts.md](./privacy-policy-facts.md) — Periods and
-  hosting facts for the privacy policy counsel will read. Live `/privacy`
-  stays on the current page until that review.
-- [figma-component-registry.md](./figma-component-registry.md) — Figma
-  Community Rule System file ↔ `app/components/` (and route-colocated
-  admin UI) map.
+### Prisma migrations
 
-## Author guides (`guides/`)
+1. Change the [schema](../prisma/schema.prisma) locally. With Prisma pointed
+   at a disposable development database, run `npx prisma migrate dev`.
+2. Review the generated SQL and commit the [migration](../prisma/migrations/)
+   with the schema. Never rewrite a migration already applied to a shared
+   database. Correct drift with a new migration.
+3. For changes under `prisma/`, follow [Running tests](testing-guide.md#running-tests)
+   for the migration smoke check. Use an isolated Docker environment.
+4. On an authorized deployment, [container startup](../scripts/start.sh)
+   runs `prisma migrate deploy` before the server starts. If it fails,
+   stop and follow the [operator runbook](guides/ops-runbook.md#33-migrations).
+   Never reset a shared database.
 
-- [static-assets.md](./guides/static-assets.md) — `public/assets/` folder
-  map, naming rules, PNG audit.
-- [content-creation.md](./guides/content-creation.md) — Writing and
-  publishing blog posts.
-- [i18n-translation-workflow.md](./guides/i18n-translation-workflow.md) —
-  Editing UI copy and translation bundles.
+## Authors
 
-## Temporary backend planning
+- [Write an article or prepare an Anthology zine](guides/content-creation.md).
+- [Edit UI text and register translations](guides/i18n-translation-workflow.md).
+- [Name and place images, icons and other assets](guides/static-assets.md).
 
-These will be deleted once the backend services are stood up:
+## Operators
 
-- [relaunch-brief.md](./relaunch-brief.md) — short executive summary for MEDLab Cloudron admin: what the relaunch is, what's being replaced, how cutover works.
-- [guides/backend-roadmap.md](./guides/backend-roadmap.md)
-- [guides/backend-linear-tickets.md](./guides/backend-linear-tickets.md)
-- [guides/template-recommendation-matrix.md](./guides/template-recommendation-matrix.md)
-- [guides/ops-backend-deploy.md](./guides/ops-backend-deploy.md) — technical deploy handoff + cutover plan (Cloudron, env vars, health checks, follow-up tickets).
-- [guides/ops-runbook.md](./guides/ops-runbook.md) — steady-state operator runbook: deploy, rollback, restore drill, single-instance limits.
+- [Check backups, release an update, roll back or rehearse recovery](guides/ops-runbook.md).
+  Start with the [deployment prerequisites](guides/ops-runbook.md#3-deploy-a-new-version).
+- [Prepare a first install](guides/ops-backend-deploy.md). This handoff also
+  records the proposed legacy cutover. Confirm current conditions and obtain
+  separate approval before acting on that plan.
+- [Review the privacy facts](privacy-policy-facts.md) with the operator and
+  counsel. The policy draft alone cannot establish actual retention.
 
-## Cursor rules
+## Historical reference
 
-Implementation contracts are enforced by `.cursor/rules/*.mdc`:
+These records explain earlier decisions. Use the guides above for current
+procedures and the [API reference](api.md) for shipped endpoints.
 
-| Rule | Scope |
-| --- | --- |
-| `component-structure.mdc` | 4-file split (container/view/types/index). |
-| `component-props.mdc` | Lowercase enum prop convention + Figma traceability. |
-| `tailwind-styling.mdc` | Token usage and class composition. |
-| `localization.mdc` | `messages/` bundles and `useMessages()`. |
-| `testing.mdc` | Test layout, helpers, required imports. |
-| `storybook.mdc` | Story location and `argTypes` patterns. |
-| `hooks.mdc` | Custom hook authoring + TSDoc as the API reference. |
-| `create-flow.mdc` | Wizard step / screen registry conventions. |
-| `api-routes.mdc` | API route handler conventions. |
+- [Relaunch brief](relaunch-brief.md)
+- [Backend roadmap](guides/backend-roadmap.md)
+- [Original backend ticket list](guides/backend-linear-tickets.md)
+- [Recommendation matrix design](guides/template-recommendation-matrix.md)
+- [Next.js 16 performance evaluation](perf/next16-eval.md)

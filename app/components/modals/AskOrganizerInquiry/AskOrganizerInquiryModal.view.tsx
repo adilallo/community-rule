@@ -74,7 +74,6 @@ export function AskOrganizerInquiryModalView({
             readOnly={submitting}
             error={emailError !== null}
             textHint={emailError ?? false}
-            className="max-md:h-11"
             inputSize="medium"
             hasHelpIcon={false}
           />

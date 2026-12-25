@@ -109,7 +109,12 @@ describe("UseCaseDetailPage", () => {
       const metadata = await generateMetadata({
         params: Promise.resolve({ slug }),
       });
-      expect(metadata.description).toBe(entry.banner.description);
+      const description =
+        messages.metadata.useCasesDetail[contentKey].description ??
+        entry.banner.description;
+      expect(metadata.description).toBe(description);
+      expect(metadata.openGraph.description).toBe(description);
+      expect(metadata.twitter.description).toBe(description);
       expect(
         screen.getByRole("link", { name: /view community rule/i }),
       ).toHaveAttribute("href", `/use-cases/${slug}/rule`);
@@ -119,7 +124,7 @@ describe("UseCaseDetailPage", () => {
           ? /The network grew on relationships/
           : slug === "food-not-bombs"
             ? /Boulder Food Not Bombs says it runs without bosses/
-            : /one person makes most of its decisions/;
+            : /We share more of the decisions as people do the work/;
       expect(screen.getByText(bodySnippet)).toBeInTheDocument();
 
       expect(
@@ -135,6 +140,36 @@ describe("UseCaseDetailPage", () => {
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     },
   );
+
+  test("the medics' preview has its own words and the others keep their banner line", async () => {
+    const preview = async (slug) => {
+      const { container } = render(
+        await UseCaseDetailPage({ params: Promise.resolve({ slug }) }),
+      );
+      const { description: structured } = JSON.parse(
+        container.querySelector('script[type="application/ld+json"]')
+          .textContent,
+      );
+      const { title, description } = await generateMetadata({
+        params: Promise.resolve({ slug }),
+      });
+      expect(structured).toBe(description);
+      return { title, description };
+    };
+    const { mutualAidColorado, foodNotBombs } = messages.pages.useCasesDetail;
+
+    expect(await preview("boulder-county-street-medics")).toEqual({
+      title: "How Boulder County Street Medics started over",
+      description:
+        "Boulder County Street Medics teach first aid free to anyone. Read their story and the Rule they work by.",
+    });
+    expect((await preview("mutual-aid-colorado")).description).toBe(
+      mutualAidColorado.banner.description,
+    );
+    expect((await preview("food-not-bombs")).description).toBe(
+      foodNotBombs.banner.description,
+    );
+  });
 
   test("Mutual Aid Colorado lead, body, and byline match the story frame", async () => {
     render(

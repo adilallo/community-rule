@@ -18,7 +18,7 @@ export interface CreateProps extends ModalFooterProps {
   backAriaLabel?: string;
   /** Default header: title + description. Omit to use title/description. */
   title?: string;
-  description?: string;
+  description?: ReactNode;
   /** Custom header slot. When set, replaces title/description for full control. */
   headerContent?: ReactNode;
   children?: ReactNode;

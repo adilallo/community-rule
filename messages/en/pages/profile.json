@@ -34,6 +34,7 @@
   "draftHeading": "Saved in progress",
   "draftInProgressBadge": "Draft",
   "draftSavedTitle": "Your draft is saved",
+  "draftSavedDescription": "Open it from any device with your login link.",
   "finishedBadge": "Finished",
   "inviteMembers": "Invite your members",
   "inviteMembersNamed": "Invite your members to {{title}}",

@@ -264,7 +264,6 @@ export function PublishedStakeholdersManagePanel({
             id="published-stakeholder-email"
             type="email"
             inputSize="medium"
-            className="min-h-11"
             hasHelpIcon={false}
             label={t("managePublished.emailLabel")}
             placeholder={t("managePublished.emailPlaceholder")}

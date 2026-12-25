@@ -94,7 +94,9 @@ describe("LearnPage", () => {
       screen.getByRole("heading", { name: /See how communities use/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "View Boulder Street Medics use case" }),
+      screen.getByRole("link", {
+        name: "View Boulder County Street Medics use case",
+      }),
     ).toHaveAttribute("href", "/use-cases/boulder-county-street-medics");
     expect(
       screen.getByRole("heading", { name: "Who is this for?" }),
@@ -122,9 +124,10 @@ describe("LearnPage", () => {
     const faq = screen.getByRole("region", {
       name: "Get answers to your questions",
     });
-    expect(
-      within(faq).getByRole("heading", { level: 2 }),
-    ).toHaveAttribute("id", "faq");
+    expect(within(faq).getByRole("heading", { level: 2 })).toHaveAttribute(
+      "id",
+      "faq",
+    );
     expect(
       within(faq).getByRole("button", {
         name: "Do we have to start from a blank page?",
@@ -135,17 +138,27 @@ describe("LearnPage", () => {
     expect(screen.getByText("Still have questions?")).toBeInTheDocument();
   });
 
-  it("gives the guide alone a byline, with its date in full, and no card a chip", () => {
+  it("gives the guide its poster and date, and no card an author or a chip", () => {
     render(<LearnPage />);
 
     const cards = within(screen.getByTestId("learn-article-grid"));
     const [guide, ...articles] = cards.getAllByRole("link");
     expect(cards.queryByText("Start here")).not.toBeInTheDocument();
-    for (const words of ["CommunityRule Creative Team", "18 February 2027"]) {
-      expect(within(guide).getByText(words)).toBeInTheDocument();
-      for (const article of articles) {
-        expect(within(article).queryByText(words)).not.toBeInTheDocument();
-      }
+    expect(
+      cards.queryByText("CommunityRule Creative Team"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(guide).getByRole("img", {
+        name: "How your community writes its Rule",
+      }),
+    ).toHaveAttribute("src", "/content/blog/guide-card-poster.webp");
+    expect(guide.style.getPropertyValue("--zine-card")).toBe("#D1BDF3");
+    expect(within(guide).getByText("18 February 2027")).toBeInTheDocument();
+    for (const article of articles) {
+      expect(
+        within(article).queryByText("18 February 2027"),
+      ).not.toBeInTheDocument();
+      expect(within(article).queryByRole("img")).not.toBeInTheDocument();
     }
   });
 
@@ -154,9 +167,7 @@ describe("LearnPage", () => {
 
     const grid = screen.getByTestId("learn-article-grid");
     expect(grid).toHaveClass("md:justify-center", "md:flex-wrap");
-    expect(grid).toHaveClass(
-      "lg:[&>*]:w-[calc((100%-2*var(--space-600))/3)]",
-    );
+    expect(grid).toHaveClass("lg:[&>*]:w-[calc((100%-2*var(--space-600))/3)]");
     expect(grid.className).not.toContain("/4)]");
 
     const links = within(grid).getAllByRole("link");
@@ -165,22 +176,17 @@ describe("LearnPage", () => {
     expect(links[0]).toHaveAttribute("href", "/how-it-works");
     expect(links[1]).toHaveAttribute(
       "href",
-      "/blog/resolving-active-conflicts",
+      "/blog/operational-security-mutual-aid",
     );
     expect(links[2]).toHaveAttribute(
       "href",
-      "/blog/operational-security-mutual-aid",
+      "/blog/resolving-active-conflicts",
     );
     expect(within(grid).queryByText("April 15, 2025")).not.toBeInTheDocument();
 
     const sources = grid.querySelectorAll(
       "picture source[media='(min-width: 640px)']",
     );
-    expect(sources.length).toBe(mockPosts.length + 1);
-
-    const icons = grid.querySelectorAll("img");
-    for (const icon of icons) {
-      expect(icon).toHaveAttribute("alt", "");
-    }
+    expect(sources.length).toBe(mockPosts.length);
   });
 });

@@ -27,7 +27,7 @@ describe("Mutual Aid Colorado story copy", () => {
     expect(blob).not.toMatch(/BoCo Street Medics/);
     expect(
       useCasesDetail.boulderCountyStreetMedics.ruleCard.title,
-    ).toBe("Boulder Street Medics");
+    ).toBe("Boulder County Street Medics");
   });
 
   it("stores a February 2027 calendar date for the byline", () => {

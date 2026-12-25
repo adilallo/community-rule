@@ -1,6 +1,6 @@
 # Figma → component registry
 
-Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR`) to this repo’s [`app/components/`](/app/components/). Figma uses eleven top-level “❖” areas; `app/components` adds a few app-only buckets (not 1:1 with Figma pages).
+Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR`) to this repo’s [`app/components/`](../app/components/). Figma uses eleven top-level “❖” areas; `app/components` adds a few app-only buckets (not 1:1 with Figma pages).
 
 | Figma (page) | Code | Notes |
 | --- | --- | --- |
@@ -149,6 +149,7 @@ Inventory aligns with [**CR-104**](https://linear.app/community-rule/issue/CR-10
 | --- | --- | --- |
 | Hero | **`HeroBanner/`** | **`container` / `view` / `types`** + **`HeroDecor.tsx`** + **`index.tsx`**. |
 | Content banner (19189:9052) | **`ContentBanner/`** | Articles, the guide, legal pages and use cases. |
+| ZineThumbnail (22137:893478, 22137:893492), guide card (25386:169089, 25386:169122) | **`content/ZineCard/`** | The cards of the Anthology zines that are on, and the guide on Learn. |
 | Logo wall | **`LogoWall/`** | **`container` / `view` / `types`** + **`index.tsx`**. |
 | Card steps (SectionCardSteps) | **`CardSteps/`** | Composes **`cards/Step`** (Figma **Card / Step** — not **`progress/Stepper`**). |
 | Rule stack | **`RuleStack/`** | |

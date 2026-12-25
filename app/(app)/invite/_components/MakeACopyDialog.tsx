@@ -59,7 +59,7 @@ export function MakeACopyDialog({
     >
       <TextInput
         id="make-copy-community-name"
-        inputSize="small"
+        inputSize="medium"
         hasHelpIcon={false}
         label={t("communityNameLabel")}
         placeholder={t("communityNamePlaceholder")}

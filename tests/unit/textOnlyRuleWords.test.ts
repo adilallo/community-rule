@@ -115,6 +115,43 @@ const originals: Array<[string, StoredDocument]> = [
   ),
 ];
 
+it("keeps seven values through a copy, a saved draft and finishing", () => {
+  const names = [
+    "Accountability",
+    "Honesty",
+    "Joy",
+    "Free, always",
+    "Sharp saws",
+    "Quiet mornings",
+    "Open shelves",
+  ];
+  const copy = normalizePublishedDocumentForEdit({
+    sections: [
+      {
+        categoryName: "Values",
+        entries: names.map((title) => ({
+          title,
+          body: `What ${title} means to us.`,
+        })),
+      },
+    ],
+  });
+  const draft = createFlowStateSchema.parse(
+    JSON.parse(JSON.stringify(edit(copy))),
+  ) as CreateFlowState;
+  expect(draft.selectedCoreValueIds).toHaveLength(names.length);
+  expect(print(finish(draft))).toEqual([
+    expect.objectContaining({
+      entries: names.map((title) =>
+        expect.objectContaining({
+          title,
+          body: `What ${title} means to us.`,
+        }),
+      ),
+    }),
+  ]);
+});
+
 describe("a Rule stored only as text, copied and finished without a change", () => {
   it("covers the three use cases and the three pilot Rules", () => {
     expect(originals).toHaveLength(6);

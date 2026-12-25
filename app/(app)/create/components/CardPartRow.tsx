@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Figma: "Overlay / Card" rows (26511:551302) and "Utility / Add Section Row"
+ * Figma: ".utility / Step Card" (23742:49583) and ".utility / Add Section Row"
  * (27699:772344). One section of a card, or the row that adds one.
  */
 
@@ -21,7 +21,11 @@ function FinishedMark({ finished }: { finished: boolean }) {
   return (
     <span
       aria-hidden
-      className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-secondary)]"
+      className={`flex size-4 shrink-0 items-center justify-center ${
+        finished
+          ? "text-[color:var(--color-content-default-secondary)]"
+          : "text-[color:var(--color-content-default-tertiary)]"
+      }`}
     >
       <svg
         width="14"
@@ -57,12 +61,24 @@ function CardPartRowComponent(props: CardPartRowProps) {
       onClick={onClick}
       aria-label={title}
       aria-describedby={isAdd ? lineId : `${stateId} ${lineId}`}
-      className={`flex w-full shrink-0 cursor-pointer items-center gap-[var(--space-200)] rounded-[var(--radius-300)] border border-solid p-[var(--space-300)] text-left outline-none hover:border-[var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${
+      className={`flex w-full shrink-0 cursor-pointer items-center gap-[var(--space-300)] rounded-[var(--radius-300)] p-[var(--space-300)] text-left outline-1 -outline-offset-1 outline-solid hover:outline-[var(--color-border-default-brand-primary)] focus-visible:shadow-[var(--shadow-focus-default)] ${
         isAdd
-          ? "border-[var(--color-border-default-tertiary)]"
-          : "border-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)]"
+          ? "outline-[var(--color-border-default-control)]"
+          : "outline-[var(--color-border-default-secondary)] bg-[var(--color-surface-default-secondary)] hover:outline-[1.5px] hover:-outline-offset-[1.5px]"
       }`}
     >
+      {isAdd ? (
+        <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-brand-primary)]">
+          <Icon name="add" size={20} className="shrink-0" />
+        </span>
+      ) : (
+        <>
+          <span id={stateId} className="sr-only">
+            {props.stateText}
+          </span>
+          <FinishedMark finished={props.finished} />
+        </>
+      )}
       <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-100)]">
         <span className="w-full text-medium-paragraph text-[color:var(--color-content-default-primary)] [overflow-wrap:anywhere]">
           {title}
@@ -74,20 +90,10 @@ function CardPartRowComponent(props: CardPartRowProps) {
           {line}
         </span>
       </span>
-      {isAdd ? (
-        <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-brand-primary)]">
-          <Icon name="add" size={16} />
+      {isAdd ? null : (
+        <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-tertiary)]">
+          <Icon name="chevron_right" size={16} />
         </span>
-      ) : (
-        <>
-          <span id={stateId} className="sr-only">
-            {props.stateText}
-          </span>
-          <FinishedMark finished={props.finished} />
-          <span className="flex size-4 shrink-0 items-center justify-center text-[color:var(--color-content-default-tertiary)]">
-            <Icon name="chevron_right" size={16} />
-          </span>
-        </>
       )}
     </button>
   );

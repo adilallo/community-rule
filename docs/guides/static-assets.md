@@ -8,7 +8,7 @@ Convention for files served from `public/`. Path helpers live in
 ```
 public/
   assets/
-    icons/              # UI chrome (close, help) + FeatureGrid card glyphs
+    icons/              # UI chrome (close) + FeatureGrid card glyphs
     logos/              # Brand + social lockups
       partners/         # Logo wall partner SVGs (kebab org slug)
     marketing/          # Hero, OG share images, feature panels, section numbers, avatars, banners, book cover, how-it-works product pictures
@@ -18,15 +18,17 @@ public/
     template-mark/      # Governance template SVG marks
     share/              # Share modal channel glyphs
   content/
-    blog/               # Per-article SVG thumbnails (see content-creation.md)
+    blog/               # Article thumbnails, banners and share images
+      zines/            # Zine covers and illustrations
+  zines/                # Published PDF files
 ```
 
 ## Icon sources (two systems)
 
 | Location | Used for | Resolution |
 | --- | --- | --- |
-| `public/assets/icons/` | Static chrome served by URL (`icon-close.svg`, `icon-help.svg`) and FeatureGrid card glyphs (`icon-git-branch.svg`, …) | `ASSETS.ICON_*`, `featureIconPath()` |
-| `app/components/asset/icon/` | Bundled create-flow / nav SVGs imported by `Icon.tsx` | Webpack import, not `public/` |
+| `public/assets/icons/` | Static chrome served by URL (`icon-close.svg`) and FeatureGrid card glyphs (`icon-git-branch.svg`, …) | `ASSETS.ICON_CLOSE`, `featureIconPath()` |
+| `app/components/asset/icon/` | Bundled SVGs including [help](../../app/components/asset/icon/help.svg), imported by [Icon.tsx](../../app/components/asset/icon/Icon.tsx) | Module import |
 
 Do not duplicate the same glyph in both places unless migrating between systems.
 
@@ -41,7 +43,9 @@ Do not duplicate the same glyph in both places unless migrating between systems.
 - **Blog art** stays under `public/content/blog/` with
   `{slug}-vertical.svg`, `-horizontal.svg`, `-section.svg`, `-tag.svg`,
   `-og.png` (1200×630 share image), and `-ornament-right.png` /
-  `-ornament-left.png` (body gutter shapes).
+  `-ornament-left.png` (body gutter shapes). An Anthology zine has its art in
+  `zines/`, with its number in front, and only `-og.png` under its slug.
+  The guide's card on Learn uses `guide-card-poster.webp`.
 - **Favicon** reuses `assets/logos/community-rule.svg` (`ASSETS.LOGO` in
   `app/layout.tsx` metadata) plus generated root binaries for Safari/iOS:
   `public/favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, and
@@ -52,9 +56,9 @@ Do not duplicate the same glyph in both places unless migrating between systems.
 
 ## PNG files and `.gitignore`
 
-`*.png` is listed in `.gitignore`, but marketing and partner PNGs remain
-**git-tracked** from before that rule. New PNGs may need `git add -f` to
-stage. Raster → SVG conversion is tracked in
+[.gitignore](../../.gitignore) excludes PNGs by default, with exceptions
+including article share images and ornaments. Use `git status` to check that
+new assets are staged. Raster → SVG conversion is tracked in
 [CR-25](https://linear.app/community-rule/issue/CR-25).
 
 ## PNG audit (handoff to CR-25)
@@ -69,14 +73,14 @@ stage. Raster → SVG conversion is tracked in
 | `marketing/hero-image.png` | HeroBanner | **Design review** — likely keep raster |
 | `marketing/og-image.png` | Default `og:image` / `twitter:image` | **Done** — 1200×630 (`ASSETS.OG_IMAGE`) |
 | `marketing/og-image-templates.png` | Templates `og:image` | **Done** — 1200×630 (`ASSETS.OG_IMAGE_TEMPLATES`) |
-| `content/blog/*-og.png` | Article `og:image` | **Done** — 1200×630 from `{slug}-section.svg` (`contentBlogOgPath`) |
+| `content/blog/*-og.png` | Article `og:image` | **Done** — 1200×630 from `{slug}-section.svg` or the zine cover (`contentBlogOgPath`) |
 | `marketing/communityrules-cover.svg` | About / Book | **Done** — Structure Before Crisis cover (`ASSETS.STRUCTURE_BEFORE_CRISIS_COVER`; Figma **22137:891197**) |
 | `marketing/community-rules-cover.png` | About / Book | **Done** — Community Rules (2021) cover (`ASSETS.COMMUNITY_RULES_COVER`; gitignore exception) |
 | `marketing/governance-booklet.pdf` | About / Book | **Done** — Community Rules (2021) PDF (`governanceBookletPath()`) |
 | `marketing/structure-before-crisis.pdf` | About / Book | **Done** — Structure Before Crisis (2025) PDF (`structureBeforeCrisisPath()`) |
 | `logos/community-rule.svg` | Logo + favicon (`ASSETS.LOGO`) | **Done** — SVG |
-| `share/*.svg` (×5) | Share modal | **Done** — SVG (`shareIconPath()`) |
-| `logos/gitlab.svg` | Footer / social | **Done** — SVG |
+| `share/*.svg` (×8) | Share modal | **Done** — SVG (`shareIconPath()`) |
+| `logos/gitea.svg` | Footer / social | **Done** — SVG |
 
 ## Related docs
 

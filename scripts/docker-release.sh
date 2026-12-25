@@ -1,6 +1,8 @@
 #!/bin/sh
 # Build, tag, and push the community-rule image to the Gitea container
-# registry on git.medlab.host. See docs/guides/ops-backend-deploy.md §9.
+# registry on git.medlab.host. See docs/guides/ops-runbook.md §3.
+# Before building, manually increase and commit the CloudronManifest.json
+# version. Build from that clean commit and use its version as the release tag.
 #
 # Usage:
 #   ./scripts/docker-release.sh              # tag = git short SHA
@@ -31,7 +33,7 @@ echo
 echo "Pushed: $IMAGE:$TAG  ($PLATFORM)"
 echo
 echo "Next steps:"
-echo "  1. Bump CloudronManifest.json 'version' (must increase for cloudron update)."
+echo "  1. Verify the anonymous amd64 pull and the committed manifest version (runbook §3)."
 echo "  2. First install:"
 echo "       cloudron install --location staging.communityrule.info --image $IMAGE:$TAG"
 echo "     Subsequent update:"

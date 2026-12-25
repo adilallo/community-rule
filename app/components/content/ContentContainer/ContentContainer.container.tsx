@@ -43,15 +43,13 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     leadingImageAlt,
     showLeadingImage: showLeadingImageProp = true,
     showByline: showBylineProp = true,
-    dateLabel,
     titleTag = sizeProp === "useCase" ? "h1" : "h3",
   }) => {
     const size = sizeProp;
     const tone = toneProp;
     const showLeadingImage = showLeadingImageProp;
     const showByline = showBylineProp;
-    const width =
-      widthProp ?? (size === "useCase" ? "100%" : "200px");
+    const width = widthProp ?? (size === "useCase" ? "100%" : "200px");
     const onLight = tone === "onLight";
     const titleColor = onLight
       ? "text-[var(--color-content-default-primary)] group-hover:text-[var(--color-content-default-brand-primary)]"
@@ -76,9 +74,9 @@ const ContentContainerContainer = memo<ContentContainerProps>(
 
     const isUseCase = size === "useCase";
 
-    const formattedDate =
-      dateLabel ??
-      (isUseCase ? formatDayMonthYear : formatMonthYear)(post.frontmatter.date);
+    const formattedDate = (isUseCase ? formatDayMonthYear : formatMonthYear)(
+      post.frontmatter.date,
+    );
 
     const containerClasses =
       size === "xs"

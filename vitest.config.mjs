@@ -54,6 +54,7 @@ export const ReactComponent = SvgMock;
     include: [
       "tests/components/**/*.test.{js,jsx,ts,tsx}",
       "tests/contexts/**/*.test.{js,jsx,ts,tsx}",
+      "tests/lib/**/*.test.{js,jsx,ts,tsx}",
       "tests/pages/**/*.test.{js,jsx,ts,tsx}",
       "tests/utils/**/*.test.{js,jsx,ts,tsx}",
       "tests/unit/**/*.test.{js,jsx,ts,tsx}",
@@ -98,7 +99,6 @@ export const ReactComponent = SvgMock;
     retry: 0, // No retries to avoid masking issues
     // Stability measures
     isolate: true, // Enable isolation for better test stability
-    passWithNoTests: true, // Don't fail if no tests found
     // Timeout settings
     workerTimeout: 120000, // 2min for worker timeout
     poolTimeout: 120000, // 2min for pool timeout

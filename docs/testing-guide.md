@@ -53,6 +53,11 @@ cleanup over the whole database, so never point it at one you want to keep.
 the same setup. They prove that nobody who was invited loses access before their
 PDF is mailed, also when mail is down or the server stops halfway.
 
+**Pilot Rule seed** (`tests/unit/seedPilotRulesDatabase.test.ts`): the same
+setup. It rewrites and deletes Rules with a pilot name, and proves that the seed
+leaves a Rule alone when someone claims or deletes it between the read and the
+write.
+
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.

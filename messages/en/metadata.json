@@ -113,7 +113,8 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "How Boulder Street Medics wrote its Rule",
+      "title": "How Boulder County Street Medics started over",
+      "description": "Boulder County Street Medics teach first aid free to anyone. Read their story and the Rule they work by.",
       "keywords": [
         "street medics",
         "use case",
@@ -144,8 +145,8 @@
       ]
     },
     "boulderCountyStreetMedics": {
-      "title": "Boulder Street Medics’ Rule",
-      "description": "Read the completed Rule Boulder Street Medics built with CommunityRule.",
+      "title": "Boulder County Street Medics’ Rule",
+      "description": "Read the completed Rule Boulder County Street Medics built with CommunityRule.",
       "keywords": [
         "street medics",
         "community rule",

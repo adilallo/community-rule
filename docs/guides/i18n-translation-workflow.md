@@ -2,7 +2,7 @@
 
 This guide is for **content editors** updating user-visible text. The
 implementation contract (file layout, `useMessages` access pattern, key
-casing rules) lives in `.cursor/rules/localization.mdc`.
+casing rules) lives in the [localization rule](../../.cursor/rules/localization.mdc).
 
 ## Where copy lives
 
@@ -15,7 +15,8 @@ messages/en/
   metadata.json            # page <title> / description
   pages/<slug>.json        # one file per page (home, learn, …)
   components/<name>.json   # one file per shared component default
-  create/<step>.json       # one file per create-flow step
+  create/<stage>/<step>.json  # one file per create-flow step
+  create/<name>.json          # shared wizard copy
   index.ts                 # wires all bundles together
 ```
 
@@ -26,7 +27,7 @@ The split is intentional:
   page (aria-labels, alt text patterns).
 - **`common.json`** — strings reused across many components (e.g. "Cancel",
   "Learn more").
-- **`create/`** — wizard step copy (mirrors the `screenId`).
+- **`create/`** — wizard steps grouped by `community`, `customRule` and `reviewAndComplete`.
 
 ## Editing existing copy
 
@@ -41,7 +42,7 @@ ping a developer; do not change the component file directly.
 
 1. Decide which bundle owns the copy (page vs component vs common).
 2. Add a descriptive camelCase key. Group related copy in nested objects.
-3. If you created a new JSON file, register it in `messages/en/index.ts`
+3. If you created a new JSON file, register it in [messages/en/index.ts](../../messages/en/index.ts)
    (a developer will help if you're unsure).
 4. Reference the key from the component using `useMessages()` (see the
    localization rule for the snippet).

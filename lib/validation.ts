@@ -42,6 +42,17 @@ export interface BlogPostFrontmatter {
   background?: {
     color?: string;
   };
+  /** An Anthology zine's card. Articles without one use `thumbnail`. */
+  card?: {
+    /** Cover art in `public/content/blog/`, 368x460. */
+    cover: string;
+    coverAlt?: string;
+    /** The cover's own color, which also lies behind the words. */
+    color: string;
+    lightWords?: boolean;
+    /** Reading time. */
+    minutes: number;
+  };
   tags?: string[];
   [key: string]: unknown;
 }
@@ -106,6 +117,20 @@ export const BLOG_POST_SCHEMA: BlogPostSchema = {
       horizontal: {
         type: "string",
         required: false,
+      },
+    },
+  },
+  card: {
+    type: "object",
+    required: false,
+    properties: {
+      cover: {
+        type: "string",
+        required: true,
+      },
+      color: {
+        type: "string",
+        required: true,
       },
     },
   },

@@ -15,7 +15,7 @@ a **4-file split**, one folder per component:
 app/components/controls/<Name>/
   <Name>.types.ts        // Public Props + internal ViewProps
   <Name>.view.tsx        // "use client"; pure render; exports memo(view)
-  <Name>.container.tsx   // "use client"; memo; prop normalization & logic
+  <Name>.container.tsx   // "use client"; memo; derived props & logic
   index.tsx              // re-exports default + public types
 ```
 
@@ -60,8 +60,8 @@ container/view/types split when state or logic outgrows a single module (like **
 ## `cards/` packages
 
 Prefer the **container / view / types** layout for **`Selection/`**, **`CardStack/`**, **`Rule/`**,
-**`Icon/`**, **`Mini/`**, **`TemplateReviewCard/`**. **`Step/`** keeps a single
-**`<Name>.tsx`** next to **`index.tsx`** until complexity justifies a split.
+**`Icon/`** and **`Mini/`**. **`Step/`** and **`TemplateReviewCard/`** use a
+**`<Name>.tsx`** entry next to **`index.tsx`**.
 
 ## `modals/` packages
 
@@ -79,7 +79,7 @@ Use the **container / view / types** split + **`index.tsx`** for **`Stepper/`** 
 
 ## `sections/` packages
 
-Section-level compositions are **mixed**: many folders use **`container` / `view` / `types`** (**`FeatureGrid/`**, **`QuoteBlock/`**, …), while **`ContentBanner.tsx`** and **`SectionNumber.tsx`** are **single modules** at the bucket root. Prefer the **split** for **new** composites; see **`docs/figma-component-registry.md`** — **Sections conventions**. **`SectionHeader/`** lives under **`type/`** (Figma Type / SectionHeader). Published rule typography body **`CommunityRule/`** lives under **`type/`** (see **Type conventions**).
+Section-level compositions are **mixed**: many folders use **`container` / `view` / `types`** (**`FeatureGrid/`**, **`QuoteBlock/`**, **`ContentBanner/`**), while **`SectionNumber.tsx`** is a **single module** at the bucket root. Prefer the **split** for **new** composites; see **`docs/figma-component-registry.md`** — **Sections conventions**. **`SectionHeader/`** lives under **`type/`** (Figma Type / SectionHeader). Published rule typography body **`CommunityRule/`** lives under **`type/`** (see **Type conventions**).
 
 ## `type/` packages
 

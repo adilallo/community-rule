@@ -74,7 +74,7 @@
   },
   "stories": {
     "title": "Three communities wrote theirs first",
-    "intro": "A statewide mutual aid network, a free public meal and a street medic crew piloted the new CommunityRule before anyone else. Each agreed in writing on 21 October 2026 to be named here.",
+    "intro": "A statewide mutual aid network, a free public meal and a first aid teaching group piloted the new CommunityRule before anyone else. Each agreed in writing on 21 October 2026 to be named here.",
     "readLink": "Read their story",
     "interviewLink": "Ask to interview them",
     "items": [
@@ -92,8 +92,8 @@
       },
       {
         "slug": "boulder-county-street-medics",
-        "kind": "A street medic crew",
-        "name": "Boulder Street Medics",
+        "kind": "A first aid teaching group",
+        "name": "Boulder County Street Medics",
         "body": "Teaches first aid free to anyone."
       }
     ],

@@ -2,39 +2,15 @@
 
 A simple guide for creating blog content for Community Rule.
 
-## How to Upload an Article
+## Preview and submit an article
 
-Here's how to contribute a new article:
-
-1. **Fork the repository** (if you haven't already)
-2. **Create a new branch** for your article: `git checkout -b add-my-article-title`
-3. **Create your article file** in the `content/blog/` directory
-4. **Test locally** (optional but recommended):
-   - Run `npm install` to install dependencies
-   - Run `npm run dev` to start the development server
-   - Visit `http://localhost:3000/blog/your-article-slug` to preview
-5. **Commit your changes**:
-   ```bash
-   git add content/blog/your-article.md
-   git commit -m "Add article: Your Article Title"
-   ```
-6. **Push to your fork**:
-   ```bash
-   git push origin add-my-article-title
-   ```
-7. **Create a pull request** in Gitea with:
-   - Clear title describing your article
-   - Brief description of what the article covers
-   - Any relevant context or notes for reviewers
-
-## Quick Start
-
-1. **Copy the template**: Use `content/blog/_template.md` as your starting point
-2. **Create your file**: Use a descriptive filename with hyphens (e.g., `my-article-title.md`)
-3. **Fill in the frontmatter**: Complete the required fields
-4. **Write your content**: Follow the formatting guidelines
-5. **Test locally**: Run `npm run dev` to preview your article
-6. **Submit for review**: Get feedback before publishing
+1. Follow the [contributor guide](../../CONTRIBUTING.md) for setup and branch workflow.
+2. Copy the [article template](../../content/blog/_template.md) to
+   `content/blog/your-article-slug.md`. Use a lowercase, hyphenated slug.
+3. Fill in the frontmatter and write the article. Follow the
+   [asset guide](static-assets.md) for file names and locations.
+4. Run `npm run dev` and open `http://localhost:3000/blog/your-article-slug`.
+   Check the title, artwork and related articles before submitting for review.
 
 ## Required Frontmatter
 
@@ -87,7 +63,7 @@ The slug is different from the title - it's lowercase with hyphens instead of sp
 
 Each article uses SVGs in `public/content/blog/`. For a new article, duplicate an existing set and rename the files to match your slug:
 
-1. **Pick a template set** from `public/content/blog/` (e.g. `resolving-active-conflicts-*.svg`)
+1. **Pick a template set** from `public/content/blog/` (e.g. `digital-mediation-and-the-death-of-nuance-*.svg`)
 2. **Copy and rename** for your slug:
    - `{slug}-vertical.svg` — 260px × 390px
    - `{slug}-horizontal.svg` — 320px × 225.5px (minimum width)
@@ -119,6 +95,40 @@ missing:
 background:
   color: "#F4F3F1" # Fallback when there is no {slug}-section.svg
 ```
+
+## Anthology Zines
+
+A CommunityRule Anthology zine has a page of its own instead of a Markdown body.
+[lib/zines.ts](../../lib/zines.ts) lists all ten. A zine is on when it names its PDF there. Until
+then its address opens the older article, and nothing of the zine may be in this
+repository, because anyone can read it.
+
+To turn one on:
+
+1. Put the PDF in `public/zines/`. When a PDF is replaced, keep its file name:
+   printed and shared links point to it.
+2. Add the page as `app/(marketing)/blog/{slug}/page.tsx`, inside `ZinePage`. It
+   loads the zine's typefaces itself, so no other page downloads them.
+3. Put the zine's pictures and its cover (`{number}-card.svg`, 368×460) in
+   `public/content/blog/zines/`.
+4. In `content/blog/{slug}.md`, keep the frontmatter with the zine's title,
+   description and colors, and remove the older article's text and `thumbnail`.
+   `related` names other zines that are on. Add the card:
+
+   ```yaml
+   card:
+     cover: "zines/001-card.svg"
+     coverAlt: "What the cover shows"
+     color: "#FFE800" # the cover's own background; it also lies behind the words
+     lightWords: true # only on a dark cover
+     minutes: 12 # reading time
+   ```
+
+5. Run `npm run generate:og-images` for the share picture. Check that
+   the generated `public/content/blog/{slug}-og.png` is staged.
+6. Name the PDF and the number of pages in `lib/zines.ts`.
+
+[The zine test](../../tests/unit/zines.test.ts) fails when these do not agree.
 
 ## File Naming
 

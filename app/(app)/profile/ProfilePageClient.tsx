@@ -30,7 +30,6 @@ import {
   clearLastPublishedRule,
   finishedAtIso,
   readLastPublishedRule,
-  writeLastPublishedRule,
   type StoredLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
 import {
@@ -43,7 +42,10 @@ import type { CreateFlowState } from "../create/types";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
 import { clearBrowserCopyOfDraft } from "../create/utils/clearCreateFlowPersistedDrafts";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
-import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
+import {
+  continueSavedDraftFromProfile,
+  openRuleForInvitesFromProfile,
+} from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import { useCreateRuleLink } from "../../hooks/useCreateRuleLink";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -161,7 +163,10 @@ export default function ProfilePageClient() {
   >(null);
   useEffect(() => {
     if (draftSavedMessage.take() === null) return;
-    setProfileSuccessMessage({ title: t("draftSavedTitle") });
+    setProfileSuccessMessage({
+      title: t("draftSavedTitle"),
+      description: t("draftSavedDescription"),
+    });
   }, [t]);
 
   /** State, so focus moves after the render that puts its target on the page. */
@@ -520,13 +525,17 @@ export default function ProfilePageClient() {
         return;
       }
       const finishedAt = finishedAtIso(detail.rule.createdAt);
-      writeLastPublishedRule({
-        id: detail.rule.id,
-        title: detail.rule.title,
-        summary: detail.rule.summary,
-        document: detail.rule.document as Record<string, unknown>,
-        ...(finishedAt ? { finishedAt } : {}),
-      });
+      const opened = await openRuleForInvitesFromProfile(
+        {
+          id: detail.rule.id,
+          title: detail.rule.title,
+          summary: detail.rule.summary,
+          document: detail.rule.document as Record<string, unknown>,
+          ...(finishedAt ? { finishedAt } : {}),
+        },
+        requestConfirm,
+      );
+      if (!opened) return;
       router.push(
         createFlowStepPath("confirm-stakeholders", {
           [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
@@ -535,7 +544,7 @@ export default function ProfilePageClient() {
         }),
       );
     },
-    [router, t],
+    [requestConfirm, router, t],
   );
 
   const handleDuplicateRule = useCallback(
