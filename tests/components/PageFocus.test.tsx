@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  window.location.hash = "";
+  window.history.replaceState(null, "", "/");
 });
 
 describe("PageFocus", () => {
@@ -80,6 +80,34 @@ describe("PageFocus", () => {
       </Site>,
     );
     expect(document.body).toHaveFocus();
+  });
+
+  it.each([
+    ["/learn", false],
+    ["/create/community-size", true],
+  ])("after Back to %s, focus on the heading: %s", (path, focused) => {
+    const { rerender } = render(
+      <Site>
+        <h1>Home</h1>
+      </Site>,
+    );
+    window.history.replaceState(null, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    testPathname.mockReturnValue(path);
+    rerender(
+      <Site>
+        <h1 key="back">Back</h1>
+      </Site>,
+    );
+    expect(document.activeElement?.tagName).toBe(focused ? "H1" : "BODY");
+
+    testPathname.mockReturnValue("/about");
+    rerender(
+      <Site>
+        <h1 key="about">About</h1>
+      </Site>,
+    );
+    expect(screen.getByRole("heading", { name: "About" })).toHaveFocus();
   });
 
   it("leaves focus where the page itself put it", () => {

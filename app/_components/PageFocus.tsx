@@ -37,17 +37,31 @@ function focusHeadingWhenShown(): () => void {
 }
 
 /**
- * Moves focus to the new page's heading after a link, Back or Forward, so a
- * screen reader starts there. A link to a place on the page moves its own focus.
+ * Moves focus to the new page's heading, so a screen reader starts there. A
+ * link to a place on the page moves its own focus. Back and Forward return the
+ * reader to their old place, and focus on the heading would send the next Tab
+ * to the top, so only a step of the create flow takes it then.
  */
 export default function PageFocus() {
   const pathname = usePathname();
   const shownPathRef = useRef(pathname);
+  const historyPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      historyPathRef.current = window.location.pathname;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     if (shownPathRef.current === pathname) return;
     shownPathRef.current = pathname;
+    const cameByHistory = historyPathRef.current === pathname;
+    historyPathRef.current = null;
     if (window.location.hash) return;
+    if (cameByHistory && !pathname.startsWith("/create")) return;
     return focusHeadingWhenShown();
   }, [pathname]);
 

@@ -7,6 +7,7 @@ import { AuthModalProvider } from "../contexts/AuthModalContext";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import marketingMessages from "../../messages/en/marketing";
 import HashScroll from "./_components/HashScroll";
+import PageFade from "./_components/PageFade";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +20,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
          */}
         <SkipToContent />
         <HashScroll />
+        <PageFade />
         <Suspense fallback={null}>
           <ConditionalNavigation />
         </Suspense>

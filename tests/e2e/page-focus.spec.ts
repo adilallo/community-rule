@@ -21,11 +21,11 @@ test("a link puts focus on the next page's heading, and Back and Forward keep th
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("#main-content h1:focus")).toHaveCount(1);
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBeGreaterThan(place - 5);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(place + 5);
+  await expect(page.locator("#main-content h1:focus")).toHaveCount(0);
 
   await page.goForward();
   await expect(page).toHaveURL(/\/learn$/);
