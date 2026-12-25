@@ -50,6 +50,13 @@ describe("regionFit", () => {
     expect(regionFit("alder", fernhill)).toBe("part");
   });
 
+  it("fits a state itself to its country, not to its own name", () => {
+    const state = { ...fernhill, name: "Colorado", county: null };
+    expect(regionFit("usa", state)).toBe("whole");
+    expect(regionFit("co", state)).toBeNull();
+    expect(regionFit("co", { ...state, name: "Fernhill" })).toBe("whole");
+  });
+
   it("does not fit another region", () => {
     expect(regionFit("oregon", fernhill)).toBeNull();
     expect(regionFit("colorado springs", fernhill)).toBeNull();

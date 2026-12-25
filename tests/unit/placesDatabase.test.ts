@@ -14,9 +14,11 @@ vi.mock("../../lib/server/db", async () => {
 
 import { prisma } from "../../lib/server/db";
 import type { PlaceRow } from "../../lib/server/placeList";
+import { matchTypedPlaces } from "../../lib/server/placeMatch";
 import { savePlaceList } from "../../lib/server/placeListStore";
 import { plainPlaceName } from "../../lib/server/placeNames";
 import { searchPlaces } from "../../lib/server/placeSearch";
+import { savedRulePlace } from "../../lib/server/rulePlace";
 
 let nextId = 1001;
 function row(
@@ -67,6 +69,54 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
   afterAll(async () => {
     await prisma.place.deleteMany();
     await prisma.$disconnect();
+  });
+
+  it("matches a finished Rule's typed place once and touches nothing else", async () => {
+    await savePlaceList(prisma, LIST);
+    const before = new Date("2026-01-02T03:04:05.000Z");
+    const add = (communityLocation: string) =>
+      prisma.publishedRule.create({
+        data: {
+          title: "Fern Street Pantry",
+          document: { communityLocation },
+          communityLocation,
+          updatedAt: before,
+        },
+      });
+    const one = await add("fernhill, CO");
+    const several = await add("Fernhill");
+    const read = (id: string) =>
+      prisma.publishedRule.findUniqueOrThrow({ where: { id } });
+    try {
+      const looked = await matchTypedPlaces(prisma);
+      expect(looked.oneFits).toBeGreaterThan(0);
+      expect(looked.written).toBe(0);
+      expect(await read(one.id)).toEqual(one);
+
+      await matchTypedPlaces(prisma, { write: true });
+      const matched = await read(one.id);
+      expect(matched).toEqual({
+        ...one,
+        communityPlace: {
+          id: FERNHILL.id,
+          label: "fernhill, CO",
+          name: "Fernhill",
+          county: "Alder County",
+          state: "Colorado",
+          country: "United States",
+        },
+      });
+      expect(savedRulePlace(matched)?.id).toBe(FERNHILL.id);
+      expect(await read(several.id)).toEqual(several);
+
+      const again = await matchTypedPlaces(prisma, { write: true });
+      expect(again.written).toBe(0);
+      expect(await read(one.id)).toEqual(matched);
+    } finally {
+      await prisma.publishedRule.deleteMany({
+        where: { id: { in: [one.id, several.id] } },
+      });
+    }
   });
 
   describe("load", () => {
@@ -165,6 +215,35 @@ describe.skipIf(databaseUrl === "")("Places on Postgres", () => {
         "Fernhill, Oregon",
         "Fernhill County, Colorado",
       ]);
+    });
+
+    it("puts larger places first, or those in the United States when told", async () => {
+      const abroad = { state: null, country: "France" };
+      await savePlaceList(prisma, [
+        ...LIST,
+        row("Mossford, Iowa", 300),
+        row("Mossford, France", 60_000, abroad),
+        row("Mossford Hill, Ohio", 200),
+        row("Mossford Bay, France", 90_000, abroad),
+      ]);
+      const found = async (text: string, usFirst: boolean) =>
+        (await searchPlaces(text, { usFirst }))?.map((place) => place.label);
+      expect(await found("Mossford", false)).toEqual([
+        "Mossford, France",
+        "Mossford, Iowa",
+        "Mossford Bay, France",
+        "Mossford Hill, Ohio",
+      ]);
+      expect(await found("Mossford", true)).toEqual([
+        "Mossford, Iowa",
+        "Mossford, France",
+        "Mossford Hill, Ohio",
+        "Mossford Bay, France",
+      ]);
+      expect((await found("Mossford, France", true))?.[0]).toBe(
+        "Mossford, France",
+      );
+      expect((await labels("Mossford"))?.[0]).toBe("Mossford, France");
     });
 
     it("gives what the page keeps and nothing else", async () => {

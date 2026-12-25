@@ -3,12 +3,15 @@ import { prisma } from "./db";
 import { plainPlaceName, regionFit } from "./placeNames";
 
 const MAX_MATCHES = 4;
+/** `true` puts places in the United States first among names that fit equally. */
+const US_FIRST = false;
 /**
  * Below this an exact name is no sign of intent, only of a short word. From
  * here on it goes first: by size alone a small Boulder falls behind Boulder City.
  */
 const EXACT_NAME_FROM = 4;
 const MAX_SAME_NAME = 1000;
+const US = "United States";
 const LAST_LETTER = "\u{10FFFF}";
 
 type Found = CommunityPlace & { population: number; search: string };
@@ -17,21 +20,26 @@ type Found = CommunityPlace & { population: number; search: string };
  * The places that start with these letters, exact names first, then the larger.
  * A range and not LIKE, so that the index is used however Postgres plans it.
  */
-function namesStartingWith(name: string, limit: number): Promise<Found[]> {
+function namesStartingWith(
+  name: string,
+  limit: number,
+  usFirst: boolean,
+): Promise<Found[]> {
   return prisma.$queryRaw<Found[]>`
     SELECT id, label, name, county, state, country, population, search
     FROM "Place"
     WHERE listed AND search >= ${name} AND search < ${name + LAST_LETTER}
-    ORDER BY (search = ${name} AND ${name.length >= EXACT_NAME_FROM}) DESC, population DESC, id
+    ORDER BY (search = ${name} AND ${name.length >= EXACT_NAME_FROM}) DESC,
+      (${usFirst} AND country = ${US}) DESC, population DESC, id
     LIMIT ${limit}`;
 }
 
-function namesExactly(names: string[]): Promise<Found[]> {
+function namesExactly(names: string[], usFirst: boolean): Promise<Found[]> {
   return prisma.$queryRaw<Found[]>`
     SELECT id, label, name, county, state, country, population, search
     FROM "Place"
     WHERE listed AND search = ANY(${names})
-    ORDER BY population DESC, id
+    ORDER BY (${usFirst} AND country = ${US}) DESC, population DESC, id
     LIMIT ${MAX_SAME_NAME}`;
 }
 
@@ -45,11 +53,18 @@ function fitting(places: Found[], regionFor: (_place: Found) => string) {
 }
 
 /** "Boulder, CO": the name is what comes before the first comma. */
-async function withRegion(name: string, region: string): Promise<Found[]> {
-  const same = fitting(await namesExactly([name]), () => region);
+async function withRegion(
+  name: string,
+  region: string,
+  usFirst: boolean,
+): Promise<Found[]> {
+  const same = fitting(await namesExactly([name], usFirst), () => region);
   const longer =
     name.length >= EXACT_NAME_FROM
-      ? fitting(await namesStartingWith(name, MAX_SAME_NAME), () => region)
+      ? fitting(
+          await namesStartingWith(name, MAX_SAME_NAME, usFirst),
+          () => region,
+        )
       : [];
   return [
     ...same.filter(({ fit }) => fit === "whole"),
@@ -59,12 +74,12 @@ async function withRegion(name: string, region: string): Promise<Found[]> {
 }
 
 /** "Boulder CO": any of the words can be where the name ends. */
-async function withoutComma(text: string): Promise<Found[]> {
+async function withoutComma(text: string, usFirst: boolean): Promise<Found[]> {
   const words = text.split(" ");
   const heads = words.slice(1).map((_, i) => words.slice(0, i + 1).join(" "));
   const [started, split] = await Promise.all([
-    namesStartingWith(text, MAX_MATCHES),
-    heads.length > 0 ? namesExactly(heads) : [],
+    namesStartingWith(text, MAX_MATCHES, usFirst),
+    heads.length > 0 ? namesExactly(heads, usFirst) : [],
   ]);
   const inRegion = fitting(split, (place) =>
     text.slice(place.search.length + 1),
@@ -75,8 +90,10 @@ async function withoutComma(text: string): Promise<Found[]> {
       : inRegion.some((one) => one.place === place && one.fit === "whole")
         ? 1
         : 2;
+  const abroad = (place: Found) => (usFirst && place.country !== US ? 1 : 0);
   return [...started, ...inRegion.map(({ place }) => place)].sort(
-    (a, b) => rank(a) - rank(b) || b.population - a.population,
+    (a, b) =>
+      rank(a) - rank(b) || abroad(a) - abroad(b) || b.population - a.population,
   );
 }
 
@@ -86,6 +103,7 @@ async function withoutComma(text: string): Promise<Found[]> {
  */
 export async function searchPlaces(
   text: string,
+  { usFirst = US_FIRST } = {},
 ): Promise<CommunityPlace[] | null> {
   const comma = text.indexOf(",");
   const name = plainPlaceName(comma < 0 ? text : text.slice(0, comma));
@@ -94,8 +112,8 @@ export async function searchPlaces(
     name.length < 2
       ? []
       : region
-        ? await withRegion(name, region)
-        : await withoutComma(name);
+        ? await withRegion(name, region, usFirst)
+        : await withoutComma(name, usFirst);
   if (found.length === 0) {
     const any = await prisma.place.findFirst({
       where: { listed: true },

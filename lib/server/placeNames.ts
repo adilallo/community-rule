@@ -101,14 +101,23 @@ const US_STATE_SHORT: Record<string, string> = {
  */
 export function regionFit(
   region: string,
-  place: { county: string | null; state: string | null; country: string },
+  place: {
+    name?: string;
+    county: string | null;
+    state: string | null;
+    country: string;
+  },
 ): "whole" | "part" | null {
   const countries = [
     plainPlaceName(place.country),
     ...(COUNTRY_SHORT[place.country] ?? []),
   ];
-  const states = place.state ? [plainPlaceName(place.state)] : [];
-  if (place.country === "United States" && place.state) {
+  const inUnitedStates = place.country === "United States";
+  // "New York, NY" is the city, not the state the list calls New York.
+  const isState =
+    inUnitedStates && place.county === null && place.name === place.state;
+  const states = place.state && !isState ? [plainPlaceName(place.state)] : [];
+  if (inUnitedStates && place.state && !isState) {
     const short = US_STATE_SHORT[place.state];
     if (short) states.push(short);
   }

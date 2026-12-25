@@ -216,8 +216,17 @@ cloudron exec --app staging.communityrule.info -- \
 ```
 
 It downloads four files from `download.geonames.org` and prints how many places
-are new or changed. It needs about 340 MB of memory beside the running site, so
-choose a quiet hour.
+are new or changed.
+
+- **Memory: check first.** The load needs about 335 MB beside the running site,
+  and the app's limit is 768 MB for both. Choose a quiet hour and have the
+  operator look at the app's memory graph in Cloudron. With less than 400 MB
+  free, do not start: the app could be stopped for lack of memory.
+- **Disk.** The list takes about 53 MB in the database after the first load. A
+  reload once a year writes the changed rows anew, and Postgres uses the space
+  of the old ones again. With every row changed it grew to 137 MB and stayed
+  there through further reloads. There is nothing to clean up. A backup grows by
+  the list, not by the old rows.
 
 The new list replaces the old one in one step. After any error, a lost
 connection or a stop half way, the old list stays in use and you can run it
@@ -232,6 +241,31 @@ its row stays for drafts that hold its number.
 - **The new list is much shorter.** The script refuses a list with less than
   80% of the places in use, because a file may be incomplete. Compare the two
   numbers it prints. Add `--allow-smaller` only if the shorter list is right.
+
+### 3.7 Match the places people typed before the list
+
+Rules finished before the list existed hold only typed words, so they count as
+"Not on the list". This step gives a Rule its place when exactly one place in
+the list fits the words. Load the list first ([3.6](#36-load-the-list-of-places)).
+
+1. **Look first, always.** This changes nothing and prints how many Rules have
+   a place, are already matched, fit one place, fit several and fit none. It
+   never prints what people typed.
+
+   ```bash
+   cloudron exec --app staging.communityrule.info -- \
+     node --max-old-space-size=160 match-places.bundle.cjs
+   ```
+
+2. **Back up.** Have the operator make a fresh backup of the app and confirm
+   that it succeeded.
+3. **Write.** Run the same command with `--write` at the end.
+
+Only the matched place is added. The typed words, the finished Rule and its
+last-changed date stay as they are. "Boulder" fits several places and is left
+alone; "Boulder, CO" fits one. A name without a state or country is matched
+only when nothing else in the list begins with it. After an error or a stop half way, run it again: Rules already matched are
+skipped. Drafts are not touched.
 
 ## 4. Roll back (code-only)
 
