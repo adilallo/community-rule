@@ -331,28 +331,33 @@ export function FinalReviewScreen({
           : t("description")
       }
       pinLockup
+      hasProgressBar={variant !== "editPublished"}
+      notices={
+        <>
+          {missingWordsLabels.length > 0 ? (
+            <Alert
+              type="banner"
+              status="warning"
+              title={t("missingWordsWarning.title")}
+              description={t("missingWordsWarning.description").replace(
+                "{labels}",
+                missingWordsLabels.join(", "),
+              )}
+              hasTrailingIcon={false}
+            />
+          ) : null}
+          {bindingArbitrationNeedsSeparateYes(state) ? (
+            <Alert
+              type="banner"
+              status="warning"
+              title={t("bindingArbitrationWarning.title")}
+              description={t("bindingArbitrationWarning.description")}
+              hasTrailingIcon={false}
+            />
+          ) : null}
+        </>
+      }
     >
-      {missingWordsLabels.length > 0 ? (
-        <Alert
-          type="banner"
-          status="warning"
-          title={t("missingWordsWarning.title")}
-          description={t("missingWordsWarning.description").replace(
-            "{labels}",
-            missingWordsLabels.join(", "),
-          )}
-          hasTrailingIcon={false}
-        />
-      ) : null}
-      {bindingArbitrationNeedsSeparateYes(state) ? (
-        <Alert
-          type="banner"
-          status="warning"
-          title={t("bindingArbitrationWarning.title")}
-          description={t("bindingArbitrationWarning.description")}
-          hasTrailingIcon={false}
-        />
-      ) : null}
       <Rule
         title={ruleCardTitle}
         description={ruleCardDescription}
