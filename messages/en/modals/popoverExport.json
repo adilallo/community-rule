@@ -1,6 +1,6 @@
 {
   "menuAriaLabel": "Export format",
-  "downloadPdf": "PDF",
-  "downloadMarkdown": "RULE.md",
+  "downloadPdf": "Download PDF",
+  "downloadMarkdown": "Download Markdown",
   "print": "Print"
 }

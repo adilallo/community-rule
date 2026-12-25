@@ -14,31 +14,6 @@
     "body": "The release and the Boulder count join this page when the embargo lifts. Until then they go only to journalists who have agreed to the embargo.",
     "button": "Ask for the embargoed release"
   },
-  "inThisKit": {
-    "title": "In this kit",
-    "links": [
-      {
-        "section": "stories",
-        "label": "Three community stories"
-      },
-      {
-        "section": "finding",
-        "label": "The finding"
-      },
-      {
-        "section": "people",
-        "label": "Who we are"
-      },
-      {
-        "section": "images",
-        "label": "Images"
-      },
-      {
-        "section": "questions",
-        "label": "Questions from the press"
-      }
-    ]
-  },
   "glance": {
     "title": "At a glance",
     "facts": [

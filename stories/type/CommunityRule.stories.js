@@ -36,23 +36,12 @@ export default {
       control: false,
       description: "Rule sections, each with a categoryName and entries.",
     },
-    useCardStyle: {
-      control: "boolean",
-      description:
-        "When true, wraps the rule body in a white card with a left accent bar",
-    },
-    cardAccentColor: {
-      control: "text",
-      description:
-        "Accent bar color when useCardStyle is true (match page background)",
-    },
   },
 };
 
 export const Default = {
   args: {
     sections: sampleSections,
-    useCardStyle: false,
   },
 };
 
@@ -79,13 +68,5 @@ export const WithLabeledBlocks = {
         ],
       },
     ],
-    useCardStyle: false,
-  },
-};
-
-export const CardStyle = {
-  args: {
-    sections: sampleSections,
-    useCardStyle: true,
   },
 };

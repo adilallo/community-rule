@@ -1,39 +1,59 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import CommunityLogo from "../../../../components/asset/CommunityLogo";
+import Icon from "../../../../components/asset/icon";
+import Button from "../../../../components/buttons/Button";
+import CreateRuleButton from "../../../../components/buttons/CreateRuleButton";
 import CommunityRule from "../../../../components/type/CommunityRule";
-import type { CommunityRuleSection } from "../../../../components/type/CommunityRule/CommunityRule.types";
 import Link from "next/link";
 import Alert from "../../../../components/modals/Alert";
 import RecordAgreement from "../../../../components/modals/RecordAgreement";
+import { RuleFactRow } from "../../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../../_components/RuleAgreementStatus";
+import { useAuthModal } from "../../../../contexts/AuthModalContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
+import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
 import {
   fetchPublishedRuleDetail,
   patchRuleAgreement,
 } from "../../../../../lib/create/api";
+import { communityLogoUrl } from "../../../../../lib/create/communityLogoUrl";
+import { formatInviteLastChanged } from "../../../../../lib/create/inviteLastChanged";
+import { ruleSurfaceColor } from "../../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../../lib/create/publishedDocumentToDisplaySections";
 import {
   finishedAtIso,
   GUEST_COMPLETED_BANNER,
-  readLastPublishedRule,
   writeLastPublishedRule,
-  type GuestCompletedBanner,
   type StoredLastPublishedRule,
 } from "../../../../../lib/create/lastPublishedRule";
-import {
-  emptyRuleAgreement,
-  type RuleAgreement,
-} from "../../../../../lib/ruleAgreement";
+import { emptyRuleAgreement } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
-import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
+import { useEditFinishedRule } from "../../hooks/useEditFinishedRule";
+import { useLastPublishedRule } from "../../hooks/useLastPublishedRule";
+import { useCompletedNotice } from "../../context/CompletedNoticeContext";
 import { CreateFlowToast } from "../../context/CreateFlowToastContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
+import { createFlowStepPath } from "../../utils/createFlowPaths";
+import {
+  createRuleEntryPath,
+  hasBrowserCreateFlowDraft,
+} from "../../utils/createRuleEntry";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
+  CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+  CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
 } from "../../utils/flowSteps";
 import {
   CREATE_FLOW_COPIED_QUERY,
@@ -43,68 +63,12 @@ import { communityPossessive } from "../../../../../lib/create/ruleInviteCardMet
 import messages from "../../../../../messages/en/index";
 import { RuleDocumentScrollRegion } from "../../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 
-function emptyCompletedDocumentState(): {
-  headerTitle: string;
-  headerDescription: string | undefined;
-  documentSections: CommunityRuleSection[];
-  ownerEmail: string | null;
-  agreement: RuleAgreement;
-  publishedRuleId: string | null;
-} {
-  return {
-    headerTitle: "",
-    headerDescription: undefined,
-    documentSections: [],
-    ownerEmail: null,
-    agreement: emptyRuleAgreement(),
-    publishedRuleId: null,
-  };
-}
+const COPY_SURFACE = "var(--color-surface-invert-brand-lavender)";
 
-function uiFromStored(stored: StoredLastPublishedRule): {
-  headerTitle: string;
-  headerDescription: string | undefined;
-  documentSections: CommunityRuleSection[];
-  ownerEmail: string | null;
-  agreement: RuleAgreement;
-  publishedRuleId: string | null;
-} {
-  const parsed = parsePublishedDocumentForCommunityRuleDisplay(stored.document);
-  const sum =
-    typeof stored.summary === "string" ? stored.summary.trim() : "";
-  return {
-    headerTitle: stored.title,
-    headerDescription: sum.length > 0 ? sum : undefined,
-    documentSections: parsed,
-    ownerEmail: stored.ownerEmail ?? null,
-    agreement: stored.agreement ?? emptyRuleAgreement(),
-    publishedRuleId: stored.id,
-  };
-}
-
-function initialCompletedUi(
-  ruleIdFromUrl: string | null,
-): {
-  headerTitle: string;
-  headerDescription: string | undefined;
-  documentSections: CommunityRuleSection[];
-  ownerEmail: string | null;
-  agreement: RuleAgreement;
-  publishedRuleId: string | null;
-} {
-  if (typeof sessionStorage === "undefined") {
-    return emptyCompletedDocumentState();
-  }
-  const stored = readLastPublishedRule();
-  if (!stored) {
-    return emptyCompletedDocumentState();
-  }
-  if (ruleIdFromUrl && stored.id !== ruleIdFromUrl) {
-    return emptyCompletedDocumentState();
-  }
-  return uiFromStored(stored);
-}
-
+/**
+ * Finished Rule page. A fresh copy of someone else's Rule opens here too, as
+ * "Copy ready" (26381:237651), phone (26381:237858).
+ */
 export function CompletedScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -114,35 +78,37 @@ export function CompletedScreen() {
     CREATE_FLOW_COMPLETED_CELEBRATE_VALUE;
   const copiedInUrl =
     searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE;
-  const storedForCopy = ruleIdParam ? null : readLastPublishedRule();
-  const copiedFromTitle = storedForCopy?.copiedFromTitle;
-  const copiedNameHit = storedForCopy?.copiedNameHit ?? null;
-  const initialGuestBanner = storedForCopy?.guestBanner ?? null;
-  const mdUp = useCreateFlowMdUp();
   const m = useMessages();
   const completed = m.create.reviewAndComplete.completed;
+  const { openLogin } = useAuthModal();
+  const { requestConfirm, confirmDialog } = useAsyncConfirm();
+  const editFinishedRule = useEditFinishedRule(requestConfirm);
 
-  const initial = initialCompletedUi(ruleIdParam);
+  const stored = useLastPublishedRule();
+  /** The stored Rule is another one until `?ruleId=` has loaded. */
+  const rule =
+    stored && (!ruleIdParam || stored.id === ruleIdParam) ? stored : null;
+  const showNoRule = stored === null && !ruleIdParam;
+
   const [toastDismissed, setToastDismissed] = useState(false);
   /** Latch: toast copy should survive `router.replace` after we strip `?celebrate=1`. */
   const [showCelebrateToast] = useState(celebrateInUrl);
   const [showCopiedReady] = useState(copiedInUrl);
-  const [headerTitle, setHeaderTitle] = useState(initial.headerTitle);
-  const [headerDescription, setHeaderDescription] = useState<
-    string | undefined
-  >(initial.headerDescription);
-  const [documentSections, setDocumentSections] =
-    useState<CommunityRuleSection[]>(initial.documentSections);
-  const [guestBanner, setGuestBanner] = useState<GuestCompletedBanner | null>(
-    initialGuestBanner,
+  const { showNotice } = useCompletedNotice();
+
+  const headerTitle = rule?.title ?? "";
+  const headerDescription = rule?.summary?.trim() || undefined;
+  const documentSections = useMemo(
+    () => parsePublishedDocumentForCommunityRuleDisplay(rule?.document ?? null),
+    [rule?.document],
   );
-  const [ownerEmail, setOwnerEmail] = useState<string | null>(
-    initial.ownerEmail,
-  );
-  const [agreement, setAgreement] = useState<RuleAgreement>(initial.agreement);
-  const [publishedRuleId, setPublishedRuleId] = useState<string | null>(
-    initial.publishedRuleId,
-  );
+  const agreement = rule?.agreement ?? emptyRuleAgreement();
+  const copiedFromTitle = ruleIdParam ? undefined : rule?.copiedFromTitle;
+  const copiedNameHit = rule?.copiedNameHit;
+  const guestBanner = ruleIdParam ? undefined : rule?.guestBanner;
+  const isCopy = showCopiedReady || Boolean(copiedFromTitle);
+  const surface = isCopy ? COPY_SURFACE : ruleSurfaceColor(rule?.document);
+
   useEffect(() => {
     if (!headerTitle) return;
     const previous = document.title;
@@ -158,23 +124,12 @@ export function CompletedScreen() {
   const [recordHow, setRecordHow] = useState("");
   const [recordBusy, setRecordBusy] = useState(false);
   const [recordFailed, setRecordFailed] = useState(false);
-
-  const applyStored = useCallback((stored: StoredLastPublishedRule) => {
-    const next = uiFromStored(stored);
-    setHeaderTitle(next.headerTitle);
-    setHeaderDescription(next.headerDescription);
-    setDocumentSections(next.documentSections);
-    setOwnerEmail(next.ownerEmail);
-    setAgreement(next.agreement);
-    setPublishedRuleId(next.publishedRuleId);
-  }, []);
+  const [recordNothing, setRecordNothing] = useState(false);
 
   useEffect(() => {
-    const stored = readLastPublishedRule();
-    if (!stored) return;
-    if (ruleIdParam && stored.id !== ruleIdParam) return;
-    applyStored(stored);
-  }, [applyStored, ruleIdParam]);
+    if (!showNoRule || !hasBrowserCreateFlowDraft()) return;
+    router.replace(createRuleEntryPath());
+  }, [router, showNoRule]);
 
   useEffect(() => {
     if (!ruleIdParam) return;
@@ -193,6 +148,10 @@ export function CompletedScreen() {
         return;
       }
       const doc = detail.rule.document as Record<string, unknown>;
+      if (parsePublishedDocumentForCommunityRuleDisplay(doc).length === 0) {
+        router.replace(`/rules/${encodeURIComponent(ruleIdParam)}`);
+        return;
+      }
       const finishedAt = finishedAtIso(detail.rule.createdAt);
       const nextAgreement = detail.rule.agreement ?? emptyRuleAgreement();
       const nextOwner =
@@ -201,7 +160,7 @@ export function CompletedScreen() {
           : detail.rule.ownerEmail === null
             ? null
             : undefined;
-      const stored: StoredLastPublishedRule = {
+      const loaded: StoredLastPublishedRule = {
         id: detail.rule.id,
         title: detail.rule.title,
         summary: detail.rule.summary,
@@ -210,32 +169,28 @@ export function CompletedScreen() {
         ...(nextOwner !== undefined ? { ownerEmail: nextOwner } : {}),
         agreement: nextAgreement,
       };
-      writeLastPublishedRule(stored);
-      const parsed = parsePublishedDocumentForCommunityRuleDisplay(doc);
-      if (parsed.length === 0) {
-        router.replace(`/rules/${encodeURIComponent(ruleIdParam)}`);
-        return;
-      }
-      queueMicrotask(() => {
-        applyStored(stored);
-      });
-      router.replace("/create/completed");
+      writeLastPublishedRule(loaded);
+      window.history.replaceState(null, "", "/create/completed");
     })();
     return () => {
       cancelled = true;
     };
-  }, [applyStored, ruleIdParam, router]);
+  }, [ruleIdParam, router]);
 
   useEffect(() => {
     if (!celebrateInUrl && !copiedInUrl) return;
-    router.replace("/create/completed");
-  }, [celebrateInUrl, copiedInUrl, router]);
+    window.history.replaceState(null, "", "/create/completed");
+  }, [celebrateInUrl, copiedInUrl]);
 
   const handleSaveAgreement = useCallback(async () => {
-    if (!publishedRuleId || recordBusy) return;
+    if (!rule || recordBusy) return;
+    if (!agreement.recorded && !recordDate.trim() && !recordHow.trim()) {
+      setRecordNothing(true);
+      return;
+    }
     setRecordBusy(true);
     setRecordFailed(false);
-    const result = await patchRuleAgreement(publishedRuleId, {
+    const result = await patchRuleAgreement(rule.id, {
       date: recordDate,
       how: recordHow,
     });
@@ -244,180 +199,250 @@ export function CompletedScreen() {
       setRecordFailed(true);
       return;
     }
-    setAgreement(result.agreement);
-    const stored = readLastPublishedRule();
-    if (stored && stored.id === publishedRuleId) {
-      writeLastPublishedRule({
-        ...stored,
-        agreement: result.agreement,
-      });
-    }
+    writeLastPublishedRule({ ...rule, agreement: result.agreement });
     setRecordOpen(false);
-  }, [publishedRuleId, recordBusy, recordDate, recordHow]);
+    showNotice(
+      "agreement",
+      result.agreement.recorded
+        ? {
+            key: "agreementSaved",
+            status: "positive",
+            title: completed.agreementSavedTitle,
+            description: completed.agreementSavedDescription,
+          }
+        : null,
+    );
+  }, [
+    rule,
+    agreement.recorded,
+    recordBusy,
+    recordDate,
+    recordHow,
+    showNotice,
+    completed,
+  ]);
 
-  const surfaceCopied = showCopiedReady || Boolean(copiedFromTitle);
-  const surfaceClass = surfaceCopied
-    ? "section-tint [--section-surface:var(--color-surface-invert-brand-lavender)]"
-    : "section-tint [--section-surface:var(--color-surface-invert-brand-teal)]";
+  const handleEdit = async () => {
+    if (await editFinishedRule()) router.push(createFlowStepPath("edit-rule"));
+  };
+
+  const handleInviteMembers = async () => {
+    if (!(await editFinishedRule("invite"))) return;
+    router.push(
+      createFlowStepPath("confirm-stakeholders", {
+        [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
+          CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
+        [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "completed",
+      }),
+    );
+  };
+
+  const closeGuestBanner = () => {
+    if (!rule) return;
+    const { guestBanner: _dropped, ...rest } = rule;
+    writeLastPublishedRule(rest);
+  };
 
   const toast =
-    !toastDismissed && (showCopiedReady || showCelebrateToast) ? (
-    <div
-      className="z-10 shrink-0 tall:sticky tall:bottom-0"
-      role="status"
-      aria-live="polite"
-    >
-      <CreateFlowToast
-        status={showCopiedReady ? "default" : "positive"}
-        title={
-          showCopiedReady
-            ? completed.copyReadyToastTitle
-            : completed.toastTitle
-        }
-        description={
-          showCopiedReady
-            ? completed.copyReadyToastDescription.replace(
-                "{possessive}",
-                communityPossessive(copiedFromTitle ?? ""),
-              )
-            : completed.toastDescription
-        }
-        hasLeadingIcon
-        hasBodyText
-        onClose={() => setToastDismissed(true)}
+    rule && !toastDismissed && (showCopiedReady || showCelebrateToast) ? (
+      <div
+        className="z-10 shrink-0 tall:sticky tall:bottom-0"
+        role="status"
+        aria-live="polite"
+      >
+        <CreateFlowToast
+          status="positive"
+          title={
+            showCopiedReady
+              ? completed.copyReadyToastTitle
+              : completed.toastTitle
+          }
+          description={
+            showCopiedReady
+              ? completed.copyReadyToastDescription.replace(
+                  "{possessive}",
+                  communityPossessive(copiedFromTitle ?? ""),
+                )
+              : completed.toastDescription
+          }
+          hasLeadingIcon
+          hasBodyText
+          onClose={() => setToastDismissed(true)}
+        />
+      </div>
+    ) : null;
+
+  const guestNotice =
+    guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped ? (
+      <Alert
+        status="neutral"
+        title={completed.guestInvitesSkippedTitle}
+        description={completed.guestInvitesSkippedDescription}
+        onClose={closeGuestBanner}
+        className="w-full"
       />
-    </div>
-  ) : null;
+    ) : guestBanner ? (
+      <Alert
+        status="neutral"
+        title={completed.guestClaimHintTitle}
+        hasBodyText={false}
+        actionLabel={completed.guestClaimHintAction}
+        onAction={() =>
+          openLogin({ variant: "keepRule", nextPath: "/profile" })
+        }
+        onClose={closeGuestBanner}
+        className="w-full"
+      />
+    ) : null;
 
   return (
     <>
-      <div className={`flex w-full flex-1 flex-col ${surfaceClass} tall:lg:h-full tall:lg:min-h-0 tall:lg:overflow-hidden`}>
-        <div
-          className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
-        >
-          <div
-            className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-8"
-          >
+      <div
+        className="section-tint flex w-full flex-1 flex-col tall:lg:h-full tall:lg:min-h-0 tall:lg:overflow-hidden"
+        style={{ "--section-surface": surface } as CSSProperties}
+      >
+        {showNoRule ? (
+          <div className="page-container flex flex-1 flex-col items-start justify-center gap-[var(--space-600)] py-[var(--space-800)]">
             <CreateFlowHeaderLockup
-              title={headerTitle}
-              description={headerDescription}
+              title={completed.noRuleTitle}
+              description={completed.noRuleDescription}
               justification="left"
-              size="L"
               palette="inverse"
             />
-            {headerTitle && !surfaceCopied ? (
-              <p className="mt-[var(--space-400)] max-w-[640px] text-small-paragraph text-[var(--color-content-invert-secondary)]">
-                {completed.askOrganizerLead ? (
-                  <>
-                    {completed.askOrganizerLead}{" "}
-                  </>
-                ) : null}
-                <Link
-                  href={`/#${ASK_ORGANIZER_HASH}`}
-                  className="text-small-paragraph text-[var(--color-content-invert-primary)] underline"
-                >
-                  {completed.askOrganizerLink}
-                </Link>
-              </p>
-            ) : null}
+            <CreateRuleButton palette="inverse" size="large">
+              {completed.noRuleAction}
+            </CreateRuleButton>
           </div>
-          <RuleDocumentScrollRegion
-            label={
-              headerTitle
-                ? `${communityPossessive(headerTitle)} Rule`
-                : "Rule"
-            }
-            data-create-flow-rule-column
-            className={`relative flex min-w-0 flex-col overflow-x-hidden tall:lg:max-h-full tall:lg:min-h-0 tall:lg:self-stretch tall:lg:overflow-y-auto ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+        ) : null}
+        {rule ? (
+          <div
+            className={`page-container flex flex-1 flex-col ${isCopy ? "gap-[var(--space-600)] lg:grid-cols-12" : "gap-[var(--space-800)] lg:grid-cols-2 lg:gap-[var(--space-600)]"} py-[var(--space-800)] lg:grid lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden`}
           >
             <div
-              className={`pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-0% via-50% to-transparent tall:lg:block ${
-                surfaceCopied
-                  ? "from-[var(--color-lavender-lavender150,#d1bdf3)]/55 via-[var(--color-lavender-lavender150,#d1bdf3)]/20"
-                  : "from-[var(--color-teal-teal50,#c9fef9)]/55 via-[var(--color-teal-teal50,#c9fef9)]/20"
-              }`}
-              aria-hidden
-            />
-            <div className="w-full min-w-0 lg:pb-[var(--space-2400)]">
-              {guestBanner ? (
-                <div className="mb-[var(--space-400)]">
-                  <Alert
-                    type="banner"
-                    status="warning"
-                    title={
-                      guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped
-                        ? completed.guestInvitesSkippedTitle
-                        : completed.guestClaimHintTitle
-                    }
-                    description={
-                      guestBanner === GUEST_COMPLETED_BANNER.invitesSkipped
-                        ? completed.guestInvitesSkippedDescription
-                        : completed.guestClaimHintDescription
-                    }
-                    hasLeadingIcon
-                    hasBodyText
-                    onClose={() => {
-                      const stored = readLastPublishedRule();
-                      if (stored?.guestBanner) {
-                        const { guestBanner: _dropped, ...rest } = stored;
-                        writeLastPublishedRule(rest);
-                      }
-                      setGuestBanner(null);
-                    }}
-                    className="w-full"
-                  />
-                </div>
-              ) : null}
-              {copiedNameHit && copiedFromTitle ? (
-                <div className="mb-[var(--space-400)]">
-                  <Alert
-                    type="banner"
-                    status="warning"
-                    title={completed.copyNameHitTitle.replace(
-                      "{name}",
-                      copiedFromTitle,
-                    )}
-                    description={completed.copyNameHitDescription
-                      .replace("{entry}", copiedNameHit.entryTitle)
-                      .replace("{category}", copiedNameHit.categoryName)}
-                    hasLeadingIcon
-                    hasBodyText
-                    hasTrailingIcon={false}
-                    className="w-full"
-                  />
-                </div>
-              ) : null}
-              {publishedRuleId || headerTitle ? (
-                <div className="mb-[var(--space-400)]">
-                  <RuleAgreementStatus
-                    agreement={agreement}
-                    ownerEmail={ownerEmail}
-                    canRecord={Boolean(publishedRuleId)}
-                    onRecord={() => {
-                      setRecordDate(agreement.date ?? "");
-                      setRecordHow(agreement.how ?? "");
-                      setRecordFailed(false);
-                      setRecordOpen(true);
-                    }}
-                    copy={{
-                      notYetAgreed: completed.notYetAgreed,
-                      agreementHelper: completed.agreementHelper,
-                      recordAgreement: completed.recordAgreement,
-                      agreed: completed.agreed,
-                      agreedOn: completed.agreedOn,
-                      penHolder: completed.penHolder,
-                    }}
-                  />
-                </div>
-              ) : null}
-              <CommunityRule
-                sections={documentSections}
-                useCardStyle={!mdUp}
-                className={mdUp ? "min-w-0" : "w-full min-w-0 p-4"}
+              className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:pb-[var(--space-800)] ${isCopy ? `lg:col-span-5 lg:pt-[var(--space-1000)] tall:lg:-ml-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pl-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}` : "lg:justify-center"}`}
+            >
+              <CommunityLogo
+                name={rule.title}
+                src={communityLogoUrl(rule.document.communityAvatarUrl)}
               />
+              <CreateFlowHeaderLockup
+                title={headerTitle}
+                description={headerDescription}
+                justification="left"
+                size="M"
+                palette="inverse"
+                className="md:lockup-l md:[&>p]:measure-large"
+              />
+              {isCopy && !headerDescription ? (
+                <Button
+                  buttonType="outline"
+                  palette="inverse"
+                  size="large"
+                  leadingIcon={<Icon name="add" size={20} />}
+                  className="max-w-full self-start"
+                  onClick={() => void handleEdit()}
+                >
+                  <span className="whitespace-normal text-left">
+                    {completed.addDescription}
+                  </span>
+                </Button>
+              ) : null}
+              {isCopy ? (
+                <>
+                  <CopyInviteCard onInvite={() => void handleInviteMembers()} />
+                  <CopyFacts
+                    className="max-lg:hidden"
+                    lastChanged={rule.finishedAt}
+                  />
+                </>
+              ) : null}
             </div>
-          </RuleDocumentScrollRegion>
-        </div>
+            <div
+              className={`min-w-0 tall:lg:min-h-0 ${isCopy ? "lg:col-span-7" : ""}`}
+            >
+              <RuleDocumentScrollRegion
+                label={`${communityPossessive(headerTitle)} Rule`}
+                data-create-flow-rule-column
+                className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+              >
+                <div
+                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"
+                  aria-hidden
+                />
+                <div
+                  className={`flex w-full min-w-0 flex-col lg:pb-[var(--space-2400)] ${isCopy ? "gap-[var(--space-600)] lg:gap-[var(--space-1000)] lg:pt-[var(--space-1000)] tall:lg:pt-[var(--space-500)]" : "gap-[var(--space-800)]"}`}
+                >
+                  {guestNotice}
+                  {copiedNameHit && copiedFromTitle ? (
+                    <Alert
+                      status="neutral"
+                      title={completed.copyNameHitTitle.replace(
+                        "{name}",
+                        copiedFromTitle,
+                      )}
+                      description={completed.copyNameHitDescription
+                        .replace("{entry}", copiedNameHit.entryTitle)
+                        .replace("{category}", copiedNameHit.categoryName)}
+                      hasTrailingIcon={false}
+                      className="w-full"
+                    />
+                  ) : null}
+                  {isCopy ? null : (
+                    <RuleAgreementStatus
+                      agreement={agreement}
+                      whoCanEdit={
+                        rule.ownerEmail
+                          ? completed.onlyYouCanEdit.replace(
+                              "{email}",
+                              rule.ownerEmail,
+                            )
+                          : completed.onlyThisBrowserCanEdit
+                      }
+                      canRecord
+                      onRecord={() => {
+                        setRecordDate(agreement.date ?? "");
+                        setRecordHow(agreement.how ?? "");
+                        setRecordFailed(false);
+                        setRecordNothing(false);
+                        setRecordOpen(true);
+                      }}
+                      copy={{
+                        notYetAgreed: completed.notYetAgreed,
+                        agreementHelper: completed.agreementHelper,
+                        recordAgreement: completed.recordAgreement,
+                        changeAgreement: completed.changeAgreement,
+                        agreed: completed.agreed,
+                        agreedOn: completed.agreedOn,
+                      }}
+                    />
+                  )}
+                  <CommunityRule sections={documentSections} hasSectionMenu />
+                  {isCopy ? (
+                    <>
+                      <CopyFacts
+                        className="lg:hidden"
+                        lastChanged={rule.finishedAt}
+                      />
+                      <CopyNextStep
+                        onInvite={() => void handleInviteMembers()}
+                      />
+                    </>
+                  ) : (
+                    <p className="measure-medium text-medium-paragraph text-[var(--color-content-invert-secondary)]">
+                      {completed.askOrganizerLead}{" "}
+                      <Link
+                        href={`/#${ASK_ORGANIZER_HASH}`}
+                        className="text-[var(--color-content-invert-primary)] underline"
+                      >
+                        {completed.askOrganizerLink}
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              </RuleDocumentScrollRegion>
+            </div>
+          </div>
+        ) : null}
         {toast}
       </div>
       <RecordAgreement
@@ -427,12 +452,94 @@ export function CompletedScreen() {
         }}
         dateValue={recordDate}
         howValue={recordHow}
-        onDateChange={setRecordDate}
-        onHowChange={setRecordHow}
+        onDateChange={(value) => {
+          setRecordDate(value);
+          setRecordNothing(false);
+        }}
+        onHowChange={(value) => {
+          setRecordHow(value);
+          setRecordNothing(false);
+        }}
         onSave={() => void handleSaveAgreement()}
         saveBusy={recordBusy}
         saveFailed={recordFailed}
+        nothingToSave={recordNothing}
       />
+      {confirmDialog}
     </>
+  );
+}
+
+function CopyInviteCard({ onInvite }: { onInvite: () => void }) {
+  const { completed } = useMessages().create.reviewAndComplete;
+
+  return (
+    <div className="section-clear flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)] max-lg:hidden">
+      <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
+        {completed.inviteCardTitle}
+      </h2>
+      <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
+        {completed.inviteCardBody}
+      </p>
+      <Button size="large" className="self-start" onClick={onInvite}>
+        {completed.inviteYourMembers}
+      </Button>
+    </div>
+  );
+}
+
+/** Beside the Rule on wide windows, after it on narrow ones. */
+function CopyFacts({
+  className,
+  lastChanged,
+}: {
+  className: string;
+  lastChanged: string | undefined;
+}) {
+  const { completed } = useMessages().create.reviewAndComplete;
+
+  return (
+    <div className={`flex w-full flex-col ${className}`}>
+      <h2 className="sr-only">{completed.factsHeading}</h2>
+      <dl className="border-t border-[var(--color-border-default-primary)]">
+        <RuleFactRow
+          label={completed.whoCanEdit}
+          value={completed.whoCanEditValue}
+        />
+        <RuleFactRow
+          label={completed.whoCanSee}
+          value={completed.whoCanSeeValue}
+        />
+        {lastChanged ? (
+          <RuleFactRow
+            label={completed.lastChanged}
+            value={formatInviteLastChanged(lastChanged)}
+          />
+        ) : null}
+      </dl>
+    </div>
+  );
+}
+
+function CopyNextStep({ onInvite }: { onInvite: () => void }) {
+  const { completed } = useMessages().create.reviewAndComplete;
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)]">
+      <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
+        {completed.readyTitle}
+      </h2>
+      <p className="measure-large text-medium-paragraph text-[var(--color-content-invert-secondary)]">
+        {completed.readyBody}
+      </p>
+      <Button
+        palette="inverse"
+        size="large"
+        className="self-start"
+        onClick={onInvite}
+      >
+        {completed.inviteYourMembers}
+      </Button>
+    </div>
   );
 }

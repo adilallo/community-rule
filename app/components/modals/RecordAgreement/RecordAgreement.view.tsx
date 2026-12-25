@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import TextArea from "../../controls/TextArea";
 import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
@@ -22,7 +23,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
   onHowChange,
   onSave,
   saveBusy,
-  saveFailed,
+  error,
 }: RecordAgreementViewProps) {
   return (
     <CreateModalFrame
@@ -53,13 +54,16 @@ export const RecordAgreementView = memo(function RecordAgreementView({
           disabled={saveBusy}
           onChange={(e) => onDateChange(e.target.value)}
         />
-        <TextInput
-          hasHelpIcon={false}
+        <TextArea
+          className="py-[9px] [--field-area-min:68px] md:[--field-area-min:44px]"
           label={copy.howLabel}
           placeholder={copy.howPlaceholder}
           value={howValue}
           disabled={saveBusy}
-          onChange={(e) => onHowChange(e.target.value)}
+          // The page, the PDF and RULE.md each print this as one line of text.
+          onChange={(e) =>
+            onHowChange(e.target.value.replace(/\s*\n\s*/g, " "))
+          }
         />
       </CreateModalBody>
 
@@ -70,7 +74,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
         nextButtonText={copy.save}
         cancelButtonDisabled={saveBusy}
         nextButtonDisabled={saveBusy}
-        error={saveFailed ? copy.saveFailed : null}
+        error={error}
         errorPlace="beside"
         onCancel={onClose}
         onNext={onSave}

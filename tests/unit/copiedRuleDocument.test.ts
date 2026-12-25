@@ -5,12 +5,13 @@ import {
 } from "../../lib/create/copiedRuleDocument";
 
 describe("stripCopiedRuleDocument", () => {
-  it("drops name, description, photo, save-email and how to suggest changes", () => {
+  it("drops name, description, photo, color, save-email and how to suggest changes", () => {
     const out = stripCopiedRuleDocument({
       title: "Juniper Street Food Share",
       communityContext: "A neighborhood share.",
       communityAvatarUrl: "https://example.test/a.png",
       communityAvatarFileName: "a.png",
+      surfaceColor: "hsl(72, 92%, 89%)",
       communityLocation: "Boulder",
       orgType: "mutualAid",
       communitySaveEmail: "a@example.com",
@@ -26,6 +27,7 @@ describe("stripCopiedRuleDocument", () => {
     expect(out.communityContext).toBeUndefined();
     expect(out.communityAvatarUrl).toBeUndefined();
     expect(out.communityAvatarFileName).toBeUndefined();
+    expect(out.surfaceColor).toBeUndefined();
     expect(out.communityLocation).toBeUndefined();
     expect(out.orgType).toBeUndefined();
     expect(out.communitySaveEmail).toBeUndefined();

@@ -69,6 +69,7 @@ describe("Red words instead of an alert", () => {
         onHowChange={vi.fn()}
         onSave={vi.fn()}
         saveBusy={false}
+        nothingToSave={false}
         saveFailed
       />,
     );

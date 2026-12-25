@@ -65,6 +65,7 @@ export const PATCH = apiRoute<RouteContext>(
       return jsonFromZodError(validated.error);
     }
 
+    const { date, how } = validated.data;
     const access = await ruleReadAccess(row, user);
     const updated = await prisma.$transaction(async (tx) => {
       await logPrivilegedRuleRead(
@@ -77,9 +78,9 @@ export const PATCH = apiRoute<RouteContext>(
       return tx.publishedRule.update({
         where: { id: row.id },
         data: {
-          agreementRecordedAt: new Date(),
-          agreementDate: validated.data.date,
-          agreementHow: validated.data.how,
+          agreementRecordedAt: date || how ? new Date() : null,
+          agreementDate: date,
+          agreementHow: how,
         },
         select: {
           agreementRecordedAt: true,

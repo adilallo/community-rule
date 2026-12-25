@@ -60,10 +60,32 @@ describe("Alert dismiss control", () => {
 
   it("draws a neutral alert as a banner even when a toast is asked for", () => {
     render(<Alert title="T" status="neutral" type="toast" />);
-    expect(screen.getByRole("alert")).toHaveClass("border", "bg-transparent");
+    expect(screen.getByRole("alert")).toHaveClass(
+      "outline-[var(--color-content-invert-primary)]",
+      "bg-transparent",
+    );
     expect(screen.getByRole("alert")).not.toHaveClass(
       "rounded-t-[var(--radius-200)]",
     );
+  });
+
+  it("keeps a neutral alert's action as an edged button beside its text", () => {
+    render(
+      <Alert
+        title="T"
+        status="neutral"
+        actionLabel="Log in"
+        onAction={vi.fn()}
+      />,
+    );
+    const action = screen.getByRole("button", { name: "Log in" });
+    expect(action).toHaveClass(
+      "button-xs",
+      "md:button-s",
+      "outline-[var(--color-border-default-primary)]",
+    );
+    expect(action.parentElement).toContainElement(screen.getByText("T"));
+    expect(action.parentElement).not.toHaveClass("flex-wrap", "flex-col");
   });
 
   it("follows the page size unless a size is set", () => {

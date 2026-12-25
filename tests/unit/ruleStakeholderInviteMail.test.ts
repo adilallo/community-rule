@@ -87,7 +87,7 @@ describe("buildRuleStakeholderInviteMail", () => {
     expect(mail.html).toContain(`href="${VERIFY_URL}&amp;copy=1"`);
     expect(mail.html).toContain("Read the Rule");
     expect(mail.html).toContain("Make a copy");
-    expect(mail.html).toContain("3 VALUES AND 6 CARDS");
+    expect(mail.html).toContain("3 VALUES AND 6 AGREEMENTS");
     expect(mail.html).toContain("JS");
     expect(mail.html).toContain("#e4e4e4");
     expect(mail.html).toContain("font-size:14px;line-height:20px;color:#464646");

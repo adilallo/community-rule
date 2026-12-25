@@ -19,6 +19,9 @@ export type GovernanceTemplateCatalogEntry = {
    */
   size: string;
   description: string;
+  /** When the template works, when it gets hard and who uses it. */
+  about: string;
+  goodFor: string;
   /** Tailwind background class — colors from Figma invert/brand surfaces */
   backgroundColor: string;
   /** Path under public/ for getAssetPath() — Figma Asset / Template Mark */

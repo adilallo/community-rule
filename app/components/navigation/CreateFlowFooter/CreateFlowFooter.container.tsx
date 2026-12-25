@@ -18,6 +18,7 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
     hasProgressBar = true,
     proportionBarProgress,
     onBackClick,
+    backLabel,
     backDisabled = false,
     className = "",
     footerAriaLabel,
@@ -36,7 +37,7 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
         onBackClick={onBackClick}
         backDisabled={backDisabled}
         className={className}
-        backLabel={tCommon("buttons.back")}
+        backLabel={backLabel ?? tCommon("buttons.back")}
         footerAriaLabel={footerAriaLabel ?? t("createFlowFooterAriaLabel")}
       />
     );
