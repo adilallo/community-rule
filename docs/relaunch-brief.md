@@ -1,6 +1,9 @@
 # CommunityRule relaunch
 
-A short high-level summary of what's being built, what it replaces, and how the cutover will work.
+> **Historical proposal.** Dates, estimates, backup assumptions and cutover steps
+> below describe the original plan. Check the [install handoff](guides/ops-backend-deploy.md)
+> and the [operator runbook](guides/ops-runbook.md) before planning any work.
+> Changes to live services require separate authorization.
 
 ## What gets replaced
 

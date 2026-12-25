@@ -127,7 +127,7 @@ A save link carries a random **`draftSave`** id beside `?syncDraft=1`, and the b
 
 The link's own copy of the draft goes into the account when it is opened, unless the account already holds **another** draft ([`linkDraftOutcome`](../lib/server/loginLinkDraft.ts)). `/login/confirm` then asks with **Keep my draft** or **Use the draft from the link**. Loading that page only reads. Either button sends the save of the account's draft that was on screen, and [`verify`](../app/api/auth/magic-link/verify/route.ts) asks again, without spending the link or logging anyone in, if that draft was saved since. If that draft is gone, neither button saves anything: the page comes back and says that **Continue** saves the link's draft. **Keep my draft** logs in and opens Profile.
 
-Details and edge cases (conflict confirm, banners, `?syncDraft=1`) match **Ticket 4**, **Ticket 5**, and [`docs/guides/backend-roadmap.md`](guides/backend-roadmap.md) §12.
+See the [API reference](api.md) for confirmation, guest claims and draft access.
 
 ---
 
@@ -138,7 +138,7 @@ Details and edge cases (conflict confirm, banners, `?syncDraft=1`) match **Ticke
 
 ---
 
-## Related docs
+## Historical plans
 
 - [docs/guides/backend-roadmap.md](guides/backend-roadmap.md) §12 — Frontend hook-up
 - [docs/guides/backend-linear-tickets.md](guides/backend-linear-tickets.md) — Tickets 4, 5, 6, 17; profile/drafts — Ticket 15 / **CR-86**
