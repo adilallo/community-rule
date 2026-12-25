@@ -24,7 +24,8 @@ const FOLDER_ITEM =
   "md:menu-item-m md:text-[length:var(--text-label-xs)] md:leading-[var(--text-label-xs--line-height)] lg:menu-item-l lg:text-[length:var(--text-label-m)] lg:leading-[var(--text-label-m--line-height)] xl:menu-item-xl xl:text-[length:var(--text-label-xl)] xl:leading-[var(--text-label-xl--line-height)]";
 
 const FOLDER = {
-  item: `md:max-lg:first:px-0.5 ${FOLDER_ITEM}`,
+  // The four links have to clear the wordmark and the tab's edge at 640.
+  item: `md:max-lg:first:px-0.5 md:max-[699px]:px-1 ${FOLDER_ITEM}`,
   // The auth link sits on the yellow tab on phones and on black beside it
   // from 640.
   auth: `${FOLDER_ITEM} md:menu-item-default`,
@@ -157,7 +158,7 @@ function TopView({
             </div>
             <Menu
               size="X Small"
-              className="max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:gap-0 max-md:relative max-md:pr-0 md:absolute md:bottom-0 md:left-1/2 md:h-[52px] md:-translate-x-1/2 xl:h-[64px] md:gap-[var(--space-100)] xl:gap-[var(--space-300)]"
+              className="max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end max-md:gap-0 max-md:relative max-md:pr-0 md:absolute md:bottom-0 md:left-1/2 md:h-[52px] md:-translate-x-1/2 xl:h-[64px] md:max-[699px]:gap-0 min-[700px]:gap-[var(--space-100)] xl:gap-[var(--space-300)]"
               data-top="nav"
             >
               {links.map((link) => (
