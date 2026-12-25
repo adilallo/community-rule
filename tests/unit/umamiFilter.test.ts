@@ -72,8 +72,8 @@ const DECISIONS: Record<string, [address: string, reported: string]> = {
   "/r/[shareSlug]": ["/r/k7f2-9qxm", "/r/"],
   "/rule-counts": ["/rule-counts", "/other/"],
   "/rules/[id]": ["/rules/cmf3rule0001", "/rules/"],
-  "/templates": ["/templates", "/templates"],
   "/site-map": ["/site-map", "/site-map"],
+  "/templates": ["/templates", "/templates"],
   "/terms": ["/terms", "/terms"],
   "/use-cases": ["/use-cases", "/use-cases"],
   "/use-cases/[slug]": [
