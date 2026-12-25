@@ -63,10 +63,13 @@ export function CommunityReviewScreen() {
    * replacing the route twice.
    */
   const firedRedirectRef = useRef(false);
+  /** Leave empties the draft before the next page opens. That is no empty visit. */
+  const hadNameRef = useRef(false);
   const pending = state.pendingTemplateAction;
   const answers = communityCardAnswers(state, copy);
   const { name } = answers;
   useEffect(() => {
+    if (name) hadNameRef.current = true;
     if (firedRedirectRef.current) return;
     if (pending) {
       firedRedirectRef.current = true;
@@ -75,7 +78,7 @@ export function CommunityReviewScreen() {
           pending.mode === "customize" ? "core-values" : "community-name",
         ),
       );
-    } else if (draftRead && !name) {
+    } else if (draftRead && !name && !hadNameRef.current) {
       firedRedirectRef.current = true;
       router.replace(CREATE_ROUTES.createFirstStep);
     }

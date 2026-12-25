@@ -3,7 +3,10 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
-import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowProvider,
+  useCreateFlow,
+} from "../../app/(app)/create/context/CreateFlowContext";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
   resetAnonymousDraftWriteTracking,
@@ -275,5 +278,27 @@ describe("Here is your community with no draft", () => {
     expect(
       screen.queryByText("No community in progress yet"),
     ).not.toBeInTheDocument();
+  });
+
+  it("stays put when leaving empties the draft", async () => {
+    function Leave() {
+      const { clearState } = useCreateFlow();
+      return <button onClick={clearState}>Leave</button>;
+    }
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(FULL));
+    renderWithProviders(
+      <CreateFlowProvider enableLocalDraftMirroring>
+        <CommunityReviewScreen />
+        <Leave />
+      </CreateFlowProvider>,
+    );
+    await screen.findByRole("heading", { name: "Garden Club" });
+    await userEvent.click(await button("Leave"));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Garden Club" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(testRouter.replace).not.toHaveBeenCalled();
   });
 });
