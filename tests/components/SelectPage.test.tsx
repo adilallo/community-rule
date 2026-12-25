@@ -33,33 +33,24 @@ describe("CommunitySizeSelectScreen", () => {
 
   it("renders the five size bands", () => {
     render(<CommunitySizeSelectScreen />);
-    for (const label of BANDS) {
-      expect(
-        screen.getByRole("button", { name: `Select ${label}` }),
-      ).toBeInTheDocument();
-    }
+    expect(
+      screen.getAllByRole("radio").map((band) => band.textContent),
+    ).toEqual(BANDS);
   });
 
-  it("keeps a single band selected", async () => {
+  it("keeps one band, also when the picked one is pressed again", async () => {
     const user = userEvent.setup();
     render(<CommunitySizeSelectScreen />);
+    const picked = () =>
+      screen
+        .getAllByRole("radio", { checked: true })
+        .map((band) => band.textContent);
 
-    await user.click(screen.getByRole("button", { name: "Select 13 to 100" }));
-    expect(
-      screen.getByRole("button", { name: "Deselect 13 to 100" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Select More than 100" }),
-    ).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: "Select More than 100" }),
-    );
-    expect(
-      screen.getByRole("button", { name: "Deselect More than 100" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Select 13 to 100" }),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "13 to 100" }));
+    expect(picked()).toEqual(["13 to 100"]);
+    await user.click(screen.getByRole("radio", { name: "More than 100" }));
+    expect(picked()).toEqual(["More than 100"]);
+    await user.click(screen.getByRole("radio", { name: "More than 100" }));
+    expect(picked()).toEqual(["More than 100"]);
   });
 });

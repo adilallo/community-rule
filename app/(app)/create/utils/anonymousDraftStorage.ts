@@ -7,6 +7,7 @@ import {
   sameCreateFlowDraftSnapshot,
   wouldEmptyCreateFlowDraft,
 } from "../../../../lib/create/draftHydrationUtils";
+import { clearAccountDraftUnread } from "./unreadAccountDraft";
 
 /** Anonymous in-progress create flow (local only until magic-link transfer). */
 export const CREATE_FLOW_ANONYMOUS_KEY = "create-flow-anonymous" as const;
@@ -159,6 +160,7 @@ export function clearAnonymousCreateFlowStorage(options?: {
   preservePendingAvatar?: boolean;
 }): void {
   if (typeof window === "undefined") return;
+  clearAccountDraftUnread();
   try {
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);

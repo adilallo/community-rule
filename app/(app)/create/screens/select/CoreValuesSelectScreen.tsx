@@ -142,6 +142,9 @@ export function CoreValuesSelectScreen() {
   const [customizedPending, setCustomizedPending] = useState(false);
   const [field, setField] = useState<CoreValuesField | null>(null);
   const [fieldText, setFieldText] = useState("");
+  const optionsRef = useRef<HTMLDivElement>(null);
+  // Fewer results would center lower and take the field away from the typist.
+  const [optionsTop, setOptionsTop] = useState<number | null>(null);
   const typedNameRef = useRef(false);
   const focusAfterRef = useRef<string | null>(null);
 
@@ -500,6 +503,8 @@ export function CoreValuesSelectScreen() {
     <>
     <CreateFlowTwoColumnSelectShell
       lgVerticalAlign="center-heading"
+      centerUnderHeading
+      optionsTop={field ? optionsTop : null}
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}
@@ -507,7 +512,10 @@ export function CoreValuesSelectScreen() {
         />
       }
     >
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-200)] pt-[var(--space-200)] md:gap-[var(--space-300)] md:pt-[var(--space-1000)] lg:pt-0">
+      <div
+        ref={optionsRef}
+        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] md:gap-[var(--space-300)]"
+      >
         <CoreValuesTools
           copy={cv.tools}
           countText={cv.tools.selectionCount
@@ -517,7 +525,15 @@ export function CoreValuesSelectScreen() {
           field={field}
           text={fieldText}
           onTextChange={setFieldText}
-          onOpen={setField}
+          onOpen={(next) => {
+            const options = optionsRef.current;
+            if (options?.parentElement)
+              setOptionsTop(
+                options.getBoundingClientRect().top -
+                  options.parentElement.getBoundingClientRect().top,
+              );
+            setField(next);
+          }}
           onClose={() => {
             setField(null);
             setFieldText("");

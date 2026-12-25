@@ -1,7 +1,7 @@
 {
   "loadingSavedProgress": "Loading your saved progress…",
   "loadFailedTitle": "Your saved draft did not load",
-  "loadFailedDescription": "It is still on your account. Try again before you add anything here, because saving now would replace it.",
+  "loadFailedDescription": "It is still on your account. Try again to see it here. Anything you add now is kept with it.",
   "loadFailedRetry": "Try again",
   "conflictPrompt": "You have progress saved in this browser and a draft on your account.\n\nChoose OK to load the account draft and discard the browser copy.\nChoose Cancel to keep this browser copy.",
   "tabConflictTitle": "This draft was updated in another tab",

@@ -20,7 +20,9 @@ import {
   useCreateFlowDialogHistory,
 } from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
+import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
+import { useSaveLinkMessage } from "./hooks/useSaveLinkMessage";
 import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
 import { useCreateFlowFinalize } from "./hooks/useCreateFlowFinalize";
 import { useTemplateReviewActions } from "./hooks/useTemplateReviewActions";
@@ -123,6 +125,7 @@ import { PendingGuestClaimsPrompt } from "../_components/PendingGuestClaimsPromp
 import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
+import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
 import Alert from "../../components/modals/Alert";
 import Create from "../../components/modals/Create";
 import Share from "../../components/modals/Share";
@@ -237,6 +240,7 @@ function CreateFlowLayoutContent({
     draftRead,
   } = useCreateFlow();
   usePrefetchMethodFacetRecommendations();
+  const returnToCard = useCommunityCardStep(currentStep, reviewReturnTarget);
   const manageStakeholdersIntent =
     searchParams?.get(CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY) ===
     CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE;
@@ -261,12 +265,10 @@ function CreateFlowLayoutContent({
     }),
     [communitySaveMagicLinkError, communitySaveMagicLinkSubmitting],
   );
-  const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
-  const [saveResentCount, setSaveResentCount] = useState(0);
   const [connection, setConnection] = useState<"offline" | "restored" | null>(
     null,
   );
-  /** Outlives the toast and a refresh, unlike `saveSentEmail`. */
+  /** Outlives the save message and a refresh. */
   const saveLinkRequested = useSyncExternalStore(
     subscribeToNothing,
     hasTransferPendingFlag,
@@ -434,7 +436,7 @@ function CreateFlowLayoutContent({
 
   const runAuthenticatedExit = useCreateFlowExit({
     state,
-    currentStep,
+    currentStep: returnToCard ? "review" : currentStep,
     clearState,
     router,
     user: sessionUser ?? null,
@@ -498,6 +500,7 @@ function CreateFlowLayoutContent({
         variant: "saveProgress",
         nextPath:
           returnToTemplateReview ??
+          (returnToCard ? createFlowStepPathWithSyncDraft("review") : null) ??
           `${pathname != null && pathname.length > 0 ? pathname : CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`,
       });
       return;
@@ -711,10 +714,42 @@ function CreateFlowLayoutContent({
     return () => setCommunitySaveMagicLinkError(null);
   }, [currentStep]);
 
+  const { start: startSaveLinkMessage, ...saveLinkMessage } = useSaveLinkMessage({
+    onCard: currentStep === "review" || returnToCard !== null,
+    send: async (email) => {
+      rememberLoginEmail(email);
+      const saveId = crypto.randomUUID();
+      const result = await requestMagicLink(
+        email,
+        safeInternalPath(
+          withDraftSaveId(createFlowStepPathWithSyncDraft("review"), saveId),
+        ),
+        {
+          ...buildCreateFlowDraftPayload(state, "review"),
+          communitySaveEmail: email,
+        },
+      );
+      // The new link replaces the first one, which no longer works.
+      if (result.ok) setTransferPendingFlag(saveId);
+      return result;
+    },
+  });
+
+  /**
+   * Set by a press before the session answers. Someone signed in has no use for
+   * a link, and one sent now would carry less than their account holds.
+   */
+  const waitingSaveRef = useRef(false);
+
   const handleCommunitySaveMagicLinkSubmit = useCallback(async (
     formEl?: HTMLFormElement | null,
   ) => {
     if (communitySaveSendingRef.current) return;
+    if (!sessionResolved) {
+      waitingSaveRef.current = true;
+      return;
+    }
+    if (sessionUser) return;
     setCommunitySaveMagicLinkError(null);
     const namedEmail = formEl?.elements.namedItem("email");
     const emailField =
@@ -755,7 +790,7 @@ function CreateFlowLayoutContent({
       }
       setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
-      setSaveSentEmail(trimmed);
+      startSaveLinkMessage(trimmed);
       goToNextStep();
     } catch {
       setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
@@ -766,52 +801,22 @@ function CreateFlowLayoutContent({
   }, [
     state,
     currentStep,
+    sessionResolved,
+    sessionUser,
     communitySaveMessages.sendError,
     updateState,
     goToNextStep,
     saveLinkErrorCopy,
+    startSaveLinkMessage,
   ]);
 
-  const handleResendSaveLink = useCallback(async () => {
-    if (!saveSentEmail) return;
-    setCommunitySaveMagicLinkError(null);
-    rememberLoginEmail(saveSentEmail);
-    const saveId = crypto.randomUUID();
-    const nextPath = safeInternalPath(
-      withDraftSaveId(createFlowStepPathWithSyncDraft("review"), saveId),
-    );
-    const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
-    try {
-      const result = await requestMagicLink(saveSentEmail, nextPath, {
-        ...draftPayload,
-        communitySaveEmail: saveSentEmail,
-      });
-      if (result.ok === false) {
-        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
-        return;
-      }
-      // The new link replaces the first one, which no longer works.
-      setTransferPendingFlag(saveId);
-      setSaveResentCount((count) => count + 1);
-    } catch {
-      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
-    }
-  }, [
-    saveSentEmail,
-    state,
-    currentStep,
-    communitySaveMessages.sendError,
-    saveLinkErrorCopy,
-  ]);
-
-  // The save message has no close button, so it goes when the person moves on.
   useEffect(() => {
-    if (currentStep !== "review") return;
-    return () => {
-      setSaveSentEmail(null);
-      setSaveResentCount(0);
-    };
-  }, [currentStep]);
+    if (!sessionResolved || !waitingSaveRef.current) return;
+    waitingSaveRef.current = false;
+    if (currentStep === "community-save") {
+      void handleCommunitySaveMagicLinkSubmit();
+    }
+  }, [sessionResolved, currentStep, handleCommunitySaveMagicLinkSubmit]);
 
   const isCompletedStep = currentStep === "completed";
   const isFinalReviewLike =
@@ -839,7 +844,10 @@ function CreateFlowLayoutContent({
       ? "bg-[var(--color-surface-invert-brand-lavender)]"
       : "bg-[var(--color-surface-invert-brand-teal)]";
   const saveDraftOnExit =
-    shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
+    shouldOfferCreateFlowSaveAndExit(
+      returnToCard ? "review" : currentStep,
+      sessionUser,
+    ) ||
     (isCreateTemplatesPickerRoute && Boolean(sessionUser)) ||
     (saveLinkRequested && sessionUser === null && !isCompletedStep);
 
@@ -880,12 +888,9 @@ function CreateFlowLayoutContent({
   const toasts: Array<{
     key: string;
     status: "default" | "danger" | "positive" | "warning";
-    leadingIconName?: "mail";
     title: string;
     description?: string;
-    onClose?: () => void;
-    actionLabel?: string;
-    onAction?: () => void;
+    onClose: () => void;
   }> = [
     draftSaveBannerMessage
       ? {
@@ -914,33 +919,6 @@ function CreateFlowLayoutContent({
           title: messages.create.templateReview.errors.applyFailed,
           description: templateReviewApplyError,
           onClose: () => setTemplateReviewApplyError(null),
-        }
-      : null,
-    communitySaveMagicLinkError && currentStep !== "community-save"
-      ? {
-          key: "magicLinkError",
-          status: "danger" as const,
-          title: communitySaveMessages.magicLinkErrorTitle,
-          description: communitySaveMagicLinkError,
-          onClose: () => setCommunitySaveMagicLinkError(null),
-        }
-      : null,
-    saveSentEmail
-      ? {
-          // A new key makes each send its own message, so it is read out.
-          key: `magicLinkSuccess-${saveResentCount}`,
-          status: "default" as const,
-          leadingIconName: "mail" as const,
-          title:
-            saveResentCount > 0
-              ? communitySaveMessages.sentAgainToastTitle
-              : communitySaveMessages.sentToastTitle,
-          description: (saveResentCount > 0
-            ? communitySaveMessages.sentAgainToastDescription
-            : communitySaveMessages.sentToastDescription
-          ).replace("{email}", saveSentEmail),
-          actionLabel: communitySaveMessages.sentToastAction,
-          onAction: () => void handleResendSaveLink(),
         }
       : null,
     tabConflictBanner
@@ -1151,7 +1129,8 @@ function CreateFlowLayoutContent({
             ) {
               return;
             }
-            goToNextStep();
+            if (returnToCard) returnToCard({ keep: true });
+            else goToNextStep();
           }}
         />
       ) : null}
@@ -1201,15 +1180,19 @@ function CreateFlowLayoutContent({
               <Alert
                 type="toast"
                 status={toast.status}
-                leadingIconName={toast.leadingIconName}
                 title={toast.title}
                 description={toast.description}
                 onClose={toast.onClose}
-                actionLabel={toast.actionLabel}
-                onAction={toast.onAction}
               />
             </div>
           ))}
+          {saveLinkMessage.message && currentStep === "review" ? (
+            <CreateFlowSaveLinkAlert
+              message={saveLinkMessage.message}
+              onSendAgain={saveLinkMessage.sendAgain}
+              onClose={saveLinkMessage.close}
+            />
+          ) : null}
         </div>
       </div>
       {!isCompletedStep && !templatePathRedirect && (
@@ -1278,6 +1261,27 @@ function CreateFlowLayoutContent({
                     : footer.submitEmail}
                 </Button>
               </div>
+            ) : returnToCard &&
+              (currentStep === "setup-questions" ||
+                currentStep === "community-upload") ? (
+              <Button
+                buttonType="filled"
+                palette="default"
+                size="medium"
+                disabled={isPublishing || uploadBusy}
+                onClick={() => {
+                  markCreateFlowInteraction();
+                  if (
+                    currentStep === "setup-questions" &&
+                    !hasTickedSetupTrait(state.setupTraits)
+                  ) {
+                    updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
+                  }
+                  returnToCard({ keep: true });
+                }}
+              >
+                {footer.confirm}
+              </Button>
             ) : currentStep === "setup-questions" && nextStep ? (
               hasTickedSetupTrait(state.setupTraits) ? (
                 <Button
@@ -1497,6 +1501,10 @@ function CreateFlowLayoutContent({
                   ) {
                     return;
                   }
+                  if (returnToCard) {
+                    returnToCard({ keep: true });
+                    return;
+                  }
                   if (reviewReturnTarget) {
                     router.push(
                       createFlowStepPathAfterStrippingReviewReturn(
@@ -1516,7 +1524,9 @@ function CreateFlowLayoutContent({
                       ? messages.create.reviewAndComplete.publish
                           .publishButtonPublishing
                       : footer.publishCommunityRule
-                    : getDefaultFooterLabel(currentStep, footer)}
+                    : returnToCard && currentStep === "community-structure"
+                      ? footer.confirm
+                      : getDefaultFooterLabel(currentStep, footer)}
               </Button>
             ) : null
           }
@@ -1533,6 +1543,8 @@ function CreateFlowLayoutContent({
                       ? CREATE_ROUTES.review
                       : readStoredTemplateReviewBackTarget(),
                   )
+              : returnToCard
+                ? () => returnToCard({ keep: false })
               : reviewReturnTarget
                 ? () => {
                     router.push(

@@ -12,6 +12,7 @@ export function AlertView({
   surfaceClasses,
   contentClasses,
   actionBesideText,
+  actionClasses,
   titleClasses,
   descriptionClasses,
   iconName,
@@ -25,26 +26,13 @@ export function AlertView({
 }: AlertViewProps) {
   const action =
     actionLabel && onAction ? (
-      actionBesideText ? (
-        <Button
-          buttonType="ghost"
-          palette={closePalette}
-          size="small"
-          onClick={onAction}
-          // The negative margin centers it on the first line on phones.
-          className="-mt-[6px] self-start md:mt-0 md:self-center md:button-l"
-        >
-          {actionLabel}
-        </Button>
-      ) : (
-        <button
-          type="button"
-          onClick={onAction}
-          className="mt-[var(--space-100)] cursor-pointer text-small-label underline underline-offset-[3px]"
-        >
-          {actionLabel}
-        </button>
-      )
+      <button
+        type="button"
+        onClick={onAction}
+        className={`cursor-pointer rounded-[var(--radius-100)] outline-none underline underline-offset-[3px] ${actionClasses}`}
+      >
+        {actionLabel}
+      </button>
     ) : null;
 
   return (
@@ -66,7 +54,7 @@ export function AlertView({
         >
           <div
             className={
-              actionBesideText ? "min-w-0 max-w-[760px] flex-[1_1_180px]" : "w-full"
+              actionBesideText ? "min-w-0 max-w-[700px] flex-[1_1_180px]" : "w-full"
             }
           >
             <p className={titleClasses}>{title}</p>
