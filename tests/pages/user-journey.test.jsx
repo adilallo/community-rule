@@ -231,7 +231,7 @@ describe("User Journey Integration", () => {
     const footerLinks = screen.getAllByRole("link");
     const navigationLinks = footerLinks.filter(
       (link) =>
-        link.textContent?.includes("Use cases") ||
+        link.textContent?.includes("Templates") ||
         link.textContent?.includes("Learn") ||
         link.textContent?.includes("About"),
     );

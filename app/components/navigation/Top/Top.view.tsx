@@ -51,7 +51,7 @@ function TopMenuItem({
       selected={link.selected}
       ariaLabel={link.ariaLabel}
       onClick={link.onClick}
-      className={className}
+      className={`${className} ${link.fromTablet ? "max-md:hidden" : ""}`}
     >
       {link.label}
     </MenuItem>

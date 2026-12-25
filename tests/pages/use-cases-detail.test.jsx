@@ -1,12 +1,15 @@
 import { describe, test, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
-import UseCaseDetailPage from "../../app/(marketing)/use-cases/[slug]/page";
+import UseCaseDetailPage, {
+  generateMetadata,
+} from "../../app/(marketing)/use-cases/[slug]/page";
 import messages from "../../messages/en/index";
 import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
 
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock("../../lib/requestSiteOrigin", () => ({
@@ -70,6 +73,17 @@ describe("UseCaseDetailPage", () => {
         screen.getByRole("heading", { name: entry.banner.title }),
       ).toBeInTheDocument();
       expect(screen.getByText(entry.ruleCard.description)).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Read the Rule" }),
+      ).toHaveAttribute("href", `/use-cases/${slug}/rule`);
+      expect(screen.getByRole("link", { name: "Create rule" })).toHaveAttribute(
+        "href",
+        "/create",
+      );
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ slug }),
+      });
+      expect(metadata.description).toBe(entry.banner.description);
       expect(
         screen.getByRole("link", { name: /view community rule/i }),
       ).toHaveAttribute("href", `/use-cases/${slug}/rule`);

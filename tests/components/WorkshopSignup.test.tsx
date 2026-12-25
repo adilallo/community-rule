@@ -36,6 +36,21 @@ describe("Workshops page sections", () => {
     expect(screen.getByRole("button", { name: "Send to a facilitator" })).toBeInTheDocument();
   });
 
+  it("tells a volunteer-run group that the kit needs no form, in a live region", () => {
+    render(<WorkshopSignup issuedAt={Date.now() - 60_000} />);
+    const note = screen.getByText(
+      "The kit is free for volunteer-run communities and needs no form. You are still welcome to send this.",
+    );
+    expect(screen.getByRole("status")).toContainElement(note);
+    expect(note).toHaveClass(
+      "hidden",
+      "group-has-[option[value=volunteer]:checked]:block",
+    );
+    expect(
+      screen.getByRole("option", { name: "Volunteer-run group" }),
+    ).toHaveValue("volunteer");
+  });
+
   it("replaces the form with the large-organization confirmation and names no price", () => {
     render(
       <WorkshopSignup

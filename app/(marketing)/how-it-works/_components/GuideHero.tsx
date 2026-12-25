@@ -13,15 +13,30 @@ const TILE_COLUMN: Record<string, string> = {
   "3": "lg:ml-[14px]",
 };
 
+const TILE_CLASSES: Record<string, string[]> = {
+  "1": ["border border-dashed border-[var(--color-border-default-tertiary)]"],
+  "2": [
+    "bg-[var(--color-surface-invert-brand-secondary)] text-[var(--color-content-invert-brand-secondary)]",
+    "bg-[var(--color-surface-invert-brand-teal)] text-[var(--color-content-invert-brand-teal)]",
+    "bg-[var(--color-surface-invert-brand-lavender)] text-[var(--color-content-invert-brand-lavender)]",
+    "bg-[var(--color-surface-invert-brand-red)] text-[var(--color-content-invert-brand-red)]",
+    "bg-[var(--color-surface-invert-brand-lime)] text-[var(--color-content-invert-brand-lime)]",
+  ],
+  "3": [
+    "bg-[var(--color-surface-invert-brand-primary)] text-[var(--color-content-invert-primary)]",
+  ],
+};
+
 function PathTile({
   stage,
   tile,
-  isFirst,
+  index,
 }: {
   stage: PathStage;
   tile: PathStage["tiles"][number];
-  isFirst: boolean;
+  index: number;
 }) {
+  const isFirst = index === 0;
   const isMeeting = stage.tiles.length > 1;
   return (
     <li
@@ -31,15 +46,22 @@ function PathTile({
         aria-hidden={isFirst ? undefined : true}
         className={`mb-[var(--space-300)] h-6 whitespace-nowrap text-large-label lg:mb-[var(--space-400)] ${isFirst ? "" : "invisible max-[767px]:hidden"}`}
       >
-        {isFirst ? `${stage.number} ${stage.title}` : null}
+        {isFirst ? (
+          <>
+            <span className="text-[var(--color-content-default-brand-primary)]">
+              {stage.number}
+            </span>{" "}
+            {stage.title}
+          </>
+        ) : null}
       </p>
       <div
-        className={`flex flex-1 flex-col gap-[var(--space-100)] rounded-[var(--radius-400)] bg-[var(--color-surface-default-secondary)] p-[var(--space-400)] min-[768px]:max-lg2:p-[var(--space-300)] ${isMeeting ? "min-[768px]:gap-[var(--space-400)]" : "min-[768px]:max-lg:min-h-[84px]"} lg:min-h-[216px] lg2:min-h-[264px]`}
+        className={`flex flex-1 flex-col gap-[var(--space-100)] rounded-[var(--radius-400)] ${TILE_CLASSES[stage.number][index]} p-[var(--space-400)] min-[768px]:max-lg2:p-[var(--space-300)] ${isMeeting ? "min-[768px]:gap-[var(--space-400)]" : "min-[768px]:max-lg:min-h-[84px]"} lg:min-h-[216px] lg2:min-h-[264px]`}
       >
         <p className="font-bricolage-grotesque text-x-small-display min-[768px]:max-lg2:text-xx-small-display">
           {tile.title}
         </p>
-        <p className="mt-auto text-small-paragraph text-[var(--color-content-default-secondary)]">
+        <p className="mt-auto text-small-paragraph">
           {tile.details.map((detail, index) => (
             <span
               key={detail}
@@ -97,7 +119,7 @@ export default function GuideHero() {
                 key={tile.title}
                 stage={stage}
                 tile={tile}
-                isFirst={index === 0}
+                index={index}
               />
             )),
           )}

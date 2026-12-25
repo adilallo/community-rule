@@ -8,6 +8,14 @@ import Divider from "../utility/Divider";
 import { getAssetPath, ASSETS } from "../../../lib/assetUtils";
 import { PRODUCTION_SITE_ORIGIN } from "../../../lib/siteMetadata";
 
+const PRIMARY_LINKS = [
+  { href: "/templates", labelKey: "navigation.templates" },
+  { href: "/workshops", labelKey: "navigation.workshops" },
+  { href: "/learn", labelKey: "navigation.learn" },
+  { href: "/about", labelKey: "navigation.about" },
+  { href: "/kit", labelKey: "navigation.kit" },
+] as const;
+
 /**
  * Figma: "Navigation / Footer" (18411-62917).
  * Tiers: smallest viewports (below `md`), `md` through `lg`, `lg` and up.
@@ -77,13 +85,12 @@ const Footer = memo(({
             <div
               className="flex w-full flex-col
               gap-[var(--space-1200)]
-              md:flex-row md:items-start md:justify-between md:gap-0"
+              md:grid md:grid-cols-12 md:items-start md:gap-x-[var(--space-600)]"
             >
               <div
-                className="order-2 flex flex-col
+                className="flex min-w-0 flex-col
                 gap-[var(--space-1200)]
-                md:order-1 md:max-w-[min(100%,334px)]
-                lg:max-w-[min(100%,334px)]
+                md:col-span-5
                 lg:gap-[var(--space-1800)]"
               >
                 <div
@@ -151,26 +158,35 @@ const Footer = memo(({
                 </div>
               </div>
 
-              {/* Figma 18411:62937: column on the right, labels text-right at md+. Mobile stays start-aligned. */}
+              <p className="text-medium-paragraph text-[var(--color-content-default-primary)] md:col-span-4 md:text-small-paragraph lg:text-large-paragraph">
+                {t("changed.question")}{" "}
+                <Link
+                  href={t("changed.href")}
+                  className={`${linkFocusClass} underline decoration-solid [text-decoration-skip-ink:none]`}
+                >
+                  {t("changed.link")}
+                </Link>
+              </p>
+
               <nav
                 aria-label={tChrome("footerAriaLabel")}
-                className="order-1 flex w-full max-w-full flex-col
+                className="flex w-full max-w-full flex-col
                 items-start
                 gap-[var(--space-600)]
-                md:order-2 md:ml-auto md:w-auto md:items-end md:text-right
+                md:col-span-3 md:ml-auto md:w-auto md:items-end md:text-right
                 md:gap-[var(--space-500)]"
               >
-                <Link href="/use-cases" className={primaryLinkClass}>
-                  {t("navigation.useCases")}
-                </Link>
-                <Link href="/learn" className={primaryLinkClass}>
-                  {t("navigation.learn")}
-                </Link>
-                <Link href="/about" className={primaryLinkClass}>
-                  {t("navigation.about")}
-                </Link>
+                {PRIMARY_LINKS.map(({ href, labelKey }) => (
+                  <Link key={href} href={href} className={primaryLinkClass}>
+                    {t(labelKey)}
+                  </Link>
+                ))}
               </nav>
             </div>
+
+            <p className="text-small-paragraph text-[var(--color-content-default-secondary)] md:text-x-small-paragraph lg:text-small-paragraph">
+              {t("privacyLine")}
+            </p>
           </div>
 
           <Divider />
@@ -210,9 +226,6 @@ const Footer = memo(({
               lg:w-auto lg:justify-end
               lg:text-small-paragraph"
             >
-              <Link href={t("takeawayHref")} className={legalLinkClass}>
-                {t("takeaway")}
-              </Link>
               {privacyEnabled ? (
                 <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
                   {t("legal.privacyPolicy")}
@@ -223,6 +236,12 @@ const Footer = memo(({
               </Link>
               <Link href={t("legal.cookiesHref")} className={legalLinkClass}>
                 {t("legal.cookies")}
+              </Link>
+              <Link href={t("legal.pressHref")} className={legalLinkClass}>
+                {t("legal.press")}
+              </Link>
+              <Link href={t("legal.siteMapHref")} className={legalLinkClass}>
+                {t("legal.siteMap")}
               </Link>
             </div>
           </div>

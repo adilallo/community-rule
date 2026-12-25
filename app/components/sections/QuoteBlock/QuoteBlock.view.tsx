@@ -145,9 +145,7 @@ function QuoteBlockView({
                   config.quote,
                   "text-[var(--color-content-invert-primary)]",
                   // give space for the hanging open-quote so it's not clipped:
-                  config.isSourceQuoted
-                    ? "pl-[0.6em] -indent-[0.6em]"
-                    : "-indent-[0.45em]",
+                  config.quoteIndent,
                   // inject quotes
                   "relative before:content-[attr(data-qopen)] after:content-[attr(data-qclose)]",
                   // lock quote glyphs to your display face
@@ -162,22 +160,13 @@ function QuoteBlockView({
           <footer className="flex flex-col gap-[var(--space-200)] md:gap-[var(--space-300)] xl:gap-[var(--space-500)]">
             <cite
               id={authorId}
-              className={`font-medium ${config.author} text-[var(--color-content-invert-primary)] uppercase not-italic`}
+              className={`font-medium ${config.author} text-[var(--color-content-invert-primary)] ${config.isCaps ? "uppercase" : ""} not-italic`}
             >
               {author}
             </cite>
             {source && (
               <p
-                data-qopen="&ldquo;"
-                data-qclose="&rdquo;"
-                className={[
-                  "font-medium",
-                  config.source,
-                  "text-[var(--color-content-invert-primary)] uppercase",
-                  config.isSourceQuoted
-                    ? "pl-[0.6em] -indent-[0.6em] relative before:content-[attr(data-qopen)] after:content-[attr(data-qclose)] before:[font-family:var(--font-inter)] after:[font-family:var(--font-inter)]"
-                    : "",
-                ].join(" ")}
+                className={`font-medium ${config.source} text-[var(--color-content-invert-primary)] ${config.isCaps ? "uppercase" : ""}`}
               >
                 {source}
               </p>

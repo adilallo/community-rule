@@ -1,6 +1,11 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  createEvent,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import Top from "../../app/components/navigation/Top";
@@ -166,6 +171,23 @@ describe("Top header chrome", () => {
     }
   });
 
+  it("puts Templates between Learn and About, from 640 up", () => {
+    for (const folderTop of [false, true]) {
+      const { unmount } = renderWithProviders(<Top folderTop={folderTop} />);
+      const links = screen.getAllByRole("link", { name: /^navigate to/i });
+      expect(links.map((link) => link.getAttribute("href"))).toEqual([
+        "/workshops",
+        "/learn",
+        "/templates",
+        "/about",
+      ]);
+      expect(
+        links.map((link) => link.classList.contains("max-md:hidden")),
+      ).toEqual([false, false, true, false]);
+      unmount();
+    }
+  });
+
   it("points Workshops at /workshops", () => {
     renderWithProviders(<Top folderTop={false} />);
     expect(
@@ -277,6 +299,11 @@ describe("Top header chrome", () => {
   it("steps the folder Create rule through the drawn button sizes", () => {
     renderWithProviders(<Top folderTop />);
     const link = screen.getByRole("link", { name: /^create rule/i });
-    expect(link).toHaveClass("button-xs", "md:button-s", "lg:button-l", "xl:button-xl");
+    expect(link).toHaveClass(
+      "button-xs",
+      "md:button-s",
+      "lg:button-l",
+      "xl:button-xl",
+    );
   });
 });

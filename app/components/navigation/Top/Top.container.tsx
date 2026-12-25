@@ -27,6 +27,7 @@ const AVATAR_SOURCES = [
 const NAV_LINKS = [
   { href: "/workshops", labelKey: "navigation.workshops" },
   { href: "/learn", labelKey: "navigation.learn" },
+  { href: "/templates", labelKey: "navigation.templates", fromTablet: true },
   { href: "/about", labelKey: "navigation.about" },
 ] as const;
 
@@ -58,13 +59,15 @@ const TopContainer = memo<TopProps>(
       [openLogin, pathname],
     );
 
-    const links: TopLink[] = NAV_LINKS.map(({ href, labelKey }) => {
+    const links: TopLink[] = NAV_LINKS.map((link) => {
+      const { href, labelKey } = link;
       const label = t(labelKey);
       return {
         href,
         label,
         ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
         selected: pathname === href,
+        fromTablet: "fromTablet" in link,
       };
     });
 

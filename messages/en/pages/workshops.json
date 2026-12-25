@@ -106,6 +106,7 @@
     "organizationKind": {
       "label": "What kind of organization is it?",
       "placeholder": "Choose a type",
+      "volunteerNote": "The kit is free for volunteer-run communities and needs no form. You are still welcome to send this.",
       "options": [
         { "id": "credit-union", "label": "Credit union" },
         { "id": "mutual", "label": "Mutual insurer or other mutual" },

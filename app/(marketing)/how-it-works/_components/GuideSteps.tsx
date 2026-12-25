@@ -34,7 +34,10 @@ function StepSection({
           id={headingId}
           className="flex gap-[var(--space-300)] md:gap-[var(--space-400)] font-bricolage-grotesque text-large-heading md:text-xx-large-heading"
         >
-          <span>{step.number}</span> <span>{step.title}</span>
+          <span className="text-[var(--color-content-default-brand-primary)]">
+            {step.number}
+          </span>{" "}
+          <span>{step.title}</span>
         </h2>
         <p className="text-large-paragraph md:max-w-[620px] md:text-x-large-paragraph lg:max-w-[743px] lg2:max-w-[760px]">
           {step.lead}
@@ -111,7 +114,7 @@ export function TalkStep() {
             className="page-cols items-start gap-y-[var(--space-200)] border-t border-[var(--color-border-default-tertiary)] py-[var(--space-500)] md:items-baseline md:py-[var(--space-800)] lg:max-lg2:grid-cols-[270px_270px_1fr]"
           >
             <div className="col-span-full flex flex-col gap-[var(--space-200)] md:col-span-3 md:gap-[var(--space-100)] lg:contents">
-              <p className="text-medium-label md:font-bricolage-grotesque md:text-x-small-display lg2:col-span-3 lg2:text-small-display">
+              <p className="text-medium-label text-[var(--color-content-default-brand-primary)] md:font-bricolage-grotesque md:text-x-small-display lg2:col-span-3 lg2:text-small-display">
                 {time}
               </p>
               <h3 className="font-bricolage-grotesque text-x-small-heading md:text-small-heading lg2:col-span-3">

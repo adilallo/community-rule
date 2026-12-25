@@ -89,6 +89,18 @@ describe("HowItWorksPage", () => {
       .getAllByRole("list")
       .filter((list) => list.children.length === 7);
     expect(sevens).toHaveLength(1);
+    const colors = [...sevens[0].children].map(
+      (tile) => tile.lastElementChild?.className ?? "",
+    );
+    [
+      "border-dashed",
+      "surface-invert-brand-secondary",
+      "surface-invert-brand-teal",
+      "surface-invert-brand-lavender",
+      "surface-invert-brand-red",
+      "surface-invert-brand-lime",
+      "surface-invert-brand-primary",
+    ].forEach((color, index) => expect(colors[index]).toContain(color));
   });
 
   it("shows four pictures of the product, each with one sentence of alt text", async () => {

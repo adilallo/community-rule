@@ -61,6 +61,17 @@ describe("QuoteBlock Component", () => {
     expect(screen.getByRole("region")).not.toHaveClass("page-container");
   });
 
+  test("standard sets the name and the book in normal case with no quote marks", () => {
+    render(
+      <QuoteBlock quote="Test quote" author="Test Author" source="Test book" />,
+    );
+    for (const text of ["Test Author", "Test book"]) {
+      const { className } = screen.getByText(text);
+      expect(className).not.toMatch(/(^| )uppercase( |$)/);
+      expect(className).not.toContain("before:content");
+    }
+  });
+
   test("citation is the lavender card with no portrait", () => {
     render(
       <QuoteBlock
@@ -192,7 +203,7 @@ describe("QuoteBlock Component", () => {
     render(<QuoteBlock quote="Test quote" author="Test Author" />);
 
     const authorElement = screen.getByText("Test Author");
-    expect(authorElement).toHaveClass("font-medium", "uppercase");
+    expect(authorElement).toHaveClass("font-medium");
   });
 
   test("applies responsive text sizing", () => {
