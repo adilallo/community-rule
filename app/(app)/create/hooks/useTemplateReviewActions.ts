@@ -12,12 +12,10 @@ import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDr
 import { templateChipCounts } from "../../../../lib/create/templatePath";
 import messages from "../../../../messages/en/index";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
-import type {
-  CreateFlowContextValue,
-  CreateFlowState,
-} from "../types";
+import type { CreateFlowContextValue, CreateFlowState } from "../types";
 import { hasBrowserCreateFlowDraft } from "../utils/createRuleEntry";
 import { createFlowStepPath } from "../utils/createFlowPaths";
+import { clearCardWords } from "../utils/openCardStorage";
 import { latchTemplateApply } from "../utils/prepareFreshCreateFlowEntry";
 import { readAccountDraft } from "../utils/readAccountDraft";
 import {
@@ -84,11 +82,12 @@ export type UseTemplateReviewActionsResult = {
 function draftWithAccount(
   page: CreateFlowState,
   account: CreateFlowState | null,
+  ownerEmail: string | undefined,
 ): CreateFlowState {
   if (!account) return page;
   return page.editingPublishedRuleId
     ? account
-    : mergeIntoAccountDraft(account, page);
+    : mergeIntoAccountDraft(account, page, ownerEmail);
 }
 
 /** A field left as it opened says nothing about what has arrived since. */
@@ -119,7 +118,7 @@ export function useTemplateReviewActions({
   replaceState,
   router,
   fromCreateWizard = false,
-  userId = null,
+  user = null,
   draftRead = true,
   requestConfirm,
   markCreateFlowInteraction,
@@ -134,12 +133,14 @@ export function useTemplateReviewActions({
    * false.
    */
   fromCreateWizard?: boolean;
-  userId?: string | null;
+  user?: { id: string; email: string } | null;
   /** Until then nobody knows whether there is a draft, so a press waits. */
   draftRead?: boolean;
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>;
   markCreateFlowInteraction: () => void;
 }): UseTemplateReviewActionsResult {
+  const userId = user?.id ?? null;
+  const ownerEmail = user?.email;
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
   const [templateReviewApplyError, setTemplateReviewApplyError] = useState<
     string | null
@@ -202,10 +203,13 @@ export function useTemplateReviewActions({
         else clearAccountDraftUnread();
       }
       latchTemplateApply();
+      clearCardWords();
       // The account's draft can fill the page while the question is open.
-      replaceState((prev) => build(draftWithAccount(prev, account.draft)));
+      replaceState((prev) =>
+        build(draftWithAccount(prev, account.draft, ownerEmail)),
+      );
     },
-    [replaceState, userId],
+    [ownerEmail, replaceState, userId],
   );
 
   const openCustomize = useCallback(async () => {
@@ -224,7 +228,11 @@ export function useTemplateReviewActions({
       return;
     }
     const counts = templateChipCounts(templateReviewSlug);
-    const draft = draftWithAccount(latestStateRef.current, account.draft);
+    const draft = draftWithAccount(
+      latestStateRef.current,
+      account.draft,
+      ownerEmail,
+    );
     setCustomizeDialog({
       slug: templateReviewSlug,
       templateTitle: loaded.template.title,
@@ -237,7 +245,7 @@ export function useTemplateReviewActions({
         communityLocation: draft.communityLocation ?? "",
         hasLogo: Boolean(
           draft.communityAvatarUrl?.trim() ||
-            draft.communityAvatarFileName?.trim(),
+          draft.communityAvatarFileName?.trim(),
         ),
       },
       account,
@@ -245,6 +253,7 @@ export function useTemplateReviewActions({
   }, [
     agreeToReplaceAgreements,
     markCreateFlowInteraction,
+    ownerEmail,
     templateReviewSlug,
   ]);
 

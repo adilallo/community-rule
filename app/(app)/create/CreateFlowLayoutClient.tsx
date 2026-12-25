@@ -348,7 +348,7 @@ function CreateFlowLayoutContent({
     replaceState,
     router,
     fromCreateWizard,
-    userId: sessionUser?.id ?? null,
+    user: sessionUser,
     draftRead,
     requestConfirm,
     markCreateFlowInteraction,

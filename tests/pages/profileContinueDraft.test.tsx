@@ -140,6 +140,40 @@ describe("Profile continue draft", () => {
     ).toEqual(staleDraft.state);
   });
 
+  test("opens what was saved elsewhere while the question was open", async () => {
+    signedInProfile();
+    const newest: ServerDraftForProfile = {
+      hasDraft: true,
+      updatedAt: "2026-03-01T00:00:00.000Z",
+      state: { title: "Newest draft", currentStep: "community-size" },
+    };
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({ title: "Oak Court" }),
+    );
+    fetchServerDraftForProfile
+      .mockResolvedValueOnce(staleDraft)
+      .mockResolvedValueOnce(freshDraft)
+      .mockResolvedValueOnce(newest);
+    render(<ProfilePageClient />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Continue Stale draft" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: messages.pages.profile.replaceDraft.proceed,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(testRouter.push).toHaveBeenCalledWith("/create/community-size");
+    });
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(newest.state);
+  });
+
   test("a second Continue click does not start another fetch", async () => {
     signedInProfile();
     let releaseFresh: (draft: ServerDraftForProfile) => void = () => {};

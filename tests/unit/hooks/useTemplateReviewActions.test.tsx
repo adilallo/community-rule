@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import * as openCardStorage from "../../../app/(app)/create/utils/openCardStorage";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useTemplateReviewActions } from "../../../app/(app)/create/hooks/useTemplateReviewActions";
 import {
@@ -88,7 +89,7 @@ describe("useTemplateReviewActions", () => {
           replaceState,
           router,
           fromCreateWizard,
-          userId,
+          user: userId ? { id: userId, email: "fern@example.org" } : null,
           requestConfirm,
           markCreateFlowInteraction,
           ...props,
@@ -439,6 +440,23 @@ describe("useTemplateReviewActions", () => {
       expect(router.push).toHaveBeenCalledWith("/create/community-name");
       expect(isAccountDraftUnread("u1")).toBe(true);
       expect(deleteServerDraft).not.toHaveBeenCalled();
+    });
+
+    it("forgets the words kept on the agreements it replaces", async () => {
+      const kept = vi.spyOn(openCardStorage, "clearCardWords");
+      const { result } = renderActions({ title: "Oak Court" });
+
+      requestConfirm.mockResolvedValueOnce(false);
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+      expect(kept).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+      expect(kept).toHaveBeenCalledTimes(1);
+      kept.mockRestore();
     });
 
     it("does not ask when the account has no draft", async () => {

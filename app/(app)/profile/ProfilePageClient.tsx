@@ -38,8 +38,9 @@ import {
   CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   resumeCreateFlowStep,
 } from "../create/utils/flowSteps";
-import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftStorage";
+import type { CreateFlowState } from "../create/types";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
+import { clearBrowserCopyOfDraft } from "../create/utils/clearCreateFlowPersistedDrafts";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
@@ -559,6 +560,17 @@ export default function ProfilePageClient() {
     [load, t],
   );
 
+  const readSavedDraft =
+    useCallback(async (): Promise<CreateFlowState | null> => {
+      const fresh = await fetchServerDraftForProfile();
+      if (fresh == null) {
+        setActionError(t("actionError"));
+        return null;
+      }
+      setDraft(fresh);
+      return fresh.hasDraft ? fresh.state : null;
+    }, [t]);
+
   const handleContinueDraft = useCallback(() => {
     if (continueDraftBusyRef.current) return;
     if (draft == null || !draft.hasDraft) return;
@@ -566,25 +578,18 @@ export default function ProfilePageClient() {
     setContinueDraftBusy(true);
     void (async () => {
       try {
-        const fresh = await fetchServerDraftForProfile();
-        if (fresh == null) {
-          setActionError(t("actionError"));
-          return;
-        }
-        setDraft(fresh);
-        if (!fresh.hasDraft) return;
-        const applied = await continueSavedDraftFromProfile(
-          fresh.state,
+        const continued = await continueSavedDraftFromProfile(
+          readSavedDraft,
           requestConfirm,
         );
-        if (!applied) return;
-        router.push(createFlowStepPath(resumeCreateFlowStep(fresh.state)));
+        if (!continued) return;
+        router.push(createFlowStepPath(resumeCreateFlowStep(continued)));
       } finally {
         continueDraftBusyRef.current = false;
         setContinueDraftBusy(false);
       }
     })();
-  }, [draft, requestConfirm, router, t]);
+  }, [draft, readSavedDraft, requestConfirm, router]);
 
   const handleRequestDeleteDraft = useCallback(() => {
     setActionError(null);
@@ -599,25 +604,30 @@ export default function ProfilePageClient() {
   }, []);
 
   const handleConfirmDeleteDraft = useCallback(async () => {
-    if (draftDeleteBusy) return;
+    if (draftDeleteBusy || !draft?.hasDraft) return;
+    const shown = draft.state;
     const generation = draftDeleteGeneration.current + 1;
     draftDeleteGeneration.current = generation;
     setActionError(null);
     setDraftDeleteError(null);
     setDraftDeleteBusy(true);
-    const deleted = await deleteServerDraft();
+    const accepted = await deleteServerDraft(shown.serverDraftRevision);
+    // The server keeps a draft saved since this one was read, and says so to
+    // nobody. It is on the card for the next try.
+    const left = accepted ? await fetchServerDraftForProfile() : null;
+    if (left?.hasDraft) setDraft(left);
     const dismissed = generation !== draftDeleteGeneration.current;
     if (!dismissed) setDraftDeleteBusy(false);
-    if (!deleted) {
+    if (!accepted || left?.hasDraft) {
       if (!dismissed) setDraftDeleteError(t("deleteDraftFailed"));
       return;
     }
-    clearAnonymousCreateFlowStorage();
+    clearBrowserCopyOfDraft(shown);
     if (!dismissed) setDraftDeleteOpen(false);
     setDraft({ hasDraft: false });
     setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
-  }, [draftDeleteBusy, load, t]);
+  }, [draft, draftDeleteBusy, load, t]);
 
   const toStoredRule = useCallback(
     (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
