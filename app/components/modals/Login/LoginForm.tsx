@@ -343,6 +343,7 @@ export default function LoginForm({
   const fieldError = emailError || formError || urlErrorMessage;
 
   const asksForEmail = !sent && !isWrongAccount && !loggedInOnSpentLink;
+  const leavesWithoutEmail = variant === "saveProgress" && Boolean(onDismiss);
 
   return (
     <>
@@ -435,6 +436,16 @@ export default function LoginForm({
             onClick={() => void sendLink()}
           />
         ) : null}
+        {asksForEmail && leavesWithoutEmail ? (
+          <button
+            type="button"
+            disabled={sending}
+            onClick={onDismiss}
+            className="min-h-6 cursor-pointer self-start rounded-[var(--radius-100)] text-small-paragraph text-[var(--color-content-default-tertiary)] outline-none hover:opacity-90 focus-visible:shadow-[var(--shadow-focus-default)] disabled:cursor-default disabled:opacity-40 md:hidden"
+          >
+            {t("leaveWithoutEmail")}
+          </button>
+        ) : null}
         {loggedInOnSpentLink ? null : <LoginBackLink />}
       </CreateModalBody>
 
@@ -474,7 +485,7 @@ export default function LoginForm({
           nextButtonText={submitLabel}
           nextButtonForm={LOGIN_FORM_ID}
           startContent={
-            onDismiss ? (
+            onDismiss && !leavesWithoutEmail ? (
               <Button
                 buttonType="ghost"
                 size="medium"
@@ -482,11 +493,21 @@ export default function LoginForm({
                 onClick={onDismiss}
                 className={LEFT_LINK_CLASS}
               >
-                {t(
-                  variant === "saveProgress"
-                    ? "leaveWithoutEmail"
-                    : "continueWithoutSaving",
-                )}
+                {t("continueWithoutSaving")}
+              </Button>
+            ) : undefined
+          }
+          footerContent={
+            leavesWithoutEmail ? (
+              // On phones it is the line under the terms instead.
+              <Button
+                buttonType="outline"
+                size="medium"
+                disabled={sending}
+                onClick={onDismiss}
+                className="max-md:hidden"
+              >
+                {t("leaveWithoutEmail")}
               </Button>
             ) : undefined
           }

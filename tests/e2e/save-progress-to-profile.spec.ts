@@ -206,6 +206,9 @@ test.describe("Emailed links to Profile", () => {
     await page.getByRole("button", { name: topNav.saveAndExit }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
+    await expect(
+      page.getByText(profileCopy.draftSavedDescription),
+    ).toBeVisible();
     await expectSameDocumentWithUniqueIds(page);
     await expect(page.getByText(DRAFT.title)).toHaveCount(1);
     await expectUniqueIds(page);
