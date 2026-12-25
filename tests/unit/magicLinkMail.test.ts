@@ -18,18 +18,22 @@ describe("buildMagicLinkMail", () => {
   it("uses the drawn subject, once-and-minutes line, and log in button", () => {
     expect(mail.subject).toBe("Your login link for CommunityRule");
     expect(mail.previewText).toBe(
-      `It works once, for ${MAGIC_LINK_TTL_MINUTES} minutes.`,
+      `It works once, within ${MAGIC_LINK_TTL_MINUTES} minutes.`,
     );
     expect(mail.text).toContain("Log in to CommunityRule");
     expect(mail.text).toContain(VERIFY_URL);
-    expect(mail.text).toContain(
-      `It works once, for ${MAGIC_LINK_TTL_MINUTES} minutes.`,
-    );
     expect(mail.html).toContain("background:#000000");
     expect(mail.html).toContain(">Log in</a>");
     expect(mail.html).toContain(`href="${VERIFY_URL}"`);
     expect(mail.html).toContain("/privacy");
     expect(mail.html).toContain("/about");
+  });
+
+  it("says in both parts how long the link works and not to forward it", () => {
+    const advice =
+      "Use the button to log in. It works once, within 60 minutes. Do not forward it. The link logs in whoever opens it.";
+    expect(mail.html).toContain(advice);
+    expect(mail.text).toContain(advice);
   });
 
   it("does not invent a first name", () => {

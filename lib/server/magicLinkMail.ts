@@ -157,9 +157,9 @@ export function buildMagicLinkMail(
     verifyUrl: input.verifyUrl,
     origin,
     subject: "Your login link for CommunityRule",
-    previewText: `It works once, for ${minutes} minutes.`,
+    previewText: `It works once, within ${minutes} minutes.`,
     heading: "Log in to CommunityRule",
-    intro: `Use the button to log in. It works once, for ${minutes} minutes.`,
+    intro: `Use the button to log in. It works once, within ${minutes} minutes. Do not forward it. The link logs in whoever opens it.`,
     buttonLabel: "Log in",
     closing:
       "If you did not ask to log in, ignore this email. Nobody can log in without the link.",
