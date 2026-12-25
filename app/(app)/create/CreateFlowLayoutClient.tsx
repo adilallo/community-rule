@@ -334,6 +334,8 @@ function CreateFlowLayoutContent({
       ? createFlowStepPathWithSyncDraft("edit-rule")
       : createFlowStepPathWithSyncDraft("final-review");
 
+  /** Finish empties the draft before the next page opens; do not fill it again. */
+  const finishedRef = useRef(false);
   const {
     publishBannerTitle,
     publishBannerMessage,
@@ -347,7 +349,10 @@ function CreateFlowLayoutContent({
     updateState,
     loginReturnPath,
     sessionUser,
-    onPublished: clearState,
+    onPublished: () => {
+      finishedRef.current = true;
+      clearState();
+    },
   });
 
   const fromCreateWizard =
@@ -559,7 +564,11 @@ function CreateFlowLayoutContent({
     const editingFromCompleted =
       currentStep === "final-review" &&
       (state.editingPublishedRuleId?.trim() ?? "").length > 0;
-    if (currentStep !== "edit-rule" && !editingFromCompleted) return;
+    if (currentStep !== "edit-rule" && !editingFromCompleted) {
+      finishedRef.current = false;
+      return;
+    }
+    if (finishedRef.current) return;
     const last = readLastPublishedRule();
     if (!last) {
       router.replace(CREATE_ROUTES.completed);
