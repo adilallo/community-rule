@@ -265,8 +265,17 @@ export default function LoginForm({
   // An open form outlives a change of address bar, and the address can be
   // stored after the form was first drawn.
   useEffect(() => {
-    if (!emailTouchedRef.current) setEmail(readLastLoginEmail());
-  }, [searchParams]);
+    if (emailTouchedRef.current) return;
+    // Text entered before the page was ready fires no `onChange`, so Send
+    // would miss an address the person can see.
+    const inBox = emailRef.current?.value;
+    if (inBox && inBox !== email) {
+      emailTouchedRef.current = true;
+      setEmail(inBox);
+      return;
+    }
+    setEmail(readLastLoginEmail());
+  }, [searchParams, email]);
 
   // "Send a new link" is gone when a failure brings the field back.
   useEffect(() => {

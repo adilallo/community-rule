@@ -1,10 +1,15 @@
 import { Suspense } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders } from "../utils/test-utils";
-import LoginForm from "../../app/components/modals/Login/LoginForm";
+import LoginForm, {
+  LAST_LOGIN_EMAIL_KEY,
+} from "../../app/components/modals/Login/LoginForm";
+import { MessagesProvider } from "../../app/contexts/MessagesContext";
+import messages from "../../messages/en/index";
 
 const { navMock } = vi.hoisted(() => ({
   navMock: {
@@ -678,5 +683,62 @@ describe("LoginForm", () => {
     expect(screen.getByRole("textbox", { name: /email address/i })).toHaveValue(
       "saved@example.com",
     );
+  });
+
+  describe("drawn by the server first", () => {
+    /** `typed` lands in the box while the page has no script yet. */
+    function hydrateLoginForm({ typed = "", stored = "" }) {
+      const form = (
+        <MessagesProvider messages={messages}>
+          <Suspense fallback={null}>
+            <LoginForm />
+          </Suspense>
+        </MessagesProvider>
+      );
+      const container = document.body.appendChild(
+        document.createElement("div"),
+      );
+      container.innerHTML = renderToString(form);
+      const box = container.querySelector("input")!;
+      if (typed) box.value = typed;
+      if (stored) window.sessionStorage.setItem(LAST_LOGIN_EMAIL_KEY, stored);
+      render(form, { container, hydrate: true });
+      expect(container.querySelector("input")).toBe(box);
+      return box;
+    }
+
+    it.each([
+      { when: "nothing stored", stored: "" },
+      { when: "another address stored", stored: "stored@example.com" },
+    ])(
+      "sends an address typed before the page was ready, $when",
+      async ({ stored }) => {
+        vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+        const box = hydrateLoginForm({ typed: "early@example.com", stored });
+        expect(box).toHaveValue("early@example.com");
+
+        await userEvent.click(
+          screen.getByRole("button", { name: /send login link/i }),
+        );
+        expect(requestMagicLink).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(requestMagicLink).mock.calls[0][0]).toBe(
+          "early@example.com",
+        );
+      },
+    );
+
+    it("fills in the stored address after an expired link", async () => {
+      navMock.searchParams = new URLSearchParams("error=expired_link");
+      vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+      const box = hydrateLoginForm({ stored: "stored@example.com" });
+      expect(box).toHaveValue("stored@example.com");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /send a new link/i }),
+      );
+      expect(vi.mocked(requestMagicLink).mock.calls[0][0]).toBe(
+        "stored@example.com",
+      );
+    });
   });
 });
