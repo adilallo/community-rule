@@ -144,7 +144,7 @@ const stagedLogo = (page: Page): Promise<string | null> =>
       }),
   );
 
-/** A picture waiting for its upload, as an earlier version of the site left it. */
+/** A picture waiting for its upload, picked for the draft now in this browser. */
 const stageLogo = (page: Page) =>
   page.evaluate(
     (base64) =>
@@ -158,7 +158,15 @@ const stageLogo = (page: Page) =>
         request.onsuccess = () => {
           const db = request.result;
           const write = db.transaction("communityAvatar", "readwrite");
-          write.objectStore("communityAvatar").put(file, "pending");
+          write
+            .objectStore("communityAvatar")
+            .put(
+              {
+                file,
+                draft: localStorage.getItem("create-flow-logo-draft") ?? "",
+              },
+              "pending",
+            );
           write.onerror = () => reject(write.error);
           write.oncomplete = () => {
             db.close();
