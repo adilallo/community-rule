@@ -16,7 +16,8 @@ describe("The Price of Leaving", () => {
 
     expect(post?.frontmatter).toMatchObject({
       title: "The Price of Leaving",
-      description: "A group can lower the price of leaving a job.",
+      description:
+        "Capitalism holds people by making it cost too much to leave.",
       author: "prefigure.coop",
       date: "2027-02-18",
       background: { color: "#FBF5E6" },
@@ -28,7 +29,7 @@ describe("The Price of Leaving", () => {
     expect(learn.articleOrder.at(4)).toBe(SLUG);
     expect(learn.articleTitles[SLUG]).toBe("The Price of Leaving");
     expect(learn.articleSummaries[SLUG]).toBe(
-      "A group can lower the price of leaving a job.",
+      "Capitalism holds people by making it cost too much to leave.",
     );
   });
 

@@ -1,6 +1,6 @@
 ---
 title: "Nobody Is the Group"
-description: "The same few people carry the work when nobody has a written role."
+description: "When a group has no boss, the boss moves into your head."
 author: "prefigure.coop"
 date: "2027-02-18"
 related:
