@@ -12,8 +12,8 @@ export function AlertView({
   surfaceClasses,
   contentClasses,
   actionBesideText,
-  actionLook,
-  isActionWrapping,
+  isActionButton,
+  actionClasses,
   titleClasses,
   descriptionClasses,
   iconName,
@@ -27,11 +27,13 @@ export function AlertView({
 }: AlertViewProps) {
   const action =
     actionLabel && onAction ? (
-      actionBesideText ? (
+      isActionButton ? (
         <Button
-          {...actionLook}
+          buttonType="outline"
+          size="xsmall"
           palette={closePalette}
           onClick={onAction}
+          className="md:button-s"
         >
           {actionLabel}
         </Button>
@@ -39,7 +41,7 @@ export function AlertView({
         <button
           type="button"
           onClick={onAction}
-          className="mt-[var(--space-100)] cursor-pointer text-small-label underline underline-offset-[3px]"
+          className={`cursor-pointer rounded-[var(--radius-100)] outline-none underline underline-offset-[3px] ${actionClasses}`}
         >
           {actionLabel}
         </button>
@@ -59,13 +61,13 @@ export function AlertView({
         <div
           className={`flex min-w-0 flex-1 ${
             actionBesideText
-              ? `${isActionWrapping ? "flex-wrap" : ""} items-center justify-between gap-x-[var(--space-300)] gap-y-[var(--space-100)]`
+              ? `${isActionButton ? "" : "flex-wrap"} items-center justify-between gap-x-[var(--space-300)] gap-y-[var(--space-100)]`
               : "flex-col items-start justify-center"
           }`}
         >
           <div
             className={
-              actionBesideText ? "min-w-0 max-w-[760px] flex-[1_1_180px]" : "w-full"
+              actionBesideText ? "min-w-0 max-w-[700px] flex-[1_1_180px]" : "w-full"
             }
           >
             <p className={titleClasses}>{title}</p>

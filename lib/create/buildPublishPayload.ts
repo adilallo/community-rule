@@ -7,11 +7,13 @@ import type {
 } from "../../app/(app)/create/types";
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
 import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
+import { isCatalogMethodCardId } from "./customRuleFacets";
 import {
   emptyCommunicationDetails,
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
+  methodSupportTextFor,
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
@@ -20,6 +22,8 @@ import {
   libraryWordingRecord,
   withFinishedDecisionWording,
 } from "./finishedCardWording";
+import { pickedCardIdsInDeckOrder } from "./methodCardDisplayOrder";
+import type { MethodFacetGroupKey } from "./removeMethodCardFromFacetSelection";
 import {
   replaceMethodSectionsWithMethodSelections,
   withoutUnpublishedDecisionConsensus,
@@ -281,19 +285,21 @@ function deriveMethodPresetIdsFromSections(
 }
 
 function pickMethodIds(
-  fromState: string[] | undefined,
+  fromState: string[],
   derived: string[],
 ): string[] {
-  if (fromState && fromState.length > 0) return fromState;
+  if (fromState.length > 0) return fromState;
   return derived;
 }
 
+/** The library's own summary is not printed, also when only the name changed. */
 function publishedRowSupportText(
+  groupKey: MethodFacetGroupKey,
   id: string,
   meta: CreateFlowState["customMethodCardMetaById"],
 ): string | undefined {
   const t = meta?.[id]?.supportText?.trim();
-  return t && t.length > 0 ? t : undefined;
+  return t && t !== methodSupportTextFor(groupKey, id) ? t : undefined;
 }
 
 /**
@@ -310,13 +316,14 @@ export function buildMethodSelectionsForDocument(
   const out: PublishedMethodSelections = {};
 
   const commIds = pickMethodIds(
-    state.selectedCommunicationMethodIds,
+    pickedCardIdsInDeckOrder(state, "communication"),
     derived.communication,
   );
   if (commIds.length > 0) {
     out.communication = commIds.map((id) => {
       const override = state.communicationMethodDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "communication",
         id,
         state.customMethodCardMetaById,
       );
@@ -334,13 +341,14 @@ export function buildMethodSelectionsForDocument(
   }
 
   const memIds = pickMethodIds(
-    state.selectedMembershipMethodIds,
+    pickedCardIdsInDeckOrder(state, "membership"),
     derived.membership,
   );
   if (memIds.length > 0) {
     out.membership = memIds.map((id) => {
       const override = state.membershipMethodDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "membership",
         id,
         state.customMethodCardMetaById,
       );
@@ -358,13 +366,14 @@ export function buildMethodSelectionsForDocument(
   }
 
   const daIds = pickMethodIds(
-    state.selectedDecisionApproachIds,
+    pickedCardIdsInDeckOrder(state, "decisionApproaches"),
     derived.decisionApproaches,
   );
   if (daIds.length > 0) {
     out.decisionApproaches = daIds.map((id) => {
       const override = state.decisionApproachDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "decisionApproaches",
         id,
         state.customMethodCardMetaById,
       );
@@ -383,7 +392,9 @@ export function buildMethodSelectionsForDocument(
               daIds,
             ),
           },
-          state.customMethodCardFieldBlocksById?.[id],
+          isCatalogMethodCardId(id)
+            ? undefined
+            : state.customMethodCardFieldBlocksById?.[id],
         ) as DecisionApproachDetailEntry,
         ...(supportText ? { supportText } : {}),
       };
@@ -391,13 +402,14 @@ export function buildMethodSelectionsForDocument(
   }
 
   const cmIds = pickMethodIds(
-    state.selectedConflictManagementIds,
+    pickedCardIdsInDeckOrder(state, "conflictManagement"),
     derived.conflictManagement,
   );
   if (cmIds.length > 0) {
     out.conflictManagement = cmIds.map((id) => {
       const override = state.conflictManagementDetailsById?.[id];
       const supportText = publishedRowSupportText(
+        "conflictManagement",
         id,
         state.customMethodCardMetaById,
       );

@@ -136,7 +136,12 @@ function ChipView(props: ChipViewProps) {
       } ${className}`}
     >
       {hasWarning ? (
-        <Icon name="warning" size={size === "s" ? 12 : 16} className="shrink-0" />
+        <Icon
+          name="warning"
+          size={size === "s" ? 21 : 16}
+          // The icon is taller than a small label; the chip stays 30 high.
+          className={`shrink-0 ${size === "s" ? "-my-[4px] mr-[var(--space-050)]" : ""}`}
+        />
       ) : null}
       <span className="min-w-0 whitespace-normal break-words">{label}</span>
     </button>

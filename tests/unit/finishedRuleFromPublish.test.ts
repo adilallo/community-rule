@@ -3,7 +3,9 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 import { isFinalReviewContinueBlocked } from "../../app/(app)/create/utils/createFlowFooterLabels";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { exportStoredRuleAsMarkdown } from "../../lib/create/ruleExport";
+import { methodSupportTextFor } from "../../lib/create/finalReviewChipPresets";
 import {
   inviteRuleCountsLabel,
   inviteRuleCountsSpoken,
@@ -142,7 +144,7 @@ describe("finished Rule from publish", () => {
         [customId]: { label: "S13 comms card", supportText: "" },
       },
     };
-    expect(isFinalReviewContinueBlocked(state)).toBe(false);
+    expect(isFinalReviewContinueBlocked(state)).toBe(true);
 
     const published = publish(state);
     const display = parsePublishedDocumentForCommunityRuleDisplay(
@@ -161,5 +163,67 @@ describe("finished Rule from publish", () => {
     expect(inviteRuleCountsLabel(published.document)).toBe(
       "3 VALUES AND 4 AGREEMENTS",
     );
+  });
+
+  describe("a library card with its own name or summary", () => {
+    const librarySummary = methodSupportTextFor("communication", "signal");
+
+    function reopen(state: CreateFlowState) {
+      const published = publish(state);
+      return createFlowStateFromPublishedRule({
+        id: "rule-1",
+        title: published.title,
+        summary: published.summary ?? null,
+        document: published.document,
+      });
+    }
+
+    it("prints the new name alone and has it back when reopened", () => {
+      const state: CreateFlowState = {
+        ...filledCards,
+        customMethodCardMetaById: {
+          signal: { label: "Our phone tree", supportText: librarySummary },
+        },
+      };
+      const md = markdownFor(state);
+      expect(md).toContain("### Our phone tree");
+      expect(md).not.toContain("### Signal");
+      expect(librarySummary).not.toBe("");
+      expect(md).not.toContain(librarySummary);
+      expect(reopen(state).customMethodCardMetaById).toEqual({
+        signal: { label: "Our phone tree", supportText: librarySummary },
+      });
+    });
+
+    it("prints a changed summary and has it back when reopened", () => {
+      const state: CreateFlowState = {
+        ...filledCards,
+        customMethodCardMetaById: {
+          signal: { label: "Signal", supportText: "One group for each block." },
+        },
+      };
+      const md = markdownFor(state);
+      expect(md).toContain("### Signal");
+      expect(md).toContain("One group for each block.");
+      expect(reopen(state).customMethodCardMetaById).toEqual({
+        signal: { label: "Signal", supportText: "One group for each block." },
+      });
+    });
+
+    it("does not take old capitals in the name for a new name", () => {
+      const published = publish(filledCards);
+      const document = structuredClone(published.document) as {
+        methodSelections: { membership: { label: string }[] };
+      };
+      document.methodSelections.membership[0].label = "Open Admission";
+      expect(
+        createFlowStateFromPublishedRule({
+          id: "rule-1",
+          title: published.title,
+          summary: null,
+          document,
+        }).customMethodCardMetaById,
+      ).toBeUndefined();
+    });
   });
 });

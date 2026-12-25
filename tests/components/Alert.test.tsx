@@ -90,9 +90,9 @@ describe("Alert dismiss control", () => {
 
   it("follows the page size unless a size is set", () => {
     const { rerender } = render(<Alert title="T" />);
-    expect(screen.getByText("T")).toHaveClass("md:text-large-label");
+    expect(screen.getByText("T")).toHaveClass("md:text-medium-label");
     rerender(<Alert title="T" size="s" />);
-    expect(screen.getByText("T")).not.toHaveClass("md:text-large-label");
+    expect(screen.getByText("T")).not.toHaveClass("md:text-medium-label");
   });
 
   it("runs a toast from edge to edge with its content on the page margins", () => {
@@ -114,14 +114,34 @@ describe("Alert dismiss control", () => {
     );
     const row = () => screen.getByRole("button", { name: "Undo" }).parentElement;
     expect(row()).toHaveClass("justify-between");
-    expect(screen.getByRole("button", { name: "Undo" })).toHaveClass(
-      "button-s",
-      "md:button-l",
-    );
     rerender(
       <Alert title="T" type="banner" actionLabel="Undo" onAction={vi.fn()} />,
     );
     expect(row()).toHaveClass("flex-col");
+  });
+
+  it("underlines a toast's action in the size of its message", () => {
+    const { rerender } = render(
+      <Alert title="Card removed" type="toast" actionLabel="Undo" onAction={vi.fn()} />,
+    );
+    const sizes = (el: HTMLElement) =>
+      [...el.classList].filter((name) => /(^|:)text-[a-z-]+$/.test(name));
+    const action = () => screen.getByRole("button", { name: "Undo" });
+    expect(action()).toHaveClass("underline");
+    expect(sizes(action())).not.toHaveLength(0);
+    expect(sizes(action())).toEqual(sizes(screen.getByText("Card removed")));
+    rerender(
+      <Alert
+        title="Card removed"
+        description="It is back in the library."
+        type="toast"
+        actionLabel="Undo"
+        onAction={vi.fn()}
+      />,
+    );
+    expect(sizes(action())).toEqual(
+      sizes(screen.getByText("It is back in the library.")),
+    );
   });
 
   it("renders an action control when actionLabel and onAction are set", async () => {

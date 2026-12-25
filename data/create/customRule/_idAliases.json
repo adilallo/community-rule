@@ -14,6 +14,7 @@
         ],
         "reason": "A tool, not a way of deciding. Any decision card can run on Loomio or a forum, and the tools keep their own cards in the communication deck, so a group picks a method here and a tool there."
       },
+      "decision-speeds": "when-to-ask-the-group",
       "deliberative-polling": "panel-drawn-by-lot",
       "executive-committees": "coordinating-committee",
       "first-past-the-post": "majority-rule",

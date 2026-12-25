@@ -142,19 +142,44 @@ describe("words of a Rule stored only as text", () => {
     });
   });
 
-  it("puts parts with names of their own into the first part", () => {
-    const ms = selectionsFrom("Membership", {
-      title: "Acting for the group",
-      blocks: [
-        { label: "Do", body: "Say who you are." },
-        { label: "How it works", body: "Ask first." },
-        { label: "Do not", body: "Promise money." },
-      ],
-    });
-    expect(ms.membership?.[0]?.sections).toEqual({
-      eligibility: "Do\nSay who you are.\n\nDo not\nPromise money.",
+  it("keeps parts with names of their own beside the card's own parts", () => {
+    const { methodSelections, customMethodCardFieldBlocksById } =
+      normalizePublishedDocumentForEdit({
+        sections: [
+          {
+            categoryName: "Membership",
+            entries: [
+              {
+                title: "Acting for the group",
+                body: "",
+                blocks: [
+                  { label: "Do", body: "Say who you are." },
+                  { label: "How it works", body: "Ask first." },
+                  { label: "Do not", body: "Promise money." },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    const [row] =
+      (methodSelections as PublishedMethodSelections).membership ?? [];
+    expect(row?.sections).toEqual({
+      eligibility: "",
       joiningProcess: "Ask first.",
       expectations: "",
+    });
+    expect(customMethodCardFieldBlocksById).toEqual({
+      [row?.id ?? ""]: [
+        expect.objectContaining({
+          blockTitle: "Do",
+          placeholderText: "Say who you are.",
+        }),
+        expect.objectContaining({
+          blockTitle: "Do not",
+          placeholderText: "Promise money.",
+        }),
+      ],
     });
   });
 
@@ -245,6 +270,26 @@ describe("words of a Rule stored only as text", () => {
         ...ms,
         membership: ms.membership?.map((row) => ({ ...row, sections: {} })),
       },
+    };
+    expect(normalizePublishedDocumentForEdit(storedWithoutWords)).toEqual(
+      whole,
+    );
+  });
+
+  it("brings back parts with names of their own for a copy that was stored without them", () => {
+    const { document } = useCasesCompletedRules.boulderCountyStreetMedics;
+    const whole = normalizePublishedDocumentForEdit(document);
+    const { customMethodCardFieldBlocksById: added, ...rest } = whole;
+    const ms = whole.methodSelections as PublishedMethodSelections;
+    expect(Object.keys(added ?? {})).not.toHaveLength(0);
+    const storedWithoutWords = {
+      ...rest,
+      methodSelections: Object.fromEntries(
+        Object.entries(ms).map(([group, rows]) => [
+          group,
+          rows.map(({ id, label }) => ({ id, label, sections: {} })),
+        ]),
+      ),
     };
     expect(normalizePublishedDocumentForEdit(storedWithoutWords)).toEqual(
       whole,

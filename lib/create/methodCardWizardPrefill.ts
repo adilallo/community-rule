@@ -1,13 +1,11 @@
 import type {
-  CommunicationMethodDetailEntry,
-  ConflictManagementDetailEntry,
   CoreValueDetailEntry,
   CreateFlowState,
-  DecisionApproachDetailEntry,
-  MembershipMethodDetailEntry,
 } from "../../app/(app)/create/types";
-import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
-import { formatConflictApplicableScopeForTextarea } from "./ruleSectionsFromMethodSelections";
+import {
+  facetBlockHasContent,
+  type CustomMethodCardFieldBlock,
+} from "./customMethodCardFieldBlocks";
 
 /** Seed for {@link CustomMethodCardWizard} when Customize opens on an existing card. */
 export type MethodCardWizardInitialValues = {
@@ -16,56 +14,27 @@ export type MethodCardWizardInitialValues = {
   fieldBlocks: CustomMethodCardFieldBlock[];
 };
 
-export type MethodCardWizardFacetPrefill =
-  | {
-      group: "communication";
-      draft: CommunicationMethodDetailEntry;
-      headings: {
-        corePrinciple: string;
-        logisticsAdmin: string;
-        codeOfConduct: string;
-      };
-    }
-  | {
-      group: "membership";
-      draft: MembershipMethodDetailEntry;
-      headings: {
-        eligibility: string;
-        joiningProcess: string;
-        expectations: string;
-      };
-    }
-  | {
-      group: "decisionApproaches";
-      draft: DecisionApproachDetailEntry;
-      headings: {
-        corePrinciple: string;
-        applicableScope: string;
-        stepByStepInstructions: string;
-        consensusLevel: string;
-        objectionsDeadlocks: string;
-      };
-    }
-    | {
-      group: "conflictManagement";
-      draft: ConflictManagementDetailEntry;
-      headings: {
-        corePrinciple: string;
-        applicableScope: string;
-        processProtocol: string;
-        restorationFallbacks: string;
-      };
-    }
-  | {
-      group: "coreValues";
-      draft: CoreValueDetailEntry;
-      headings: {
-        meaning: string;
-        signals: string;
-      };
-    };
+export type MethodCardWizardFacetPrefill = {
+  group: "coreValues";
+  draft: CoreValueDetailEntry;
+  headings: {
+    meaning: string;
+    signals: string;
+  };
+};
 
 const TEXT_BODY_MAX = 8000;
+
+const MEANING_ID = "facet-meaning";
+const SIGNALS_ID = "facet-signals";
+
+/**
+ * Meaning and signals belong to every value. Taken out, they would come back
+ * with their old text, see {@link coreValueDetailsFromWizardFieldBlocks}.
+ */
+export function isValueOwnSectionId(id: string): boolean {
+  return id === MEANING_ID || id === SIGNALS_ID;
+}
 
 function textBlock(
   id: string,
@@ -80,170 +49,17 @@ function textBlock(
   };
 }
 
-function hasTrimmedText(value: string): boolean {
-  return value.trim().length > 0;
-}
-
-function clampPercent(n: number): number {
-  if (!Number.isFinite(n)) return 1;
-  return Math.min(100, Math.max(1, Math.round(n)));
-}
-
-function mapFacetPrefillToWizardFieldBlocks(
-  prefill: MethodCardWizardFacetPrefill,
-): CustomMethodCardFieldBlock[] {
-  switch (prefill.group) {
-    case "communication":
-      return [
-        textBlock(
-          "facet-corePrinciple",
-          prefill.headings.corePrinciple,
-          prefill.draft.corePrinciple,
-        ),
-        textBlock(
-          "facet-logisticsAdmin",
-          prefill.headings.logisticsAdmin,
-          prefill.draft.logisticsAdmin,
-        ),
-        textBlock(
-          "facet-codeOfConduct",
-          prefill.headings.codeOfConduct,
-          prefill.draft.codeOfConduct,
-        ),
-      ];
-    case "membership":
-      return [
-        textBlock(
-          "facet-eligibility",
-          prefill.headings.eligibility,
-          prefill.draft.eligibility,
-        ),
-        textBlock(
-          "facet-joiningProcess",
-          prefill.headings.joiningProcess,
-          prefill.draft.joiningProcess,
-        ),
-        textBlock(
-          "facet-expectations",
-          prefill.headings.expectations,
-          prefill.draft.expectations,
-        ),
-      ];
-    case "decisionApproaches": {
-      const scopeOptions =
-        prefill.draft.applicableScope.length > 0
-          ? [...prefill.draft.applicableScope]
-          : [...prefill.draft.selectedApplicableScope];
-      const blocks: CustomMethodCardFieldBlock[] = [
-        textBlock(
-          "facet-corePrinciple",
-          prefill.headings.corePrinciple,
-          prefill.draft.corePrinciple,
-        ),
-      ];
-      if (scopeOptions.length > 0) {
-        blocks.push({
-          kind: "badges",
-          id: "facet-applicableScope",
-          blockTitle: prefill.headings.applicableScope,
-          options: scopeOptions,
-        });
-      }
-      blocks.push(
-        textBlock(
-          "facet-stepByStepInstructions",
-          prefill.headings.stepByStepInstructions,
-          prefill.draft.stepByStepInstructions,
-        ),
-      );
-      if (
-        typeof prefill.draft.consensusLevel === "number" &&
-        (hasTrimmedText(prefill.draft.corePrinciple) ||
-          hasTrimmedText(prefill.draft.stepByStepInstructions) ||
-          hasTrimmedText(prefill.draft.objectionsDeadlocks) ||
-          prefill.draft.applicableScope.length > 0 ||
-          prefill.draft.selectedApplicableScope.length > 0)
-      ) {
-        blocks.push({
-          kind: "proportion",
-          id: "facet-consensusLevel",
-          blockTitle: prefill.headings.consensusLevel,
-          defaultPercent: clampPercent(prefill.draft.consensusLevel),
-        });
-      }
-      blocks.push(
-        textBlock(
-          "facet-objectionsDeadlocks",
-          prefill.headings.objectionsDeadlocks,
-          prefill.draft.objectionsDeadlocks,
-        ),
-      );
-      return blocks;
-    }
-    case "conflictManagement":
-      return [
-        textBlock(
-          "facet-corePrinciple",
-          prefill.headings.corePrinciple,
-          prefill.draft.corePrinciple,
-        ),
-        textBlock(
-          "facet-applicableScope",
-          prefill.headings.applicableScope,
-          formatConflictApplicableScopeForTextarea(
-            prefill.draft.selectedApplicableScope,
-            prefill.draft.applicableScope,
-          ),
-        ),
-        textBlock(
-          "facet-processProtocol",
-          prefill.headings.processProtocol,
-          prefill.draft.processProtocol,
-        ),
-        textBlock(
-          "facet-restorationFallbacks",
-          prefill.headings.restorationFallbacks,
-          prefill.draft.restorationFallbacks,
-        ),
-      ];
-    case "coreValues":
-      return [
-        textBlock(
-          "facet-meaning",
-          prefill.headings.meaning,
-          prefill.draft.meaning,
-        ),
-        textBlock(
-          "facet-signals",
-          prefill.headings.signals,
-          prefill.draft.signals,
-        ),
-      ];
-  }
-}
-
 /**
- * Map a method card's facet editors onto wizard field blocks so Customize
- * can show and edit the same sections on step 3. Empty copy still yields
- * the catalog headings so authors can fill them in the wizard.
+ * Meaning and signals as wizard field blocks, so Customize can edit them on
+ * step 3. Empty copy still yields the headings, to be filled in the wizard.
  */
 export function facetDetailsToWizardFieldBlocks(
   prefill: MethodCardWizardFacetPrefill,
 ): CustomMethodCardFieldBlock[] {
-  return mapFacetPrefillToWizardFieldBlocks(prefill);
-}
-
-export function facetBlockHasContent(block: CustomMethodCardFieldBlock): boolean {
-  switch (block.kind) {
-    case "text":
-      return hasTrimmedText(block.placeholderText);
-    case "badges":
-      return block.options.length > 0;
-    case "proportion":
-      return true;
-    case "upload":
-      return Boolean(block.fileName?.trim() || block.assetUrl?.trim());
-  }
+  return [
+    textBlock(MEANING_ID, prefill.headings.meaning, prefill.draft.meaning),
+    textBlock(SIGNALS_ID, prefill.headings.signals, prefill.draft.signals),
+  ];
 }
 
 function overlayBlockValue(
@@ -279,7 +95,7 @@ export function overlayFacetPrefillValues(
   blocks: CustomMethodCardFieldBlock[],
   prefill: MethodCardWizardFacetPrefill,
 ): CustomMethodCardFieldBlock[] {
-  const incoming = mapFacetPrefillToWizardFieldBlocks(prefill);
+  const incoming = facetDetailsToWizardFieldBlocks(prefill);
   const incomingById = new Map(incoming.map((block) => [block.id, block]));
   const seen = new Set<string>();
   const next = blocks.map((block) => {
@@ -316,9 +132,8 @@ export function coreValueDetailsFromWizardFieldBlocks(
   fallback: CoreValueDetailEntry,
 ): CoreValueDetailEntry {
   return {
-    meaning: textPlaceholderForBlockId(blocks, "facet-meaning") ?? fallback.meaning,
-    signals:
-      textPlaceholderForBlockId(blocks, "facet-signals") ?? fallback.signals,
+    meaning: textPlaceholderForBlockId(blocks, MEANING_ID) ?? fallback.meaning,
+    signals: textPlaceholderForBlockId(blocks, SIGNALS_ID) ?? fallback.signals,
     ...(fallback.supportText !== undefined
       ? { supportText: fallback.supportText }
       : {}),

@@ -25,13 +25,13 @@
   "moreOptionsMenu": "More options menu",
   "closeAlert": "Close",
   "helpIconAlt": "Help",
+  "aboutField": "About {name}",
   "footerAriaLabel": "Footer",
   "createFlowFooterAriaLabel": "Create Flow Footer",
   "logoAlt": "CommunityRule",
   "logoText": "CommunityRule",
   "loadingTemplates": "Loading templates",
   "loadingCreateFlow": "Loading create flow",
-  "cardStackShowLess": "Show less",
   "miniFeatureFallback": "Feature card",
   "governanceTemplateGridLoading": "Loading templates"
 }

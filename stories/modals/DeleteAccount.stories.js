@@ -16,7 +16,13 @@ export default {
   },
 };
 
-function DeleteAccountStoryHost({ listStatus = "ready" }) {
+const RULES = [
+  { id: "draft", title: "Mill Lane Tenants Union", status: "Draft" },
+  { id: "rule-1", title: "Juniper Street Food Share", status: "Finished" },
+  { id: "rule-2", title: "Mutual Aid Colorado", status: "Finished" },
+];
+
+function DeleteAccountStoryHost({ listStatus = "ready", rules = RULES }) {
   const [open, setOpen] = useState(true);
   return (
     <div className="min-h-[100dvh] bg-[var(--color-surface-invert-brand-primary)] p-6">
@@ -31,15 +37,7 @@ function DeleteAccountStoryHost({ listStatus = "ready" }) {
         isOpen={open}
         onClose={() => setOpen(false)}
         onConfirm={() => setOpen(false)}
-        rules={[
-          { id: "draft", title: "Mill Lane Tenants Union", status: "Draft" },
-          {
-            id: "rule-1",
-            title: "Juniper Street Food Share",
-            status: "Finished",
-          },
-          { id: "rule-2", title: "Mutual Aid Colorado", status: "Finished" },
-        ]}
+        rules={rules}
         listStatus={listStatus}
         onRetryList={() => undefined}
         onExportPdf={() => undefined}
@@ -51,6 +49,10 @@ function DeleteAccountStoryHost({ listStatus = "ready" }) {
 
 export const Default = {
   render: () => <DeleteAccountStoryHost />,
+};
+
+export const NoRules = {
+  render: () => <DeleteAccountStoryHost rules={[]} />,
 };
 
 export const ListLoading = {

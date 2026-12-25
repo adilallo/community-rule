@@ -10,7 +10,7 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
-import { methodLabelFor } from "./finalReviewChipPresets";
+import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
 import { PREVIEW_SURFACE_TINTS, readableSurfaceColor } from "./previewSurfaceColor";
 import type { DeckId } from "./deckTypes";
@@ -33,14 +33,23 @@ function customMethodCardMetaFromPublishedSelections(
     for (const row of rows) {
       const id = typeof row.id === "string" ? row.id.trim() : "";
       if (!id) continue;
-      // A renamed library card would pass for one the community wrote.
+      // The library's old name for a card would pass for one the community gave it.
       const card = resolveMethodId(deck, id);
-      if (!card || methodLabelFor(card.deck, card.id).length > 0) continue;
+      if (!card) continue;
+      const libraryLabel = methodLabelFor(card.deck, card.id);
+      if (libraryLabel && card.id !== id) continue;
       const label = typeof row.label === "string" ? row.label.trim() : "";
       if (!label) continue;
-      const supportText =
+      const summary =
         typeof row.supportText === "string" ? row.supportText : "";
-      meta[id] = { label, supportText };
+      // Rules published before the library changed its capitals.
+      const keepsLibraryName =
+        label.toLowerCase() === libraryLabel.toLowerCase();
+      if (keepsLibraryName && !summary) continue;
+      meta[id] = {
+        label: keepsLibraryName ? libraryLabel : label,
+        supportText: summary || methodSupportTextFor(deck, id),
+      };
     }
   };
   absorb("communication", ms.communication);
@@ -99,10 +108,8 @@ export function isPublishedRuleHydratePatchIncomplete(
 }
 
 /**
- * Pin flags for method-card facets: persisted for hydration and footer Confirm.
- * Card Stack display pulls selections to the top whenever `selected*` ids are
- * non-empty (`useMethodCardDeckOrdering`); this map still merges on edit /
- * template paths so drafts mirror post-Confirm expectations.
+ * Pin flags for method-card facets, as the footer's Confirm would have stored
+ * them. They do not order the cards: a pick moves none on a deck.
  *
  * Caller should spread onto existing `methodSectionsPinCommitted` so unrelated facets stay
  * as-is (`{ ...prior, ...this }`).

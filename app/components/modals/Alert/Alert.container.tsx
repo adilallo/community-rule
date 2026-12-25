@@ -34,8 +34,8 @@ const NEUTRAL_PADDING_CLASS =
 const TITLE_CLASS: Record<AlertTypeValue, Record<AlertSizeKey, string>> = {
   toast: {
     s: "text-small-label",
-    m: "text-large-label",
-    responsive: "text-small-label md:text-large-label",
+    m: "text-medium-label",
+    responsive: "text-small-label md:text-medium-label",
   },
   banner: {
     s: "text-small-label",
@@ -50,8 +50,8 @@ const DESCRIPTION_CLASS: Record<
 > = {
   toast: {
     s: "text-small-paragraph",
-    m: "text-large-paragraph",
-    responsive: "text-small-paragraph md:text-large-paragraph",
+    m: "text-medium-paragraph",
+    responsive: "text-small-paragraph md:text-medium-paragraph",
   },
   banner: {
     s: "text-small-paragraph",
@@ -164,22 +164,16 @@ const AlertContainer = memo<AlertProps>(
         surfaceClasses={`${surfaceClasses} ${neutral ? colors.edge : "outline-transparent"} outline-solid outline-1 -outline-offset-1 ${colors.surface} ${colors.title}`}
         contentClasses={`flex items-center gap-[var(--space-300)] ${paddingClasses}`}
         actionBesideText={type === "toast" || neutral}
-        actionLook={
-          neutral
-            ? {
-                buttonType: "outline",
-                size: "xsmall",
-                className: "md:button-s",
-              }
-            : {
-                buttonType: "ghost",
-                size: "small",
-                // The negative margin centers it on the first line on phones.
-                className:
-                  "-mt-[6px] self-start md:mt-0 md:self-center md:button-l",
-              }
+        isActionButton={neutral}
+        actionClasses={
+          type === "toast"
+            ? `relative shrink-0 self-start before:absolute before:-inset-3 md:self-center ${
+                status === "default"
+                  ? "focus-visible:shadow-[var(--shadow-focus-default)]"
+                  : "focus-visible:shadow-[var(--shadow-focus-invert)]"
+              } ${(hasBodyText && description ? DESCRIPTION_CLASS : TITLE_CLASS).toast[sizeKey]}`
+            : "mt-[var(--space-100)] text-small-label focus-visible:shadow-[var(--shadow-focus-invert)]"
         }
-        isActionWrapping={!neutral}
         titleClasses={`${TITLE_CLASS[type][sizeKey]} w-full`}
         descriptionClasses={`${DESCRIPTION_CLASS[type][sizeKey]} ${colors.description} w-full`}
         iconName={iconName}

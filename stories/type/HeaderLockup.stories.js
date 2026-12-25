@@ -55,7 +55,7 @@ export const SizeS = {
 export const Centered = {
   args: {
     title: conflictManagement.page.compactTitle,
-    description: `${conflictManagement.page.compactDescriptionBefore}${conflictManagement.page.compactDescriptionLinkLabel}${conflictManagement.page.compactDescriptionAfter}`,
+    description: communityName.description,
     justification: "centered",
     size: "L",
   },

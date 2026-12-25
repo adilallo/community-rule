@@ -23,6 +23,14 @@ export default {
       description:
         "The second button (typically Next) to display on the right side",
     },
+    message: {
+      control: "text",
+      description: "A line beside the second button",
+    },
+    shortMessage: {
+      control: "text",
+      description: "Shorter words for below 640",
+    },
   },
   args: { onBackClick: () => {} },
   tags: ["autodocs"],
@@ -54,5 +62,17 @@ export const WithoutSecondButton = {
   args: {
     hasProgressBar: true,
     secondButton: undefined,
+  },
+};
+
+export const WithMessage = {
+  args: {
+    hasProgressBar: true,
+    message: "No agreement yet for meetings, records or passwords.",
+    secondButton: (
+      <Button buttonType="filled" palette="default" size="xsmall">
+        Confirm
+      </Button>
+    ),
   },
 };

@@ -379,7 +379,7 @@ describe("decision scopes of a template draft", () => {
       ]),
     );
     expect(scopes).toMatchObject({
-      "decision-speeds": ["Sorting decisions", "Small spending"],
+      "when-to-ask-the-group": ["When to ask first", "Small spending"],
       "consensus-decision-making": [
         "Our purpose and values",
         "Who can be a member",

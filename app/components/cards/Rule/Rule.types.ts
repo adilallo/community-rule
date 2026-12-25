@@ -18,6 +18,8 @@ export interface Category {
   chipAriaMode?: "toggle" | "label";
   /** Figma Has Flag: short line after the add chip in the same row. */
   flag?: string;
+  /** The same place without the warning icon. */
+  note?: string;
   onChipClick?: (categoryName: string, chipId: string) => void;
   onAddClick?: (categoryName: string) => void;
   onCustomChipConfirm?: (

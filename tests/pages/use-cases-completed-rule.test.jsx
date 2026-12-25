@@ -281,7 +281,7 @@ describe("UseCaseCompletedRulePage", () => {
       expect(
         dialog.getByText(`Stays with ${fixture.title}`),
       ).toBeInTheDocument();
-      expect(dialog.getByText(/It saves to a@b\.c\./)).toBeInTheDocument();
+      expect(dialog.getByText(/It is in your account, a@b\.c\./)).toBeInTheDocument();
 
       await user.click(confirm);
       expect(mockDuplicateUseCaseTemplate).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import type React from "react";
 import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../../utils/test-utils";
@@ -86,6 +87,43 @@ describe("DeleteAccount modal", () => {
     expect(confirm).toBeEnabled();
     await user.click(confirm);
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks of Rules only when there are some to lose", () => {
+    const copy = messages.modals.deleteAccount;
+    const dialog = (
+      rules: React.ComponentProps<typeof DeleteAccount>["rules"],
+      listStatus: "loading" | "failed" | "ready",
+    ) => (
+      <DeleteAccount
+        isOpen
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        rules={rules}
+        listStatus={listStatus}
+        onRetryList={vi.fn()}
+        onExportPdf={vi.fn()}
+        onExportMarkdown={vi.fn()}
+      />
+    );
+    const { rerender } = render(dialog([], "ready"));
+    expect(screen.getByText(copy.descriptionNoRules)).toBeInTheDocument();
+    expect(screen.queryByText(copy.description)).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.yourRules)).not.toBeInTheDocument();
+
+    // An empty list that is not complete yet may still turn out to hold Rules.
+    for (const status of ["loading", "failed"] as const) {
+      rerender(dialog([], status));
+      expect(screen.getByText(copy.description)).toBeInTheDocument();
+    }
+
+    rerender(
+      dialog(
+        [{ id: "draft", title: "Seed Library", status: "Draft" }],
+        "ready",
+      ),
+    );
+    expect(screen.getByText(copy.description)).toBeInTheDocument();
   });
 
   it("needs the whole list before the account can be deleted", async () => {

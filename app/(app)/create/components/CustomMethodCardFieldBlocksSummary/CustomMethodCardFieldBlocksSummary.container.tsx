@@ -37,6 +37,7 @@ function CustomMethodCardFieldBlocksSummaryContainerComponent({
       readOnly={readOnly}
       emptyValue={em.readout.emptyValue}
       noFileChosen={em.readout.noFileChosen}
+      kindLabels={m.create.customRule.cardDialog.addSection.kinds}
       fieldModalsCopy={{
         badges: { addOptionLabel: fm.badges.addOptionLabel },
         upload: {

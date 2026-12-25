@@ -7,6 +7,12 @@ import type { PublishedMethodSelections } from "./buildPublishPayload";
 import type { CustomMethodCardFieldBlock } from "./customMethodCardFieldBlocks";
 import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import { decisionApproachScopeForPublish } from "./decisionApproachKeyResources";
+import { consensusSentence } from "./consensusShare";
+import { isCatalogMethodCardId } from "./customRuleFacets";
+import {
+  COPIED_CONSENSUS_LEVEL_ID,
+  foldCopiedOwnParts,
+} from "./methodCardOwnParts";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 
@@ -120,16 +126,56 @@ const CM_LABELS: Record<string, string> = {
   restorationFallbacks: "Protections and fallbacks",
 };
 
+/** Names of a library card's own parts, in the order a finished Rule prints them. */
+export const OWN_PART_LABELS = {
+  communication: COMM_LABELS,
+  membership: MEM_LABELS,
+  decisionApproaches: DEC_LABELS,
+  conflictManagement: CM_LABELS,
+} as const;
+
 function consensusLevelBody(
   value: unknown,
   whenMissing: string | null,
   methodId?: string,
 ): string | null {
   const copy = decisionApproachesMessages.consensusLevelDisplay;
-  if (methodId === "lazy-consensus") return copy.lazyConsensus;
+  const isLazy = methodId === "lazy-consensus";
+  if (isLazy && !value) return copy.lazyConsensus;
   if (typeof value !== "number" || Number.isNaN(value)) return whenMissing;
-  if (value === 0) return copy.noSetShare;
-  return `${value}%`;
+  // A Rule from the old slider can hold half or less, which has no words here.
+  if (value > 0 && value <= 50) return `${value}%`;
+  return consensusSentence(value, isLazy);
+}
+
+// Rules finished before the share was printed in words still hold these lines.
+const OLD_NO_NUMBER_LINE = "No set share";
+const OLD_THREE_QUARTERS_LINE = "Our supermajority share";
+
+/**
+ * Reads back what this card would print under "Consensus level". `{}` is the
+ * line of a card that stores no level. `null` means somebody wrote the words,
+ * or another card did, and turning them into a level would print others.
+ */
+export function readPrintedConsensusLevel(
+  words: string,
+  methodId: string,
+): { level?: number } | null {
+  const number = /^(\d+)\s*%?$/.exec(words);
+  if (number && Number(number[1]) <= 100) return { level: Number(number[1]) };
+  if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
+  if (
+    CARDS_AT_THREE_QUARTERS.has(methodId) &&
+    (words === OLD_THREE_QUARTERS_LINE ||
+      words ===
+        decisionApproachesMessages.consensusLevelDisplay.supermajorityShare)
+  ) {
+    return {};
+  }
+  for (let level = 0; level <= 100; level++) {
+    if (consensusLevelBody(level, null, methodId) === words) return { level };
+  }
+  return null;
 }
 
 export function nonEmptyTrimmed(s: unknown): string | null {
@@ -289,9 +335,13 @@ export function sectionFromCommunication(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      COMM_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      customFieldBlocksById?.[m.id],
+    );
     const e = communityRuleEntryFromMethodChip(m.label, sec, COMM_LABELS, {
-      customFieldBlocks: customFieldBlocksById?.[m.id],
+      customFieldBlocks: addedParts,
       supportText: m.supportText,
     });
     if (e) entries.push(e);
@@ -308,9 +358,13 @@ export function sectionFromMembership(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      MEM_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      customFieldBlocksById?.[m.id],
+    );
     const e = communityRuleEntryFromMethodChip(m.label, sec, MEM_LABELS, {
-      customFieldBlocks: customFieldBlocksById?.[m.id],
+      customFieldBlocks: addedParts,
       supportText: m.supportText,
     });
     if (e) entries.push(e);
@@ -320,6 +374,35 @@ export function sectionFromMembership(
     : null;
 }
 
+/**
+ * Library cards that store no level because their steps ask for three
+ * quarters. On any other card that line would claim a share the community
+ * never set.
+ */
+const CARDS_AT_THREE_QUARTERS: ReadonlySet<string> = new Set(
+  decisionApproachesMessages.methods
+    .filter((method) => !("consensusLevel" in method.sections))
+    .map((method) => method.id),
+);
+
+export function isCardAtThreeQuarters(methodId: string): boolean {
+  return CARDS_AT_THREE_QUARTERS.has(methodId);
+}
+
+/** The line this card prints under "Consensus level", or `null` for none. */
+export function printedConsensusLevel(
+  level: number | undefined,
+  methodId: string,
+): string | null {
+  return consensusLevelBody(
+    level,
+    isCardAtThreeQuarters(methodId)
+      ? decisionApproachesMessages.consensusLevelDisplay.supermajorityShare
+      : null,
+    methodId,
+  );
+}
+
 export function sectionFromDecision(
   ms: NonNullable<PublishedMethodSelections["decisionApproaches"]>,
   customFieldBlocksById?: Record<string, CustomMethodCardFieldBlock[]>,
@@ -327,7 +410,26 @@ export function sectionFromDecision(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const savedBlocks = customFieldBlocksById?.[m.id];
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      DEC_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      savedBlocks,
+    );
+    const hasOwnLevel =
+      isCatalogMethodCardId(m.id) ||
+      savedBlocks?.some((block) => block.id === COPIED_CONSENSUS_LEVEL_ID);
+    const hasNumber =
+      typeof sec.consensusLevel === "number" &&
+      !Number.isNaN(sec.consensusLevel);
+    // The card's standard line would contradict a level written by hand.
+    const isLevelInWords =
+      !hasNumber &&
+      addedParts.some(
+        ({ blockTitle }) =>
+          blockTitle.trim().toLowerCase() ===
+          DEC_LABELS.consensusLevel.toLowerCase(),
+      );
     const merged: Record<string, unknown> = { ...sec };
     const scope = formatScopePayload(
       decisionApproachScopeForPublish(
@@ -343,17 +445,14 @@ export function sectionFromDecision(
       m.label,
       withoutUnpublishedDecisionConsensus(
         merged,
-        customFieldBlocksById?.[m.id],
+        hasOwnLevel ? undefined : addedParts,
       ),
       DEC_LABELS,
       {
-        consensusLevelKey: "consensusLevel",
+        consensusLevelKey: isLevelInWords ? undefined : "consensusLevel",
         missingConsensusBody:
-          typeof sec.consensusLevel === "number" &&
-          !Number.isNaN(sec.consensusLevel)
-            ? null
-            : undefined,
-        customFieldBlocks: customFieldBlocksById?.[m.id],
+          CARDS_AT_THREE_QUARTERS.has(m.id) && !hasNumber ? undefined : null,
+        customFieldBlocks: addedParts,
         supportText: m.supportText,
         methodId: m.id,
       },
@@ -372,7 +471,11 @@ export function sectionFromConflict(
   if (ms.length === 0) return null;
   const entries: CommunityRuleEntry[] = [];
   for (const m of ms) {
-    const sec = m.sections as unknown as Record<string, unknown>;
+    const { details: sec, addedParts } = foldCopiedOwnParts(
+      CM_LABELS,
+      m.sections as unknown as Record<string, unknown>,
+      customFieldBlocksById?.[m.id],
+    );
     const merged: Record<string, unknown> = { ...sec };
     const scope =
       formatScopePayload(sec.selectedApplicableScope) ??
@@ -380,7 +483,7 @@ export function sectionFromConflict(
     if (scope) merged.applicableScope = scope;
     delete merged.selectedApplicableScope;
     const e = communityRuleEntryFromMethodChip(m.label, merged, CM_LABELS, {
-      customFieldBlocks: customFieldBlocksById?.[m.id],
+      customFieldBlocks: addedParts,
       supportText: m.supportText,
     });
     if (e) entries.push(e);

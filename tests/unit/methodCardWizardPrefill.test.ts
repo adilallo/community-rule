@@ -3,7 +3,6 @@ import {
   buildMethodCardWizardInitialValues,
   coreValueDetailsFromWizardFieldBlocks,
   facetDetailsToWizardFieldBlocks,
-  overlayFacetPrefillValues,
 } from "../../lib/create/methodCardWizardPrefill";
 import type { CustomMethodCardFieldBlock } from "../../lib/create/customMethodCardFieldBlocks";
 
@@ -12,10 +11,9 @@ const blocks: CustomMethodCardFieldBlock[] = [
   { kind: "text", id: "b1", blockTitle: "Notes", placeholderText: "…" },
 ];
 
-const commHeadings = {
-  corePrinciple: "Core Principle & Scope",
-  logisticsAdmin: "Logistics, Admin & Norms",
-  codeOfConduct: "Code of Conduct",
+const headings = {
+  meaning: "Meaning",
+  signals: "Signals",
 };
 
 describe("buildMethodCardWizardInitialValues", () => {
@@ -46,33 +44,26 @@ describe("buildMethodCardWizardInitialValues", () => {
         persistedBlocks: {},
         draftFieldBlocks: null,
         facetPrefill: {
-          group: "communication",
+          group: "coreValues",
           draft: {
-            corePrinciple: "Privacy first.",
-            logisticsAdmin: "Admins steward access.",
-            codeOfConduct: "No leaks.",
+            meaning: "Privacy first.",
+            signals: "Admins steward access.",
           },
-          headings: commHeadings,
+          headings,
         },
       }).fieldBlocks,
     ).toEqual([
       {
         kind: "text",
-        id: "facet-corePrinciple",
-        blockTitle: "Core Principle & Scope",
+        id: "facet-meaning",
+        blockTitle: "Meaning",
         placeholderText: "Privacy first.",
       },
       {
         kind: "text",
-        id: "facet-logisticsAdmin",
-        blockTitle: "Logistics, Admin & Norms",
+        id: "facet-signals",
+        blockTitle: "Signals",
         placeholderText: "Admins steward access.",
-      },
-      {
-        kind: "text",
-        id: "facet-codeOfConduct",
-        blockTitle: "Code of Conduct",
-        placeholderText: "No leaks.",
       },
     ]);
   });
@@ -100,8 +91,8 @@ describe("buildMethodCardWizardInitialValues", () => {
     const persisted: CustomMethodCardFieldBlock[] = [
       {
         kind: "text",
-        id: "facet-corePrinciple",
-        blockTitle: "Core Principle & Scope",
+        id: "facet-meaning",
+        blockTitle: "Meaning",
         placeholderText: "Stale principle",
       },
       {
@@ -120,20 +111,19 @@ describe("buildMethodCardWizardInitialValues", () => {
         persistedBlocks: { [cardId]: persisted },
         draftFieldBlocks: null,
         facetPrefill: {
-          group: "communication",
+          group: "coreValues",
           draft: {
-            corePrinciple: "Updated principle",
-            logisticsAdmin: "Updated logistics",
-            codeOfConduct: "Updated coc",
+            meaning: "Updated principle",
+            signals: "Updated logistics",
           },
-          headings: commHeadings,
+          headings,
         },
       }).fieldBlocks,
     ).toEqual([
       {
         kind: "text",
-        id: "facet-corePrinciple",
-        blockTitle: "Core Principle & Scope",
+        id: "facet-meaning",
+        blockTitle: "Meaning",
         placeholderText: "Updated principle",
       },
       {
@@ -144,15 +134,9 @@ describe("buildMethodCardWizardInitialValues", () => {
       },
       {
         kind: "text",
-        id: "facet-logisticsAdmin",
-        blockTitle: "Logistics, Admin & Norms",
+        id: "facet-signals",
+        blockTitle: "Signals",
         placeholderText: "Updated logistics",
-      },
-      {
-        kind: "text",
-        id: "facet-codeOfConduct",
-        blockTitle: "Code of Conduct",
-        placeholderText: "Updated coc",
       },
     ]);
   });
@@ -180,106 +164,27 @@ describe("facetDetailsToWizardFieldBlocks", () => {
   it("keeps catalog field headings when facet copy is empty", () => {
     expect(
       facetDetailsToWizardFieldBlocks({
-        group: "communication",
+        group: "coreValues",
         draft: {
-          corePrinciple: "  ",
-          logisticsAdmin: "",
-          codeOfConduct: "",
+          meaning: "  ",
+          signals: "",
         },
-        headings: commHeadings,
+        headings,
       }),
     ).toEqual([
       {
         kind: "text",
-        id: "facet-corePrinciple",
-        blockTitle: "Core Principle & Scope",
+        id: "facet-meaning",
+        blockTitle: "Meaning",
         placeholderText: "  ",
       },
       {
         kind: "text",
-        id: "facet-logisticsAdmin",
-        blockTitle: "Logistics, Admin & Norms",
-        placeholderText: "",
-      },
-      {
-        kind: "text",
-        id: "facet-codeOfConduct",
-        blockTitle: "Code of Conduct",
+        id: "facet-signals",
+        blockTitle: "Signals",
         placeholderText: "",
       },
     ]);
-  });
-
-  it("maps decision scope chips to a badge block", () => {
-    const blocksOut = facetDetailsToWizardFieldBlocks({
-      group: "decisionApproaches",
-      draft: {
-        corePrinciple: "Momentum.",
-        applicableScope: ["Daily Operations"],
-        selectedApplicableScope: [],
-        stepByStepInstructions: "Post a deadline.",
-        consensusLevel: 100,
-        objectionsDeadlocks: "Any member can block.",
-      },
-      headings: {
-        corePrinciple: "Core Principle",
-        applicableScope: "Applicable Scope",
-        stepByStepInstructions: "Step-by-Step Instructions",
-        consensusLevel: "Consensus Level",
-        objectionsDeadlocks: "Objections & Deadlocks",
-      },
-    });
-    expect(blocksOut.find((b) => b.kind === "badges")).toMatchObject({
-      kind: "badges",
-      blockTitle: "Applicable Scope",
-      options: ["Daily Operations"],
-    });
-    expect(blocksOut.find((b) => b.kind === "proportion")).toMatchObject({
-      defaultPercent: 100,
-    });
-  });
-
-  it("omits a consensus proportion when the draft has no consensus level", () => {
-    const blocksOut = facetDetailsToWizardFieldBlocks({
-      group: "decisionApproaches",
-      draft: {
-        corePrinciple: "Momentum.",
-        applicableScope: [],
-        selectedApplicableScope: [],
-        stepByStepInstructions: "Post a deadline.",
-        objectionsDeadlocks: "",
-      },
-      headings: {
-        corePrinciple: "Core Principle",
-        applicableScope: "Applicable Scope",
-        stepByStepInstructions: "Step-by-Step Instructions",
-        consensusLevel: "Consensus Level",
-        objectionsDeadlocks: "Objections & Deadlocks",
-      },
-    });
-    expect(blocksOut.find((b) => b.kind === "proportion")).toBeUndefined();
-  });
-
-  it("does not inject a seeded 75% proportion onto empty custom drafts", () => {
-    const next = overlayFacetPrefillValues([], {
-      group: "decisionApproaches",
-      draft: {
-        corePrinciple: "",
-        applicableScope: [],
-        selectedApplicableScope: [],
-        stepByStepInstructions: "",
-        consensusLevel: 75,
-        objectionsDeadlocks: "",
-      },
-      headings: {
-        corePrinciple: "Core Principle",
-        applicableScope: "Applicable Scope",
-        stepByStepInstructions: "Step-by-Step Instructions",
-        consensusLevel: "Consensus Level",
-        objectionsDeadlocks: "Objections & Deadlocks",
-      },
-    });
-    expect(next).toEqual([]);
   });
 
   it("maps core value meaning and signals onto text blocks", () => {

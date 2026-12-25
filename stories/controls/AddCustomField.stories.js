@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import AddCustomField from "../../app/components/controls/AddCustomField";
 
 /** Figma: Add Custom Field — node `20235:12994` (Community Rule System). */
@@ -14,23 +14,8 @@ export default {
   ],
 };
 
-export const Collapsed = {
-  render: () => {
-    const [active, setActive] = useState(false);
-    return (
-      <AddCustomField
-        active={active}
-        onPressAdd={() => setActive(true)}
-        onSelectFieldType={() => {}}
-      />
-    );
-  },
-};
-
-export const Expanded = {
+export const Default = {
   args: {
-    active: true,
-    onPressAdd: () => {},
     onSelectFieldType: () => {},
   },
 };

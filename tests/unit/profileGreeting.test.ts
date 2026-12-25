@@ -13,9 +13,10 @@ const ago = (hours: number) => new Date(NOW - hours * HOUR).toISOString();
 function rule(
   hoursAgo: number,
   role: MyPublishedRule["role"] = "owner",
+  id = "r1",
 ): MyPublishedRule {
   return {
-    id: "r1",
+    id,
     title: "Oak Street Garden",
     summary: null,
     role,
@@ -26,6 +27,7 @@ function rule(
   };
 }
 
+const copied = rule(1, "owner", "copy");
 const noDraft = { hasDraft: false } as const;
 const draft = (hoursAgo: number) => ({
   hasDraft: true as const,
@@ -50,10 +52,15 @@ describe("profileGreeting", () => {
     ["an old Rule on a new device", [rule(72)], noDraft, null, "return"],
     ["an old draft on a new device", [], draft(72), null, "return"],
     ["an empty account seen before", [], noDraft, 5, "return"],
+    ["a first Rule that is a copy", [copied], noDraft, null, "return"],
+    ["a copy made since the last visit", [copied], noDraft, 5, "return"],
+    ["a copy and a finished Rule", [copied, rule(1)], noDraft, 5, "finished"],
+    ["a copy and a Rule already seen", [copied, rule(9)], noDraft, 5, "return"],
   ] as const)("%s", (_name, rules, savedDraft, visitHoursAgo, expected) => {
     expect(
       profileGreeting({
         rules: [...rules],
+        copiedRuleIds: ["copy"],
         draft: savedDraft,
         lastVisit: visitHoursAgo === null ? null : NOW - visitHoursAgo * HOUR,
         now: NOW,
@@ -64,9 +71,18 @@ describe("profileGreeting", () => {
 
 describe("last Profile visit", () => {
   it("belongs to one account", () => {
-    writeLastProfileVisit("u1", NOW);
-    expect(readLastProfileVisit("u1")).toBe(NOW);
+    const visit = { at: NOW, hadRule: true };
+    writeLastProfileVisit("u1", visit);
+    expect(readLastProfileVisit("u1")).toEqual(visit);
     expect(readLastProfileVisit("u2")).toBeNull();
+  });
+
+  it("reads a visit stored before Rules were remembered", () => {
+    localStorage.setItem(
+      "profile.lastVisit",
+      JSON.stringify({ userId: "u1", at: NOW }),
+    );
+    expect(readLastProfileVisit("u1")).toEqual({ at: NOW, hadRule: false });
   });
 
   it("reads as no visit when storage is off or holds something else", () => {
@@ -78,7 +94,9 @@ describe("last Profile visit", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("denied");
     });
-    expect(() => writeLastProfileVisit("u1", NOW)).not.toThrow();
+    expect(() =>
+      writeLastProfileVisit("u1", { at: NOW, hadRule: true }),
+    ).not.toThrow();
     expect(readLastProfileVisit("u1")).toBeNull();
   });
 });

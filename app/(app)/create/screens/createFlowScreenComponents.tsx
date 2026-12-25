@@ -4,8 +4,10 @@
  * new steps do not drift.
  *
  * First-stage screens are statically imported so name → kind has no blank
- * gap. So is Invite: a lazy screen can be drawn again while the page loads,
- * and an address already typed is lost. Later wizard screens stay lazy-loaded.
+ * gap. So are the four decks: a lazy one shows a gray bar before its title and
+ * loading cards. And Invite: a lazy screen can be drawn again while the page
+ * loads, and an address already typed is lost. The other wizard screens stay
+ * lazy-loaded.
  */
 
 import dynamic from "next/dynamic";
@@ -18,6 +20,10 @@ import { SetupQuestionsScreen } from "./select/SetupQuestionsScreen";
 import { CommunityStructureSelectScreen } from "./select/CommunityStructureSelectScreen";
 import { ConfirmStakeholdersScreen } from "./select/ConfirmStakeholdersScreen";
 import { CommunityReviewScreen } from "./review/CommunityReviewScreen";
+import { CommunicationMethodsScreen } from "./card/CommunicationMethodsScreen";
+import { MembershipMethodsScreen } from "./card/MembershipMethodsScreen";
+import { ConflictManagementScreen } from "./card/ConflictManagementScreen";
+import { DecisionApproachesScreen } from "./right-rail/DecisionApproachesScreen";
 
 const loadingPlaceholder = () => (
   <div
@@ -44,34 +50,6 @@ const FinalReviewScreen = dynamic(
   () =>
     import("./review/FinalReviewScreen").then((m) => ({
       default: m.FinalReviewScreen,
-    })),
-  { loading: loadingPlaceholder },
-);
-const CommunicationMethodsScreen = dynamic(
-  () =>
-    import("./card/CommunicationMethodsScreen").then((m) => ({
-      default: m.CommunicationMethodsScreen,
-    })),
-  { loading: loadingPlaceholder },
-);
-const MembershipMethodsScreen = dynamic(
-  () =>
-    import("./card/MembershipMethodsScreen").then((m) => ({
-      default: m.MembershipMethodsScreen,
-    })),
-  { loading: loadingPlaceholder },
-);
-const ConflictManagementScreen = dynamic(
-  () =>
-    import("./card/ConflictManagementScreen").then((m) => ({
-      default: m.ConflictManagementScreen,
-    })),
-  { loading: loadingPlaceholder },
-);
-const DecisionApproachesScreen = dynamic(
-  () =>
-    import("./right-rail/DecisionApproachesScreen").then((m) => ({
-      default: m.DecisionApproachesScreen,
     })),
   { loading: loadingPlaceholder },
 );

@@ -65,8 +65,14 @@ export function CreateFlowTopNavView({
       role="banner"
       aria-label={bannerAriaLabel}
     >
+      {/* The steps start their titles at a set height on the screen, so with
+          only Exit in it the bar keeps its height when text is enlarged. */}
       <nav
-        className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
+        className={`page-container flex items-center justify-between ${
+          hasActions
+            ? "py-[var(--space-300)] md:py-[var(--space-400)]"
+            : "min-h-[54px] py-[var(--space-100)] md:min-h-[72px]"
+        }`}
         role="navigation"
         aria-label={navAriaLabel}
       >

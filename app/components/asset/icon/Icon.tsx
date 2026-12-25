@@ -18,6 +18,7 @@ import ExclamationIcon from "./exclamation.svg";
 import ExpandMoreIcon from "./expand_more.svg";
 import HelpIcon from "./help.svg";
 import ImageGlyphIcon from "./image.svg";
+import InfoIcon from "./info.svg";
 import LinkIcon from "./link.svg";
 import LogOutIcon from "./log_out.svg";
 import MailIcon from "./mail.svg";
@@ -52,6 +53,7 @@ export const ICON_NAME_OPTIONS = [
   "expand_more",
   "help",
   "image",
+  "info",
   "link",
   "log_out",
   "mail",
@@ -94,6 +96,7 @@ const iconMap: Record<IconName, SvgComponent> = {
   expand_more: ExpandMoreIcon,
   help: HelpIcon,
   image: ImageGlyphIcon,
+  info: InfoIcon,
   link: LinkIcon,
   log_out: LogOutIcon,
   mail: MailIcon,

@@ -83,11 +83,8 @@ export function CommunitySizeSelectScreen() {
     });
   };
 
-  const handleCommunitySizeClick = (chipId: string) => {
-    const current = communitySizeOptions.find((opt) => opt.state === "selected");
-    const nextId = current?.id === chipId ? null : chipId;
-    persistSelection(withSoleSelection(communitySizeOptions, nextId));
-  };
+  const handleCommunitySizeClick = (chipId: string) =>
+    persistSelection(withSoleSelection(communitySizeOptions, chipId));
 
   const showSizeError =
     attempted && soleSizeId(state.selectedCommunitySizeIds) == null;
@@ -95,6 +92,9 @@ export function CommunitySizeSelectScreen() {
   const multiSelectBlock = (
     <MultiSelect
       hasFormHeader={false}
+      groupName={cs.header.title}
+      selectionMode="single"
+      chipAriaMode="label"
       size="m"
       options={communitySizeOptions}
       onChipClick={handleCommunitySizeClick}

@@ -1,15 +1,15 @@
+import type { ReactNode } from "react";
 import type {
   AlertSizeValue,
   AlertStatusValue,
   AlertTypeValue,
-  ButtonTypeValue,
-  SizeValue,
 } from "../../../../lib/propNormalization";
 import type { IconName } from "../../asset/icon/Icon";
 
 export interface AlertProps {
   title: string;
-  description?: string;
+  /** Text. A link inside the sentence is a button the caller underlines. */
+  description?: ReactNode;
   /**
    * Alert status. `neutral` has an edge and no fill, for light surfaces, and is
    * drawn as a banner only.
@@ -42,7 +42,7 @@ export interface AlertProps {
    */
   hasTrailingIcon?: boolean;
   onClose?: () => void;
-  /** Optional trailing action (Figma “Resend”). */
+  /** Underlined, and in a toast on the right, level with the message (Undo). */
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
@@ -50,7 +50,7 @@ export interface AlertProps {
 
 export interface AlertViewProps {
   title: string;
-  description?: string;
+  description?: ReactNode;
   hasLeadingIcon: boolean;
   hasBodyText: boolean;
   hasTrailingIcon: boolean;
@@ -58,13 +58,9 @@ export interface AlertViewProps {
   surfaceClasses: string;
   contentClasses: string;
   actionBesideText: boolean;
-  actionLook: {
-    buttonType: ButtonTypeValue;
-    size: SizeValue;
-    className?: string;
-  };
-  /** Whether an action beside the text may drop under it when space is short. */
-  isActionWrapping: boolean;
+  /** An edged button that stays beside the text, in place of underlined words. */
+  isActionButton: boolean;
+  actionClasses: string;
   titleClasses: string;
   descriptionClasses: string;
   iconName: IconName;

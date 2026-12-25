@@ -12,6 +12,9 @@ import type { CreateFlowFooterProps } from "./CreateFlowFooter.types";
 const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
   ({
     secondButton,
+    message,
+    shortMessage,
+    messageId,
     hasProgressBar = true,
     proportionBarProgress,
     onBackClick,
@@ -26,6 +29,9 @@ const CreateFlowFooterContainer = memo<CreateFlowFooterProps>(
     return (
       <CreateFlowFooterView
         secondButton={secondButton}
+        message={message}
+        shortMessage={shortMessage}
+        messageId={messageId}
         hasProgressBar={hasProgressBar}
         proportionBarProgress={proportionBarProgress}
         onBackClick={onBackClick}

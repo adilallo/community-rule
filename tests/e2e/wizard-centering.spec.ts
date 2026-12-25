@@ -150,6 +150,94 @@ for (const [width, height, scrolls] of [
   });
 }
 
+/** The heading's first line, and the values with the row above them. */
+async function valuesPlaces(page: Page) {
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  const title = await box(page.getByRole("heading", { level: 1 }));
+  const options = await box(values(page).locator("> div"));
+  const main = await box(page.getByRole("main"));
+  return {
+    title: Math.round(title.y),
+    above: options.y - (title.y + title.height),
+    below: main.y + main.height - (options.y + options.height),
+  };
+}
+
+for (const [width, height, top, fits] of [
+  [390, 844, 93, false],
+  [639, 1000, 93, true],
+  [640, 900, 115, true],
+  [640, 640, 115, false],
+  [768, 1024, 115, true],
+  [1023, 768, 115, true],
+] as const) {
+  test(`the values title starts at ${top} at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await open(page, "core-values", width, height);
+    const before = await valuesPlaces(page);
+    expect(before.title).toBe(top);
+    if (fits)
+      expect(Math.abs(before.above - before.below)).toBeLessThanOrEqual(1);
+    else expect(Math.round(before.above)).toBe(36);
+
+    const expectStill = async () => {
+      const now = await valuesPlaces(page);
+      expect(now.title).toBe(top);
+      expect(Math.abs(now.above - before.above)).toBeLessThan(0.1);
+    };
+    await button(page, "Search").click();
+    await page.getByRole("searchbox").fill("rest");
+    await expect(button(page, "Empathy")).toHaveCount(0);
+    await expectStill();
+    await page.getByRole("searchbox").fill("zzz");
+    await expectStill();
+    await page.keyboard.press("Escape");
+    await expectStill();
+
+    await button(page, "Accessibility").click();
+    await button(page, "Add to Rule").click();
+    await expect(page.getByText("1 of 6 picked")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectStill();
+  });
+}
+
+for (const [width, top] of [
+  [390, 93],
+  [639, 93],
+  [640, 115],
+  [768, 115],
+  [1023, 115],
+]) {
+  test(`the values title starts at ${top} with text twice as large at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, "core-values", width, 800);
+    await page.getByRole("main").evaluate((main) => {
+      const sizes = [...main.querySelectorAll<HTMLElement>("*")].map(
+        (el) => [el, getComputedStyle(el)] as const,
+      );
+      const doubled = sizes.map(
+        ([el, { fontSize, lineHeight }]) =>
+          [el, parseFloat(fontSize) * 2, parseFloat(lineHeight) * 2] as const,
+      );
+      for (const [el, size, line] of doubled) {
+        el.style.fontSize = `${size}px`;
+        el.style.lineHeight = `${line}px`;
+      }
+    });
+    const { title, above } = await valuesPlaces(page);
+    expect(title).toBe(top);
+    expect(Math.round(above)).toBe(36);
+    expect(
+      await page
+        .getByRole("main")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
 test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
   await open(page, "core-values", 1280, 800);
   expect(await values(page).getByRole("listitem").count()).toBeGreaterThan(73);
@@ -162,7 +250,6 @@ test("every value shows at 1280 by 800 without scrolling", async ({ page }) => {
 });
 
 for (const [step, width, height] of [
-  ["core-values", 1023, 800],
   ["core-values", 1280, 460],
   ["confirm-stakeholders", 1280, 800],
 ] as const) {

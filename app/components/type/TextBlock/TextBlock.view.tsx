@@ -53,7 +53,9 @@ function LabeledRowView({ row }: { row: TextRow }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <h4 className={`${ROW_LABEL_CLASS} m-0`}>{row.label}</h4>
+      {row.label.trim() ? (
+        <h4 className={`${ROW_LABEL_CLASS} m-0`}>{row.label}</h4>
+      ) : null}
       {imageSrc ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- same-origin or absolute upload URL */}
