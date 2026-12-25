@@ -128,6 +128,16 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
   }
 
   const mailedTo = () => sendInviteMock.mock.calls.map(([mail]) => mail.to);
+  const mailedAgreement = () =>
+    sendInviteMock.mock.calls.map(([mail]) => mail.agreement);
+
+  /** The owner fills in "Your community agreed to it on…" on the Rule. */
+  async function agree(ruleId: string, date: string | null) {
+    await prisma.publishedRule.update({
+      where: { id: ruleId },
+      data: { agreementRecordedAt: new Date(), agreementDate: date },
+    });
+  }
 
   function storedRule(readers = 0, invitedAt = new Date()) {
     return prisma.publishedRule.create({
@@ -414,6 +424,28 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
       expect(mailedTo().sort()).toEqual(waiting);
     });
 
+    it("tells the people still waiting that the community agreed in the meantime", async () => {
+      const first = Array.from({ length: 5 }, (_, i) => `p${i}@example.org`);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      sendInviteMock.mockImplementation(() => held);
+      const finish = publish([...first, "last@example.org"]);
+      await vi.waitFor(() => expect(sendInviteMock).toHaveBeenCalledTimes(5));
+
+      const { id } = await prisma.publishedRule.findFirstOrThrow({
+        where: { userId: owner.id },
+      });
+      await agree(id, "25 April 2027");
+      release();
+      await finish;
+
+      expect(mailedTo()[5]).toBe("last@example.org");
+      expect(mailedAgreement()).toEqual([
+        ...first.map(() => ({ recorded: false, date: null })),
+        { recorded: true, date: "25 April 2027" },
+      ]);
+    });
+
     it("refuses a resend until the first mail is settled", async () => {
       const rule = await storedRule();
       const rosa = holdMailTo("rosa@example.org");
@@ -478,6 +510,27 @@ describe.skipIf(databaseUrl === "")("Invitations on Postgres", () => {
 
     expect(await statuses(rule.id)).toEqual({ "reader-0@example.org": "pending" });
     expect(sendInviteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in a second try and in a resend what is agreed by then", async () => {
+    const rule = await storedRule();
+    sendInviteMock.mockRejectedValueOnce(new Error("refused"));
+    expect((await invite(rule.id, "rosa@example.org")).status).toBe(502);
+
+    await agree(rule.id, null);
+    expect((await invite(rule.id, "rosa@example.org")).status).toBe(201);
+
+    await agree(rule.id, "25 April 2027");
+    const row = await prisma.ruleStakeholder.findFirstOrThrow({
+      where: { ruleId: rule.id },
+    });
+    expect((await resend(rule.id, row.id)).status).toBe(200);
+
+    expect(mailedAgreement()).toEqual([
+      { recorded: false, date: null },
+      { recorded: true, date: null },
+      { recorded: true, date: "25 April 2027" },
+    ]);
   });
 
   it("keeps the earlier link when a resend could not be mailed", async () => {

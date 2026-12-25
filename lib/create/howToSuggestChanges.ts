@@ -6,16 +6,21 @@ export const HOW_TO_SUGGEST_CHANGES_MAX = 200;
 /** They turn the text after them around, in the email and in the banner. */
 const DIRECTION_OVERRIDES = /[‪-‮⁦-⁩]/g;
 
+/** Typed words that can stand inside a sentence of ours. */
+export function onOneLine(value: string): string {
+  return value
+    .replace(DIRECTION_OVERRIDES, "")
+    .replace(/[\s\p{Cc}]+/gu, " ")
+    .trim();
+}
+
 /**
  * One line of text, or `""`. Anyone can send any document to the server, so
  * readers go through this too, not only the field.
  */
 export function tidyHowToSuggestChanges(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value
-    .replace(DIRECTION_OVERRIDES, "")
-    .replace(/[\s\p{Cc}]+/gu, " ")
-    .trim()
+  return onOneLine(value)
     .slice(0, HOW_TO_SUGGEST_CHANGES_MAX)
     .replace(/[\uD800-\uDBFF]$/, "")
     .trim();

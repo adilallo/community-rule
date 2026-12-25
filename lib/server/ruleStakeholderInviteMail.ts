@@ -1,12 +1,16 @@
 import { ASSETS, getAssetPath } from "../assetUtils";
 import { mailLegalFooterHtml, mailLegalFooterUrls } from "./mailLegalFooter";
-import { howToSuggestChangesSentence } from "../create/howToSuggestChanges";
+import {
+  howToSuggestChangesSentence,
+  onOneLine,
+} from "../create/howToSuggestChanges";
 import {
   clipCommunityInviteDescription,
   communityInviteInitials,
   communityPossessive,
   inviteRuleCountsLabel,
 } from "../create/ruleInviteCardMeta";
+import type { RuleAgreement } from "../ruleAgreement";
 
 export const RULE_STAKEHOLDER_INVITE_LOGO_PATH = getAssetPath(ASSETS.LOGO_MARK);
 
@@ -44,12 +48,28 @@ export function ruleStakeholderInviteCopyUrl(verifyUrl: string): string {
   return `${verifyUrl}${verifyUrl.includes("?") ? "&" : "?"}copy=1`;
 }
 
+/** What the Rule's record says when the mail goes out, not when it was asked for. */
+export type InviteAgreement = Pick<RuleAgreement, "recorded" | "date">;
+
+function agreementLine({ recorded, date }: InviteAgreement): string {
+  if (!recorded) {
+    return "This is a first version for your community to talk through. Nobody has agreed to it yet.";
+  }
+  // A Rule that changed after its community agreed needs its own line here,
+  // before these two. The record does not say so yet.
+  const day = onOneLine(date ?? "").replace(/\.+$/, "");
+  return day
+    ? `Your community agreed to it on ${day}.`
+    : "Your community agreed to it.";
+}
+
 export type RuleStakeholderInviteMailInput = {
   to: string;
   verifyUrl: string;
   origin: string;
   communityName: string;
   inviterEmail: string;
+  agreement: InviteAgreement;
   summary?: string | null;
   document?: unknown;
 };
@@ -74,7 +94,7 @@ export function buildRuleStakeholderInviteMail(
   const initials = communityInviteInitials(communityName);
   const countsLabel = inviteRuleCountsLabel(input.document);
   const subject = `Read the Rule of ${communityName}`;
-  const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree.`;
+  const intro = `${inviterEmail} invited you. This Rule sets out how the community talks, who belongs, how it decides and what happens when people disagree. ${agreementLine(input.agreement)}`;
   const suggest = `${SUGGEST_LEAD} ${
     howToSuggestChangesSentence(input.document) ||
     "Bring it to the next meeting."

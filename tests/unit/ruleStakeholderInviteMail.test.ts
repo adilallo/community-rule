@@ -10,6 +10,8 @@ import {
 const VERIFY_URL =
   "https://communityrule.info/api/invites/rule-stakeholder/verify?token=abc";
 
+const NOT_AGREED = { recorded: false, date: null };
+
 describe("stakeholder invite reply address", () => {
   it("uses a mailbox as Reply-To and keeps a missing address out of the header", () => {
     expect(stakeholderInviteReplyTo("  Maya@Example.org ")).toBe(
@@ -36,6 +38,7 @@ describe("buildRuleStakeholderInviteMail", () => {
     origin: "https://communityrule.info",
     communityName: "Juniper Street Food Share",
     inviterEmail: "maya@example.org",
+    agreement: NOT_AGREED,
     summary:
       "A food share that runs every Sunday on Juniper Street. Volunteers collect surplus from two grocers and a farm stand and share it with neighbors.",
     document: {
@@ -120,6 +123,60 @@ describe("buildRuleStakeholderInviteMail", () => {
     }
   });
 
+  const intro = (agreement: { recorded: boolean; date: string | null }) => {
+    const { html, text } = buildRuleStakeholderInviteMail({
+      to: "rosa@example.org",
+      verifyUrl: VERIFY_URL,
+      origin: "https://communityrule.info",
+      communityName: "Juniper Street Food Share",
+      inviterEmail: "maya@example.org",
+      agreement,
+    });
+    const after = (from: string) =>
+      from
+        .split("what happens when people disagree. ")[1]
+        ?.split(/<\/p>|\n/)[0];
+    return { html: after(html), text: after(text) };
+  };
+
+  it.each([
+    [
+      "nobody has agreed yet",
+      NOT_AGREED,
+      "This is a first version for your community to talk through. Nobody has agreed to it yet.",
+    ],
+    [
+      "the community agreed on a day",
+      { recorded: true, date: "25 April 2027" },
+      "Your community agreed to it on 25 April 2027.",
+    ],
+    [
+      "the typed day ends with a full stop and holds a line break",
+      { recorded: true, date: "25 April\n2027. " },
+      "Your community agreed to it on 25 April 2027.",
+    ],
+    [
+      "no day was typed",
+      { recorded: true, date: null },
+      "Your community agreed to it.",
+    ],
+    [
+      "the typed day is blank",
+      { recorded: true, date: " . " },
+      "Your community agreed to it.",
+    ],
+  ])("ends the intro with the agreement when %s", (_case, agreement, line) => {
+    expect(intro(agreement)).toEqual({ html: line, text: line });
+  });
+
+  it("sends a typed day as plain text", () => {
+    const { html, text } = intro({ recorded: true, date: "<b>May & June</b>" });
+    expect(text).toBe("Your community agreed to it on <b>May & June</b>.");
+    expect(html).toBe(
+      "Your community agreed to it on &lt;b&gt;May &amp; June&lt;/b&gt;.",
+    );
+  });
+
   const suggestLine = (howToSuggestChanges?: string) => {
     const { html, text } = buildRuleStakeholderInviteMail({
       to: "rosa@example.org",
@@ -127,6 +184,7 @@ describe("buildRuleStakeholderInviteMail", () => {
       origin: "https://communityrule.info",
       communityName: "Juniper Street Food Share",
       inviterEmail: "maya@example.org",
+      agreement: NOT_AGREED,
       document: { sections: [], howToSuggestChanges },
     });
     const line = (from: string) =>
@@ -168,6 +226,7 @@ describe("buildRuleStakeholderInviteMail", () => {
       origin: "https://communityrule.info",
       communityName: "Juniper Street Food Share",
       inviterEmail: "maya@example.org",
+      agreement: NOT_AGREED,
     });
     expect(html).toContain(">Privacy</a>");
     expect(text).toContain("\nPrivacy https://communityrule.info/privacy\n");
