@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { waitFor, within } from "@testing-library/react";
+import { render as renderBare, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render, screen } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
 import { CreateFlowFinishingProvider } from "../../app/(app)/create/context/CreateFlowFinishingContext";
-import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
+import {
+  CreateFlowProvider,
+  useCreateFlow,
+} from "../../app/(app)/create/context/CreateFlowContext";
+import { MessagesProvider } from "../../app/contexts/MessagesContext";
+import messages from "../../messages/en/index";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 vi.mock("../../lib/create/api", async (importOriginal) => {
@@ -40,6 +46,27 @@ const SEED_RULE: Partial<CreateFlowState> = {
     },
   },
 };
+
+/** The page as the server drew it, typed into, then brought to life. */
+function openTyped(typed: string) {
+  const page = (
+    <MessagesProvider messages={messages}>
+      <CreateFlowProvider>
+        <ConfirmStakeholdersScreen />
+      </CreateFlowProvider>
+    </MessagesProvider>
+  );
+  const container = document.body.appendChild(document.createElement("div"));
+  container.innerHTML = renderToString(page);
+  const field = screen.getByRole<HTMLInputElement>("textbox", {
+    name: /Add people by email/i,
+  });
+  field.value = typed;
+  field.focus();
+  renderBare(page, { container, hydrate: true });
+  expect(screen.getByRole("textbox", { name: /Add people/i })).toBe(field);
+  return field;
+}
 
 describe("ConfirmStakeholdersScreen", () => {
   beforeEach(() => {
@@ -280,6 +307,32 @@ describe("ConfirmStakeholdersScreen", () => {
     ).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(field()).toHaveFocus();
+  });
+
+  it.each(["Enter", "Add"])(
+    "keeps an address typed before the page was ready and adds it with %s",
+    async (way) => {
+      const user = userEvent.setup();
+      const field = openTyped("rosa@example.org");
+      expect(await screen.findByText("maya@example.org")).toBeInTheDocument();
+      expect(field).toHaveValue("rosa@example.org");
+      expect(screen.queryByText("rosa@example.org")).not.toBeInTheDocument();
+      const add = screen.getByRole("button", { name: "Add" });
+      expect(add).toBeEnabled();
+
+      if (way === "Enter") await user.type(field, "{Enter}");
+      else await user.click(add);
+      expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+      expect(field).toHaveValue("");
+      expect(add).toBeDisabled();
+    },
+  );
+
+  it("leaves Add off when nothing was typed before the page was ready", async () => {
+    const field = openTyped("");
+    expect(await screen.findByText("maya@example.org")).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
   });
 
   it("holds the list still while the Rule is being finished", async () => {

@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -112,6 +113,13 @@ export function ConfirmStakeholdersScreen() {
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const removedIndexRef = useRef<number | null>(null);
+
+  // Text typed before the page's scripts arrive fires no `onChange`, and the
+  // next render empties the box. A plain effect can run after that render.
+  useLayoutEffect(() => {
+    const typed = fieldRef.current?.value;
+    if (typed) setDraftEmail(typed);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

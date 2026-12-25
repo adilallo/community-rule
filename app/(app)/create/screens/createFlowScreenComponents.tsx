@@ -4,7 +4,8 @@
  * new steps do not drift.
  *
  * First-stage screens are statically imported so name → kind has no blank
- * gap. Later wizard screens stay lazy-loaded.
+ * gap. So is Invite: a lazy screen can be drawn again while the page loads,
+ * and an address already typed is lost. Later wizard screens stay lazy-loaded.
  */
 
 import dynamic from "next/dynamic";
@@ -15,6 +16,7 @@ import { CreateFlowTextFieldScreen } from "./text/CreateFlowTextFieldScreen";
 import { CommunitySizeSelectScreen } from "./select/CommunitySizeSelectScreen";
 import { SetupQuestionsScreen } from "./select/SetupQuestionsScreen";
 import { CommunityStructureSelectScreen } from "./select/CommunityStructureSelectScreen";
+import { ConfirmStakeholdersScreen } from "./select/ConfirmStakeholdersScreen";
 import { CommunityReviewScreen } from "./review/CommunityReviewScreen";
 
 const loadingPlaceholder = () => (
@@ -28,13 +30,6 @@ const CoreValuesSelectScreen = dynamic(
   () =>
     import("./select/CoreValuesSelectScreen").then((m) => ({
       default: m.CoreValuesSelectScreen,
-    })),
-  { loading: loadingPlaceholder },
-);
-const ConfirmStakeholdersScreen = dynamic(
-  () =>
-    import("./select/ConfirmStakeholdersScreen").then((m) => ({
-      default: m.ConfirmStakeholdersScreen,
     })),
   { loading: loadingPlaceholder },
 );
