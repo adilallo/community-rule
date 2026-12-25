@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import { COMMUNITY_AVATAR_ACCEPT } from "../../../../lib/create/createFlowUploadValidation";
+import { readLogoDraft } from "../../../../lib/create/logoDraft";
 import {
   createFlowUploadFailureMessageKey,
   uploadCreateFlowFile,
@@ -86,8 +87,10 @@ export function useCommunityAvatarUpload(): {
       markCreateFlowInteraction();
       setErrorMessage(null);
       setBusy(true);
+      const draft = readLogoDraft();
       try {
         const { url } = await uploadCreateFlowFile(file, "communityAvatar");
+        if (readLogoDraft() !== draft) return;
         setLocalPreviewUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
           return null;
@@ -100,6 +103,7 @@ export function useCommunityAvatarUpload(): {
           previewSurfaceColor: undefined,
         });
       } catch (err) {
+        if (readLogoDraft() !== draft) return;
         setErrorMessage(resolveUploadError(err));
       } finally {
         setBusy(false);

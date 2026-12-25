@@ -1,14 +1,19 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { AsyncConfirmOptions } from "../../../hooks/useAsyncConfirm";
 import { useMessages } from "../../../contexts/MessagesContext";
-import {
-  createFlowStateForEditingPublishedRule,
-  publishedRuleEditWouldReplaceDraft,
-} from "../../../../lib/create/beginEditingPublishedRule";
+import { createFlowStateForEditingPublishedRule } from "../../../../lib/create/beginEditingPublishedRule";
 import { readLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { useCreateFlow } from "../context/CreateFlowContext";
+import {
+  finishedRuleWouldReplaceDraft,
+  replaceBrowserDraft,
+} from "../utils/continueSavedDraft";
+import { seedContinuedDraftLocalStorage } from "../utils/seedContinuedDraftLocalStorage";
+
+/** The press being answered. The header and the page each have a button. */
+let currentPress: object | null = null;
 
 /**
  * Loads the finished Rule into the wizard, asking first when that would
@@ -22,24 +27,54 @@ export function useEditFinishedRule(
 ) {
   const { state, replaceState } = useCreateFlow();
   const { draftQuestion } = useMessages();
+  // The question can stay open for hours while another tab changes the draft.
+  const stateRef = useRef(state);
+  useLayoutEffect(() => {
+    stateRef.current = state;
+  });
+
+  const ownPressRef = useRef<object | null>(null);
+  useEffect(
+    () => () => {
+      // Its question is gone with the page and never gets an answer.
+      if (currentPress === ownPressRef.current) currentPress = null;
+    },
+    [],
+  );
 
   return useCallback(
     async (purpose: "edit" | "invite" = "edit"): Promise<boolean> => {
-      const last = readLastPublishedRule();
-      if (!last) return false;
-      if (publishedRuleEditWouldReplaceDraft(state, last)) {
-        const agreed = await requestConfirm({
-          title: draftQuestion[purpose].title,
-          description: draftQuestion[purpose].description,
-          proceedText: draftQuestion[purpose].proceed,
-          cancelText: draftQuestion.keep,
-          keepFirst: true,
+      const asked = readLastPublishedRule();
+      if (!asked || currentPress) return false;
+      const press = {};
+      currentPress = press;
+      ownPressRef.current = press;
+      try {
+        return await replaceBrowserDraft({
+          onScreen: () => stateRef.current,
+          losesDraft: (found) => finishedRuleWouldReplaceDraft(asked, found),
+          ask: () =>
+            requestConfirm({
+              title: draftQuestion[purpose].title,
+              description: draftQuestion[purpose].description,
+              proceedText: draftQuestion[purpose].proceed,
+              cancelText: draftQuestion.keep,
+              keepFirst: true,
+            }),
+          write: () => {
+            const rule = readLastPublishedRule();
+            if (currentPress !== press || rule?.id !== asked.id) return false;
+            const edit = createFlowStateForEditingPublishedRule(rule);
+            seedContinuedDraftLocalStorage(edit);
+            // Storage does not reach the page until the session is known.
+            replaceState(edit);
+            return true;
+          },
         });
-        if (!agreed) return false;
+      } finally {
+        if (currentPress === press) currentPress = null;
       }
-      replaceState(createFlowStateForEditingPublishedRule(last));
-      return true;
     },
-    [replaceState, requestConfirm, state, draftQuestion],
+    [replaceState, requestConfirm, draftQuestion],
   );
 }

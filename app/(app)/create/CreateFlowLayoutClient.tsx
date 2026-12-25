@@ -63,7 +63,7 @@ import {
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
-import type { CreateFlowStep } from "./types";
+import type { CreateFlowState, CreateFlowStep } from "./types";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
 import {
@@ -87,6 +87,8 @@ import {
 } from "../../../lib/create/publishedDocumentToCreateFlowState";
 import { METHOD_FACET_API_SECTION_IDS } from "../../../lib/create/customRuleFacets";
 import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
+import { forgetFlushedCommunityAvatarUrl } from "../../../lib/create/flushPendingCommunityAvatar";
+import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
 import { ruleSurfaceColor } from "../../../lib/create/previewSurfaceColor";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import {
@@ -153,6 +155,16 @@ import {
 } from "./context/CreateFlowToastContext";
 
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
+
+/**
+ * For a finished Rule filled in over another draft. A Rule without a logo has
+ * no field for it, so the other draft's logo would stay and be saved with it.
+ */
+function dropLogoOfOtherDraft(): Partial<CreateFlowState> {
+  void clearPendingCommunityAvatarFile();
+  forgetFlushedCommunityAvatarUrl();
+  return { communityAvatarUrl: undefined, communityAvatarFileName: undefined };
+}
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
@@ -682,6 +694,13 @@ function CreateFlowLayoutContent({
     }
   }, [currentStep]);
 
+  // An address can load the finished Rule over a draft. The page is empty until
+  // the stored draft is read, and then the logo may be the edit's own.
+  const isOtherDraftOnScreen =
+    !state.editingPublishedRuleId?.trim() &&
+    // These come from a key of their own, before the draft.
+    createFlowStateHasAnswers({ ...state, coreValueDetailsByChipId: undefined });
+
   useEffect(() => {
     const editingFromCompleted =
       currentStep === "final-review" &&
@@ -741,6 +760,7 @@ function CreateFlowLayoutContent({
       return;
     }
     updateState({
+      ...(isOtherDraftOnScreen ? dropLogoOfOtherDraft() : {}),
       ...patch,
       methodSectionsPinCommitted: {
         ...state.methodSectionsPinCommitted,
@@ -749,6 +769,7 @@ function CreateFlowLayoutContent({
     });
   }, [
     currentStep,
+    isOtherDraftOnScreen,
     router,
     updateState,
     state.editingPublishedRuleId,
@@ -770,6 +791,7 @@ function CreateFlowLayoutContent({
     const patch = createFlowStateFromPublishedRule(last);
     const pinPatch = methodSectionsPinsFromPublishedHydratePatch(patch);
     updateState({
+      ...(isOtherDraftOnScreen ? dropLogoOfOtherDraft() : {}),
       ...patch,
       // Typed for the draft this Rule replaces, so nobody is invited to it.
       stakeholderEmails: undefined,
@@ -782,6 +804,7 @@ function CreateFlowLayoutContent({
     });
   }, [
     currentStep,
+    isOtherDraftOnScreen,
     manageStakeholdersIntent,
     editingPublishedRuleIdTrimmed.length,
     router,
