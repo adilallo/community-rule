@@ -224,7 +224,7 @@ function CardList(props: BodyProps) {
           {reason ? <p>{reason}</p> : null}
           {alternative ? (
             <p>
-              {alternative.label}:{" "}
+              {alternative.label}{" "}
               <InlineTextButton onClick={alternative.onOpen}>
                 {alternative.name}
               </InlineTextButton>
@@ -331,9 +331,15 @@ function MethodCardEditorViewComponent({
           changed: props.changed,
           cancelButtonText: words.cancel,
           onCancel: () => void props.onClose(),
-          showRemoveButton: true,
-          removeButtonText: words.deselect,
-          onRemove: props.onDeselect,
+          startContent: (
+            <Button
+              buttonType="ghost"
+              size="medium"
+              onClick={props.onDeselect}
+            >
+              {words.deselect}
+            </Button>
+          ),
         }
       : {}),
   };

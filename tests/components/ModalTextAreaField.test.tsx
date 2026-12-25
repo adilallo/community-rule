@@ -6,6 +6,9 @@ import "@testing-library/jest-dom/vitest";
 import ModalTextAreaField from "../../app/(app)/create/components/ModalTextAreaField";
 import { componentTestSuite } from "../utils/componentTestSuite";
 import { renderWithProviders } from "../utils/test-utils";
+import { earlierValueMeanings } from "../../lib/create/earlierLibraryWords";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 type ModalTextAreaFieldProps = React.ComponentProps<typeof ModalTextAreaField>;
 
@@ -291,6 +294,35 @@ describe("ModalTextAreaField behavior", () => {
       /Change this if you keep no records\./,
     );
     expect(field).toHaveAccessibleDescription(/20\/8000/);
+  });
+
+  it("calls each value's text a first draft, as it is now and as it was", () => {
+    const meaningNow = new Map(
+      coreValues.values.map(({ id, meaning }) => [id, meaning]),
+    );
+    const saved = Object.entries(earlier.valueMeanings);
+    expect(saved).toHaveLength(72);
+    for (const [id, meaningBefore] of saved) {
+      for (const value of [meaningNow.get(id) ?? "", meaningBefore]) {
+        const { unmount } = renderWithProviders(
+          <ModalTextAreaField
+            label="Meaning"
+            value={value}
+            onChange={() => {}}
+            generateDraftText={meaningNow.get(id)}
+            earlierDraftTexts={earlierValueMeanings(id)}
+            filledHint="These are your community's words."
+            draftedHint="A first draft."
+            showCount={false}
+          />,
+        );
+        expect(
+          screen.getByRole("textbox", { name: "Meaning" }),
+          id,
+        ).toHaveAccessibleDescription("A first draft.");
+        unmount();
+      }
+    }
   });
 
   it("describes a field without a writer note with the count alone", () => {
