@@ -1,0 +1,225 @@
+import { test, expect, type Page } from "@playwright/test";
+import { stubDestructiveApis } from "./helpers";
+
+const BODY = "We look after one another. ".repeat(14).trim();
+const LONG_NAME = "How we share the kitchen and the van on Juniper Street";
+/** A section the community added itself comes after the four questions. */
+const NAMES = [
+  "Values",
+  "Communication",
+  "Decision-making",
+  "Conflict management",
+  LONG_NAME,
+];
+
+const rule = (names: string[]) => ({
+  id: "11111111-2222-4333-8444-555555555555",
+  title: "Juniper Street Food Share",
+  summary: "Neighbors on Juniper Street who cook and share food twice a week.",
+  document: {
+    sections: names.map((categoryName, index) => ({
+      categoryName,
+      entries:
+        index === names.length - 1
+          ? [{ title: "Repair", body: "We talk first." }]
+          : [1, 2, 3].map((number) => ({
+              title: `Agreement ${number}`,
+              body: BODY,
+            })),
+    })),
+  },
+});
+
+const PAGES = [
+  { path: "/create/completed", first: NAMES[0], last: NAMES.at(-1)! },
+  {
+    path: "/press",
+    first: "The release",
+    last: "Writing about CommunityRule?",
+  },
+  { path: "/kit", first: null, last: null },
+];
+
+const bar = (page: Page) => page.getByRole("navigation", { name: "Sections" });
+
+async function openPage(page: Page, path: string, names = NAMES) {
+  await stubDestructiveApis(page);
+  await page.addInitScript(
+    (stored) =>
+      sessionStorage.setItem(
+        "createFlow.lastPublished",
+        JSON.stringify(stored),
+      ),
+    rule(names),
+  );
+  await page.goto(path);
+  await page.locator("h1:visible").first().waitFor();
+}
+
+/** Scrolls until the heading sits `past` pixels above where the bar sticks. */
+async function scrollPast(page: Page, name: string, past: number) {
+  await page
+    .getByRole("heading", { level: 2, name, exact: true })
+    .evaluate((heading, distance) => {
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
+      let area = heading.parentElement;
+      while (
+        area &&
+        !(
+          area.scrollHeight > area.clientHeight + 1 &&
+          /auto|scroll/.test(getComputedStyle(area).overflowY)
+        )
+      ) {
+        area = area.parentElement;
+      }
+      const margin = parseFloat(
+        getComputedStyle(heading.closest("section") ?? heading).scrollMarginTop,
+      );
+      (area ?? document.scrollingElement!).scrollTop += distance + margin;
+    }, past);
+}
+
+test.describe("Section name menu", () => {
+  for (const { path, first, last } of PAGES) {
+    for (const [width, height] of [
+      [1280, 800],
+      [390, 800],
+      [800, 390],
+    ]) {
+      test(`${path} at ${width} by ${height} names the section and jumps to another`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await openPage(page, path);
+        const headings = page.locator("main h2:visible");
+        const firstName =
+          first ?? (await headings.first().textContent())!.trim();
+        await expect(bar(page)).toHaveCount(0);
+
+        await scrollPast(page, firstName, 130);
+        const button = bar(page).getByRole("button");
+        await expect(button).toHaveText(firstName);
+        const strip = (await bar(page).boundingBox())!;
+        expect(strip.height).toBe(48);
+
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+        const menu = page.getByRole("menu", { name: "Sections" });
+        const box = (await menu.boundingBox())!;
+        expect(box.width).toBe(width < 640 ? 280 : 264);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.y + box.height).toBeLessThanOrEqual(height);
+        const rows = menu.getByRole("menuitemradio");
+        await expect(rows.first()).toBeChecked();
+        await expect(rows.first()).toBeFocused();
+        for (const row of await rows.all()) {
+          expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+        }
+
+        await page.keyboard.press("End");
+        const lastName = last ?? (await rows.last().textContent())!.trim();
+        await expect(rows.last()).toBeFocused();
+        await page.keyboard.press("Enter");
+
+        await expect(menu).toHaveCount(0);
+        const heading = page.getByRole("heading", {
+          level: 2,
+          name: lastName,
+          exact: true,
+        });
+        await expect(heading).toBeFocused();
+        await expect(button).toHaveText(lastName);
+        const under = (await bar(page).boundingBox())!;
+        expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
+          under.y + under.height,
+        );
+        await expect(heading).toBeInViewport();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  test("Escape and a press outside close the menu and give the name focus back", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPage(page, "/create/completed");
+    await scrollPast(page, NAMES[0], 130);
+    const button = bar(page).getByRole("button");
+    const menu = page.getByRole("menu", { name: "Sections" });
+
+    await button.click();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await page.mouse.click(200, 700);
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+
+  test("a section's own name opens the menu, above it when there is no room below", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPage(page, "/create/completed");
+    const heading = page.getByRole("heading", { name: NAMES[1], exact: true });
+    await heading.evaluate((element) =>
+      element.scrollIntoView({ block: "end", behavior: "instant" }),
+    );
+    await heading.getByRole("button").click();
+
+    const menu = page.getByRole("menu", { name: "Sections" });
+    await expect(
+      menu.getByRole("menuitemradio", { name: NAMES[1] }),
+    ).toBeChecked();
+    const box = (await menu.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(
+      (await heading.boundingBox())!.y,
+    );
+  });
+
+  test("a long name wraps in its row and a long menu scrolls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    const many = [
+      ...NAMES,
+      ...Array.from({ length: 12 }, (_, index) => `Our section ${index + 1}`),
+    ];
+    await openPage(page, "/create/completed", many);
+    await scrollPast(page, NAMES[0], 130);
+    await bar(page).getByRole("button").click();
+
+    const rows = page.getByRole("menuitemradio");
+    await expect(rows).toHaveCount(many.length);
+    const long = rows.filter({ hasText: LONG_NAME });
+    expect((await long.boundingBox())!.height).toBeGreaterThan(48);
+    expect(
+      await long.evaluate((row) => row.scrollWidth - row.clientWidth),
+    ).toBe(0);
+    await expect(rows.last()).not.toBeInViewport();
+    await page.keyboard.press("End");
+    await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  });
+
+  test("the bar and the arrows do not print", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPage(page, "/create/completed");
+    await scrollPast(page, NAMES[0], 130);
+    await expect(bar(page)).toBeVisible();
+
+    await page.emulateMedia({ media: "print" });
+
+    await expect(bar(page)).toBeHidden();
+    const heading = page.getByRole("heading", { name: NAMES[1], exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading.locator("svg")).toBeHidden();
+  });
+});

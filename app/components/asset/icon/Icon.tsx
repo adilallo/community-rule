@@ -4,6 +4,7 @@ import Image from "next/image";
 import { memo } from "react";
 import AddIcon from "./add.svg";
 import ArrowBackIcon from "./arrow_back.svg";
+import ArrowDropDownIcon from "./arrow_drop_down.svg";
 import CheckIcon from "./check.svg";
 import CheckCircleIcon from "./check_circle.svg";
 import ChevronRightIcon from "./chevron_right.svg";
@@ -37,6 +38,7 @@ import WarningIcon from "./warning.svg";
 export const ICON_NAME_OPTIONS = [
   "add",
   "arrow_back",
+  "arrow_drop_down",
   "check",
   "check_circle",
   "chevron_right",
@@ -78,6 +80,7 @@ type SvgComponent =
 const iconMap: Record<IconName, SvgComponent> = {
   add: AddIcon,
   arrow_back: ArrowBackIcon,
+  arrow_drop_down: ArrowDropDownIcon,
   check: CheckIcon,
   check_circle: CheckCircleIcon,
   chevron_right: ChevronRightIcon,

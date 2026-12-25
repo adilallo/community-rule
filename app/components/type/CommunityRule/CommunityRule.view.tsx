@@ -1,6 +1,7 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useMemo } from "react";
+import SectionBar from "../../navigation/SectionBar";
 import Section from "../Section";
 import TextBlock from "../TextBlock";
 import type { CommunityRuleProps } from "./CommunityRule.types";
@@ -15,9 +16,20 @@ const SECTION_GAP = "var(--space-1800)";
 function CommunityRuleView({
   sections,
   className = "",
-  sectionIdPrefix,
+  hasSectionMenu = false,
 }: CommunityRuleProps) {
-  return (
+  const menuSections = useMemo(
+    () =>
+      hasSectionMenu
+        ? sections.map(({ categoryName }, index) => ({
+            id: `rule-section-${index}`,
+            label: categoryName,
+          }))
+        : undefined,
+    [hasSectionMenu, sections],
+  );
+
+  const list = (
     <div
       className={`flex flex-col min-w-0 ${className}`}
       style={{ gap: SECTION_GAP }}
@@ -25,9 +37,8 @@ function CommunityRuleView({
       {sections.map((ruleSection, sectionIndex) => (
         <Section
           key={sectionIndex}
-          id={
-            sectionIdPrefix ? `${sectionIdPrefix}-${sectionIndex}` : undefined
-          }
+          id={menuSections?.[sectionIndex].id}
+          menuSections={menuSections}
           categoryName={ruleSection.categoryName}
         >
           <ul className="m-0 flex min-w-0 list-none flex-col gap-6 p-0">
@@ -39,6 +50,7 @@ function CommunityRuleView({
                     title={entry.title}
                     body={entry.body}
                     rows={hasBlocks ? entry.blocks : undefined}
+                    hasLabelTitle={hasSectionMenu}
                   />
                 </li>
               );
@@ -46,6 +58,14 @@ function CommunityRuleView({
           </ul>
         </Section>
       ))}
+    </div>
+  );
+
+  if (!menuSections) return list;
+  return (
+    <div className="min-w-0">
+      <SectionBar sections={menuSections} align="rule" palette="inverse" />
+      {list}
     </div>
   );
 }

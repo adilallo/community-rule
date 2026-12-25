@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -40,10 +41,6 @@ import { MakeACopyDialog } from "./MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
 import { RuleFactRow } from "../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
-import {
-  RULE_SECTION_ID_PREFIX,
-  RuleSectionLinks,
-} from "../../_components/RuleSectionLinks";
 import type { RuleAgreement } from "../../../../lib/ruleAgreement";
 import {
   RULE_VISIBILITY,
@@ -94,8 +91,10 @@ export function InvitedRuleView({
     "--section-surface": ruleSurfaceColor(document),
   } as CSSProperties;
 
-  const sections: CommunityRuleSection[] =
-    parsePublishedDocumentForCommunityRuleDisplay(document);
+  const sections: CommunityRuleSection[] = useMemo(
+    () => parsePublishedDocumentForCommunityRuleDisplay(document),
+    [document],
+  );
   const possessive = communityPossessive(title);
   const lastChanged = formatInviteLastChanged(updatedAt);
   const makerEmail = ownerEmail ?? inviterEmail;
@@ -255,7 +254,6 @@ export function InvitedRuleView({
               justification="left"
               palette="inverse"
             />
-            <RuleSectionLinks sections={sections} />
             <RuleAgreementStatus
               className="print:hidden"
               agreement={agreement}
@@ -303,65 +301,67 @@ export function InvitedRuleView({
               </div>
             ) : null}
           </div>
-          <RuleDocumentScrollRegion
-            label={`${communityPossessive(title)} Rule`}
-            className={`relative flex min-w-0 flex-col overflow-x-hidden tall:lg:max-h-full tall:lg:min-h-0 tall:lg:self-stretch tall:lg:overflow-y-auto ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:col-span-7`}
-          >
-            <div className="flex w-full min-w-0 flex-col gap-[var(--space-1400)] lg:pb-[var(--space-2400)] lg:pt-[var(--space-1000)]">
-              <CommunityRule
-                sections={sections}
-                sectionIdPrefix={RULE_SECTION_ID_PREFIX}
-                className="min-w-0"
-              />
-              <div className="flex w-full flex-col print:hidden">
-                <h2 className="sr-only">{t("factsHeading")}</h2>
-                <dl className="border-t border-[var(--color-border-default-primary)]">
-                  <RuleFactRow label={t("whoCanEdit")} value={whoCanEdit} />
-                  <RuleFactRow label={t("whoCanSee")} value={whoCanSee} />
-                  <RuleFactRow label={t("lastChanged")} value={lastChanged} />
-                </dl>
+          <div className="min-w-0 lg:col-span-7 tall:lg:min-h-0">
+            <RuleDocumentScrollRegion
+              label={`${communityPossessive(title)} Rule`}
+              className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+            >
+              <div className="flex w-full min-w-0 flex-col gap-[var(--space-1400)] lg:pb-[var(--space-2400)] lg:pt-[var(--space-1000)]">
+                <CommunityRule
+                  sections={sections}
+                  hasSectionMenu
+                  className="min-w-0"
+                />
+                <div className="flex w-full flex-col print:hidden">
+                  <h2 className="sr-only">{t("factsHeading")}</h2>
+                  <dl className="border-t border-[var(--color-border-default-primary)]">
+                    <RuleFactRow label={t("whoCanEdit")} value={whoCanEdit} />
+                    <RuleFactRow label={t("whoCanSee")} value={whoCanSee} />
+                    <RuleFactRow label={t("lastChanged")} value={lastChanged} />
+                  </dl>
+                </div>
+                <div className="section-clear flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)] print:hidden">
+                  <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
+                    {t("copyCardTitle")}
+                  </h2>
+                  <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                    {t("copyCardBody").replace("{counts}", countsSpoken)}
+                  </p>
+                  <Button
+                    size="large"
+                    leadingIcon={<Icon name="content_copy" size={20} />}
+                    className="self-start"
+                    onClick={openCopy}
+                  >
+                    {t("makeACopy")}
+                  </Button>
+                  <p className="measure-small text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                    {t("copyCardHelper")}
+                  </p>
+                </div>
+                <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)] print:hidden">
+                  <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
+                    {t("startCardTitle")}
+                  </h2>
+                  <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
+                    {t("startCardBody").replace("{possessive}", possessive)}
+                  </p>
+                  <Button
+                    palette="inverse"
+                    size="large"
+                    leadingIcon={<Icon name="content_copy" size={20} />}
+                    className="self-start"
+                    onClick={openCopy}
+                  >
+                    {t("makeACopy")}
+                  </Button>
+                  <p className="measure-small text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+                    {privacy}
+                  </p>
+                </div>
               </div>
-              <div className="section-clear flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)] print:hidden">
-                <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
-                  {t("copyCardTitle")}
-                </h2>
-                <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
-                  {t("copyCardBody").replace("{counts}", countsSpoken)}
-                </p>
-                <Button
-                  size="large"
-                  leadingIcon={<Icon name="content_copy" size={20} />}
-                  className="self-start"
-                  onClick={openCopy}
-                >
-                  {t("makeACopy")}
-                </Button>
-                <p className="measure-small text-small-paragraph text-[var(--color-content-default-tertiary)]">
-                  {t("copyCardHelper")}
-                </p>
-              </div>
-              <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)] print:hidden">
-                <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
-                  {t("startCardTitle")}
-                </h2>
-                <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
-                  {t("startCardBody").replace("{possessive}", possessive)}
-                </p>
-                <Button
-                  palette="inverse"
-                  size="large"
-                  leadingIcon={<Icon name="content_copy" size={20} />}
-                  className="self-start"
-                  onClick={openCopy}
-                >
-                  {t("makeACopy")}
-                </Button>
-                <p className="measure-small text-small-paragraph text-[var(--color-content-invert-tertiary)]">
-                  {privacy}
-                </p>
-              </div>
-            </div>
-          </RuleDocumentScrollRegion>
+            </RuleDocumentScrollRegion>
+          </div>
         </div>
       </div>
 

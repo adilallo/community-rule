@@ -1162,7 +1162,7 @@ function CreateFlowLayoutContent({
         ref={mainRef}
         tabIndex={-1}
         data-create-flow-main
-        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
+        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-clip outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         <CommunitySaveErrorProvider value={communitySaveErrorValue}>
           {templatePathRedirect ? null : children}

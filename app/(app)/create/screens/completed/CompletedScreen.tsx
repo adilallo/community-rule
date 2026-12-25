@@ -17,10 +17,6 @@ import Alert from "../../../../components/modals/Alert";
 import RecordAgreement from "../../../../components/modals/RecordAgreement";
 import { RuleFactRow } from "../../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../../_components/RuleAgreementStatus";
-import {
-  RULE_SECTION_ID_PREFIX,
-  RuleSectionLinks,
-} from "../../../_components/RuleSectionLinks";
 import { useAuthModal } from "../../../../contexts/AuthModalContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
@@ -306,18 +302,13 @@ export function CompletedScreen() {
                 name={rule.title}
                 src={communityLogoUrl(rule.document.communityAvatarUrl)}
               />
-              <div className="flex flex-col gap-[var(--space-100)] lg:gap-[var(--space-300)]">
-                <CreateFlowHeaderLockup
-                  title={headerTitle}
-                  description={headerDescription}
-                  justification="left"
-                  size="L"
-                  palette="inverse"
-                />
-                {isCopy ? null : (
-                  <RuleSectionLinks sections={documentSections} />
-                )}
-              </div>
+              <CreateFlowHeaderLockup
+                title={headerTitle}
+                description={headerDescription}
+                justification="left"
+                size="L"
+                palette="inverse"
+              />
               {isCopy && !headerDescription ? (
                 <Button
                   buttonType="outline"
@@ -333,80 +324,81 @@ export function CompletedScreen() {
                 </Button>
               ) : null}
             </div>
-            <RuleDocumentScrollRegion
-              label={`${communityPossessive(headerTitle)} Rule`}
-              data-create-flow-rule-column
-              className={`relative flex min-w-0 flex-col overflow-x-hidden tall:lg:max-h-full tall:lg:min-h-0 tall:lg:self-stretch tall:lg:overflow-y-auto ${CREATE_FLOW_SCROLL_REGION_CLASS} ${isCopy ? "lg:col-span-7" : ""}`}
+            <div
+              className={`min-w-0 tall:lg:min-h-0 ${isCopy ? "lg:col-span-7" : ""}`}
             >
-              <div
-                className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"
-                aria-hidden
-              />
-              <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)] lg:pb-[var(--space-2400)]">
-                {guestNotice}
-                {copiedNameHit && copiedFromTitle ? (
-                  <Alert
-                    status="neutral"
-                    title={completed.copyNameHitTitle.replace(
-                      "{name}",
-                      copiedFromTitle,
-                    )}
-                    description={completed.copyNameHitDescription
-                      .replace("{entry}", copiedNameHit.entryTitle)
-                      .replace("{category}", copiedNameHit.categoryName)}
-                    hasTrailingIcon={false}
-                    className="w-full"
-                  />
-                ) : null}
-                {isCopy ? null : (
-                  <RuleAgreementStatus
-                    agreement={agreement}
-                    whoCanEdit={
-                      rule.ownerEmail
-                        ? completed.onlyYouCanEdit.replace(
-                            "{email}",
-                            rule.ownerEmail,
-                          )
-                        : completed.onlyThisBrowserCanEdit
-                    }
-                    canRecord
-                    onRecord={() => {
-                      setRecordDate(agreement.date ?? "");
-                      setRecordHow(agreement.how ?? "");
-                      setRecordFailed(false);
-                      setRecordOpen(true);
-                    }}
-                    copy={{
-                      notYetAgreed: completed.notYetAgreed,
-                      agreementHelper: completed.agreementHelper,
-                      recordAgreement: completed.recordAgreement,
-                      agreed: completed.agreed,
-                      agreedOn: completed.agreedOn,
-                    }}
-                  />
-                )}
-                <CommunityRule
-                  sections={documentSections}
-                  sectionIdPrefix={RULE_SECTION_ID_PREFIX}
+              <RuleDocumentScrollRegion
+                label={`${communityPossessive(headerTitle)} Rule`}
+                data-create-flow-rule-column
+                className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+              >
+                <div
+                  className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 bg-gradient-to-b from-[var(--section-surface)]/55 from-0% via-[var(--section-surface)]/20 via-50% to-transparent tall:lg:block"
+                  aria-hidden
                 />
-                {isCopy ? (
-                  <CopyReadyNextStep
-                    lastChanged={rule.finishedAt}
-                    onInvite={() => void handleInviteMembers()}
-                  />
-                ) : (
-                  <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
-                    {completed.askOrganizerLead}{" "}
-                    <Link
-                      href={`/#${ASK_ORGANIZER_HASH}`}
-                      className="text-small-paragraph text-[var(--color-content-invert-primary)] underline"
-                    >
-                      {completed.askOrganizerLink}
-                    </Link>
-                  </p>
-                )}
-              </div>
-            </RuleDocumentScrollRegion>
+                <div className="flex w-full min-w-0 flex-col gap-[var(--space-800)] lg:pb-[var(--space-2400)]">
+                  {guestNotice}
+                  {copiedNameHit && copiedFromTitle ? (
+                    <Alert
+                      status="neutral"
+                      title={completed.copyNameHitTitle.replace(
+                        "{name}",
+                        copiedFromTitle,
+                      )}
+                      description={completed.copyNameHitDescription
+                        .replace("{entry}", copiedNameHit.entryTitle)
+                        .replace("{category}", copiedNameHit.categoryName)}
+                      hasTrailingIcon={false}
+                      className="w-full"
+                    />
+                  ) : null}
+                  {isCopy ? null : (
+                    <RuleAgreementStatus
+                      agreement={agreement}
+                      whoCanEdit={
+                        rule.ownerEmail
+                          ? completed.onlyYouCanEdit.replace(
+                              "{email}",
+                              rule.ownerEmail,
+                            )
+                          : completed.onlyThisBrowserCanEdit
+                      }
+                      canRecord
+                      onRecord={() => {
+                        setRecordDate(agreement.date ?? "");
+                        setRecordHow(agreement.how ?? "");
+                        setRecordFailed(false);
+                        setRecordOpen(true);
+                      }}
+                      copy={{
+                        notYetAgreed: completed.notYetAgreed,
+                        agreementHelper: completed.agreementHelper,
+                        recordAgreement: completed.recordAgreement,
+                        agreed: completed.agreed,
+                        agreedOn: completed.agreedOn,
+                      }}
+                    />
+                  )}
+                  <CommunityRule sections={documentSections} hasSectionMenu />
+                  {isCopy ? (
+                    <CopyReadyNextStep
+                      lastChanged={rule.finishedAt}
+                      onInvite={() => void handleInviteMembers()}
+                    />
+                  ) : (
+                    <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
+                      {completed.askOrganizerLead}{" "}
+                      <Link
+                        href={`/#${ASK_ORGANIZER_HASH}`}
+                        className="text-small-paragraph text-[var(--color-content-invert-primary)] underline"
+                      >
+                        {completed.askOrganizerLink}
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              </RuleDocumentScrollRegion>
+            </div>
           </div>
         ) : null}
         {toast}

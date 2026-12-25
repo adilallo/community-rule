@@ -12,6 +12,7 @@ import { isPrivacyPolicyEnabled } from "../../../lib/privacyPolicyEnabled";
 import { getAssetPath, pageBannerArtPath } from "../../../lib/assetUtils";
 import Button from "../../components/buttons/Button";
 import ContentBanner from "../../components/sections/ContentBanner";
+import SectionBar from "../../components/navigation/SectionBar";
 import LegalAskOrganizerLink from "./LegalAskOrganizerLink";
 
 type LegalDocumentPageProps = {
@@ -129,6 +130,10 @@ export default async function LegalDocumentPage({
 }: LegalDocumentPageProps) {
   const origin = await getRequestSiteOrigin();
   const post = buildLegalSyntheticPost(slug, page);
+  const menuSections = page.sections.map(({ heading }, index) => ({
+    id: `section-${index}`,
+    label: heading,
+  }));
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -191,6 +196,14 @@ export default async function LegalDocumentPage({
           }
         />
 
+        {slug === "cookies" ? null : (
+          <SectionBar
+            sections={menuSections}
+            align="measure"
+            palette="inverse"
+          />
+        )}
+
         <article
           className="page-container relative z-10 pb-[var(--space-1200)] pt-[var(--space-600)] md:pb-[var(--space-2400)] md:pt-[var(--space-1200)] xl:pb-[var(--space-3000)]"
           data-node-id="19003:23574"
@@ -206,9 +219,11 @@ export default async function LegalDocumentPage({
               </div>
             ) : null}
 
-            {page.sections.map((section) => (
+            {page.sections.map((section, index) => (
               <section key={section.heading} data-name="TextBlock">
-                <h2 className={HEADING_CLASS}>{section.heading}</h2>
+                <h2 id={menuSections[index].id} className={HEADING_CLASS}>
+                  {section.heading}
+                </h2>
                 <div className="flex flex-col gap-[1lh]">
                   {shownParagraphs(section.paragraphs).map((paragraph) => (
                     <p key={paragraph}>

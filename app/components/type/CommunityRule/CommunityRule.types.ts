@@ -28,6 +28,10 @@ export interface CommunityRuleSection {
 export interface CommunityRuleProps {
   sections: CommunityRuleSection[];
   className?: string;
-  /** Section ids become `<prefix>-0`, `<prefix>-1` and so on, for links to them. */
-  sectionIdPrefix?: string;
+  /**
+   * Each section name opens a menu of all of them, and the one being read stays
+   * in a bar at the top. For one Rule on a page: the ids are fixed.
+   * @default false
+   */
+  hasSectionMenu?: boolean;
 }

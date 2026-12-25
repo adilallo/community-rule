@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import SectionMenu from "../../navigation/SectionMenu";
 import type { SectionProps } from "./Section.types";
 
 /**
@@ -16,13 +17,14 @@ const CATEGORY_CLASS =
 function SectionView({
   categoryName,
   id,
+  menuSections,
   children,
   className = "",
 }: SectionProps) {
   return (
     <section
       id={id}
-      className={`flex min-w-0 scroll-mt-[var(--space-600)] items-stretch gap-3 ${className}`.trim()}
+      className={`flex min-w-0 scroll-mt-16 items-stretch gap-3 ${className}`.trim()}
       style={{ gap: "12px" }}
       data-name="Section"
     >
@@ -35,7 +37,16 @@ function SectionView({
         className="flex min-w-0 flex-1 flex-col gap-4"
         style={{ gap: "16px" }}
       >
-        <h2 className={`${CATEGORY_CLASS} m-0`}>{categoryName}</h2>
+        {id && menuSections ? (
+          <SectionMenu
+            sections={menuSections}
+            currentId={id}
+            isHeading
+            className="font-bricolage-grotesque text-x-small-heading text-[var(--color-content-invert-secondary)]"
+          />
+        ) : (
+          <h2 className={`${CATEGORY_CLASS} m-0`}>{categoryName}</h2>
+        )}
         <div className="flex min-w-0 flex-col gap-6">{children}</div>
       </div>
     </section>

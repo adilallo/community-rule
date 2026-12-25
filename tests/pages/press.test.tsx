@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders as render } from "../utils/test-utils";
 import PressPage, { generateMetadata } from "../../app/(marketing)/press/page";
 import messages from "../../messages/en/index";
@@ -32,7 +32,6 @@ describe("press page", () => {
         .map((heading) => heading.textContent),
     ).toEqual([
       "The release",
-      "In this kit",
       "At a glance",
       "Three communities wrote theirs first",
       messages.pages.about.fourQuestions.heading,
@@ -74,18 +73,11 @@ describe("press page", () => {
     expect(links.at(-1)).toHaveAttribute("href", MAILTO);
   });
 
-  test("each kit link lands on a section of the page", async () => {
+  test("lists no section links in the page itself", async () => {
     const { container } = await renderPressPage();
-    const links = within(
-      screen.getByRole("navigation", { name: "In this kit" }),
-    ).getAllByRole("link");
 
-    expect(links).toHaveLength(5);
-    for (const link of links) {
-      expect(
-        container.querySelector(link.getAttribute("href") ?? ""),
-      ).not.toBeNull();
-    }
+    expect(container.querySelectorAll('a[href^="#"]')).toHaveLength(0);
+    expect(screen.queryByText("In this kit")).not.toBeInTheDocument();
   });
 
   test("each story opens that community's page", async () => {

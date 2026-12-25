@@ -176,7 +176,7 @@ describe("CompletedScreen", () => {
       CREATE_FLOW_LAST_PUBLISHED_KEY,
       JSON.stringify(storedRuleFixture),
     );
-    const { container } = render(<CompletedScreen />);
+    render(<CompletedScreen />);
     expect(
       screen.getByRole("heading", {
         name: "Fixture Community Rule",
@@ -184,10 +184,12 @@ describe("CompletedScreen", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("A short summary for tests.")).toBeInTheDocument();
     for (const name of ["Values", "Communication"]) {
-      const href = screen.getByRole("link", { name }).getAttribute("href");
-      expect(container.querySelector(href!)).toContainElement(
-        screen.getByRole("heading", { name }),
-      );
+      expect(
+        within(screen.getByRole("heading", { level: 2, name })).getByRole(
+          "button",
+        ),
+      ).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
     }
     expect(screen.getByText("Fixture value title")).toBeInTheDocument();
   });

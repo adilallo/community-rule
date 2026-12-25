@@ -156,13 +156,18 @@ describe("InvitedRuleView", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links to each section of the Rule", () => {
-    const { container } = render(<InvitedRuleView {...baseProps} />);
+  it("opens a menu of the Rule's sections from a section's name", async () => {
+    const user = userEvent.setup();
+    render(<InvitedRuleView {...baseProps} />);
 
-    const href = screen
-      .getByRole("link", { name: "Values" })
-      .getAttribute("href");
-    expect(container.querySelector(href!)).toHaveTextContent("Care");
+    await user.click(screen.getByRole("button", { name: "Values" }));
+
+    expect(
+      within(screen.getByRole("menu", { name: "Sections" })).getByRole(
+        "menuitemradio",
+        { name: "Values" },
+      ),
+    ).toBeChecked();
   });
 
   it("shows the community's logo and the Rule's own color", () => {
