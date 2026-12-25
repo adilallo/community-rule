@@ -145,7 +145,12 @@ export function TemplateCustomizeDialog({
     (hideName ? initialTitle.trim().length > 0 : trimmedTitle.length > 0) &&
     !avatar.busy;
 
-  const nameHint = nameError ? copy.nameRequired : copy.nameHint;
+  const nameCount = tName("characterCountTemplate")
+    .replace("{current}", String(title.length))
+    .replace("{max}", String(COMMUNITY_TITLE_FIELD_MAX_LENGTH));
+  const nameHint = nameError
+    ? copy.nameRequired
+    : `${copy.nameHint} ${nameCount}`;
 
   const handleContinue = (event: FormEvent) => {
     event.preventDefault();
@@ -238,7 +243,7 @@ export function TemplateCustomizeDialog({
               type="button"
               buttonType="outline"
               palette="default"
-              size="xsmall"
+              size="small"
               leadingIcon={<Icon name="image" size={12} />}
               disabled={avatar.busy}
               onClick={avatar.handlePickFile}
@@ -261,9 +266,12 @@ export function TemplateCustomizeDialog({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           hasHelpIcon={false}
-          textHint={tContext("characterCountTemplate")
-            .replace("{current}", String(description.length))
-            .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))}
+          textHint={
+            description.length > 0 &&
+            tContext("characterCountTemplate")
+              .replace("{current}", String(description.length))
+              .replace("{max}", String(COMMUNITY_CONTEXT_FIELD_MAX_LENGTH))
+          }
           maxLength={COMMUNITY_CONTEXT_FIELD_MAX_LENGTH}
         />
         )}
