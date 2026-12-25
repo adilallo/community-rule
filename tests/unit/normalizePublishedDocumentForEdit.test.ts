@@ -73,12 +73,36 @@ describe("words of a Rule stored only as text", () => {
   });
 
   it("knows the older names of the parts", () => {
-    const { document } = useCasesCompletedRules.mutualAidColorado;
+    const olderNames = [
+      ["Conflict management", "Conflict Management"],
+      ["Decision-making", "Decision-Making"],
+      ["Eligibility and philosophy", "Eligibility & Philosophy"],
+      ["Joining process", "Joining Process"],
+      ["Expectations and removal", "Expectations & Removal"],
+      ["Core principle and scope", "Core Principle & Scope"],
+      ["Norms", "Code of Conduct"],
+      ["Core principle", "Core Principle"],
+      ["Applicable scope", "Applicable Scope"],
+      ["Consensus level", "Consensus Level"],
+      ["Step-by-step instructions", "Step-by-Step Instructions"],
+      ["Objections and deadlocks", "Objections & Deadlocks"],
+      ["Process protocol", "Process Protocol"],
+      ["Restoration and fallbacks", "Restoration & Fallbacks"],
+    ];
+    const document: typeof useCasesCompletedRules.mutualAidColorado.document =
+      JSON.parse(
+        olderNames.reduce(
+          (text, [now, older]) => text.replaceAll(`"${now}"`, `"${older}"`),
+          JSON.stringify(useCasesCompletedRules.mutualAidColorado.document),
+        ),
+      );
     const textOf = (categoryName: string, label: string) => {
       const entry: TextEntry | undefined = document.sections.find(
         (section) => section.categoryName === categoryName,
       )?.entries[0];
-      return entry?.blocks?.find((block) => block.label === label)?.body;
+      const block = entry?.blocks?.find((each) => each.label === label);
+      expect(block, label).toBeDefined();
+      return block?.body;
     };
     const ms = normalizePublishedDocumentForEdit(document)
       .methodSelections as PublishedMethodSelections;

@@ -24,12 +24,13 @@ const LONG_DRAFT = {
 
 /**
  * The card on screen. While the page streams in, a hidden copy of it sits
- * outside the main region, measures 0 and matches the same selectors.
+ * outside the main region, measures 0 and matches the same selectors. The gray
+ * card that stands in for a template is `aria-hidden`.
  */
 function shownCard(page: Page) {
   return page
     .locator("[data-create-flow-main]")
-    .locator('[class*="rule-m"], [class*="rule-l"]')
+    .locator(':is([class*="rule-m"], [class*="rule-l"]):not([aria-hidden])')
     .first();
 }
 
@@ -270,6 +271,7 @@ test.describe("Template detail layout", () => {
   }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/create/review-template/consensus");
+    await shownCard(page).waitFor();
     const card = await shownCard(page).boundingBox();
 
     expect(card?.x).toBe(396);
