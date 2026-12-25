@@ -274,6 +274,53 @@ describe("ConfirmStakeholdersScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("gives a refused address in a restored draft none of the 300 places", async () => {
+    const user = userEvent.setup();
+    const patch = {
+      stakeholderEmails: [
+        "<dev@example.org>",
+        ...Array.from({ length: 299 }, (_, i) => `person${i}@example.org`),
+      ],
+    };
+    render(
+      <>
+        <SeedCreateFlow patch={patch} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    await screen.findByText("maya@example.org");
+    expect(
+      screen.getByText("299 people get a private link to read the Rule."),
+    ).toBeInTheDocument();
+    field().focus();
+    await user.paste("rosa@example.org");
+    await user.click(addButton());
+    expect(field()).toHaveValue("");
+    expect(
+      screen.getByText("300 people get a private link to read the Rule."),
+    ).toBeInTheDocument();
+
+    await user.type(field(), "sam@example.org{Enter}");
+    expect(field()).toHaveValue("sam@example.org");
+    expect(
+      screen.getByText(
+        "You can invite up to 300 people to a Rule. Ask an organizer if your community needs more.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("promises no link when every address on the list is refused", async () => {
+    const patch = { stakeholderEmails: ["<dev@example.org>"] };
+    render(
+      <>
+        <SeedCreateFlow patch={patch} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    await screen.findByText("<dev@example.org>");
+    expect(screen.queryByText(/gets? a private link to read the Rule/)).not.toBeInTheDocument();
+  });
+
   it("turns Add on with any text and returns to the field once it is empty", async () => {
     const user = userEvent.setup();
     render(<ConfirmStakeholdersScreen />);
@@ -356,6 +403,34 @@ describe("ConfirmStakeholdersScreen", () => {
     ).toBeDisabled();
     expect(field()).toBeDisabled();
     expect(addButton()).toBeDisabled();
+  });
+
+  it.each([
+    ["before the address in two columns", true],
+    ["after the list in one", false],
+  ])("asks how people can suggest changes %s", async (_, twoColumns) => {
+    const { matchMedia } = window;
+    window.matchMedia = (query) => ({
+      ...matchMedia(query),
+      matches: twoColumns,
+    });
+    try {
+      render(<ConfirmStakeholdersScreen />);
+      const suggest = screen.getByRole("textbox", {
+        name: "How people can suggest changes, optional",
+      });
+      const order = field().compareDocumentPosition(suggest);
+      expect(order).toBe(
+        twoColumns
+          ? Node.DOCUMENT_POSITION_PRECEDING
+          : Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(suggest).toHaveAttribute("maxlength", "200");
+      await userEvent.type(suggest, "Come on Sunday");
+      expect(suggest).toHaveValue("Come on Sunday");
+    } finally {
+      window.matchMedia = matchMedia;
+    }
   });
 
   it("previews the start of the Rule and nothing in it can be pressed", async () => {

@@ -7,6 +7,7 @@ import {
 } from "../publishedRuleAccess";
 import { communityLogoUrl } from "../create/communityLogoUrl";
 import { withoutLibraryWordingRecord } from "../create/finishedCardWording";
+import { withoutHowToSuggestChanges } from "../create/howToSuggestChanges";
 import { prisma } from "./db";
 import { isDatabaseConfigured } from "./env";
 import { rateLimitCoolingDown, rateLimitKey } from "./rateLimit";
@@ -134,11 +135,17 @@ async function resolveAccessForRow(opts: {
     access.holdsGuestClaim && row.userId == null;
   const viewerIsOwner = signedInOwner || guestStillHoldsUnclaimedRule;
   return {
-    // Only the owner edits and republishes, which is all the record is for.
+    // Only the owner edits and republishes, which is all the record is for. How
+    // to suggest a change is for the people invited, who read at /invite.
     rule: toPublicRule(
       viewerIsOwner
         ? row
-        : { ...row, document: withoutLibraryWordingRecord(row.document) },
+        : {
+            ...row,
+            document: withoutHowToSuggestChanges(
+              withoutLibraryWordingRecord(row.document),
+            ),
+          },
     ),
     viewerIsOwner,
     viewerIsInvited:

@@ -202,6 +202,38 @@ describe("PUT /api/drafts/me", () => {
     expect(upsertMock).toHaveBeenCalled();
   });
 
+  it("refuses a draft with 301 people to invite, and says why", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "x@y.test" });
+    upsertMock.mockResolvedValue({
+      id: "draft-1",
+      payload: {},
+      updatedAt: new Date("2026-01-02T00:00:00Z"),
+    });
+    const people = Array.from({ length: 300 }, (_, i) => `p${i}@example.org`);
+    const save = (stakeholderEmails: string[]) =>
+      PUT(
+        new NextRequest("https://x.test/api/drafts/me", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            payload: { title: "Garden coop", stakeholderEmails },
+          }),
+        }),
+        undefined,
+      );
+
+    const refused = await save([...people, "one-more@example.org"]);
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error.message).toBe(
+      "You can invite up to 300 people to a Rule. Ask an organizer if your community needs more.",
+    );
+    expect(upsertMock).not.toHaveBeenCalled();
+
+    const saved = await save(["x@y.test", "<dev@example.org>", ...people]);
+    expect(saved.status).toBe(200);
+  });
+
   it("does not store answers that Finish already made a Rule of", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "x@y.test" });

@@ -1319,6 +1319,36 @@ describe("useCreateFlowFinalize", () => {
       expect(router.push).not.toHaveBeenCalled();
     });
 
+    it("does not call a refused address the 300 limit once 300 people are invited", async () => {
+      const people = Array.from({ length: 299 }, (_, i) => `p${i}@example.org`);
+      vi.mocked(fetchRuleStakeholders).mockResolvedValue(
+        people.map((email) => row(email)),
+      );
+      vi.mocked(addRuleStakeholder).mockImplementation(async (_id, email) =>
+        email.startsWith("<")
+          ? { ok: false, error: "Invalid email", status: 400 }
+          : { ok: true },
+      );
+      const result = renderFinalize(
+        partlySent(
+          [...people, "last@example.org", "<dev@example.org>"],
+          ["<dev@example.org>"],
+          people,
+        ),
+      );
+      await act(async () => {
+        await result.current.finalize({ skipInvites: false });
+      });
+
+      expect(vi.mocked(addRuleStakeholder).mock.calls).toEqual([
+        ["new-rule-id", "last@example.org"],
+      ]);
+      expect(result.current.publishBannerMessage).not.toBe("Invalid email");
+      expect(updateState).toHaveBeenLastCalledWith(
+        expect.objectContaining({ failedInviteEmails: ["<dev@example.org>"] }),
+      );
+    });
+
     it("waits out a short limit and sends the rest", async () => {
       vi.useFakeTimers();
       try {
