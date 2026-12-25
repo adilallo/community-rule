@@ -135,6 +135,33 @@ describe("ConfirmStakeholdersScreen", () => {
     screen.getByRole("textbox", { name: /Add people by email/i });
   const addButton = () => screen.getByRole("button", { name: "Add" });
 
+  it("stops the field, Add and the paste result together, apart from the names", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SeedCreateFlow patch={SEED_ONE_PERSON} />
+        <ConfirmStakeholdersScreen />
+      </>,
+    );
+    const field = screen.getByRole("textbox", { name: /Add people by email/i });
+    await user.type(field, "kai@example.org, not-an-address{Enter}");
+
+    const stopped = field.closest<HTMLElement>(".tall\\:lg\\:sticky");
+    expect(stopped).toHaveClass(
+      "tall:lg:top-0",
+      "tall:lg:bg-[var(--color-surface-default-primary)]",
+    );
+    expect(stopped).toContainElement(
+      screen.getByRole("button", { name: "Add" }),
+    );
+    const result = within(stopped!).getByRole("status");
+    expect(result).toHaveTextContent(/Added one person from your list/);
+    expect(result.querySelector("svg")?.parentElement).toHaveClass(
+      "text-[color:var(--color-content-default-primary)]",
+    );
+    expect(stopped).not.toContainElement(screen.getByText("rosa@example.org"));
+  });
+
   it("splits a typed list the way a pasted one is split", async () => {
     const user = userEvent.setup();
     render(<ConfirmStakeholdersScreen />);

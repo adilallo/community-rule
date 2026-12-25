@@ -34,6 +34,14 @@ import { PublishedStakeholdersManagePanel } from "./PublishedStakeholdersManageP
 
 const VISIBLE_WHEN_COLLAPSED = 6;
 
+/**
+ * From `lg` the field stops at the top of the column and the names pass under
+ * it. Without this class it scrolls away with them. The first shadow covers a
+ * focus ring's width around the box, the second the shell's padding above it.
+ */
+const PINNED_FIELD_CLASS =
+  "tall:lg:sticky tall:lg:top-0 tall:lg:z-[1] tall:lg:-mb-[var(--space-300)] tall:lg:bg-[var(--color-surface-default-primary)] tall:lg:pb-[var(--space-300)] tall:lg:shadow-[0_0_0_4px_var(--color-surface-default-primary),0_calc(var(--space-1000)*-1)_0_4px_var(--color-surface-default-primary)]";
+
 /** A single pasted address goes into the field like any other text. */
 const LIST_PATTERN = /[\s,;<]/;
 
@@ -286,78 +294,88 @@ export function ConfirmStakeholdersScreen() {
         aria-hidden
         className="hidden shrink-0 lg:block lg:h-[calc(50%-78px)]"
       />
-      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)]">
+      {/* The shell leaves 48 under the last line and the footer 12 more. The
+          margin takes that down to 24 above the progress bar. */}
+      <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:-mb-[36px]">
         <div
-          className="flex w-full items-start gap-[var(--space-200)]"
-          onPasteCapture={handlePaste}
+          className={`flex w-full flex-col gap-[var(--space-600)] ${PINNED_FIELD_CLASS}`}
         >
-          <div className="min-w-0 flex-1">
-            <TextInput
-              ref={fieldRef}
-              id="invite-member-email"
-              type="email"
-              inputSize="medium"
-              className="min-h-11"
-              hasHelpIcon={false}
-              label={t("emailLabel")}
-              placeholder={t("emailPlaceholder")}
-              value={draftEmail}
-              autoComplete="off"
-              autoFocus
-              disabled={finishing}
-              error={Boolean(fieldError)}
-              textHint={fieldError || false}
-              onChange={(event) => {
-                setDraftEmail(event.target.value);
-                setFieldError(null);
-                setPasteResult(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                addFrom(draftEmail);
-              }}
-            />
-          </div>
-          <div className="shrink-0 pt-[28px]">
-            <Button
-              type="button"
-              size="large"
-              buttonType="outline"
-              palette="default"
-              disabled={finishing || draftEmail.trim() === ""}
-              onClick={() => {
-                addFrom(draftEmail);
-                // An empty field turns this button off, which drops its focus.
-                fieldRef.current?.focus();
-              }}
-            >
-              {t("add")}
-            </Button>
-          </div>
-        </div>
-
-        {/* Stays on the page while empty, or the first result is not read out. */}
-        <div
-          role="status"
-          className={pasteResult ? "" : "-mt-[var(--space-600)]"}
-        >
-          {pasteResult ? (
-            <div className="flex items-center gap-[var(--space-200)]">
-              <span className="shrink-0">
-                <Icon name="warning" size={24} />
-              </span>
-              <p className="min-w-0 text-medium-paragraph text-[var(--color-content-default-primary)]">
-                {pasteResult}
-              </p>
+          <div
+            className="flex w-full items-start gap-[var(--space-200)]"
+            onPasteCapture={handlePaste}
+          >
+            <div className="min-w-0 flex-1">
+              <TextInput
+                ref={fieldRef}
+                id="invite-member-email"
+                type="email"
+                inputSize="medium"
+                className="min-h-11"
+                hasHelpIcon={false}
+                label={t("emailLabel")}
+                placeholder={t("emailPlaceholder")}
+                value={draftEmail}
+                autoComplete="off"
+                autoFocus
+                disabled={finishing}
+                error={Boolean(fieldError)}
+                textHint={fieldError || false}
+                onChange={(event) => {
+                  setDraftEmail(event.target.value);
+                  setFieldError(null);
+                  setPasteResult(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  addFrom(draftEmail);
+                }}
+              />
             </div>
-          ) : null}
+            <div className="shrink-0 pt-[28px]">
+              <Button
+                type="button"
+                size="large"
+                buttonType="outline"
+                palette="default"
+                disabled={finishing || draftEmail.trim() === ""}
+                onClick={() => {
+                  addFrom(draftEmail);
+                  // An empty field turns this button off, which drops its focus.
+                  fieldRef.current?.focus();
+                }}
+              >
+                {t("add")}
+              </Button>
+            </div>
+          </div>
+
+          {/* Stays on the page while empty, or the first result is not read out. */}
+          <div
+            role="status"
+            className={pasteResult ? "" : "-mt-[var(--space-600)]"}
+          >
+            {pasteResult ? (
+              <div className="flex items-center gap-[var(--space-200)]">
+                <span className="shrink-0 text-[color:var(--color-content-default-primary)]">
+                  <Icon name="warning" size={24} />
+                </span>
+                <p className="min-w-0 text-medium-paragraph text-[var(--color-content-default-primary)]">
+                  {pasteResult}
+                </p>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {rows.length > 0 ? (
           <div
             ref={listRef}
-            className="flex w-full flex-col border-t border-[var(--color-border-default-secondary)]"
+            className={`flex w-full flex-col border-t border-[var(--color-border-default-secondary)] ${
+              fieldError || pasteResult
+                ? "[&_button]:scroll-mt-64"
+                : "[&_button]:scroll-mt-36"
+            } [&_button]:scroll-mb-4`}
           >
             {visibleRows.map((row) => (
               <InvitePersonRow
