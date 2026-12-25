@@ -91,12 +91,25 @@ export async function sendDueRuleFollowUpEmails(
 
   for (const row of rows) {
     const { id, updatedAt } = row;
+    let rule: Awaited<ReturnType<typeof claimFollowUp>>;
     try {
-      const rule = await claimFollowUp(db, row, due, now);
-      if (!rule) {
-        result.skipped += 1;
-        continue;
-      }
+      rule = await claimFollowUp(db, row, due, now);
+    } catch (err) {
+      // Releases nothing. A run that started at the same moment marks with the
+      // same date, and clearing its mark would send that owner a second mail.
+      result.failed += 1;
+      logger.error({
+        scope: "ruleFollowUp",
+        message: err instanceof Error ? err.message : "claim failed",
+      });
+      continue;
+    }
+    if (!rule) {
+      result.skipped += 1;
+      continue;
+    }
+
+    try {
       const token = ruleExportToken(id, pepper, rule.exportTokenVersion);
       await sendRuleFollowUpEmail({
         to: rule.to,

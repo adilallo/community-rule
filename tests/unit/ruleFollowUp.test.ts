@@ -140,6 +140,7 @@ describe("sendDueRuleFollowUpEmails", () => {
     const result = await sendDueRuleFollowUpEmails(db as never);
     expect(result).toEqual({ sent: 1, failed: 1, skipped: 0 });
     expect(sendFollowUpMock).toHaveBeenCalledTimes(1);
+    expect(updateManyMock).not.toHaveBeenCalled();
   });
 
   it("clears the claim when mail fails so the hourly job can retry", async () => {

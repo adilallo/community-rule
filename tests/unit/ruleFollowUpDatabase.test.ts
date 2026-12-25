@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
 import {
   afterAll,
@@ -195,6 +195,60 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
     expect(sendFollowUpMock).toHaveBeenCalledTimes(1);
   });
 
+  describe("when the claim itself fails", () => {
+    /** The database, with `claim` in place of the claiming transaction. */
+    const claimingWith = (claim: PrismaClient["$transaction"]) =>
+      ({
+        publishedRule: prisma.publishedRule,
+        $transaction: claim,
+      }) as unknown as PrismaClient;
+
+    const lost = () => {
+      throw new Error("connection lost");
+    };
+    const oneFailed = { sent: 0, failed: 1, skipped: 0 };
+
+    async function expectStillMarked(id: string) {
+      expect(
+        await prisma.publishedRule.findUniqueOrThrow({ where: { id } }),
+      ).toMatchObject({ followUpEmailSentAt: due, updatedAt: finished });
+      await sendDueRuleFollowUpEmails(prisma, due);
+    }
+
+    it("leaves the mark of another run that started at the same time", async () => {
+      const { id } = await storedRule({});
+      const result = await sendDueRuleFollowUpEmails(
+        claimingWith(async () => {
+          await sendDueRuleFollowUpEmails(prisma, due);
+          return lost();
+        }),
+        due,
+      );
+
+      expect(result).toEqual(oneFailed);
+      await expectStillMarked(id);
+      expect(sendFollowUpMock).toHaveBeenCalledTimes(1);
+    });
+
+    // The run cannot tell its own mark from another's: no mail rather than two.
+    it("sends nothing when the mark is stored but the answer is lost", async () => {
+      const { id } = await storedRule({});
+      const result = await sendDueRuleFollowUpEmails(
+        claimingWith(async (...claim: unknown[]) => {
+          await (prisma.$transaction as (..._: unknown[]) => Promise<unknown>)(
+            ...claim,
+          );
+          return lost();
+        }),
+        due,
+      );
+
+      expect(result).toEqual(oneFailed);
+      await expectStillMarked(id);
+      expect(sendFollowUpMock).not.toHaveBeenCalled();
+    });
+  });
+
   it("leaves the date of the last change alone when a mail fails and when it leaves", async () => {
     const { id } = await storedRule({});
     const stored = () =>
@@ -299,16 +353,14 @@ describe.skipIf(databaseUrl === "")("Follow-up mail on Postgres", () => {
           ["whose Rule is marked as an unedited copy", { uneditedCopy: true }],
           ["who has the mail already", { followUpEmailSentAt: finished }],
         ] as const
-      ).map(
-        ([name, data]): [string, (_later: Later) => Promise<unknown>] => [
-          name,
-          ({ ruleId }) =>
-            prisma.publishedRule.update({
-              where: { id: ruleId },
-              data: { ...data, updatedAt: finished },
-            }),
-        ],
-      ),
+      ).map(([name, data]): [string, (_later: Later) => Promise<unknown>] => [
+        name,
+        ({ ruleId }) =>
+          prisma.publishedRule.update({
+            where: { id: ruleId },
+            data: { ...data, updatedAt: finished },
+          }),
+      ]),
     ])("writes nothing to someone %s", async (_, change) => {
       const { result, mails } = await runWith(change);
       expect(result).toEqual({ sent: 1, failed: 0, skipped: 1 });
