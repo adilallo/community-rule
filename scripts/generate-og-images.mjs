@@ -7,6 +7,7 @@
  * Run: npm run generate:og-images
  */
 import fs from "node:fs";
+import { Buffer } from "node:buffer";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import matter from "gray-matter";

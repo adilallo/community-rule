@@ -83,8 +83,10 @@ describe("ContentBanner", () => {
           frontmatter: {
             ...mockPost.frontmatter,
             thumbnail: {
-              vertical: "knowledge-management-and-institutional-amnesia-vertical.svg",
-              horizontal: "knowledge-management-and-institutional-amnesia-horizontal.svg",
+              vertical:
+                "knowledge-management-and-institutional-amnesia-vertical.svg",
+              horizontal:
+                "knowledge-management-and-institutional-amnesia-horizontal.svg",
             },
           },
         }}

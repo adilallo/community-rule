@@ -10,7 +10,8 @@ const mockPost = {
     date: "2025-04-15",
     thumbnail: {
       vertical: "knowledge-management-and-institutional-amnesia-vertical.svg",
-      horizontal: "knowledge-management-and-institutional-amnesia-horizontal.svg",
+      horizontal:
+        "knowledge-management-and-institutional-amnesia-horizontal.svg",
     },
   },
 };
