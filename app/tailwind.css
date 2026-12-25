@@ -1661,13 +1661,13 @@
   --rule-title-line: var(--text-heading-s--line-height);
   --rule-text: var(--text-label-s);
   --rule-text-line: var(--text-label-s--line-height);
+  --rule-text-weight: 500;
   --rule-links-space: var(--space-400);
-  --rule-links-gap: var(--space-400);
+  --rule-links-gap: var(--space-250);
   --link-text: var(--text-label-xs);
   --link-line: var(--text-label-xs--line-height);
   --link-weight: 500;
   --rule-inset: var(--space-200);
-  --rule-section-gap: var(--space-300);
   --rule-edge-space: var(--space-300);
   gap: var(--rule-gap);
   padding: var(--space-400);
@@ -1676,6 +1676,20 @@
     --rule-gap: var(--space-200);
     --rule-header: 80px;
     --rule-title-pad: var(--space-200) var(--space-400);
+    --rule-title: var(--text-heading-xs);
+    --rule-title-line: var(--text-heading-xs--line-height);
+    --rule-text: var(--text-paragraph-m);
+    --rule-text-line: var(--text-paragraph-m--line-height);
+    --rule-text-weight: 400;
+    --rule-section-gap: var(--space-500);
+    --rule-section: var(--text-label-m);
+    --rule-section-line: var(--text-label-m--line-height);
+    --rule-section-weight: 500;
+    --rule-section-font: var(--font-inter);
+    /* Without this "Governance" breaks in the middle of the word. */
+    @media (width < 360px) {
+      --rule-title-pad: var(--space-200) 0 var(--space-200) var(--space-400);
+    }
   }
 }
 
@@ -1690,13 +1704,13 @@
   --rule-title-line: var(--text-heading-xl--line-height);
   --rule-text: var(--text-label-l);
   --rule-text-line: var(--text-label-l--line-height);
+  --rule-text-weight: 500;
   --rule-links-space: var(--space-600);
   --rule-links-gap: var(--space-800);
   --link-text: var(--text-label-s);
   --link-line: var(--text-label-s--line-height);
   --link-weight: 500;
   --rule-inset: var(--space-300);
-  --rule-section-gap: var(--space-300);
   --rule-edge-space: var(--space-300);
   gap: var(--rule-gap);
   padding: var(--space-600);
@@ -1705,6 +1719,16 @@
     --rule-gap: var(--space-300);
     --rule-header: 122px;
     --rule-title-pad: var(--space-400) 0 var(--space-400) var(--space-400);
+    --rule-title: var(--text-heading-m);
+    --rule-title-line: var(--text-heading-m--line-height);
+    --rule-text: var(--text-paragraph-m);
+    --rule-text-line: var(--text-paragraph-m--line-height);
+    --rule-text-weight: 400;
+    --rule-section-gap: var(--space-600);
+    --rule-section: var(--text-heading-xs);
+    --rule-section-line: var(--text-heading-xs--line-height);
+    --rule-section-weight: 700;
+    --rule-section-font: var(--font-bricolage-grotesque);
   }
 }
 
@@ -1999,6 +2023,12 @@
   --button-label: initial;
   --button-inverse-label: initial;
   --button-inverse-label-hover: initial;
+}
+/* The band behind a Rule page's header. Needs `--section-surface`: without it the band is plain gray. */
+@utility section-header-band {
+  background-color: var(--section-surface);
+  background-image: linear-gradient(#d7d7d7 73%, #fff);
+  background-blend-mode: color-burn;
 }
 
 /*

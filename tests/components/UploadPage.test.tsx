@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   renderWithProviders as render,
+  act,
   screen,
   fireEvent,
   cleanup,
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
+import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import { CommunityUploadScreen } from "../../app/(app)/create/screens/upload/CommunityUploadScreen";
+import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
@@ -47,6 +50,13 @@ function fileInput(): HTMLInputElement {
   const input = document.querySelector('input[type="file"]');
   expect(input).toBeInstanceOf(HTMLInputElement);
   return input as HTMLInputElement;
+}
+
+function LogoInState() {
+  const { communityAvatarUrl, communityAvatarFileName } = useCreateFlow().state;
+  return (
+    <output>{`${communityAvatarUrl ?? ""}${communityAvatarFileName ?? ""}`}</output>
+  );
 }
 
 describe("CommunityUploadScreen", () => {
@@ -243,5 +253,58 @@ describe("CommunityUploadScreen", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(uploadErrors.svg);
     expect(storePendingCommunityAvatarFile).not.toHaveBeenCalled();
+  });
+
+  describe("when another Rule is opened meanwhile", () => {
+    const chosen = new File([pngBytes], "logo.png", { type: "image/png" });
+    const renderScreen = () =>
+      render(
+        <>
+          <CommunityUploadScreen />
+          <LogoInState />
+        </>,
+      );
+
+    it("keeps a leftover file off it", async () => {
+      let found = (_file: File) => {};
+      vi.mocked(readPendingCommunityAvatarFile).mockReturnValue(
+        new Promise((resolve) => (found = resolve)),
+      );
+      renderScreen();
+      startNextLogoDraft();
+      await act(async () => found(chosen));
+      expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+      expect(document.querySelector("output")).toHaveTextContent(/^$/);
+    });
+
+    it.each(["ends", "fails"])(
+      "keeps an upload that %s off it, and says nothing",
+      async (how) => {
+        let end = () => {};
+        vi.mocked(uploadCreateFlowFile).mockReturnValue(
+          new Promise((resolve, reject) => {
+            end = () =>
+              how === "fails"
+                ? reject(new Error("network"))
+                : resolve({
+                    url: "/api/uploads/old",
+                    id: "11111111-1111-4111-8111-111111111111",
+                    mimeType: "image/png",
+                    byteLength: pngBytes.byteLength,
+                  });
+          }),
+        );
+        renderScreen();
+        fireEvent.change(fileInput(), { target: { files: [chosen] } });
+        await screen.findByRole("img", { name: copy.previewAlt });
+        startNextLogoDraft();
+        await act(async () => end());
+
+        expect(screen.queryByRole("img", { name: copy.previewAlt })).toBeNull();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.queryByText(copy.uploadingLabel)).toBeNull();
+        expect(document.querySelector("output")).toHaveTextContent(/^$/);
+      },
+    );
   });
 });

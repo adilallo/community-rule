@@ -13,6 +13,7 @@ import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext"
 import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 
 // An agreement left open with changes opens again on the next visit.
 afterEach(() => {
@@ -105,7 +106,7 @@ describe("FinalReviewScreen", () => {
   it("renders lockup description", () => {
     render(<FinalReviewScreen />);
     expect(
-      screen.getByText("Open a value or card to read it in full or change its words."),
+      screen.getByText("Open a value or agreement to read it in full or change its words."),
     ).toBeInTheDocument();
   });
 
@@ -162,7 +163,7 @@ describe("FinalReviewScreen", () => {
     expect(description.parentElement).toHaveClass("border-t");
   });
 
-  it("uses a random light background when no logo is uploaded", async () => {
+  it("uses one of the eight tints when no logo is uploaded", async () => {
     render(
       <FinalReviewWithFlowState
         title="Oak Park Commons"
@@ -171,16 +172,12 @@ describe("FinalReviewScreen", () => {
     );
     await waitFor(() => {
       const card = screen.getByRole("article");
-      const raw = card.style.backgroundColor;
-      expect(raw).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
-      const channels = raw
-        .split(/[^\d]+/)
-        .filter(Boolean)
-        .map(Number);
-      const lightness =
-        (Math.max(...channels) + Math.min(...channels)) / 2 / 255;
-      expect(lightness).toBeGreaterThanOrEqual(0.74);
-      expect(lightness).toBeLessThanOrEqual(0.9);
+      const tints = PREVIEW_SURFACE_TINTS.map((tint) => {
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = tint;
+        return probe.style.backgroundColor;
+      });
+      expect(tints).toContain(card.style.backgroundColor);
     });
   });
 
@@ -215,7 +212,7 @@ describe("FinalReviewScreen", () => {
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Add value")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Add a .+ card/ })).toHaveLength(
+    expect(screen.getAllByRole("button", { name: /Add a .+ agreement/ })).toHaveLength(
       4,
     );
     expect(screen.queryByText("Consciousness")).not.toBeInTheDocument();
@@ -275,6 +272,16 @@ describe("FinalReviewScreen — prefilled selections", () => {
     expect(
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
+  });
+
+  it("names the parts no agreement covers only in a row that has agreements", async () => {
+    render(<FinalReviewWithCustomizeSelections />);
+    expect(
+      (await screen.findAllByText(/^No\sagreement\syet\sfor\s/)).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText("No agreement yet. Add one to finish."),
+    ).not.toBeInTheDocument();
   });
 
   it("names a value with meaning and no signals for missing signals", async () => {
@@ -1424,11 +1431,11 @@ describe("FinalReviewScreen — edit published title and description", () => {
   it("renders edit-published lockup copy", () => {
     render(<FinalReviewScreen variant="editPublished" />);
     expect(
-      screen.getByRole("heading", { name: "Edit your CommunityRule" }),
+      screen.getByRole("heading", { name: "Edit your Rule" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Update what others see on your Rule. Save and exit or Finish applies the changes./i,
+        "Open a value or agreement to read it in full or change its words.",
       ),
     ).toBeInTheDocument();
   });

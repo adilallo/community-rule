@@ -7,7 +7,7 @@ import path from "node:path";
  * must not live there. The Dockerfile copies `data/` → `/app/seed-data` and
  * sets `SEED_DATA_DIR=/app/seed-data`.
  */
-export function seedDataRoot(): string {
+function seedDataRoot(): string {
   const override = process.env.SEED_DATA_DIR?.trim();
   if (override) return override;
   return path.join(process.cwd(), "data");

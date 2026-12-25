@@ -12,6 +12,7 @@ export function AlertView({
   surfaceClasses,
   contentClasses,
   actionBesideText,
+  isActionButton,
   actionClasses,
   titleClasses,
   descriptionClasses,
@@ -26,13 +27,25 @@ export function AlertView({
 }: AlertViewProps) {
   const action =
     actionLabel && onAction ? (
-      <button
-        type="button"
-        onClick={onAction}
-        className={`cursor-pointer rounded-[var(--radius-100)] outline-none underline underline-offset-[3px] ${actionClasses}`}
-      >
-        {actionLabel}
-      </button>
+      isActionButton ? (
+        <Button
+          buttonType="outline"
+          size="xsmall"
+          palette={closePalette}
+          onClick={onAction}
+          className="md:button-s"
+        >
+          {actionLabel}
+        </Button>
+      ) : (
+        <button
+          type="button"
+          onClick={onAction}
+          className={`cursor-pointer rounded-[var(--radius-100)] outline-none underline underline-offset-[3px] ${actionClasses}`}
+        >
+          {actionLabel}
+        </button>
+      )
     ) : null;
 
   return (
@@ -48,7 +61,7 @@ export function AlertView({
         <div
           className={`flex min-w-0 flex-1 ${
             actionBesideText
-              ? "flex-wrap items-center justify-between gap-x-[var(--space-300)] gap-y-[var(--space-100)]"
+              ? `${isActionButton ? "" : "flex-wrap"} items-center justify-between gap-x-[var(--space-300)] gap-y-[var(--space-100)]`
               : "flex-col items-start justify-center"
           }`}
         >
