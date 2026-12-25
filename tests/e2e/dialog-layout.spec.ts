@@ -614,10 +614,13 @@ for (const view of [
   }) => {
     await page.setViewportSize(view);
     await finished(page);
-    let refuse = true;
+    let refusal: { code?: string; message: string } | null = {
+      code: "mail_failed",
+      message: "no",
+    };
     await page.route("**/api/rules/r0/stakeholders", (route) =>
-      refuse
-        ? route.fulfill({ status: 502, json: { error: { message: "no" } } })
+      refusal
+        ? route.fulfill({ status: 502, json: { error: refusal } })
         : route.fulfill({ json: { ok: true } }),
     );
     const phone = view.width < 640;
@@ -658,7 +661,11 @@ for (const view of [
     await says(
       "The invitation did not send. Check your connection and try again.",
     );
-    refuse = false;
+    // A gateway's own 502 does not say whether the mail went out.
+    refusal = { message: "no" };
+    await send.click();
+    await says("No answer came back. Try again to see if it was sent.");
+    refusal = null;
     // From here neither the list nor a change of access gets an answer.
     await page.route("**/api/rules/r0/share", (route) =>
       route.fulfill({ status: 500, json: { error: { message: "no" } } }),
