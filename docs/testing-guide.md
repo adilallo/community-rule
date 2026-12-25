@@ -49,6 +49,10 @@ variable: the limits count stored rows, and the mail claims them.
 (`tests/unit/pruneUploadsDatabase.test.ts`): the same setup. It runs the
 cleanup over the whole database, so never point it at one you want to keep.
 
+**Deleting a Rule or an account** (`tests/unit/ruleDeletionDatabase.test.ts`):
+the same setup. They prove that nobody who was invited loses access before their
+PDF is mailed, also when mail is down or the server stops halfway.
+
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.

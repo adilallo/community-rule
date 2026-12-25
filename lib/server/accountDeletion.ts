@@ -14,6 +14,9 @@ import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFi
 
 type Outcome = { uploads: string[]; waitingIds: string[]; leftIds: string[] };
 
+/** Another request deleted the account first. */
+const GONE: Outcome = { uploads: [], waitingIds: [], leftIds: [] };
+
 /**
  * Deletes an account and everything in it, all of it or nothing.
  *
@@ -36,7 +39,7 @@ export async function deleteAccount(
           rules: { select: { id: true } },
         },
       });
-      if (!owner) return { uploads: [], waitingIds: [], leftIds: [] };
+      if (!owner) return GONE;
       const readers = await loadInvitedReaders(
         db,
         owner.rules.map((rule) => rule.id),
@@ -50,7 +53,10 @@ export async function deleteAccount(
 
       return db.$transaction(async (tx): Promise<Outcome | null> => {
         // With the account locked no new Rule can be added to it.
-        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+        const locked = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+        if (locked.length === 0) return GONE;
         await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
         const rules = await tx.publishedRule.findMany({
           where: { userId },
