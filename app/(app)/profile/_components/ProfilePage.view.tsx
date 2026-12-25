@@ -20,6 +20,7 @@ import type {
   ServerDraftForProfile,
 } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
+import { readableSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import type { ProfileGreeting } from "../utils/profileGreeting";
 import { EmailChangeDialog } from "./EmailChangeDialog";
 
@@ -505,7 +506,11 @@ export function ProfilePageView({
                           undefined
                         }
                         communityName={draftTitle}
-                        surfaceColor="var(--color-lavender-lavender150)"
+                        surfaceColor={
+                          readableSurfaceColor(
+                            draft.state.previewSurfaceColor,
+                          ) ?? "var(--color-lavender-lavender150)"
+                        }
                         className="w-full md:rule-l"
                       />
                     ) : null}

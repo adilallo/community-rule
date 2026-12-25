@@ -558,6 +558,35 @@ describe("ProfilePageView", () => {
     },
   );
 
+  test.each([
+    ["its own color", "hsl(72, 92%, 89%)", true],
+    ["lavender without one", undefined, false],
+    ["lavender when the saved one is too dark", "hsl(240, 80%, 20%)", false],
+  ])("a draft has %s", (_name, previewSurfaceColor, own) => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          showDraftCard: true,
+          draft: {
+            hasDraft: true,
+            updatedAt: "2026-11-01T00:00:00.000Z",
+            state: { title: "Mill Lane Tenants", previewSurfaceColor },
+          } as ProfilePageViewProps["draft"],
+        })}
+      />,
+    );
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "hsl(72, 92%, 89%)";
+    expect(
+      screen
+        .getByText("Mill Lane Tenants")
+        .closest("[style]")
+        ?.getAttribute("style"),
+    ).toContain(
+      own ? probe.style.backgroundColor : "var(--color-lavender-lavender150)",
+    );
+  });
+
   test("uses the return-visit greeting when a draft is in progress", () => {
     render(
       <ProfilePageView

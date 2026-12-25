@@ -1663,7 +1663,7 @@
   --rule-text-line: var(--text-label-s--line-height);
   --rule-text-weight: 500;
   --rule-links-space: var(--space-400);
-  --rule-links-gap: var(--space-400);
+  --rule-links-gap: var(--space-250);
   --link-text: var(--text-label-xs);
   --link-line: var(--text-label-xs--line-height);
   --link-weight: 500;
