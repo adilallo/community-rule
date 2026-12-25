@@ -228,6 +228,7 @@ export const ShareView = memo(function ShareView({
       ariaLabelledBy={titleId}
       overlayRef={overlayRef}
       dialogRef={dialogRef}
+      presentation={part === "turnOff" ? "bottomSheet" : "fullscreen"}
     >
       <ModalHeader
         onClose={onClose}
@@ -507,7 +508,7 @@ export const ShareView = memo(function ShareView({
           cancelButtonText={copy.turnOffKeep}
           nextButtonText={copy.turnOffLink}
           cancelButtonDisabled={turnOffBusy}
-          error={showSaveError ? copy.saveFailed : null}
+          error={showSaveError ? copy.saveFailed : undefined}
           errorPlace="beside"
           onCancel={onKeepLink}
           onNext={onConfirmTurnOff}

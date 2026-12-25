@@ -121,10 +121,21 @@ for (const view of [
       await expect(
         dialog.getByRole("heading", { name: "Turn off the link?" }),
       ).toBeFocused();
+      if (view.width === 390) {
+        expect(await dialog.boundingBox()).toEqual({
+          x: 0,
+          y: 598,
+          width: 390,
+          height: 246,
+        });
+      }
       await dialog
         .getByRole("button", { name: "Keep the link on" })
         .press("Enter");
       await expect(turnOff).toBeFocused();
+      if (view.width === 390) {
+        expect((await dialog.boundingBox())!.height).toBe(844);
+      }
       await expect(address).toHaveValue("127.0.0.1/r/k7f2-9qxm");
       expect(calls).toEqual([]);
 

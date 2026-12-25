@@ -249,7 +249,7 @@ describe("Share modal", () => {
     );
     expect(patchRuleShare).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
-    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(SAVE_FAILED);
     expect(
       screen.getByRole("heading", { name: "Turn off the link?" }),
     ).toBeInTheDocument();
