@@ -4,10 +4,71 @@ import { useEffect, useRef } from "react";
 
 const DIALOG_HISTORY_STATE = { createFlowDialog: true } as const;
 
-let nextLayerId = 0;
-const openLayers: number[] = [];
-/** True while a nested dialog drops its own history entry without user Back. */
-let ignoreProgrammaticPop = false;
+/** A step back the browser never answers must not cost the person their Back. */
+const ANSWER_LIMIT_MS = 1000;
+
+type DialogLayer = { onBack: () => void };
+
+/** Open dialogs, the last one on top. */
+const openLayers: DialogLayer[] = [];
+/** History entries that belong to dialogs. */
+let dialogEntries = 0;
+/** Set from our own `history.go()` until its `popstate` arrives. */
+let answerLimit: ReturnType<typeof setTimeout> | null = null;
+
+function onPopState() {
+  if (answerLimit !== null) {
+    stopWaiting();
+    return;
+  }
+  const top = openLayers.pop();
+  if (!top) return;
+  dialogEntries -= 1;
+  top.onBack();
+}
+
+function stopWaiting() {
+  if (answerLimit !== null) clearTimeout(answerLimit);
+  answerLimit = null;
+  matchHistoryToDialogs();
+}
+
+/**
+ * Keeps one history entry for each open dialog.
+ *
+ * The browser goes back at a time of its own. A `pushState` before that leaves
+ * a dialog without an entry in Chromium and WebKit, and in Firefox it cancels
+ * the step and its `popstate`. So nothing is pushed until the answer is here.
+ */
+function matchHistoryToDialogs() {
+  if (answerLimit !== null) return;
+  while (dialogEntries < openLayers.length) {
+    window.history.pushState(DIALOG_HISTORY_STATE, "");
+    dialogEntries += 1;
+  }
+  const spare = dialogEntries - openLayers.length;
+  if (spare === 0) return;
+  dialogEntries = openLayers.length;
+  // Another step has opened on top; its entry is not ours to drop.
+  if (!window.history.state?.createFlowDialog) return;
+  answerLimit = setTimeout(stopWaiting, ANSWER_LIMIT_MS);
+  window.history.go(-spare);
+}
+
+function openLayer(layer: DialogLayer) {
+  window.addEventListener("popstate", onPopState);
+  openLayers.push(layer);
+  matchHistoryToDialogs();
+}
+
+function closeLayer(layer: DialogLayer) {
+  const index = openLayers.lastIndexOf(layer);
+  if (index < 0) return;
+  openLayers.splice(index, 1);
+  // A dialog that takes this one's place opens right after, and keeps the entry.
+  queueMicrotask(matchHistoryToDialogs);
+}
+
 /**
  * Browser Back with a create-flow dialog open closes the dialog and stays
  * on the step. Nested wizards close first. Close / Escape still ask to
@@ -30,38 +91,21 @@ export function useCreateFlowDialogHistory(
   useEffect(() => {
     if (!isOpen) return;
 
-    const layerId = nextLayerId++;
-    let ownsHistory = true;
-    openLayers.push(layerId);
-    window.history.pushState(DIALOG_HISTORY_STATE, "");
-
-    const onPop = () => {
-      if (ignoreProgrammaticPop) return;
-      if (openLayers[openLayers.length - 1] !== layerId) return;
-      ownsHistory = false;
-      openLayers.pop();
-      void Promise.resolve(onCloseRef.current()).then(() => {
-        requestAnimationFrame(() => {
-          if (!isOpenRef.current) return;
-          ownsHistory = true;
-          openLayers.push(layerId);
-          window.history.pushState(DIALOG_HISTORY_STATE, "");
+    let isMounted = true;
+    const layer: DialogLayer = {
+      onBack: () => {
+        void Promise.resolve(onCloseRef.current()).then(() => {
+          requestAnimationFrame(() => {
+            if (isMounted && isOpenRef.current) openLayer(layer);
+          });
         });
-      });
+      },
     };
 
-    window.addEventListener("popstate", onPop);
+    openLayer(layer);
     return () => {
-      window.removeEventListener("popstate", onPop);
-      const idx = openLayers.lastIndexOf(layerId);
-      if (idx >= 0) openLayers.splice(idx, 1);
-      if (ownsHistory && window.history.state?.createFlowDialog) {
-        ignoreProgrammaticPop = true;
-        window.history.back();
-        requestAnimationFrame(() => {
-          ignoreProgrammaticPop = false;
-        });
-      }
+      isMounted = false;
+      closeLayer(layer);
     };
   }, [isOpen]);
 }
