@@ -67,13 +67,13 @@ export function CreateModalFrameView({
         aria-labelledby={ariaLabelledBy}
         className={`section-clear flex min-h-0 w-full flex-col bg-[var(--color-surface-default-primary)] shadow-[0px_0px_48px_0px_rgba(0,0,0,0.1)] outline outline-1 outline-[var(--color-border-default-secondary)] ${
           isBottomSheet ? "max-h-full rounded-t-[var(--radius-500)]" : "h-full"
-        } md:my-auto md:h-auto md:max-h-[752px] md:w-[560px] md:max-w-full md:rounded-[var(--radius-500)] group-data-short/dialog:overflow-y-auto ${className}`}
+        } md:my-auto ${belowCard ? "md:mb-0" : ""} md:h-auto md:max-h-[752px] md:w-[560px] md:max-w-full md:rounded-[var(--radius-500)] group-data-short/dialog:overflow-y-auto ${className}`}
       >
         {children}
       </div>
       {belowCard ? (
         <div
-          className={`shrink-0 ${isBottomSheet ? "" : "max-md:hidden"}`}
+          className={`shrink-0 md:mb-auto ${isBottomSheet ? "" : "max-md:hidden"}`}
           onClick={(e) => e.stopPropagation()}
         >
           {belowCard}

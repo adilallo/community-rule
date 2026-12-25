@@ -45,6 +45,24 @@ TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.
 **the follow-up mail** (`tests/unit/ruleFollowUpDatabase.test.ts`) use the same
 variable: the limits count stored rows, and the mail claims them.
 
+**Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
+for login and email-change links. They prove that a link whose save fails can be
+opened again, and that two requests cannot both spend one link.
+
+**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
+the tests that open a real login link need a local server with a throwaway
+database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
+`E2E_SERVER_LOG` they are skipped and the rest run against any server.
+
+```bash
+npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
+E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
+  npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
+```
+
+Safari's engine turns `http://127.0.0.1` into `https` because of the site's
+security header, so `webkit` and `mobile` need an `https` address.
+
 ## Philosophy
 
 - **Test behaviour, not implementation.** Assert on what a user can see and

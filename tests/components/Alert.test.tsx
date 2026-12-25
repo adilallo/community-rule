@@ -73,6 +73,35 @@ describe("Alert dismiss control", () => {
     expect(screen.getByText("T")).not.toHaveClass("md:text-large-label");
   });
 
+  it("runs a toast from edge to edge with its content on the page margins", () => {
+    render(<Alert title="T" type="toast" status="warning" onClose={vi.fn()} />);
+    const toast = screen.getByRole("alert");
+    expect(toast).toHaveClass(
+      "w-full",
+      "rounded-t-[var(--radius-200)]",
+      "border-b-[length:var(--border-large)]",
+      "border-b-[var(--color-border-invert-warning-primary)]",
+    );
+    expect(toast).not.toHaveClass("page-container");
+    expect(toast.firstElementChild).toHaveClass("page-container");
+  });
+
+  it("puts a toast's action beside the text and a banner's under it", () => {
+    const { rerender } = render(
+      <Alert title="T" type="toast" actionLabel="Undo" onAction={vi.fn()} />,
+    );
+    const row = () => screen.getByRole("button", { name: "Undo" }).parentElement;
+    expect(row()).toHaveClass("justify-between");
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveClass(
+      "button-s",
+      "md:button-l",
+    );
+    rerender(
+      <Alert title="T" type="banner" actionLabel="Undo" onAction={vi.fn()} />,
+    );
+    expect(row()).toHaveClass("flex-col");
+  });
+
   it("renders an action control when actionLabel and onAction are set", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

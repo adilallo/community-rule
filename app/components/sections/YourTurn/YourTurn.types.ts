@@ -11,7 +11,6 @@ export interface YourTurnViewProps {
   faqHref: string;
   or: string;
   askOrganizer: string;
-  illustrationCaption: string;
   createRuleLink: ReturnType<typeof useCreateRuleLink>;
   onAskOrganizer: () => void;
 }

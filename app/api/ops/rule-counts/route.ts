@@ -12,7 +12,7 @@ import {
   unauthorized,
 } from "../../../../lib/server/responses";
 import { bearerTokenMatches } from "../../../../lib/server/hash";
-import { isRuleAdminEmail } from "../../../../lib/server/ruleAdmins";
+import { isRuleAdmin } from "../../../../lib/server/ruleAdmins";
 import { aggregateRuleLaunchCounts } from "../../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../../lib/server/session";
 
@@ -27,7 +27,7 @@ export const GET = apiRoute("ops.ruleCounts", async (request: NextRequest) => {
     bearerTokenMatches(request.headers.get("authorization"), opsToken ?? "");
   if (!bearerOk) {
     const user = await getSessionUser();
-    if (!user || !isRuleAdminEmail(user.email)) return unauthorized();
+    if (!isRuleAdmin(user)) return unauthorized();
   }
 
   const rows = await prisma.publishedRule.findMany({

@@ -758,3 +758,40 @@ test("a long dialog stops at 752 tall and its words scroll by keyboard", async (
     .toBeLessThan(2);
   await expect(words).toBeFocused();
 });
+
+const TOKEN = "a".repeat(64);
+const pagesWithALink = [
+  { name: "Log in", path: "/login" },
+  { name: "Log in after a spent link", path: "/login?error=expired_link" },
+  { name: "Confirm a login link", path: `/login/confirm?token=${TOKEN}` },
+  { name: "Expired invitation", path: "/invite/expired" },
+];
+
+for (const { name, path } of pagesWithALink) {
+  test(`${name}: the link sits 24 under the card, and both are centered`, async ({
+    page,
+  }) => {
+    const dialog = page.getByRole("dialog");
+    const link = page.getByRole("link", { name: /back to home/i }).last();
+    for (const view of [
+      { width: 640, height: 900 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(view);
+      await page.goto(path, { waitUntil: "networkidle" });
+      const card = (await dialog.boundingBox())!;
+      const words = (await link.locator("..").boundingBox())!;
+      expect.soft(words.y - (card.y + card.height)).toBeCloseTo(24, 0);
+      const under = view.height - (words.y + words.height);
+      expect.soft(Math.abs(card.y - under)).toBeLessThanOrEqual(1);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 300 });
+    const close = dialog.getByRole("button").first();
+    await close.scrollIntoViewIfNeeded();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect((await dialog.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport({ ratio: 1 });
+  });
+}

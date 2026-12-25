@@ -33,7 +33,7 @@ function AccordionView({
           aria-expanded={isOpen}
           aria-controls={isOpen && children ? panelId : undefined}
           onClick={onToggle}
-          className="flex w-full cursor-pointer items-center gap-[var(--accordion-gap)] px-[var(--space-400)] py-[var(--accordion-pad)] text-left text-[var(--color-content-default-primary)] hover:bg-[var(--color-surface-default-tertiary)] focus-visible:rounded-[var(--radius-200)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+          className="flex min-h-[var(--accordion-row)] w-full cursor-pointer items-center gap-[var(--accordion-gap)] px-[var(--space-400)] py-[var(--accordion-pad)] text-left text-[var(--color-content-default-primary)] hover:bg-[var(--color-surface-default-tertiary)] focus-visible:rounded-[var(--radius-200)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-[var(--accordion-title-gap)]">
             <span className="text-[length:var(--accordion-title)] leading-[var(--accordion-title-line)] font-medium">

@@ -7,6 +7,7 @@ import {
 import { hashSessionToken } from "../../../../../lib/server/hash";
 import {
   createSessionForUser,
+  getSessionUser,
   getValidatedSessionTokenHashForUser,
   setSessionCookie,
 } from "../../../../../lib/server/session";
@@ -20,7 +21,11 @@ import {
 import { refuseCrossSiteWrite } from "../../../../../lib/server/crossSiteRequest";
 import { redirectWithRequestId } from "../../../../../lib/server/redirectWithRequestId";
 import { readOneTimeLinkToken } from "../../../../../lib/server/oneTimeLinkToken";
-import { emailChangeConfirmPath } from "../../../../../lib/create/confirmLinkPaths";
+import {
+  emailChangeConfirmPath,
+  emailChangeFailurePath,
+  type EmailChangeFailure,
+} from "../../../../../lib/create/confirmLinkPaths";
 
 const SCOPE = "user.emailChange.verify";
 
@@ -47,15 +52,18 @@ async function handleEmailChangeVerify(
     return res;
   }
 
+  const redirectWithFailure = async (failure: EmailChangeFailure) =>
+    redirectWithRequestId(
+      request,
+      emailChangeFailurePath(failure, { isLoggedIn: await isLoggedIn() }),
+      requestId,
+      redirectStatus(mode),
+    );
+
   try {
     const token = await readOneTimeLinkToken(request);
     if (!token) {
-      return redirectWithRequestId(
-        request,
-        "/profile?error=email_change_invalid",
-        requestId,
-        redirectStatus(mode),
-      );
+      return redirectWithFailure("invalid");
     }
 
     let pepper: string;
@@ -63,12 +71,7 @@ async function handleEmailChangeVerify(
       pepper = getSessionPepper();
     } catch (err) {
       logRouteError(SCOPE, requestId, err, { phase: "getSessionPepper" });
-      return redirectWithRequestId(
-        request,
-        "/profile?error=email_change_server",
-        requestId,
-        redirectStatus(mode),
-      );
+      return redirectWithFailure("server");
     }
 
     const tokenHash = hashSessionToken(token, pepper);
@@ -77,12 +80,7 @@ async function handleEmailChangeVerify(
     });
 
     if (!row || row.expiresAt < new Date()) {
-      return redirectWithRequestId(
-        request,
-        "/profile?error=email_change_expired",
-        requestId,
-        redirectStatus(mode),
-      );
+      return redirectWithFailure("expired");
     }
 
     if (mode === "get") {
@@ -97,80 +95,34 @@ async function handleEmailChangeVerify(
       row.userId,
     );
 
-    try {
-      await prisma.$transaction(async (tx) => {
-        const claim = await tx.emailChangeToken.findUnique({
-          where: { id: row.id },
+    const failure = await prisma.$transaction(
+      async (tx): Promise<EmailChangeFailure | null> => {
+        const claimed = await tx.emailChangeToken.deleteMany({
+          where: { tokenHash },
         });
-        if (!claim || claim.expiresAt < new Date()) {
-          throw Object.assign(new Error("expired"), { __expired: true });
-        }
+        if (claimed.count === 0) return "expired";
 
         const taken = await tx.user.findFirst({
-          where: {
-            email: claim.newEmail,
-            NOT: { id: claim.userId },
-          },
+          where: { email: row.newEmail, NOT: { id: row.userId } },
         });
-        if (taken) {
-          await tx.emailChangeToken.delete({ where: { id: claim.id } });
-          throw Object.assign(new Error("taken"), { __taken: true });
-        }
+        if (taken) return "taken";
 
         await tx.user.update({
-          where: { id: claim.userId },
-          data: { email: claim.newEmail },
+          where: { id: row.userId },
+          data: { email: row.newEmail },
         });
-        await tx.emailChangeToken.delete({ where: { id: claim.id } });
-
-        if (keepSessionTokenHash) {
-          await tx.session.deleteMany({
-            where: {
-              userId: claim.userId,
-              tokenHash: { not: keepSessionTokenHash },
-            },
-          });
-        } else {
-          await tx.session.deleteMany({
-            where: { userId: claim.userId },
-          });
-        }
-      });
-    } catch (err: unknown) {
-      if (
-        err &&
-        typeof err === "object" &&
-        "__taken" in err &&
-        (err as { __taken?: boolean }).__taken
-      ) {
-        return redirectWithRequestId(
-          request,
-          "/profile?error=email_change_taken",
-          requestId,
-          303,
-        );
-      }
-      if (
-        err &&
-        typeof err === "object" &&
-        "__expired" in err &&
-        (err as { __expired?: boolean }).__expired
-      ) {
-        return redirectWithRequestId(
-          request,
-          "/profile?error=email_change_expired",
-          requestId,
-          303,
-        );
-      }
-      logRouteError(SCOPE, requestId, err, { phase: "transaction" });
-      return redirectWithRequestId(
-        request,
-        "/profile?error=email_change_server",
-        requestId,
-        303,
-      );
-    }
+        await tx.session.deleteMany({
+          where: {
+            userId: row.userId,
+            ...(keepSessionTokenHash
+              ? { tokenHash: { not: keepSessionTokenHash } }
+              : {}),
+          },
+        });
+        return null;
+      },
+    );
+    if (failure) return redirectWithFailure(failure);
 
     if (!keepSessionTokenHash) {
       const { token: sessionToken, expiresAt } = await createSessionForUser(
@@ -187,12 +139,15 @@ async function handleEmailChangeVerify(
     );
   } catch (err) {
     logRouteError(SCOPE, requestId, err);
-    return redirectWithRequestId(
-      request,
-      "/profile?error=email_change_server",
-      requestId,
-      redirectStatus(mode),
-    );
+    return redirectWithFailure("server");
+  }
+}
+
+async function isLoggedIn(): Promise<boolean> {
+  try {
+    return (await getSessionUser()) != null;
+  } catch {
+    return false;
   }
 }
 

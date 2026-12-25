@@ -273,7 +273,15 @@ export interface CreateFlowState {
 export interface CreateFlowContextValue {
   state: CreateFlowState;
   currentStep: CreateFlowStep | null;
-  updateState: (_updates: Partial<CreateFlowState>) => void;
+  /**
+   * `typed`: a person typed this, so the stored draft must not replace it.
+   * `early`: they began before the page was ready. The account's draft still
+   * loads around it, as {@link readEarlyText} explains.
+   */
+  updateState: (
+    _updates: Partial<CreateFlowState>,
+    _options?: { typed?: boolean; early?: boolean },
+  ) => void;
   /**
    * Replace entire flow state (e.g. hydrate from server draft), or compute the
    * next state from the previous snapshot (atomic read-modify-write).
@@ -312,4 +320,20 @@ export interface CreateFlowContextValue {
    */
   interactionTouched: boolean;
   markCreateFlowInteraction: () => void;
+  /**
+   * Text begun before the page was ready, while it is the only thing edited
+   * here; otherwise null. Without it, one early word would make the account's
+   * draft be skipped, and the next save would write over that draft.
+   */
+  readEarlyText: () => Partial<CreateFlowState> | null;
+  /**
+   * True once the draft kept in this browser is in `state`, or there is none.
+   * It waits for the session, and for a draft on its way from the account.
+   */
+  draftRead: boolean;
+  /**
+   * Holds `draftRead` back until the returned function is called. Each caller
+   * releases only its own wait: two loads can overlap when the address changes.
+   */
+  waitForAccountDraft: () => () => void;
 }

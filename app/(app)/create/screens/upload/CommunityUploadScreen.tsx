@@ -212,7 +212,7 @@ export function CommunityUploadScreen() {
           <CreateFlowHeaderLockup
             title={u.title}
             description={u.description}
-            justification="centered"
+            justification="left"
           />
         </div>
         <input
@@ -226,6 +226,7 @@ export function CommunityUploadScreen() {
         />
         <Upload
           hasLabel={false}
+          fullWidth
           state={
             errorMessage ? "error" : busy ? "uploading" : "default"
           }

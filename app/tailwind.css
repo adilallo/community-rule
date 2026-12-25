@@ -1752,6 +1752,7 @@
 }
 
 @utility accordion-s {
+  --accordion-row: 88px;
   --accordion-pad: var(--space-500);
   --accordion-gap: var(--space-400);
   --accordion-title-gap: var(--space-150);
@@ -1763,6 +1764,7 @@
   --accordion-answer-line: 20px;
 }
 @utility accordion-m {
+  --accordion-row: 104px;
   --accordion-pad: var(--space-600);
   --accordion-gap: var(--space-600);
   --accordion-title-gap: var(--space-100);
@@ -1774,6 +1776,7 @@
   --accordion-answer-line: 24px;
 }
 @utility accordion-l {
+  --accordion-row: 135px;
   --accordion-pad: var(--space-800);
   --accordion-gap: var(--space-1200);
   --accordion-title-gap: var(--space-100);
@@ -1854,7 +1857,23 @@
     max-width: calc((100% - 264px) / 12 * 8 + 168px);
   }
 }
-/* The widest a paragraph gets at 12, 14 and 16, about 75 characters. */
+/*
+ * The box a title sits in beside its content. With the 24px gutter its padding
+ * keeps them 56 apart, 64 from 1440. On a flex item that grows, the padding
+ * would push the content off its columns, so put it on a box inside.
+ */
+@utility title-column {
+  & :is(h1, h2) {
+    text-wrap: balance;
+  }
+  @variant lg {
+    padding-inline-end: var(--space-800);
+  }
+  @variant xl {
+    padding-inline-end: var(--space-1000);
+  }
+}
+/* The widest a paragraph gets at 12, 14, 16 and 18, about 75 characters. */
 @utility measure-x-small {
   max-width: 440px;
 }
@@ -1863,6 +1882,9 @@
 }
 @utility measure-medium {
   max-width: 560px;
+}
+@utility measure-large {
+  max-width: 640px;
 }
 
 /*

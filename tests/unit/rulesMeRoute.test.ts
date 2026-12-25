@@ -80,4 +80,12 @@ describe("GET /api/rules/me", () => {
     expect(body.rules[0].role).toBe("owner");
     expect(body.rules[0].logoUrl).toBe("/api/uploads/a");
   });
+
+  it("asks for every Rule when no limit is given", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "user-1", email: "a@b.c" });
+    listProfileMock.mockResolvedValueOnce([]);
+    await GET(new NextRequest("https://x.test/api/rules/me"), undefined);
+    expect(listProfileMock).toHaveBeenCalledWith("user-1", null);
+  });
 });

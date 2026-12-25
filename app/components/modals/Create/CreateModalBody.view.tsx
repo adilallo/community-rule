@@ -37,7 +37,7 @@ export function CreateModalBodyView({
     >
       {heading ? (
         <div
-          className={`shrink-0 px-5 pt-6 md:px-6 ${children ? "pb-5" : "pb-1"}`}
+          className={`shrink-0 px-5 pt-6 md:px-6 [&_h1]:outline-none ${children ? "pb-5" : "pb-1"}`}
         >
           {heading}
         </div>

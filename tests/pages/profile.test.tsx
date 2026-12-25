@@ -22,15 +22,18 @@ function viewProps(
   overrides: Partial<ProfilePageViewProps> = {},
 ): ProfilePageViewProps {
   return {
-    userEmail: "dani@example.com",
+    greeting: "return",
     profileLgUp: true,
     profileListSize: "l",
     rules: [],
     rulesLoaded: true,
     rulesError: false,
-    draft: null,
+    draft: { hasDraft: false },
+    draftRowId: "draft",
+    draftError: false,
     showDraftCard: false,
     ruleDeleteOpen: false,
+    ruleDeleteTitle: "",
     ruleDeleteBusy: false,
     draftDeleteOpen: false,
     draftDeleteBusy: false,
@@ -39,6 +42,8 @@ function viewProps(
     accountDeleteOpen: false,
     accountDeleteBusy: false,
     accountDeleteError: null,
+    listStatus: "ready",
+    onRetryLists: vi.fn(),
     actionError: null,
     profileSuccessMessage: null,
     emailChangeOpen: false,
@@ -46,6 +51,7 @@ function viewProps(
     onEmailChangeValueChange: vi.fn(),
     emailChangeBusy: false,
     emailChangeRequestSent: false,
+    emailChangeResendWaiting: false,
     emailChangeModalError: null,
     onOpenEmailChange: vi.fn(),
     onCloseEmailChange: vi.fn(),
@@ -68,6 +74,7 @@ function viewProps(
     onDismissProfileSuccess: vi.fn(),
     onDismissActionError: vi.fn(),
     onDismissRulesError: vi.fn(),
+    onDismissDraftError: vi.fn(),
     onStartNewCustomRule: vi.fn(),
     ...overrides,
   };
@@ -81,9 +88,8 @@ describe("ProfilePageView", () => {
       name: copy.yourOptionsHeading,
     });
     expect(
-      within(options).getByRole("button", { name: copy.optionCreateCustom }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(copy.deleteAccountIntro)).not.toBeInTheDocument();
+      screen.queryByText(messages.modals.deleteAccount.description),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: copy.deleteAccount }),
     ).not.toBeInTheDocument();
@@ -101,6 +107,45 @@ describe("ProfilePageView", () => {
     expect(deleteAccount.lastElementChild?.className).not.toContain(
       "negative-primary",
     );
+  });
+
+  test("offers starting a Rule in the list only without the No Rules card", () => {
+    const { rerender } = render(<ProfilePageView {...viewProps()} />);
+    const options = screen.getByRole("navigation", {
+      name: copy.yourOptionsHeading,
+    });
+    expect(within(options).getAllByRole("listitem")).toHaveLength(3);
+    expect(
+      within(options).queryByText(copy.optionCreateCustom),
+    ).not.toBeInTheDocument();
+    expect(
+      within(options).queryByText(copy.optionCreateTemplate),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <ProfilePageView
+        {...viewProps({
+          rules: [
+            {
+              id: "rule-1",
+              title: "Garden coop",
+              summary: null,
+              createdAt: "2026-11-01T00:00:00.000Z",
+              updatedAt: "2026-11-01T00:00:00.000Z",
+              role: "owner",
+              logoUrl: null,
+            },
+          ],
+        })}
+      />,
+    );
+    expect(within(options).getAllByRole("listitem")).toHaveLength(5);
+    expect(
+      within(options).getByRole("button", { name: copy.optionCreateCustom }),
+    ).toBeInTheDocument();
+    expect(
+      within(options).getByRole("link", { name: copy.optionCreateTemplate }),
+    ).toHaveAttribute("href", "/templates");
   });
 
   test("shows the No Rules card when the person has no owned Rule", async () => {
@@ -245,6 +290,7 @@ describe("ProfilePageView", () => {
     render(
       <ProfilePageView
         {...viewProps({
+          greeting: "finished",
           onInviteMembers,
           rules: [
             {
@@ -263,7 +309,7 @@ describe("ProfilePageView", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: copy.welcomeTitle.replace("{{name}}", "dani@example.com"),
+        name: copy.welcomeTitle,
       }),
     ).toBeInTheDocument();
     expect(
@@ -274,15 +320,17 @@ describe("ProfilePageView", () => {
       screen.getByRole("heading", { name: copy.yourRulesHeading }),
     ).toBeInTheDocument();
 
-    const invite = screen.getByRole("button", { name: copy.inviteMembers });
+    const invite = screen.getByRole("button", {
+      name: "Invite your members to Garden coop",
+    });
     expect(invite.closest(".overflow-x-auto")).toBeNull();
     await user.click(invite);
     expect(onInviteMembers).toHaveBeenCalledWith("rule-1");
     expect(
-      screen.getByRole("button", { name: copy.duplicate }),
+      screen.getByRole("button", { name: "Duplicate Garden coop" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: copy.deleteRule }),
+      screen.getByRole("button", { name: "Delete Garden coop" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Garden coop" }),
@@ -323,6 +371,10 @@ describe("ProfilePageView", () => {
     expect(
       screen.getByRole("link", { name: "Hawthorn Row Seed Library" }),
     ).toHaveAttribute("href", "/rules/rule-invited");
+    // Without buttons of its own, but still not one big link.
+    expect(
+      screen.getByRole("link", { name: "Hawthorn Row Seed Library" }),
+    ).toHaveTextContent(/^Hawthorn Row Seed Library$/);
     expect(
       screen.queryByRole("button", { name: copy.viewPublic }),
     ).not.toBeInTheDocument();
@@ -335,7 +387,9 @@ describe("ProfilePageView", () => {
       within(yourRules).queryByText("Hawthorn Row Seed Library"),
     ).not.toBeInTheDocument();
     expect(
-      within(yourRules).getByRole("button", { name: copy.inviteMembers }),
+      within(yourRules).getByRole("button", {
+        name: "Invite your members to Garden coop",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -427,20 +481,75 @@ describe("ProfilePageView", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: copy.welcomeTitleReturn.replace("{{name}}", "dani@example.com"),
+        name: copy.welcomeTitleReturn,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(copy.welcomeBodyReturn)).toBeInTheDocument();
     expect(screen.getByText("Alder Court Tenants Union")).toBeInTheDocument();
     expect(screen.getByText(copy.draftInProgressBadge)).toBeInTheDocument();
     expect(
+      screen.getByRole("button", {
+        name: "Continue Alder Court Tenants Union",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Delete Alder Court Tenants Union",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Invite your members/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("an untitled draft keeps the plain button words", () => {
+    render(
+      <ProfilePageView
+        {...viewProps({
+          showDraftCard: true,
+          draft: {
+            hasDraft: true,
+            updatedAt: "2026-11-01T00:00:00.000Z",
+            state: {},
+          } as ProfilePageViewProps["draft"],
+        })}
+      />,
+    );
+
+    expect(
       screen.getByRole("button", { name: copy.continueDraft }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: copy.deleteRule }),
     ).toBeInTheDocument();
+  });
+
+  test("a reader with only invited Rules is not asked for their community's first Rule", () => {
+    const invited = {
+      id: "rule-invited",
+      title: "Hawthorn Row Seed Library",
+      summary: "Neighbors save seeds each fall.",
+      createdAt: "2026-10-01T00:00:00.000Z",
+      updatedAt: "2026-10-01T00:00:00.000Z",
+      role: "stakeholder" as const,
+      logoUrl: null,
+    };
+    const { rerender } = render(
+      <ProfilePageView {...viewProps({ greeting: "first", rules: [invited] })} />,
+    );
     expect(
-      screen.queryByRole("button", { name: copy.inviteMembers }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitleFirst }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(copy.welcomeBodyReturn)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: copy.emptyCardTitle }),
+    ).toBeInTheDocument();
+
+    rerender(
+      <ProfilePageView {...viewProps({ greeting: "return", rules: [invited] })} />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: copy.welcomeTitleReturn }),
+    ).toBeInTheDocument();
   });
 });

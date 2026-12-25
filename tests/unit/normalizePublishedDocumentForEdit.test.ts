@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import useCasesCompletedRules from "../../messages/en/pages/useCasesCompletedRules.json";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
+import type { PublishedMethodSelections } from "../../lib/create/buildPublishPayload";
+import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 
 describe("normalizePublishedDocumentForEdit", () => {
@@ -44,5 +46,184 @@ describe("createFlowStateFromPublishedRule with section-only documents", () => {
     expect(patch.selectedDecisionApproachIds?.length).toBeGreaterThan(0);
     expect(patch.selectedCoreValueIds?.length).toBeGreaterThan(0);
     expect(patch.sections).toEqual([]);
+  });
+});
+
+describe("words of a Rule stored only as text", () => {
+  type TextEntry = {
+    title: string;
+    body?: string;
+    blocks?: Array<{ label: string; body: string }>;
+  };
+  const selectionsFrom = (categoryName: string, entry: TextEntry) =>
+    normalizePublishedDocumentForEdit({
+      sections: [{ categoryName, entries: [{ body: "", ...entry }] }],
+    }).methodSelections as PublishedMethodSelections;
+
+  it("keeps membership words that were stored as one text", () => {
+    const ms = selectionsFrom("Membership", {
+      title: "Open admission",
+      body: "Anyone on the street can join.",
+    });
+    expect(ms.membership?.[0]?.sections).toEqual({
+      eligibility: "Anyone on the street can join.",
+      joiningProcess: "",
+      expectations: "",
+    });
+  });
+
+  it("knows the older names of the parts", () => {
+    const { document } = useCasesCompletedRules.mutualAidColorado;
+    const textOf = (categoryName: string, label: string) => {
+      const entry: TextEntry | undefined = document.sections.find(
+        (section) => section.categoryName === categoryName,
+      )?.entries[0];
+      return entry?.blocks?.find((block) => block.label === label)?.body;
+    };
+    const ms = normalizePublishedDocumentForEdit(document)
+      .methodSelections as PublishedMethodSelections;
+
+    expect(ms.membership?.[0]?.sections).toEqual({
+      eligibility: textOf("Membership", "Eligibility & Philosophy"),
+      joiningProcess: textOf("Membership", "Joining Process"),
+      expectations: textOf("Membership", "Expectations & Removal"),
+    });
+    expect(ms.communication?.[0]?.sections).toEqual({
+      corePrinciple: textOf("Communication", "Core Principle & Scope"),
+      logisticsAdmin: textOf("Communication", "How it works"),
+      codeOfConduct: textOf("Communication", "Code of Conduct"),
+    });
+    const decisionScope = [textOf("Decision-Making", "Applicable Scope")];
+    expect(ms.decisionApproaches?.[0]?.sections).toEqual({
+      corePrinciple: textOf("Decision-Making", "Core Principle"),
+      applicableScope: decisionScope,
+      selectedApplicableScope: decisionScope,
+      stepByStepInstructions: textOf(
+        "Decision-Making",
+        "Step-by-Step Instructions",
+      ),
+      consensusLevel: 100,
+      objectionsDeadlocks: textOf("Decision-Making", "Objections & Deadlocks"),
+    });
+    const conflictScope = [textOf("Conflict Management", "Applicable Scope")];
+    expect(ms.conflictManagement?.[0]?.sections).toEqual({
+      corePrinciple: textOf("Conflict Management", "Core Principle"),
+      applicableScope: conflictScope,
+      selectedApplicableScope: conflictScope,
+      processProtocol: textOf("Conflict Management", "Process Protocol"),
+      restorationFallbacks: textOf(
+        "Conflict Management",
+        "Restoration & Fallbacks",
+      ),
+    });
+  });
+
+  it("puts parts with names of their own into the first part", () => {
+    const ms = selectionsFrom("Membership", {
+      title: "Acting for the group",
+      blocks: [
+        { label: "Do", body: "Say who you are." },
+        { label: "How it works", body: "Ask first." },
+        { label: "Do not", body: "Promise money." },
+      ],
+    });
+    expect(ms.membership?.[0]?.sections).toEqual({
+      eligibility: "Do\nSay who you are.\n\nDo not\nPromise money.",
+      joiningProcess: "Ask first.",
+      expectations: "",
+    });
+  });
+
+  it("reads every line of a scope as one item", () => {
+    const ms = selectionsFrom("Conflict management", {
+      title: "Conflict ladder",
+      blocks: [{ label: "Applies to", body: "Rows, late notes\nShared tools" }],
+    });
+    expect(ms.conflictManagement?.[0]?.sections.applicableScope).toEqual([
+      "Rows, late notes",
+      "Shared tools",
+    ]);
+  });
+
+  it("reads the scopes an example Rule lists on one line of a decision card one by one", () => {
+    const ms = normalizePublishedDocumentForEdit(
+      useCasesCompletedRules.boulderCountyStreetMedics.document,
+    ).methodSelections as PublishedMethodSelections;
+    const scopeOf = (label: string) => {
+      const sections = ms.decisionApproaches?.find(
+        (row) => row.label === label,
+      )?.sections;
+      expect(sections?.selectedApplicableScope).toEqual(
+        sections?.applicableScope,
+      );
+      return sections?.applicableScope;
+    };
+    expect(scopeOf("Decision speeds")).toEqual([
+      "Which card to use",
+      "Everyday decisions",
+      "Emergencies",
+      "Roles and working groups",
+    ]);
+    expect(scopeOf("One person decides")).toEqual([
+      "Decisions that affect everyone",
+      "Big decisions",
+      "Changing this Rule",
+    ]);
+  });
+
+  it.each([
+    [
+      "Decision-making",
+      "decisionApproaches",
+      "The shed, the tools and the van",
+    ],
+    [
+      "Decision-making",
+      "decisionApproaches",
+      "Fiscal sponsor, parent or legal entity",
+    ],
+    [
+      "Decision-making",
+      "decisionApproaches",
+      "Emergencies, day or night\nBig decisions",
+    ],
+    ["Conflict management", "conflictManagement", "Emergencies, Big decisions"],
+  ] as const)(
+    "keeps commas in a scope of %s (%s): %s",
+    (category, group, body) => {
+      const ms = selectionsFrom(category, {
+        title: "Our own card",
+        blocks: [{ label: "Applies to", body }],
+      });
+      expect(ms[group]?.[0]?.sections.applicableScope).toEqual(
+        body.split("\n"),
+      );
+    },
+  );
+
+  it("uses the library words the finished Rule shows for the old filler text", () => {
+    const ms = selectionsFrom("Membership", {
+      title: "Open admission",
+      body: "Suggested focus for this governance area. Replace with your own language in the create flow.",
+    });
+    expect(ms.membership?.[0]?.sections).toEqual(
+      membershipPresetFor("open-admission"),
+    );
+  });
+
+  it("reads the words again for a copy that was stored without them", () => {
+    const { document } = useCasesCompletedRules.mutualAidColorado;
+    const whole = normalizePublishedDocumentForEdit(document);
+    const ms = whole.methodSelections as PublishedMethodSelections;
+    const storedWithoutWords = {
+      ...whole,
+      methodSelections: {
+        ...ms,
+        membership: ms.membership?.map((row) => ({ ...row, sections: {} })),
+      },
+    };
+    expect(normalizePublishedDocumentForEdit(storedWithoutWords)).toEqual(
+      whole,
+    );
   });
 });

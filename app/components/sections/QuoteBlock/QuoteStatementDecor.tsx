@@ -1,38 +1,42 @@
 "use client";
 
 import { memo } from "react";
-import { getAssetPath, quoteStatementShapePath } from "../../../../lib/assetUtils";
+import {
+  getAssetPath,
+  quoteStatementShapePath,
+} from "../../../../lib/assetUtils";
 import { SVG_GRAIN_MULTIPLY_FILTER } from "../../../../lib/svgGrainFilter";
 
-/** Figma: Section / Quote — **`shape-quote.svg`** (22137:890679). */
-const EDGE_MASK =
-  "linear-gradient(to right, #fff 0%, #fff 14%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, #fff 86%, #fff 100%)";
+/**
+ * Figma: Section / Quote, "Shapes" (21967:24623). Two `shape-quote.svg` at
+ * their drawn size, centered on the card and cut off by it at every width.
+ */
+const QuoteStatementDecor = memo<{ className?: string }>(
+  ({ className = "" }) => {
+    const shape = (
+      <span
+        className="block size-[1034px] shrink-0 bg-contain bg-no-repeat"
+        style={{
+          backgroundImage: `url("${getAssetPath(quoteStatementShapePath())}")`,
+        }}
+      />
+    );
 
-const QuoteStatementDecor = memo<{ className?: string }>(({ className = "" }) => {
-  const src = getAssetPath(quoteStatementShapePath());
-  const bg = `url("${src}")`;
-
-  return (
-    <div
-      className={`pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-[0.55] select-none ${className}`.trim()}
-      aria-hidden
-      style={{
-        backgroundImage: bg,
-        backgroundRepeat: "no-repeat",
-        backgroundSize: "cover",
-        backgroundPosition: "center center",
-        WebkitMaskImage: EDGE_MASK,
-        maskImage: EDGE_MASK,
-        WebkitMaskSize: "100% 100%",
-        maskSize: "100% 100%",
-        WebkitMaskRepeat: "no-repeat",
-        maskRepeat: "no-repeat",
-        filter: SVG_GRAIN_MULTIPLY_FILTER,
-        WebkitFilter: SVG_GRAIN_MULTIPLY_FILTER,
-      }}
-    />
-  );
-});
+    return (
+      <div
+        className={`pointer-events-none absolute top-0 left-1/2 z-0 flex w-[2122px] -translate-x-1/2 justify-between select-none ${className}`.trim()}
+        aria-hidden
+        style={{
+          filter: SVG_GRAIN_MULTIPLY_FILTER,
+          WebkitFilter: SVG_GRAIN_MULTIPLY_FILTER,
+        }}
+      >
+        {shape}
+        {shape}
+      </div>
+    );
+  },
+);
 
 QuoteStatementDecor.displayName = "QuoteStatementDecor";
 

@@ -1,23 +1,27 @@
 import { useSearchParams } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import { PostLoginDraftTransfer } from "../../app/(app)/create/PostLoginDraftTransfer";
 import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
-import { saveDraftToServer } from "../../lib/create/api";
+import { loadServerDraft, saveDraftToServer } from "../../lib/create/api";
+import messages from "../../messages/en/index";
 import { flushPendingCommunityAvatar } from "../../lib/create/flushPendingCommunityAvatar";
 import { clearPendingCommunityAvatarFile } from "../../lib/create/pendingCommunityAvatarUpload";
+import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
+  fireEvent,
   renderWithProviders as render,
   screen,
   waitFor,
 } from "../utils/test-utils";
+import { testPathname, testRouter } from "../mocks/navigation";
 import "@testing-library/jest-dom/vitest";
 
 vi.mock("../../lib/create/api", () => ({
-  fetchDraftFromServer: vi.fn().mockResolvedValue(null),
+  loadServerDraft: vi.fn(),
   saveDraftToServer: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
@@ -40,10 +44,23 @@ function mockSearchParams(value: string) {
   );
 }
 
+const replace = testRouter.replace;
+const sessionUser = { id: "user-1", email: "maya@example.com" };
+
 function StateProbe() {
-  const { state } = useCreateFlow();
+  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
   return (
     <div>
+      <button
+        type="button"
+        onClick={() => {
+          markCreateFlowInteraction();
+          updateState({ summary: "Typed meanwhile" });
+        }}
+      >
+        type
+      </button>
+      <span data-testid="summary">{state.summary ?? ""}</span>
       <span data-testid="title">{state.title ?? ""}</span>
       <span data-testid="avatar">{state.communityAvatarUrl ?? ""}</span>
     </div>
@@ -57,11 +74,22 @@ describe("PostLoginDraftTransfer", () => {
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify({ title: "Garden Club" }),
     );
-    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
-    mockSearchParams("syncDraft=1");
+    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "save-1");
+    mockSearchParams("syncDraft=1&draftSave=save-1");
     vi.mocked(flushPendingCommunityAvatar).mockReset();
-    vi.mocked(saveDraftToServer).mockClear();
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+    testPathname.mockReturnValue("/create/community-save");
+    replace.mockReset();
+    vi.mocked(loadServerDraft)
+      .mockReset()
+      .mockResolvedValue({ ok: true, draft: null });
+    vi.mocked(saveDraftToServer).mockReset().mockResolvedValue({ ok: true });
     vi.mocked(clearPendingCommunityAvatarFile).mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    testPathname.mockReset().mockReturnValue("/");
   });
 
   it("uploads the staged logo before clearing the anonymous draft", async () => {
@@ -116,5 +144,244 @@ describe("PostLoginDraftTransfer", () => {
     });
     expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
     expect(screen.getByTestId("avatar")).toHaveTextContent("");
+  });
+
+  describe("which draft wins", () => {
+    const storedDraft = () =>
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null");
+    const hasFlag = () =>
+      localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) != null;
+    const accountHolds = (draft: CreateFlowState) =>
+      vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft });
+
+    function renderTransfer() {
+      return render(
+        <>
+          <PostLoginDraftTransfer sessionUser={sessionUser} />
+          <StateProbe />
+        </>,
+      );
+    }
+
+    beforeEach(() => {
+      vi.mocked(flushPendingCommunityAvatar).mockResolvedValue({
+        status: "none",
+      });
+    });
+
+    it("saves the browser draft as it is, without bringing back answers removed since the link was sent", async () => {
+      accountHolds({ title: "Garden Club", summary: "Removed since" });
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/community-save"),
+      );
+      expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(saveDraftToServer).mock.calls[0]?.[0]).not.toHaveProperty(
+        "summary",
+      );
+      expect(screen.getByTestId("summary")).toHaveTextContent("");
+      expect(hasFlag()).toBe(false);
+    });
+
+    it("keeps the draft, the flag and the link marker when the save fails, and never shows server text", async () => {
+      vi.mocked(saveDraftToServer).mockResolvedValue({
+        ok: false,
+        status: 503,
+        message: "Database is not configured (CLOUDRON_POSTGRESQL_URL).",
+      });
+      renderTransfer();
+
+      expect(
+        await screen.findByText(messages.create.topNav.draftSaveBannerTitle),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(messages.create.topNav.draftSaveBannerDescription),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/CLOUDRON/)).not.toBeInTheDocument();
+      expect(storedDraft()).toEqual({ title: "Garden Club" });
+      expect(hasFlag()).toBe(true);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("tries again on the next step after a failed save, and clears the message once it works", async () => {
+      vi.mocked(saveDraftToServer).mockResolvedValueOnce({
+        ok: false,
+        message: "offline",
+      });
+      const { rerender } = renderTransfer();
+      await screen.findByText(messages.create.topNav.draftSaveBannerTitle);
+
+      testPathname.mockReturnValue("/create/review");
+      rerender(
+        <>
+          <PostLoginDraftTransfer sessionUser={sessionUser} />
+          <StateProbe />
+        </>,
+      );
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/review"),
+      );
+      expect(saveDraftToServer).toHaveBeenCalledTimes(2);
+      expect(
+        screen.queryByText(messages.create.topNav.draftSaveBannerTitle),
+      ).not.toBeInTheDocument();
+      expect(hasFlag()).toBe(false);
+    });
+
+    it("keeps answers given while the save is on its way", async () => {
+      let finish: (_result: { ok: true }) => void = () => {};
+      vi.mocked(saveDraftToServer).mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      renderTransfer();
+      await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+
+      fireEvent.click(screen.getByRole("button", { name: "type" }));
+      finish({ ok: true });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("title")).toHaveTextContent("Garden Club"),
+      );
+      expect(screen.getByTestId("summary")).toHaveTextContent(
+        "Typed meanwhile",
+      );
+    });
+
+    it("finishes the transfer when the person moves to the next step during the save", async () => {
+      let finish: (_result: { ok: true }) => void = () => {};
+      vi.mocked(saveDraftToServer).mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const { rerender } = renderTransfer();
+      await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+
+      testPathname.mockReturnValue("/create/review");
+      rerender(
+        <>
+          <PostLoginDraftTransfer sessionUser={sessionUser} />
+          <StateProbe />
+        </>,
+      );
+      finish({ ok: true });
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/review"),
+      );
+      expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+      expect(hasFlag()).toBe(false);
+    });
+
+    it.each([
+      ["no link of its own", null, "syncDraft=1&draftSave=save-1"],
+      ["a link for another draft", "save-2", "syncDraft=1&draftSave=save-1"],
+      ["a flag from before links had an id", "1", "syncDraft=1&draftSave=save-1"],
+      ["an old flag and an old link", "1", "syncDraft=1"],
+      ["an old flag and a link that copies it", "1", "syncDraft=1&draftSave=1"],
+      ["its own link and an old one opened", "save-1", "syncDraft=1"],
+    ])(
+      "keeps both drafts when the browser holds a different one and waits for %s",
+      async (_label, flag, query) => {
+        localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+        if (flag) localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, flag);
+        mockSearchParams(query);
+        accountHolds({ title: "Tenants Union" });
+        renderTransfer();
+
+        await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
+        expect(saveDraftToServer).not.toHaveBeenCalled();
+        expect(storedDraft()).toEqual({ title: "Garden Club" });
+      },
+    );
+
+    it("saves edits made after the link was asked for, without asking the account first", async () => {
+      localStorage.setItem(
+        CREATE_FLOW_ANONYMOUS_KEY,
+        JSON.stringify({ title: "Garden Club", summary: "Written since" }),
+      );
+      accountHolds({ title: "Garden Club" });
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/community-save"),
+      );
+      expect(loadServerDraft).not.toHaveBeenCalled();
+      expect(saveDraftToServer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Garden Club",
+          summary: "Written since",
+        }),
+      );
+      expect(screen.getByTestId("summary")).toHaveTextContent("Written since");
+    });
+
+    it("saves the same draft even when the flag names no link", async () => {
+      localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
+      accountHolds({ title: "Garden Club" });
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/community-save"),
+      );
+      expect(hasFlag()).toBe(false);
+    });
+
+    it("does not replace a different account draft after a login that carried no draft", async () => {
+      mockSearchParams("");
+      accountHolds({ title: "Tenants Union" });
+      renderTransfer();
+
+      await waitFor(() => expect(hasFlag()).toBe(false));
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(storedDraft()).toEqual({ title: "Garden Club" });
+    });
+
+    it("moves the browser draft into an account that has none after such a login", async () => {
+      mockSearchParams("");
+      renderTransfer();
+
+      await waitFor(() => expect(saveDraftToServer).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(hasFlag()).toBe(false));
+      expect(screen.getByTestId("title")).toHaveTextContent("Garden Club");
+    });
+
+    it("opens the account draft on a device that has none, even with sync off", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "false");
+      localStorage.clear();
+      accountHolds({ title: "Tenants Union" });
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("title")).toHaveTextContent("Tenants Union"),
+      );
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(flushPendingCommunityAvatar).not.toHaveBeenCalled();
+      expect(replace).toHaveBeenCalledWith("/create/community-save");
+    });
+
+    it("goes to Profile, which reports the failure, when the account draft cannot be read", async () => {
+      localStorage.clear();
+      vi.mocked(loadServerDraft).mockResolvedValue({ ok: false });
+      renderTransfer();
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+    });
+
+    it("drops the link marker when there is no draft anywhere", async () => {
+      localStorage.clear();
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/create/community-save"),
+      );
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+    });
   });
 });

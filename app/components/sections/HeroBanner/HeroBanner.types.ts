@@ -7,6 +7,8 @@ export interface HeroBannerProps {
   title?: string;
   subtitle?: string;
   description?: string;
+  /** The team's Rule from the database. The built-in copy shows until it comes. */
+  storedRuleSections?: Promise<CommunityRuleSection[] | null>;
 }
 
 export interface HeroBannerViewProps {

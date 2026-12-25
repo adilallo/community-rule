@@ -8,7 +8,7 @@ const findManyMock = vi.fn();
 const stakeholderFindManyMock = vi.fn();
 const stakeholderFindFirstMock = vi.fn();
 const browserHoldsClaimForHashMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 const logAdminRuleReadMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
@@ -40,7 +40,7 @@ vi.mock("../../lib/server/guestRuleClaim", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 vi.mock("../../lib/server/adminRuleReadLog", () => ({
@@ -51,7 +51,6 @@ import {
   getAcceptedStakeholderInviteView,
   getReadablePublishedRule,
   listListedPublishedRules,
-  listListedPublishedRulesForSitemap,
   listProfileRulesForUser,
 } from "../../lib/server/publishedRules";
 import { LISTED_PUBLISHED_RULE_WHERE } from "../../lib/publishedRuleAccess";
@@ -85,12 +84,12 @@ beforeEach(() => {
   stakeholderFindManyMock.mockReset();
   stakeholderFindFirstMock.mockReset();
   browserHoldsClaimForHashMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   logAdminRuleReadMock.mockReset();
   rateLimitKeyMock.mockReset();
   rateLimitCoolingDownMock.mockReset();
   browserHoldsClaimForHashMock.mockResolvedValue(false);
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
   logAdminRuleReadMock.mockResolvedValue(undefined);
   rateLimitKeyMock.mockReturnValue({ ok: true });
   rateLimitCoolingDownMock.mockReturnValue(false);
@@ -310,7 +309,7 @@ describe("getReadablePublishedRule", () => {
 
   it("fails an admin read it cannot log, instead of answering as if the Rule were missing", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
-    isRuleAdminEmailMock.mockReturnValue(true);
+    isRuleAdminMock.mockReturnValue(true);
     logAdminRuleReadMock.mockRejectedValue(new Error("log table unavailable"));
     findUniqueMock.mockResolvedValueOnce(row());
     await expect(
@@ -333,7 +332,7 @@ describe("getReadablePublishedRule", () => {
       }),
     );
     for (const isAdmin of [false, true]) {
-      isRuleAdminEmailMock.mockReturnValue(isAdmin);
+      isRuleAdminMock.mockReturnValue(isAdmin);
       const resolved = await getReadablePublishedRule({
         idOrSlug: "k7f2-9qxm",
         user: isAdmin
@@ -348,7 +347,7 @@ describe("getReadablePublishedRule", () => {
 
   it("logs named-admin reads of private Rules", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
-    isRuleAdminEmailMock.mockReturnValue(true);
+    isRuleAdminMock.mockReturnValue(true);
     findUniqueMock.mockResolvedValueOnce(row());
     const resolved = await getReadablePublishedRule({
       idOrSlug: "owned-1",
@@ -439,25 +438,6 @@ describe("listListedPublishedRules", () => {
   });
 });
 
-describe("listListedPublishedRulesForSitemap", () => {
-  it("returns an empty list when the database is not configured", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(false);
-    expect(await listListedPublishedRulesForSitemap()).toEqual([]);
-    expect(findManyMock).not.toHaveBeenCalled();
-  });
-
-  it("queries only public and featured Rules", async () => {
-    isDatabaseConfiguredMock.mockReturnValue(true);
-    findManyMock.mockResolvedValueOnce([]);
-    await listListedPublishedRulesForSitemap();
-    expect(findManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: LISTED_PUBLISHED_RULE_WHERE,
-      }),
-    );
-  });
-});
-
 describe("listProfileRulesForUser", () => {
   it("returns null when the database is not configured", async () => {
     isDatabaseConfiguredMock.mockReturnValue(false);
@@ -496,6 +476,28 @@ describe("listProfileRulesForUser", () => {
       { ...invited, role: "stakeholder", logoUrl: null },
       { ...owned, role: "owner", logoUrl: null },
     ]);
+  });
+
+  it("lists every Rule when there is no limit", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    const many = (prefix: string) =>
+      Array.from({ length: 130 }, (_, i) => ({
+        id: `${prefix}-${i}`,
+        title: `${prefix} ${i}`,
+        summary: null,
+        createdAt: new Date("2026-10-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-11-01T00:00:00.000Z"),
+      }));
+    findManyMock.mockResolvedValueOnce(many("owned"));
+    stakeholderFindManyMock.mockResolvedValueOnce(
+      many("invited").map((rule) => ({ rule })),
+    );
+
+    const listed = await listProfileRulesForUser("user-1", null);
+
+    expect(listed).toHaveLength(260);
+    expect(findManyMock.mock.lastCall?.[0].take).toBeUndefined();
+    expect(stakeholderFindManyMock.mock.lastCall?.[0].take).toBeUndefined();
   });
 
   it("does not list an invited Rule the person also holds the pen for as stakeholder", async () => {
@@ -620,7 +622,7 @@ describe("the record of which steps came from the library", () => {
   beforeEach(() => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     browserHoldsClaimForHashMock.mockResolvedValue(false);
-    isRuleAdminEmailMock.mockReturnValue(false);
+    isRuleAdminMock.mockReturnValue(false);
   });
 
   async function readAs(userId: string | null) {

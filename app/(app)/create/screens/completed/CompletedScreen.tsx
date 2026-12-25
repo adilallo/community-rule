@@ -262,7 +262,7 @@ export function CompletedScreen() {
   const toast =
     !toastDismissed && (showCopiedReady || showCelebrateToast) ? (
     <div
-      className="page-container z-10 shrink-0 tall:sticky tall:bottom-0"
+      className="z-10 shrink-0 tall:sticky tall:bottom-0"
       role="status"
       aria-live="polite"
     >
@@ -285,7 +285,6 @@ export function CompletedScreen() {
         hasLeadingIcon
         hasBodyText
         onClose={() => setToastDismissed(true)}
-        className="w-full"
       />
     </div>
   ) : null;

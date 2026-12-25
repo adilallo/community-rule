@@ -5,6 +5,7 @@ export function CheckboxGroupView({
   groupId,
   value,
   palette,
+  size,
   disabled,
   options,
   className,
@@ -26,6 +27,7 @@ export function CheckboxGroupView({
             key={option.value}
             checked={isChecked}
             palette={palette}
+            size={size}
             disabled={disabled}
             label={option.label}
             subtext={option.subtext}

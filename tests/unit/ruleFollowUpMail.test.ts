@@ -163,8 +163,9 @@ describe("buildRuleFollowUpMail", () => {
     },
   );
 
-  it("names the privacy page Privacy in the plain text", () => {
+  it("names the privacy page Privacy", () => {
     vi.stubEnv("ENABLE_PRIVACY_POLICY", "true");
+    expect(build(false).html).toContain(">Privacy</a>");
     expect(build(false).text).toContain(
       "\nPrivacy https://communityrule.info/privacy\n",
     );

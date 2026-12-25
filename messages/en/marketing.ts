@@ -4,12 +4,13 @@
  * largest single contributor to per-route HTML size — and wizard copy is
  * only used inside `(app)/create/*`.
  *
- * Case-study completed-rule chrome reuses `CreateFlowTopNav`, so this bundle
- * includes `create.topNav` only. Other `create.*` keys still fall back to the
- * dotted path via `getTranslation` if a marketing surface reaches them.
+ * Two `create.*` files are here: `topNav`, for the case-study completed rule,
+ * and `modalKebabMenu`, whose words `useAskBeforeClosing` reads. Any other
+ * `create.*` key falls back to the dotted path in `getTranslation`, and throws
+ * when read as an object.
  *
  * Keep this in sync with new entries added to `./index` (excluding wizard
- * `create/` files other than `create/topNav.json`).
+ * `create/` files other than those two).
  * See `docs/perf/next16-eval.md` for measurement context.
  */
 import common from "./common.json";
@@ -54,6 +55,7 @@ import modalsShare from "./modals/share.json";
 import modalsPopoverExport from "./modals/popoverExport.json";
 import modalsAskOrganizerInquiry from "./modals/askOrganizerInquiry.json";
 import createTopNav from "./create/topNav.json";
+import createModalKebabMenu from "./create/customRule/modalKebabMenu.json";
 import type messages from "./index";
 
 const marketingMessages = {
@@ -104,11 +106,12 @@ const marketingMessages = {
   },
   create: {
     topNav: createTopNav,
+    customRule: { modalKebabMenu: createModalKebabMenu },
   },
 };
 
 // Cast to the full shape so it satisfies `typeof import("./index").default`
-// at the MessagesProvider boundary. Reads of wizard `create.*` keys other
-// than `create.topNav` still return the dotted key at runtime.
+// at the MessagesProvider boundary, so the type also has the `create.*` keys
+// that are missing at runtime.
 export default marketingMessages as typeof messages;
 

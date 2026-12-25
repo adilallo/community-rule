@@ -5,11 +5,12 @@ import FaqAccordionView from "./Accordion.view";
 import type { FaqAccordionProps } from "./Accordion.types";
 
 /**
- * Figma: "Sections / Accordion" (22130-889248).
+ * Figma: "Sections / Accordion" (22130-889248), and the two sets of rows on
+ * How it works (27491-531167, 27491-531178).
  */
 const FaqAccordionContainer = memo<FaqAccordionProps>((props) => {
-  const headingId = useId();
-  return <FaqAccordionView {...props} headingId={headingId} />;
+  const generatedId = useId();
+  return <FaqAccordionView {...props} headingId={props.id ?? generatedId} />;
 });
 
 FaqAccordionContainer.displayName = "FaqAccordion";

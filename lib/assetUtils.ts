@@ -61,23 +61,9 @@ export function tripleStepShapePath(): string {
   return "assets/shapes/triple-step.svg";
 }
 
-/**
- * How-it-works body ornaments (`public/assets/shapes/how-shape-*.svg`,
- * Figma **22078:791901**).
- */
-export function howItWorksOrnamentRightPath(): string {
-  return "assets/shapes/how-shape-2.svg";
-}
-
-export function howItWorksOrnamentLeftPath(): string {
-  return "assets/shapes/how-shape-1.svg";
-}
-
-/**
- * Guide ContentBanner logo mark (Figma **22078:806960**).
- */
-export function guideBannerLogoArrowPath(): string {
-  return "assets/shapes/guide-banner-logo-arrow.svg";
+/** Wide banner art for the policy pages and the kit. */
+export function pageBannerArtPath(name: "kit" | "privacy" | "terms"): string {
+  return `assets/marketing/page-banners/${name}.webp`;
 }
 
 /** Partner logo wall SVGs in `public/assets/logos/partners/`. */
@@ -122,9 +108,9 @@ export function featurePanelPath(key: FeaturePanelKey): string {
   return `assets/marketing/feature-${key}.svg`;
 }
 
-/** Flow-screen figures on `/how-it-works`. */
-export function howItWorksFigureAssetPath(slug: string): string {
-  return `assets/marketing/how-it-works/${slug}.png`;
+/** Product pictures on `/how-it-works`. */
+export function howItWorksPicturePath(slug: string): string {
+  return `assets/marketing/how-it-works/${slug}.webp`;
 }
 
 /** Feature-grid card glyphs in `public/assets/icons/` (Figma **18632:10668**). */
@@ -197,6 +183,7 @@ export const CONTENT_CATALOG_SLUG_ORDER = [
   "how-chaos-concentrates-control",
   "digital-mediation-and-the-death-of-nuance",
   "knowledge-management-and-institutional-amnesia",
+  "the-price-of-leaving",
 ] as const;
 
 export function resolveArticleOrnamentPath(
@@ -204,8 +191,7 @@ export function resolveArticleOrnamentPath(
   side: "right" | "left",
 ): string {
   const hasCatalogArt =
-    !!slug &&
-    (CONTENT_CATALOG_SLUG_ORDER as readonly string[]).includes(slug);
+    !!slug && (CONTENT_CATALOG_SLUG_ORDER as readonly string[]).includes(slug);
   if (hasCatalogArt && slug) {
     return contentBlogOrnamentPath(slug, side);
   }
@@ -221,9 +207,8 @@ export function contentCatalogSlugForFallback(
   if (!slug) return CONTENT_CATALOG_SLUG_ORDER[0];
 
   const index =
-    Math.abs(
-      slug.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0),
-    ) % CONTENT_CATALOG_SLUG_ORDER.length;
+    Math.abs(slug.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0)) %
+    CONTENT_CATALOG_SLUG_ORDER.length;
   return CONTENT_CATALOG_SLUG_ORDER[index];
 }
 
