@@ -93,4 +93,20 @@ describe("publishRule", () => {
       error: "Something went wrong. Check your connection and try again.",
     });
   });
+
+  it("names the draft it finishes and leaves out a time it cannot read", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(JSON.stringify({ rule: { id: "r1", title: "T" } })),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const revision = "2026-01-02T00:00:00.000Z";
+    await publishRule({ ...input, draft: { revision, answers: "v1" } });
+    await publishRule({ ...input, draft: { revision: "?", answers: "v1" } });
+    await publishRule(input);
+
+    expect(
+      fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)).draft),
+    ).toEqual([{ revision, answers: "v1" }, { answers: "v1" }, undefined]);
+  });
 });

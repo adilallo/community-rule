@@ -169,6 +169,7 @@ async function handleStakeholderInviteVerify(
       data: {
         userId: user.id,
         acceptedAt: new Date(),
+        sendingAt: null,
       },
     });
 

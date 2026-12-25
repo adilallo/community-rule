@@ -7,6 +7,9 @@ import { MAX_STAKEHOLDER_EMAILS } from "./stakeholderLimits";
 
 type Rows = CommunityStructureChipSnapshotRow[];
 
+/** They name one draft's save and its finish, so they never move to another. */
+const OWN_FIELDS = new Set(["serverDraftRevision", "lastFinish"]);
+
 /** One answer only, so the account's pick makes way for the one made here. */
 const SINGLE_ANSWER_FIELDS = new Set([
   "selectedCommunitySizeIds",
@@ -148,6 +151,7 @@ export function mergeIntoAccountDraft(
 ): CreateFlowState {
   const merged: CreateFlowState = { ...account };
   for (const [key, value] of Object.entries(page)) {
+    if (OWN_FIELDS.has(key)) continue;
     const next = mergeField(key, account[key], value);
     if (next !== undefined) merged[key] = next;
   }

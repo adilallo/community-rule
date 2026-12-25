@@ -111,17 +111,18 @@ export function writeAnonymousCreateFlowState(
       sameCreateFlowDraftSnapshot(value, current)
     ) {
       lastSeenRev = Math.max(lastSeenRev, storedRev);
-      const nextFill = value.previewSurfaceColor;
-      if (
-        typeof nextFill === "string" &&
-        nextFill !== current.previewSurfaceColor
-      ) {
+      const { previewSurfaceColor, serverDraftRevision, lastFinish } = value;
+      const changed = Object.entries({
+        previewSurfaceColor,
+        serverDraftRevision,
+        lastFinish,
+      }).filter(
+        ([key, next]) => typeof next === "string" && next !== current[key],
+      );
+      if (changed.length > 0) {
         window.localStorage.setItem(
           CREATE_FLOW_ANONYMOUS_KEY,
-          JSON.stringify({
-            ...current,
-            previewSurfaceColor: nextFill,
-          }),
+          JSON.stringify({ ...current, ...Object.fromEntries(changed) }),
         );
       }
       return { ok: true };

@@ -49,6 +49,11 @@ describe("CreateFlowFooter (behavioral tests)", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 
+  it("keeps Back in its place, turned off, with backDisabled", () => {
+    render(<CreateFlowFooter onBackClick={() => {}} backDisabled />);
+    expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
+  });
+
   it("renders progress bar when hasProgressBar is true", () => {
     render(<CreateFlowFooter hasProgressBar={true} />);
     const footer = screen.getByRole("contentinfo", {

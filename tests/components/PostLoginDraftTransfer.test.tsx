@@ -63,6 +63,7 @@ function StateProbe() {
       </button>
       <span data-testid="summary">{state.summary ?? ""}</span>
       <span data-testid="title">{state.title ?? ""}</span>
+      <span data-testid="revision">{state.serverDraftRevision ?? ""}</span>
       <span data-testid="avatar">{state.communityAvatarUrl ?? ""}</span>
     </div>
   );
@@ -319,6 +320,23 @@ describe("PostLoginDraftTransfer", () => {
         }),
       );
       expect(screen.getByTestId("summary")).toHaveTextContent("Written since");
+    });
+
+    it("remembers which save the account now holds, not the one from before", async () => {
+      localStorage.setItem(
+        CREATE_FLOW_ANONYMOUS_KEY,
+        JSON.stringify({
+          title: "Garden Club",
+          serverDraftRevision: "2026-01-01T00:00:00.000Z",
+        }),
+      );
+      const revision = "2026-01-02T00:00:00.000Z";
+      vi.mocked(saveDraftToServer).mockResolvedValue({ ok: true, revision });
+      renderTransfer();
+
+      await waitFor(() =>
+        expect(screen.getByTestId("revision")).toHaveTextContent(revision),
+      );
     });
 
     it("saves the same draft even when the flag names no link", async () => {

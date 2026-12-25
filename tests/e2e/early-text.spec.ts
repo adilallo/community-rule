@@ -1,6 +1,7 @@
 import { expect, test, type ElementHandle, type Page } from "@playwright/test";
 
 const DRAFT_KEY = "create-flow-anonymous";
+const INVITE = "/create/confirm-stakeholders";
 const steps = [
   {
     path: "/create/community-name",
@@ -63,9 +64,9 @@ async function openAndType(
   });
   await page.goto(path, { waitUntil: "commit" });
   // Autofocus can land between `fill`'s focus and its text, which then goes to
-  // the wrong box. The name step has one box, and too little text for WebKit to
-  // paint or focus anything before the scripts arrive.
-  if (path !== "/create/community-name") {
+  // the wrong box. The name and Invite steps have one box, which WebKit may not
+  // focus before the scripts arrive.
+  if (path !== "/create/community-name" && path !== INVITE) {
     await expect(page.locator("[autofocus]")).toBeFocused();
   }
   await type();
@@ -142,3 +143,38 @@ test("Confirm description takes early text along", async ({ page }) => {
   await page.waitForURL(/\/create\/(?!community-context)/);
   expect((await saved(page)).communityContext).toBe("We mend bikes.");
 });
+
+const inviteBox = (page: Page) => box(page, "Add people by email");
+
+for (const last of [false, true]) {
+  test(`Invite keeps an address typed before ${
+    last ? "the step's own scripts, which come last" : "its scripts arrive"
+  }`, async ({ page }) => {
+    const invited = ["rosa@example.org", "dev@example.org"];
+    await page.addInitScript(
+      ([key, value]) => localStorage.setItem(key, value),
+      [
+        DRAFT_KEY,
+        JSON.stringify({
+          title: "Fern Street Garden",
+          stakeholderEmails: invited,
+        }),
+      ],
+    );
+    await openAndType(
+      page,
+      INVITE,
+      () => inviteBox(page).fill("ana@example.org"),
+      last ? await stepOnlyScripts(page, INVITE) : [],
+    );
+    await expect(inviteBox(page)).toHaveValue("ana@example.org");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    for (const email of [...invited, "ana@example.org"]) {
+      await expect(page.getByText(email, { exact: true })).toBeVisible();
+    }
+    expect((await saved(page)).stakeholderEmails).toEqual([
+      ...invited,
+      "ana@example.org",
+    ]);
+  });
+}

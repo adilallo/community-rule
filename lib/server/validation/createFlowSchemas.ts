@@ -180,6 +180,8 @@ export const createFlowStateSchema = z
     templateReviewEntryFromCreateFlow: z.boolean().optional(),
     editingPublishedRuleId: z.string().max(200).optional(),
     currentStep: createFlowStepSchema.optional(),
+    serverDraftRevision: z.string().max(40).optional(),
+    lastFinish: z.string().max(40).optional(),
     sections: z.array(z.unknown()).optional(),
     stakeholderEmails: z
       .array(stakeholderEmailSchema)
@@ -193,6 +195,12 @@ export const createFlowStateSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: err });
     }
   });
+
+/** A saved draft's `updatedAt`: the draft's id is the same for every save. */
+export const draftRevisionSchema = z
+  .string()
+  .datetime()
+  .transform((value) => new Date(value));
 
 export const publishRuleBodySchema = z.object({
   title: z
@@ -214,6 +222,13 @@ export const publishRuleBodySchema = z.object({
   stakeholderEmails: z
     .array(stakeholderEmailSchema)
     .max(MAX_STAKEHOLDER_EMAILS)
+    .optional(),
+  /** Which saved draft this Rule was made from. Without it no draft is cleared. */
+  draft: z
+    .object({
+      revision: draftRevisionSchema.optional(),
+      answers: z.string().min(1).max(40),
+    })
     .optional(),
 });
 

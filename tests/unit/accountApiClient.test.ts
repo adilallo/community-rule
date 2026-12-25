@@ -162,4 +162,46 @@ describe("loadServerDraft", () => {
       draft: { title: "Garden" },
     });
   });
+
+  it("names the save the answers came from, whatever an older save said", async () => {
+    const updatedAt = "2026-01-02T00:00:00.000Z";
+    answer(
+      200,
+      JSON.stringify({
+        draft: {
+          payload: {
+            title: "Garden",
+            serverDraftRevision: "2026-01-01T00:00:00.000Z",
+          },
+          updatedAt,
+        },
+      }),
+    );
+    expect(await loadServerDraft()).toEqual({
+      ok: true,
+      draft: { title: "Garden", serverDraftRevision: updatedAt },
+    });
+
+    // An empty draft stays empty, or it would look like answers to open.
+    answer(200, JSON.stringify({ draft: { payload: {}, updatedAt } }));
+    expect(await loadServerDraft()).toEqual({ ok: true, draft: {} });
+  });
+});
+
+describe("deleteServerDraft", () => {
+  it("names one save, or none to delete whatever is there", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await deleteServerDraft("2026-01-02T00:00:00.000Z")).toBe(true);
+    expect(await deleteServerDraft()).toBe(true);
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/drafts/me?revision=2026-01-02T00%3A00%3A00.000Z",
+      "/api/drafts/me",
+    ]);
+  });
 });

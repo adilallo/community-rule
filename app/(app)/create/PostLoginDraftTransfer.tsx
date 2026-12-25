@@ -181,6 +181,7 @@ export function PostLoginDraftTransfer({
         latestRef.current.pathname,
       );
       let hasStagedAvatar = false;
+      let serverDraftRevision = account?.serverDraftRevision;
 
       if (local) {
         // The step already shows this draft, so it need not wait for the save.
@@ -200,6 +201,7 @@ export function PostLoginDraftTransfer({
             attemptedRef.current = false;
             return;
           }
+          serverDraftRevision = saveResult.revision;
         }
       }
 
@@ -215,7 +217,7 @@ export function PostLoginDraftTransfer({
             ? mergeIntoAccountDraft(transferred, prev)
             : transferred;
         }
-        const next = { ...transferred, ...prev };
+        const next = { ...transferred, ...prev, serverDraftRevision };
         const communityAvatarUrl =
           transferred.communityAvatarUrl?.trim() ||
           prev.communityAvatarUrl?.trim();

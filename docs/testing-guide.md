@@ -41,6 +41,10 @@ this machine; they add and drop a trigger on its tables.
 TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.test.ts
 ```
 
+**Invitations and daily limits** (`tests/unit/invitationDatabase.test.ts`) and
+**the follow-up mail** (`tests/unit/ruleFollowUpDatabase.test.ts`) use the same
+variable: the limits count stored rows, and the mail claims them.
+
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.

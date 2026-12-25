@@ -1,9 +1,24 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const ruleCountMock = vi.fn();
+const inviteCountMock = vi.fn();
+vi.mock("../../lib/server/db", () => ({
+  prisma: {
+    publishedRule: { count: (...args: unknown[]) => ruleCountMock(...args) },
+    ruleStakeholder: {
+      count: (...args: unknown[]) => inviteCountMock(...args),
+    },
+  },
+}));
+
 import {
   ACCOUNT_NEW_RULES_PER_DAY,
   ACCOUNT_RULE_CAP_MESSAGE,
   RULE_READER_CAP_MESSAGE,
+  accountMayStartRule,
   capReached,
+  consumeAccountInvites,
+  consumeAccountNewRule,
   readerCapReached,
 } from "../../lib/server/accountCaps";
 import { MAX_STAKEHOLDER_EMAILS } from "../../lib/create/stakeholderLimits";
@@ -28,6 +43,52 @@ describe("account caps", () => {
     const body = (await res.json()) as { error: { message: string } };
     expect(body.error.message).toBe(RULE_READER_CAP_MESSAGE);
     expect(body.error.message).toContain("300 people");
+  });
+});
+
+describe("daily account limits", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-23T09:00:00Z") });
+    ruleCountMock.mockResolvedValue(0);
+    inviteCountMock.mockResolvedValue(0);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("starts 20 Rules in a day, refuses the 21st, and allows one the next day", async () => {
+    for (let i = 0; i < 20; i += 1) {
+      expect(await consumeAccountNewRule("rules-a")).toBe(true);
+    }
+    // The stored count stays 0, as after deleting them all.
+    expect(await accountMayStartRule("rules-a")).toBe(false);
+    expect(await consumeAccountNewRule("rules-a")).toBe(false);
+    expect(await consumeAccountNewRule("rules-b")).toBe(true);
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000 + 1);
+    expect(await consumeAccountNewRule("rules-a")).toBe(true);
+  });
+
+  it("refuses the 21st Rule from the stored Rules alone, as after a restart", async () => {
+    ruleCountMock.mockResolvedValue(19);
+    expect(await consumeAccountNewRule("rules-c")).toBe(true);
+    ruleCountMock.mockResolvedValue(20);
+    expect(await accountMayStartRule("rules-c")).toBe(false);
+    expect(await consumeAccountNewRule("rules-c")).toBe(false);
+  });
+
+  it("sends 300 invitations and resends in a day and refuses the 301st", async () => {
+    expect(await consumeAccountInvites("invites-a", 299)).toBe(true);
+    expect(await consumeAccountInvites("invites-a", 2)).toBe(false);
+    // One resend: the stored count does not grow, the day's allowance does.
+    expect(await consumeAccountInvites("invites-a", 1)).toBe(true);
+    expect(await consumeAccountInvites("invites-a", 1)).toBe(false);
+  });
+
+  it("counts the invitations already stored today", async () => {
+    inviteCountMock.mockResolvedValue(299);
+    expect(await consumeAccountInvites("invites-b", 2)).toBe(false);
+    expect(await consumeAccountInvites("invites-b", 1)).toBe(true);
   });
 });
 
