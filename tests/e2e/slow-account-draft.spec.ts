@@ -54,13 +54,13 @@ async function signIn(page: Page, { failures = 0 } = {}) {
 const loading = (page: Page) => page.getByText("Loading your saved progress");
 const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
-const saveAndLeave = async (page: Page) => {
-  await page.getByRole("button", { name: "Exit", exact: true }).click();
-  await page
+const askToLeave = (page: Page) =>
+  page.getByRole("button", { name: "Exit", exact: true }).click();
+const confirmSave = (page: Page) =>
+  page
     .getByRole("dialog", { name: "Leave for now?" })
     .getByRole("button", { name: "Save your progress" })
     .click();
-};
 const stored = (page: Page) =>
   page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? "{}"),
@@ -110,27 +110,39 @@ test("a size picked before the account's draft arrives stays on top of it", asyn
   });
 });
 
-test("saving and leaving before the account's draft arrives saves both", async ({
-  page,
-}) => {
-  const puts = await signIn(page);
-  await page.goto("/create/community-size");
-  await expect(loading(page)).toBeVisible();
-  await page.getByRole("radio", { name: "1 member" }).click();
-  await saveAndLeave(page);
-  await page.waitForURL((url) => url.pathname === "/");
+for (const order of ["before", "after"] as const) {
+  test(`saving and leaving saves both when the account's draft arrives ${order} the answer to "Leave for now?"`, async ({
+    page,
+  }) => {
+    const puts = await signIn(page);
+    await page.goto("/create/community-size");
+    await expect(loading(page)).toBeVisible();
+    await page.getByRole("radio", { name: "1 member" }).click();
+    await askToLeave(page);
+    if (order === "before") await expect(loading(page)).toBeHidden();
+    else await expect(loading(page)).toBeVisible();
+    await confirmSave(page);
+    await page.waitForURL((url) => url.pathname === "/");
 
-  expect(puts).toHaveLength(1);
-  expect(puts[0]).toMatchObject({
-    title: account.title,
-    communityContext: account.communityContext,
-    selectedMaturityIds: account.selectedMaturityIds,
+    expect(puts).toHaveLength(1);
+    const { selectedCommunitySizeIds: picked } = puts[0]!;
+    expect(picked).toHaveLength(1);
+    expect(picked).not.toEqual(account.selectedCommunitySizeIds);
+    const both = {
+      ...account,
+      selectedCommunitySizeIds: picked,
+      currentStep: "community-size",
+    };
+    expect(puts[0]).toMatchObject(both);
+
+    expect(await stored(page)).toEqual({});
+    await page.goto("/create/community-name");
+    await expect(page).toHaveURL(/community-size$/);
+    await expect(page.getByRole("radio", { name: "1 member" })).toBeChecked();
+    await expect.poll(() => stored(page)).toMatchObject(both);
+    expect(puts).toHaveLength(1);
   });
-  expect(puts[0]!.selectedCommunitySizeIds).toHaveLength(1);
-  expect(puts[0]!.selectedCommunitySizeIds).not.toEqual(
-    account.selectedCommunitySizeIds,
-  );
-});
+}
 
 test("a failed load keeps the account's draft, and Try again brings it in", async ({
   page,
@@ -143,7 +155,8 @@ test("a failed load keeps the account's draft, and Try again brings it in", asyn
   const tryAgain = page.getByRole("button", { name: "Try again" });
   await expect(tryAgain).toBeVisible();
 
-  await saveAndLeave(page);
+  await askToLeave(page);
+  await confirmSave(page);
   await expect(page.getByText("Your changes did not save")).toBeVisible();
   await expect(page).toHaveURL(/community-size$/);
   expect(puts).toHaveLength(0);

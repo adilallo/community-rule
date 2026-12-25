@@ -7,6 +7,15 @@ const deleteServerDraft = vi.fn();
 const loadServerDraft = vi.fn();
 const saveDraftToServer = vi.fn();
 const updatePublishedRule = vi.fn();
+const pendingLogo = vi.fn(async (state: CreateFlowState) => ({
+  ok: true as const,
+  state,
+}));
+
+vi.mock("../../../lib/create/flushPendingCommunityAvatar", () => ({
+  stateWithPendingCommunityAvatar: (state: CreateFlowState) =>
+    pendingLogo(state),
+}));
 
 vi.mock("../../../lib/create/buildPublishPayload", () => ({
   buildPublishPayload: vi.fn(() => ({
@@ -199,6 +208,70 @@ describe("useCreateFlowExit", () => {
         expect(saveDraftToServer).not.toHaveBeenCalled();
         expect(clearState).not.toHaveBeenCalled();
         expect(router.push).not.toHaveBeenCalled();
+      });
+
+      describe("and it arrives after Exit was pressed", () => {
+        const both: CreateFlowState = { ...draft, communityLocation: "Leeds" };
+
+        /** The page, and what the draft's arrival does to it. */
+        async function openPage() {
+          await markUnread(user.id);
+          loadServerDraft.mockResolvedValue({
+            ok: true,
+            draft: { title: "Oak Court", communityLocation: "Leeds" },
+          });
+          saveDraftToServer.mockResolvedValue({ ok: true as const });
+          const { useCreateFlowExit } = await loadExitHook();
+          const { clearAccountDraftUnread } = await import(
+            "../../../app/(app)/create/utils/unreadAccountDraft"
+          );
+          const { result, rerender } = renderHook(
+            ({ state }) =>
+              useCreateFlowExit({
+                state,
+                currentStep: "community-structure",
+                clearState,
+                router,
+                user,
+              }),
+            { initialProps: { state: draft } },
+          );
+          return {
+            exit: result.current,
+            arrive: () => {
+              rerender({ state: both });
+              clearAccountDraftUnread();
+            },
+          };
+        }
+
+        const expectBothSavedOnce = () => {
+          expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+          expect(saveDraftToServer).toHaveBeenCalledWith({
+            ...both,
+            currentStep: "community-structure",
+          });
+        };
+
+        it("saves both when the question was open all along", async () => {
+          const { exit, arrive } = await openPage();
+          arrive();
+          await act(() => exit({ saveDraft: true }));
+
+          expectBothSavedOnce();
+          expect(loadServerDraft).not.toHaveBeenCalled();
+        });
+
+        it("saves both when a logo is still on its way up", async () => {
+          const { exit, arrive } = await openPage();
+          pendingLogo.mockImplementationOnce(async (state) => {
+            arrive();
+            return { ok: true as const, state };
+          });
+          await act(() => exit({ saveDraft: true }));
+
+          expectBothSavedOnce();
+        });
       });
 
       it("asks the account for nothing when another person's was unread", async () => {

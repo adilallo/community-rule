@@ -198,7 +198,7 @@ export function useTemplateReviewActions({
       markCreateFlowInteraction();
       prepareFreshCreateFlowEntrySync({ signedIn });
       latchTemplateApply();
-      replaceState(() =>
+      replaceState((prev) =>
         buildAppliedTemplateCreateFlowState({
           slug: customizeDialog.slug,
           body: customizeDialog.body,
@@ -208,7 +208,7 @@ export function useTemplateReviewActions({
             communityContext: fields.communityContext,
             communityLocation: fields.communityLocation,
             ...(keepInFlowIdentity
-              ? inFlowCommunitySetupFromState(state)
+              ? inFlowCommunitySetupFromState(prev)
               : {}),
           },
         }),
@@ -223,7 +223,6 @@ export function useTemplateReviewActions({
       replaceState,
       router,
       signedIn,
-      state,
     ],
   );
 
@@ -250,18 +249,19 @@ export function useTemplateReviewActions({
 
     prepareFreshCreateFlowEntrySync({ signedIn });
     latchTemplateApply();
-    replaceState(() =>
+    // The account's draft can fill the page while the question is open.
+    replaceState((prev) =>
       buildAppliedTemplateCreateFlowState({
         slug: templateReviewSlug,
         body: template.body,
         mode: "useWithoutChanges",
         identity: keepInFlowIdentity
           ? {
-              title: state.title,
-              communityContext: state.communityContext,
-              communityLocation: state.communityLocation,
-              communityAvatarUrl: state.communityAvatarUrl,
-              ...inFlowCommunitySetupFromState(state),
+              title: prev.title,
+              communityContext: prev.communityContext,
+              communityLocation: prev.communityLocation,
+              communityAvatarUrl: prev.communityAvatarUrl,
+              ...inFlowCommunitySetupFromState(prev),
             }
           : undefined,
       }),
@@ -273,7 +273,6 @@ export function useTemplateReviewActions({
     markCreateFlowInteraction,
     replaceState,
     router,
-    state,
     signedIn,
     templateReviewSlug,
   ]);

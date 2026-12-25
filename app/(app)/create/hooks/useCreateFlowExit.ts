@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type { CreateFlowState, CreateFlowStep } from "../types";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
@@ -44,6 +44,11 @@ export function useCreateFlowExit({
   /** When exit would discard unsaved work, return true to proceed. Defaults to denying leave. */
   confirmLeave?: () => Promise<boolean>;
 }): (_options?: { saveDraft?: boolean; skipConfirm?: boolean }) => Promise<void> {
+  const latestRef = useRef({ state, currentStep });
+  useLayoutEffect(() => {
+    latestRef.current = { state, currentStep };
+  });
+
   return useCallback(
     async (options?: { saveDraft?: boolean; skipConfirm?: boolean }) => {
       if (!user) return;
@@ -55,6 +60,12 @@ export function useCreateFlowExit({
         const confirmed = await confirmFn();
         if (!confirmed) return;
       }
+
+      // The account's draft can arrive while a question is open, after this
+      // function was made. Answers from before it and a flag from after it
+      // would save the page's answers over the account's.
+      const { state, currentStep } = latestRef.current;
+      const accountDraftUnread = isAccountDraftUnread(user.id);
 
       const editingId = state.editingPublishedRuleId?.trim() ?? "";
 
@@ -104,7 +115,7 @@ export function useCreateFlowExit({
         });
       } else if (createFlowStateHasProgress(draftState)) {
         let answers = draftState;
-        if (isAccountDraftUnread(user.id)) {
+        if (accountDraftUnread) {
           const account = await loadServerDraft();
           if (account.ok === false) {
             setDraftSaveBannerMessage?.(saveFailed);
@@ -130,8 +141,6 @@ export function useCreateFlowExit({
       router.push("/");
     },
     [
-      state,
-      currentStep,
       clearState,
       router,
       user,

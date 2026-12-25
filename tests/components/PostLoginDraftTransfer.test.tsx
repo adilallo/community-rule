@@ -406,6 +406,27 @@ describe("PostLoginDraftTransfer", () => {
       expect(saveDraftToServer).not.toHaveBeenCalled();
     });
 
+    it("leaves no moment where the draft counts as read and is not on the page", async () => {
+      localStorage.clear();
+      accountHolds({ title: "Tenants Union" });
+      let titleOnceRead: string | null = null;
+      const removeItem = Storage.prototype.removeItem;
+      const spy = vi
+        .spyOn(Storage.prototype, "removeItem")
+        .mockImplementation(function (this: Storage, key) {
+          removeItem.call(this, key);
+          if (key !== "create-flow-account-draft-unread") return;
+          queueMicrotask(() => {
+            titleOnceRead ??= screen.getByTestId("title").textContent;
+          });
+        });
+      renderTransfer();
+      await waitFor(() => expect(titleOnceRead).not.toBeNull());
+      spy.mockRestore();
+
+      expect(titleOnceRead).toBe("Tenants Union");
+    });
+
     it("does not save words typed before the account's draft was read over it", async () => {
       markAccountDraftUnread(sessionUser.id);
       accountHolds({ title: "Tenants Union" });

@@ -187,6 +187,9 @@ export function useCreateFlowFinalize({
       setPublishBannerTitle(null);
       setPublishBannerMessage(null);
       setIsPublishing(true);
+      // An account draft that never reached this page is not what the Rule is
+      // made from. Read with the answers: it can arrive during any wait below.
+      const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
       const prepared = await stateWithPendingCommunityAvatar(state);
       if (prepared.ok === false) {
         setIsPublishing(false);
@@ -213,9 +216,6 @@ export function useCreateFlowFinalize({
       const { title, summary, document: ruleDocument } = payloadResult;
       const finished = answersVersion(prepared.state);
       const pressed = answersVersion(state);
-      // An account draft that never reached this page is not what the Rule is
-      // made from. Read now: it can arrive while the Rule is being saved.
-      const draftUnread = !isGuest && isAccountDraftUnread(sessionUser.id);
       const sourceRevision = draftUnread
         ? undefined
         : state.serverDraftRevision;

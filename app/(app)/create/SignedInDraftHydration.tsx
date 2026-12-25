@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { CreateFlowState } from "./types";
 import {
@@ -191,8 +192,12 @@ export function SignedInDraftHydration({
 
         if (serverDraft != null && createFlowStateHasKeys(serverDraft)) {
           const next = serverDraft as CreateFlowState;
-          replaceState((prev) =>
-            hasNewAnswers ? mergeIntoAccountDraft(next, prev) : next,
+          // On the page before the flag goes, or a press in between would save
+          // the answers from before the load over this draft.
+          flushSync(() =>
+            replaceState((prev) =>
+              hasNewAnswers ? mergeIntoAccountDraft(next, prev) : next,
+            ),
           );
           const saved = next.currentStep;
           // Someone answering here is not moved to another step.

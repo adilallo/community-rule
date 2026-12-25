@@ -13,7 +13,7 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
-import { isAccountDraftUnread } from "../../app/(app)/create/utils/unreadAccountDraft";
+import * as unreadDraft from "../../app/(app)/create/utils/unreadAccountDraft";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import { loadServerDraft } from "../../lib/create/api";
 import messages from "../../messages/en/index";
@@ -109,7 +109,7 @@ describe("SignedInDraftHydration", () => {
     openStep();
     await answers[0](null);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(isAccountDraftUnread(sessionUser.id)).toBe(false);
+    expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(false);
   });
 
   it("loads the draft and opens its step when nothing was answered here", async () => {
@@ -117,7 +117,7 @@ describe("SignedInDraftHydration", () => {
     await answers[0](saved);
     expect(shown()).toEqual(saved);
     expect(testRouter.replace).toHaveBeenCalledWith("/create/core-values");
-    expect(isAccountDraftUnread(sessionUser.id)).toBe(false);
+    expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(false);
   });
 
   it("says the draft did not load, and loads it on Try again", async () => {
@@ -140,7 +140,7 @@ describe("SignedInDraftHydration", () => {
     expect(shown()).toEqual({ ...saved, title: "River" });
     expect(stored()).toMatchObject({ ...saved, title: "River" });
     expect(testRouter.replace).not.toHaveBeenCalled();
-    expect(isAccountDraftUnread(sessionUser.id)).toBe(false);
+    expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(false);
   });
 
   it("keeps a size picked while the draft was on its way, with the rest of the draft", async () => {
@@ -160,6 +160,25 @@ describe("SignedInDraftHydration", () => {
     expect(testRouter.replace).not.toHaveBeenCalled();
   });
 
+  it("counts the draft as read only once the page has it", async () => {
+    const clear = unreadDraft.clearAccountDraftUnread;
+    let shownWhenCleared: CreateFlowState = {};
+    const spy = vi
+      .spyOn(unreadDraft, "clearAccountDraftUnread")
+      .mockImplementation(() => {
+        shownWhenCleared = shown();
+        clear();
+      });
+    openStep();
+    typeName("River Club");
+    await answers[0](saved);
+    spy.mockRestore();
+    expect(shownWhenCleared).toMatchObject({
+      title: "River Club",
+      communityLocation: "York",
+    });
+  });
+
   it("shows the saved name once a box emptied meanwhile is left", async () => {
     openStep();
     typeName("R");
@@ -177,7 +196,7 @@ describe("SignedInDraftHydration", () => {
     page.unmount();
     openStep();
     expect(nameBox()).toHaveValue("River");
-    expect(isAccountDraftUnread(sessionUser.id)).toBe(true);
+    expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(true);
     await answers[1](saved);
 
     expect(shown()).toMatchObject({ ...saved, title: "River" });
@@ -189,7 +208,7 @@ describe("SignedInDraftHydration", () => {
     typeName("River");
     await answers[0]("failed");
     expect(shown().title).toBe("River");
-    expect(isAccountDraftUnread(sessionUser.id)).toBe(true);
+    expect(unreadDraft.isAccountDraftUnread(sessionUser.id)).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: copy.loadFailedRetry }));
     await answers[1](saved);

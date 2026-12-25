@@ -43,13 +43,10 @@ describe("useTemplateReviewActions", () => {
   const markCreateFlowInteraction = vi.fn();
   const requestConfirm = vi.fn();
   let applied: CreateFlowState | undefined;
+  let onPage: CreateFlowState;
   const replaceState = vi.fn(
     (updater: (_prev: CreateFlowState) => CreateFlowState) => {
-      applied = updater({
-        title: "Juniper Street Tenants",
-        communityAvatarUrl: "/old.png",
-        setupTraits: { employer: true },
-      });
+      applied = updater(onPage);
     },
   );
 
@@ -72,6 +69,7 @@ describe("useTemplateReviewActions", () => {
     fromCreateWizard = false,
     signedIn = false,
   ) {
+    onPage = state;
     return renderHook(() =>
       useTemplateReviewActions({
         pathname: "/create/review-template/mutual-aid-mondays",
@@ -135,7 +133,11 @@ describe("useTemplateReviewActions", () => {
   });
 
   it("direct Use without changes goes to the name screen and clears leftover identity", async () => {
-    const { result } = renderActions({ title: "Neighborhood" });
+    const { result } = renderActions({
+      title: "Neighborhood",
+      communityAvatarUrl: "/old.png",
+      setupTraits: { employer: true },
+    });
 
     await act(async () => {
       await result.current.handleUseWithoutChanges();
@@ -235,6 +237,53 @@ describe("useTemplateReviewActions", () => {
     expect(applied?.selectedMaturityIds).toEqual(["forming"]);
     expect(applied?.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
     expect(applied?.setupTraits).toEqual({ employer: true });
+  });
+
+  describe("when the account's draft fills the page during a question", () => {
+    const picked: CreateFlowState = {
+      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+    };
+    const filled: CreateFlowState = {
+      ...picked,
+      title: "Neighborhood",
+      communityContext: "We meet weekly",
+      selectedMaturityIds: ["forming"],
+    };
+
+    it("Use without changes keeps the community answers from both", async () => {
+      requestConfirm.mockImplementationOnce(async () => {
+        onPage = filled;
+        return true;
+      });
+      const { result } = renderActions(picked, true);
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+
+      expect(applied).toMatchObject(filled);
+    });
+
+    it("Customize keeps the setup answers from both", async () => {
+      const { result } = renderActions(picked, true);
+      await act(async () => {
+        await result.current.handleCustomize();
+      });
+      onPage = filled;
+      act(() => {
+        result.current.confirmCustomizeDialog({
+          title: "Oak Court",
+          communityContext: "",
+          communityLocation: "",
+        });
+      });
+
+      expect(applied).toMatchObject({
+        ...picked,
+        title: "Oak Court",
+        selectedMaturityIds: ["forming"],
+      });
+    });
   });
 
   it("asks before replacing a draft in progress", async () => {

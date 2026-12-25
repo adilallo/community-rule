@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   clearAnonymousCreateFlowStorage,
@@ -210,19 +211,23 @@ export function PostLoginDraftTransfer({
         preservePendingAvatar: hasStagedAvatar,
       });
       const hasNewAnswers = latestRef.current.interactionTouched;
-      replaceState((prev) => {
-        // Answers given while the draft was on its way are newer than it.
-        if (!local) {
-          return hasNewAnswers
-            ? mergeIntoAccountDraft(transferred, prev)
-            : transferred;
-        }
-        const next = { ...transferred, ...prev, serverDraftRevision };
-        const communityAvatarUrl =
-          transferred.communityAvatarUrl?.trim() ||
-          prev.communityAvatarUrl?.trim();
-        return communityAvatarUrl ? { ...next, communityAvatarUrl } : next;
-      });
+      // The storage above held the flag for a draft nobody has read. A press
+      // before the page has the draft would save over it.
+      flushSync(() =>
+        replaceState((prev) => {
+          // Answers given while the draft was on its way are newer than it.
+          if (!local) {
+            return hasNewAnswers
+              ? mergeIntoAccountDraft(transferred, prev)
+              : transferred;
+          }
+          const next = { ...transferred, ...prev, serverDraftRevision };
+          const communityAvatarUrl =
+            transferred.communityAvatarUrl?.trim() ||
+            prev.communityAvatarUrl?.trim();
+          return communityAvatarUrl ? { ...next, communityAvatarUrl } : next;
+        }),
+      );
       stripSyncDraft();
     };
 
