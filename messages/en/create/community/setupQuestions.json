@@ -6,31 +6,37 @@
     {
       "id": "network",
       "label": "Some of our members or partners are organizations",
+      "shortLabel": "Member organizations",
       "help": "Such as crews in a network, organizations in a coalition or businesses in a co-op."
     },
     {
       "id": "nonvoters",
       "label": "Some people who do our work do not vote",
+      "shortLabel": "Nonvoting workers",
       "help": "Such as contractors, volunteers who are not members or staff who are not owners."
     },
     {
       "id": "employer",
       "label": "We pay some people to do our work",
+      "shortLabel": "Paid work",
       "help": "Wages or salary, including worker-owners on payroll. Leave it blank if everyone is a volunteer or a contractor."
     },
     {
       "id": "sponsor",
       "label": "Another organization holds our money or legal status",
+      "shortLabel": "Money held elsewhere",
       "help": "Such as a fiscal sponsor, a parent nonprofit or a church that takes donations for us."
     },
     {
       "id": "records",
       "label": "We keep information about people we help who are not members",
+      "shortLabel": "Records about people",
       "help": "Such as names, addresses, needs, health details or intake notes. A list of our own members does not count."
     },
     {
       "id": "risky",
       "label": "Our work carries physical risk, or needs a license, permit or inspection",
+      "shortLabel": "Physical risk",
       "help": "Such as medical care, building, driving, cooking for the public or caring for children."
     }
   ]

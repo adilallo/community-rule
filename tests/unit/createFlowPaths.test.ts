@@ -7,6 +7,8 @@ import {
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
+  withDraftSaveId,
+  withoutDraftSaveId,
 } from "../../app/(app)/create/utils/createFlowPaths";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
@@ -28,6 +30,27 @@ describe("createFlowPaths (CR-92 §2)", () => {
     expect(createFlowStepPathWithSyncDraft("final-review")).toBe(
       `/create/final-review?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`,
     );
+  });
+
+  it("withDraftSaveId names the save on a syncDraft path, over any earlier name", () => {
+    expect(withDraftSaveId("/create/review?syncDraft=1", "b")).toBe(
+      "/create/review?syncDraft=1&draftSave=b",
+    );
+    expect(
+      withDraftSaveId("/create/review?draftSave=a&syncDraft=1&x=2#top", "b"),
+    ).toBe("/create/review?draftSave=b&syncDraft=1&x=2#top");
+  });
+
+  it("withDraftSaveId leaves a path that moves no draft as it is", () => {
+    for (const path of ["/", "/learn", "/learn?a=b%20c", "/create/review?syncDraft=0"]) {
+      expect(withDraftSaveId(path, "b")).toBe(path);
+    }
+  });
+
+  it("withoutDraftSaveId gives back the path it was added to", () => {
+    const path = createFlowStepPathWithSyncDraft("review");
+    expect(withoutDraftSaveId(withDraftSaveId(path, "b"))).toBe(path);
+    expect(withoutDraftSaveId("/learn")).toBe("/learn");
   });
 
   it("createFlowStepPathAfterStrippingReviewReturn drops reviewReturn and manageStakeholders", () => {

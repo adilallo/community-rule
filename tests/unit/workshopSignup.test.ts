@@ -78,6 +78,8 @@ describe("workshop signup mail", () => {
     const confirmation = buildWorkshopConfirmationMail({
       largeOrganization: true,
       schedulingUrl: "https://calendar.example/workshop",
+      organizationName: values.organizationName,
+      origin: "https://communityrule.info",
     });
     const combined = `${inbox.text}\n${confirmation.text}`.toLowerCase();
     expect(combined).not.toMatch(/price|fee|\$|£|€/);
@@ -140,6 +142,17 @@ describe("buildWorkshopConfirmationMail", () => {
   it("offers no booking to a large organization until there is an address", () => {
     expect(build({ largeOrganization: true, schedulingUrl: " " })).toEqual(
       build(),
+    );
+  });
+
+  it("ends with the lab's logo above its name and address", () => {
+    const doc = read(build({ origin: "https://staging.example/" }).html);
+    const logo = doc.querySelector('img[alt="MEDLab"]');
+    expect(logo?.getAttribute("src")).toBe(
+      "https://staging.example/assets/logos/medlab.png",
+    );
+    expect(logo?.nextElementSibling?.textContent).toMatch(
+      /^CommunityRule is made by .* Boulder, CO 80309$/,
     );
   });
 

@@ -10,7 +10,8 @@ export const POST = apiRoute("auth.logout", async () => {
     return dbUnavailable();
   }
 
-  await destroySessionFromRequest();
+  // First, so a database failure below still leaves neither cookie in the browser.
   await clearGuestRuleClaimCookie();
+  await destroySessionFromRequest();
   return NextResponse.json({ ok: true });
 });

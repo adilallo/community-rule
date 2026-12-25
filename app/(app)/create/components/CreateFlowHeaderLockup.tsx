@@ -11,12 +11,22 @@ export type CreateFlowHeaderLockupProps = Omit<HeaderLockupProps, "size"> & {
 
 /**
  * Create-flow HeaderLockup: **`L` at/above `md`**, `M` below unless `size` is passed explicitly.
+ * Left aligned only: centered text would lose its center to the measure.
  */
 export function CreateFlowHeaderLockup({
   size: sizeProp,
+  className = "",
   ...rest
 }: CreateFlowHeaderLockupProps) {
   const mdUp = useCreateFlowMdUp();
   const size = sizeProp ?? (mdUp ? "L" : "M");
-  return <HeaderLockup {...rest} size={size} />;
+  const measure =
+    size === "L" ? "[&>p]:measure-large" : "[&>p]:measure-medium";
+  return (
+    <HeaderLockup
+      {...rest}
+      size={size}
+      className={`[&>h1]:text-balance ${measure} ${className}`.trim()}
+    />
+  );
 }

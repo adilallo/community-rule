@@ -3,7 +3,7 @@ import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
 const findUniqueMock = vi.fn();
 const updateMock = vi.fn();
-const isRuleAdminEmailMock = vi.fn();
+const isRuleAdminMock = vi.fn();
 const allocateShareSlugMock = vi.fn();
 
 vi.mock("../../lib/server/db", () => ({
@@ -19,7 +19,7 @@ vi.mock("../../lib/server/db", () => ({
 }));
 
 vi.mock("../../lib/server/ruleAdmins", () => ({
-  isRuleAdminEmail: (...args: unknown[]) => isRuleAdminEmailMock(...args),
+  isRuleAdmin: (...args: unknown[]) => isRuleAdminMock(...args),
 }));
 
 vi.mock("../../lib/server/shareSlug", () => ({
@@ -47,9 +47,9 @@ function row(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   findUniqueMock.mockReset();
   updateMock.mockReset();
-  isRuleAdminEmailMock.mockReset();
+  isRuleAdminMock.mockReset();
   allocateShareSlugMock.mockReset();
-  isRuleAdminEmailMock.mockReturnValue(false);
+  isRuleAdminMock.mockReturnValue(false);
   updateMock.mockResolvedValue({});
 });
 
@@ -114,7 +114,7 @@ describe("patchOwnedRuleShare", () => {
   });
 
   it("lets a named admin set public and featured", async () => {
-    isRuleAdminEmailMock.mockReturnValue(true);
+    isRuleAdminMock.mockReturnValue(true);
     const admin = { id: "admin-1", email: "ops@example.org" } as never;
     findUniqueMock
       .mockResolvedValueOnce(row())

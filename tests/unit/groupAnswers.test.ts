@@ -81,4 +81,44 @@ describe("maturity and chip aliases", () => {
       )?.label,
     ).toBe("Worker co-op");
   });
+
+  it("keeps a typed kind picked when its words match a kind in the list", () => {
+    const draft = migrateLegacyCreateFlowState({
+      selectedOrganizationTypeIds: ["typed-kind", "typed-other"],
+      communityStructureChipSnapshots: {
+        organizationTypes: [
+          { id: "typed-kind", label: "Collective", state: "selected" },
+        ],
+        otherOrganizationTypes: [
+          { id: "forProfit", label: "For profit business", state: "unselected" },
+          { id: "typed-other", label: "Choir", state: "selected" },
+        ],
+      },
+    });
+    expect(draft.selectedOrganizationTypeIds).toEqual([
+      "collective",
+      "typed-other",
+    ]);
+    expect(
+      draft.communityStructureChipSnapshots?.organizationTypes?.find(
+        (row) => row.id === "collective",
+      )?.state,
+    ).toBe("selected");
+    expect(groupAnswersFromCreateFlowState(draft).mainKind).toBe("collective");
+  });
+
+  it("shows the current name on a saved other kind and keeps typed ones", () => {
+    const draft = migrateLegacyCreateFlowState({
+      communityStructureChipSnapshots: {
+        otherOrganizationTypes: [
+          { id: "forProfit", label: "For profit business", state: "selected" },
+          { id: "typed-other", label: "Choir", state: "selected" },
+        ],
+      },
+    });
+    expect(draft.communityStructureChipSnapshots?.otherOrganizationTypes).toEqual([
+      { id: "forProfit", label: "For-profit business", state: "selected" },
+      { id: "typed-other", label: "Choir", state: "selected" },
+    ]);
+  });
 });

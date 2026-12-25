@@ -21,7 +21,7 @@ Do **not** recreate the same job with ad-hoc UI: bordered `<p>`, free-standing `
 
 | Concern | Prop | Notes |
 | --- | --- | --- |
-| Layout | `type` | `toast` — bottom accent bar, top rounded corners; `banner` — full rounded block, inline or stacked. |
+| Layout | `type` | `toast` — edge to edge, bottom accent bar, top rounded corners, action at the right (Undo is `actionLabel` and `onAction`); `banner` — full rounded block, inline or stacked. |
 | Intent | `status` | `default` \| `positive` \| `warning` \| `danger` \| `neutral`. `neutral` is a banner only: a thin black edge with no fill, for messages on light surfaces. |
 | Density | `size` | `s` \| `m` (Figma S/M). Leave it out on pages: the alert is S on phones and M from 640. Pass `s` in narrow columns. Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
 | Copy | `title`, `description?` | Required title; optional description when `hasBodyText` is true. |
@@ -38,7 +38,7 @@ Valid enum slices for Storybook / guards: `ALERT_*_OPTIONS` in `lib/propNormaliz
 
 ## Where page messages sit
 
-At the **bottom of the page, margin to margin** (`page-container`), above the create flow footer when there is one. Keep the wrapper **in the page's flow** (`tall:sticky tall:bottom-0`, or a row above the footer) instead of `fixed`: in windows under 480px tall the message then scrolls with the page, and it never covers buttons. Examples: `CreateFlowLayoutClient`, `CompletedScreen`, `UseCaseCompletedRule.view`.
+At the **bottom of the page, from one edge of the screen to the other**, touching the top of the footer when there is one. The toast sets its own page margins, so give its row no `page-container`, side margins or gap. Keep the wrapper **in the page's flow** (`tall:sticky tall:bottom-0`, or a row above the footer) instead of `fixed`: in windows under 480px tall the message then scrolls with the page, and it never covers buttons. Examples: `CreateFlowLayoutClient`, `CompletedScreen`, `UseCaseCompletedRule.view`.
 
 ## Exemptions (do not force `Alert`)
 

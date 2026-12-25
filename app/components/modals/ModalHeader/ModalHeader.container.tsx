@@ -7,13 +7,14 @@ import type { ModalHeaderProps } from "./ModalHeader.types";
 
 /**
  * Figma: "Utility / ModalHeader". Lives under `modals/` with other composed modal chrome.
- * Sticky 48px modal header with optional close (left) and more-options
+ * Sticky 48px modal header with optional close or back arrow (left) and more-options
  * (right) icon buttons.
  */
 const ModalHeaderContainer = memo<ModalHeaderProps>((props) => {
   const t = useTranslation("controlsChrome");
   const {
     closeButtonAriaLabel = t("closeDialog"),
+    backAriaLabel = t("back"),
     moreOptionsAriaLabel = t("moreOptions"),
     menuAriaLabel = t("moreOptionsMenu"),
     menuItems = [],
@@ -55,6 +56,7 @@ const ModalHeaderContainer = memo<ModalHeaderProps>((props) => {
         {...rest}
         menuItems={menuItems}
         closeButtonAriaLabel={closeButtonAriaLabel}
+        backAriaLabel={backAriaLabel}
         moreOptionsAriaLabel={moreOptionsAriaLabel}
         menuAriaLabel={menuAriaLabel}
         menuId={menuId}

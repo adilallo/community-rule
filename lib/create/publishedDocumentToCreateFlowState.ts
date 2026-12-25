@@ -11,15 +11,15 @@ import { withLibraryDecisionSteps } from "./finishedCardWording";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor } from "./finalReviewChipPresets";
-import { migrateSavedDeckIds } from "./idAliases";
-import type { TemplateFacetGroupKey } from "./templateReviewMapping";
+import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
+import type { DeckId } from "./deckTypes";
 
 function customMethodCardMetaFromPublishedSelections(
   ms: PublishedMethodSelections,
 ): CreateFlowState["customMethodCardMetaById"] | undefined {
   const meta: NonNullable<CreateFlowState["customMethodCardMetaById"]> = {};
   const absorb = (
-    groupKey: TemplateFacetGroupKey,
+    deck: DeckId,
     rows:
       | Array<{
           id: string;
@@ -32,7 +32,9 @@ function customMethodCardMetaFromPublishedSelections(
     for (const row of rows) {
       const id = typeof row.id === "string" ? row.id.trim() : "";
       if (!id) continue;
-      if (methodLabelFor(groupKey, id).length > 0) continue;
+      // A renamed library card would pass for one the community wrote.
+      const card = resolveMethodId(deck, id);
+      if (!card || methodLabelFor(card.deck, card.id).length > 0) continue;
       const label = typeof row.label === "string" ? row.label.trim() : "";
       if (!label) continue;
       const supportText =
@@ -74,11 +76,17 @@ export function isPublishedRuleSelectionMissing(
  * empty, or {@link createFlowStateFromPublishedRule} produced
  * `customMethodCardMetaById` for user-authored method UUIDs that `state` does
  * not have yet (final-review chips use meta + id when no preset label exists).
+ *
+ * Never for a draft that already carries this Rule's id: the id is only written
+ * together with the whole Rule, so a part that is empty now was emptied by the
+ * person editing, and hydrating again would undo their edit.
  */
 export function isPublishedRuleHydratePatchIncomplete(
   state: CreateFlowState,
   patch: Partial<CreateFlowState>,
 ): boolean {
+  const editingId = state.editingPublishedRuleId?.trim();
+  if (editingId && editingId === patch.editingPublishedRuleId) return false;
   if (isPublishedRuleSelectionMissing(state, patch)) return true;
   const pm = patch.customMethodCardMetaById;
   if (!pm || Object.keys(pm).length === 0) return false;

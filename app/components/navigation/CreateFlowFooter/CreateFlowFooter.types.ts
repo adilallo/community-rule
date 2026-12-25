@@ -21,7 +21,7 @@ export interface CreateFlowFooterProps {
    */
   proportionBarProgress?: ProportionBarState;
   /**
-   * Callback function for Back button click
+   * Back button click. Without it there is no Back button.
    */
   onBackClick?: () => void;
   /**

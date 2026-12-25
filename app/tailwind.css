@@ -1861,20 +1861,6 @@
     max-width: calc((100% - 264px) / 12 * 8 + 168px);
   }
 }
-/* The widest a paragraph gets at 12, 14, 16 and 18, about 75 characters. */
-@utility measure-x-small {
-  max-width: 440px;
-}
-@utility measure-small {
-  max-width: 490px;
-}
-@utility measure-medium {
-  max-width: 560px;
-}
-@utility measure-large {
-  max-width: 640px;
-}
-
 /*
  * The box a title sits in beside its content. With the 24px gutter its padding
  * keeps them 56 apart, 64 from 1440. On a flex item that grows, the padding
@@ -1890,6 +1876,19 @@
   @variant xl {
     padding-inline-end: var(--space-1000);
   }
+}
+/* The widest a paragraph gets at 12, 14, 16 and 18, about 75 characters. */
+@utility measure-x-small {
+  max-width: 440px;
+}
+@utility measure-small {
+  max-width: 490px;
+}
+@utility measure-medium {
+  max-width: 560px;
+}
+@utility measure-large {
+  max-width: 640px;
 }
 
 /*

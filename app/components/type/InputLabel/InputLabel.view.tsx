@@ -78,7 +78,7 @@ function InputLabelView({
       </div>
       {helperText && (
         <p
-          className={`relative min-w-px flex-[1_0_0] text-right text-[color:var(--color-content-default-tertiary)] ${
+          className={`relative min-w-fit flex-[1_0_0] text-right text-[color:var(--color-content-default-tertiary)] ${
             isSmall ? "text-xx-small-paragraph" : "text-x-small-paragraph"
           }`}
         >

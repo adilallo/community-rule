@@ -9,6 +9,9 @@ const deleteMock = vi.fn();
 const upsertMock = vi.fn();
 const createSessionForUserMock = vi.fn();
 const setSessionCookieMock = vi.fn();
+const draftFindUniqueMock = vi.fn();
+const draftUpsertMock = vi.fn();
+const linkUploadsToDraftMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
@@ -25,20 +28,31 @@ vi.mock("../../lib/server/session", () => ({
   setSessionCookie: (...args: unknown[]) => setSessionCookieMock(...args),
 }));
 
-vi.mock("../../lib/server/db", () => ({
-  prisma: {
+vi.mock("../../lib/server/uploads/linkUploads", () => ({
+  linkUploadsToDraft: (...args: unknown[]) => linkUploadsToDraftMock(...args),
+}));
+
+vi.mock("../../lib/server/db", () => {
+  const client = {
     magicLinkToken: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      delete: (...args: unknown[]) => deleteMock(...args),
+      deleteMany: (...args: unknown[]) => deleteMock(...args),
     },
     user: {
       upsert: (...args: unknown[]) => upsertMock(...args),
     },
     ruleDraft: {
-      upsert: vi.fn(),
+      findUnique: (...args: unknown[]) => draftFindUniqueMock(...args),
+      upsert: (...args: unknown[]) => draftUpsertMock(...args),
     },
-  },
-}));
+  };
+  return {
+    prisma: {
+      ...client,
+      $transaction: (run: (_tx: typeof client) => unknown) => run(client),
+    },
+  };
+});
 
 import { GET, POST } from "../../app/api/auth/magic-link/verify/route";
 
@@ -51,7 +65,12 @@ beforeEach(() => {
   upsertMock.mockReset();
   createSessionForUserMock.mockReset();
   setSessionCookieMock.mockReset();
+  draftFindUniqueMock.mockReset();
+  draftUpsertMock.mockReset();
+  linkUploadsToDraftMock.mockReset();
 
+  deleteMock.mockResolvedValue({ count: 1 });
+  draftFindUniqueMock.mockResolvedValue(null);
   isDatabaseConfiguredMock.mockReturnValue(true);
   getSessionPepperMock.mockReturnValue("pepper");
   hashSessionTokenMock.mockReturnValue("token-hash");
@@ -216,5 +235,74 @@ describe("POST /api/auth/magic-link/verify", () => {
       kind: "login",
       pendingGuestClaimHashes: [hash],
     });
+  });
+});
+
+describe("POST /api/auth/magic-link/verify with a guest draft", () => {
+  const draftPayload = { title: "Oak Street", currentStep: "review" };
+
+  function spend() {
+    return POST(
+      new NextRequest(getWithToken("a-token-value-long-enough").url, {
+        method: "POST",
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    findUniqueMock.mockResolvedValue({
+      id: "row-1",
+      email: "a@b.c",
+      expiresAt: new Date(Date.now() + 60_000),
+      nextPath: "/create/review?syncDraft=1",
+      draftPayload,
+    });
+    upsertMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    draftUpsertMock.mockResolvedValue({ id: "d1", payload: draftPayload });
+    createSessionForUserMock.mockResolvedValue({
+      token: "sess",
+      expiresAt: new Date(),
+    });
+  });
+
+  it("saves the draft to the account and links its images", async () => {
+    const res = await spend();
+    expect(res.headers.get("location")).toContain("/create/review?syncDraft=1");
+    expect(draftUpsertMock).toHaveBeenCalledWith({
+      where: { userId: "u1" },
+      create: { userId: "u1", payload: draftPayload },
+      update: { payload: draftPayload },
+    });
+    expect(linkUploadsToDraftMock).toHaveBeenCalledWith({
+      draftId: "d1",
+      payload: draftPayload,
+      userId: "u1",
+    });
+  });
+
+  it("does not replace a fuller account draft with an empty one", async () => {
+    findUniqueMock.mockResolvedValue({
+      id: "row-1",
+      email: "a@b.c",
+      expiresAt: new Date(Date.now() + 60_000),
+      nextPath: null,
+      draftPayload: { currentStep: "review" },
+    });
+    draftFindUniqueMock.mockResolvedValue({
+      id: "d1",
+      payload: { title: "Kept" },
+    });
+    const res = await spend();
+    expect(res.status).toBe(303);
+    expect(draftUpsertMock).not.toHaveBeenCalled();
+    expect(setSessionCookieMock).toHaveBeenCalled();
+  });
+
+  it("says the link is spent when a second request loses the race", async () => {
+    deleteMock.mockResolvedValue({ count: 0 });
+    const res = await spend();
+    expect(res.headers.get("location")).toContain("error=invalid_link");
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(createSessionForUserMock).not.toHaveBeenCalled();
   });
 });

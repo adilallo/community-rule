@@ -1,10 +1,10 @@
 import workshopsMessages from "../messages/en/pages/workshops.json";
 import { ASSETS, getAssetPath } from "./assetUtils";
+import { MEDLAB_LOGO_PATH } from "./server/magicLinkMail";
 import {
   mailLegalFooterHtml,
   mailLegalFooterUrls,
 } from "./server/mailLegalFooter";
-import { configuredSiteOrigin } from "./siteMetadata";
 import type { WorkshopFormValues } from "./workshopSignup";
 
 /** The address as the kit line in `confirmationMail.kit` prints it. */
@@ -68,9 +68,9 @@ export function buildWorkshopInboxMail(input: WorkshopInquiryMailInput): {
 export interface WorkshopConfirmationMailInput {
   largeOrganization: boolean;
   schedulingUrl: string;
-  organizationName?: string;
+  organizationName: string;
   /** Address of the site the form was sent from. Links in the mail go there. */
-  origin?: string;
+  origin: string;
 }
 
 /**
@@ -92,9 +92,9 @@ export function buildWorkshopConfirmationMail(
   input: WorkshopConfirmationMailInput,
 ): { subject: string; text: string; html: string } {
   const copy = workshopsMessages.confirmationMail;
-  const origin = (input.origin ?? configuredSiteOrigin()).replace(/\/$/, "");
+  const origin = input.origin.replace(/\/$/, "");
   const { aboutUrl, privacyUrl } = mailLegalFooterUrls(origin);
-  const organization = mailableOrganizationName(input.organizationName ?? "");
+  const organization = mailableOrganizationName(input.organizationName);
   const preview = organization
     ? copy.preview.replace("{organization}", () => organization)
     : copy.previewUnnamed;
@@ -161,6 +161,7 @@ export function buildWorkshopConfirmationMail(
             <p style="${BODY_TEXT}margin:0 0 32px;">${escapeHtml(copy.signOff)}</p>
             <div style="border-top:1px solid #e4e4e4;padding-top:24px;">
               <p style="${SMALL_TEXT}margin:0 0 12px;">${escapeHtml(why)}</p>
+              <img src="${escapeHtml(`${origin}${MEDLAB_LOGO_PATH}`)}" width="98" height="24" alt="MEDLab" style="display:block;border:0;width:98px;height:24px;margin:0 0 12px;" />
               <p style="${SMALL_TEXT}margin:0 0 12px;">${escapeHtml(copy.madeBy)}</p>
               <p style="${SMALL_TEXT}margin:0;">${mailLegalFooterHtml(origin)}</p>
             </div>

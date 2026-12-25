@@ -61,7 +61,11 @@ import { POST as RESEND } from "../../app/api/rules/[id]/stakeholders/[stakehold
 const stranger = { id: "stranger-1", email: "stranger@example.org" };
 const reader = { id: "reader-1", email: "reader@example.org" };
 const owner = { id: "owner-1", email: "owner@example.org" };
-const admin = { id: "admin-1", email: "ops@example.org" };
+const admin = {
+  id: "admin-1",
+  email: "ops@example.org",
+  sessionKind: "login",
+};
 const invitedAdmin = [{ id: "st-2", email: admin.email, userId: admin.id }];
 
 function row(overrides: Record<string, unknown> = {}) {

@@ -4,9 +4,11 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -17,7 +19,10 @@ import {
   useTemplateShown,
 } from "./context/TemplateShownContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
-import { useCreateFlowDialogHistory } from "./hooks/useCreateFlowDialogHistory";
+import {
+  dialogHistoryDropped,
+  useCreateFlowDialogHistory,
+} from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
 import { usePrefetchMethodFacetRecommendations } from "./hooks/usePrefetchMethodFacetRecommendations";
@@ -43,12 +48,14 @@ import {
 } from "./utils/flowSteps";
 import {
   CREATE_FLOW_COMMUNITY_SAVE_FORM_ID,
+  CREATE_FLOW_TEXT_STEP_FORM_ID,
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
   CREATE_ROUTES,
   createFlowStepPath,
   createFlowStepPathAfterStrippingReviewReturn,
   createFlowStepPathWithSyncDraft,
+  withDraftSaveId,
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
@@ -63,9 +70,11 @@ import { safeInternalPath } from "../../../lib/safeInternalPath";
 import {
   CREATE_FLOW_DRAFT_TAB_CONFLICT_EVENT,
   clearAnonymousCreateFlowStorage,
+  hasTransferPendingFlag,
   setTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "./utils/anonymousDraftStorage";
+import { rememberLoginEmail } from "./utils/lastLoginEmail";
 import {
   createFlowStateFromPublishedRule,
   isPublishedRuleHydratePatchIncomplete,
@@ -83,6 +92,7 @@ import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
+import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
 import {
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
@@ -126,18 +136,11 @@ import {
   CreateFlowContinueAttemptProvider,
   useCreateFlowContinueAttempt,
 } from "./context/CreateFlowContinueAttemptContext";
+import { CommunitySaveErrorProvider } from "./context/CommunitySaveErrorContext";
 
-function productCopyForCreateFlowSaveError(
-  raw: string | undefined,
-  fallback: string,
-  lengthCopy: string,
-): string {
-  if (!raw) return fallback;
-  if (/must contain at most|too_big|String must contain/i.test(raw)) {
-    return lengthCopy;
-  }
-  return raw;
-}
+const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
+
+const subscribeToNothing = () => () => {};
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
@@ -172,22 +175,23 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
         <CreateFlowContinueAttemptProvider>
         <CreateFlowUploadBusyProvider>
         <TemplateShownProvider>
-        <Suspense fallback={null}>
-          <CreateFlowLayoutContent
-            sessionUser={sessionUser}
-            sessionResolved={sessionResolved}
-            guestClaims={
-              <PendingGuestClaimsPrompt
-                rules={pendingGuestRules}
-                onResolved={() => {
-                  setPendingGuestRules([]);
-                }}
-              />
-            }
-          >
-            {children}
-          </CreateFlowLayoutContent>
-        </Suspense>
+        {/* No Suspense here and no loading.tsx for the steps. The step's scripts
+            can arrive after the layout's; React would then replace the
+            server-drawn step, and text already typed into it is lost. */}
+        <CreateFlowLayoutContent
+          sessionUser={sessionUser}
+          sessionResolved={sessionResolved}
+          guestClaims={
+            <PendingGuestClaimsPrompt
+              rules={pendingGuestRules}
+              onResolved={() => {
+                setPendingGuestRules([]);
+              }}
+            />
+          }
+        >
+          {children}
+        </CreateFlowLayoutContent>
         </TemplateShownProvider>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
@@ -253,8 +257,25 @@ function CreateFlowLayoutContent({
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
     string | null
   >(null);
+  const communitySaveSendingRef = useRef(false);
+  const communitySaveErrorValue = useMemo(
+    () => ({
+      error: communitySaveMagicLinkError,
+      sending: communitySaveMagicLinkSubmitting,
+    }),
+    [communitySaveMagicLinkError, communitySaveMagicLinkSubmitting],
+  );
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
-  const [isOffline, setIsOffline] = useState(false);
+  const [saveResentCount, setSaveResentCount] = useState(0);
+  const [connection, setConnection] = useState<"offline" | "restored" | null>(
+    null,
+  );
+  /** Outlives the toast and a refresh, unlike `saveSentEmail`. */
+  const saveLinkRequested = useSyncExternalStore(
+    subscribeToNothing,
+    hasTransferPendingFlag,
+    () => false,
+  );
   const [completedFlowBanner, setCompletedFlowBanner] = useState<{
     key: string;
     status: "positive" | "danger" | "warning";
@@ -380,6 +401,17 @@ function CreateFlowLayoutContent({
     absorbTemplateReviewReferrer(document.referrer);
   }, [isTemplateReviewRoute]);
 
+  const mainRef = useRef<HTMLElement>(null);
+  const openedPathRef = useRef(pathname);
+  useEffect(() => {
+    if (openedPathRef.current === pathname) return;
+    openedPathRef.current = pathname;
+    const main = mainRef.current;
+    // A step with a field has already taken focus.
+    if (!main || main.contains(document.activeElement)) return;
+    main.focus({ preventScroll: true });
+  }, [pathname]);
+
   useEffect(() => {
     if (currentStep !== "confirm-stakeholders") return;
     const root = document.querySelector("[data-create-flow-main]");
@@ -414,6 +446,9 @@ function CreateFlowLayoutContent({
     confirmLeave,
   });
 
+  /** A press before the session answers, kept so it is not lost. */
+  const waitingExitRef = useRef<{ saveDraft?: boolean } | null>(null);
+
   const handleExit = async (opts?: { saveDraft?: boolean }) => {
     // Direct template preview: browsing a catalog card, nothing collected yet.
     // In-flow (`?fromFlow=1`) still has community progress — keep save / confirm.
@@ -423,7 +458,10 @@ function CreateFlowLayoutContent({
       return;
     }
 
-    if (!sessionResolved) return;
+    if (!sessionResolved) {
+      waitingExitRef.current = opts ?? {};
+      return;
+    }
 
     if (currentStep === "completed") {
       runCompletedStepExit({
@@ -442,6 +480,7 @@ function CreateFlowLayoutContent({
           await runAuthenticatedExit({ saveDraft: true });
           return;
         }
+        await dialogHistoryDropped();
         router.push(createFlowStepPath("community-save"));
         return;
       }
@@ -449,6 +488,7 @@ function CreateFlowLayoutContent({
         await runAuthenticatedExit({ saveDraft: false, skipConfirm: true });
         return;
       }
+      await dialogHistoryDropped();
       router.push(CREATE_ROUTES.root);
       return;
     }
@@ -470,6 +510,13 @@ function CreateFlowLayoutContent({
     if (!sessionUser) return;
     await runAuthenticatedExit(opts);
   };
+
+  useEffect(() => {
+    const waitingExit = waitingExitRef.current;
+    if (!sessionResolved || waitingExit === null) return;
+    waitingExitRef.current = null;
+    void handleExit(waitingExit);
+  });
 
   const templatePathRedirect = templatePathSkippedCommunityRedirect(
     currentStep,
@@ -508,9 +555,9 @@ function CreateFlowLayoutContent({
   }, []);
 
   useEffect(() => {
-    const onOffline = () => setIsOffline(true);
-    const onOnline = () => setIsOffline(false);
-    setIsOffline(typeof navigator !== "undefined" && !navigator.onLine);
+    const onOffline = () => setConnection("offline");
+    const onOnline = () => setConnection("restored");
+    if (!navigator.onLine) onOffline();
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
     return () => {
@@ -633,9 +680,33 @@ function CreateFlowLayoutContent({
     if (currentStep !== "completed") setCompletedFlowBanner(null);
   }, [currentStep]);
 
+  const saveLinkErrorCopy = useCallback(
+    (failure: { error: string; retryAfterMs?: number }) =>
+      failure.retryAfterMs != null && failure.retryAfterMs > 0
+        ? tLogin("errors.rateLimited").replace(
+            "{seconds}",
+            String(Math.ceil(failure.retryAfterMs / 1000)),
+          )
+        : DRAFT_TOO_LONG.test(failure.error)
+          ? communitySaveMessages.lengthError
+          : communitySaveMessages.sendError,
+    [
+      tLogin,
+      communitySaveMessages.lengthError,
+      communitySaveMessages.sendError,
+    ],
+  );
+
+  // The step shows its own failure, which must not follow the person as a toast.
+  useEffect(() => {
+    if (currentStep !== "community-save") return;
+    return () => setCommunitySaveMagicLinkError(null);
+  }, [currentStep]);
+
   const handleCommunitySaveMagicLinkSubmit = useCallback(async (
     formEl?: HTMLFormElement | null,
   ) => {
+    if (communitySaveSendingRef.current) return;
     setCommunitySaveMagicLinkError(null);
     const namedEmail = formEl?.elements.namedItem("email");
     const emailField =
@@ -651,12 +722,16 @@ function CreateFlowLayoutContent({
     if (typeof raw !== "string" || !isValidCreateFlowSaveEmail(raw)) return;
     const trimmed = raw.trim().toLowerCase();
 
+    rememberLoginEmail(trimmed);
+    communitySaveSendingRef.current = true;
     setCommunitySaveMagicLinkSubmitting(true);
     try {
       const stepAfterSave = getNextStep("community-save");
       const segment = stepAfterSave ?? "review";
-      const rawNext = `/create/${segment}?syncDraft=1`;
-      const nextPath = safeInternalPath(rawNext);
+      const saveId = crypto.randomUUID();
+      const nextPath = safeInternalPath(
+        withDraftSaveId(createFlowStepPathWithSyncDraft(segment), saveId),
+      );
       const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
       writeAnonymousCreateFlowState({
         ...draftPayload,
@@ -667,65 +742,68 @@ function CreateFlowLayoutContent({
         communitySaveEmail: trimmed,
       });
       if (result.ok === false) {
-        if (result.retryAfterMs != null && result.retryAfterMs > 0) {
-          const seconds = Math.ceil(result.retryAfterMs / 1000);
-          setCommunitySaveMagicLinkError(
-            tLogin("errors.rateLimited").replace("{seconds}", String(seconds)),
-          );
-        } else {
-          setCommunitySaveMagicLinkError(
-            productCopyForCreateFlowSaveError(
-              result.error,
-              tLogin("errors.generic"),
-              communitySaveMessages.lengthError,
-            ),
-          );
-        }
+        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
         return;
       }
-      setTransferPendingFlag();
+      setTransferPendingFlag(saveId);
       updateState({ communitySaveEmail: trimmed });
       setSaveSentEmail(trimmed);
       goToNextStep();
     } catch {
-      setCommunitySaveMagicLinkError(tLogin("errors.network"));
+      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     } finally {
+      communitySaveSendingRef.current = false;
       setCommunitySaveMagicLinkSubmitting(false);
     }
   }, [
     state,
     currentStep,
-    tLogin,
+    communitySaveMessages.sendError,
     updateState,
     goToNextStep,
-    communitySaveMessages.lengthError,
+    saveLinkErrorCopy,
   ]);
 
   const handleResendSaveLink = useCallback(async () => {
     if (!saveSentEmail) return;
     setCommunitySaveMagicLinkError(null);
-    const nextPath = safeInternalPath("/create/review?syncDraft=1");
+    rememberLoginEmail(saveSentEmail);
+    const saveId = crypto.randomUUID();
+    const nextPath = safeInternalPath(
+      withDraftSaveId(createFlowStepPathWithSyncDraft("review"), saveId),
+    );
     const draftPayload = buildCreateFlowDraftPayload(state, currentStep);
-    const result = await requestMagicLink(saveSentEmail, nextPath, {
-      ...draftPayload,
-      communitySaveEmail: saveSentEmail,
-    });
-    if (result.ok === false) {
-      setCommunitySaveMagicLinkError(
-        productCopyForCreateFlowSaveError(
-          result.error,
-          tLogin("errors.generic"),
-          communitySaveMessages.lengthError,
-        ),
-      );
+    try {
+      const result = await requestMagicLink(saveSentEmail, nextPath, {
+        ...draftPayload,
+        communitySaveEmail: saveSentEmail,
+      });
+      if (result.ok === false) {
+        setCommunitySaveMagicLinkError(saveLinkErrorCopy(result));
+        return;
+      }
+      // The new link replaces the first one, which no longer works.
+      setTransferPendingFlag(saveId);
+      setSaveResentCount((count) => count + 1);
+    } catch {
+      setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     }
   }, [
     saveSentEmail,
     state,
     currentStep,
-    tLogin,
-    communitySaveMessages.lengthError,
+    communitySaveMessages.sendError,
+    saveLinkErrorCopy,
   ]);
+
+  // The save message has no close button, so it goes when the person moves on.
+  useEffect(() => {
+    if (currentStep !== "review") return;
+    return () => {
+      setSaveSentEmail(null);
+      setSaveResentCount(0);
+    };
+  }, [currentStep]);
 
   const isCompletedStep = currentStep === "completed";
   const isFinalReviewLike =
@@ -771,8 +849,15 @@ function CreateFlowLayoutContent({
     : undefined;
   const saveDraftOnExit =
     shouldOfferCreateFlowSaveAndExit(currentStep, sessionUser) ||
-    (isCreateTemplatesPickerRoute && Boolean(sessionUser));
+    (isCreateTemplatesPickerRoute && Boolean(sessionUser)) ||
+    (saveLinkRequested && sessionUser === null && !isCompletedStep);
 
+  const hasProgressBar =
+    !isCompletedStep &&
+    !isTemplateReviewRoute &&
+    !isCreateTemplatesPickerRoute &&
+    currentStep !== "edit-rule" &&
+    reviewReturnTarget !== "edit-rule";
   const proportionBarProgress = getProportionBarProgressForCreateFlowStep(
     currentStep,
   );
@@ -803,13 +888,13 @@ function CreateFlowLayoutContent({
   /** Toast stack above the footer; order is top → bottom. */
   const toasts: Array<{
     key: string;
-    status: "danger" | "positive" | "warning";
+    status: "default" | "danger" | "positive" | "warning";
+    leadingIconName?: "mail";
     title: string;
     description?: string;
-    onClose: () => void;
+    onClose?: () => void;
     actionLabel?: string;
     onAction?: () => void;
-    type?: "banner" | "toast";
   }> = [
     draftSaveBannerMessage
       ? {
@@ -840,7 +925,7 @@ function CreateFlowLayoutContent({
           onClose: () => setTemplateReviewApplyError(null),
         }
       : null,
-    communitySaveMagicLinkError
+    communitySaveMagicLinkError && currentStep !== "community-save"
       ? {
           key: "magicLinkError",
           status: "danger" as const,
@@ -851,17 +936,20 @@ function CreateFlowLayoutContent({
       : null,
     saveSentEmail
       ? {
-          key: "magicLinkSuccess",
-          status: "positive" as const,
-          type: "toast" as const,
-          title: communitySaveMessages.sentToastTitle,
-          description: communitySaveMessages.sentToastDescription.replace(
-            "{email}",
-            saveSentEmail,
-          ),
+          // A new key makes each send its own message, so it is read out.
+          key: `magicLinkSuccess-${saveResentCount}`,
+          status: "default" as const,
+          leadingIconName: "mail" as const,
+          title:
+            saveResentCount > 0
+              ? communitySaveMessages.sentAgainToastTitle
+              : communitySaveMessages.sentToastTitle,
+          description: (saveResentCount > 0
+            ? communitySaveMessages.sentAgainToastDescription
+            : communitySaveMessages.sentToastDescription
+          ).replace("{email}", saveSentEmail),
           actionLabel: communitySaveMessages.sentToastAction,
           onAction: () => void handleResendSaveLink(),
-          onClose: () => setSaveSentEmail(null),
         }
       : null,
     tabConflictBanner
@@ -873,13 +961,22 @@ function CreateFlowLayoutContent({
           onClose: () => setTabConflictBanner(false),
         }
       : null,
-    isOffline
+    connection === "offline"
       ? {
           key: "offline",
           status: "warning" as const,
           title: messages.create.topNav.offlineTitle,
           description: messages.create.topNav.offlineDescription,
-          onClose: () => setIsOffline(false),
+          onClose: () => setConnection(null),
+        }
+      : null,
+    connection === "restored"
+      ? {
+          key: "backOnline",
+          status: "positive" as const,
+          title: messages.create.topNav.backOnlineTitle,
+          description: messages.create.topNav.backOnlineDescription,
+          onClose: () => setConnection(null),
         }
       : null,
     completedFlowBanner
@@ -1033,14 +1130,52 @@ function CreateFlowLayoutContent({
           }}
         />
       ) : null}
-      <div
+      {currentStep === "community-name" ||
+      currentStep === "community-context" ? (
+        <form
+          id={CREATE_FLOW_TEXT_STEP_FORM_ID}
+          className="hidden"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            markAttempted();
+            if (isCommunityNameStepBlocked(currentStep, state.title)) {
+              const [nameField] = e.currentTarget.elements;
+              if (nameField instanceof HTMLInputElement) nameField.focus();
+              return;
+            }
+            if (
+              isCommunityContextStepBlocked(
+                currentStep,
+                state.communityContext,
+                state.communityLocation,
+              )
+            ) {
+              return;
+            }
+            goToNextStep();
+          }}
+        />
+      ) : null}
+      <main
+        id={MAIN_CONTENT_ID}
+        ref={mainRef}
+        tabIndex={-1}
         data-create-flow-main
-        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
+        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
-        {templatePathRedirect ? null : children}
-      </div>
+        <CommunitySaveErrorProvider value={communitySaveErrorValue}>
+          {templatePathRedirect ? null : children}
+        </CommunitySaveErrorProvider>
+      </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
-        <div className="page-container flex flex-col gap-2" aria-live="polite">
+        <div
+          className={`flex flex-col ${
+            hasProgressBar
+              ? "border-black has-[[role=alert]]:border-b-[length:var(--space-200)]"
+              : ""
+          }`}
+        >
           {guestClaims}
           <Suspense fallback={null}>
             <PostLoginDraftTransfer sessionUser={sessionUser} />
@@ -1054,14 +1189,14 @@ function CreateFlowLayoutContent({
           {toasts.map((toast) => (
             <Alert
               key={toast.key}
-              type={toast.type ?? "banner"}
+              type="toast"
               status={toast.status}
+              leadingIconName={toast.leadingIconName}
               title={toast.title}
               description={toast.description}
               onClose={toast.onClose}
               actionLabel={toast.actionLabel}
               onAction={toast.onAction}
-              className="w-full"
             />
           ))}
         </div>
@@ -1069,22 +1204,16 @@ function CreateFlowLayoutContent({
       {!isCompletedStep && !templatePathRedirect && (
         <CreateFlowFooter
           className="shrink-0"
-          hasProgressBar={
-            !isTemplateReviewRoute &&
-            !isCreateTemplatesPickerRoute &&
-            currentStep !== "edit-rule" &&
-            reviewReturnTarget !== "edit-rule"
-          }
+          hasProgressBar={hasProgressBar}
           proportionBarProgress={proportionBarProgress}
           secondButton={
             isTemplateReviewRoute ? (
-              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isApplyingTemplate || !templateShown}
-                  className="md:button-m"
                   onClick={() => void handleUseTemplateWithoutChanges()}
                 >
                   {messages.create.templateReview.footer.useWithoutChanges}
@@ -1092,9 +1221,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isApplyingTemplate || !templateShown}
-                  className="md:button-m"
                   onClick={() => void handleCustomizeTemplate()}
                 >
                   {messages.create.templateReview.footer.customize}
@@ -1102,29 +1230,23 @@ function CreateFlowLayoutContent({
               </div>
             ) : currentStep === "community-name" && nextStep ? (
               <Button
+                type="submit"
+                form={CREATE_FLOW_TEXT_STEP_FORM_ID}
+                formNoValidate
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={isPublishing}
-                className="md:button-m"
-                onClick={() => {
-                  markAttempted();
-                  if (isCommunityNameStepBlocked(currentStep, state.title)) {
-                    return;
-                  }
-                  goToNextStep();
-                }}
               >
                 {footer.confirmName}
               </Button>
             ) : currentStep === "community-save" && nextStep ? (
-              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing}
-                  className="md:button-m"
                   onClick={() => {
                     goToNextStep();
                   }}
@@ -1137,11 +1259,8 @@ function CreateFlowLayoutContent({
                   formNoValidate
                   buttonType="filled"
                   palette="default"
-                  size="small"
-                  disabled={
-                    isPublishing || communitySaveMagicLinkSubmitting
-                  }
-                  className="md:button-m"
+                  size="medium"
+                  disabled={isPublishing}
                 >
                   {communitySaveMagicLinkSubmitting
                     ? footer.submitEmailSending
@@ -1153,9 +1272,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing}
-                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     goToNextStep();
@@ -1167,9 +1285,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="outline"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing}
-                  className="md:button-m"
                   onClick={() => {
                     markCreateFlowInteraction();
                     updateState({ setupTraits: { ...EMPTY_SETUP_TRAITS } });
@@ -1181,25 +1298,23 @@ function CreateFlowLayoutContent({
               )
             ) : currentStep === "community-upload" && nextStep ? (
               <Button
-                buttonType={hasCommunityLogo || uploadBusy ? "filled" : "outline"}
+                buttonType="outline"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={isPublishing || uploadBusy}
-                className="md:button-m"
                 onClick={() => {
                   if (uploadBusy) return;
                   goToNextStep();
                 }}
               >
-                {uploadBusy || hasCommunityLogo ? footer.next : footer.skip}
+                {uploadBusy || hasCommunityLogo ? footer.continue : footer.skip}
               </Button>
             ) : currentStep === "review" && nextStep ? (
               <Button
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={isPublishing}
-                className="md:button-m"
                 onClick={() => {
                   goToNextStep();
                 }}
@@ -1208,39 +1323,27 @@ function CreateFlowLayoutContent({
               </Button>
             ) : showCustomRuleFooterConfirm &&
               customRuleConfirmFooter ? (
-              <div className="flex flex-wrap items-center justify-end gap-3 md:gap-4">
-                {customRuleConfirmFooter.step === "core-values" ? (
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {customRuleConfirmFooter.step === "core-values" &&
+                !reviewReturnTarget ? (
                   <Button
-                    buttonType="ghost"
+                    buttonType="outline"
                     palette="default"
-                    size="small"
+                    size="medium"
                     disabled={isPublishing}
-                    className="md:button-m"
-                    onClick={() => {
-                      if (reviewReturnTarget) {
-                        router.push(
-                          createFlowStepPathAfterStrippingReviewReturn(
-                            reviewReturnTarget,
-                            searchParams,
-                          ),
-                        );
-                        return;
-                      }
-                      goToNextStep();
-                    }}
+                    onClick={() => goToNextStep()}
                   >
-                    {footer.skipForNow}
+                    {footer.skip}
                   </Button>
                 ) : null}
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={
                     isPublishing ||
                     customRuleConfirmFooter.selectionIds(state).length === 0
                   }
-                  className="md:button-m"
                   onClick={() => {
                     const cf = customRuleConfirmFooter;
                     const facet = methodCardFacetSectionForConfirmStep(cf.step);
@@ -1266,11 +1369,10 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={
                   isPublishing || editingPublishedRuleIdTrimmed.length === 0
                 }
-                className="md:button-m"
                 onClick={() => {
                   router.push(
                     createFlowStepPathAfterStrippingReviewReturn(
@@ -1286,13 +1388,12 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing || !sessionResolved}
-                  className="md:button-m"
                   onClick={() => {
                     void handleFinalize({ skipInvites: true });
                   }}
@@ -1305,9 +1406,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="small"
+                  size="medium"
                   disabled={isPublishing || !sessionResolved}
-                  className="md:button-m"
                   onClick={() => {
                     if (!sessionResolved) return;
                     if (sessionUser === null) {
@@ -1333,7 +1433,7 @@ function CreateFlowLayoutContent({
               <Button
                 buttonType="filled"
                 palette="default"
-                size="small"
+                size="medium"
                 disabled={
                   isPublishing ||
                   (isEditRuleStep && !sessionResolved) ||
@@ -1345,7 +1445,6 @@ function CreateFlowLayoutContent({
                     state.communityLocation,
                   )
                 }
-                className="md:button-m"
                 onClick={() => {
                   if (isEditRuleStep) {
                     void handleFinalize();

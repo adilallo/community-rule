@@ -12,6 +12,11 @@ export interface CheckboxProps {
    * @default "default"
    */
   palette?: PaletteValue;
+  /**
+   * Label size: 14/20 for `s`, 16/24 for `m`.
+   * @default "s"
+   */
+  size?: "s" | "m";
   disabled?: boolean;
   label?: string;
   /** Hint under the label (Figma Checkbox Group Has Subtext). */
@@ -36,6 +41,7 @@ export interface CheckboxViewProps extends Omit<
   labelId: string;
   subtextId: string;
   palette: PaletteValue;
+  size: "s" | "m";
   disabled: boolean;
   className: string;
   onChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;

@@ -57,8 +57,7 @@ export function CreateFlowTopNavView({
   bannerAriaLabel,
   navAriaLabel,
 }: CreateFlowTopNavViewProps) {
-  const hasButtons =
-    hasShare || hasExport || hasEdit || hasDuplicate || hasExit;
+  const hasActions = hasShare || hasExport || hasEdit || hasDuplicate;
 
   return (
     <header
@@ -72,7 +71,7 @@ export function CreateFlowTopNavView({
         aria-label={navAriaLabel}
       >
         <Logo
-          size={hasButtons ? "createFlowTop" : "createFlow"}
+          size={hasActions ? "createFlowTop" : "createFlow"}
           wordmark
           palette={palette}
         />
@@ -82,10 +81,9 @@ export function CreateFlowTopNavView({
             <Button
               buttonType="outline"
               palette={palette}
-              size="xsmall"
+              size="small"
               onClick={onShare}
               ariaLabel={shareAriaLabel}
-              className="md:button-s"
             >
               {shareLabel}
             </Button>
@@ -100,7 +98,7 @@ export function CreateFlowTopNavView({
               <Button
                 buttonType="outline"
                 palette={palette}
-                size="xsmall"
+                size="small"
                 type="button"
                 ariaLabel={exportAriaLabel}
                 aria-haspopup="menu"
@@ -108,7 +106,6 @@ export function CreateFlowTopNavView({
                 aria-controls={exportMenuId}
                 onClick={() => setExportMenuOpen((o) => !o)}
                 trailingIcon={<ChevronDownIcon />}
-                className="md:button-s"
               >
                 {exportLabel}
               </Button>
@@ -146,10 +143,9 @@ export function CreateFlowTopNavView({
             <Button
               buttonType="outline"
               palette={palette}
-              size="xsmall"
+              size="small"
               onClick={onDuplicate}
               ariaLabel={duplicateAriaLabel ?? duplicateLabel ?? editAriaLabel}
-              className="md:button-s"
             >
               {duplicateLabel ?? editLabel}
             </Button>
@@ -159,10 +155,9 @@ export function CreateFlowTopNavView({
             <Button
               buttonType="outline"
               palette={palette}
-              size="xsmall"
+              size="small"
               onClick={onEdit}
               ariaLabel={editAriaLabel}
-              className="md:button-s"
             >
               {editLabel}
             </Button>
@@ -172,11 +167,10 @@ export function CreateFlowTopNavView({
             <Button
               buttonType="outline"
               palette={palette}
-              size="xsmall"
+              size="small"
               type="button"
               onClick={() => void onExit?.({ saveDraft: saveDraftOnExit })}
               ariaLabel={exitButtonText}
-              className="md:button-s"
             >
               {exitButtonText}
             </Button>

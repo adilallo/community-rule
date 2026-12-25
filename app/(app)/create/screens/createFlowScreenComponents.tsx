@@ -131,7 +131,6 @@ export function renderCreateFlowScreen(screenId: CreateFlowStep): ReactNode {
           mainAlign="center"
           inputType="email"
           showCharacterCount={false}
-          headerJustification="centered"
           autoFocus
         />
       );

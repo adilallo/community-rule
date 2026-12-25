@@ -170,7 +170,7 @@ function enrichCoreValueEntryIfPlaceholder(
   return valueEntry(entry.title, meaning, signals);
 }
 
-function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
+export function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
   const groupKey = templateCategoryToGroupKey(section.categoryName);
   if (groupKey === "coreValues") {
     return {

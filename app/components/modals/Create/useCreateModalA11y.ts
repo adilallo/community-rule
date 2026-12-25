@@ -154,7 +154,13 @@ function snapshotTrigger(dialog: HTMLElement | null): HTMLElement | null {
   const fromActive = isRestorable(active, dialog)
     ? (menuTriggerFor(active) ?? active)
     : null;
-  if (fromActive && isRestorable(fromActive, dialog)) return fromActive;
+  // A click in Safari focuses not the button but the focusable box around it.
+  const onlyAround =
+    fromActive !== lastInteractedFocusable &&
+    fromActive?.contains(lastInteractedFocusable);
+  if (fromActive && !onlyAround && isRestorable(fromActive, dialog)) {
+    return fromActive;
+  }
   if (isRestorable(lastInteractedFocusable, dialog)) {
     return lastInteractedFocusable;
   }
@@ -222,4 +228,49 @@ export function useCreateModalA11y(
       restoreFocus(entry.trigger);
     };
   }, [dialogRef, isOpen]);
+}
+
+function focusHeading(dialog: HTMLElement): void {
+  const heading = dialog.querySelector<HTMLElement>("h1, h2") ?? dialog;
+  heading.setAttribute("tabindex", "-1");
+  heading.focus();
+}
+
+/**
+ * Focus for a dialog that opens one part of itself (`onHeaderBack`): into the
+ * part when it opens, and back to the control that opened it.
+ */
+export function useHeaderBackFocus(
+  isOpen: boolean,
+  hasBack: boolean,
+  dialogRef: RefObject<HTMLDivElement | null>,
+): void {
+  const openerIdRef = useRef("");
+  const shownRef = useRef<boolean | null>(null);
+
+  // Read in the cleanup, which runs before `autoFocus` in the part moves focus
+  // and replaces the last control used.
+  useLayoutEffect(() => {
+    if (!isOpen || hasBack) return;
+    return () => {
+      openerIdRef.current = lastInteractedFocusable?.id ?? "";
+    };
+  }, [isOpen, hasBack]);
+
+  useLayoutEffect(() => {
+    const before = shownRef.current;
+    shownRef.current = isOpen ? hasBack : null;
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog || before === null || before === hasBack) return;
+
+    if (hasBack) {
+      const active = document.activeElement;
+      if (active?.matches(FIELD_SELECTOR) && dialog.contains(active)) return;
+      focusHeading(dialog);
+      return;
+    }
+    const opener = document.getElementById(openerIdRef.current);
+    if (opener && dialog.contains(opener)) opener.focus();
+    else focusHeading(dialog);
+  }, [dialogRef, hasBack, isOpen]);
 }

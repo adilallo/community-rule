@@ -292,6 +292,26 @@ export const WithLogoFallback = {
   },
 };
 
+/** A Rule on Profile: the name is the link and the rest of the card is not pressable. */
+export const WithTitleLinkAndBottomLinks = {
+  args: {
+    title: "Community Example",
+    description:
+      "The name opens the Rule. Each link below it does its own job.",
+    surfaceColor: "var(--color-surface-invert-brand-kiwi)",
+    size: "L",
+    communityName: "Community Example",
+    titleHref: "#rule",
+    hasBottomLinks: true,
+    bottomStatusLabel: "Finished",
+    bottomLinks: [
+      { id: "invite", label: "Invite your members", onClick: () => {} },
+      { id: "duplicate", label: "Duplicate", onClick: () => {} },
+      { id: "delete", label: "Delete", onClick: () => {} },
+    ],
+  },
+};
+
 export const AllVariants = {
   // eslint-disable-next-line no-unused-vars
   render: (_args) => (

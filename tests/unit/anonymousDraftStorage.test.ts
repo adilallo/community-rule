@@ -17,8 +17,10 @@ import {
   CREATE_FLOW_TRANSFER_PENDING_KEY,
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
+  isPendingTransfer,
   readAnonymousCreateFlowStateUntracked,
   resetAnonymousDraftWriteTracking,
+  setTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 
@@ -197,6 +199,27 @@ describe("writeAnonymousCreateFlowState", () => {
     ).toEqual({ ok: true });
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(rev);
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(snapshot);
+  });
+});
+
+describe("isPendingTransfer", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("knows only the request this browser made last", () => {
+    expect(isPendingTransfer("save-1")).toBe(false);
+    setTransferPendingFlag("save-1");
+    expect(isPendingTransfer("save-1")).toBe(true);
+    expect(isPendingTransfer("save-2")).toBe(false);
+    expect(isPendingTransfer(null)).toBe(false);
+    setTransferPendingFlag("save-2");
+    expect(isPendingTransfer("save-1")).toBe(false);
+  });
+
+  it("never matches a flag from before requests had an id", () => {
+    localStorage.setItem(CREATE_FLOW_TRANSFER_PENDING_KEY, "1");
+    expect(isPendingTransfer("save-1")).toBe(false);
+    expect(isPendingTransfer("1")).toBe(false);
+    expect(isPendingTransfer(null)).toBe(false);
   });
 });
 

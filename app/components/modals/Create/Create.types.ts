@@ -6,6 +6,16 @@ import type { CreateModalPresentationValue } from "./CreateModalFrame.types";
 export interface CreateProps extends ModalFooterProps {
   isOpen: boolean;
   onClose: () => void;
+  /**
+   * Set this while the dialog shows one part of a longer list. An arrow then
+   * takes the place of Close, and the arrow, Escape and a press outside all
+   * call this and never `onClose`. Focus moves to the heading, or stays in a
+   * field with `autoFocus`, and goes back to the control that opened the part.
+   * That control needs an `id` of its own that stays the same.
+   */
+  onHeaderBack?: () => void;
+  /** @default "Back" */
+  backAriaLabel?: string;
   /** Default header: title + description. Omit to use title/description. */
   title?: string;
   description?: string;

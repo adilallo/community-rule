@@ -124,7 +124,7 @@ describe("TemplateCustomizeDialog", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
   });
 
-  it("links the change-later hint and city optional hint to their fields", () => {
+  it("links each hint to its field and counts the characters", async () => {
     render(
       <TemplateCustomizeDialog
         isOpen
@@ -143,8 +143,14 @@ describe("TemplateCustomizeDialog", () => {
     });
     const nameHintId = name.getAttribute("aria-describedby");
     expect(document.getElementById(nameHintId!)).toHaveTextContent(
-      "You can change this later.",
+      "You can change this later. 0/48",
     );
+    const about = screen.getByRole("textbox", {
+      name: /what does your community do/i,
+    });
+    expect(screen.queryByText("0/200")).toBeNull();
+    await userEvent.type(about, "Meals");
+    expect(about).toHaveAccessibleDescription("5/200");
     const location = screen.getByRole("textbox", {
       name: /where is your community based/i,
     });
@@ -152,5 +158,34 @@ describe("TemplateCustomizeDialog", () => {
     expect(document.getElementById(locationHintId!)).toHaveTextContent(
       "Optional. A city or region is enough.",
     );
+  });
+
+  it("goes back to an empty name instead of continuing", async () => {
+    const user = userEvent.setup();
+    const onContinue = vi.fn();
+    render(
+      <TemplateCustomizeDialog
+        isOpen
+        templateTitle="Consensus"
+        valuesCount={3}
+        cardsCount={10}
+        initialTitle=""
+        initialDescription=""
+        initialLocation=""
+        onClose={() => undefined}
+        onContinue={onContinue}
+      />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /where is your community based/i }),
+      "Boulder",
+    );
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onContinue).not.toHaveBeenCalled();
+    const name = screen.getByRole("textbox", {
+      name: /what is your community called/i,
+    });
+    expect(name).toHaveFocus();
+    expect(name).toBeInvalid();
   });
 });

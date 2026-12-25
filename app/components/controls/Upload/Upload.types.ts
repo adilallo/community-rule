@@ -50,6 +50,10 @@ export interface UploadProps {
    */
   statusMessage?: string;
   /**
+   * Fill the column instead of stopping at 474px.
+   */
+  fullWidth?: boolean;
+  /**
    * Additional CSS classes
    */
   className?: string;
@@ -71,5 +75,6 @@ export interface UploadViewProps {
   onDragLeave: (_event: React.DragEvent<HTMLDivElement>) => void;
   onDrop: (_event: React.DragEvent<HTMLDivElement>) => void;
   statusMessage?: string;
+  fullWidth?: boolean;
   className: string;
 }

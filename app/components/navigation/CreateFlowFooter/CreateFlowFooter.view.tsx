@@ -20,25 +20,23 @@ export function CreateFlowFooterView({
     >
       <div className={CREATE_FLOW_FOOTER_SCRIM_CLASS} aria-hidden />
       <div className="page-container">
-        {hasProgressBar && (
-          <div className="pt-[var(--space-300)]">
-            <ProportionBar progress={proportionBarProgress} />
-          </div>
-        )}
+        {hasProgressBar && <ProportionBar progress={proportionBarProgress} />}
 
         <div className="flex items-center justify-between py-[var(--space-300)] gap-[var(--space-300)]">
-          <Button
-            buttonType="ghost"
-            palette="default"
-            size="small"
-            className="md:button-m"
-            onClick={onBackClick}
-            disabled={!onBackClick}
-          >
-            {backLabel}
-          </Button>
+          {onBackClick && (
+            <Button
+              buttonType="ghost"
+              palette="default"
+              size="medium"
+              onClick={onBackClick}
+            >
+              {backLabel}
+            </Button>
+          )}
 
-          {secondButton && <div className="min-w-0">{secondButton}</div>}
+          {secondButton && (
+            <div className="ml-auto min-w-0">{secondButton}</div>
+          )}
         </div>
       </div>
     </footer>

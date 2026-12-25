@@ -1,4 +1,4 @@
-import type { Prisma, User } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import type { NextResponse } from "next/server";
 import {
   canReadPublishedRule,
@@ -9,7 +9,8 @@ import {
 import { logAdminRuleRead } from "./adminRuleReadLog";
 import { browserHoldsClaimForHash } from "./guestRuleClaim";
 import { forbidden, notFound } from "./responses";
-import { isRuleAdminEmail } from "./ruleAdmins";
+import { isRuleAdmin } from "./ruleAdmins";
+import type { SessionUser } from "./session";
 
 /** Columns needed to decide who can read a Rule. */
 export const RULE_READER_SELECT = {
@@ -30,7 +31,7 @@ export type RuleReaderRow = {
 
 export async function ruleReadAccess(
   row: RuleReaderRow,
-  user: User | null,
+  user: SessionUser | null,
   viaShareSlug = false,
 ): Promise<PublishedRuleReadAccess> {
   return {
@@ -43,7 +44,7 @@ export async function ruleReadAccess(
     invitedUserIds: row.stakeholders
       .map((s) => s.userId)
       .filter((id): id is string => typeof id === "string" && id.length > 0),
-    isAdmin: isRuleAdminEmail(user?.email ?? null),
+    isAdmin: isRuleAdmin(user),
     holdsGuestClaim: await browserHoldsClaimForHash(row.claimTokenHash),
   };
 }
@@ -78,7 +79,7 @@ export async function logPrivilegedRuleRead(
  */
 export async function refuseRuleRequest(
   row: RuleReaderRow,
-  user: User,
+  user: SessionUser,
   message?: string,
 ): Promise<NextResponse> {
   return canReadPublishedRule(await ruleReadAccess(row, user))
