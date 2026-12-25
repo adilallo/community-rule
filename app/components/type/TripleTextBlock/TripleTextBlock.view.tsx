@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import Button from "../../buttons/Button";
+import CreateRuleButton from "../../buttons/CreateRuleButton";
 import ContentLockup from "../ContentLockup";
 import type { TripleTextBlockViewProps } from "./TripleTextBlock.types";
 
@@ -46,14 +46,14 @@ function TripleTextBlockView({
           ))}
         </div>
         {ctaText ? (
-          <Button
+          <CreateRuleButton
             buttonType="outline"
             size="large"
             href={ctaHref}
             className="xl:button-xl"
           >
             {ctaText}
-          </Button>
+          </CreateRuleButton>
         ) : null}
       </div>
     </section>

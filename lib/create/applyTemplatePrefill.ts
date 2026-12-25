@@ -263,6 +263,11 @@ export type TemplateApplyIdentity = {
   communityContext?: string;
   communityLocation?: string;
   communityAvatarUrl?: string;
+  communityAvatarFileName?: string;
+  communitySaveEmail?: string;
+  stakeholderEmails?: string[];
+  previewSurfaceColor?: CreateFlowState["previewSurfaceColor"];
+  serverDraftRevision?: string;
   selectedCommunitySizeIds?: string[];
   selectedOrganizationTypeIds?: string[];
   selectedScaleIds?: string[];
@@ -271,19 +276,20 @@ export type TemplateApplyIdentity = {
   communityStructureChipSnapshots?: CreateFlowState["communityStructureChipSnapshots"];
 };
 
-/** Kind, size, maturity, and setup flags already given before an in-flow template pick. */
-export function inFlowCommunitySetupFromState(
+/** What a draft says about the community, as opposed to its agreements. */
+export function communityAnswersFromState(
   state: CreateFlowState,
-): Pick<
-  TemplateApplyIdentity,
-  | "selectedCommunitySizeIds"
-  | "selectedOrganizationTypeIds"
-  | "selectedScaleIds"
-  | "selectedMaturityIds"
-  | "setupTraits"
-  | "communityStructureChipSnapshots"
-> {
+): TemplateApplyIdentity {
   return {
+    title: state.title,
+    communityContext: state.communityContext,
+    communityLocation: state.communityLocation,
+    communityAvatarUrl: state.communityAvatarUrl,
+    communityAvatarFileName: state.communityAvatarFileName,
+    communitySaveEmail: state.communitySaveEmail,
+    stakeholderEmails: state.stakeholderEmails,
+    previewSurfaceColor: state.previewSurfaceColor,
+    serverDraftRevision: state.serverDraftRevision,
     selectedCommunitySizeIds: state.selectedCommunitySizeIds,
     selectedOrganizationTypeIds: state.selectedOrganizationTypeIds,
     selectedScaleIds: state.selectedScaleIds,
@@ -294,14 +300,16 @@ export function inFlowCommunitySetupFromState(
 }
 
 /**
- * Fresh wizard state for a template. Does not spread a previous draft, so a
- * leftover logo, setup answers, or another community's cards cannot ride along.
+ * Wizard state for a template. Of an earlier draft only `identity` comes along:
+ * spreading the draft would leave its agreements beside the template's.
  */
 export function buildAppliedTemplateCreateFlowState(args: {
   slug: string;
   body: unknown;
   mode: "customize" | "useWithoutChanges";
   identity?: TemplateApplyIdentity;
+  /** Opened inside the create flow, so Back leads to that template preview. */
+  fromCreateFlow?: boolean;
 }): CreateFlowState {
   const prefill = buildTemplateCustomizePrefill(args.body, args.slug);
   const details = templatePresetDetailsFromPrefill(prefill);
@@ -329,6 +337,22 @@ export function buildAppliedTemplateCreateFlowState(args: {
   }
   if (communityLocation) seeded.communityLocation = communityLocation;
   if (communityAvatarUrl) seeded.communityAvatarUrl = communityAvatarUrl;
+  if (args.identity?.communityAvatarFileName) {
+    seeded.communityAvatarFileName = args.identity.communityAvatarFileName;
+  }
+  if (args.identity?.communitySaveEmail) {
+    seeded.communitySaveEmail = args.identity.communitySaveEmail;
+  }
+  if (args.identity?.stakeholderEmails?.length) {
+    seeded.stakeholderEmails = args.identity.stakeholderEmails;
+  }
+  if (args.identity?.previewSurfaceColor) {
+    seeded.previewSurfaceColor = args.identity.previewSurfaceColor;
+  }
+  // Still the same saved draft: without this, Finish would leave it behind.
+  if (args.identity?.serverDraftRevision) {
+    seeded.serverDraftRevision = args.identity.serverDraftRevision;
+  }
   if (args.identity?.selectedCommunitySizeIds?.length) {
     seeded.selectedCommunitySizeIds = args.identity.selectedCommunitySizeIds;
   }
@@ -349,7 +373,7 @@ export function buildAppliedTemplateCreateFlowState(args: {
     seeded.communityStructureChipSnapshots =
       args.identity.communityStructureChipSnapshots;
   }
-  if (args.identity) seeded.templateReviewEntryFromCreateFlow = true;
+  if (args.fromCreateFlow) seeded.templateReviewEntryFromCreateFlow = true;
 
   if (args.mode === "useWithoutChanges") {
     const sections = sectionsFromTemplateBody(args.body);

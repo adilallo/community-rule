@@ -54,13 +54,8 @@ async function signIn(page: Page, { failures = 0 } = {}) {
 const loading = (page: Page) => page.getByText("Loading your saved progress");
 const nameBox = (page: Page) =>
   page.getByRole("textbox", { name: "Community name", exact: true });
-const askToLeave = (page: Page) =>
-  page.getByRole("button", { name: "Exit", exact: true }).click();
-const confirmSave = (page: Page) =>
-  page
-    .getByRole("dialog", { name: "Leave for now?" })
-    .getByRole("button", { name: "Save your progress" })
-    .click();
+const saveAndExit = (page: Page) =>
+  page.getByRole("button", { name: "Save and exit", exact: true }).click();
 const stored = (page: Page) =>
   page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? "{}"),
@@ -111,18 +106,18 @@ test("a size picked before the account's draft arrives stays on top of it", asyn
 });
 
 for (const order of ["before", "after"] as const) {
-  test(`saving and leaving saves both when the account's draft arrives ${order} the answer to "Leave for now?"`, async ({
+  test(`Save and exit saves both when the account's draft arrives ${order} the press`, async ({
     page,
   }) => {
     const puts = await signIn(page);
     await page.goto("/create/community-size");
     await expect(loading(page)).toBeVisible();
     await page.getByRole("radio", { name: "1 member" }).click();
-    await askToLeave(page);
     if (order === "before") await expect(loading(page)).toBeHidden();
     else await expect(loading(page)).toBeVisible();
-    await confirmSave(page);
-    await page.waitForURL((url) => url.pathname === "/");
+    await saveAndExit(page);
+    await page.waitForURL((url) => url.pathname === "/profile");
+    await expect(page.getByText("Your draft is saved")).toBeVisible();
 
     expect(puts).toHaveLength(1);
     const { selectedCommunitySizeIds: picked } = puts[0]!;
@@ -155,8 +150,7 @@ test("a failed load keeps the account's draft, and Try again brings it in", asyn
   const tryAgain = page.getByRole("button", { name: "Try again" });
   await expect(tryAgain).toBeVisible();
 
-  await askToLeave(page);
-  await confirmSave(page);
+  await saveAndExit(page);
   await expect(page.getByText("Your changes did not save")).toBeVisible();
   await expect(page).toHaveURL(/community-size$/);
   expect(puts).toHaveLength(0);

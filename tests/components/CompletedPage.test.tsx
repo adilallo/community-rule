@@ -29,11 +29,13 @@ const LOGO_URL = "/api/uploads/11111111-1111-4111-8111-111111111111";
 
 const fetchPublishedRuleDetail = vi.hoisted(() => vi.fn());
 const patchRuleAgreement = vi.hoisted(() => vi.fn());
+const loadServerDraft = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/create/api", () => ({
   fetchPublishedRuleDetail: (...args: unknown[]) =>
     fetchPublishedRuleDetail(...args),
   patchRuleAgreement: (...args: unknown[]) => patchRuleAgreement(...args),
+  loadServerDraft: () => loadServerDraft(),
 }));
 
 const storedRuleFixture = {
@@ -84,6 +86,7 @@ describe("CompletedScreen", () => {
     sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
     fetchPublishedRuleDetail.mockReset();
     patchRuleAgreement.mockReset();
+    loadServerDraft.mockReset().mockResolvedValue({ ok: true, draft: null });
     testRouter.replace.mockReset();
     testRouter.push.mockReset();
     localStorage.clear();
@@ -94,14 +97,33 @@ describe("CompletedScreen", () => {
     sessionStorage.removeItem(CREATE_FLOW_LAST_PUBLISHED_KEY);
   });
 
-  it("says there is no finished Rule and offers to start one", () => {
+  it("says there is no finished Rule and offers to start one", async () => {
     render(<CompletedScreen />);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent("No finished Rule here yet");
-    fireEvent.click(screen.getByRole("button", { name: "Create rule" }));
-    expect(testRouter.push).toHaveBeenCalledWith(createRuleEntryPath());
+    fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
+    await waitFor(() => {
+      expect(testRouter.push).toHaveBeenCalledWith(createRuleEntryPath());
+    });
     expect(testRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("asks before a draft in the account is deleted for a new Rule", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+    loadServerDraft.mockResolvedValue({
+      ok: true,
+      draft: { title: "Juniper Street Food Share" },
+    });
+    render(<CompletedScreen />);
+    fireEvent.click(screen.getByRole("link", { name: "Create rule" }));
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Delete your draft and start a new Rule?",
+      }),
+    ).toBeVisible();
+    expect(testRouter.push).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it("goes back to a draft in progress when there is no finished Rule", async () => {

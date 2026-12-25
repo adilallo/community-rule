@@ -1,13 +1,19 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import * as openCardStorage from "../../../app/(app)/create/utils/openCardStorage";
 import type { CreateFlowState } from "../../../app/(app)/create/types";
 import { useTemplateReviewActions } from "../../../app/(app)/create/hooks/useTemplateReviewActions";
-import { loadServerDraft } from "../../../lib/create/api";
+import {
+  isAccountDraftUnread,
+  markAccountDraftUnread,
+} from "../../../app/(app)/create/utils/unreadAccountDraft";
+import { deleteServerDraft, loadServerDraft } from "../../../lib/create/api";
 import { loadTemplateReviewBySlug } from "../../../lib/create/loadTemplateReviewBySlug";
 
 vi.mock("../../../lib/create/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/create/api")>()),
   loadServerDraft: vi.fn(),
+  deleteServerDraft: vi.fn(),
 }));
 
 vi.mock("../../../lib/create/loadTemplateReviewBySlug", () => ({
@@ -39,7 +45,6 @@ const loadedTemplate = {
 
 describe("useTemplateReviewActions", () => {
   const router = { push: vi.fn() };
-  const updateState = vi.fn();
   const markCreateFlowInteraction = vi.fn();
   const requestConfirm = vi.fn();
   let applied: CreateFlowState | undefined;
@@ -51,10 +56,12 @@ describe("useTemplateReviewActions", () => {
   );
 
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+    vi.mocked(loadServerDraft).mockReset();
+    vi.mocked(deleteServerDraft).mockReset();
     vi.mocked(loadTemplateReviewBySlug).mockReset();
     vi.mocked(loadTemplateReviewBySlug).mockResolvedValue(loadedTemplate);
     router.push.mockReset();
-    updateState.mockReset();
     markCreateFlowInteraction.mockReset();
     requestConfirm.mockReset();
     requestConfirm.mockResolvedValue(true);
@@ -64,24 +71,30 @@ describe("useTemplateReviewActions", () => {
     window.localStorage.clear();
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   function renderActions(
     state: CreateFlowState,
     fromCreateWizard = false,
-    signedIn = false,
+    userId: string | null = null,
+    draftRead = true,
   ) {
     onPage = state;
-    return renderHook(() =>
-      useTemplateReviewActions({
-        pathname: "/create/review-template/mutual-aid-mondays",
-        state,
-        updateState,
-        replaceState,
-        router,
-        fromCreateWizard,
-        signedIn,
-        requestConfirm,
-        markCreateFlowInteraction,
-      }),
+    return renderHook(
+      (props: { state: CreateFlowState; draftRead: boolean }) =>
+        useTemplateReviewActions({
+          pathname: "/create/review-template/mutual-aid-mondays",
+          replaceState,
+          router,
+          fromCreateWizard,
+          user: userId ? { id: userId, email: "fern@example.org" } : null,
+          requestConfirm,
+          markCreateFlowInteraction,
+          ...props,
+        }),
+      { initialProps: { state, draftRead } },
     );
   }
 
@@ -102,7 +115,7 @@ describe("useTemplateReviewActions", () => {
     );
   });
 
-  it("Customize Continue prefills cards, drops leftover identity, and walks the decks", async () => {
+  it("Customize Continue prefills agreements, keeps the community's answers, and walks the libraries", async () => {
     const { result } = renderActions({
       setupTraits: { employer: true },
       communityAvatarUrl: "/old.png",
@@ -123,8 +136,8 @@ describe("useTemplateReviewActions", () => {
     expect(applied?.title).toBe("Neighborhood");
     expect(applied?.communityContext).toBe("We meet weekly");
     expect(applied?.communityLocation).toBe("Oakland");
-    expect(applied?.communityAvatarUrl).toBeUndefined();
-    expect(applied?.setupTraits).toBeUndefined();
+    expect(applied?.communityAvatarUrl).toBe("/old.png");
+    expect(applied?.setupTraits).toEqual({ employer: true });
     expect(applied?.pendingTemplateAction).toEqual({
       slug: "mutual-aid-mondays",
       mode: "customize",
@@ -132,11 +145,12 @@ describe("useTemplateReviewActions", () => {
     expect(applied?.templateReviewBackSlug).toBe("mutual-aid-mondays");
   });
 
-  it("direct Use without changes goes to the name screen and clears leftover identity", async () => {
+  it("direct Use without changes keeps the community's answers and replaces the agreements", async () => {
     const { result } = renderActions({
       title: "Neighborhood",
       communityAvatarUrl: "/old.png",
       setupTraits: { employer: true },
+      selectedConflictManagementIds: ["mediation"],
     });
 
     await act(async () => {
@@ -144,15 +158,18 @@ describe("useTemplateReviewActions", () => {
     });
 
     expect(router.push).toHaveBeenCalledWith("/create/community-name");
-    expect(applied?.title).toBeUndefined();
-    expect(applied?.communityContext).toBeUndefined();
-    expect(applied?.communityAvatarUrl).toBeUndefined();
-    expect(applied?.setupTraits).toBeUndefined();
-    expect(applied?.currentStep).toBeUndefined();
-    expect(applied?.pendingTemplateAction).toEqual({
-      slug: "mutual-aid-mondays",
-      mode: "useWithoutChanges",
+    expect(applied).toMatchObject({
+      title: "Neighborhood",
+      communityAvatarUrl: "/old.png",
+      setupTraits: { employer: true },
+      selectedCommunicationMethodIds: ["signal"],
+      pendingTemplateAction: {
+        slug: "mutual-aid-mondays",
+        mode: "useWithoutChanges",
+      },
     });
+    expect(applied?.selectedConflictManagementIds ?? []).toEqual([]);
+    expect(applied?.templateReviewEntryFromCreateFlow).toBeUndefined();
   });
 
   it("in-flow Use without changes keeps the community name, photo, and pins the template path", async () => {
@@ -181,39 +198,6 @@ describe("useTemplateReviewActions", () => {
       mode: "useWithoutChanges",
     });
     expect(applied?.templateReviewBackSlug).toBe("mutual-aid-mondays");
-  });
-
-  it("a persisted in-flow flag without ?fromFlow=1 clears leftover identity", async () => {
-    const { result } = renderActions(
-      {
-        title: "Neighborhood",
-        communityAvatarUrl: "/api/uploads/logo",
-        templateReviewEntryFromCreateFlow: true,
-      },
-      false,
-    );
-
-    await act(async () => {
-      await result.current.handleUseWithoutChanges();
-    });
-
-    expect(applied?.title).toBeUndefined();
-    expect(applied?.communityAvatarUrl).toBeUndefined();
-  });
-
-  it("direct Use without changes does not keep a replaced draft's description", async () => {
-    const { result } = renderActions({
-      title: "Old draft",
-      communityContext: "Old description from the saved draft.",
-    });
-
-    await act(async () => {
-      await result.current.handleUseWithoutChanges();
-    });
-
-    expect(applied?.title).toBeUndefined();
-    expect(applied?.communityContext).toBeUndefined();
-    expect(applied?.summary).toBeUndefined();
   });
 
   it("in-flow Use without changes keeps kind, size, maturity, and setup flags", async () => {
@@ -294,43 +278,197 @@ describe("useTemplateReviewActions", () => {
       await result.current.handleUseWithoutChanges();
     });
 
-    expect(requestConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Replace the draft in progress?",
-      }),
-    );
+    expect(requestConfirm).toHaveBeenCalledWith({
+      title: "Replace the agreements in your draft?",
+      description:
+        "The agreements you picked will be deleted and cannot be brought back. Your community’s name and answers are kept.",
+      proceedText: "Use without changes",
+      cancelText: "Keep my draft",
+      keepFirst: true,
+    });
     expect(router.push).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
   });
 
-  it("asks first when the account's draft could not be loaded", async () => {
-    vi.mocked(loadServerDraft).mockResolvedValueOnce({ ok: false });
+  it("names Customize on its own question", async () => {
     requestConfirm.mockResolvedValueOnce(false);
-    const { result } = renderActions({}, false, true);
+    const { result } = renderActions({ title: "Juniper Street Tenants" });
 
     await act(async () => {
-      await result.current.handleUseWithoutChanges();
+      await result.current.handleCustomize();
     });
 
     expect(requestConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Replace the draft in progress?" }),
+      expect.objectContaining({ proceedText: "Customize" }),
     );
-    expect(router.push).not.toHaveBeenCalled();
-    expect(replaceState).not.toHaveBeenCalled();
+    expect(result.current.customizeDialog).toBeNull();
   });
 
-  it("does not ask when the account has no draft", async () => {
-    vi.mocked(loadServerDraft).mockResolvedValueOnce({
-      ok: true,
-      draft: null,
-    });
-    const { result } = renderActions({}, false, true);
+  it.each<[string, CreateFlowState]>([
+    ["nothing", {}],
+    ["empty lists", { selectedCoreValueIds: [], title: " " }],
+    ["only the page's color", { previewSurfaceColor: "#abcdef" }],
+    ["only the way in", { templateReviewEntryFromCreateFlow: true }],
+  ])("does not ask when the draft holds %s", async (_name, state) => {
+    window.localStorage.setItem("create-flow-anonymous", JSON.stringify(state));
+    const { result } = renderActions(state);
 
     await act(async () => {
       await result.current.handleUseWithoutChanges();
     });
 
     expect(requestConfirm).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/create/community-name");
+  });
+
+  it("runs a press from before the draft was read once it is", async () => {
+    const { result, rerender } = renderActions({}, false, null, false);
+    await act(async () => {
+      await result.current.handleUseWithoutChanges();
+    });
+    expect(loadTemplateReviewBySlug).not.toHaveBeenCalled();
+
+    requestConfirm.mockResolvedValueOnce(false);
+    await act(async () => {
+      rerender({ state: { title: "Juniper Street Tenants" }, draftRead: true });
+    });
+
+    expect(requestConfirm).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  describe("signed in", () => {
+    const accountDraft: CreateFlowState = {
+      title: "Juniper Street Tenants",
+      communityContext: "We share a boiler",
+      selectedConflictManagementIds: ["mediation"],
+      serverDraftRevision: "2026-12-01T00:00:00.000Z",
+    };
+
+    it("asks about the account's draft, then keeps its answers and version", async () => {
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: accountDraft,
+      });
+      const { result } = renderActions({}, false, "u1");
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+
+      expect(requestConfirm).toHaveBeenCalledTimes(1);
+      expect(applied).toMatchObject({
+        title: "Juniper Street Tenants",
+        communityContext: "We share a boiler",
+        serverDraftRevision: "2026-12-01T00:00:00.000Z",
+      });
+      expect(applied?.selectedConflictManagementIds ?? []).toEqual([]);
+      expect(deleteServerDraft).not.toHaveBeenCalled();
+    });
+
+    it("Customize opens with the account's answers", async () => {
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: accountDraft,
+      });
+      const { result } = renderActions({}, false, "u1");
+
+      await act(async () => {
+        await result.current.handleCustomize();
+      });
+
+      expect(result.current.customizeDialog?.initial).toEqual({
+        title: "Juniper Street Tenants",
+        communityContext: "We share a boiler",
+        communityLocation: "",
+        hasLogo: false,
+      });
+    });
+
+    it("lays answers given on the page over an account draft nobody has read", async () => {
+      markAccountDraftUnread("u1");
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: accountDraft,
+      });
+      const { result } = renderActions({ title: "Oak Court" }, false, "u1");
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+
+      expect(applied).toMatchObject({
+        title: "Oak Court",
+        communityContext: "We share a boiler",
+      });
+      expect(isAccountDraftUnread("u1")).toBe(false);
+    });
+
+    it("does not mix a finished Rule being edited into the account's draft", async () => {
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: accountDraft,
+      });
+      const { result } = renderActions(
+        {
+          title: "Finished",
+          communityLocation: "Oakland",
+          editingPublishedRuleId: "r1",
+        },
+        false,
+        "u1",
+      );
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+
+      expect(applied?.title).toBe("Juniper Street Tenants");
+      expect(applied?.communityLocation).toBeUndefined();
+      expect(applied?.editingPublishedRuleId).toBeUndefined();
+    });
+
+    it("opens the template and leaves an account draft alone that could not be read", async () => {
+      vi.mocked(loadServerDraft).mockResolvedValue({ ok: false });
+      const { result } = renderActions({}, false, "u1");
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+
+      expect(requestConfirm).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith("/create/community-name");
+      expect(isAccountDraftUnread("u1")).toBe(true);
+      expect(deleteServerDraft).not.toHaveBeenCalled();
+    });
+
+    it("forgets the words kept on the agreements it replaces", async () => {
+      const kept = vi.spyOn(openCardStorage, "clearCardWords");
+      const { result } = renderActions({ title: "Oak Court" });
+
+      requestConfirm.mockResolvedValueOnce(false);
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+      expect(kept).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+      expect(kept).toHaveBeenCalledTimes(1);
+      kept.mockRestore();
+    });
+
+    it("does not ask when the account has no draft", async () => {
+      vi.mocked(loadServerDraft).mockResolvedValue({ ok: true, draft: null });
+      const { result } = renderActions({}, false, "u1");
+
+      await act(async () => {
+        await result.current.handleUseWithoutChanges();
+      });
+
+      expect(requestConfirm).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalled();
+    });
   });
 });

@@ -99,21 +99,21 @@ describe("Profile Rule actions", () => {
     };
     writeAnonymousCreateFlowState(draft);
     render(<ProfilePageClient />);
-    const { topNav } = messages.create;
+    const { invite: words, keep } = messages.draftQuestion;
     const invite = await screen.findByRole("button", {
       name: named(messages.pages.profile.inviteMembersNamed),
     });
 
     fireEvent.click(invite);
     const question = await screen.findByRole("dialog", {
-      name: topNav.editReplaceDraftTitle,
+      name: words.title,
     });
     expect(
-      within(question).getByText(topNav.inviteReplaceDraftDescription),
+      within(question).getByText(words.description),
     ).toBeInTheDocument();
     fireEvent.click(
       within(question).getByRole("button", {
-        name: topNav.editReplaceDraftCancel,
+        name: keep,
       }),
     );
     await waitFor(() => expect(question).not.toBeInTheDocument());
@@ -123,7 +123,7 @@ describe("Profile Rule actions", () => {
     fireEvent.click(invite);
     fireEvent.click(
       await screen.findByRole("button", {
-        name: topNav.inviteReplaceDraftProceed,
+        name: words.proceed,
       }),
     );
     await waitFor(() => expect(testRouter.push).toHaveBeenCalledTimes(1));

@@ -11,6 +11,7 @@ vi.mock("../../lib/requestSiteOrigin", () => ({
 // Mock Next.js components
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
 }));
 
 vi.mock("next/link", () => {

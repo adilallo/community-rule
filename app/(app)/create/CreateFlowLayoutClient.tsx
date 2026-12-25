@@ -4,11 +4,11 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -26,10 +26,6 @@ import {
   type ShowCompletedNotice,
 } from "./context/CompletedNoticeContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
-import {
-  dialogHistoryDropped,
-  useCreateFlowDialogHistory,
-} from "./hooks/useCreateFlowDialogHistory";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
 import { useCreateFlowExit } from "./hooks/useCreateFlowExit";
@@ -67,6 +63,7 @@ import {
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
+import type { CreateFlowStep } from "./types";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
 import {
@@ -98,6 +95,9 @@ import {
 } from "../../../lib/create/invitePaths";
 import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
+import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
+import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
+import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
 import { runCompletedStepExit } from "./utils/runCompletedStepExit";
 import messages from "../../../messages/en/index";
 import { MAIN_CONTENT_ID } from "../../../lib/mainContent";
@@ -137,7 +137,6 @@ import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
-import Create from "../../components/modals/Create";
 import Share, { ShareGuest } from "../../components/modals/Share";
 import {
   CreateFlowDraftSaveBannerProvider,
@@ -154,8 +153,6 @@ import {
 } from "./context/CreateFlowToastContext";
 
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
-
-const subscribeToNothing = () => () => {};
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
@@ -180,8 +177,6 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const sessionResolved = sessionUser !== undefined;
   // Mirror in-progress draft to localStorage for ALL visitors once we know who
   // they are. Refresh-survival is the same UX for guest and signed-in users.
-  // Save and exit is only for signed-in users (progress is already saved).
-  // Guests keep Exit; Save your progress stays the optional community-save step.
   const enableLocalDraftMirroring = sessionResolved;
 
   return (
@@ -268,7 +263,7 @@ function CreateFlowLayoutContent({
   const { draftSaveBannerMessage, setDraftSaveBannerMessage } =
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
-  const { busy: uploadBusy } = useCreateFlowUploadBusy();
+  const { busy: uploadBusy, failure: uploadFailure } = useCreateFlowUploadBusy();
   const { shown: templateShown } = useTemplateShown();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
@@ -285,12 +280,6 @@ function CreateFlowLayoutContent({
   );
   const [connection, setConnection] = useState<"offline" | "restored" | null>(
     null,
-  );
-  /** Outlives the save message and a refresh. */
-  const saveLinkRequested = useSyncExternalStore(
-    subscribeToNothing,
-    hasTransferPendingFlag,
-    () => false,
   );
   const [completedNotices, setCompletedNotices] = useState<
     Partial<Record<CompletedNoticeAbout, CompletedNotice & { shown: number }>>
@@ -312,41 +301,10 @@ function CreateFlowLayoutContent({
     [showCompletedNotice],
   );
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [tabConflictBanner, setTabConflictBanner] = useState(0);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const editFinishedRule = useEditFinishedRule(requestConfirm);
   const storedFinishedRule = useLastPublishedRule();
-  type LeaveConfirmChoice = "leave" | "save" | "cancel";
-  const leaveConfirmResolverRef = useRef<
-    ((choice: LeaveConfirmChoice) => void) | null
-  >(null);
-
-  const requestLeaveChoice = useCallback(
-    () =>
-      new Promise<LeaveConfirmChoice>((resolve) => {
-        leaveConfirmResolverRef.current = resolve;
-        setLeaveConfirmOpen(true);
-      }),
-    [],
-  );
-
-  const confirmLeave = useCallback(async () => {
-    return (await requestLeaveChoice()) === "leave";
-  }, [requestLeaveChoice]);
-
-  const closeLeaveConfirm = useCallback((choice: LeaveConfirmChoice) => {
-    setLeaveConfirmOpen(false);
-    const resolve = leaveConfirmResolverRef.current;
-    leaveConfirmResolverRef.current = null;
-    resolve?.(choice);
-  }, []);
-
-  const closeLeaveConfirmFromHistory = useCallback(() => {
-    closeLeaveConfirm("cancel");
-  }, [closeLeaveConfirm]);
-  useCreateFlowDialogHistory(leaveConfirmOpen, closeLeaveConfirmFromHistory);
-
   const { onSelectExportFormat: onCompletedExportFormat } =
     useCompletedRuleShareExport({
       setActionBanner: showCompletedNotice,
@@ -419,11 +377,11 @@ function CreateFlowLayoutContent({
   } = useTemplateReviewActions({
     pathname,
     state,
-    updateState,
     replaceState,
     router,
     fromCreateWizard,
-    signedIn: Boolean(sessionUser),
+    user: sessionUser,
+    draftRead,
     requestConfirm,
     markCreateFlowInteraction,
   });
@@ -470,33 +428,156 @@ function CreateFlowLayoutContent({
         : "button[aria-pressed], [data-card-id]",
   });
 
-  const runAuthenticatedExit = useCreateFlowExit({
+  /** For what runs on after a request: the person may have gone on writing. */
+  const latestRef = useRef({ state, currentStep, uploadBusy, uploadFailure });
+  useLayoutEffect(() => {
+    latestRef.current = { state, currentStep, uploadBusy, uploadFailure };
+  });
+
+  /** The failure that was on the screen when Save and exit was pressed. */
+  const knownUploadFailureRef = useRef(uploadFailure);
+  const hasUploadFailed = useCallback(() => {
+    const { uploadFailure: latest } = latestRef.current;
+    return latest !== null && latest !== knownUploadFailureRef.current;
+  }, []);
+
+  const saveAndLeave = useCreateFlowExit({
     state,
     currentStep: returnToCard ? "review" : currentStep,
     clearState,
+    updateState,
     router,
     user: sessionUser ?? null,
+    isUploading: uploadBusy,
+    hasUploadFailed,
     setDraftSaveBannerMessage,
-    confirmLeave,
   });
 
-  /** A press before the session answers, kept so it is not lost. */
-  const waitingExitRef = useRef<{ saveDraft?: boolean } | null>(null);
+  const saveLinkErrorCopy = useCallback(
+    (failure: { error: string; retryAfterMs?: number }) =>
+      failure.retryAfterMs != null && failure.retryAfterMs > 0
+        ? tLogin("errors.rateLimited").replace(
+            "{seconds}",
+            String(Math.ceil(failure.retryAfterMs / 1000)),
+          )
+        : DRAFT_TOO_LONG.test(failure.error)
+          ? communitySaveMessages.lengthError
+          : communitySaveMessages.sendError,
+    [
+      tLogin,
+      communitySaveMessages.lengthError,
+      communitySaveMessages.sendError,
+    ],
+  );
 
-  const handleExit = async (opts?: { saveDraft?: boolean }) => {
-    // Direct template preview: browsing a catalog card, nothing collected yet.
-    // In-flow (`?fromFlow=1`) still has community progress — keep save / confirm.
+  const sendSaveLink = async (
+    email: string,
+    returnPath: string,
+    step: CreateFlowStep | null,
+  ) => {
+    rememberLoginEmail(email);
+    const saveId = crypto.randomUUID();
+    const result = await requestMagicLink(
+      email,
+      safeInternalPath(withDraftSaveId(returnPath, saveId)),
+      {
+        ...buildCreateFlowDraftPayload(latestRef.current.state, step),
+        communitySaveEmail: email,
+      },
+    );
+    // The new link replaces the first one, which no longer works.
+    if (result.ok) setTransferPendingFlag(saveId);
+    return result;
+  };
+
+  // A template opened on its own shows nothing of a draft this browser holds.
+  const hasSomethingToSave =
+    !isDirectTemplateReviewEntry(pathname, searchParams) &&
+    (uploadBusy ||
+      shouldOfferCreateFlowSaveAndExit(
+        currentStep,
+        createFlowStateHasAnswers(state),
+      ));
+  /** Saving empties the page before the next one opens. Keep the label. */
+  const [isLeaving, setIsLeaving] = useState(false);
+
+  const leaveToHome = () => router.push(CREATE_ROUTES.root);
+
+  /** Set while leaving, so a second press does not open Home over Profile. */
+  const leavingRef = useRef(false);
+  /** A press that waits for the session and the draft, or for a picture. */
+  const isExitWaitingRef = useRef(false);
+
+  /** The picture step says why it failed. Any other step has to be told. */
+  const showUploadFailure = () => {
+    const { currentStep: step, uploadFailure: failure } = latestRef.current;
+    if (failure && step !== "community-upload") {
+      setDraftSaveBannerMessage(failure.message);
+    }
+  };
+
+  /** The browser's copy has neither a picture on its way up nor a lost one. */
+  const isKeptByPicture = () => {
+    if (latestRef.current.uploadBusy) {
+      isExitWaitingRef.current = true;
+      return true;
+    }
+    if (!hasUploadFailed()) return false;
+    showUploadFailure();
+    return true;
+  };
+
+  /** @returns False when the person is still on the step. */
+  const saveGuestDraftAndLeave = async (): Promise<boolean> => {
+    if (isKeptByPicture()) return false;
+    const returnPath =
+      templateReviewSlug != null
+        ? `/create/review-template/${encodeURIComponent(templateReviewSlug)}?syncDraft=1`
+        : returnToCard
+          ? createFlowStepPathWithSyncDraft("review")
+          : `${pathname || CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`;
+    const email = state.communitySaveEmail?.trim().toLowerCase() ?? "";
+
+    if (!hasTransferPendingFlag() || !isValidCreateFlowSaveEmail(email)) {
+      openLogin({
+        variant: "saveProgress",
+        nextPath: returnPath,
+        onDismiss: leaveToHome,
+        onSent: (sentTo) => updateState({ communitySaveEmail: sentTo }),
+      });
+      return false;
+    }
+
+    const result = await sendSaveLink(
+      email,
+      returnPath,
+      returnToCard ? "review" : currentStep,
+    );
+    // Too soon, not failed. The earlier email's link still works.
+    if (result.ok === false && !result.retryAfterMs) {
+      setDraftSaveBannerMessage(saveLinkErrorCopy(result));
+      return false;
+    }
+    // The browser keeps the newest answers, but not the words in an open dialog.
+    if (isKeptByPicture() || isCreateDialogOpen()) return false;
+    saveLinkSentMessage.leave(email);
+    leaveToHome();
+    return true;
+  };
+
+  const leave = async () => {
     if (isDirectTemplateReviewEntry(pathname, searchParams)) {
-      clearState();
-      router.push(CREATE_ROUTES.root);
+      leaveToHome();
       return;
     }
-
-    if (!sessionResolved) {
-      waitingExitRef.current = opts ?? {};
+    if (!sessionResolved || !draftRead) {
+      isExitWaitingRef.current = true;
       return;
     }
-
+    if (uploadBusy) {
+      isExitWaitingRef.current = true;
+      return;
+    }
     if (currentStep === "completed") {
       runCompletedStepExit({
         clearState,
@@ -505,52 +586,45 @@ function CreateFlowLayoutContent({
       });
       return;
     }
-
-    if (!opts?.saveDraft) {
-      const choice = await requestLeaveChoice();
-      if (choice === "cancel") return;
-      if (choice === "save") {
-        if (sessionUser) {
-          await runAuthenticatedExit({ saveDraft: true });
-          return;
-        }
-        await dialogHistoryDropped();
-        router.push(createFlowStepPath("community-save"));
-        return;
-      }
-      if (sessionUser) {
-        await runAuthenticatedExit({ saveDraft: false, skipConfirm: true });
-        return;
-      }
-      await dialogHistoryDropped();
-      router.push(CREATE_ROUTES.root);
+    if (!hasSomethingToSave) {
+      leaveToHome();
       return;
     }
 
-    if (sessionUser === null) {
-      const returnToTemplateReview =
-        templateReviewSlug != null
-          ? `/create/review-template/${encodeURIComponent(templateReviewSlug)}?syncDraft=1`
-          : null;
-      openLogin({
-        variant: "saveProgress",
-        nextPath:
-          returnToTemplateReview ??
-          (returnToCard ? createFlowStepPathWithSyncDraft("review") : null) ??
-          `${pathname != null && pathname.length > 0 ? pathname : CREATE_ROUTES.createRoot}?${CREATE_FLOW_SYNC_DRAFT_QUERY}=${CREATE_FLOW_SYNC_DRAFT_VALUE}`,
-      });
-      return;
+    leavingRef.current = true;
+    setIsLeaving(true);
+    let hasLeft = false;
+    try {
+      const outcome = await saveAndLeave();
+      if (outcome === "uploading") isExitWaitingRef.current = true;
+      if (outcome === "uploadFailed") showUploadFailure();
+      hasLeft =
+        outcome === "left" ||
+        (outcome === "refused" && (await saveGuestDraftAndLeave()));
+    } catch {
+      setDraftSaveBannerMessage(
+        messages.create.topNav.draftSaveBannerDescription,
+      );
+    } finally {
+      if (!hasLeft) {
+        leavingRef.current = false;
+        setIsLeaving(false);
+      }
     }
+  };
 
-    if (!sessionUser) return;
-    await runAuthenticatedExit(opts);
+  const handleExit = () => {
+    if (leavingRef.current) return;
+    knownUploadFailureRef.current = uploadFailure;
+    void leave();
   };
 
   useEffect(() => {
-    const waitingExit = waitingExitRef.current;
-    if (!sessionResolved || waitingExit === null) return;
-    waitingExitRef.current = null;
-    void handleExit(waitingExit);
+    if (!isExitWaitingRef.current || !sessionResolved || !draftRead) return;
+    if (uploadBusy || leavingRef.current) return;
+    isExitWaitingRef.current = false;
+    if (isKeptByPicture()) return;
+    void leave();
   });
 
   const templatePathRedirect = templatePathSkippedCommunityRedirect(
@@ -719,23 +793,6 @@ function CreateFlowLayoutContent({
     if (currentStep !== "completed") setCompletedNotices({});
   }, [currentStep]);
 
-  const saveLinkErrorCopy = useCallback(
-    (failure: { error: string; retryAfterMs?: number }) =>
-      failure.retryAfterMs != null && failure.retryAfterMs > 0
-        ? tLogin("errors.rateLimited").replace(
-            "{seconds}",
-            String(Math.ceil(failure.retryAfterMs / 1000)),
-          )
-        : DRAFT_TOO_LONG.test(failure.error)
-          ? communitySaveMessages.lengthError
-          : communitySaveMessages.sendError,
-    [
-      tLogin,
-      communitySaveMessages.lengthError,
-      communitySaveMessages.sendError,
-    ],
-  );
-
   // The step shows its own failure, which must not follow the person as a toast.
   useEffect(() => {
     if (currentStep !== "community-save") return;
@@ -744,23 +801,8 @@ function CreateFlowLayoutContent({
 
   const { start: startSaveLinkMessage, ...saveLinkMessage } = useSaveLinkMessage({
     onCard: currentStep === "review" || returnToCard !== null,
-    send: async (email) => {
-      rememberLoginEmail(email);
-      const saveId = crypto.randomUUID();
-      const result = await requestMagicLink(
-        email,
-        safeInternalPath(
-          withDraftSaveId(createFlowStepPathWithSyncDraft("review"), saveId),
-        ),
-        {
-          ...buildCreateFlowDraftPayload(state, "review"),
-          communitySaveEmail: email,
-        },
-      );
-      // The new link replaces the first one, which no longer works.
-      if (result.ok) setTransferPendingFlag(saveId);
-      return result;
-    },
+    send: (email) =>
+      sendSaveLink(email, createFlowStepPathWithSyncDraft("review"), "review"),
   });
 
   /**
@@ -888,14 +930,6 @@ function CreateFlowLayoutContent({
           : ruleSurfaceColor(finishedRule?.document),
       } as CSSProperties)
     : undefined;
-  const saveDraftOnExit =
-    shouldOfferCreateFlowSaveAndExit(
-      returnToCard ? "review" : currentStep,
-      sessionUser,
-    ) ||
-    (isCreateTemplatesPickerRoute && Boolean(sessionUser)) ||
-    (saveLinkRequested && sessionUser === null && !isCompletedStep);
-
   const hasProgressBar =
     !isCompletedStep &&
     !isTemplateReviewRoute &&
@@ -1051,63 +1085,23 @@ function CreateFlowLayoutContent({
           }
         />
       )}
-      <Create
-        isOpen={leaveConfirmOpen}
-        onClose={() => closeLeaveConfirm("cancel")}
-        title={messages.create.topNav.leaveConfirmTitle}
-        description={messages.create.topNav.leaveConfirmDescription}
-        presentation="bottomSheet"
-        showBackButton={false}
-        showCancelButton
-        cancelButtonText={messages.create.topNav.leaveConfirmProceed}
-        onCancel={() => closeLeaveConfirm("leave")}
-        nextButtonText={messages.create.topNav.leaveConfirmSaveProgress}
-        onNext={() => closeLeaveConfirm("save")}
-        ariaLabel={messages.create.topNav.leaveConfirmTitle}
-      />
       {confirmDialog}
       <TemplateCustomizeDialog
         isOpen={customizeDialog !== null}
         templateTitle={customizeDialog?.templateTitle ?? ""}
         valuesCount={customizeDialog?.valuesCount ?? 0}
         cardsCount={customizeDialog?.cardsCount ?? 0}
-        initialTitle={
-          fromCreateWizard && typeof state.title === "string"
-            ? state.title
-            : ""
-        }
-        initialDescription={
-          fromCreateWizard && typeof state.communityContext === "string"
-            ? state.communityContext
-            : ""
-        }
-        initialLocation={
-          fromCreateWizard && typeof state.communityLocation === "string"
-            ? state.communityLocation
-            : ""
-        }
-        hideName={
-          fromCreateWizard &&
-          typeof state.title === "string" &&
-          state.title.trim().length > 0
-        }
-        hideLogo={
-          fromCreateWizard &&
-          ((typeof state.communityAvatarUrl === "string" &&
-            state.communityAvatarUrl.trim().length > 0) ||
-            (typeof state.communityAvatarFileName === "string" &&
-              state.communityAvatarFileName.trim().length > 0))
-        }
-        hideDescription={
-          fromCreateWizard &&
-          typeof state.communityContext === "string" &&
-          state.communityContext.trim().length > 0
-        }
-        hideLocation={
-          fromCreateWizard &&
-          typeof state.communityLocation === "string" &&
-          state.communityLocation.trim().length > 0
-        }
+        initialTitle={customizeDialog?.initial.title ?? ""}
+        initialDescription={customizeDialog?.initial.communityContext ?? ""}
+        initialLocation={customizeDialog?.initial.communityLocation ?? ""}
+        hideName={Boolean(customizeDialog?.initial.title.trim())}
+        hideLogo={customizeDialog?.initial.hasLogo ?? false}
+        hideDescription={Boolean(
+          customizeDialog?.initial.communityContext.trim(),
+        )}
+        hideLocation={Boolean(
+          customizeDialog?.initial.communityLocation.trim(),
+        )}
         onClose={closeCustomizeDialog}
         onContinue={confirmCustomizeDialog}
       />
@@ -1116,7 +1110,7 @@ function CreateFlowLayoutContent({
         hasExport={canShareFinishedRule}
         hasEdit={finishedRule !== null}
         hasExit={!isEditRuleStep && !isTemplateReviewRoute}
-        saveDraftOnExit={saveDraftOnExit}
+        saveDraftOnExit={hasSomethingToSave || isLeaving}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined
         }
@@ -1133,14 +1127,7 @@ function CreateFlowLayoutContent({
               }
             : undefined
         }
-        onExit={(opts) => void handleExit(opts)}
-        exitLabel={
-          !isCompletedStep
-            ? undefined
-            : isCopyReady
-              ? messages.create.topNav.saveAndExit
-              : create.reviewAndComplete.completed.done
-        }
+        onExit={handleExit}
         palette={isCompletedStep ? "inverse" : undefined}
         className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />

@@ -704,6 +704,12 @@ async function openSearch(page: Page) {
   ).toHaveCount(0);
 }
 
+const scrollToCard = (page: Page, index: number) =>
+  page
+    .locator("[data-card-id]")
+    .nth(index)
+    .evaluate((card) => card.scrollIntoView({ block: "center" }));
+
 test.describe("opening Search at 1280 by 800", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -741,6 +747,42 @@ test.describe("opening Search on a phone, 390 by 844", () => {
       expect(cards[0]!.top).toBeGreaterThanOrEqual(row.bottom);
       // The phone's keyboard covers the lower half.
       expect(cards[0]!.bottom).toBeLessThan(844 / 2);
+    });
+
+    test(`${deck.step} keeps the place halfway down until a letter is typed`, async ({
+      page,
+    }) => {
+      await openDeck(page, deck, null);
+      await seeAll(page);
+      const atTop = await readSearch(page);
+      const gap = atTop.cards[0]!.top - atTop.row.bottom;
+      await scrollToCard(page, 20);
+      const before = await readSearch(page);
+      expect(before.cards[0]!.bottom).toBeLessThan(before.bar);
+      const expectSamePlace = async () => {
+        const { cards } = await readSearch(page);
+        expect(cards).toHaveLength(before.cards.length);
+        expect(Math.abs(cards[20]!.top - before.cards[20]!.top)).toBeLessThan(
+          1.5,
+        );
+      };
+
+      await openSearch(page);
+      await expectSamePlace();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("searchbox")).toHaveCount(0);
+      await expectSamePlace();
+
+      await openSearch(page);
+      await page.keyboard.type("e");
+      await expect
+        .poll(async () => {
+          const { row, cards } = await readSearch(page);
+          return Math.abs(cards[0]!.top - row.bottom - gap);
+        })
+        .toBeLessThan(1.5);
+      const { bar, row } = await readSearch(page);
+      expect(Math.abs(row.top - bar)).toBeLessThan(1.5);
     });
   }
 });

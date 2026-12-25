@@ -1,4 +1,4 @@
-import Button from "../../../../components/buttons/Button";
+import CreateRuleButton from "../../../../components/buttons/CreateRuleButton";
 import messages from "../../../../../messages/en/index";
 
 const { heading, line, button, href } = messages.pages.blogPost.writeItDown;
@@ -22,9 +22,9 @@ export default function WriteItDown() {
         <p className="text-medium-paragraph md:text-x-large-paragraph">
           {line}
         </p>
-        <Button href={href} size="large">
+        <CreateRuleButton href={href} size="large">
           {button}
-        </Button>
+        </CreateRuleButton>
       </div>
     </section>
   );

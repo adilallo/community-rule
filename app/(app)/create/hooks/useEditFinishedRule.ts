@@ -21,7 +21,7 @@ export function useEditFinishedRule(
   requestConfirm: (_options: AsyncConfirmOptions) => Promise<boolean>,
 ) {
   const { state, replaceState } = useCreateFlow();
-  const { topNav } = useMessages().create;
+  const { draftQuestion } = useMessages();
 
   return useCallback(
     async (purpose: "edit" | "invite" = "edit"): Promise<boolean> => {
@@ -29,22 +29,17 @@ export function useEditFinishedRule(
       if (!last) return false;
       if (publishedRuleEditWouldReplaceDraft(state, last)) {
         const agreed = await requestConfirm({
-          title: topNav.editReplaceDraftTitle,
-          description:
-            purpose === "invite"
-              ? topNav.inviteReplaceDraftDescription
-              : topNav.editReplaceDraftDescription,
-          proceedText:
-            purpose === "invite"
-              ? topNav.inviteReplaceDraftProceed
-              : topNav.editReplaceDraftProceed,
-          cancelText: topNav.editReplaceDraftCancel,
+          title: draftQuestion[purpose].title,
+          description: draftQuestion[purpose].description,
+          proceedText: draftQuestion[purpose].proceed,
+          cancelText: draftQuestion.keep,
+          keepFirst: true,
         });
         if (!agreed) return false;
       }
       replaceState(createFlowStateForEditingPublishedRule(last));
       return true;
     },
-    [replaceState, requestConfirm, state, topNav],
+    [replaceState, requestConfirm, state, draftQuestion],
   );
 }

@@ -32,6 +32,35 @@ function savedForm(key: string, value: unknown): unknown {
   return value;
 }
 
+/** The page fills these in itself, so what is left of them alone is no draft. */
+function isUntouched(key: string, value: unknown): boolean {
+  if (typeof value === "string") return value.trim() === "";
+  const groups =
+    key === "communityStructureChipSnapshots"
+      ? Object.values(value as object)
+      : key === "coreValuesChipsSnapshot"
+        ? [value]
+        : null;
+  return (
+    groups !== null &&
+    groups.every(
+      (rows) =>
+        !Array.isArray(rows) ||
+        rows.every((row) => row?.state === "unselected"),
+    )
+  );
+}
+
+/** True once a person has given an answer: only then is there a draft to lose. */
+export function createFlowStateHasAnswers(state: CreateFlowState): boolean {
+  return Object.entries(state).some(([key, value]) => {
+    // A guest's logo can be no more than this name until they log in.
+    if (NOT_ANSWERS.has(key) && key !== "communityAvatarFileName") return false;
+    const saved = savedForm(key, value);
+    return !isBlank(saved) && !isUntouched(key, saved);
+  });
+}
+
 /** 53 bits: enough to tell one person's versions apart, not a secret. */
 function shortHash(text: string): string {
   let a = 0xdeadbeef;

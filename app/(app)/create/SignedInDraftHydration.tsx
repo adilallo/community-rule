@@ -45,8 +45,8 @@ import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
  * Server draft becomes authoritative only when localStorage is empty — i.e.
  * fresh device, after explicit Save & Exit (which clears localStorage),
  * after Exit-from-completed clears local state, or after
- * {@link prepareFreshCreateFlowEntry} (Create rule / new template entry) clears
- * local + deletes the server draft when sync is on.
+ * {@link prepareFreshCreateFlowEntry} (Create rule, once the person agreed to
+ * lose the draft) clears local + deletes the server draft when sync is on.
  *
  * The page is usable while that draft is on its way. Answers given meanwhile
  * are laid over it, and until it has been read they neither win over it nor

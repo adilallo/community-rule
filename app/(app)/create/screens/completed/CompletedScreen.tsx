@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import CommunityLogo from "../../../../components/asset/CommunityLogo";
 import Icon from "../../../../components/asset/icon";
 import Button from "../../../../components/buttons/Button";
+import CreateRuleButton from "../../../../components/buttons/CreateRuleButton";
 import CommunityRule from "../../../../components/type/CommunityRule";
 import Link from "next/link";
 import Alert from "../../../../components/modals/Alert";
@@ -308,13 +309,9 @@ export function CompletedScreen() {
               justification="left"
               palette="inverse"
             />
-            <Button
-              palette="inverse"
-              size="large"
-              onClick={() => router.push(createRuleEntryPath())}
-            >
+            <CreateRuleButton palette="inverse" size="large">
               {completed.noRuleAction}
-            </Button>
+            </CreateRuleButton>
           </div>
         ) : null}
         {rule ? (

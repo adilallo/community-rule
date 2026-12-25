@@ -5,8 +5,14 @@ export function isWholeLinkToken(token: string): boolean {
   return token.length >= 10;
 }
 
-export function magicLinkConfirmPath(token: string): string {
-  return `/login/confirm?token=${encodeURIComponent(token)}`;
+/** `draftGone`: the page asked about a draft that the account no longer has. */
+export function magicLinkConfirmPath(
+  token: string,
+  opts?: { draftGone?: boolean },
+): string {
+  const params = new URLSearchParams({ token });
+  if (opts?.draftGone) params.set("draft", "gone");
+  return `/login/confirm?${params.toString()}`;
 }
 
 export function magicLinkVerifyPath(token: string): string {
