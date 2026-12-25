@@ -270,8 +270,8 @@ for (const { fits, start, end = 96, decks, ...viewport } of [
   { width: 390, height: 844, fits: false, start: 44, decks: THREE_DECKS },
   { width: 390, height: 844, fits: false, start: 44, end: 48, decks: DECIDE },
   { width: 768, height: 1024, fits: true, start: 36, decks: THREE_DECKS },
-  { width: 768, height: 1024, fits: false, start: 52, end: 52, decks: DECIDE },
-  { width: 768, height: 1400, fits: true, start: 52, decks: DECIDE },
+  { width: 768, height: 1024, fits: false, start: 48, end: 48, decks: DECIDE },
+  { width: 768, height: 1400, fits: true, start: 48, decks: DECIDE },
   { width: 1024, height: 768, fits: false, start: 12, decks: THREE_DECKS },
   { width: 1280, height: 800, fits: true, start: 12, decks: THREE_DECKS },
   { width: 1440, height: 900, fits: true, start: 12, decks: THREE_DECKS },
@@ -306,6 +306,83 @@ for (const { fits, start, end = 96, decks, ...viewport } of [
 
         await page.getByRole("button", { name: "Show less" }).click();
         if (fits) expect(await readPlace(page)).toEqual(place);
+      });
+    }
+  });
+}
+
+for (const viewport of [
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 1200 },
+]) {
+  test.describe(`Decisions at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("keeps its title in the middle while the agreements scroll", async ({
+      page,
+    }) => {
+      await openDeck(page, DECKS[2], null);
+      const offCenter = () =>
+        page.evaluate(() => {
+          const main = document
+            .querySelector("[data-create-flow-main]")!
+            .getBoundingClientRect();
+          const title = document
+            .querySelector("main h1")!
+            .getBoundingClientRect();
+          return title.top + title.bottom - main.top - main.bottom;
+        });
+      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+      await seeAll(page);
+      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+
+      const list = page.locator("[data-create-flow-keep-place-scroll]");
+      const scrolled = await list.evaluate((element) => {
+        element.scrollTo(0, 300);
+        return element.scrollTop;
+      });
+      expect(scrolled).toBe(300);
+      expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+]) {
+  test.describe(`the search row at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of DECKS) {
+      test(`${deck.step} keeps it in view while the agreements scroll`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await seeAll(page);
+        await page.locator("[data-card-id]").last().scrollIntoViewIfNeeded();
+        const search = page.getByRole("button", {
+          name: "Search",
+          exact: true,
+        });
+        await expect(search).toBeInViewport({ ratio: 1 });
+        const place = await search.evaluate((button) => {
+          const main = document.querySelector("[data-create-flow-main]")!;
+          const { top, left, width, height } = button.getBoundingClientRect();
+          const onTop = document.elementFromPoint(
+            left + width / 2,
+            top + height / 2,
+          );
+          return {
+            fromBar: top - main.getBoundingClientRect().top,
+            covered: !button.contains(onTop),
+          };
+        });
+        expect(place.fromBar).toBeLessThan(48);
+        expect(place.covered).toBe(false);
       });
     }
   });
@@ -650,7 +727,7 @@ for (const { ownRow, ...viewport } of [
       });
     }
 
-    test("takes two lines at most in each row on final review", async ({
+    test("takes two lines at most under the chips on final review", async ({
       page,
     }) => {
       for (const ownCard of [0, 1]) {
@@ -665,7 +742,7 @@ for (const { ownRow, ...viewport } of [
           const note = page
             .getByRole("article")
             .getByText(asRead(short), { exact: true });
-          const { lines, right } = await note.evaluate((element) => {
+          const { lines, right, gap, type } = await note.evaluate((element) => {
             const range = document.createRange();
             const text = document.createTreeWalker(
               element,
@@ -676,12 +753,20 @@ for (const { ownRow, ...viewport } of [
               range.selectNodeContents(text.currentNode);
               rects.push(...range.getClientRects());
             }
+            const { fontSize, lineHeight, color } = getComputedStyle(element);
+            const chips = element.previousElementSibling!;
             return {
               lines: new Set(rects.map(({ top }) => Math.round(top))).size,
               right: Math.max(...rects.map((rect) => rect.right)),
+              gap:
+                element.getBoundingClientRect().top -
+                chips.getBoundingClientRect().bottom,
+              type: [fontSize, lineHeight, color],
             };
           });
           expect(lines).toBeLessThanOrEqual(2);
+          expect(gap).toBeCloseTo(8, 0);
+          expect(type).toEqual(["14px", "20px", "rgba(0, 0, 0, 0.698)"]);
           const rule = (await page.getByRole("article").boundingBox())!;
           expect(right).toBeLessThanOrEqual(rule.x + rule.width);
         }
@@ -766,5 +851,118 @@ for (const viewport of [
         ),
       ).toBe(0);
     });
+  });
+}
+
+const LOADING_WINDOWS = [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+];
+const LOADING_DRAFTS = [
+  ...PATHS,
+  {
+    path: "a small worker co-op",
+    draft: {
+      title: "Tern Street Tool Library",
+      selectedOrganizationTypeIds: ["workersCoop"],
+      selectedScaleIds: ["regional"],
+      selectedCommunitySizeIds: ["thirteenToOneHundred"],
+      selectedMaturityIds: ["established"],
+    },
+  },
+];
+
+const readPlaces = (page: Page) =>
+  page.evaluate(() => {
+    const round = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height].map(Math.round);
+    };
+    const list = document.querySelector('[data-figma-node="19750:19149"]')!;
+    return {
+      title: round(document.querySelector("main h1")!),
+      tiles: [...list.querySelectorAll(".grid > *")].map(round),
+      seeAll: [...list.querySelectorAll(":scope > :last-child:not(.grid)")].map(
+        round,
+      ),
+    };
+  });
+
+/** Opens a deck and keeps its cards loading until `finish` is called. */
+async function openLoadingDeck(page: Page, deck: Deck, draft: object | null) {
+  let finish = () => {};
+  const held = new Promise<void>((resolve) => (finish = resolve));
+  await page.route("**/api/auth/session", async (route) => {
+    await held;
+    await route.fulfill({ json: { user: null } });
+  });
+  await page.addInitScript(
+    (stored) => stored && localStorage.setItem("create-flow-anonymous", stored),
+    draft && JSON.stringify(draft),
+  );
+  const asked = page.waitForRequest("**/api/auth/session");
+  await page.goto(`/create/${deck.step}`);
+  await asked;
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByText("Loading agreements")).toHaveCount(1);
+  await expect(page.locator("main h1")).toBeVisible();
+  return finish;
+}
+
+for (const viewport of LOADING_WINDOWS) {
+  test.describe(`loading cards at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const { path, draft } of LOADING_DRAFTS) {
+      for (const deck of DECKS) {
+        test(`${deck.step} keeps every card's place, ${path}`, async ({
+          page,
+        }) => {
+          const finish = await openLoadingDeck(page, deck, draft);
+          await expect(page.locator("[data-card-id]").first()).toBeHidden();
+          const before = await readPlaces(page);
+          expect(before.tiles.length).toBeGreaterThan(1);
+          finish();
+          await expect(page.locator("[data-card-id]").first()).toBeVisible();
+          expect(await readPlaces(page)).toEqual(before);
+        });
+      }
+    }
+  });
+}
+
+test("loading cards cannot take focus", async ({ page }) => {
+  await openLoadingDeck(page, DECKS[0], null);
+  const focused = await page.evaluate(() => {
+    const list = document.querySelector('[data-figma-node="19750:19149"]')!;
+    return [...list.querySelectorAll<HTMLElement>("*")].filter((element) => {
+      element.focus();
+      return document.activeElement === element;
+    }).length;
+  });
+  expect(focused).toBe(0);
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`loading cards with motion set to ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openLoadingDeck(page, DECKS[0], null);
+    const strengths = await page
+      .locator(".animate-pulse")
+      .first()
+      .evaluate(async (bars) => {
+        const seen = new Set<string>();
+        for (let read = 0; read < 10; read++) {
+          seen.add(getComputedStyle(bars).opacity);
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        return [...seen];
+      });
+    if (reducedMotion === "reduce") expect(strengths).toEqual(["1"]);
+    else expect(strengths.length).toBeGreaterThan(1);
   });
 }

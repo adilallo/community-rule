@@ -19,9 +19,9 @@ import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocu
 import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import {
-  cleanup,
   dispatchBeforeUnload,
-  renderWithProviders as render,
+  forgetStoredDraft,
+  renderWithStoredDraft as render,
   screen,
   waitFor,
   within,
@@ -112,7 +112,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  forgetStoredDraft();
   sessionStorage.clear();
 });
 
@@ -489,7 +489,7 @@ describe("the consensus level of a Rule opened again", () => {
       await replaceWords("80{Enter}");
       await press("Done");
       await press("Save");
-      cleanup();
+      forgetStoredDraft();
       return state.decisionApproachDetailsById?.[id];
     };
 
@@ -532,7 +532,18 @@ describe("the scope of a conflict agreement", () => {
 
 describe("a card's own sections and the ones a community added", () => {
   it("are one list on a library card, and a change keeps every one of them", async () => {
-    const draft = copyOf(useCases.boulderCountyStreetMedics.document);
+    const stored = structuredClone(useCases.boulderCountyStreetMedics.document);
+    const entries = stored.sections.flatMap<{
+      title: string;
+      blocks?: { label: string; body: string }[];
+    }>((section) => section.entries);
+    entries
+      .find((entry) => entry.title === "One person decides")
+      ?.blocks?.push({
+        label: "On a shift",
+        body: "The lead medic decides.\n\nThey log it afterwards.",
+      });
+    const draft = copyOf(stored);
     const id = "one-person-decides";
     openDeck(DecisionApproachesScreen, draft);
     await openCard(id);
@@ -542,21 +553,33 @@ describe("a card's own sections and the ones a community added", () => {
       "Consensus level",
       "Step-by-step instructions",
       "Objections and deadlocks",
-      "Applies to",
+      "On a shift",
     ]);
     const added = draft.customMethodCardFieldBlocksById?.[id];
     expect(added).toHaveLength(1);
     const details = draft.decisionApproachDetailsById?.[id];
 
-    await press("Applies to");
+    await press("Applicable scope");
+    expect(
+      within(dialog())
+        .getAllByRole("button", { pressed: true })
+        .map((chip) => chip.textContent),
+    ).toEqual([
+      "Big decisions",
+      "Changing this Rule",
+      "Decisions that affect everyone",
+    ]);
+    await press("Done");
+
+    await press("On a shift");
     expect(
       within(dialog()).getByRole("textbox", { name: "Name this section" }),
-    ).toHaveValue("Applies to");
+    ).toHaveValue("On a shift");
     const text = within(dialog()).getByRole("textbox", {
       name: "What does your community do?",
     });
     expect(text).toHaveValue(
-      added?.[0]?.kind === "text" ? added[0].placeholderText : undefined,
+      "The lead medic decides.\n\nThey log it afterwards.",
     );
     await user.clear(text);
     await user.type(text, "The lead medic on a shift.");
@@ -570,6 +593,7 @@ describe("a card's own sections and the ones a community added", () => {
       corePrinciple: details?.corePrinciple,
       stepByStepInstructions: details?.stepByStepInstructions,
       objectionsDeadlocks: details?.objectionsDeadlocks,
+      selectedApplicableScope: details?.selectedApplicableScope,
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveCompactCards } from "../../app/(app)/create/hooks/useFacetRecommendations";
+import { deriveCompactCards } from "../../lib/create/deriveCompactCards";
 
 describe("deriveCompactCards", () => {
   it("falls back to deck order with no tags when no facets are chosen", () => {

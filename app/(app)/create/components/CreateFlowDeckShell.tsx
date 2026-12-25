@@ -6,8 +6,6 @@ import { CreateFlowStepShell } from "./CreateFlowStepShell";
 
 interface CreateFlowDeckShellProps {
   header: ReactNode;
-  /** The recommended order is still loading. */
-  busy?: boolean;
   /** Every card shows under a search box, which must not move with the results. */
   startsAtTop?: boolean;
   children: ReactNode;
@@ -21,7 +19,6 @@ interface CreateFlowDeckShellProps {
  */
 export function CreateFlowDeckShell({
   header,
-  busy = false,
   startsAtTop = false,
   children,
 }: CreateFlowDeckShellProps) {
@@ -45,9 +42,7 @@ export function CreateFlowDeckShell({
         className="flex w-full min-w-0 flex-col gap-[var(--space-600)] md:gap-[var(--space-800)] lg:gap-[var(--space-1200)]"
       >
         <div className="page-measure">{header}</div>
-        <div className="w-full min-w-0" aria-busy={busy}>
-          {children}
-        </div>
+        {children}
       </div>
     </CreateFlowStepShell>
   );

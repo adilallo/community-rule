@@ -107,10 +107,8 @@ export function isPublishedRuleHydratePatchIncomplete(
 }
 
 /**
- * Pin flags for method-card facets: persisted for hydration and footer Confirm.
- * Card Stack display pulls selections to the top whenever `selected*` ids are
- * non-empty (`useMethodCardDeckOrdering`); this map still merges on edit /
- * template paths so drafts mirror post-Confirm expectations.
+ * Pin flags for method-card facets, as the footer's Confirm would have stored
+ * them. They do not order the cards: a pick moves none on a deck.
  *
  * Caller should spread onto existing `methodSectionsPinCommitted` so unrelated facets stay
  * as-is (`{ ...prior, ...this }`).

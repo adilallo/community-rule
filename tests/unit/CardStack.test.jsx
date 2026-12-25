@@ -239,8 +239,8 @@ describe("CardStack Component", () => {
     expect(field()).toHaveValue("");
   });
 
-  test("a loading line stands in for the cards", () => {
-    render(
+  test("gray shapes stand in for the cards while they load", () => {
+    const { container } = render(
       <CardStack
         cards={SAMPLE_CARDS}
         hasMore={true}
@@ -252,6 +252,12 @@ describe("CardStack Component", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading agreements");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    const buttons = [...container.querySelectorAll("button, [tabindex]")];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      expect(button.closest("[inert]")).not.toBeNull();
+      expect(button.closest(".invisible")).not.toBeNull();
+    }
   });
 
   test("See all moves focus to the search and Show less keeps it on the button", async () => {
@@ -306,8 +312,8 @@ describe("CardStack Component", () => {
     const toggle = screen.getByRole("button", {
       name: "See all communication approaches",
     });
-    expect(toggle.className).toMatch(/\bself-center\b/);
-    expect(toggle.className).not.toMatch(/\bself-end\b/);
+    expect(toggle.parentElement.className).toMatch(/\bself-center\b/);
+    expect(toggle.parentElement.className).not.toMatch(/\bself-end\b/);
   });
 
   test("calls onCardSelect when a card is clicked", () => {

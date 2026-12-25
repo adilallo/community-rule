@@ -29,7 +29,8 @@ export function CreateFlowFooterView({
        * 12px. Below that, and with much larger text, the line has its own row
        * above both buttons. Two lines are taller than a button, so on a phone
        * their height is kept while there is no line yet. Otherwise the first
-       * pick moves the footer.
+       * pick moves the footer. At 390px the longest list needs the smaller
+       * gaps to fit in two lines; Back's own padding still keeps it clear.
        */}
       <div className="page-container @container text-x-small-paragraph">
         {hasProgressBar && <ProportionBar progress={proportionBarProgress} />}
@@ -37,7 +38,7 @@ export function CreateFlowFooterView({
         <div
           className={`flex items-center justify-between py-[var(--space-300)] gap-[var(--space-300)] ${
             hasLine
-              ? "@max-[29.1em]:flex-wrap @max-[29.1em]:gap-y-[var(--space-200)]"
+              ? "max-md:gap-x-0 @max-[29.1em]:flex-wrap @max-[29.1em]:gap-y-[var(--space-200)]"
               : ""
           }`}
         >
@@ -54,7 +55,9 @@ export function CreateFlowFooterView({
 
           <div
             className={`flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[var(--space-300)] gap-y-[var(--space-200)] ${
-              hasLine ? "max-md:min-h-[2lh] @max-[29.1em]:contents" : ""
+              hasLine
+                ? "max-md:min-h-[2lh] max-md:gap-x-[var(--space-200)] @max-[29.1em]:contents"
+                : ""
             }`}
           >
             {hasLine && (

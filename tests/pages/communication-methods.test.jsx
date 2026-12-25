@@ -1,7 +1,7 @@
 import {
-  renderWithProviders as render,
+  forgetStoredDraft,
+  renderWithStoredDraft as render,
   screen,
-  cleanup,
   within,
 } from "../utils/test-utils";
 import userEvent from "@testing-library/user-event";
@@ -21,7 +21,7 @@ function CommunicationMethodsScreenWithState({ initial }) {
 }
 
 afterEach(() => {
-  cleanup();
+  forgetStoredDraft();
   sessionStorage.clear();
 });
 

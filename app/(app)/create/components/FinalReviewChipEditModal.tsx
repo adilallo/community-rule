@@ -157,10 +157,8 @@ export function FinalReviewChipEditModal({
   const usesFieldBlocks = Boolean(
     target &&
     usesWizardFieldBlocksModalBody({
-      methodId: target.overrideKey,
-      meta: {},
+      valueId: target.overrideKey,
       fieldBlocksById: state.customMethodCardFieldBlocksById,
-      modalEditUnlocked: true,
       draftFieldBlocks,
     }),
   );

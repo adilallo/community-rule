@@ -1,7 +1,7 @@
 import {
-  renderWithProviders as render,
+  forgetStoredDraft,
+  renderWithStoredDraft as render,
   screen,
-  cleanup,
   within,
   waitFor,
 } from "../utils/test-utils";
@@ -20,7 +20,7 @@ function DecisionApproachesScreenWithState({ initial }) {
 }
 
 afterEach(() => {
-  cleanup();
+  forgetStoredDraft();
   sessionStorage.clear();
 });
 

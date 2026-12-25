@@ -38,7 +38,10 @@ export interface CardStackProps {
    * Max recommended cards in compact (non-expanded) mode. Default 7.
    */
   compactRecommendedLimit?: number;
-  /** Stands in for the cards while their order is being worked out. */
+  /**
+   * Turns the cards into gray shapes while their order is being worked out,
+   * with these words for screen readers.
+   */
   loadingLabel?: string;
   /** Names the full deck in the row above it. */
   deckName?: string;

@@ -74,7 +74,7 @@ describe("the line beside Confirm", () => {
     expect(confirm).toBeDisabled();
     expect(confirm).not.toHaveAttribute("aria-describedby");
 
-    await user.click(screen.getByRole("button", { name: /^See all/ }));
+    await user.click(await screen.findByRole("button", { name: /^See all/ }));
     await user.click(
       document.querySelector<HTMLElement>('[data-card-id="signal"]')!,
     );

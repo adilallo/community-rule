@@ -12,6 +12,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
@@ -25,7 +26,8 @@ export function ConflictManagementScreen() {
   const mdUp = useCreateFlowMdUp();
   const cm = m.create.customRule.conflictManagement;
   const rec = m.create.customRule.recommendations;
-  const { state, markCreateFlowInteraction } = useCreateFlow();
+  const { markCreateFlowInteraction } = useCreateFlow();
+  const { state } = useDeckDraft();
   const [expanded, setExpanded] = useState(false);
 
   const selectedIds = state.selectedConflictManagementIds ?? [];
@@ -57,7 +59,6 @@ export function ConflictManagementScreen() {
   return (
     <>
       <CreateFlowDeckShell
-        busy={!recommendationsReady}
         startsAtTop={expanded}
         header={
           <CreateFlowHeaderLockup

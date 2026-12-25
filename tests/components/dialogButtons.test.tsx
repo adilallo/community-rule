@@ -5,7 +5,13 @@ import DeleteAccount from "../../app/components/modals/DeleteAccount";
 import { FinalReviewCommunityContextEditModal } from "../../app/(app)/create/components/FinalReviewCommunityContextEditModal";
 import { FinalReviewTitleEditModal } from "../../app/(app)/create/components/FinalReviewTitleEditModal";
 import { CommunicationMethodsScreen } from "../../app/(app)/create/screens/card/CommunicationMethodsScreen";
-import { renderWithProviders, screen, within } from "../utils/test-utils";
+import {
+  forgetStoredDraft,
+  renderWithProviders,
+  renderWithStoredDraft,
+  screen,
+  within,
+} from "../utils/test-utils";
 
 const DISCARD_TITLE = "Discard unsaved changes?";
 
@@ -182,7 +188,10 @@ describe("Community name with no words left", () => {
 });
 
 describe("A library card", () => {
-  afterEach(() => sessionStorage.clear());
+  afterEach(() => {
+    forgetStoredDraft();
+    sessionStorage.clear();
+  });
 
   const openSignal = async () => {
     await userEvent.click(document.querySelector('[data-card-id="signal"]')!);
@@ -190,14 +199,14 @@ describe("A library card", () => {
   };
 
   it("shows only Add to Rule when it is not in the Rule", async () => {
-    renderWithProviders(<CommunicationMethodsScreen />);
+    renderWithStoredDraft(<CommunicationMethodsScreen />);
     const dialog = await openSignal();
     expect(labels(dialog)).toEqual(["Add to Rule"]);
     expect(bottomButtons(dialog)[0]).toBeEnabled();
   });
 
   it("shows Deselect, then Cancel or Save, when it is in the Rule", async () => {
-    renderWithProviders(<CommunicationMethodsScreen />);
+    renderWithStoredDraft(<CommunicationMethodsScreen />);
     await userEvent.click(bottomButtons(await openSignal())[0]);
     const dialog = await openSignal();
     expect(labels(dialog)).toEqual(["Deselect", "Cancel"]);

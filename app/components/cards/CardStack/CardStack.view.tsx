@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { searchDeckCards } from "../../../../lib/create/searchDeckCards";
 import Icon from "../../asset/icon";
 import DeckTools from "../../controls/DeckTools";
@@ -48,6 +49,56 @@ function OwnCardTile({
   );
 }
 
+/** Share of the words' width for each gray line. */
+const LOADING_LINES = ["w-[98%]", "w-[90%]", "w-[38%]"];
+
+const LOADING_BAR_CLASS =
+  "block max-w-full rounded-full bg-[var(--color-border-default-tertiary)]";
+
+/**
+ * Figma: "Loading" (26166:210612). The tile it stands for is there unseen and
+ * gives it its size, so nothing moves when the words arrive.
+ */
+function LoadingTile({
+  lineClasses,
+  isOwnCard = false,
+  className,
+  children,
+}: {
+  lineClasses: readonly string[];
+  isOwnCard?: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`relative w-full min-w-0 ${className}`}>
+      <div className="invisible">{children}</div>
+      <div
+        className={`absolute inset-0 rounded-[var(--radius-200)] border border-solid border-[var(--color-border-default-secondary)] px-[15px] pt-[18px] pb-[15px] ${
+          isOwnCard ? "" : "bg-[var(--color-surface-default-secondary)]"
+        }`}
+      >
+        {/* A line that does not fit wraps to a column out of sight, so a short
+            card never shows half of one. */}
+        <div className="flex h-full animate-pulse flex-col flex-wrap content-start gap-y-[10px] overflow-hidden">
+          <span className="w-full pb-[var(--space-100)]">
+            <span
+              className={`h-[14px] ${LOADING_BAR_CLASS} ${
+                isOwnCard ? "w-[190px]" : "w-[150px]"
+              }`}
+            />
+          </span>
+          {lineClasses.map((width) => (
+            <span key={width} className="w-full">
+              <span className={`h-[10px] ${LOADING_BAR_CLASS} ${width}`} />
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CardStackView({
   cards,
   selectedIds,
@@ -77,6 +128,7 @@ export function CardStackView({
   toggleRef,
 }: CardStackViewProps) {
   const isRows = layout === "singleStack";
+  const isLoading = Boolean(loadingLabel);
   const searched = searchQuery.trim();
 
   const compactCards = (
@@ -91,10 +143,20 @@ export function CardStackView({
     ? searchDeckCards(cards, searchQuery)
     : compactCards;
 
-  const hasOwnTile = Boolean(ownCard && onWriteOwnCard);
   const noMatch = expanded && searched.length > 0 && shownCards.length === 0;
   const withName = (words: string) => words.replace("{name}", () => searched);
-  const tileCount = shownCards.length + (hasOwnTile ? 1 : 0);
+  const ownTile =
+    ownCard && onWriteOwnCard
+      ? (className: string) => (
+          <OwnCardTile
+            label={noMatch ? withName(ownCard.noMatchLabel) : ownCard.label}
+            hint={noMatch ? ownCard.noMatchHint : ownCard.hint}
+            className={className}
+            onClick={() => onWriteOwnCard(noMatch ? searched : "")}
+          />
+        )
+      : null;
+  const tileCount = shownCards.length + (ownTile ? 1 : 0);
   const tileClass = (index: number) => {
     if (isRows || expanded) return "";
     return `md:col-span-2 ${lastRowClass(index, tileCount)}`.trim();
@@ -114,87 +176,108 @@ export function CardStackView({
       data-figma-node="19750:19149"
     >
       {loadingLabel ? (
-        <p
-          role="status"
-          className={`text-small-paragraph text-[color:var(--color-content-default-tertiary)] ${
-            isRows ? "" : "text-center"
-          }`}
-        >
+        <p role="status" className="sr-only">
           {loadingLabel}
         </p>
-      ) : (
-        <>
-          {/* The row sticks for as long as this box runs, so See all's button
-              stays outside it. While a search is open, the least height and no
-              scroll anchoring keep the field still under the person typing. */}
+      ) : null}
+      {/* The row sticks for as long as this box runs, so See all's button
+          stays outside it. While a search is open, the least height and no
+          scroll anchoring keep the field still under the person typing. */}
+      <div
+        ref={listRef}
+        inert={isLoading}
+        aria-hidden={isLoading || undefined}
+        className={`flex w-full min-w-0 flex-col gap-[var(--space-300)] ${
+          searchOpen ? "min-h-dvh [overflow-anchor:none]" : ""
+        }`}
+      >
+        {expanded && searchCopy ? (
           <div
-            ref={listRef}
-            className={`flex w-full min-w-0 flex-col gap-[var(--space-300)] ${
-              searchOpen ? "min-h-dvh [overflow-anchor:none]" : ""
+            ref={toolsRef}
+            // A sticky row stops at its scroller's padding, and the column
+            // beside the Decisions heading has 40 of it with cards behind.
+            className={`sticky top-0 z-20 bg-[var(--color-surface-default-primary)] ${
+              isRows ? "tall:lg:-top-[var(--space-1000)]" : ""
+            } ${isLoading ? "invisible" : ""}`}
+          >
+            <DeckTools
+              name={deckName}
+              copy={searchCopy}
+              open={searchOpen}
+              onOpen={onSearchOpen}
+              onClose={onSearchClose}
+              query={searchQuery}
+              onQueryChange={onSearchQueryChange}
+              count={shownCards.length}
+              onWriteOne={onWriteOwnCard && (() => onWriteOwnCard(""))}
+              searchButtonRef={searchButtonRef}
+            />
+          </div>
+        ) : null}
+        <div
+          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
+        >
+          {shownCards.map((item, index) => {
+            const card = (className: string) => (
+              <Selection
+                key={item.id}
+                id={item.id}
+                label={item.label}
+                supportText={item.supportText}
+                hasRecommendedTag={item.recommended}
+                selected={selectedIds.includes(item.id)}
+                className={className}
+                onClick={() => onCardSelect(item.id)}
+              />
+            );
+            return isLoading ? (
+              <LoadingTile
+                key={item.id}
+                lineClasses={LOADING_LINES.slice(0, index % 5 === 1 ? 2 : 3)}
+                className={tileClass(index)}
+              >
+                {card("")}
+              </LoadingTile>
+            ) : (
+              card(tileClass(index))
+            );
+          })}
+          {isLoading && ownTile ? (
+            <LoadingTile
+              lineClasses={["w-[83%]"]}
+              isOwnCard
+              className={tileClass(shownCards.length)}
+            >
+              {ownTile("")}
+            </LoadingTile>
+          ) : (
+            ownTile?.(tileClass(shownCards.length))
+          )}
+        </div>
+      </div>
+      {hasMore ? (
+        <div
+          inert={isLoading}
+          aria-hidden={isLoading || undefined}
+          className="relative flex shrink-0 self-center"
+        >
+          <button
+            ref={toggleRef}
+            type="button"
+            onClick={onToggleExpand}
+            className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
+              isLoading ? "invisible" : ""
             }`}
           >
-            {expanded && searchCopy ? (
-              <div
-                ref={toolsRef}
-                // A sticky row stops at its scroller's padding, and the column
-                // beside the Decisions heading has 40 of it with cards behind.
-                className={`sticky top-0 z-20 bg-[var(--color-surface-default-primary)] ${
-                  isRows ? "tall:lg:-top-[var(--space-1000)]" : ""
-                }`}
-              >
-                <DeckTools
-                  name={deckName}
-                  copy={searchCopy}
-                  open={searchOpen}
-                  onOpen={onSearchOpen}
-                  onClose={onSearchClose}
-                  query={searchQuery}
-                  onQueryChange={onSearchQueryChange}
-                  count={shownCards.length}
-                  onWriteOne={onWriteOwnCard && (() => onWriteOwnCard(""))}
-                  searchButtonRef={searchButtonRef}
-                />
-              </div>
-            ) : null}
-            <div
-              className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
-            >
-              {shownCards.map((item, index) => (
-                <Selection
-                  key={item.id}
-                  id={item.id}
-                  label={item.label}
-                  supportText={item.supportText}
-                  hasRecommendedTag={item.recommended}
-                  selected={selectedIds.includes(item.id)}
-                  className={tileClass(index)}
-                  onClick={() => onCardSelect(item.id)}
-                />
-              ))}
-              {ownCard && onWriteOwnCard ? (
-                <OwnCardTile
-                  label={
-                    noMatch ? withName(ownCard.noMatchLabel) : ownCard.label
-                  }
-                  hint={noMatch ? ownCard.noMatchHint : ownCard.hint}
-                  className={tileClass(shownCards.length)}
-                  onClick={() => onWriteOwnCard(noMatch ? searched : "")}
-                />
-              ) : null}
-            </div>
-          </div>
-          {hasMore ? (
-            <button
-              ref={toggleRef}
-              type="button"
-              onClick={onToggleExpand}
-              className="shrink-0 cursor-pointer self-center rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
-            >
-              {expanded ? showLessLabel : toggleLabel}
-            </button>
+            {expanded ? showLessLabel : toggleLabel}
+          </button>
+          {isLoading ? (
+            <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex animate-pulse items-center">
+              <span className={`h-[10px] w-full ${LOADING_BAR_CLASS}`} />
+            </span>
           ) : null}
-        </>
-      )}
+        </div>
+      ) : null}
     </div>
   );
 }

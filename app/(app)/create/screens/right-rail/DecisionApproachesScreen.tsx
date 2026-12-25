@@ -12,6 +12,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
+import { useDeckDraft } from "../../hooks/useDeckDraft";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
@@ -25,7 +26,8 @@ export function DecisionApproachesScreen() {
   const mdUp = useCreateFlowMdUp();
   const da = m.create.customRule.decisionApproaches;
   const rec = m.create.customRule.recommendations;
-  const { state, markCreateFlowInteraction } = useCreateFlow();
+  const { markCreateFlowInteraction } = useCreateFlow();
+  const { state } = useDeckDraft();
   const [expanded, setExpanded] = useState(false);
 
   const selectedIds = state.selectedDecisionApproachIds ?? [];
@@ -61,15 +63,15 @@ export function DecisionApproachesScreen() {
   return (
     <>
       {/* Below lg the title and the agreements center as one group when they
-          fit. The space evens out the shell's 52 above and 48 below. */}
+          fit. The space makes the shell's 40 above equal to its 48 below. */}
       <div
-        className={`w-full min-w-0 shrink-0 lg:contents ${
-          expanded ? "" : "max-lg:my-auto md:max-lg:pb-[var(--space-100)]"
+        className={`w-full min-w-0 shrink-0 md:max-lg:pt-[var(--space-200)] lg:contents ${
+          expanded ? "" : "max-lg:my-auto"
         }`}
       >
         <CreateFlowTwoColumnSelectShell
           contentTopBelowMd="space-800"
-          lgVerticalAlign="start"
+          lgVerticalAlign="center-heading"
           header={
             <div className="w-full min-w-0 max-lg:pb-[var(--space-200)]">
               <HeaderLockup
@@ -81,29 +83,27 @@ export function DecisionApproachesScreen() {
             </div>
           }
         >
-          <div className="w-full min-w-0" aria-busy={!recommendationsReady}>
-            <CardStack
-              cards={sampleCards}
-              selectedIds={selectedIds}
-              onCardSelect={(id) => openCard("decisionApproaches", id)}
-              expanded={expanded}
-              onToggleExpand={() => {
-                markCreateFlowInteraction();
-                setExpanded((prev) => !prev);
-              }}
-              hasMore={sampleCards.length > compactLimit}
-              toggleLabel={da.cardStack.toggleSeeAll}
-              showLessLabel={da.cardStack.toggleShowLess}
-              layout="singleStack"
-              compactRecommendedLimit={compactLimit}
-              compactCardIds={compactCardIds}
-              loadingLabel={recommendationsReady ? undefined : rec.loading}
-              ownCard={rec.ownCard}
-              onWriteOwnCard={writeOwnCard}
-              deckName={da.cardStack.deckName}
-              searchCopy={rec.search}
-            />
-          </div>
+          <CardStack
+            cards={sampleCards}
+            selectedIds={selectedIds}
+            onCardSelect={(id) => openCard("decisionApproaches", id)}
+            expanded={expanded}
+            onToggleExpand={() => {
+              markCreateFlowInteraction();
+              setExpanded((prev) => !prev);
+            }}
+            hasMore={sampleCards.length > compactLimit}
+            toggleLabel={da.cardStack.toggleSeeAll}
+            showLessLabel={da.cardStack.toggleShowLess}
+            layout="singleStack"
+            compactRecommendedLimit={compactLimit}
+            compactCardIds={compactCardIds}
+            loadingLabel={recommendationsReady ? undefined : rec.loading}
+            ownCard={rec.ownCard}
+            onWriteOwnCard={writeOwnCard}
+            deckName={da.cardStack.deckName}
+            searchCopy={rec.search}
+          />
         </CreateFlowTwoColumnSelectShell>
       </div>
       {dialogs}

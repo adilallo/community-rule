@@ -90,7 +90,8 @@ export function useMethodCardEditor(
   adviceFor?: (_cardId: string) => MethodCardAdvice,
 ): UseMethodCardEditorResult {
   const words = useMessages().create.customRule.cardDialog;
-  const { state, updateState, markCreateFlowInteraction } = useCreateFlow();
+  const { state, updateState, markCreateFlowInteraction, draftRead } =
+    useCreateFlow();
   const [session, setSession] = useState<Session | null>(null);
   const [removed, setRemoved] = useState<{
     card: RemovedMethodCard;
@@ -115,13 +116,14 @@ export function useMethodCardEditor(
     [show],
   );
 
-  // Browser storage is not there on the server, so this waits for the mount.
+  // Saved into a draft that is not read yet, the card would be lost.
   useEffect(() => {
+    if (!draftRead) return;
     const stored = readOpenCard(place, ruleId);
     if (stored && !sessionRef.current) {
       show({ opened: stored.opened, copy: stored.copy, draftSaved: true });
     }
-  }, [place, ruleId, show]);
+  }, [draftRead, place, ruleId, show]);
 
   const onChange = useCallback<MethodCardEditorProps["onChange"]>(
     (change) => {

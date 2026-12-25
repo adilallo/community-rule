@@ -3,11 +3,11 @@
 import { useCallback, useMemo } from "react";
 import { compactCardIdsWithPicked } from "../../../../lib/create/methodCardDisplayOrder";
 import {
-  deriveCompactCards,
-  groupAnswersForRecommendations,
-  type RecommendationSection,
-} from "./useFacetRecommendations";
-import { isCatalogMethodCardId } from "../../../../lib/create/customRuleFacets";
+  isCatalogMethodCardId,
+  type MethodFacetApiSectionId,
+} from "../../../../lib/create/customRuleFacets";
+import { deriveCompactCards } from "../../../../lib/create/deriveCompactCards";
+import { groupAnswersFromCreateFlowState } from "../../../../lib/create/groupAnswers";
 import {
   methodCardHasNoWords,
   openMethodCardWorkingCopy,
@@ -23,7 +23,7 @@ import {
 } from "../../../../lib/create/formatRecommendationWhyLine";
 import type { RecommendedCard } from "../../../../lib/create/deckTypes";
 import type { MethodCardAdvice } from "./useMethodCardEditor";
-import { useCreateFlow } from "../context/CreateFlowContext";
+import { useDeckDraft } from "./useDeckDraft";
 import { useMessages } from "../../../contexts/MessagesContext";
 
 type MethodEntry = { id: string; label: string; supportText: string };
@@ -31,13 +31,13 @@ type MethodEntry = { id: string; label: string; supportText: string };
 const TEMPLATE_COMPACT_LIMIT = 5;
 
 /** On a template these two show every card at once, with no See all. */
-const DECKS_OPEN_ON_TEMPLATE: readonly RecommendationSection[] = [
+const DECKS_OPEN_ON_TEMPLATE: readonly MethodFacetApiSectionId[] = [
   "communication",
   "membership",
 ];
 
 /** The jobs a library card does, in the words a search can match. */
-function partsByCardId(section: RecommendationSection): Map<string, string> {
+function partsByCardId(section: MethodFacetApiSectionId): Map<string, string> {
   const { engine, config } = deckData(section);
   const labels = new Map<string, string>(
     engine.jobs.map((job) => [job.id, job.label]),
@@ -73,18 +73,21 @@ function orderByIds<T extends { id: string }>(
  * decks in {@link DECKS_OPEN_ON_TEMPLATE}.
  */
 export function useMethodCardDeckOrdering(
-  section: RecommendationSection,
+  section: MethodFacetApiSectionId,
   methods: readonly MethodEntry[],
   selectedIds: readonly string[],
 ) {
-  const { state } = useCreateFlow();
+  const { state, draftRead } = useDeckDraft();
   const copy = useMessages().create.customRule.recommendations;
   const templateSlug = templatePathFromState(state)?.slug;
   const showsEveryCard =
     Boolean(templateSlug) && DECKS_OPEN_ON_TEMPLATE.includes(section);
   const partById = useMemo(() => partsByCardId(section), [section]);
   const engineCompactLimit = deckData(section).config.displayLimit;
-  const answers = useMemo(() => groupAnswersForRecommendations(state), [state]);
+  const answers = useMemo(
+    () => groupAnswersFromCreateFlowState(state),
+    [state],
+  );
   const deck = useMemo(() => {
     if (templateSlug) {
       const ordered = templateDeck(
@@ -176,6 +179,6 @@ export function useMethodCardDeckOrdering(
     adviceFor,
     compactLimit,
     showsEveryCard,
-    recommendationsReady: true,
+    recommendationsReady: draftRead,
   };
 }
