@@ -4,7 +4,10 @@ import type {
   SharePerson,
 } from "../../../../lib/ruleShareTypes";
 
-export type SharePhase = "idle" | "confirm" | "error" | "remove";
+export type SharePhase = "idle" | "confirm" | "remove" | "turnOff";
+
+/** The dialog itself, its full list of people, or one of its two questions. */
+export type SharePart = "share" | "everyone" | "remove" | "turnOff";
 
 export type ShareProps = {
   isOpen: boolean;
@@ -56,6 +59,8 @@ export type ShareCopy = {
   inviteSending: string;
   overflowReaders: string;
   overflowReadersOne: string;
+  everyoneTitle: string;
+  everyoneBackAriaLabel: string;
   loading: string;
   whoCanRead: string;
   inviteOnly: string;
@@ -65,6 +70,9 @@ export type ShareCopy = {
   communityAgreed: string;
   turnOnLink: string;
   turnOffLink: string;
+  turnOffTitle: string;
+  turnOffBody: string;
+  turnOffKeep: string;
   linkHint: string;
   copyLink: string;
   copied: string;
@@ -87,6 +95,7 @@ export type ShareCopy = {
 export type ShareViewProps = {
   isOpen: boolean;
   onClose: () => void;
+  part: SharePart;
   className: string;
   dialogRef: RefObject<HTMLDivElement | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
@@ -105,21 +114,28 @@ export type ShareViewProps = {
   justInvited: string[];
   ownerEmail: string;
   ownerInitials: string;
+  readers: SharePerson[];
+  /** Those with a row in the dialog itself. */
   shownReaders: SharePerson[];
   overflowLabel: string | null;
+  onOpenEveryone: () => void;
+  onCloseEveryone: () => void;
   selectValue: "private" | "shared_by_link";
   onSelectValue: (_value: string) => void;
   showLinkField: boolean;
   showTurnOffLink: boolean;
   shareUrlDisplay: string;
   onTurnOffLink: () => void;
+  onKeepLink: () => void;
+  onConfirmTurnOff: () => void;
+  turnOffBusy: boolean;
   showConfirm: boolean;
   communityAgreed: boolean;
   onCommunityAgreedChange: (_checked: boolean) => void;
   onTurnOnLink: () => void;
-  turnOnDisabled: boolean;
   turnOnBusy: boolean;
-  showError: boolean;
+  /** What stopped Turn on link, in words. */
+  turnOnError: string | null;
   showSaveError: boolean;
   linkCopied: boolean;
   copyFailed: boolean;

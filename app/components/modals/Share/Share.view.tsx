@@ -1,12 +1,6 @@
 "use client";
 
-import Image from "next/image";
 import { memo, type ReactNode } from "react";
-import {
-  getAssetPath,
-  shareIconPath,
-  type ShareIconName,
-} from "../../../../lib/assetUtils";
 import Avatar from "../../asset/Avatar";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
@@ -17,104 +11,16 @@ import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
 import type { SharePerson } from "../../../../lib/ruleShareTypes";
-import type { ShareViewProps } from "./Share.types";
+import {
+  CopyLinkButton,
+  FAILURE_WORDS,
+  HintOrFailure,
+  ShareGlyph,
+} from "./ShareParts";
+import type { ShareCopy, ShareViewProps } from "./Share.types";
 
 // The shared off label is too dark to read on a dialog's black surface.
 const OFF_LABEL = "disabled:text-[var(--color-content-default-tertiary)]!";
-
-const FAILURE_WORDS =
-  "text-x-small-paragraph text-[var(--color-content-default-negative-primary)]";
-
-function ShareGlyph(props: {
-  name: ShareIconName;
-  size?: number;
-  className?: string;
-}) {
-  const size = props.size ?? 24;
-  return (
-    <Image
-      src={getAssetPath(shareIconPath(props.name))}
-      alt=""
-      width={size}
-      height={size}
-      className={`forced-mark shrink-0 ${props.className ?? ""}`}
-      unoptimized
-      aria-hidden
-    />
-  );
-}
-
-/** Failure words take the hint's place, so the dialog keeps its height. */
-function HintOrFailure(props: {
-  id: string;
-  hint: string | null;
-  hintClassName: string;
-  failure: string | null;
-}) {
-  return (
-    <div className="grid w-full">
-      {props.hint ? (
-        <p
-          className={`col-start-1 row-start-1 text-[var(--color-content-default-tertiary)] ${props.hintClassName} ${
-            props.failure ? "invisible" : ""
-          }`}
-        >
-          {props.hint}
-        </p>
-      ) : null}
-      <div role="alert" className="col-start-1 row-start-1">
-        {props.failure ? (
-          <p id={props.id} className={FAILURE_WORDS}>
-            {props.failure}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function CopyLinkButton(props: {
-  copyLabel: string;
-  copiedLabel: string;
-  copied: boolean;
-  describedBy?: string;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      buttonType="filled"
-      palette="default"
-      size="large"
-      className="shrink-0"
-      aria-describedby={props.describedBy}
-      leadingIcon={
-        <ShareGlyph
-          name={props.copied ? "check" : "link"}
-          size={20}
-          className="brightness-0"
-        />
-      }
-      onClick={props.onClick}
-    >
-      {/* Both labels stay, so the button is as wide as the longer one. */}
-      <span className="grid justify-items-center">
-        <span
-          className={`col-start-1 row-start-1 ${props.copied ? "invisible" : ""}`}
-          aria-hidden={props.copied || undefined}
-        >
-          {props.copyLabel}
-        </span>
-        <span
-          className={`col-start-1 row-start-1 ${props.copied ? "" : "invisible"}`}
-          aria-hidden={!props.copied || undefined}
-        >
-          {props.copiedLabel}
-        </span>
-      </span>
-    </Button>
-  );
-}
 
 function PersonRow(props: {
   initials: string;
@@ -191,9 +97,57 @@ function ReaderRow({
   );
 }
 
+function PeopleList(props: {
+  labelledBy: string;
+  titleId: string;
+  copy: ShareCopy;
+  ownerEmail: string;
+  ownerInitials: string;
+  readers: SharePerson[];
+  justInvited: string[];
+  disabled: boolean;
+  onRemoveReader: (_reader: SharePerson) => void;
+}) {
+  const { copy } = props;
+  const roleLabel = (reader: SharePerson) => {
+    if (props.justInvited.includes(reader.email)) return copy.inviteSent;
+    if (reader.invite === "unsent") return copy.inviteUnsent;
+    if (reader.invite === "sending") return copy.inviteSending;
+    return copy.canRead;
+  };
+  return (
+    <ul
+      aria-labelledby={props.labelledBy}
+      className="flex w-full flex-col items-start gap-3"
+    >
+      <li className="w-full">
+        <PersonRow
+          initials={props.ownerInitials}
+          title={copy.you}
+          subtitle={props.ownerEmail}
+          roleLabel={copy.canEdit}
+        />
+      </li>
+      {props.readers.map((reader) => (
+        <li key={reader.id ?? reader.email} className="w-full">
+          <ReaderRow
+            reader={reader}
+            roleLabel={roleLabel(reader)}
+            removeLabel={copy.remove}
+            removeId={`${props.titleId}-remove-${reader.email}`}
+            disabled={props.disabled}
+            onRemove={() => props.onRemoveReader(reader)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const ShareView = memo(function ShareView({
   isOpen,
   onClose,
+  part,
   className,
   dialogRef,
   overlayRef,
@@ -211,21 +165,26 @@ export const ShareView = memo(function ShareView({
   justInvited,
   ownerEmail,
   ownerInitials,
+  readers,
   shownReaders,
   overflowLabel,
+  onOpenEveryone,
+  onCloseEveryone,
   selectValue,
   onSelectValue,
   showLinkField,
   showTurnOffLink,
   shareUrlDisplay,
   onTurnOffLink,
+  onKeepLink,
+  onConfirmTurnOff,
+  turnOffBusy,
   showConfirm,
   communityAgreed,
   onCommunityAgreedChange,
   onTurnOnLink,
-  turnOnDisabled,
   turnOnBusy,
-  showError,
+  turnOnError,
   showSaveError,
   linkCopied,
   copyFailed,
@@ -243,18 +202,38 @@ export const ShareView = memo(function ShareView({
   showRemoveError,
 }: ShareViewProps) {
   const linkOn = selectValue === "shared_by_link";
-  const confirmRemove = removingReader != null;
   // One filled button at a time: Copy link, Turn on link and Try again come first.
   const doneIsMain = !linkOn && !showRetryLoad;
   const inviteMessageId = `${titleId}-invite-message`;
-  const saveFailedId = `${titleId}-save-failed`;
   const copyFailedId = `${titleId}-copy-failed`;
-  const turnOnFailedId = `${titleId}-turn-on-failed`;
+  const turnOnErrorId = `${titleId}-turn-on-error`;
+  const people = {
+    titleId,
+    copy,
+    ownerEmail,
+    ownerInitials,
+    justInvited,
+    disabled: controlsDisabled,
+    onRemoveReader,
+  };
+  const { heading, line } = {
+    share: {
+      heading: copy.title,
+      line: isLoading ? copy.loading : communityName,
+    },
+    everyone: { heading: copy.everyoneTitle, line: communityName },
+    remove: {
+      heading: copy.removeTitle.replace("{email}", removingReader?.email ?? ""),
+      line: copy.removeBody,
+    },
+    turnOff: { heading: copy.turnOffTitle, line: copy.turnOffBody },
+  }[part];
+  const isQuestion = part === "remove" || part === "turnOff";
 
   return (
     <CreateModalFrame
       isOpen={isOpen}
-      onOverlayClick={onClose}
+      onOverlayClick={part === "everyone" ? onCloseEveryone : onClose}
       className={className}
       ariaLabel={copy.title}
       ariaLabelledBy={titleId}
@@ -263,6 +242,8 @@ export const ShareView = memo(function ShareView({
     >
       <ModalHeader
         onClose={onClose}
+        onBack={part === "everyone" ? onCloseEveryone : undefined}
+        backAriaLabel={copy.everyoneBackAriaLabel}
         showMoreOptionsButton={false}
         closeButtonAriaLabel={copy.closeDialogAriaLabel}
       />
@@ -273,28 +254,25 @@ export const ShareView = memo(function ShareView({
             <h1
               id={titleId}
               className={`w-full font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] ${
-                confirmRemove ? "break-all" : "truncate"
+                part === "remove" ? "break-all" : isQuestion ? "" : "truncate"
               }`}
             >
-              {confirmRemove
-                ? copy.removeTitle.replace("{email}", removingReader.email)
-                : copy.title}
+              {heading}
             </h1>
             <p
               className={`w-full text-medium-paragraph text-[var(--color-content-default-tertiary)] ${
-                confirmRemove ? "" : "truncate"
+                isQuestion ? "" : "truncate"
               }`}
             >
-              {confirmRemove
-                ? copy.removeBody
-                : isLoading
-                  ? copy.loading
-                  : communityName}
+              {line}
             </p>
           </div>
         }
       >
-        {confirmRemove ? null : (
+        {part === "everyone" ? (
+          <PeopleList {...people} labelledBy={titleId} readers={readers} />
+        ) : null}
+        {part === "share" ? (
           <>
             <div className="w-full">
               <div className="flex w-full items-start gap-2">
@@ -371,43 +349,23 @@ export const ShareView = memo(function ShareView({
                 >
                   {copy.peopleWithAccess}
                 </p>
-                <ul
-                  aria-labelledby={`${titleId}-people`}
-                  className="flex w-full flex-col items-start gap-3"
-                >
-                  <li className="w-full">
-                    <PersonRow
-                      initials={ownerInitials}
-                      title={copy.you}
-                      subtitle={ownerEmail}
-                      roleLabel={copy.canEdit}
-                    />
-                  </li>
-                  {shownReaders.map((reader) => (
-                    <li key={reader.id ?? reader.email} className="w-full">
-                      <ReaderRow
-                        reader={reader}
-                        roleLabel={
-                          justInvited.includes(reader.email)
-                            ? copy.inviteSent
-                            : reader.invite === "unsent"
-                              ? copy.inviteUnsent
-                              : reader.invite === "sending"
-                                ? copy.inviteSending
-                                : copy.canRead
-                        }
-                        removeLabel={copy.remove}
-                        removeId={`${titleId}-remove-${reader.email}`}
-                        disabled={controlsDisabled}
-                        onRemove={() => onRemoveReader(reader)}
-                      />
-                    </li>
-                  ))}
-                </ul>
+                <PeopleList
+                  {...people}
+                  labelledBy={`${titleId}-people`}
+                  readers={shownReaders}
+                />
                 {overflowLabel ? (
-                  <p className="w-full text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+                  <Button
+                    id={`${titleId}-everyone`}
+                    type="button"
+                    buttonType="ghost"
+                    palette="default"
+                    size="small"
+                    className="-my-2 -ml-[var(--space-250)]"
+                    onClick={onOpenEveryone}
+                  >
                     {overflowLabel}
-                  </p>
+                  </Button>
                 ) : null}
               </div>
             ) : (
@@ -447,13 +405,11 @@ export const ShareView = memo(function ShareView({
                     </div>
                     {showTurnOffLink ? (
                       <Button
+                        id={`${titleId}-turn-off`}
                         type="button"
                         buttonType="ghost"
                         palette="default"
                         size="large"
-                        aria-describedby={
-                          showSaveError ? saveFailedId : undefined
-                        }
                         onClick={onTurnOffLink}
                         className="-mx-[var(--space-300)] shrink-0 md:ml-0 px-[var(--space-300)]!"
                       >
@@ -461,25 +417,10 @@ export const ShareView = memo(function ShareView({
                       </Button>
                     ) : null}
                   </div>
-                  {showConfirm || showError ? null : linkOn ? (
-                    // The words sit in the gap below the row, so nothing moves.
-                    <div
-                      role="alert"
-                      className={showSaveError ? "-mt-1 -mb-5" : "-mt-2"}
-                    >
-                      {showSaveError ? (
-                        <p id={saveFailedId} className={FAILURE_WORDS}>
-                          {copy.saveFailed}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <HintOrFailure
-                      id={saveFailedId}
-                      hint={copy.inviteOnlyHint}
-                      hintClassName="text-small-paragraph"
-                      failure={showSaveError ? copy.saveFailed : null}
-                    />
+                  {linkOn ? null : (
+                    <p className="w-full text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                      {copy.inviteOnlyHint}
+                    </p>
                   )}
                 </>
               ) : null}
@@ -505,7 +446,6 @@ export const ShareView = memo(function ShareView({
                 <HintOrFailure
                   id={copyFailedId}
                   hint={showTurnOffLink ? copy.linkHint : null}
-                  hintClassName="text-x-small-paragraph"
                   failure={copyFailed ? copy.copyFailed : null}
                 />
                 <span role="status" className="sr-only">
@@ -514,7 +454,7 @@ export const ShareView = memo(function ShareView({
               </div>
             ) : null}
 
-            {showConfirm || showError ? (
+            {showConfirm ? (
               <div className="flex w-full flex-col items-start gap-4 overflow-hidden rounded-[8px] bg-[var(--color-surface-default-secondary)] p-4">
                 <p className="w-full text-small-paragraph text-[var(--color-content-default-primary)]">
                   {copy.confirmBody}
@@ -533,16 +473,15 @@ export const ShareView = memo(function ShareView({
                     size="small"
                     className="shrink-0"
                     loading={turnOnBusy}
-                    disabled={turnOnDisabled}
-                    aria-describedby={showError ? turnOnFailedId : undefined}
+                    aria-describedby={turnOnError ? turnOnErrorId : undefined}
                     onClick={onTurnOnLink}
                   >
                     {copy.turnOnLink}
                   </Button>
                   <div role="alert" className="-my-1 flex-1 basis-[180px]">
-                    {showError ? (
-                      <p id={turnOnFailedId} className={FAILURE_WORDS}>
-                        {copy.turnOnFailed}
+                    {turnOnError ? (
+                      <p id={turnOnErrorId} className={FAILURE_WORDS}>
+                        {turnOnError}
                       </p>
                     ) : null}
                   </div>
@@ -550,10 +489,10 @@ export const ShareView = memo(function ShareView({
               </div>
             ) : null}
           </>
-        )}
+        ) : null}
       </CreateModalBody>
 
-      {confirmRemove ? (
+      {part === "remove" ? (
         <ModalFooter
           showCancelButton
           showNextButton
@@ -565,6 +504,19 @@ export const ShareView = memo(function ShareView({
           errorPlace="beside"
           onCancel={onCancelRemove}
           onNext={onConfirmRemove}
+        />
+      ) : part === "turnOff" ? (
+        <ModalFooter
+          showCancelButton
+          showNextButton
+          danger
+          cancelButtonText={copy.turnOffKeep}
+          nextButtonText={copy.turnOffLink}
+          cancelButtonDisabled={turnOffBusy}
+          error={showSaveError ? copy.saveFailed : null}
+          errorPlace="beside"
+          onCancel={onKeepLink}
+          onNext={onConfirmTurnOff}
         />
       ) : (
         <ModalFooter

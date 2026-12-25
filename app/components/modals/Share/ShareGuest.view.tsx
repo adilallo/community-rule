@@ -1,39 +1,18 @@
 "use client";
 
-import Image from "next/image";
-import {
-  getAssetPath,
-  shareIconPath,
-  type ShareIconName,
-} from "../../../../lib/assetUtils";
 import Button from "../../buttons/Button";
 import Checkbox from "../../controls/Checkbox";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import CreateModalFrame from "../Create/CreateModalFrame.container";
 import ModalFooter from "../ModalFooter";
 import ModalHeader from "../ModalHeader";
+import {
+  CopyLinkButton,
+  FAILURE_WORDS,
+  HintOrFailure,
+  ShareGlyph,
+} from "./ShareParts";
 import type { ShareGuestViewProps } from "./ShareGuest.types";
-
-const FAILURE_WORDS =
-  "text-x-small-paragraph text-[var(--color-content-default-negative-primary)]";
-
-function ShareGlyph(props: {
-  name: ShareIconName;
-  size: number;
-  className?: string;
-}) {
-  return (
-    <Image
-      src={getAssetPath(shareIconPath(props.name))}
-      alt=""
-      width={props.size}
-      height={props.size}
-      className={`forced-mark shrink-0 ${props.className ?? ""}`}
-      unoptimized
-      aria-hidden
-    />
-  );
-}
 
 export function ShareGuestView({
   onClose,
@@ -104,7 +83,7 @@ export function ShareGuestView({
                 {copy.whoCanRead}
               </p>
               <div className="flex min-h-[30px] items-center gap-3">
-                <ShareGlyph name={linkOn ? "language" : "lock"} size={24} />
+                <ShareGlyph name={linkOn ? "language" : "lock"} />
                 <p
                   ref={whoCanReadRef}
                   tabIndex={-1}
@@ -147,52 +126,19 @@ export function ShareGuestView({
                       aria-label={copy.anyoneWithLink}
                       className="h-11 min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
                     />
-                    <Button
-                      size="large"
-                      aria-describedby={copyFailed ? copyErrorId : undefined}
-                      leadingIcon={
-                        <ShareGlyph
-                          name={linkCopied ? "check" : "link"}
-                          size={20}
-                          className="brightness-0"
-                        />
-                      }
+                    <CopyLinkButton
+                      copyLabel={copy.copyLink}
+                      copiedLabel={copy.copied}
+                      copied={linkCopied}
+                      describedBy={copyFailed ? copyErrorId : undefined}
                       onClick={onCopyLink}
-                    >
-                      {/* Both labels stay, so the button is as wide as the longer one. */}
-                      <span className="grid justify-items-center">
-                        <span
-                          className={`col-start-1 row-start-1 ${linkCopied ? "invisible" : ""}`}
-                          aria-hidden={linkCopied || undefined}
-                        >
-                          {copy.copyLink}
-                        </span>
-                        <span
-                          className={`col-start-1 row-start-1 ${linkCopied ? "" : "invisible"}`}
-                          aria-hidden={!linkCopied || undefined}
-                        >
-                          {copy.copied}
-                        </span>
-                      </span>
-                    </Button>
+                    />
                   </div>
-                  {/* The failure takes the hint's place, so nothing moves. */}
-                  <div className="grid">
-                    <p
-                      className={`col-start-1 row-start-1 text-x-small-paragraph text-[var(--color-content-default-tertiary)] ${
-                        copyFailed ? "invisible" : ""
-                      }`}
-                    >
-                      {copy.linkHint}
-                    </p>
-                    <div role="alert" className="col-start-1 row-start-1">
-                      {copyFailed ? (
-                        <p id={copyErrorId} className={FAILURE_WORDS}>
-                          {copy.copyFailed}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
+                  <HintOrFailure
+                    id={copyErrorId}
+                    hint={copy.linkHint}
+                    failure={copyFailed ? copy.copyFailed : null}
+                  />
                   <span role="status" className="sr-only">
                     {linkCopied ? copy.copiedLive : null}
                   </span>

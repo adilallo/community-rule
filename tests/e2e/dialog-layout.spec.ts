@@ -94,7 +94,7 @@ async function profile(page: Page, titles = ["Fern Street Garden"]) {
 const RULE = { id: "r0", title: "Fern Street Garden" };
 const LINK = "http://127.0.0.1/rules/fern-street-garden";
 /** The finished Rule's page, opened by its owner, with its link turned on. */
-async function finished(page: Page) {
+async function finished(page: Page, readers = ["rosa@example.org"]) {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { user: { id: "u1", email: "ana@example.org" } } }),
   );
@@ -109,14 +109,12 @@ async function finished(page: Page) {
           title: RULE.title,
           ownerEmail: "ana@example.org",
           ownerInitials: "A",
-          readers: [
-            {
-              id: "s1",
-              email: "rosa@example.org",
-              initials: "R",
-              role: "reader",
-            },
-          ],
+          readers: readers.map((email, i) => ({
+            id: `s${i + 1}`,
+            email,
+            initials: email[0].toUpperCase(),
+            role: "reader",
+          })),
           copyEnabled: true,
         },
       },
@@ -144,6 +142,16 @@ type Dialogs = {
   sheet?: true;
   open: (_page: Page) => Promise<void>;
 };
+/** Below 640 Share is in the menu. */
+async function share(page: Page) {
+  const button = page.getByRole("button", { name: "Share", exact: true });
+  const more = page.getByRole("button", { name: "More options" });
+  await expect(button.or(more).first()).toBeVisible();
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole("menuitem", { name: "Share" }).click();
+  } else await button.click();
+}
 const askToDelete = (page: Page) =>
   page
     .getByRole("button", { name: /^Delete (my |your )?account/i })
@@ -236,6 +244,26 @@ const dialogs: Dialogs[] = [
     open: async (page) => {
       await finished(page);
       await page.getByRole("button", { name: "Add when you agreed" }).click();
+    },
+  },
+  {
+    name: "Everyone who can read it",
+    heading: "Everyone who can read it",
+    open: async (page) => {
+      await finished(page, ["rosa@example.org", "pat@example.org"]);
+      await share(page);
+      await page
+        .getByRole("button", { name: "One more person can read it" })
+        .click();
+    },
+  },
+  {
+    name: "Turn off the link",
+    heading: "Turn off the link?",
+    open: async (page) => {
+      await finished(page);
+      await share(page);
+      await page.getByRole("button", { name: "Turn off link" }).click();
     },
   },
 ];
@@ -622,10 +650,7 @@ for (const view of [
         : route.fulfill({ json: { ok: true } }),
     );
     const phone = view.width < 640;
-    if (phone) {
-      await page.getByRole("button", { name: "More options" }).click();
-      await page.getByRole("menuitem", { name: "Share" }).click();
-    } else await page.getByRole("button", { name: "Share" }).click();
+    await share(page);
     const dialog = page.getByRole("dialog", { name: "Share this Rule" });
     const field = dialog.getByRole("textbox", { name: "Add people by email" });
     const send = dialog.getByRole("button", {
@@ -676,9 +701,17 @@ for (const view of [
     // A second reader adds the line that counts the others.
     before = await dialog.boundingBox();
     await dialog.getByRole("button", { name: "Turn off link" }).click();
-    await says(
-      "That change did not save. Check your connection and try again.",
-    );
+    const question = page.getByRole("dialog", { name: "Turn off the link?" });
+    const asked = await question.boundingBox();
+    await question.getByRole("button", { name: "Turn off link" }).click();
+    await expect(
+      question.getByText(
+        "That change did not save. Check your connection and try again.",
+      ),
+    ).toBeInViewport({ ratio: 1 });
+    expect(await question.boundingBox()).toEqual(asked);
+    await question.getByRole("button", { name: "Keep the link on" }).click();
+    expect(await dialog.boundingBox()).toEqual(before);
   });
 }
 
