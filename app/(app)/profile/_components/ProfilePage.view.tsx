@@ -52,7 +52,7 @@ const profileShellClass =
 
 /** Not a live region: each Alert inside announces itself. */
 const profileMessageRowClass =
-  "page-container z-10 mt-auto flex flex-col gap-2 tall:sticky tall:bottom-0";
+  "z-10 mt-auto flex flex-col tall:sticky tall:bottom-0";
 
 export type ProfileMessage = { title: string; description?: string };
 
@@ -169,7 +169,6 @@ export function ProfilePageStatusView({
             description={t("profileLoadFailedDescription")}
             actionLabel={t("profileLoadFailedRetry")}
             onAction={onRetry}
-            className="w-full"
           />
         </div>
       ) : null}
@@ -617,7 +616,6 @@ export function ProfilePageView({
               description={profileSuccessMessage.description}
               hasBodyText={Boolean(profileSuccessMessage.description)}
               onClose={onDismissProfileSuccess}
-              className="w-full"
             />
           ) : null}
           {actionError ? (
@@ -627,7 +625,6 @@ export function ProfilePageView({
               title={actionError}
               hasBodyText={false}
               onClose={onDismissActionError}
-              className="w-full"
             />
           ) : null}
           {rulesError ? (
@@ -637,7 +634,6 @@ export function ProfilePageView({
               title={t("rulesLoadBannerTitle")}
               description={t("rulesLoadBannerDescription")}
               onClose={onDismissRulesError}
-              className="w-full"
             />
           ) : draftError ? (
             <Alert
@@ -646,7 +642,6 @@ export function ProfilePageView({
               title={t("draftLoadBannerTitle")}
               description={t("rulesLoadBannerDescription")}
               onClose={onDismissDraftError}
-              className="w-full"
             />
           ) : null}
         </div>

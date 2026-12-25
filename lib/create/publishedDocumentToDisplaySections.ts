@@ -156,7 +156,7 @@ function enrichCoreValueEntryIfPlaceholder(
   return { ...entry, body };
 }
 
-function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
+export function enrichDisplaySection(section: CommunityRuleSection): CommunityRuleSection {
   const groupKey = templateCategoryToGroupKey(section.categoryName);
   if (groupKey === "coreValues") {
     return {

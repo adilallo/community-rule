@@ -1,48 +1,61 @@
 import type { CommunityRuleSection } from "../../app/components/type/CommunityRule/CommunityRule.types";
-import type { CommunityRuleLabeledBlock } from "../../app/components/type/CommunityRule/CommunityRule.types";
+import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
 import type { PublishedMethodSelections } from "./buildPublishPayload";
 import { parseDocumentSectionsForDisplay } from "./buildPublishPayload";
 import { resolveMethodPresetIdFromLabel } from "./buildFinalReviewCategories";
-import { resolveCoreValueChipIdFromLabel } from "./finalReviewChipPresets";
+import { withDecisionApproachKeyResourceScopes } from "./decisionApproachKeyResources";
+import {
+  emptyCommunicationDetails,
+  emptyConflictManagementDetails,
+  emptyDecisionApproachDetails,
+  emptyMembershipDetails,
+  resolveCoreValueChipIdFromLabel,
+} from "./finalReviewChipPresets";
+import { enrichDisplaySection } from "./publishedDocumentToDisplaySections";
 import { templateCategoryToGroupKey } from "./templateReviewMapping";
 import type { TemplateFacetGroupKey } from "./templateReviewMapping";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
 
-const COMM_LABELS: Record<string, string> = {
-  corePrinciple: "Core principle and scope",
-  logisticsAdmin: "How it works",
-  codeOfConduct: "Norms",
+type MethodGroupKey = Exclude<TemplateFacetGroupKey, "coreValues">;
+
+/**
+ * Every name a finished Rule has printed for each part, first part first.
+ * Example Rules and Rules copied from them still carry the older names.
+ */
+const PART_NAMES_BY_GROUP: Record<MethodGroupKey, Record<string, string[]>> = {
+  communication: {
+    corePrinciple: ["Core principle and scope"],
+    logisticsAdmin: ["How it works", "Logistics, admin and norms"],
+    codeOfConduct: ["Norms", "Code of conduct"],
+  },
+  membership: {
+    eligibility: ["Who it covers and why", "Eligibility and philosophy"],
+    joiningProcess: ["How it works", "Joining process"],
+    expectations: ["Expectations and limits", "Expectations and removal"],
+  },
+  decisionApproaches: {
+    corePrinciple: ["Core principle"],
+    applicableScope: ["Applicable scope", "Applies to"],
+    stepByStepInstructions: ["Step-by-step instructions"],
+    consensusLevel: ["Consensus level"],
+    objectionsDeadlocks: ["Objections and deadlocks"],
+  },
+  conflictManagement: {
+    corePrinciple: ["Core principle"],
+    applicableScope: ["Applicable scope", "Applies to"],
+    processProtocol: ["How it works", "Process protocol"],
+    restorationFallbacks: [
+      "Protections and fallbacks",
+      "Restoration and fallbacks",
+    ],
+  },
 };
 
-const MEM_LABELS: Record<string, string> = {
-  eligibility: "Who it covers and why",
-  joiningProcess: "How it works",
-  expectations: "Expectations and limits",
-};
-
-const DEC_LABELS: Record<string, string> = {
-  corePrinciple: "Core principle",
-  applicableScope: "Applicable scope",
-  stepByStepInstructions: "Step-by-step instructions",
-  consensusLevel: "Consensus level",
-  objectionsDeadlocks: "Objections and deadlocks",
-};
-
-const CM_LABELS: Record<string, string> = {
-  corePrinciple: "Core principle",
-  applicableScope: "Applicable scope",
-  processProtocol: "How it works",
-  restorationFallbacks: "Protections and fallbacks",
-};
-
-const LABELS_BY_GROUP: Record<
-  Exclude<TemplateFacetGroupKey, "coreValues">,
-  Record<string, string>
-> = {
-  communication: COMM_LABELS,
-  membership: MEM_LABELS,
-  decisionApproaches: DEC_LABELS,
-  conflictManagement: CM_LABELS,
+const EMPTY_PARTS_BY_GROUP: Record<MethodGroupKey, () => object> = {
+  communication: emptyCommunicationDetails,
+  membership: emptyMembershipDetails,
+  decisionApproaches: emptyDecisionApproachDetails,
+  conflictManagement: emptyConflictManagementDetails,
 };
 
 function slugifyId(label: string): string {
@@ -54,13 +67,10 @@ function slugifyId(label: string): string {
   return base.length > 0 ? base : "custom-method";
 }
 
-function keyForLabel(
-  label: string,
-  labelByKey: Record<string, string>,
-): string | null {
-  const trimmed = label.trim();
-  for (const [key, displayLabel] of Object.entries(labelByKey)) {
-    if (displayLabel === trimmed) return key;
+function keyForLabel(label: string, groupKey: MethodGroupKey): string | null {
+  const name = label.trim().toLowerCase().replaceAll("&", "and");
+  for (const [key, names] of Object.entries(PART_NAMES_BY_GROUP[groupKey])) {
+    if (names.some((known) => known.toLowerCase() === name)) return key;
   }
   return null;
 }
@@ -72,60 +82,63 @@ function parseConsensusPercent(body: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function sectionsRecordFromBlocks(
-  blocks: CommunityRuleLabeledBlock[],
-  labelByKey: Record<string, string>,
-  options?: { consensusLevelKey?: string },
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const block of blocks) {
-    const key = keyForLabel(block.label, labelByKey);
-    if (!key) continue;
-    const body = block.body.trim();
-    if (options?.consensusLevelKey === key) {
-      const pct = parseConsensusPercent(body);
-      if (pct !== null) out[key] = pct;
-      continue;
-    }
-    if (key === "applicableScope" || key === "selectedApplicableScope") {
-      const parts = body
-        .split(",")
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
-      if (parts.length > 0) {
-        out.selectedApplicableScope = parts;
-        out.applicableScope = parts;
-      }
-      continue;
-    }
-    if (body.length > 0) out[key] = body;
-  }
-  return out;
+const OFFERED_DECISION_SCOPES = new Set(
+  withDecisionApproachKeyResourceScopes(
+    decisionApproachesMessages.methods.flatMap(
+      (method) => method.sections.applicableScope,
+    ),
+  ),
+);
+
+/**
+ * Older decision cards list their scopes on one line with commas. A comma can
+ * also belong to a community's own sentence, so the line is only split when it
+ * names a scope the site offers.
+ */
+function scopesFromText(body: string, groupKey: MethodGroupKey): string[] {
+  const items = (separator: string) =>
+    body
+      .split(separator)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+  const lines = items("\n");
+  if (groupKey !== "decisionApproaches" || lines.length !== 1) return lines;
+  const parts = items(",");
+  return parts.some((part) => OFFERED_DECISION_SCOPES.has(part))
+    ? parts
+    : lines;
 }
 
 function sectionsRecordFromEntry(
   entry: CommunityRuleSection["entries"][number],
-  groupKey: Exclude<TemplateFacetGroupKey, "coreValues">,
+  groupKey: MethodGroupKey,
 ): Record<string, unknown> {
-  const labelByKey = LABELS_BY_GROUP[groupKey];
-  const consensusKey =
-    groupKey === "decisionApproaches" ? "consensusLevel" : undefined;
+  const out: Record<string, unknown> = { ...EMPTY_PARTS_BY_GROUP[groupKey]() };
+  const withoutPart = [(entry.body ?? "").trim()];
 
-  if (entry.blocks && entry.blocks.length > 0) {
-    const fromBlocks = sectionsRecordFromBlocks(entry.blocks, labelByKey, {
-      consensusLevelKey: consensusKey,
-    });
-    if (Object.keys(fromBlocks).length > 0) {
-      return fromBlocks;
+  for (const block of entry.blocks ?? []) {
+    const key = keyForLabel(block.label, groupKey);
+    const body = block.body.trim();
+    const percent =
+      key === "consensusLevel" ? parseConsensusPercent(body) : null;
+    if (percent !== null) {
+      out.consensusLevel = percent;
+    } else if (key === "applicableScope") {
+      const scopes = scopesFromText(body, groupKey);
+      out.applicableScope = scopes;
+      out.selectedApplicableScope = scopes;
+    } else if (key && key !== "consensusLevel") {
+      out[key] = body;
+    } else if (body) {
+      withoutPart.push(`${block.label.trim()}\n${body}`);
     }
   }
 
-  const body = (entry.body ?? "").trim();
-  if (body.length === 0) {
-    return {};
-  }
-
-  return { corePrinciple: body };
+  const firstPart = Object.keys(PART_NAMES_BY_GROUP[groupKey])[0];
+  out[firstPart] = [out[firstPart], ...withoutPart]
+    .filter(Boolean)
+    .join("\n\n");
+  return out;
 }
 
 function coreValuesFromValuesSection(
@@ -172,7 +185,7 @@ function methodSelectionsFromDisplaySections(
 
   const pushGroup = (
     key: keyof PublishedMethodSelections,
-    groupKey: Exclude<TemplateFacetGroupKey, "coreValues">,
+    groupKey: MethodGroupKey,
     section: CommunityRuleSection,
   ) => {
     const rows: PublishedMethodRow[] = [];
@@ -243,10 +256,30 @@ function methodSelectionsFromDisplaySections(
 function hasMethodSelections(ms: PublishedMethodSelections): boolean {
   return Boolean(
     ms.communication?.length ||
-      ms.membership?.length ||
-      ms.decisionApproaches?.length ||
-      ms.conflictManagement?.length,
+    ms.membership?.length ||
+    ms.decisionApproaches?.length ||
+    ms.conflictManagement?.length,
   );
+}
+
+/** Copies of example Rules were once stored with their cards but not the words. */
+function withWordsFromText(
+  stored: PublishedMethodSelections,
+  fromText: PublishedMethodSelections,
+): PublishedMethodSelections {
+  const out: Record<string, unknown> = { ...stored };
+  for (const groupKey of Object.keys(PART_NAMES_BY_GROUP) as MethodGroupKey[]) {
+    const firstPart = Object.keys(PART_NAMES_BY_GROUP[groupKey])[0];
+    const rows = stored[groupKey] as PublishedMethodRow[] | undefined;
+    if (!Array.isArray(rows)) continue;
+    const textRows = fromText[groupKey] as PublishedMethodRow[] | undefined;
+    out[groupKey] = rows.map((row) => {
+      if (row.sections && firstPart in row.sections) return row;
+      const textRow = textRows?.find((text) => text.label === row.label);
+      return textRow ? { ...row, sections: textRow.sections } : row;
+    });
+  }
+  return out;
 }
 
 /**
@@ -262,7 +295,8 @@ export function normalizePublishedDocumentForEdit(
   }
 
   const doc = { ...(document as Record<string, unknown>) };
-  const sections = parseDocumentSectionsForDisplay(doc);
+  const sections =
+    parseDocumentSectionsForDisplay(doc).map(enrichDisplaySection);
 
   const existingMs = doc.methodSelections;
   const hasMs =
@@ -288,10 +322,15 @@ export function normalizePublishedDocumentForEdit(
     }
   }
 
-  if (!hasMs && sections.length > 0) {
-    const methodSelections = methodSelectionsFromDisplaySections(sections);
-    if (hasMethodSelections(methodSelections)) {
-      doc.methodSelections = methodSelections;
+  if (sections.length > 0) {
+    const fromText = methodSelectionsFromDisplaySections(sections);
+    if (hasMs) {
+      doc.methodSelections = withWordsFromText(
+        existingMs as PublishedMethodSelections,
+        fromText,
+      );
+    } else if (hasMethodSelections(fromText)) {
+      doc.methodSelections = fromText;
     }
   }
 

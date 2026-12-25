@@ -100,6 +100,39 @@ describe("a request for an emailed link that gets no answer", () => {
   });
 });
 
+describe("a draft request that gets no answer", () => {
+  it.each([
+    ["the request", () => new Promise<Response>(() => {})],
+    [
+      "the rest of the answer",
+      async () => new Response(new ReadableStream(), { status: 200 }),
+    ],
+  ])("stops waiting for %s after 20 seconds", async (_name, respond) => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const aborted = new Promise<never>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        });
+        const res = await Promise.race([respond(), aborted]);
+        res.json = () => aborted;
+        res.text = () => aborted;
+        return res;
+      }),
+    );
+    const settled = vi.fn();
+    void loadServerDraft().then(settled);
+
+    await vi.advanceTimersByTimeAsync(19_900);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(settled).toHaveBeenCalledWith({ ok: false });
+  });
+});
+
 describe("calls that report only whether they worked", () => {
   it("never throw", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));

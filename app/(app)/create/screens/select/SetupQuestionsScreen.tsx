@@ -39,7 +39,8 @@ export function SetupQuestionsScreen() {
           subtext: question.help,
         }))}
         aria-label={copy.title}
-        className="flex w-full flex-col gap-[20px] !space-y-0"
+        size="m"
+        className="w-full !gap-[20px]"
       />
     </CreateFlowTwoColumnSelectShell>
   );

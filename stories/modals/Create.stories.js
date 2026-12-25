@@ -239,6 +239,20 @@ export const SelectedModuleRemove = {
   },
   render: Template,
 };
+/** One part of a longer dialog: the arrow, Escape and a press outside go back. */
+export const HeaderBack = {
+  args: {
+    isOpen: true,
+    title: decisionApproaches.sectionHeadings.corePrinciple,
+    description: lazyConsensus.label,
+    children: <TextInput label="Label" value="" />,
+    showBackButton: false,
+    nextButtonText: "Done",
+    onHeaderBack: () => {},
+    backAriaLabel: `Back to ${lazyConsensus.label}`,
+  },
+  render: Template,
+};
 export const NextButtonDisabled = {
   args: {
     isOpen: true,

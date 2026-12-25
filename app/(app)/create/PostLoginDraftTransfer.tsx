@@ -53,13 +53,15 @@ export function PostLoginDraftTransfer({
 }: {
   sessionUser: { id: string; email: string } | null | undefined;
 }) {
-  const { replaceState, interactionTouched } = useCreateFlow();
+  const { replaceState, interactionTouched, waitForAccountDraft } =
+    useCreateFlow();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const syncDraft = searchParams.get(CREATE_FLOW_SYNC_DRAFT_QUERY);
   const saveId = searchParams.get(CREATE_FLOW_DRAFT_SAVE_QUERY);
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
+  const [isLoadingAccount, setIsLoadingAccount] = useState(false);
   const attemptedRef = useRef(false);
   const mountedRef = useRef(false);
   // The transfer outlives a step change, so it reads where the person is now.
@@ -80,6 +82,16 @@ export function PostLoginDraftTransfer({
     };
   }, []);
 
+  /** Set while this page is on its way to Profile. */
+  const stopWaitingRef = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      stopWaitingRef.current?.();
+      stopWaitingRef.current = null;
+    },
+    [pathname],
+  );
+
   useEffect(() => {
     if (sessionUser == null) return;
     const isFromLink = syncDraft === CREATE_FLOW_SYNC_DRAFT_VALUE;
@@ -87,6 +99,11 @@ export function PostLoginDraftTransfer({
     if (attemptedRef.current) return;
 
     attemptedRef.current = true;
+    const releaseWait = waitForAccountDraft();
+    const stopWaiting = () => {
+      releaseWait();
+      setIsLoadingAccount(false);
+    };
 
     const stripSyncDraft = () => {
       const latest = latestRef.current;
@@ -100,19 +117,26 @@ export function PostLoginDraftTransfer({
       latest.router.replace(q ? `${latest.pathname}?${q}` : latest.pathname);
     };
 
-    void (async () => {
+    const goToProfile = () => {
+      // Released now, an empty review would go to the first step instead.
+      stopWaitingRef.current = stopWaiting;
+      latestRef.current.router.replace("/profile");
+    };
+
+    const transfer = async () => {
       const stored = readAnonymousCreateFlowState();
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
 
       if (!local || !isFromLink || !isPendingTransfer(saveId)) {
+        setIsLoadingAccount(true);
         const loaded = await loadServerDraft();
         if (!mountedRef.current) return;
         if (loaded.ok === false) {
           attemptedRef.current = false;
           // Profile says the load failed. An empty step here would invite
           // answers that later replace the draft nobody could read.
-          if (isFromLink) latestRef.current.router.replace("/profile");
+          if (isFromLink) goToProfile();
           return;
         }
         account =
@@ -123,7 +147,7 @@ export function PostLoginDraftTransfer({
         if (local && account && !sameCreateFlowDraftSnapshot(local, account)) {
           clearTransferPendingFlag();
           // Continue on Profile asks before it replaces the browser draft.
-          if (isFromLink) latestRef.current.router.replace("/profile");
+          if (isFromLink) goToProfile();
           return;
         }
       }
@@ -143,6 +167,8 @@ export function PostLoginDraftTransfer({
       let hasStagedAvatar = false;
 
       if (local) {
+        // The step already shows this draft, so it need not wait for the save.
+        stopWaiting();
         const flushed = await flushPendingCommunityAvatar();
         if (!mountedRef.current) return;
         hasStagedAvatar = flushed.status === "failed";
@@ -177,21 +203,44 @@ export function PostLoginDraftTransfer({
         return communityAvatarUrl ? { ...next, communityAvatarUrl } : next;
       });
       stripSyncDraft();
-    })();
-  }, [sessionUser, pathname, syncDraft, saveId, replaceState]);
+    };
+
+    void transfer().finally(() => {
+      if (stopWaitingRef.current !== stopWaiting) stopWaiting();
+    });
+  }, [
+    sessionUser,
+    pathname,
+    syncDraft,
+    saveId,
+    replaceState,
+    waitForAccountDraft,
+  ]);
+
+  if (isLoadingAccount) {
+    return (
+      <Alert
+        type="toast"
+        status="default"
+        title={messages.create.draftHydration.loadingSavedProgress}
+        hasBodyText={false}
+        hasLeadingIcon={false}
+        hasTrailingIcon={false}
+      />
+    );
+  }
 
   if (!hasSaveFailed) return null;
 
   return (
     <Alert
-      type="banner"
+      type="toast"
       status="danger"
       title={messages.create.topNav.draftSaveBannerTitle}
       description={messages.create.topNav.draftSaveBannerDescription}
       onClose={() => {
         setHasSaveFailed(false);
       }}
-      className="w-full"
     />
   );
 }

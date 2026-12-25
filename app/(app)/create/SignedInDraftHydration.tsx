@@ -55,7 +55,13 @@ export function SignedInDraftHydration({
   const pathname = usePathname();
   const router = useRouter();
   const syncDraftParam = searchParams.get("syncDraft");
-  const { replaceState, interactionTouched } = useCreateFlow();
+  const {
+    state,
+    replaceState,
+    interactionTouched,
+    readEarlyText,
+    waitForAccountDraft,
+  } = useCreateFlow();
   const touchedRef = useRef(interactionTouched);
   touchedRef.current = interactionTouched;
 
@@ -63,6 +69,11 @@ export function SignedInDraftHydration({
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const finishedUserIdRef = useRef<string | null>(null);
+  const transferSeenRef = useRef(false);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  });
   const [freshEntryPending, setFreshEntryPending] = useState(false);
 
   // Poll the sessionStorage sentinel set by `prepareFreshCreateFlowEntrySync`.
@@ -92,6 +103,16 @@ export function SignedInDraftHydration({
     if (finishedUserIdRef.current === userId) return;
 
     if (syncDraftParam === "1" || hasTransferPendingFlag()) {
+      transferSeenRef.current = true;
+      return;
+    }
+    // The transfer has filled the page, but this browser's copy is written
+    // after this runs. A second load would move the person to the saved step.
+    if (
+      transferSeenRef.current &&
+      createFlowStateHasProgress(stateRef.current)
+    ) {
+      finishedUserIdRef.current = userId;
       return;
     }
 
@@ -129,13 +150,14 @@ export function SignedInDraftHydration({
     if (isCreateFlowTemplatesPickerPath(pathname)) {
       return;
     }
-    if (touchedRef.current) {
+    if (touchedRef.current && !readEarlyText()) {
       finishedUserIdRef.current = userId;
       return;
     }
 
     let cancelled = false;
     setLoadingHydration(true);
+    const stopWaiting = waitForAccountDraft();
     setLoadFailed(false);
 
     void (async () => {
@@ -149,16 +171,18 @@ export function SignedInDraftHydration({
         }
         const serverDraft = loaded.draft;
 
-        if (touchedRef.current) {
+        const early = readEarlyText();
+        if (touchedRef.current && !early) {
           finishedUserIdRef.current = userId;
           return;
         }
 
         if (serverDraft != null && createFlowStateHasKeys(serverDraft)) {
           const next = serverDraft as CreateFlowState;
-          replaceState(next);
+          replaceState({ ...next, ...early });
           const saved = next.currentStep;
-          if (saved && isValidStep(saved)) {
+          // Someone still typing here is not moved to another step.
+          if (!early && saved && isValidStep(saved)) {
             const urlStep = parseCreateFlowScreenFromPathname(pathname ?? null);
             if (urlStep !== saved) {
               router.replace(`/create/${saved}`);
@@ -167,29 +191,35 @@ export function SignedInDraftHydration({
         }
         finishedUserIdRef.current = userId;
       } finally {
-        if (!cancelled) setLoadingHydration(false);
+        if (!cancelled) {
+          setLoadingHydration(false);
+          stopWaiting();
+        }
       }
     })();
 
     return () => {
       cancelled = true;
+      stopWaiting();
     };
   }, [
     sessionResolved,
     sessionUser,
     syncDraftParam,
     replaceState,
+    readEarlyText,
     pathname,
     router,
     freshEntryPending,
     attempt,
+    waitForAccountDraft,
   ]);
 
   if (loadFailed) {
     const copy = messages.create.draftHydration;
     return (
       <Alert
-        type="banner"
+        type="toast"
         status="danger"
         title={copy.loadFailedTitle}
         description={copy.loadFailedDescription}
@@ -197,7 +227,6 @@ export function SignedInDraftHydration({
         actionLabel={interactionTouched ? undefined : copy.loadFailedRetry}
         onAction={() => setAttempt((n) => n + 1)}
         onClose={() => setLoadFailed(false)}
-        className="w-full"
       />
     );
   }
@@ -206,13 +235,12 @@ export function SignedInDraftHydration({
 
   return (
     <Alert
-      type="banner"
+      type="toast"
       status="default"
       title={messages.create.draftHydration.loadingSavedProgress}
       hasBodyText={false}
       hasLeadingIcon={false}
       hasTrailingIcon={false}
-      className="w-full"
     />
   );
 }

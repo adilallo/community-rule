@@ -3,5 +3,7 @@
   "generateDraft": "Generate draft",
   "generateDraftHint": "Get a first draft for this section",
   "placeholder": "Describe how this card should work",
-  "characterCountTemplate": "{current}/{max}"
+  "characterCountTemplate": "{current}/{max}",
+  "partFinished": "Finished",
+  "partNotWritten": "Not written yet"
 }

@@ -11,5 +11,7 @@
   "lengthError": "A field is too long. Shorten the city or region, description or card text and try again.",
   "sentToastTitle": "Check your email",
   "sentToastDescription": "A link back to your Rule is on its way to {email}.",
+  "sentAgainToastTitle": "New link sent",
+  "sentAgainToastDescription": "We sent a new link to {email}. Use the newest one.",
   "sentToastAction": "Resend"
 }

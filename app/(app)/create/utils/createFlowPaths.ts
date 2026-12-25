@@ -10,6 +10,9 @@ import {
   FIRST_STEP,
 } from "./flowSteps";
 
+/** Associates the name and place fields with the step’s Enter key. */
+export const CREATE_FLOW_TEXT_STEP_FORM_ID = "create-flow-text-step";
+
 /** Associates the save-progress email field with the layout footer submit. */
 export const CREATE_FLOW_COMMUNITY_SAVE_FORM_ID =
   "create-flow-community-save";

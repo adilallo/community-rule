@@ -303,6 +303,72 @@ test.describe("Emailed links to Profile", () => {
     expect(await browserDraftTitle(page)).toBe(DRAFT.title);
   });
 
+  for (const { name, status, opens } of [
+    {
+      name: "opens the saved community, without passing the first step",
+      status: 200,
+      opens: "/create/review",
+    },
+    {
+      name: "opens Profile when the draft cannot be loaded, without passing the first step",
+      status: 500,
+      opens: "/profile",
+    },
+  ]) {
+    test(`the link from Save your progress in a second, empty browser ${name}`, async ({
+      page,
+      browser,
+    }, testInfo) => {
+      const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+      const email = `second-browser-${stamp}@example.org`.toLowerCase();
+      await openPhotoStepAsGuest(page);
+      await sendSaveLink(page, email);
+      const link = await readLinkFor(email);
+
+      const context = await browser.newContext({
+        extraHTTPHeaders: { "x-forwarded-for": `e2e-empty-${stamp}` },
+      });
+      try {
+        const second = await context.newPage();
+        const visited: string[] = [];
+        second.on("framenavigated", (frame) => {
+          if (frame === second.mainFrame()) {
+            visited.push(new URL(frame.url()).pathname);
+          }
+        });
+        let asked = 0;
+        await second.route("**/api/drafts/me", async (route) => {
+          if (route.request().method() !== "GET") return route.continue();
+          asked += 1;
+          // Long enough for the empty screen to act before the draft is here.
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          if (status !== 200) return route.fulfill({ status, body: "{}" });
+          return route.continue();
+        });
+
+        await confirmLink(second, link);
+        await expect(second).toHaveURL(new RegExp(`${opens}$`), {
+          timeout: 15_000,
+        });
+        if (status === 200) {
+          await expect(
+            second.getByRole("heading", { name: "Here is your community" }),
+          ).toBeVisible();
+          await expect(second.getByText(DRAFT.title)).toBeVisible();
+          await expectOneDraftInAccount(second);
+        }
+        expect(asked).toBeGreaterThan(0);
+        expect(
+          visited.filter((path) => path.startsWith("/create")),
+          visited.join(" > "),
+        ).toEqual(visited.filter((path) => path === "/create/review"));
+        expect(visited).toContain("/create/review");
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
   for (const { name, oldFlag } of [
     { name: "its own save link waiting", oldFlag: false },
     { name: "the flag an earlier version stored", oldFlag: true },

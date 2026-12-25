@@ -385,6 +385,23 @@ describe("Create", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("restores focus to the clicked button when the click focused the box around it", () => {
+    renderWithProviders(
+      <main tabIndex={-1}>
+        <CreateOpenHarness />
+      </main>,
+    );
+    const opener = screen.getByRole("button", { name: "Open create dialog" });
+    // What Safari does on a click.
+    fireEvent.pointerDown(opener);
+    act(() => screen.getByRole("main").focus());
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
   it("keeps Tab in the dialog and skips buttons that are off", () => {
     renderWithProviders(
       <>

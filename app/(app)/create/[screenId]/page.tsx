@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CreateFlowScreenView } from "../screens/CreateFlowScreenView";
 import { createFlowStepPath, CREATE_ROUTES } from "../utils/createFlowPaths";
+import { CREATE_FLOW_STEP_TITLES } from "../utils/createFlowStepTitles";
 import { isValidStep } from "../utils/flowSteps";
+import messages from "../../../../messages/en/index";
 import type { CreateFlowStep } from "../types";
 import { routeMetadata } from "../../../../lib/siteMetadata";
 
@@ -19,10 +21,17 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { screenId: raw } = await params;
-  const path = isValidStep(raw)
-    ? createFlowStepPath(raw)
-    : `${CREATE_ROUTES.createRoot}/${raw}`;
-  return routeMetadata(path);
+  if (!isValidStep(raw)) {
+    return routeMetadata(`${CREATE_ROUTES.createRoot}/${raw}`);
+  }
+  return routeMetadata(createFlowStepPath(raw), {
+    title: {
+      absolute: messages.metadata.titleTemplate.replace(
+        "%s",
+        CREATE_FLOW_STEP_TITLES[raw],
+      ),
+    },
+  });
 }
 
 export default async function CreateFlowScreenPage({ params }: PageProps) {

@@ -180,10 +180,18 @@ export type LoadServerDraftResult =
   | { ok: true; draft: CreateFlowState | null }
   | { ok: false };
 
+/** Review stays blank until the draft is in, so a silent server needs a limit. */
+const DRAFT_LOAD_TIMEOUT_MS = 20_000;
+
 /** Tells "this account has no draft" apart from "the draft could not be read". */
 export async function loadServerDraft(): Promise<LoadServerDraftResult> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), DRAFT_LOAD_TIMEOUT_MS);
   try {
-    const res = await fetch("/api/drafts/me", { credentials: "include" });
+    const res = await fetch("/api/drafts/me", {
+      credentials: "include",
+      signal: controller.signal,
+    });
     if (res.status === 401) return { ok: true, draft: null };
     if (!res.ok) return { ok: false };
     const data = await parseJson<{ draft: { payload: unknown } | null }>(res);
@@ -198,6 +206,8 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
     };
   } catch {
     return { ok: false };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

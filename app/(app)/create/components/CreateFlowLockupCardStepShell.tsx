@@ -25,7 +25,7 @@ export function CreateFlowLockupCardStepShell({
       className="pb-[var(--space-2400)] md:pt-[var(--space-600)] lg:my-auto lg:py-[var(--space-600)]"
     >
       <div className="flex w-full min-w-0 flex-col gap-4 md:gap-[var(--space-800)] lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)]">
-        <div className="flex min-w-0 flex-col lg:justify-center">
+        <div className="title-column flex min-w-0 flex-col lg:justify-center">
           <CreateFlowHeaderLockup
             title={lockupTitle}
             description={lockupDescription}

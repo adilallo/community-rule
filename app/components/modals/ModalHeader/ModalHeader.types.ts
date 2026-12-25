@@ -11,11 +11,15 @@ export interface ModalHeaderMenuItem {
 
 export interface ModalHeaderProps {
   onClose?: () => void;
+  /** Draws a back arrow in the place of Close. */
+  onBack?: () => void;
   onMoreOptions?: () => void;
   showCloseButton?: boolean;
   showMoreOptionsButton?: boolean;
   /** When set, used for the close control’s accessible name (e.g. localized). */
   closeButtonAriaLabel?: string;
+  /** When set, used for the back arrow’s accessible name, e.g. "Back to Accounts and keys". */
+  backAriaLabel?: string;
   /** When set, used for the more-options control’s accessible name (e.g. localized). */
   moreOptionsAriaLabel?: string;
   menuAriaLabel?: string;

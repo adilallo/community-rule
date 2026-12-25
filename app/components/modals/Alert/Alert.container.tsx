@@ -18,19 +18,14 @@ import type { AlertProps } from "./Alert.types";
 
 type AlertSizeKey = AlertSizeValue | "responsive";
 
-const PADDING_CLASS: Record<AlertTypeValue, Record<AlertSizeKey, string>> = {
-  toast: {
-    s: "px-[var(--space-500)] pt-[var(--space-400)] pb-[var(--space-500)]",
-    m: "px-[var(--space-1200)] pt-[var(--space-400)] pb-[var(--space-500)]",
-    responsive:
-      "px-[var(--space-500)] pt-[var(--space-400)] pb-[var(--space-500)] md:px-[var(--space-1200)]",
-  },
-  banner: {
-    s: "p-[var(--space-300)]",
-    m: "px-[var(--space-600)] py-[var(--space-400)]",
-    responsive:
-      "p-[var(--space-300)] md:px-[var(--space-600)] md:py-[var(--space-400)]",
-  },
+const TOAST_PADDING_CLASS =
+  "page-container pt-[var(--space-400)] pb-[var(--space-300)]";
+
+const BANNER_PADDING_CLASS: Record<AlertSizeKey, string> = {
+  s: "p-[var(--space-300)]",
+  m: "px-[var(--space-600)] py-[var(--space-400)]",
+  responsive:
+    "p-[var(--space-300)] md:px-[var(--space-600)] md:py-[var(--space-400)]",
 };
 
 const NEUTRAL_PADDING_CLASS =
@@ -126,6 +121,7 @@ const AlertContainer = memo<AlertProps>(
     type: typeProp = "toast",
     size,
     hasLeadingIcon = true,
+    leadingIconName,
     hasBodyText = true,
     onClose,
     hasTrailingIcon = Boolean(onClose),
@@ -139,14 +135,21 @@ const AlertContainer = memo<AlertProps>(
     const sizeKey = size ?? "responsive";
     const colors = STATUS_CLASS[status];
     const iconName: IconName =
-      type === "toast" && status === "positive" ? "check_circle" : "error";
+      leadingIconName ??
+      (type === "toast" && (status === "positive" || status === "default")
+        ? "check_circle"
+        : "error");
 
-    // The clear edge around a filled alert shows only in forced colors, where
-    // the fill is dropped.
-    const shape =
+    const surfaceClasses =
       type === "toast"
-        ? `rounded-t-[var(--radius-200)] border-b-[length:var(--border-large)] border-solid ${colors.edge}`
+        ? `w-full rounded-t-[var(--radius-200)] border-b-[length:var(--border-large)] border-solid ${colors.edge}`
         : `rounded-[var(--radius-200)] ${neutral ? `border border-solid ${colors.edge}` : ""}`;
+    const paddingClasses =
+      type === "toast"
+        ? TOAST_PADDING_CLASS
+        : neutral
+          ? NEUTRAL_PADDING_CLASS
+          : BANNER_PADDING_CLASS[sizeKey];
 
     return (
       <AlertView
@@ -156,7 +159,11 @@ const AlertContainer = memo<AlertProps>(
         hasBodyText={hasBodyText}
         hasTrailingIcon={hasTrailingIcon && Boolean(onClose)}
         className={className}
-        containerClasses={`flex items-center gap-[var(--space-300)] ${neutral ? NEUTRAL_PADDING_CLASS : PADDING_CLASS[type][sizeKey]} ${shape} outline-transparent outline-solid outline-1 -outline-offset-1 ${colors.surface} ${colors.title}`}
+        // The clear edge around a filled alert shows only in forced colors,
+        // where the fill is dropped.
+        surfaceClasses={`${surfaceClasses} outline-transparent outline-solid outline-1 -outline-offset-1 ${colors.surface} ${colors.title}`}
+        contentClasses={`flex items-center gap-[var(--space-300)] ${paddingClasses}`}
+        actionBesideText={type === "toast"}
         titleClasses={`${TITLE_CLASS[type][sizeKey]} w-full`}
         descriptionClasses={`${DESCRIPTION_CLASS[type][sizeKey]} ${colors.description} w-full`}
         iconName={iconName}
