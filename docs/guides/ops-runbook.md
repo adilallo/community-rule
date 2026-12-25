@@ -69,6 +69,16 @@ server job alone cannot establish recovery of either app. Review the
 [recovery evidence](#5-restore-drill-quarterly) for the target with MEDLab.
 **Hold deployment** if any confirmation is missing or recovery is unverified.
 
+**Before any startup, restart or update**, obtain explicit operator
+authorization and verify a current backup of the target app. [Startup](../../scripts/start.sh)
+runs the [team Rule writer](../../prisma/seed/teamRule.ts) even when the
+full seed is skipped. It matches both the draft and adopted titles without
+checking ownership. It can overwrite a matching Rule and make it public,
+then make other featured matches private. Have the operator review every
+match, confirm ownership and the intended content and visibility, and
+resolve any conflicts before proceeding. Keep deployment on hold if any
+of these checks is incomplete.
+
 ### 3.1 Build and push
 
 1. Manually increase `version` in [CloudronManifest.json](../../CloudronManifest.json)
@@ -114,20 +124,24 @@ for any correction. Rolling back code does not reverse a migration.
 
 ### 3.4 Seed data (not every deploy)
 
-Template + facet seed (`MethodFacet` rows for create-flow “Recommended” tags)
-is **not** applied at boot. The adopted team Rule is the exception: container
-start writes that one row so the public catalog does not keep the old draft
-body. Run the template seed once per environment after first install, or
-when recommendations return all-zero scores:
+The [full seed](../../prisma/seed.ts) writes templates and facets and also
+runs the team and [pilot Rule writers](../../prisma/seed/pilotRules.ts).
+The pilot writer matches title aliases on Rules without an account owner.
+Those matches can include guest Rules. It can replace content, feature a
+Rule or make other featured matches private.
+
+**Hold the first seed and every rerun** until the operator explicitly
+authorizes that run, verifies a current backup and completes the
+[ownership review](#3-deploy-a-new-version) for both team titles and all
+pilot aliases. Resolve any ownership, content or visibility conflicts
+before proceeding. Missing recommendations alone do not justify a rerun.
+
+After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
 ```bash
 cloudron exec --app staging.communityrule.info -- \
   node prisma/seed.bundle.cjs
 ```
-
-Re-running is safe (idempotent upserts). JSON lives at `/app/seed-data/` in
-the image — not under `/app/data` (Cloudron localstorage overwrites that
-mount).
 
 ### 3.5 Smoke after deploy
 
@@ -300,7 +314,7 @@ cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
 | No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
 | `/privacy`, `/terms`, `/kit` or `/press` is 404 | Its switch is not `true`, or its text still has square brackets | Check the setting, then the log (§7.1) |
-| No “Recommended” on method cards | Seed not run | §3.4 — `node prisma/seed.bundle.cjs` |
+| No “Recommended” on method cards | Facet data may be missing | Check the catalog and follow the [seed safeguards](#34-seed-data-not-every-deploy). |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
 
 App logs: Cloudron dashboard → *Logs* tab, or `cloudron logs --app <app> -f`.
