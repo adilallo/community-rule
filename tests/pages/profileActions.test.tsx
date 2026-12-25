@@ -8,6 +8,11 @@ import {
   waitFor,
 } from "../utils/test-utils";
 import messages from "../../messages/en/index";
+import {
+  duplicatePublishedRule,
+  duplicateUseCaseTemplate,
+  makeCopyPublishedRule,
+} from "../../lib/create/api";
 import ProfilePageClient from "../../app/(app)/profile/ProfilePageClient";
 
 const router = vi.hoisted(() => ({
@@ -249,6 +254,39 @@ describe("Profile: making a copy of a Rule", () => {
 
     await openProfile();
     expect(screen.getByRole("heading", usual)).toBeInTheDocument();
+  });
+
+  describe.each([
+    ["an example Rule", () => duplicateUseCaseTemplate("mutual-aid")],
+    ["an invitation", () => makeCopyPublishedRule("r9", RULE.title)],
+    ["Profile", () => duplicatePublishedRule("r9")],
+  ])("from %s", (_from, makeCopy) => {
+    const now = new Date().toISOString();
+    const made = { ...RULE, id: "copy", createdAt: now };
+
+    beforeEach(async () => {
+      const reply = () => ({ body: { rule: { ...made, document: {} } } });
+      replies["POST /api/use-cases/mutual-aid/duplicate"] = reply;
+      replies["POST /api/rules/r9/make-copy"] = reply;
+      replies["POST /api/rules/r9/duplicate"] = reply;
+      replies["GET /api/drafts/me"] = () => ({ body: { draft: null } });
+      expect(await makeCopy()).toMatchObject({ ok: true, id: made.id });
+    });
+
+    it.each([
+      ["greets the person as usual", [made], copy.welcomeTitleReturn],
+      [
+        "still says a Rule finished beside it is ready",
+        [made, { ...RULE, createdAt: now }],
+        copy.welcomeTitle,
+      ],
+    ])("%s", async (_name, rules, name) => {
+      replies["GET /api/rules/me"] = () => ({ body: { rules } });
+      await openProfile();
+      expect(
+        screen.getByRole("heading", { level: 1, name }),
+      ).toBeInTheDocument();
+    });
   });
 });
 

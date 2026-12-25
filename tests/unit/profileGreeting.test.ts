@@ -13,9 +13,10 @@ const ago = (hours: number) => new Date(NOW - hours * HOUR).toISOString();
 function rule(
   hoursAgo: number,
   role: MyPublishedRule["role"] = "owner",
+  id = "r1",
 ): MyPublishedRule {
   return {
-    id: "r1",
+    id,
     title: "Oak Street Garden",
     summary: null,
     role,
@@ -25,6 +26,7 @@ function rule(
   };
 }
 
+const copied = rule(1, "owner", "copy");
 const noDraft = { hasDraft: false } as const;
 const draft = (hoursAgo: number) => ({
   hasDraft: true as const,
@@ -49,10 +51,15 @@ describe("profileGreeting", () => {
     ["an old Rule on a new device", [rule(72)], noDraft, null, "return"],
     ["an old draft on a new device", [], draft(72), null, "return"],
     ["an empty account seen before", [], noDraft, 5, "return"],
+    ["a first Rule that is a copy", [copied], noDraft, null, "return"],
+    ["a copy made since the last visit", [copied], noDraft, 5, "return"],
+    ["a copy and a finished Rule", [copied, rule(1)], noDraft, 5, "finished"],
+    ["a copy and a Rule already seen", [copied, rule(9)], noDraft, 5, "return"],
   ] as const)("%s", (_name, rules, savedDraft, visitHoursAgo, expected) => {
     expect(
       profileGreeting({
         rules: [...rules],
+        copiedRuleIds: ["copy"],
         draft: savedDraft,
         lastVisit: visitHoursAgo === null ? null : NOW - visitHoursAgo * HOUR,
         now: NOW,

@@ -59,6 +59,10 @@ import {
 } from "./_components/ProfilePage.view";
 import { leaveAccountDeletedMessage } from "../../../lib/accountDeletedMessage";
 import {
+  clearCopiedRuleIds,
+  readCopiedRuleIds,
+} from "../../../lib/create/copiedRuleIds";
+import {
   clearLastProfileVisit,
   profileGreeting,
   readLastProfileVisit,
@@ -247,6 +251,7 @@ export default function ProfilePageClient() {
         setGreeting(
           profileGreeting({
             rules: r,
+            copiedRuleIds: readCopiedRuleIds(),
             draft: d,
             lastVisit: lastVisit?.at ?? null,
             now,
@@ -691,6 +696,7 @@ export default function ProfilePageClient() {
     if (res.ok) {
       clearBrowserRuleData();
       clearLastProfileVisit();
+      clearCopiedRuleIds();
       leaveAccountDeletedMessage();
       setAccountDeleteOpen(false);
       setAccountDeleteError(null);

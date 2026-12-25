@@ -1,6 +1,7 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import type { RuleShareSettings } from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
+import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
 import { finishTimeLimitMs } from "./stakeholderLimits";
 import { timeLimit } from "./timeLimit";
@@ -894,6 +895,7 @@ export async function makeCopyPublishedRule(
         status: res.status,
       };
     }
+    noteCopiedRuleId(rule.id);
     return {
       ok: true,
       id: rule.id,
@@ -970,6 +972,7 @@ export async function duplicatePublishedRule(
         status: res.status,
       };
     }
+    noteCopiedRuleId(rule.id);
     return { ok: true, id: rule.id, title: rule.title };
   } catch {
     return {
@@ -1008,6 +1011,7 @@ export async function duplicateUseCaseTemplate(
         status: res.status,
       };
     }
+    noteCopiedRuleId(rule.id);
     return { ok: true, id: rule.id, title: rule.title };
   } catch {
     return {
