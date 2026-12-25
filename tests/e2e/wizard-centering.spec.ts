@@ -262,7 +262,7 @@ for (const [step, width, height] of [
   });
 }
 
-for (const width of [360, 390, 768, 1280]) {
+for (const width of [360, 375, 390, 768, 1280]) {
   test(`the Invite buttons share one row at ${width}`, async ({ page }) => {
     await open(page, "confirm-stakeholders", width, 844);
     const boxes = await Promise.all(
