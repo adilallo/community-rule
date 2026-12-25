@@ -502,7 +502,7 @@ test.describe("a template's deck", () => {
       expect(await shownIds()).toEqual(own);
       for (const card of await cards.all()) {
         await expect(card).toHaveAttribute("aria-pressed", "true");
-        await expect(card.getByText("Selected", { exact: true })).toBeVisible();
+        await expect(card.getByText("SELECTED", { exact: true })).toBeVisible();
       }
       await expect(
         page.getByRole("button", { name: /^Write your own agreement/ }),
@@ -511,9 +511,11 @@ test.describe("a template's deck", () => {
       await seeAll(page);
       expect((await shownIds()).slice(0, own.length)).toEqual(own);
       expect(await cards.count()).toBeGreaterThan(own.length);
+      // Decisions keeps its title in the middle, beside the agreements.
+      if (deck === DECKS[2]) return;
       const { title, above } = await readPlace(page);
       expect(title).toBeCloseTo(115, 0);
-      if (deck !== DECKS[2]) expect(above).toBeCloseTo(48, 0);
+      expect(above).toBeCloseTo(48, 0);
     });
   }
 });

@@ -254,7 +254,12 @@ export const ShareView = memo(function ShareView({
             <h1
               id={titleId}
               className={`w-full font-bricolage-grotesque text-medium-heading text-[var(--color-content-default-primary)] ${
-                part === "remove" ? "break-all" : isQuestion ? "" : "truncate"
+                {
+                  remove: "break-all",
+                  share: "truncate",
+                  everyone: "",
+                  turnOff: "",
+                }[part]
               }`}
             >
               {heading}

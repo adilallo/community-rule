@@ -30,7 +30,9 @@ const LONG_DRAFT = {
 function shownCard(page: Page) {
   return page
     .locator("[data-create-flow-main]")
-    .locator(':is([class*="rule-m"], [class*="rule-l"]):not([aria-hidden])')
+    .locator(
+      ':is([class*="rule-m"], [class*="rule-l"]):not([aria-hidden], [aria-hidden] *)',
+    )
     .first();
 }
 
