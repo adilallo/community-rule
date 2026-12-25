@@ -150,6 +150,9 @@ describe("ContentBanner", () => {
     });
     expect(link).toHaveAttribute("href", "/use-cases/mutual-aid-colorado/rule");
     expect(container.querySelector(".pointer-events-none")).toBeNull();
+    expect(link.querySelector("img")).toHaveClass(
+      "md:max-lg:bg-[var(--color-gray-000)]",
+    );
   });
 
   it("renders useCase variant with ContentContainer copy and rule preview", () => {

@@ -138,6 +138,10 @@ function ContentBannerArticleView({
 /**
  * Figma: use case detail ContentBanner (22015:42621) — copy left, Rule preview right.
  */
+/** The Food Not Bombs file carries its own gray (229), so 1.12 lifts that to white too. */
+const TABLET_LOGO_ON_WHITE =
+  "md:max-lg:bg-[var(--color-gray-000)] md:max-lg:brightness-[1.12]";
+
 function ContentBannerUseCaseView({
   post,
   rulePreview,
@@ -199,7 +203,7 @@ function ContentBannerUseCaseView({
                 height={106}
                 draggable={false}
                 unoptimized={rulePreview.iconPath.endsWith(".svg")}
-                className="size-full object-contain"
+                className={`size-full object-contain ${TABLET_LOGO_ON_WHITE}`}
               />
             }
           />
