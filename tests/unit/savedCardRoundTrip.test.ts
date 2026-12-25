@@ -13,8 +13,14 @@ import {
   type MethodCardDetails,
 } from "../../lib/create/methodCardWorkingCopy";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
+import {
+  buildPrintableRuleHtmlDocument,
+  exportStoredRuleAsMarkdown,
+} from "../../lib/create/ruleExport";
+import { buildRuleExportDocument } from "../../lib/create/ruleExportModel";
 import type { MethodFacetGroupKey } from "../../lib/create/removeMethodCardFromFacetSelection";
 import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
 import { savedCardsInDeckOrder, savedCardsState } from "../fixtures/savedCards";
@@ -81,13 +87,63 @@ describe("a finished Rule opened for editing", () => {
     });
   });
 
+  // Rules finished before the card's color was stored open on the first tint.
   it("finishes to the same Rule again when nothing was changed", () => {
-    expect(finish(reopened)).toEqual(document);
+    expect(finish(reopened)).toEqual({
+      ...document,
+      surfaceColor: PREVIEW_SURFACE_TINTS[0],
+    });
   });
 });
 
 describe("a finished Rule on the page", () => {
   const document = finish(savedCardsState);
+
+  // The PDF prints the export document's sections as they stand.
+  it("keeps the deck's order on screen, in RULE.md, in Print and in the PDF", () => {
+    const saved = document.methodSelections as Record<
+      string,
+      { id: string; label: string }[]
+    >;
+    const cards = Object.values(savedCardsInDeckOrder).flatMap((ids) =>
+      ids.map((id) => {
+        const card = Object.values(saved)
+          .flat()
+          .find((entry) => entry.id === id);
+        return card!.label;
+      }),
+    );
+    const inOrder = (titles: string[]) =>
+      titles.filter((title) => cards.includes(title));
+    const rule = { id: "rule-1", title: "Tern Street Tool Library", document };
+    const origin = "https://example.org";
+
+    expect(
+      inOrder(
+        parsePublishedDocumentForCommunityRuleDisplay(document).flatMap(
+          ({ entries }) => entries.map(({ title }) => title),
+        ),
+      ),
+    ).toEqual(cards);
+    expect(
+      inOrder(
+        buildRuleExportDocument(rule, origin).sections.flatMap((section) =>
+          section.cards.map(({ title }) => title),
+        ),
+      ),
+    ).toEqual(cards);
+    const headings = (text: string, pattern: RegExp) =>
+      inOrder([...text.matchAll(pattern)].map((match) => match[1]!.trim()));
+    expect(
+      headings(exportStoredRuleAsMarkdown(rule, origin), /^#+ (.+)$/gm),
+    ).toEqual(cards);
+    expect(
+      headings(
+        buildPrintableRuleHtmlDocument(rule, origin),
+        /<h\d[^>]*>([^<]+)<\/h\d>/g,
+      ),
+    ).toEqual(cards);
+  });
 
   it("prints each kind of added part and leaves the empty one out", () => {
     expect(printedCard(document, "Tuesday radio net")).toEqual({

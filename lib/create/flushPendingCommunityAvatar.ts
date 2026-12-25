@@ -1,5 +1,6 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import { CreateFlowUploadValidationError } from "./createFlowUploadValidation";
+import { readLogoDraft, startNextLogoDraft } from "./logoDraft";
 import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
@@ -15,39 +16,47 @@ export type FlushPendingCommunityAvatarResult =
 /**
  * URL from the last successful flush. The IndexedDB file is removed on
  * success, so a second caller (publish, sign-in transfer) can still apply
- * the same URL if React state has not caught up yet.
- * Cleared when anonymous draft storage is wiped.
+ * the same URL if React state has not caught up yet. Another tab can switch
+ * drafts, so the URL only counts for the draft it was uploaded for.
  */
-let lastUploadedUrl: string | null = null;
-let inFlight: Promise<FlushPendingCommunityAvatarResult> | null = null;
+let lastUploaded: { url: string; draft: string } | null = null;
+let inFlight: {
+  result: Promise<FlushPendingCommunityAvatarResult>;
+  draft: string;
+} | null = null;
 
+/** Call when another draft takes the place of this one. */
 export function forgetFlushedCommunityAvatarUrl(): void {
-  lastUploadedUrl = null;
+  lastUploaded = null;
+  startNextLogoDraft();
 }
 
-async function runFlush(): Promise<FlushPendingCommunityAvatarResult> {
+function uploadedFor(draft: string): FlushPendingCommunityAvatarResult {
+  return lastUploaded?.draft === draft
+    ? { status: "uploaded", url: lastUploaded.url }
+    : { status: "none" };
+}
+
+async function runFlush(
+  draft: string,
+): Promise<FlushPendingCommunityAvatarResult> {
   let file: File | null;
   try {
     file = await readPendingCommunityAvatarFile();
   } catch {
-    return lastUploadedUrl
-      ? { status: "uploaded", url: lastUploadedUrl }
-      : { status: "none" };
+    return uploadedFor(draft);
   }
-  if (!file) {
-    return lastUploadedUrl
-      ? { status: "uploaded", url: lastUploadedUrl }
-      : { status: "none" };
-  }
+  if (!file || readLogoDraft() !== draft) return uploadedFor(draft);
 
   try {
     const { url } = await uploadCreateFlowFile(file, "communityAvatar");
-    lastUploadedUrl = url;
-    await clearPendingCommunityAvatarFile();
+    if (readLogoDraft() !== draft) return { status: "none" };
+    lastUploaded = { url, draft };
+    await clearPendingCommunityAvatarFile(draft);
     return { status: "uploaded", url };
   } catch (err) {
     if (err instanceof CreateFlowUploadValidationError) {
-      await clearPendingCommunityAvatarFile();
+      await clearPendingCommunityAvatarFile(draft);
       return { status: "invalid" };
     }
     return { status: "failed" };
@@ -57,14 +66,23 @@ async function runFlush(): Promise<FlushPendingCommunityAvatarResult> {
 /**
  * Upload the staged community logo, once, even if review and sign-in both ask.
  * A validation failure drops the file. A transient failure leaves it in place.
+ * When another draft has taken over meanwhile, the answer is `none`.
  */
 export function flushPendingCommunityAvatar(): Promise<FlushPendingCommunityAvatarResult> {
-  if (!inFlight) {
-    inFlight = runFlush().finally(() => {
-      inFlight = null;
-    });
-  }
-  return inFlight;
+  const draft = readLogoDraft();
+  if (inFlight?.draft === draft) return inFlight.result;
+  const flush = {
+    draft,
+    result: runFlush(draft)
+      .then((result) =>
+        readLogoDraft() === draft ? result : { status: "none" as const },
+      )
+      .finally(() => {
+        if (inFlight === flush) inFlight = null;
+      }),
+  };
+  inFlight = flush;
+  return flush.result;
 }
 
 /**

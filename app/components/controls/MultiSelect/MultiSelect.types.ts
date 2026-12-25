@@ -75,7 +75,8 @@ export interface MultiSelectProps {
   addButtonAriaLabel?: string;
   /**
    * When `label`, chips are named by their label (plus a warning, if any)
-   * instead of Select/Deselect. Used on final review where chips open a card.
+   * instead of Select/Deselect, and have no pressed state. Used on final review
+   * where chips open a card.
    */
   chipAriaMode?: "toggle" | "label";
   /**

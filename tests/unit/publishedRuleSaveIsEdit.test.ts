@@ -160,6 +160,26 @@ describe("publishedRuleSaveIsEdit", () => {
     expect(publishedRuleSaveIsEdit(own, throughDatabase(own))).toBe(false);
   });
 
+  it("changes nothing in the stored document when nobody touched it", () => {
+    const colored = {
+      ...own,
+      document: { ...own.document, surfaceColor: "hsl(145, 92%, 89%)" },
+    };
+    expect(save(colored)).toEqual(colored);
+  });
+
+  it("is not an edit when only the photo's color came out a shade different", () => {
+    const colored = {
+      ...own,
+      document: { ...own.document, surfaceColor: "hsl(23, 48%, 82%)" },
+    };
+    const saved = save(colored, () => ({
+      previewSurfaceColor: "hsl(24, 48%, 82%)",
+    }));
+    expect(saved.document.surfaceColor).toBe("hsl(24, 48%, 82%)");
+    expect(publishedRuleSaveIsEdit(colored, saved)).toBe(false);
+  });
+
   it("counts a save as an edit when the stored document cannot be opened", () => {
     const broken = {
       summary: null,

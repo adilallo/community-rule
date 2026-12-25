@@ -1,20 +1,45 @@
-import { describe, expect, it, vi } from "vitest";
-import { renderWithProviders as render, screen } from "../utils/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import {
+  renderWithProviders as render,
+  screen,
+  within,
+} from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { InvitedRuleView } from "../../app/(app)/invite/_components/InvitedRuleView";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 import { emptyRuleAgreement } from "../../lib/ruleAgreement";
 
+const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     replace: vi.fn(),
-    push: vi.fn(),
+    push: nav.push,
     prefetch: vi.fn(),
     refresh: vi.fn(),
     back: vi.fn(),
     forward: vi.fn(),
   }),
 }));
+
+const output = vi.hoisted(() => ({ pdf: vi.fn(), print: vi.fn() }));
+vi.mock("../../lib/create/ruleExport", () => ({
+  downloadStoredRuleAsPdf: output.pdf,
+  printStoredRule: output.print,
+}));
+
+const api = vi.hoisted(() => ({ makeCopy: vi.fn() }));
+vi.mock("../../lib/create/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/create/api")>()),
+  makeCopyPublishedRule: api.makeCopy,
+}));
+
+beforeEach(() => {
+  nav.push.mockReset();
+  api.makeCopy.mockReset();
+  output.pdf.mockReset().mockResolvedValue(undefined);
+  output.print.mockReset().mockReturnValue(true);
+});
 
 const document = {
   sections: [
@@ -41,7 +66,7 @@ const baseProps = {
   visibility: RULE_VISIBILITY.private,
   agreement: emptyRuleAgreement(),
   viewerEmail: "reader@example.com",
-  countsSpoken: "one value and zero cards",
+  countsSpoken: "one value and zero agreements",
 };
 
 describe("InvitedRuleView", () => {
@@ -57,6 +82,11 @@ describe("InvitedRuleView", () => {
       ),
     ).toBeInTheDocument();
     expect(
+      screen.getByText(
+        "Only maya@example.com can edit this Rule. You can read it and make a copy.",
+      ),
+    ).toBeInTheDocument();
+    expect(
       screen.getAllByRole("button", { name: "Make a copy of this Rule" })
         .length,
     ).toBeGreaterThan(0);
@@ -65,13 +95,16 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who holds the pen turns on a link. A Rule is public and featured only when a community asks us in writing.",
+        "Every Rule starts private. Only the people Juniper Street Food Share invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Care")).toBeInTheDocument();
     expect(screen.getByText("Not yet agreed")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Record agreement" }),
+      screen.getByText(/has not said yet when it agreed to this Rule\.$/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add when you agreed" }),
     ).not.toBeInTheDocument();
   });
 
@@ -122,7 +155,166 @@ describe("InvitedRuleView", () => {
       screen.getByText("Show of hands at the April meeting."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Record agreement" }),
+      screen.queryByRole("button", { name: "Add when you agreed" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("closes the invitation message", async () => {
+    render(<InvitedRuleView {...baseProps} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Close this message" }),
+    );
+    expect(
+      screen.queryByText("maya@example.com invited you to read this Rule"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens a menu of the Rule's sections from a section's name", async () => {
+    const user = userEvent.setup();
+    render(<InvitedRuleView {...baseProps} />);
+
+    await user.click(screen.getByRole("button", { name: "Values" }));
+
+    expect(
+      within(screen.getByRole("menu", { name: "Sections" })).getByRole(
+        "menuitemradio",
+        { name: "Values" },
+      ),
+    ).toBeChecked();
+  });
+
+  it("shows the community's logo and the Rule's own color", () => {
+    const { container } = render(
+      <InvitedRuleView
+        {...baseProps}
+        document={{
+          ...document,
+          communityAvatarUrl:
+            "/api/uploads/3f0f8f0e-6c0c-4a53-9d0b-3f1f2f3f4f5f",
+          surfaceColor: "hsl(58, 94%, 89%)",
+        }}
+      />,
+    );
+
+    expect(
+      container.querySelector(
+        'img[src="/api/uploads/3f0f8f0e-6c0c-4a53-9d0b-3f1f2f3f4f5f"]',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      (
+        container.querySelector(".section-tint") as HTMLElement
+      ).style.getPropertyValue("--section-surface"),
+    ).toBe("hsl(58, 94%, 89%)");
+  });
+
+  it("says so when the PDF fails, and that it is downloaded when the next one works", async () => {
+    output.pdf.mockRejectedValueOnce(new Error("no font"));
+    render(<InvitedRuleView {...baseProps} />);
+
+    const button = screen.getByRole("button", { name: "Download PDF" });
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not export",
+    );
+
+    await userEvent.click(button);
+    expect(await screen.findByText("Your PDF is downloaded")).toBeVisible();
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent(
+      "Print a copy for anyone who reads on paper.",
+    );
+
+    await userEvent.click(within(notice).getByRole("button"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says how to allow a blocked print window", async () => {
+    output.print.mockReturnValue(false);
+    render(<InvitedRuleView {...baseProps} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Allow pop-ups for this site, then choose Print again.",
+    );
+  });
+
+  describe("Make a copy", () => {
+    const openDialog = async () => {
+      const user = userEvent.setup();
+      render(<InvitedRuleView {...baseProps} />);
+      await user.click(
+        screen.getAllByRole("button", { name: "Make a copy of this Rule" })[0],
+      );
+      return {
+        user,
+        dialog: within(screen.getByRole("dialog")),
+      };
+    };
+
+    it("says what comes with the copy, what stays and who sees it", async () => {
+      const { dialog } = await openDialog();
+      expect(
+        dialog.getByText(
+          "Your copy starts with Juniper Street Food Share’s one value and zero agreements word for word. Change anything that does not fit.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText("1 value and 0 agreements with all their text"),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText("Stays with Juniper Street Food Share"),
+      ).toBeInTheDocument();
+      expect(
+        dialog.getByText(
+          "Only you can see your copy until you invite people or turn on a link. It is in your account, reader@example.com.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("asks for a name under the field, and Enter works", async () => {
+      const { user, dialog } = await openDialog();
+      const name = dialog.getByLabelText("What is your community called?");
+      expect(name).toHaveFocus();
+      await user.click(dialog.getByRole("button", { name: "Make a copy" }));
+      expect(
+        dialog.getByText("Add your community’s name to continue."),
+      ).toBeInTheDocument();
+      expect(name).toHaveFocus();
+      expect(api.makeCopy).not.toHaveBeenCalled();
+
+      api.makeCopy.mockResolvedValue({ ok: false, error: "no" });
+      await user.type(name, " Cedar Tenants {Enter}");
+      expect(api.makeCopy).toHaveBeenCalledWith("rule-1", "Cedar Tenants");
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "Could not make a copy. Try again.",
+      );
+    });
+
+    it("makes one copy on a double press, and can try again after a failure", async () => {
+      const { user, dialog } = await openDialog();
+      api.makeCopy.mockResolvedValueOnce({ ok: false, error: "no" });
+      await user.type(
+        dialog.getByLabelText("What is your community called?"),
+        "Cedar Tenants",
+      );
+      const confirm = dialog.getByRole("button", { name: "Make a copy" });
+      await user.click(confirm);
+      await dialog.findByText("Could not make a copy. Try again.");
+
+      api.makeCopy.mockResolvedValue({
+        ok: true,
+        id: "rule-2",
+        title: "Cedar Tenants",
+        summary: null,
+        document,
+        copiedFromTitle: "Juniper Street Food Share",
+        copiedNameHit: null,
+      });
+      await user.dblClick(confirm);
+      expect(api.makeCopy).toHaveBeenCalledTimes(2);
+      expect(nav.push).toHaveBeenCalledTimes(1);
+    });
   });
 });

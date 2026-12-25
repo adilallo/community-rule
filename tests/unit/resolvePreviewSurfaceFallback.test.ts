@@ -6,6 +6,7 @@ import {
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import {
+  draftHasPhoto,
   persistDraftPreviewSurfaceColor,
   readDraftPreviewSurfaceColor,
   resolvePreviewSurfaceFallback,
@@ -19,7 +20,7 @@ vi.mock("../../lib/create/previewSurfaceColor", async (importOriginal) => {
     >();
   return {
     ...actual,
-    randomPreviewSurfaceColor: vi.fn(() => "hsl(12, 50%, 80%)"),
+    randomPreviewSurfaceColor: vi.fn(() => "hsl(72, 92%, 89%)"),
   };
 });
 
@@ -31,9 +32,9 @@ describe("resolvePreviewSurfaceFallback", () => {
     vi.mocked(randomPreviewSurfaceColor).mockClear();
   });
 
-  it("reuses a valid fill already on React state", () => {
-    expect(resolvePreviewSurfaceFallback("hsl(200, 60%, 80%)")).toBe(
-      "hsl(200, 60%, 80%)",
+  it("reuses a tint already on React state", () => {
+    expect(resolvePreviewSurfaceFallback("hsl(174, 97%, 89%)")).toBe(
+      "hsl(174, 97%, 89%)",
     );
     expect(randomPreviewSurfaceColor).not.toHaveBeenCalled();
   });
@@ -43,18 +44,18 @@ describe("resolvePreviewSurfaceFallback", () => {
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify({
         title: "Oak Park Commons",
-        previewSurfaceColor: "hsl(200, 60%, 80%)",
+        previewSurfaceColor: "hsl(174, 97%, 89%)",
       }),
     );
     expect(resolvePreviewSurfaceFallback(undefined)).toBe(
-      "hsl(200, 60%, 80%)",
+      "hsl(174, 97%, 89%)",
     );
     expect(randomPreviewSurfaceColor).not.toHaveBeenCalled();
   });
 
   it("picks a fill without writing a color-only remnant", () => {
     expect(resolvePreviewSurfaceFallback(undefined)).toBe(
-      "hsl(12, 50%, 80%)",
+      "hsl(72, 92%, 89%)",
     );
     expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
   });
@@ -64,8 +65,8 @@ describe("resolvePreviewSurfaceFallback", () => {
       writeAnonymousCreateFlowState({ title: "Oak Park Commons" }).ok,
     ).toBe(true);
     const rev = window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
-    persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)");
-    expect(readDraftPreviewSurfaceColor()).toBe("hsl(12, 50%, 80%)");
+    persistDraftPreviewSurfaceColor("hsl(72, 92%, 89%)");
+    expect(readDraftPreviewSurfaceColor()).toBe("hsl(72, 92%, 89%)");
     expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(
       rev,
     );
@@ -73,7 +74,7 @@ describe("resolvePreviewSurfaceFallback", () => {
       JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toMatchObject({
       title: "Oak Park Commons",
-      previewSurfaceColor: "hsl(12, 50%, 80%)",
+      previewSurfaceColor: "hsl(72, 92%, 89%)",
     });
   });
 
@@ -98,7 +99,7 @@ describe("resolvePreviewSurfaceFallback", () => {
       String(rev + 1),
     );
 
-    const result = persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)", {
+    const result = persistDraftPreviewSurfaceColor("hsl(72, 92%, 89%)", {
       title: "Tab A",
       communityContext: "From this tab.",
     });
@@ -117,10 +118,46 @@ describe("resolvePreviewSurfaceFallback", () => {
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify({
         title: "Oak Park Commons",
+        previewSurfaceColor: "hsl(174, 97%, 89%)",
+      }),
+    );
+    persistDraftPreviewSurfaceColor("hsl(72, 92%, 89%)");
+    expect(readDraftPreviewSurfaceColor()).toBe("hsl(174, 97%, 89%)");
+  });
+
+  it("swaps the free random color an older draft holds for one of the eight", () => {
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Oak Park Commons",
         previewSurfaceColor: "hsl(200, 60%, 80%)",
       }),
     );
-    persistDraftPreviewSurfaceColor("hsl(12, 50%, 80%)");
-    expect(readDraftPreviewSurfaceColor()).toBe("hsl(200, 60%, 80%)");
+    expect(resolvePreviewSurfaceFallback("hsl(200, 60%, 80%)")).toBe(
+      "hsl(72, 92%, 89%)",
+    );
+    expect(readDraftPreviewSurfaceColor()).toBe("hsl(72, 92%, 89%)");
+  });
+
+  it("puts a photo's color in place of a tint", () => {
+    writeAnonymousCreateFlowState({
+      title: "Oak Park Commons",
+      previewSurfaceColor: "hsl(174, 97%, 89%)",
+    });
+    persistDraftPreviewSurfaceColor("hsl(20, 48%, 82%)");
+    expect(
+      JSON.parse(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}")
+        .previewSurfaceColor,
+    ).toBe("hsl(20, 48%, 82%)");
+  });
+
+  it("knows a guest's photo before it has a URL", () => {
+    writeAnonymousCreateFlowState({ title: "Oak Park Commons" });
+    expect(draftHasPhoto()).toBe(false);
+    writeAnonymousCreateFlowState({
+      title: "Oak Park Commons",
+      communityAvatarFileName: "garden.png",
+    });
+    expect(draftHasPhoto()).toBe(true);
   });
 });
