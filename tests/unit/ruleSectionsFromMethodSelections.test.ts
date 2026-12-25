@@ -171,6 +171,19 @@ describe("sectionFromDecision", () => {
       80,
       "At least 80 percent of the token votes cast and more than half of the members who vote",
     ],
+    ["weight at every vote", "weighted-voting", 100, "All of the weight cast"],
+    [
+      "an everyday token vote at every vote",
+      "token-votes-for-everyday-decisions",
+      100,
+      "All of the votes cast",
+    ],
+    [
+      "a big token vote at every vote",
+      "token-votes-for-big-decisions",
+      100,
+      "All of the token votes cast and more than half of the members who vote",
+    ],
     [
       "a token vote without a number",
       "token-votes-for-big-decisions",

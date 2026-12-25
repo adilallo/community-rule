@@ -170,33 +170,33 @@ const OLD_THREE_QUARTERS_LINES: readonly string[] = [
  * Each line a level has now or had before, with the one line that stands for
  * it when two Rules are compared.
  */
-function comparableLevelLines(): ReadonlyMap<string, string> {
-  const lines = new Map(
-    OLD_THREE_QUARTERS_LINES.map((line) => [
-      line,
-      decisionApproachesMessages.consensusLevelDisplay.supermajorityShare,
-    ]),
-  );
-  for (const sentence of LEVEL_SENTENCE_BY_ID.values()) {
-    for (let level = CONSENSUS_STOPS[0]; level <= 100; level++) {
-      lines.set(
+const COMPARABLE_LEVEL_LINES: ReadonlyMap<string, string> = new Map([
+  ...OLD_THREE_QUARTERS_LINES.map(
+    (line) =>
+      [
+        line,
+        decisionApproachesMessages.consensusLevelDisplay.supermajorityShare,
+      ] as const,
+  ),
+  ...[...LEVEL_SENTENCE_BY_ID.values()].flatMap((sentence) =>
+    Array.from({ length: 101 - CONSENSUS_STOPS[0] }, (_, index) => {
+      const level = CONSENSUS_STOPS[0] + index;
+      return [
         consensusSentence(level, false, sentence),
         consensusSentence(level),
-      );
-    }
-  }
-  return lines;
-}
+      ] as const;
+    }),
+  ),
+]);
 
 /** For comparing two Rules only: a reworded level line is not an edit. */
 export function withComparableLevelLines(
   document: Record<string, unknown>,
 ): Record<string, unknown> {
   if (!Array.isArray(document.sections)) return document;
-  const lines = comparableLevelLines();
   const blockWithLine = (block: Partial<CommunityRuleLabeledBlock>) =>
     block?.label === DEC_LABELS.consensusLevel && typeof block.body === "string"
-      ? { ...block, body: lines.get(block.body) ?? block.body }
+      ? { ...block, body: COMPARABLE_LEVEL_LINES.get(block.body) ?? block.body }
       : block;
   const entryWithLine = (entry: Partial<CommunityRuleEntry>) =>
     Array.isArray(entry?.blocks)

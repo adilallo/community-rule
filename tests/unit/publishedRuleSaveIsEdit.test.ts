@@ -5,6 +5,7 @@ import {
   publishedRuleSaveIsEdit,
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
@@ -53,7 +54,7 @@ function finished(state: CreateFlowState): Rule {
   return throughDatabase({ title, summary, document });
 }
 
-const own = finished({
+const ownState = {
   title: "Fern Street Pantry",
   communityContext: "We share food.",
   communityLocation: "Boulder, CO",
@@ -77,7 +78,43 @@ const own = finished({
       { kind: "text", id: "b1", blockTitle: "Where", placeholderText: "Shed" },
     ],
   },
-} as CreateFlowState);
+} as CreateFlowState;
+const own = finished(ownState);
+
+/** A DAO's Rule from when Weighted voting printed its share of members and was marked for DAOs. */
+const olderDao = (() => {
+  const { title, summary, document } = finished({
+    ...ownState,
+    selectedOrganizationTypeIds: ["dao"],
+    selectedDecisionApproachIds: ["weighted-voting"],
+    decisionApproachDetailsById: {
+      "weighted-voting": decisionApproachPresetFor("weighted-voting"),
+    },
+    sections: [
+      {
+        categoryName: "Communication",
+        entries: [{ title: "Signal", body: "" }],
+      },
+      {
+        categoryName: "Decision-making",
+        entries: [{ title: "Weighted voting", body: "" }],
+      },
+    ],
+  });
+  const today = '"More than half of the weight cast"';
+  const stored = JSON.stringify(document);
+  if (!stored.includes(today)) throw new Error("no printed level");
+  return {
+    title,
+    summary,
+    document: JSON.parse(
+      stored.replaceAll(
+        today,
+        '"More than half of the active members who vote"',
+      ),
+    ) as Record<string, unknown>,
+  };
+})();
 
 const copies: Array<[string, Rule]> = [
   ["A Profile copy", { ...own, title: `${own.title} 2` }],
@@ -89,6 +126,26 @@ const copies: Array<[string, Rule]> = [
       summary: null,
       document: throughDatabase(
         stripCopiedRuleDocument(own.document) as Record<string, unknown>,
+      ),
+    },
+  ],
+  ["A Profile copy of an older DAO Rule", olderDao],
+  [
+    "Make a copy of an older DAO Rule",
+    {
+      ...olderDao,
+      summary: null,
+      document: throughDatabase(
+        stripCopiedRuleDocument(olderDao.document) as Record<string, unknown>,
+      ),
+    },
+  ],
+  [
+    "A copy of an older DAO Rule stored only as text",
+    {
+      ...olderDao,
+      document: (({ methodSelections: _cards, ...text }) => text)(
+        olderDao.document,
       ),
     },
   ],
@@ -158,6 +215,22 @@ describe("publishedRuleSaveIsEdit", () => {
 
   it("is not an edit when the stored Rule is sent back as it is", () => {
     expect(publishedRuleSaveIsEdit(own, throughDatabase(own))).toBe(false);
+  });
+
+  it("keeps Weighted voting and its level in an older DAO Rule, and sees a new level", () => {
+    const opened = createFlowStateForEditingPublishedRule({
+      id: "r1",
+      ...olderDao,
+    });
+    expect(opened.selectedDecisionApproachIds).toEqual(["weighted-voting"]);
+    const details = opened.decisionApproachDetailsById!["weighted-voting"];
+    expect(details.consensusLevel).toBe(51);
+    const moved = save(olderDao, () => ({
+      decisionApproachDetailsById: {
+        "weighted-voting": { ...details, consensusLevel: 67 },
+      },
+    }));
+    expect(publishedRuleSaveIsEdit(olderDao, moved)).toBe(true);
   });
 
   it("counts a save as an edit when the stored document cannot be opened", () => {
