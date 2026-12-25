@@ -320,7 +320,7 @@ export default function NotAllAtOnce() {
           alt="An engraving of a fig wrapped around the trunk of another tree. Twelve paper labels climb the trunk, from draft principles to process version five."
           size={[660, 1008.6]}
           phone={[390, 645]}
-          className="-mx-5 mt-14 w-auto! lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:-mb-32 lg:-ml-10 lg:max-w-[660px] lg2:-ml-16"
+          className="-mx-5 mt-14 w-auto! lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:-mb-32 lg:-ml-10 lg:max-w-[calc(660*var(--px))] lg2:-ml-16"
         />
         <div className="relative -mt-[70px] flex flex-col lg:col-span-5 lg:col-start-7 lg:row-start-2 lg:mt-14 lg:text-[24px] lg:leading-[35px] [&>p~p~p]:indent-[1.5em]">
           <p className={`max-lg:mb-[18px] lg:order-last lg:mt-auto ${CAPTION}`}>
@@ -729,7 +729,7 @@ export default function NotAllAtOnce() {
           alt="Be the brake, crossed out in red pen."
           size={[392, 128]}
           phone={[316, 128]}
-          className="mt-8 -ml-2 max-w-[316px] lg:col-span-4 lg:-mt-1 lg:-ml-3 lg:w-[392px]! lg:max-w-none"
+          className="mt-8 -ml-2 max-w-[316px] lg:col-span-4 lg:-mt-1 lg:-ml-3 lg:w-[calc(392*var(--px))]! lg:max-w-none"
         />
         <div className={`mt-9 lg:mt-11 ${WIDE}`}>
           <p>

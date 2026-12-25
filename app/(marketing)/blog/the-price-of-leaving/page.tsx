@@ -704,7 +704,7 @@ export default function ThePriceOfLeaving() {
                 {plan}
               </p>
               <div
-                className={`mt-auto grid grid-cols-[1fr_auto] gap-x-6 text-[16px] leading-5 lg:grid-cols-[283px_1fr] ${MONO}`}
+                className={`mt-auto grid grid-cols-[1fr_auto] gap-x-6 text-[16px] leading-5 lg2:grid-cols-[283px_1fr] ${MONO}`}
               >
                 <p>
                   Role
@@ -1169,11 +1169,11 @@ export default function ThePriceOfLeaving() {
           </ZineGrid>
           <ZineGrid className="relative order-2 pt-2 pb-9 lg:mt-auto lg:pb-12">
             <p className={`lg:col-span-4 lg:-mr-6 ${LEAD}`}>
-              Default will not fall this year. <br className="max-lg:hidden" />
-              Lower one fee anyway. Alasdair <br className="max-lg:hidden" />
-              Gray reworked a line by Dennis <br className="max-lg:hidden" />
+              Default will not fall this year. <br className="max-lg2:hidden" />
+              Lower one fee anyway. Alasdair <br className="max-lg2:hidden" />
+              Gray reworked a line by Dennis <br className="max-lg2:hidden" />
               Lee into “Work as if you live in the{" "}
-              <br className="max-lg:hidden" />
+              <br className="max-lg2:hidden" />
               early days of a better nation.”
             </p>
           </ZineGrid>
@@ -1403,7 +1403,7 @@ export default function ThePriceOfLeaving() {
           name="009-walkbig"
           alt="The man with the satchel and the cane, much larger, walks off."
           size={[590, 897.5]}
-          className="max-lg:-ml-5 max-lg:w-[calc(100%+2.5rem)]! lg:col-span-6 lg:-ml-10 lg:w-[590px]! lg2:-ml-16"
+          className="max-lg:-ml-5 max-lg:w-[calc(100%+2.5rem)]! lg:col-span-6 lg:-ml-10 lg:w-[calc(590*var(--px))]! lg2:-ml-16"
         />
         <div className="mt-6 lg:col-span-6 lg:col-start-7 lg:mt-[216px] lg:-ml-[26px]">
           <p className="text-[length:calc(41.3*var(--px))] leading-[0.98] tracking-[-0.045em] lg:text-[length:calc(68*var(--px))]">
