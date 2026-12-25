@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Button from "../../../components/buttons/Button";
+import CreateRuleButton from "../../../components/buttons/CreateRuleButton";
 import messages from "../../../../messages/en/index";
 import {
   getAssetPath,
@@ -86,9 +87,9 @@ export function SketchStep() {
         })}
       </ul>
       <div className={ACTIONS_CLASS}>
-        <Button href={links.createRule.href} size="large">
+        <CreateRuleButton href={links.createRule.href} size="large">
           {links.createRule.text}
-        </Button>
+        </CreateRuleButton>
         <a href={`#${HOW_IT_WORKS_SIX_THINGS_ID}`} className={TEXT_LINK_CLASS}>
           {sketch.settleFirst}
         </a>

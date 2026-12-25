@@ -43,7 +43,7 @@ const TopContainer = memo<TopProps>(
     const t = useTranslation("header");
     const tHome = useTranslation("homeHeader");
 
-    const createRuleLink = useCreateRuleLink();
+    const { createRuleLink, draftQuestion } = useCreateRuleLink();
 
     // Log in is a link so it works before the page's scripts run.
     const handleLogInClick = useCallback(
@@ -87,24 +87,27 @@ const TopContainer = memo<TopProps>(
     }
 
     return (
-      <TopView
-        folderTop={folderTop}
-        headerLabel={
-          folderTop
-            ? tHome("ariaLabels.homePageNavigationHeader")
-            : t("ariaLabels.mainNavigationHeader")
-        }
-        navLabel={t("ariaLabels.mainNavigation")}
-        links={links}
-        authLink={authLink}
-        createRule={{
-          label: t("buttons.createRule"),
-          ariaLabel: t("ariaLabels.createNewRule"),
-          ...createRuleLink,
-        }}
-        avatarSources={AVATAR_SOURCES}
-        schemaData={websiteJsonLd(siteOrigin)}
-      />
+      <>
+        <TopView
+          folderTop={folderTop}
+          headerLabel={
+            folderTop
+              ? tHome("ariaLabels.homePageNavigationHeader")
+              : t("ariaLabels.mainNavigationHeader")
+          }
+          navLabel={t("ariaLabels.mainNavigation")}
+          links={links}
+          authLink={authLink}
+          createRule={{
+            label: t("buttons.createRule"),
+            ariaLabel: t("ariaLabels.createNewRule"),
+            ...createRuleLink,
+          }}
+          avatarSources={AVATAR_SOURCES}
+          schemaData={websiteJsonLd(siteOrigin)}
+        />
+        {draftQuestion}
+      </>
     );
   },
 );

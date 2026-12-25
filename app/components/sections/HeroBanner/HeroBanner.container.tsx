@@ -102,7 +102,7 @@ const HeroBannerContainer = memo<HeroBannerProps>(
       };
     }, [storedRuleSections]);
 
-    const createRuleLink = useCreateRuleLink();
+    const { createRuleLink, draftQuestion } = useCreateRuleLink();
 
     const handleOpenPart = useCallback(
       (categoryName: string, chipId: string) => {
@@ -150,25 +150,28 @@ const HeroBannerContainer = memo<HeroBannerProps>(
     const ruleTitle = tHero("ruleCard.title");
 
     return (
-      <HeroBannerView
-        title={title ?? tHome("title")}
-        subtitle={subtitle ?? tHome("subtitle")}
-        description={description ?? tHome("description")}
-        facilitatorCta={tHero("facilitatorCta")}
-        facilitatorHref={tHero("facilitatorHref")}
-        createRuleCta={tHero("createRuleCta")}
-        createRuleLink={createRuleLink}
-        ruleTitle={ruleTitle}
-        ruleDescription={tHero("ruleCard.description")}
-        ruleCategories={ruleCategories}
-        ruleAriaLabel={tHero("openRuleAriaLabel").replace("{title}", ruleTitle)}
-        onOpenRule={() => setFullRuleOpen(true)}
-        fullRuleOpen={fullRuleOpen}
-        fullRuleSections={displaySections}
-        onCloseFullRule={() => setFullRuleOpen(false)}
-        partOverlay={partOverlay}
-        onClosePart={() => setPartOverlay(null)}
-      />
+      <>
+        <HeroBannerView
+          title={title ?? tHome("title")}
+          subtitle={subtitle ?? tHome("subtitle")}
+          description={description ?? tHome("description")}
+          facilitatorCta={tHero("facilitatorCta")}
+          facilitatorHref={tHero("facilitatorHref")}
+          createRuleCta={tHero("createRuleCta")}
+          createRuleLink={createRuleLink}
+          ruleTitle={ruleTitle}
+          ruleDescription={tHero("ruleCard.description")}
+          ruleCategories={ruleCategories}
+          ruleAriaLabel={tHero("openRuleAriaLabel").replace("{title}", ruleTitle)}
+          onOpenRule={() => setFullRuleOpen(true)}
+          fullRuleOpen={fullRuleOpen}
+          fullRuleSections={displaySections}
+          onCloseFullRule={() => setFullRuleOpen(false)}
+          partOverlay={partOverlay}
+          onClosePart={() => setPartOverlay(null)}
+        />
+        {draftQuestion}
+      </>
     );
   },
 );

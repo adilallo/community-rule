@@ -121,7 +121,7 @@ export type ProfilePageViewProps = {
   onDismissActionError: () => void;
   onDismissRulesError: () => void;
   onDismissDraftError: () => void;
-  /** Clears local + server draft (when sync) then routes to `/create` — same fresh start as marketing “Create rule”. */
+  /** Asks before a draft is deleted, as Create rule in the header does. */
   onStartNewCustomRule: () => void;
 };
 

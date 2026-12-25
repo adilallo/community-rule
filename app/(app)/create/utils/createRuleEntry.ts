@@ -1,4 +1,4 @@
-import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasAnswers } from "../../../../lib/create/finishedAnswers";
 import type { CreateFlowStep } from "../types";
 import { readAnonymousCreateFlowState } from "./anonymousDraftStorage";
 import { CREATE_ROUTES, createFlowStepPath } from "./createFlowPaths";
@@ -8,20 +8,20 @@ import { isValidStep } from "./flowSteps";
 const NON_RESUME_STEPS = new Set<CreateFlowStep>(["completed", "edit-rule"]);
 
 export function hasBrowserCreateFlowDraft(): boolean {
-  if (createFlowStateHasProgress(readAnonymousCreateFlowState())) return true;
+  if (createFlowStateHasAnswers(readAnonymousCreateFlowState())) return true;
   return Object.keys(readCoreValueDetailsFromLocalStorage()).length > 0;
 }
 
 /**
- * Path for header / Home / Profile **Create rule**. Never clears the browser
- * draft or `DELETE`s `/api/drafts/me` — resume where the draft was left.
- * Finish of a Rule clears that draft first, so the next Create rule is empty.
+ * Where **Create rule** opens: the step a draft in this browser was left on,
+ * or the first step. `useCreateRuleLink` asks before it, so a draft is still
+ * here only when somebody chose to go on with it.
  */
 export function createRuleEntryPath(): string {
   const local = readAnonymousCreateFlowState();
   const step = local.currentStep;
   if (
-    createFlowStateHasProgress(local) &&
+    createFlowStateHasAnswers(local) &&
     isValidStep(step) &&
     !NON_RESUME_STEPS.has(step)
   ) {

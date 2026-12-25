@@ -40,10 +40,10 @@ import {
 } from "../create/utils/flowSteps";
 import { clearAnonymousCreateFlowStorage } from "../create/utils/anonymousDraftStorage";
 import { clearBrowserRuleData } from "../create/utils/clearBrowserRuleData";
-import { createRuleEntryPath } from "../create/utils/createRuleEntry";
 import { createFlowStepPath } from "../create/utils/createFlowPaths";
 import { continueSavedDraftFromProfile } from "../create/utils/continueSavedDraft";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
+import { useCreateRuleLink } from "../../hooks/useCreateRuleLink";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useResendWait } from "../../hooks/useResendWait";
 import type { DeleteAccountListStatus } from "../../components/modals/DeleteAccount";
@@ -90,6 +90,7 @@ export default function ProfilePageClient() {
   const router = useRouter();
   const { openLogin } = useAuthModal();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
+  const { openCreateRule, draftQuestion } = useCreateRuleLink();
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [sessionFailed, setSessionFailed] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
@@ -566,10 +567,6 @@ export default function ProfilePageClient() {
     })();
   }, [draft, requestConfirm, router, t]);
 
-  const handleStartNewCustomRule = useCallback(() => {
-    router.push(createRuleEntryPath());
-  }, [router]);
-
   const handleRequestDeleteDraft = useCallback(() => {
     setActionError(null);
     setDraftDeleteError(null);
@@ -819,9 +816,10 @@ export default function ProfilePageClient() {
         onExportRuleMarkdown={(id) =>
           void handleExportRule(id, downloadStoredRuleAsMarkdown)
         }
-        onStartNewCustomRule={handleStartNewCustomRule}
+        onStartNewCustomRule={openCreateRule}
       />
       {confirmDialog}
+      {draftQuestion}
     </>
   );
 }

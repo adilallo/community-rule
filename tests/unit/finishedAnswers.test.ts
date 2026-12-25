@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import { answersVersion } from "../../lib/create/finishedAnswers";
+import {
+  answersVersion,
+  createFlowStateHasAnswers,
+} from "../../lib/create/finishedAnswers";
 import { createFlowStateSchema } from "../../lib/server/validation/createFlowSchemas";
 
 const answers: CreateFlowState = {
@@ -51,5 +54,50 @@ describe("answersVersion", () => {
     ["an answer taken away", { communityLocation: undefined }],
   ])("changes with %s", (_name, change) => {
     expect(answersVersion({ ...answers, ...change })).not.toBe(version);
+  });
+});
+
+describe("createFlowStateHasAnswers", () => {
+  it.each<[string, CreateFlowState]>([
+    ["an empty draft", {}],
+    ["blank text and empty lists", { title: "  ", selectedCoreValueIds: [] }],
+    [
+      "what the page wrote on its own",
+      {
+        currentStep: "community-size",
+        previewSurfaceColor: "#abcdef",
+        templateReviewEntryFromCreateFlow: true,
+        serverDraftRevision: "2026-12-01T00:00:00.000Z",
+      },
+    ],
+    [
+      "chips nobody picked",
+      {
+        communityStructureChipSnapshots: {
+          organizationTypes: [
+            { id: "a", label: "A", state: "unselected" },
+          ],
+        },
+        coreValuesChipsSnapshot: [
+          { id: "b", label: "B", state: "unselected" },
+        ],
+      },
+    ],
+  ])("is false for %s", (_name, state) => {
+    expect(createFlowStateHasAnswers(state)).toBe(false);
+  });
+
+  it.each<[string, CreateFlowState]>([
+    ["a name", { title: "Oak Court" }],
+    ["a logo that is not uploaded yet", { communityAvatarFileName: "a.png" }],
+    [
+      "a picked chip",
+      {
+        coreValuesChipsSnapshot: [{ id: "b", label: "B", state: "selected" }],
+      },
+    ],
+    ["an agreement", { selectedCommunicationMethodIds: ["signal"] }],
+  ])("is true for %s", (_name, state) => {
+    expect(createFlowStateHasAnswers(state)).toBe(true);
   });
 });

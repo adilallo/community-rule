@@ -388,11 +388,11 @@ function CreateFlowLayoutContent({
   } = useTemplateReviewActions({
     pathname,
     state,
-    updateState,
     replaceState,
     router,
     fromCreateWizard,
-    signedIn: Boolean(sessionUser),
+    userId: sessionUser?.id ?? null,
+    draftRead,
     requestConfirm,
     markCreateFlowInteraction,
   });
@@ -1002,43 +1002,17 @@ function CreateFlowLayoutContent({
         templateTitle={customizeDialog?.templateTitle ?? ""}
         valuesCount={customizeDialog?.valuesCount ?? 0}
         cardsCount={customizeDialog?.cardsCount ?? 0}
-        initialTitle={
-          fromCreateWizard && typeof state.title === "string"
-            ? state.title
-            : ""
-        }
-        initialDescription={
-          fromCreateWizard && typeof state.communityContext === "string"
-            ? state.communityContext
-            : ""
-        }
-        initialLocation={
-          fromCreateWizard && typeof state.communityLocation === "string"
-            ? state.communityLocation
-            : ""
-        }
-        hideName={
-          fromCreateWizard &&
-          typeof state.title === "string" &&
-          state.title.trim().length > 0
-        }
-        hideLogo={
-          fromCreateWizard &&
-          ((typeof state.communityAvatarUrl === "string" &&
-            state.communityAvatarUrl.trim().length > 0) ||
-            (typeof state.communityAvatarFileName === "string" &&
-              state.communityAvatarFileName.trim().length > 0))
-        }
-        hideDescription={
-          fromCreateWizard &&
-          typeof state.communityContext === "string" &&
-          state.communityContext.trim().length > 0
-        }
-        hideLocation={
-          fromCreateWizard &&
-          typeof state.communityLocation === "string" &&
-          state.communityLocation.trim().length > 0
-        }
+        initialTitle={customizeDialog?.initial.title ?? ""}
+        initialDescription={customizeDialog?.initial.communityContext ?? ""}
+        initialLocation={customizeDialog?.initial.communityLocation ?? ""}
+        hideName={Boolean(customizeDialog?.initial.title.trim())}
+        hideLogo={customizeDialog?.initial.hasLogo ?? false}
+        hideDescription={Boolean(
+          customizeDialog?.initial.communityContext.trim(),
+        )}
+        hideLocation={Boolean(
+          customizeDialog?.initial.communityLocation.trim(),
+        )}
         onClose={closeCustomizeDialog}
         onContinue={confirmCustomizeDialog}
       />
@@ -1064,14 +1038,13 @@ function CreateFlowLayoutContent({
                   const last = readLastPublishedRule();
                   if (!last) return;
                   if (publishedRuleEditWouldReplaceDraft(state, last)) {
+                    const { edit, keep } = messages.draftQuestion;
                     const agreed = await requestConfirm({
-                      title: messages.create.topNav.editReplaceDraftTitle,
-                      description:
-                        messages.create.topNav.editReplaceDraftDescription,
-                      proceedText:
-                        messages.create.topNav.editReplaceDraftProceed,
-                      cancelText:
-                        messages.create.topNav.editReplaceDraftCancel,
+                      title: edit.title,
+                      description: edit.description,
+                      proceedText: edit.proceed,
+                      cancelText: keep,
+                      keepFirst: true,
                     });
                     if (!agreed) return;
                   }

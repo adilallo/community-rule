@@ -1,0 +1,20 @@
+{
+  "_comment": "Asked before a draft is deleted or replaced. The button that keeps the draft comes first and is filled.",
+  "keep": "Keep my draft",
+  "createRule": {
+    "title": "Delete your draft and start a new Rule?",
+    "description": "Your draft will be deleted and cannot be brought back.",
+    "proceed": "Start a new Rule"
+  },
+  "edit": {
+    "title": "Delete your draft and edit this Rule?",
+    "description": "Your draft will be deleted and cannot be brought back.",
+    "proceed": "Edit this Rule"
+  },
+  "template": {
+    "title": "Replace the agreements in your draft?",
+    "description": "The agreements you picked will be deleted and cannot be brought back. Your community’s name and answers are kept.",
+    "useWithoutChanges": "Use without changes",
+    "customize": "Customize"
+  }
+}
