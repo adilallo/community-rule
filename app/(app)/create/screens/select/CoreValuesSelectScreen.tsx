@@ -37,6 +37,7 @@ import {
 } from "../../../../../lib/create/methodCardWizardPrefill";
 import type { CustomMethodCardFieldBlock } from "../../../../../lib/create/customMethodCardFieldBlocks";
 import { uploadCreateFlowFile } from "../../../../../lib/create/uploadToServer";
+import { isTemplateCreatePath } from "../../../../../lib/create/templatePath";
 import { CoreValuesTools, type CoreValuesField } from "./CoreValuesTools";
 
 /** `pending` is a value the Rule does not hold yet: closing it writes nothing. */
@@ -89,8 +90,10 @@ export function CoreValuesSelectScreen() {
 
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
   const { markCreateFlowInteraction, replaceState, state } = useCreateFlow();
-  // Opened from the finished Rule's review, the picks come before the rest.
-  const picksFirst = parseReviewReturnSearchParam(useSearchParams()) !== null;
+  const opensFromReview =
+    parseReviewReturnSearchParam(useSearchParams()) !== null;
+  // Values the Rule or its template already holds would be lost among the rest.
+  const picksFirst = opensFromReview || isTemplateCreatePath(state);
 
   const [initialDraft, setInitialDraft] = useState<{
     details: CoreValueDetailEntry;

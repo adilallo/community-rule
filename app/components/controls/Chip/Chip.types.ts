@@ -48,6 +48,12 @@ export interface ChipProps {
   ariaLabel?: string;
   /** When `radio`, the chip is one answer in a named group. */
   role?: "radio";
+  /**
+   * Whether pressing the chip picks it. Off where it opens something instead,
+   * so screen readers don't hear it as pressed.
+   * @default true
+   */
+  isToggle?: boolean;
 }
 
 export interface ChipViewProps {
@@ -69,6 +75,7 @@ export interface ChipViewProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
   ariaLabel?: string;
   role?: "radio";
+  isToggle: boolean;
   confirmAriaLabel: string;
   typeToAddPlaceholder: string;
   closeAriaLabel: string;

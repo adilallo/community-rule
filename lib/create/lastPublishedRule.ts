@@ -11,6 +11,12 @@ import type { RuleExportSource } from "./ruleExportModel";
  */
 export const CREATE_FLOW_LAST_PUBLISHED_KEY = "createFlow.lastPublished";
 
+/**
+ * Sent on `window` after a write, so a page already showing the finished Rule
+ * redraws. Clearing sends nothing: the page someone is leaving stays as it is.
+ */
+export const LAST_PUBLISHED_WRITTEN_EVENT = "createFlow.lastPublishedWritten";
+
 export const GUEST_COMPLETED_BANNER = {
   claimHint: "claimHint",
   invitesSkipped: "invitesSkipped",
@@ -64,6 +70,7 @@ export function finishedAtIso(value: unknown): string | undefined {
 export function writeLastPublishedRule(data: StoredLastPublishedRule): void {
   if (typeof sessionStorage === "undefined") return;
   sessionStorage.setItem(CREATE_FLOW_LAST_PUBLISHED_KEY, JSON.stringify(data));
+  window.dispatchEvent(new Event(LAST_PUBLISHED_WRITTEN_EVENT));
 }
 
 export function clearLastPublishedRule(): void {

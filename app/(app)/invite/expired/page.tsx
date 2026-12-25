@@ -7,8 +7,8 @@ import { ExpiredInviteScreen } from "../_components/ExpiredInviteScreen";
 function ExpiredInviteFallback() {
   const t = useTranslation("pages.invite");
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-invert-brand-primary)]">
-      <p className="text-[14px] text-[var(--color-content-default-primary)]">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-default-primary)]">
+      <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
         {t("loadingFallback")}
       </p>
     </div>

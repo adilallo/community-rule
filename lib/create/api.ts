@@ -1,5 +1,8 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
-import type { RuleShareSettings } from "../ruleShareTypes";
+import type {
+  GuestRuleShareSettings,
+  RuleShareSettings,
+} from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
 import { noteCopiedRuleId } from "./copiedRuleIds";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
@@ -485,6 +488,7 @@ export type MyPublishedRule = {
   /** `owner` = authored rule; `stakeholder` = accepted invite (view only). */
   role: "owner" | "stakeholder";
   logoUrl: string | null;
+  surfaceColor: string | null;
 };
 
 /**
@@ -845,20 +849,34 @@ export type MakeCopyRuleResult =
     }
   | { ok: false; error: string; status: number };
 
-export async function makeCopyPublishedRule(
+export function makeCopyPublishedRule(
   id: string,
   title: string,
 ): Promise<MakeCopyRuleResult> {
+  return requestCopy(`/api/rules/${encodeURIComponent(id)}/make-copy`, title);
+}
+
+export function duplicateUseCaseTemplate(
+  slug: string,
+  title: string,
+): Promise<MakeCopyRuleResult> {
+  return requestCopy(
+    `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
+    title,
+  );
+}
+
+async function requestCopy(
+  path: string,
+  title: string,
+): Promise<MakeCopyRuleResult> {
   try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(id)}/make-copy`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: jsonHeaders,
-        body: JSON.stringify({ title }),
-      },
-    );
+    const res = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: jsonHeaders,
+      body: JSON.stringify({ title }),
+    });
     const data = (await safeParseJsonResponse(res)) as {
       rule?: {
         id: string;
@@ -983,84 +1001,56 @@ export async function duplicatePublishedRule(
   }
 }
 
-export async function duplicateUseCaseTemplate(
-  slug: string,
-): Promise<DuplicateRuleResult> {
-  try {
-    const res = await fetch(
-      `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
-      {
-        method: "POST",
-        credentials: "include",
-      },
-    );
-    const data = (await safeParseJsonResponse(res)) as {
-      rule?: { id: string; title: string };
-    } | null;
-    const rule = data && typeof data === "object" ? data.rule : undefined;
-    if (!res.ok || !rule) {
-      const fromBody =
-        data && typeof data === "object" ? readApiErrorMessage(data) : null;
-      const msg =
-        fromBody && fromBody !== "Request failed"
-          ? fromBody
-          : PUBLISH_FAILED_FALLBACK;
-      return {
-        ok: false as const,
-        error: msg,
-        status: res.status,
-      };
-    }
-    noteCopiedRuleId(rule.id);
-    return { ok: true, id: rule.id, title: rule.title };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  }
-}
-
-export type FetchRuleShareResult =
-  | { ok: true; share: RuleShareSettings }
+type RuleShareResult<T> =
+  | { ok: true; share: T }
   | { ok: false; status: number; error: string };
 
-function isRuleShareSettings(value: unknown): value is RuleShareSettings {
+export type FetchRuleShareResult = RuleShareResult<RuleShareSettings>;
+
+type FetchGuestRuleShareResult = RuleShareResult<GuestRuleShareSettings>;
+
+function isGuestRuleShareSettings(
+  value: unknown,
+): value is GuestRuleShareSettings {
   if (!value || typeof value !== "object") return false;
   const o = value as Record<string, unknown>;
   return (
     isRuleVisibility(o.visibility) &&
     typeof o.shareUrl === "string" &&
-    typeof o.title === "string" &&
-    typeof o.ownerEmail === "string" &&
-    Array.isArray(o.readers)
+    typeof o.title === "string"
   );
 }
 
-export async function fetchRuleShare(
+function isRuleShareSettings(value: unknown): value is RuleShareSettings {
+  if (!isGuestRuleShareSettings(value)) return false;
+  const o = value as Record<string, unknown>;
+  return typeof o.ownerEmail === "string" && Array.isArray(o.readers);
+}
+
+async function requestRuleShare<T>(
   ruleId: string,
-): Promise<FetchRuleShareResult> {
+  isShare: (_value: unknown) => _value is T,
+  init?: RequestInit,
+): Promise<RuleShareResult<T>> {
   const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/share`,
-      { credentials: "include", signal: limit.signal },
+      { credentials: "include", signal: limit.signal, ...init },
     );
+    const data = await safeParseJsonResponse(res);
     if (!res.ok) {
-      const data = await safeParseJsonResponse(res);
       return {
         ok: false as const,
         status: res.status,
         error: readApiErrorMessage(data),
       };
     }
-    const data = await safeParseJsonResponse(res);
     const share =
       data && typeof data === "object" && "share" in data
         ? (data as { share: unknown }).share
         : null;
-    if (!isRuleShareSettings(share)) {
+    if (!isShare(share)) {
       return {
         ok: false as const,
         status: res.status,
@@ -1079,56 +1069,53 @@ export async function fetchRuleShare(
   }
 }
 
-export async function patchRuleShare(
+function patchShareInit(
+  visibility: "private" | "shared_by_link",
+  communityAgreed?: boolean,
+): RequestInit {
+  return {
+    method: "PATCH",
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      visibility,
+      ...(communityAgreed !== undefined ? { communityAgreed } : {}),
+    }),
+  };
+}
+
+export function fetchRuleShare(ruleId: string): Promise<FetchRuleShareResult> {
+  return requestRuleShare(ruleId, isRuleShareSettings);
+}
+
+export function patchRuleShare(
   ruleId: string,
   visibility: "private" | "shared_by_link",
   communityAgreed?: boolean,
 ): Promise<FetchRuleShareResult> {
-  const limit = timeLimit(REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(ruleId)}/share`,
-      {
-        method: "PATCH",
-        credentials: "include",
-        headers: jsonHeaders,
-        signal: limit.signal,
-        body: JSON.stringify({
-          visibility,
-          ...(communityAgreed !== undefined ? { communityAgreed } : {}),
-        }),
-      },
-    );
-    if (!res.ok) {
-      const data = await safeParseJsonResponse(res);
-      return {
-        ok: false as const,
-        status: res.status,
-        error: readApiErrorMessage(data),
-      };
-    }
-    const data = await safeParseJsonResponse(res);
-    const share =
-      data && typeof data === "object" && "share" in data
-        ? (data as { share: unknown }).share
-        : null;
-    if (!isRuleShareSettings(share)) {
-      return {
-        ok: false as const,
-        status: res.status,
-        error: DRAFT_SAVE_NETWORK_ERROR,
-      };
-    }
-    return { ok: true as const, share };
-  } catch {
-    return {
-      ok: false as const,
-      status: 0,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-    };
-  } finally {
-    limit.clear();
-  }
+  return requestRuleShare(
+    ruleId,
+    isRuleShareSettings,
+    patchShareInit(visibility, communityAgreed),
+  );
+}
+
+/** Logged out, in the browser that finished the Rule. Any other gets a 401. */
+export function fetchGuestRuleShare(
+  ruleId: string,
+): Promise<FetchGuestRuleShareResult> {
+  return requestRuleShare(ruleId, isGuestRuleShareSettings);
+}
+
+export function patchGuestRuleShare(
+  ruleId: string,
+  visibility: "private" | "shared_by_link",
+  communityAgreed?: boolean,
+): Promise<FetchGuestRuleShareResult> {
+  return requestRuleShare(
+    ruleId,
+    isGuestRuleShareSettings,
+    patchShareInit(visibility, communityAgreed),
+  );
 }
 
 export type PatchRuleAgreementResult =

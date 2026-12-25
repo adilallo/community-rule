@@ -138,6 +138,27 @@ describe("POST /api/rules/[id]/duplicate", () => {
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
+  it("saves a name of at most 48 characters", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: "u1",
+      title: "e".repeat(48),
+      summary: null,
+      document: {},
+    });
+    createMock.mockResolvedValueOnce({ id: "r2" });
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/r1/duplicate"),
+      makeContext("r1"),
+    );
+    expect(res.status).toBe(200);
+    expect(createMock.mock.calls[0]?.[0].data.title).toBe(
+      `${"e".repeat(46)} 2`,
+    );
+  });
+
   it("names the copy after the names the person already has, read under the lock", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });

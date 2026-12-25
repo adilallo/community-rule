@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import CommunityLogo from "../../../../components/asset/CommunityLogo";
 import Icon, { type IconName } from "../../../../components/asset/icon";
 import type { CommunityCardAnswers } from "../../../../../lib/create/communityCardAnswers";
 import type messages from "../../../../../messages/en/index";
@@ -45,7 +46,6 @@ interface CommunityCardProps {
   copy: CardCopy;
   answers: CommunityCardAnswers;
   logoUrl: string | null;
-  initials: string;
   /** From 640px. Below it the setup answers are one chip. */
   mdUp: boolean;
   onOpen: (_part: CommunityCardPart) => void;
@@ -123,7 +123,6 @@ export function CommunityCard({
   copy,
   answers,
   logoUrl,
-  initials,
   mdUp,
   onOpen,
 }: CommunityCardProps) {
@@ -167,20 +166,12 @@ export function CommunityCard({
         className={`grid min-h-[97.5px] grid-cols-[105px_minmax(0,1fr)] border-b-[1.5px] md:min-h-[127.5px] md:grid-cols-[138px_minmax(0,1fr)] ${LINE}`}
       >
         <div className="relative size-[72px] self-start pt-[10px] md:size-[106px] md:pt-[8px]">
-          <div
-            className="flex size-[72px] items-center justify-center overflow-hidden rounded-full bg-[var(--color-surface-default-primary)] text-[24px] font-medium leading-[28px] text-[color:var(--color-content-default-primary)] md:size-[106px]"
-          >
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- blob or same-origin upload URL
-              <img
-                src={logoUrl}
-                alt={answers.name}
-                className="size-full object-cover"
-              />
-            ) : (
-              <span aria-hidden="true">{initials}</span>
-            )}
-          </div>
+          <CommunityLogo
+            src={logoUrl}
+            name={answers.name}
+            alt={answers.name}
+            className="size-[72px] md:size-[106px]"
+          />
           <button
             type="button"
             id={communityCardOpenerId("logo")}
