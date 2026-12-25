@@ -22,4 +22,7 @@ export const CREATE_FLOW_SCROLL_END_PAD_CLASS = "pb-12";
 /** The row above the footer where a screen puts a notice about the page. */
 export const CREATE_FLOW_NOTICES_ID = "create-flow-notices";
 
+/** CSS variable on the step with that row's height, on steps that center. */
+export const CREATE_FLOW_NOTICES_HEIGHT = "--create-flow-notices-height";
+
 export const CREATE_FLOW_FOOTER_MESSAGE_ID = "create-flow-footer-message";

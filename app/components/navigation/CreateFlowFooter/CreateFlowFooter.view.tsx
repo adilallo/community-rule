@@ -31,6 +31,8 @@ export function CreateFlowFooterView({
        * their height is kept while there is no line yet. Otherwise the first
        * pick moves the footer. At 390px the longest list needs the smaller
        * gaps to fit in two lines; Back's own padding still keeps it clear.
+       * From 640px the whole sentence can take three lines, 22px taller than
+       * a button. The negative margin lets them use the bar's own padding.
        */}
       <div className="page-container @container text-x-small-paragraph">
         {hasProgressBar && <ProportionBar progress={proportionBarProgress} />}
@@ -64,7 +66,7 @@ export function CreateFlowFooterView({
               <p
                 id={messageId}
                 role="status"
-                className="min-w-0 flex-1 basis-[min-content] text-right text-x-small-paragraph wrap-break-word text-[color:var(--color-content-default-tertiary)] empty:basis-0 @max-[29.1em]:order-first @max-[29.1em]:flex @max-[29.1em]:min-h-[2lh] @max-[29.1em]:min-w-full @max-[29.1em]:flex-col @max-[29.1em]:justify-end md:basis-[7.5rem] md:text-small-paragraph"
+                className="min-w-0 flex-1 basis-[min-content] text-right text-x-small-paragraph wrap-break-word text-[color:var(--color-content-default-tertiary)] empty:basis-0 @max-[29.1em]:order-first @max-[29.1em]:flex @max-[29.1em]:min-h-[2lh] @max-[29.1em]:min-w-full @max-[29.1em]:flex-col @max-[29.1em]:justify-end md:-my-[11px] md:basis-[7.5rem] md:text-small-paragraph"
               >
                 {shortMessage === message ? (
                   message

@@ -13,6 +13,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import { useDeckDraft } from "../../hooks/useDeckDraft";
+import { useCenterInCreateFlowMain } from "../../hooks/useCenterInCreateFlowMain";
 import { useCreateFlowMdUp } from "../../hooks/useCreateFlowMdUp";
 import { useMethodCardDeckOrdering } from "../../hooks/useMethodCardDeckOrdering";
 import { useMethodCardEditor } from "../../hooks/useMethodCardEditor";
@@ -29,6 +30,8 @@ export function DecisionApproachesScreen() {
   const { markCreateFlowInteraction } = useCreateFlow();
   const { state } = useDeckDraft();
   const [expanded, setExpanded] = useState(false);
+  const [cardsRef, centeredLower] = useCenterInCreateFlowMain<HTMLDivElement>();
+  const lower = expanded ? null : (centeredLower ?? null);
 
   const selectedIds = state.selectedDecisionApproachIds ?? [];
   const mergedMethods = useMemo(
@@ -62,26 +65,28 @@ export function DecisionApproachesScreen() {
 
   return (
     <>
-      {/* Below lg the title and the agreements center as one group when they
-          fit. The space makes the shell's 40 above equal to its 48 below. */}
-      <div
-        className={`w-full min-w-0 shrink-0 md:max-lg:pt-[var(--space-200)] lg:contents ${
-          expanded ? "" : "max-lg:my-auto"
-        }`}
+      <CreateFlowTwoColumnSelectShell
+        contentTopBelowMd="space-800"
+        lgVerticalAlign="center-heading"
+        header={
+          // The Undo message shortens the step. Taking its height off here
+          // too keeps the centered title where it was.
+          <div className="w-full min-w-0 max-lg:pb-[var(--space-200)] tall:lg:-mb-[var(--create-flow-notices-height,0px)]">
+            <HeaderLockup
+              title={da.sidebar.title}
+              size={mdUp ? "L" : "M"}
+              justification="left"
+              className="pb-0 pt-[7px] md:pt-[15px] lg:pt-0 [&_h1]:text-balance"
+            />
+          </div>
+        }
       >
-        <CreateFlowTwoColumnSelectShell
-          contentTopBelowMd="space-800"
-          lgVerticalAlign="center-heading"
-          header={
-            <div className="w-full min-w-0 max-lg:pb-[var(--space-200)]">
-              <HeaderLockup
-                title={da.sidebar.title}
-                size={mdUp ? "L" : "M"}
-                justification="left"
-                className="pb-0 lg:pt-0 [&_h1]:text-balance"
-              />
-            </div>
-          }
+        {/* The shell keeps space at the end of its list. Cards that fit are
+            centered without it, or the step would scroll. */}
+        <div
+          ref={cardsRef}
+          style={{ marginTop: lower ?? undefined }}
+          className={`w-full min-w-0 ${lower === null ? "" : "max-lg:-mb-12"}`.trimEnd()}
         >
           <CardStack
             cards={sampleCards}
@@ -104,8 +109,8 @@ export function DecisionApproachesScreen() {
             deckName={da.cardStack.deckName}
             searchCopy={rec.search}
           />
-        </CreateFlowTwoColumnSelectShell>
-      </div>
+        </div>
+      </CreateFlowTwoColumnSelectShell>
       {dialogs}
     </>
   );

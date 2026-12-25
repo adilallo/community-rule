@@ -117,12 +117,16 @@ function expectDeck(
   gap: number,
   { step }: Deck,
   width: number,
+  isAll = false,
 ) {
   // Decisions has its title beside the agreements from 1024.
   if (step === "decision-approaches" && width >= 1024) {
     expect(deck.beside).toBe(true);
-  } else {
+  } else if (isAll) {
     expect(deck.gap).toBeCloseTo(gap, 0);
+  } else {
+    // The agreements sit in the middle of what is left, with this at least.
+    expect(deck.gap).toBeGreaterThan(gap - 0.5);
   }
   expect(deck.underTitle).toBe("");
   if (deck.wordsPerLine.length > 1) {
@@ -145,7 +149,7 @@ for (const { gap, ...viewport } of WINDOWS) {
           await openDeck(page, deck, draft);
           expectDeck(await readDeck(page), gap, deck, viewport.width);
           await seeAll(page);
-          expectDeck(await readDeck(page), gap, deck, viewport.width);
+          expectDeck(await readDeck(page), gap, deck, viewport.width, true);
         });
       }
     });
@@ -254,22 +258,29 @@ for (const { size, ...viewport } of [
   });
 }
 
-/** Where the title, the agreements and See all sit between the two bars. */
+/** Where the title starts on the screen, and what is around the agreements. */
 const readPlace = (page: Page) =>
   page.evaluate(() => {
     const main = document.querySelector("[data-create-flow-main]")!;
-    const bar = main.getBoundingClientRect();
     const title = document.querySelector("main h1")!.getBoundingClientRect();
     const deck = document
       .querySelector('[data-figma-node="19750:19149"]')!
       .getBoundingClientRect();
     return {
-      above: title.top - bar.top,
-      below: bar.bottom - deck.bottom,
-      free: bar.height - (deck.bottom - title.top),
+      title: title.top,
+      above: deck.top - title.bottom,
+      below: main.getBoundingClientRect().bottom - deck.bottom,
       scrolls: main.scrollHeight > main.clientHeight,
     };
   });
+
+const scrollStep = (page: Page, top: number) =>
+  page
+    .locator("[data-create-flow-main]")
+    .evaluate((main, to) => main.scrollTo(0, to), top);
+
+const titleTop = (width: number) => (width < 640 ? 93 : 115);
+const leastGap = (width: number) => (width < 640 ? 24 : width < 1024 ? 32 : 48);
 
 /** Where every agreement and the title are. */
 const readTops = (page: Page) =>
@@ -279,46 +290,89 @@ const readTops = (page: Page) =>
       parts.map((part) => part.getBoundingClientRect().top),
     );
 
-for (const { fits, start, end = 96, decks, ...viewport } of [
-  { width: 390, height: 844, fits: false, start: 44, decks: THREE_DECKS },
-  { width: 390, height: 844, fits: false, start: 44, end: 48, decks: DECIDE },
-  { width: 768, height: 1024, fits: true, start: 36, decks: THREE_DECKS },
-  { width: 768, height: 1024, fits: false, start: 48, end: 48, decks: DECIDE },
-  { width: 768, height: 1400, fits: true, start: 48, decks: DECIDE },
-  { width: 1024, height: 768, fits: false, start: 12, decks: THREE_DECKS },
-  { width: 1280, height: 800, fits: true, start: 12, decks: THREE_DECKS },
-  { width: 1440, height: 900, fits: true, start: 12, decks: THREE_DECKS },
-  { width: 1440, height: 1200, fits: true, start: 12, decks: THREE_DECKS },
+const TALK_AND_CONFLICT = THREE_DECKS.filter(
+  ({ step }) => step !== "membership-methods",
+);
+const JOIN = THREE_DECKS.filter(({ step }) => step === "membership-methods");
+
+for (const { fits, end = 96, decks, ...viewport } of [
+  { width: 390, height: 844, fits: false, decks: THREE_DECKS },
+  { width: 390, height: 844, fits: false, end: 48, decks: DECIDE },
+  { width: 639, height: 900, fits: false, decks: THREE_DECKS },
+  { width: 640, height: 1400, fits: true, decks: DECKS },
+  { width: 768, height: 1024, fits: true, decks: THREE_DECKS },
+  { width: 768, height: 1024, fits: false, end: 48, decks: DECIDE },
+  { width: 768, height: 1400, fits: true, decks: DECKS },
+  { width: 1023, height: 900, fits: true, decks: THREE_DECKS },
+  { width: 1023, height: 1400, fits: true, decks: DECKS },
+  { width: 1024, height: 768, fits: false, decks: THREE_DECKS },
+  { width: 1280, height: 800, fits: true, decks: TALK_AND_CONFLICT },
+  { width: 1280, height: 800, fits: false, decks: JOIN },
+  { width: 1440, height: 900, fits: true, decks: THREE_DECKS },
+  { width: 1440, height: 1200, fits: true, decks: THREE_DECKS },
 ]) {
-  test.describe(`between the bars at ${viewport.width} by ${viewport.height}`, () => {
+  test.describe(`under the title at ${viewport.width} by ${viewport.height}`, () => {
     test.use({ viewport });
+    const gap = leastGap(viewport.width);
 
     for (const deck of decks) {
-      test(`${deck.step} ${fits ? "sits in the middle" : "starts at the top"}, and See all at the top`, async ({
+      test(`${deck.step} ${fits ? "sits in the middle" : "scrolls from the top"}, and See all starts at the top`, async ({
         page,
       }) => {
         await openDeck(page, deck, null);
         const place = await readPlace(page);
-        expect(place.free >= 0).toBe(fits);
+        expect(place.title).toBeCloseTo(titleTop(viewport.width), 0);
         expect(place.scrolls).toBe(!fits);
-        if (fits) {
+        if (fits && place.above > gap + 0.5) {
           expect(Math.abs(place.above - place.below)).toBeLessThanOrEqual(1);
         } else {
-          expect(place.above).toBeCloseTo(start, 0);
-          await page
-            .locator("[data-create-flow-main]")
-            .evaluate((main) => main.scrollTo(0, main.scrollHeight));
+          expect(place.above).toBeCloseTo(gap, 0);
+          expect(place.below).toBeLessThanOrEqual(gap);
+        }
+        if (!fits) {
+          await scrollStep(page, 9999);
           expect((await readPlace(page)).below).toBeCloseTo(end, 0);
         }
 
         await seeAll(page);
-        await page
-          .locator("[data-create-flow-main]")
-          .evaluate((main) => main.scrollTo(0, 0));
-        expect((await readPlace(page)).above).toBeCloseTo(start, 0);
+        const all = await readPlace(page);
+        expect(all.title).toBeCloseTo(titleTop(viewport.width), 0);
+        expect(all.above).toBeCloseTo(gap, 0);
 
         await page.getByRole("button", { name: "Show less" }).click();
-        if (fits) expect(await readPlace(page)).toEqual(place);
+        await scrollStep(page, 0);
+        expect(await readPlace(page)).toEqual(place);
+      });
+    }
+  });
+}
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 639, height: 900 },
+  { width: 640, height: 1400 },
+  { width: 768, height: 1024 },
+  { width: 1023, height: 1400 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`text at 200 percent, ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of viewport.width < 1024 ? DECKS : THREE_DECKS) {
+      test(`${deck.step} starts its title at the same height`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await doubleText(page, "body");
+        // The deck takes its new place in the next frame, not at once.
+        await expect
+          .poll(async () => (await readPlace(page)).above)
+          .toBeCloseTo(leastGap(viewport.width), 0);
+        expect((await readPlace(page)).title).toBeCloseTo(
+          titleTop(viewport.width),
+          0,
+        );
       });
     }
   });
@@ -351,6 +405,7 @@ for (const viewport of [
       expect(Math.abs(await offCenter())).toBeLessThanOrEqual(2);
 
       const list = page.locator("[data-create-flow-keep-place-scroll]");
+      expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
       const scrolled = await list.evaluate((element) => {
         element.scrollTo(0, 300);
         return element.scrollTop;
@@ -409,7 +464,9 @@ test.describe("a template that shows every agreement", () => {
     await expect(
       page.getByRole("button", { name: "Search", exact: true }),
     ).toBeVisible();
-    expect((await readPlace(page)).above).toBeCloseTo(12, 0);
+    const { title, above } = await readPlace(page);
+    expect(title).toBeCloseTo(115, 0);
+    expect(above).toBeCloseTo(48, 0);
   });
 });
 
@@ -418,7 +475,9 @@ test.describe("a window too short to keep the footer in view", () => {
 
   test("starts at the top", async ({ page }) => {
     await openDeck(page, DECKS[0], null);
-    expect((await readPlace(page)).above).toBeCloseTo(36, 0);
+    const { title, above } = await readPlace(page);
+    expect(title).toBeCloseTo(115, 0);
+    expect(above).toBeCloseTo(32, 0);
   });
 });
 
@@ -426,8 +485,13 @@ for (const { decks, ...viewport } of [
   { width: 320, height: 640, decks: DECKS },
   { width: 360, height: 740, decks: DECKS },
   { width: 390, height: 844, decks: DECKS },
-  { width: 768, height: 1024, decks: THREE_DECKS },
-  { width: 1280, height: 800, decks: THREE_DECKS },
+  { width: 639, height: 900, decks: DECKS },
+  { width: 640, height: 1400, decks: DECKS },
+  { width: 768, height: 1024, decks: DECKS },
+  { width: 768, height: 1400, decks: DECIDE },
+  { width: 1023, height: 1400, decks: DECKS },
+  { width: 1024, height: 768, decks: DECKS },
+  { width: 1280, height: 800, decks: DECKS },
 ]) {
   test.describe(`picking at ${viewport.width} by ${viewport.height}`, () => {
     test.use({ viewport });
@@ -783,6 +847,33 @@ for (const { ownRow, ...viewport } of [
   });
 }
 
+test.describe("the whole sentence at 640", () => {
+  test.use({ viewport: { width: 640, height: 1400 } });
+
+  test("leaves the footer its height at three lines", async ({ page }) => {
+    const draft = draftFor([
+      {
+        deck: "decisionApproaches",
+        cardIds: [OWN_CARD],
+        missing: [],
+        short: "",
+      },
+    ]);
+    await openDeck(page, DECKS[2], null);
+    const footer = page.getByRole("contentinfo");
+    const height = (await footer.boundingBox())!.height;
+    await openWithDraft(page, DECKS[2].step, draft);
+    await expect(page.locator("[data-card-id]").first()).toBeVisible();
+    const line = footer.getByRole("status");
+    expect((await line.boundingBox())!.height).toBe(60);
+    expect((await footer.boundingBox())!.height).toBe(height);
+    const bar = (await footer.getByRole("progressbar").boundingBox())!;
+    expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(
+      bar.y + bar.height,
+    );
+  });
+});
+
 for (const width of [320, 390]) {
   test.describe(`text at 200 percent at ${width}`, () => {
     test.use({ viewport: { width, height: 844 } });
@@ -927,6 +1018,9 @@ for (const viewport of LOADING_WINDOWS) {
           await expect(page.locator("[data-card-id]").first()).toBeHidden();
           const before = await readPlaces(page);
           expect(before.tiles.length).toBeGreaterThan(1);
+          if (deck.step !== "decision-approaches" || viewport.width < 1024) {
+            expect(before.title[1]).toBe(titleTop(viewport.width));
+          }
           finish();
           await expect(page.locator("[data-card-id]").first()).toBeVisible();
           expect(await readPlaces(page)).toEqual(before);

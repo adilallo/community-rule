@@ -75,12 +75,17 @@ const CardStackContainer = memo<CardStackProps>(
       // the page up under it, so either press would leave focus off screen.
       if (expanded && searchButtonRef.current) {
         searchButtonRef.current.focus({ preventScroll: true });
-        showListStart();
+        // The page scrolls, or on a wide screen the column the cards are in.
+        let box: HTMLElement | null = listRef.current;
+        while (box) {
+          box.scrollTop = 0;
+          box = box.parentElement;
+        }
         return;
       }
       toggleRef.current?.focus({ preventScroll: true });
       toggleRef.current?.scrollIntoView?.({ block: "center" });
-    }, [expanded, showListStart]);
+    }, [expanded]);
 
     // Fewer cards would otherwise leave the matches above the screen.
     useEffect(() => {
