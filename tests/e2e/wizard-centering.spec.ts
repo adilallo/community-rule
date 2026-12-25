@@ -158,39 +158,43 @@ async function valuesPlaces(page: Page) {
   const main = await box(page.getByRole("main"));
   return {
     title: Math.round(title.y),
-    above: options.y - (title.y + title.height),
+    above: title.y - main.y,
+    gap: options.y - (title.y + title.height),
     below: main.y + main.height - (options.y + options.height),
   };
 }
 
-for (const [width, height, top, fits] of [
-  [390, 844, 93, false],
-  [639, 1000, 93, true],
-  [640, 900, 115, true],
-  [640, 640, 115, false],
-  [768, 1024, 115, true],
-  [1023, 768, 115, true],
+for (const [width, height, gap, tooLongAt] of [
+  [390, 844, 24, 93],
+  [639, 1000, 24, null],
+  [640, 900, 32, null],
+  [640, 640, 32, 115],
+  [768, 1024, 32, null],
+  [1023, 768, 32, null],
 ] as const) {
-  test(`the values title starts at ${top} at ${width} by ${height}`, async ({
+  test(`the values and their title ${tooLongAt ? `start at ${tooLongAt}` : "sit in the middle"} at ${width} by ${height}`, async ({
     page,
   }) => {
     await open(page, "core-values", width, height);
     const before = await valuesPlaces(page);
-    expect(before.title).toBe(top);
-    if (fits)
-      expect(Math.abs(before.above - before.below)).toBeLessThanOrEqual(1);
-    else expect(Math.round(before.above)).toBe(36);
+    expect(Math.round(before.gap)).toBe(gap);
+    if (tooLongAt) expect(before.title).toBe(tooLongAt);
+    else expect(Math.abs(before.above - before.below)).toBeLessThanOrEqual(1);
 
     const expectStill = async () => {
       const now = await valuesPlaces(page);
-      expect(now.title).toBe(top);
       expect(Math.abs(now.above - before.above)).toBeLessThan(0.1);
+      expect(Math.abs(now.gap - before.gap)).toBeLessThan(0.1);
     };
     await button(page, "Search").click();
     await page.getByRole("searchbox").fill("rest");
     await expect(button(page, "Empathy")).toHaveCount(0);
     await expectStill();
     await page.getByRole("searchbox").fill("zzz");
+    await expectStill();
+    await page.keyboard.press("Escape");
+    await expectStill();
+    await button(page, "Write a value").click();
     await expectStill();
     await page.keyboard.press("Escape");
     await expectStill();
@@ -203,12 +207,18 @@ for (const [width, height, top, fits] of [
   });
 }
 
-for (const [width, top] of [
-  [390, 93],
-  [639, 93],
-  [640, 115],
-  [768, 115],
-  [1023, 115],
+test("the values title starts at 244 at 768 by 1024", async ({ page }) => {
+  await open(page, "core-values", 768, 1024);
+  const { title } = await valuesPlaces(page);
+  expect(Math.abs(title - 244)).toBeLessThanOrEqual(1);
+});
+
+for (const [width, top, gap] of [
+  [390, 93, 24],
+  [639, 93, 24],
+  [640, 115, 32],
+  [768, 115, 32],
+  [1023, 115, 32],
 ]) {
   test(`the values title starts at ${top} with text twice as large at ${width}`, async ({
     page,
@@ -227,9 +237,9 @@ for (const [width, top] of [
         el.style.lineHeight = `${line}px`;
       }
     });
-    const { title, above } = await valuesPlaces(page);
-    expect(title).toBe(top);
-    expect(Math.round(above)).toBe(36);
+    const places = await valuesPlaces(page);
+    expect(places.title).toBe(top);
+    expect(Math.round(places.gap)).toBe(gap);
     expect(
       await page
         .getByRole("main")

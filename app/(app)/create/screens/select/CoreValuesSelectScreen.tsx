@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import Button from "../../../../components/buttons/Button";
 import Chip from "../../../../components/controls/Chip";
@@ -148,7 +155,7 @@ export function CoreValuesSelectScreen() {
   const [fieldText, setFieldText] = useState("");
   const optionsRef = useRef<HTMLDivElement>(null);
   // Fewer results would center lower and take the field away from the typist.
-  const [optionsTop, setOptionsTop] = useState<number | null>(null);
+  const [heldHeight, setHeldHeight] = useState(0);
   const typedNameRef = useRef(false);
   const focusAfterRef = useRef<string | null>(null);
 
@@ -505,18 +512,23 @@ export function CoreValuesSelectScreen() {
     <>
     <CreateFlowTwoColumnSelectShell
       lgVerticalAlign="center-heading"
-      centerUnderHeading
-      optionsTop={field ? optionsTop : null}
+      centeredBelowLg
       header={
         <CreateFlowHeaderLockup
           title={cv.header.title}
           justification="left"
+          className="pt-0 pb-0"
         />
       }
     >
       <div
         ref={optionsRef}
-        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] md:gap-[var(--space-300)]"
+        style={
+          field
+            ? ({ "--held-height": `${heldHeight}px` } as CSSProperties)
+            : undefined
+        }
+        className="flex w-full min-w-0 flex-col gap-[var(--space-200)] max-lg:min-h-[var(--held-height,0px)] md:gap-[var(--space-300)]"
       >
         <CoreValuesTools
           copy={cv.tools}
@@ -528,12 +540,9 @@ export function CoreValuesSelectScreen() {
           text={fieldText}
           onTextChange={setFieldText}
           onOpen={(next) => {
-            const options = optionsRef.current;
-            if (options?.parentElement)
-              setOptionsTop(
-                options.getBoundingClientRect().top -
-                  options.parentElement.getBoundingClientRect().top,
-              );
+            setHeldHeight(
+              optionsRef.current?.getBoundingClientRect().height ?? 0,
+            );
             setField(next);
           }}
           onClose={() => {
