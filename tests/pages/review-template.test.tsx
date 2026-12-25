@@ -59,6 +59,18 @@ describe("a template's page", () => {
     vi.mocked(getRuleTemplateBySlug).mockReset();
   });
 
+  it("says it is loading once, over shapes nobody can reach", () => {
+    const { container } = render(<ReviewTemplateLoading />);
+
+    expect(container).toHaveTextContent(/^Loading template$/);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading template");
+    expect(container.querySelector("a, button, input, [tabindex]")).toBeNull();
+    for (const shapes of container.querySelectorAll(".animate-pulse")) {
+      expect(shapes.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(shapes).toHaveClass("motion-reduce:animate-none");
+    }
+  });
+
   it("opens with the template's name, its own words and who it suits", async () => {
     vi.mocked(getRuleTemplateBySlug).mockResolvedValue(
       template("consensus", "Consensus"),

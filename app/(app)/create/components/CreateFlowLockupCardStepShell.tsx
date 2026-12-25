@@ -38,8 +38,10 @@ const CARD_FOCUS_ROOM_CLASS =
   "tall:md:max-lg:[&_:is(a,button)]:scroll-mt-[160px]";
 
 type CreateFlowLockupCardStepShellProps = {
-  lockupTitle: string;
+  lockupTitle?: string;
   lockupDescription?: string;
+  /** Shown in place of the title and description, for a loading page. */
+  lockup?: ReactNode;
   /**
    * Pins the heading where it sits above the card. Only for a short one: a tall
    * one would leave the card no room.
@@ -54,8 +56,9 @@ type CreateFlowLockupCardStepShellProps = {
 
 /** Lockup + card, side by side from `lg`, where only the card scrolls. */
 export function CreateFlowLockupCardStepShell({
-  lockupTitle,
+  lockupTitle = "",
   lockupDescription,
+  lockup,
   pinLockup = false,
   hasProgressBar = false,
   notices,
@@ -73,11 +76,13 @@ export function CreateFlowLockupCardStepShell({
         <div
           className={`title-column flex min-w-0 flex-col lg:justify-center tall:lg:sticky tall:lg:self-start ${sideBySide.lockup} ${sideBySide.column} ${pinLockup ? PINNED_ABOVE_CLASS : ""}`}
         >
-          <CreateFlowHeaderLockup
-            title={lockupTitle}
-            description={lockupDescription}
-            justification="left"
-          />
+          {lockup ?? (
+            <CreateFlowHeaderLockup
+              title={lockupTitle}
+              description={lockupDescription}
+              justification="left"
+            />
+          )}
         </div>
         <div
           className={`flex min-w-0 flex-col items-stretch ${sideBySide.column} ${pinLockup ? CARD_FOCUS_ROOM_CLASS : ""}`}
