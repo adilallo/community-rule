@@ -49,6 +49,9 @@ variable: the limits count stored rows, and the mail claims them.
 Postgres works out the week and adds to the totals. The file empties the
 `WeeklyCount` table.
 
+**Visit totals** (`tests/unit/visitCountsDatabase.test.ts`): the same setup. The
+file empties the `PageVisitCount` and `OutsideSiteCount` tables.
+
 **Pilot Rule seed** (`tests/unit/seedPilotRulesDatabase.test.ts`): the same
 setup. It rewrites and deletes Rules with a pilot name, and proves that the seed
 leaves a Rule alone when someone claims it between the read and the write.

@@ -1,9 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import messages from "../../messages/en/index";
 
-const { queryRawMock, findInquiriesMock, jar } = vi.hoisted(() => ({
+const {
+  queryRawMock,
+  findPagesMock,
+  findSitesMock,
+  findEarlierMock,
+  findInquiriesMock,
+  jar,
+} = vi.hoisted(() => ({
   queryRawMock: vi.fn(),
+  findPagesMock: vi.fn(),
+  findSitesMock: vi.fn(),
+  findEarlierMock: vi.fn(),
   findInquiriesMock: vi.fn(),
   jar: new Map<string, string>(),
 }));
@@ -11,6 +21,8 @@ const { queryRawMock, findInquiriesMock, jar } = vi.hoisted(() => ({
 vi.mock("../../lib/server/db", () => ({
   prisma: {
     $queryRaw: queryRawMock,
+    pageVisitCount: { findMany: findPagesMock, findFirst: findEarlierMock },
+    outsideSiteCount: { findMany: findSitesMock },
     workshopInquiry: { findMany: findInquiriesMock },
   },
 }));
@@ -38,8 +50,14 @@ import WorkshopInquiriesPage from "../../app/(admin)/workshop-inquiries/page";
 import { grantWorkshopInquiryAdmin } from "../../lib/server/workshopInquiryAdmin";
 
 const copy = messages.pages.weeklyCounts;
-const open = async (denied?: string) =>
-  render(await WeeklyCountsPage({ searchParams: Promise.resolve({ denied }) }));
+const open = async (denied?: string, week?: string) =>
+  render(
+    await WeeklyCountsPage({ searchParams: Promise.resolve({ denied, week }) }),
+  );
+const cells = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole("row")
+    .map((row) => [...row.children].map((cell) => cell.textContent));
 
 describe("the weekly counts page", () => {
   beforeEach(() => {
@@ -52,6 +70,9 @@ describe("the weekly counts page", () => {
     vi.stubEnv("SESSION_SECRET", "test-pepper-16chars");
     vi.stubEnv("CLOUDRON_POSTGRESQL_URL", "postgresql://test.invalid/none");
     queryRawMock.mockReset().mockResolvedValue([]);
+    findPagesMock.mockReset().mockResolvedValue([]);
+    findSitesMock.mockReset().mockResolvedValue([]);
+    findEarlierMock.mockReset().mockResolvedValue(null);
     findInquiriesMock.mockReset().mockResolvedValue([]);
   });
 
@@ -70,6 +91,7 @@ describe("the weekly counts page", () => {
     expect(screen.getByLabelText(copy.unlockLabel)).toBeInTheDocument();
     expect(screen.queryByText(copy.unlockError)).not.toBeInTheDocument();
     expect(queryRawMock).not.toHaveBeenCalled();
+    expect(findPagesMock).not.toHaveBeenCalled();
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
@@ -99,11 +121,7 @@ describe("the weekly counts page", () => {
       },
     ]);
     await open();
-    expect(
-      screen
-        .getAllByRole("row")
-        .map((row) => [...row.children].map((cell) => cell.textContent)),
-    ).toEqual([
+    expect(cells(screen.getByRole("table"))).toEqual([
       [
         copy.columns.week,
         copy.columns.started,
@@ -131,6 +149,41 @@ describe("the weekly counts page", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(copy.empty)).toBeInTheDocument();
+  });
+
+  it("shows a week of visits, and names from outside as plain text", async () => {
+    await grantWorkshopInquiryAdmin("correct-password");
+    findPagesMock.mockResolvedValue([
+      { day: new Date("2027-01-25"), page: "/create/", visits: 3 },
+      { day: new Date("2027-01-25"), page: "/learn", visits: 2 },
+      { day: new Date("2027-01-31"), page: "/learn", visits: 9 },
+    ]);
+    findSitesMock.mockResolvedValue([
+      { site: "other", visits: 8 },
+      { site: "news.example.com", visits: 1 },
+    ]);
+    findEarlierMock.mockResolvedValue({ day: new Date("2027-01-20") });
+    await open(undefined, "2027-01-27");
+
+    expect(screen.getByText("Week from 25 January 2027")).toBeInTheDocument();
+    const [pages, sites] = screen.getAllByRole("table");
+    expect(cells(pages)).toEqual([
+      [copy.visits.page, ...copy.visits.days, copy.visits.wholeWeek],
+      ["/learn", "2", "0", "0", "0", "0", "0", "9", "11"],
+      [copy.visits.kinds["/create/"], "3", "0", "0", "0", "0", "0", "0", "3"],
+    ]);
+    expect(cells(sites)).toEqual([
+      [copy.visits.site, copy.visits.wholeWeek],
+      ["news.example.com", "1"],
+      [copy.visits.otherSites, "8"],
+    ]);
+    expect(within(sites).queryByRole("link")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: copy.visits.earlier }),
+    ).toHaveAttribute("href", "/weekly-counts?week=2027-01-18#visits");
+    expect(
+      screen.getByRole("link", { name: copy.visits.later }),
+    ).toHaveAttribute("href", "/weekly-counts?week=2027-02-01#visits");
   });
 
   it("is linked from the workshop messages, and back", async () => {

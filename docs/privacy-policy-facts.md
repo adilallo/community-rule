@@ -52,36 +52,40 @@ until the 12-month delete.
 
 ## Analytics
 
-**Umami**, self-hosted beside the app, with no cookies. Name it in the
-policy. The app loads the tracker only when
-`NEXT_PUBLIC_UMAMI_SRC` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` are set.
-Cookie-free mode is configured on the Umami app, not in this repo.
-See [`docs/guides/ops-runbook.md`](guides/ops-runbook.md) §9.3.
+**Visit totals**, in our own database. We use no analytics program and no
+outside service, and set no cookie. When a page opens, the browser sends our
+own server the page's path, without anything after `?` or `#`, and the name of
+the website the person came from, if any. The server adds one to a total and
+keeps nothing else about the visit: no time, IP address, browser, device,
+language or place. See `lib/server/visitCounts.ts`.
 
-What the browser sends to Umami with each page view:
+- **Pages** (`PageVisitCount`): one number for each page and day. Public pages
+  (Home, Learn, articles, templates, use cases and the like) count under their
+  address. The list is `publicPagePaths()` in `lib/publicPages.ts`, and the
+  server checks it. Every other page counts under its kind: `/create/`,
+  `/login/`, `/profile/`, `/email-change/` or `/other/`.
+- **Pages that show a Rule** (`/r/`, `/rules/`, `/invite/`) are not counted, and
+  the browser sends nothing from them.
+- **Outside sites** (`OutsideSiteCount`): one number for each website and week.
+  Only its name, such as `example.org`, never the full address. A name can
+  itself say something, for example when a group has its own website. After 100
+  names in a week, new ones count as "Other".
+- **Do Not Track.** A browser that sends this signal is not counted. The browser
+  sends nothing, and the server checks again. Global Privacy Control, a
+  different signal, is not checked.
+- **Limits.** To stop false counts, the server keeps in memory how many visits
+  each IP address sent in the current hour, without times or pages. That is
+  cleared after an hour and never stored.
+- **Server logs** are separate. Like any request, a visit leaves a line in
+  Cloudron's request log for 14 days.
 
-- **The page.** Public pages (Home, Learn, articles, templates, use
-  cases and the like) send their address. Every other page sends only
-  its kind: `/r/`, `/rules/`, `/invite/`, `/create/`, `/login/`,
-  `/profile/`, `/email-change/` or `/other/`. No share link, Rule id,
-  token or name is sent. The list of public pages is
-  `umamiPublicPaths()` in `lib/umami.ts`.
-- **The title.** The same text as the page's address. The real title is
-  never sent, because on a Rule it is the group's name.
-- **The previous page.** Treated the same way. If it was on another
-  site, only that site's name is sent.
-- **Nothing after `?` or `#`.**
-- The site's name, screen size and browser language.
+The totals are kept without an end date. Only the team can read them, with the
+password for workshop messages.
 
-Browsers that ask not to be tracked send nothing.
-
-What Umami stores is more than totals. From its public source (3.0.0),
-it keeps one row per page view, with the time and the three items above,
-tied to a visitor code. The code is made from the IP address and browser
-type and changes each month. Beside the code it keeps the browser,
-system, device type, screen size, language, and the country, region and
-city worked out from the IP address. It has no column for the IP address
-itself.
+Until this version went live the site used **Umami**, a second app on our own
+server. It keeps one row for every page view, tied to a visitor code made from
+the IP address and browser type. The app no longer sends it anything. What
+happens to the rows it already has is not decided yet.
 
 **Weekly totals**, in our own database. The `WeeklyCount` table has one row a
 week with four numbers: Rules started, save links sent, Rules finished and, of

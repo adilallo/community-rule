@@ -169,6 +169,26 @@ model WeeklyCount {
   firstInvited Int      @default(0)
 }
 
+/// How often a page was opened on a day in Denver. `page` is a public address or
+/// a kind such as `/create/`, never another address. See lib/server/visitCounts.ts.
+model PageVisitCount {
+  day    DateTime @db.Date
+  page   String
+  visits Int      @default(0)
+
+  @@id([day, page])
+}
+
+/// How often someone arrived from another website in a week. `site` is its name
+/// alone, or "other". `weekStart` is the Monday in Denver.
+model OutsideSiteCount {
+  weekStart DateTime @db.Date
+  site      String
+  visits    Int      @default(0)
+
+  @@id([weekStart, site])
+}
+
 /// Named-admin reads of Rules they do not already hold the pen for or belong to.
 model AdminRuleReadLog {
   id          String   @id @default(cuid())

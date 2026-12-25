@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import messages from "../../../messages/en/index";
 import { routeMetadata } from "../../../lib/siteMetadata";
 import { isDatabaseConfigured } from "../../../lib/server/env";
+import { loadVisitCounts } from "../../../lib/server/visitCounts";
 import { RULE_COUNT_FOLD_THRESHOLD } from "../../../lib/server/ruleLaunchCounts";
 import {
   loadWeeklyCounts,
@@ -15,6 +16,7 @@ import {
   workshopInquiryAdminToken,
 } from "../../../lib/server/workshopInquiryAdmin";
 import TeamPasswordForm from "../_components/TeamPasswordForm";
+import VisitTables from "./_components/VisitTables";
 
 export const metadata: Metadata = routeMetadata("/weekly-counts", {
   title: messages.metadata.weeklyCounts.title,
@@ -61,7 +63,7 @@ function shown(total: number): string {
 export default async function WeeklyCountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ denied?: string }>;
+  searchParams: Promise<{ denied?: string; week?: string | string[] }>;
 }) {
   if (!workshopInquiryAdminToken()) notFound();
 
@@ -78,7 +80,10 @@ export default async function WeeklyCountsPage({
     );
   }
 
-  const weeks = isDatabaseConfigured() ? await loadWeeklyCounts() : [];
+  const week = Array.isArray(params.week) ? params.week[0] : params.week;
+  const [weeks, visits] = isDatabaseConfigured()
+    ? await Promise.all([loadWeeklyCounts(), loadVisitCounts(week)])
+    : [[], null];
 
   return (
     <section className="page-container section-space flex flex-col gap-6 text-[var(--color-content-default-primary)]">
@@ -145,6 +150,12 @@ export default async function WeeklyCountsPage({
           </table>
         </div>
       )}
+      {visits ? (
+        <VisitTables
+          counts={visits}
+          weekLabel={dayLabel(new Date(visits.weekStart), "UTC")}
+        />
+      ) : null}
     </section>
   );
 }

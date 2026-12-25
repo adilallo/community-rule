@@ -1,12 +1,10 @@
 import { Prisma } from "@prisma/client";
-import { logger } from "../logger";
 import { prisma } from "./db";
+import { quietCount } from "./quietCount";
 
 /** 19 January 2027 at midnight in Denver. */
 const DEFAULT_START = "2027-01-19T00:00:00-07:00";
 const HAS_TIME_AND_ZONE = /T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/;
-/** Nobody waits longer than this for a count. It goes on by itself. */
-const MAX_WAIT_MS = 1_000;
 
 type Total = "started" | "saveLinks" | "finished" | "firstInvited";
 
@@ -46,34 +44,9 @@ function addOne(total: Total, weeks: Prisma.Sql): Prisma.Sql {
     DO UPDATE SET ${column} = "WeeklyCount".${column} + 1`;
 }
 
-/**
- * A total is never worth a failed Finish, save link or invitation: this does
- * not throw. The log says which total and what kind of error, but not the
- * error's text, which could name a Rule or an address.
- */
 async function count(total: Total, add: () => Promise<unknown>): Promise<void> {
   if (Date.now() < weeklyCountsStart().getTime()) return;
-  const added = (async () => {
-    try {
-      await add();
-    } catch (err) {
-      logger.error({
-        scope: "weeklyCounts",
-        message: "One event is missing from this total",
-        total,
-        error: err instanceof Error ? err.name : "unknown",
-        code: (err as { code?: unknown } | null)?.code,
-      });
-    }
-  })();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    added,
-    new Promise((resolve) => {
-      timer = setTimeout(resolve, MAX_WAIT_MS);
-    }),
-  ]);
-  clearTimeout(timer);
+  await quietCount("weeklyCounts", total, add);
 }
 
 export function countStartedRule(): Promise<void> {
