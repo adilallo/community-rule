@@ -13,7 +13,7 @@ import {
   emptyConflictManagementDetails,
   emptyDecisionApproachDetails,
   emptyMembershipDetails,
-  methodSupportTextFor,
+  isLibrarySummary,
   publishedMethodDisplayLabel,
 } from "./finalReviewChipPresets";
 import { isDocumentEntry } from "./documentEntryGuards";
@@ -307,7 +307,7 @@ function publishedRowSupportText(
   meta: CreateFlowState["customMethodCardMetaById"],
 ): string | undefined {
   const t = meta?.[id]?.supportText?.trim();
-  return t && t !== methodSupportTextFor(groupKey, id) ? t : undefined;
+  return t && !isLibrarySummary(groupKey, id, t) ? t : undefined;
 }
 
 /**

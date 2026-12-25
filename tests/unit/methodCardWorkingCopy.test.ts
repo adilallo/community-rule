@@ -4,10 +4,14 @@ import {
   MAX_ADDED_PARTS,
   type CustomMethodCardFieldBlock,
 } from "../../lib/create/customMethodCardFieldBlocks";
-import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
+import {
+  decisionApproachPresetFor,
+  membershipPresetFor,
+} from "../../lib/create/finalReviewChipPresets";
 import {
   addMethodCardPart,
   commitMethodCard,
+  decisionStepsWithShare,
   deselectMethodCard,
   differsFromLibraryCard,
   draftMethodCardParts,
@@ -31,6 +35,7 @@ import {
   RADIO_NET_CARD,
   savedCardsState,
 } from "../fixtures/savedCards";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 const LOST_PHONE: CustomMethodCardFieldBlock = {
   kind: "text",
@@ -300,6 +305,150 @@ describe("going back to the library card", () => {
     expect(differsFromLibraryCard(open("communication", RADIO_NET_CARD))).toBe(
       false,
     );
+  });
+
+  describe("when the library's words changed since", () => {
+    const EARLIER = earlier.supermajorityCorePrinciple;
+    const withWords = (
+      group: MethodFacetGroupKey,
+      cardId: string,
+      words: Record<string, string>,
+    ) => write(draftMethodCardParts(open(group, cardId, {})), words);
+
+    it("does not call the earlier Supermajority reason a change", () => {
+      expect(EARLIER).not.toBe(
+        decisionApproachPresetFor("supermajority-rule").corePrinciple,
+      );
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", "supermajority-rule", {
+            corePrinciple: EARLIER,
+          }),
+        ),
+      ).toBe(false);
+    });
+
+    it.each([
+      ["one word changed in it", EARLIER.replace("every high bar", "each bar")],
+      ["a sentence added to it", `${EARLIER} We vote in June.`],
+    ])("calls it a change with %s", (_case, corePrinciple) => {
+      expect(corePrinciple).not.toBe(EARLIER);
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", "supermajority-rule", {
+            corePrinciple,
+          }),
+        ),
+      ).toBe(true);
+    });
+
+    it.each<[MethodFacetGroupKey, string, Record<string, string>]>([
+      ["communication", "signal", { logisticsAdmin: earlier.signalLogistics }],
+      [
+        "decisionApproaches",
+        "petition-and-referendum",
+        { stepByStepInstructions: earlier.petitionSteps },
+      ],
+      [
+        "conflictManagement",
+        "safety-lead",
+        { corePrinciple: earlier.safetyLeadCorePrinciple },
+      ],
+    ])("does not call untouched earlier words in %s a change", (...card) => {
+      const [, , words] = card;
+      expect(differsFromLibraryCard(withWords(...card))).toBe(false);
+      const [[field, text]] = Object.entries(words);
+      expect(
+        differsFromLibraryCard(
+          withWords(card[0], card[1], { [field]: `${text} Ours.` }),
+        ),
+      ).toBe(true);
+    });
+
+    it("knows an earlier summary and keeps it when the card is saved", () => {
+      const summary = earlier.endingAMembershipSummary;
+      const card = draftMethodCardParts(
+        open("membership", "ending-a-membership"),
+      );
+      const saved = { ...card, summary };
+      expect(card.summary).not.toBe(summary);
+      expect(differsFromLibraryCard(saved)).toBe(false);
+      expect(
+        commitMethodCard({}, saved).customMethodCardMetaById?.[card.cardId],
+      ).toEqual({ label: card.name, supportText: summary });
+      expect(
+        differsFromLibraryCard({ ...card, summary: `${summary} Ours.` }),
+      ).toBe(true);
+      expect(differsFromLibraryCard({ ...saved, name: "Goodbyes" })).toBe(true);
+    });
+
+    it("knows an earlier scope list, and calls one scope more or less a change", () => {
+      const withScopes = (scopes: string[]) => {
+        const card = draftMethodCardParts(
+          open("decisionApproaches", "emergency-decisions"),
+        );
+        return {
+          ...card,
+          details: {
+            ...card.details,
+            applicableScope: earlier.emergencyScopes,
+            selectedApplicableScope: scopes,
+          } as MethodCardDetails,
+        };
+      };
+      const scopes = earlier.emergencyScopes;
+      expect(differsFromLibraryCard(withScopes(scopes))).toBe(false);
+      expect(differsFromLibraryCard(withScopes([]))).toBe(true);
+      expect(differsFromLibraryCard(withScopes(scopes.slice(1)))).toBe(true);
+      expect(differsFromLibraryCard(withScopes([...scopes, "Floods"]))).toBe(
+        true,
+      );
+    });
+
+    it("moves the share in earlier steps and has them back at the old share", () => {
+      const own = "It passes with more than half of the votes cast.";
+      const moved = earlier.petitionSteps.replace(
+        own,
+        "It passes with at least three quarters of the votes cast.",
+      );
+      const follow = (steps: string, from: number, to: number) =>
+        decisionStepsWithShare("petition-and-referendum", steps, from, to);
+      expect(moved).not.toBe(earlier.petitionSteps);
+      expect(follow(earlier.petitionSteps, 51, 75)).toBe(moved);
+      expect(follow(moved, 75, 51)).toBe(earlier.petitionSteps);
+    });
+
+    it.each([
+      ["majority-rule", "corePrinciple"],
+      ["supermajority-rule", "objectionsDeadlocks"],
+    ])("calls it a change in %s, %s", (cardId, field) => {
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", cardId, { [field]: EARLIER }),
+        ),
+      ).toBe(true);
+    });
+
+    it("calls a sentence the community added a change, also one the values used to end with", () => {
+      const { corePrinciple } = decisionApproachPresetFor("supermajority-rule");
+      const lastSentence =
+        "We acknowledge a tension with Speed (Voting twice vs opening on time).";
+      expect(
+        differsFromLibraryCard(
+          withWords("decisionApproaches", "supermajority-rule", {
+            corePrinciple: `${corePrinciple} ${lastSentence}`,
+          }),
+        ),
+      ).toBe(true);
+      const { eligibility } = membershipPresetFor("accounts-and-keys");
+      expect(
+        differsFromLibraryCard(
+          withWords("membership", "accounts-and-keys", {
+            eligibility: `${eligibility} ${lastSentence}`,
+          }),
+        ),
+      ).toBe(true);
+    });
   });
 
   it("restores the stored words and drops what was added", () => {

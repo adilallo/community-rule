@@ -14,6 +14,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Button from "../../../components/buttons/Button";
 import HelpTip from "../../../components/controls/HelpTip";
 import Create from "../../../components/modals/Create";
 import { useMessages } from "../../../contexts/MessagesContext";
@@ -34,6 +35,8 @@ export type ValueDialogProps = {
   draft: CoreValueDetailEntry;
   onDraftChange: (_next: CoreValueDetailEntry) => void;
   generateDraft?: CoreValueDetailEntry;
+  /** Meanings Generate draft inserted before the library changed them. */
+  earlierMeanings?: readonly string[];
   onClose: () => void;
   onConfirm: () => void;
   onDeselect?: () => void;
@@ -54,6 +57,7 @@ function ValueDialogComponent({
   draft,
   onDraftChange,
   generateDraft,
+  earlierMeanings,
   onClose,
   onConfirm,
   onDeselect,
@@ -151,13 +155,17 @@ function ValueDialogComponent({
         }
         showBackButton={false}
         changed={addOnly ? undefined : onStep ? stepChanged : changed}
-        showRemoveButton={editing && activeStep == null}
+        startContent={
+          editing && !onStep ? (
+            <Button buttonType="ghost" size="medium" onClick={onDeselect}>
+              {t.deselect}
+            </Button>
+          ) : undefined
+        }
         onCancel={handleRequestClose}
         onNext={onStep ? returnToList : onConfirm}
-        onRemove={onDeselect}
         cancelButtonText={t.cancel}
         nextButtonText={primaryLabel}
-        removeButtonText={t.deselect}
         stepper={false}
         kebabTriggerAriaLabel={kebabTriggerAriaLabel}
         kebabMenuAriaLabel={kebabMenuAriaLabel}
@@ -195,6 +203,7 @@ function ValueDialogComponent({
             onChange={(meaning) => onDraftChange({ ...draft, meaning })}
             placeholder={t.placeholder}
             generateDraftText={generateDraft?.meaning}
+            earlierDraftTexts={earlierMeanings}
             generateDraftLabel={draftField.generateDraft}
             generateDraftHint={t.generateDraftHint}
             filledHint={t.filledHint}

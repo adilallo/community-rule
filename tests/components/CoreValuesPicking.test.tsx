@@ -15,7 +15,9 @@ import {
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/CoreValuesSelectScreen";
+import { coreValuePresetFor } from "../../lib/create/finalReviewChipPresets";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import earlier from "../fixtures/earlierLibraryWords.json";
 
 const search = vi.hoisted(() => ({ value: "" }));
 vi.mock("next/navigation", async (original) => ({
@@ -25,6 +27,7 @@ vi.mock("next/navigation", async (original) => ({
 
 const MEANING_ROW = "What does this value mean to your community?";
 const SIGNALS_ROW = "Signals of violation";
+const EARLIER_ADAPTABILITY = earlier.valueMeanings.adaptability;
 const SIX = coreValues.values.slice(0, 6);
 const SEVENTH = coreValues.values[6];
 
@@ -304,6 +307,74 @@ describe("After the dialog", () => {
     await waitFor(() => expect(chip).toHaveFocus());
     dialog = await openValue("Rest");
     expect(within(dialog).getByText("We stop on Sundays.")).toBeInTheDocument();
+  });
+
+  async function openSavedAdaptability(
+    words: { meaning?: string; signals?: string },
+    row: string,
+  ) {
+    openValues({
+      selectedCoreValueIds: ["adaptability"],
+      coreValueDetailsByChipId: {
+        adaptability: { meaning: "", signals: "", ...words },
+      },
+    });
+    const dialog = await openValue("Adaptability");
+    await userEvent.click(within(dialog).getByRole("button", { name: row }));
+    return within(dialog).getByRole("textbox");
+  }
+
+  it("keeps a first draft saved with the library's earlier words, and still calls it a first draft", async () => {
+    const field = await openSavedAdaptability(
+      { meaning: EARLIER_ADAPTABILITY },
+      MEANING_ROW,
+    );
+    expect(field).toHaveValue(EARLIER_ADAPTABILITY);
+    expect(field).toHaveAccessibleDescription(/^A first draft\./);
+    await userEvent.type(field, " On Sundays.");
+    expect(field).toHaveAccessibleDescription(
+      /^These are your community’s words\./,
+    );
+  });
+
+  it.each([
+    [
+      "changed inside the parentheses of the earlier last sentence",
+      EARLIER_ADAPTABILITY.replace(
+        "keeping our word",
+        "keeping our weekly meeting",
+      ),
+    ],
+    [
+      "changed in the earlier last sentence",
+      EARLIER_ADAPTABILITY.replace("with Reliability", "with our own habits"),
+    ],
+    [
+      "ending in another value's earlier last sentence",
+      `${coreValuePresetFor("adaptability").meaning}${earlier.valueMeanings.agency.slice(
+        coreValuePresetFor("agency").meaning.length,
+      )}`,
+    ],
+  ])("calls a meaning %s the community's words", async (_case, meaning) => {
+    const changed = await openSavedAdaptability({ meaning }, MEANING_ROW);
+    expect(meaning).not.toBe(EARLIER_ADAPTABILITY);
+    expect(changed).toHaveValue(meaning);
+    expect(changed).toHaveAccessibleDescription(
+      /^These are your community’s words\./,
+    );
+  });
+
+  it("does not take the earlier last sentence for the library's in the signals", async () => {
+    const lastSentence = EARLIER_ADAPTABILITY.slice(
+      coreValuePresetFor("adaptability").meaning.length,
+    );
+    const field = await openSavedAdaptability(
+      { signals: coreValuePresetFor("adaptability").signals + lastSentence },
+      SIGNALS_ROW,
+    );
+    expect(field).toHaveAccessibleDescription(
+      /^These are your community’s words\./,
+    );
   });
 
   it("adds a duplicate only with Add to Rule", async () => {
