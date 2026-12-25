@@ -123,6 +123,16 @@ describe("Chip", () => {
     expect(chip.querySelector("svg")).not.toBeNull();
   });
 
+  it("draws the warning at 21 in a small chip, without making it taller", () => {
+    render(<Chip label="Signal" size="s" hasWarning />);
+    const icon = screen
+      .getByRole("button", { name: "Signal, missing words" })
+      .querySelector("svg");
+    expect(icon).toHaveAttribute("width", "21");
+    expect(icon).toHaveAttribute("height", "21");
+    expect(icon).toHaveClass("-my-[4px]", "mr-[var(--space-050)]");
+  });
+
   it("gives Type to add a label, not only a placeholder", () => {
     render(<Chip label="" type="custom" />);
     const input = screen.getByRole("textbox", { name: "Type to add" });
