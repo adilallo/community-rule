@@ -137,12 +137,28 @@ authorizes that run, verifies a current backup and completes the
 pilot aliases. Resolve any ownership, content or visibility conflicts
 before proceeding. Missing recommendations alone do not justify a rerun.
 
+After the backup and before the seed, have the operator look for Rules the
+pilot writer could mistake for a pilot's. These have no owner (`userId` is
+empty), no claim (`claimTokenHash` is empty), are not marked as seeded
+(`seeded` is false) and carry one of the pilots' present or former names:
+
+- Mutual Aid Colorado
+- Boulder Food Not Bombs, Food Not Bombs Boulder
+- Boulder County Street Medics, Boulder Street Medics
+
+If there is any besides the pilot's own Rule, stop. The seed could write
+over it or take it off the public list.
+
 After approval, the staging seed command reads bundled data from `/app/seed-data/`.
 
 ```bash
 cloudron exec --app staging.communityrule.info -- \
   node prisma/seed.bundle.cjs
 ```
+
+Afterwards `/api/rules` must list each pilot group once. A group listed twice
+means someone claimed its old Rule before the seed ran. The seed leaves a
+claimed Rule alone and makes a new one.
 
 ### 3.5 Smoke after deploy
 
