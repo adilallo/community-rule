@@ -1,7 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import upload from "../../messages/en/create/community/communityUpload.json";
 import completed from "../../messages/en/create/reviewAndComplete/completed.json";
 import question from "../../messages/en/components/draftQuestion.json";
+
+const test = base.extend({
+  // A private WebKit window cannot keep a file in IndexedDB, and that is the
+  // only kind the usual `context` opens.
+  context: async ({ context, browserName, playwright }, provide, testInfo) => {
+    if (browserName !== "webkit") return provide(context);
+    const lasting = await playwright.webkit.launchPersistentContext(
+      "",
+      testInfo.project.use,
+    );
+    await provide(lasting);
+    await lasting.close();
+  },
+});
 
 /**
  * Opening a finished Rule while this browser holds another draft, with what
@@ -158,15 +172,13 @@ const stageLogo = (page: Page) =>
         request.onsuccess = () => {
           const db = request.result;
           const write = db.transaction("communityAvatar", "readwrite");
-          write
-            .objectStore("communityAvatar")
-            .put(
-              {
-                file,
-                draft: localStorage.getItem("create-flow-logo-draft") ?? "",
-              },
-              "pending",
-            );
+          write.objectStore("communityAvatar").put(
+            {
+              file,
+              draft: localStorage.getItem("create-flow-logo-draft") ?? "",
+            },
+            "pending",
+          );
           write.onerror = () => reject(write.error);
           write.oncomplete = () => {
             db.close();
