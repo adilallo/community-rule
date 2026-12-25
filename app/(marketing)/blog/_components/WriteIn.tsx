@@ -2,17 +2,37 @@ import messages from "../../../../messages/en/index";
 
 const { blank, blankDate } = messages.pages.blogPost.writeIn;
 
-/** A line to write on, on paper. A screen reader hears the word instead. */
-export function Blank({ kind }: { kind?: "date" }) {
+const LINE =
+  "inline-block h-[1.1em] max-w-full border-b border-current align-[-0.27em]";
+
+/**
+ * A line to write on, on paper. A screen reader hears the word instead.
+ * `className` sets the width; a date always has the same three lines.
+ */
+export function Blank({
+  kind,
+  className = "w-[9em]",
+}: {
+  kind?: "date";
+  className?: string;
+}) {
+  if (kind === "date") {
+    return (
+      <>
+        <span aria-hidden="true" className="whitespace-nowrap">
+          <span className={`${LINE} w-[2em]`} /> /{" "}
+          <span className={`${LINE} w-[2em]`} /> /{" "}
+          <span className={`${LINE} w-[2.6em]`} />
+        </span>
+        <span className="sr-only">{blankDate}</span>
+      </>
+    );
+  }
+
   return (
     <>
-      <span
-        aria-hidden="true"
-        className={`inline-block max-w-full border-b border-current align-baseline ${
-          kind === "date" ? "w-[6em]" : "w-[9em]"
-        }`}
-      />
-      <span className="sr-only">{kind === "date" ? blankDate : blank}</span>
+      <span aria-hidden="true" className={`${LINE} ${className}`} />
+      <span className="sr-only">{blank}</span>
     </>
   );
 }

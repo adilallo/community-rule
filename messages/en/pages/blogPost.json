@@ -2,7 +2,9 @@
   "_comment": "Article page. Figma: Archive / Learn article (22043:24010; phone 26205:201762)",
   "printZine": {
     "label": "Print this zine",
-    "ariaLabel": "Print this zine, opens in a new tab"
+    "ariaLabel": "Print this zine, opens in a new tab",
+    "pages": "PDF, {pages} pages on {sheets} sheets of letter paper",
+    "fold": "Print on both sides and flip on the short edge. Fold in half and staple."
   },
   "alsoInAnthology": "Also in the CommunityRule Anthology.",
   "writeIn": {

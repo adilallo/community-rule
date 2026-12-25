@@ -11,5 +11,5 @@ thumbnail:
   vertical: "operational-security-mutual-aid-vertical.svg"
   horizontal: "operational-security-mutual-aid-horizontal.svg"
 background:
-  color: "#FFFFFF"
+  color: "#EFDDB5"
 ---

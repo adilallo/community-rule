@@ -4,9 +4,9 @@ description: "Somebody in your group already decides. Write down who."
 author: "prefigure.coop"
 date: "2025-08-01"
 related:
+  - "how-chaos-concentrates-control"
   - "resolving-active-conflicts"
   - "integrating-new-members-without-dilution"
-  - "how-chaos-concentrates-control"
 thumbnail:
   vertical: "making-decisions-without-hierarchy-vertical.svg"
   horizontal: "making-decisions-without-hierarchy-horizontal.svg"

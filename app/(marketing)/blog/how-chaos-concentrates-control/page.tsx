@@ -1,233 +1,545 @@
+import { Archivo, STIX_Two_Text } from "next/font/google";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
-import { Blank, WriteInLines, WriteInTable } from "../_components/WriteIn";
+import { Blank, WriteInTable } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
+import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
-import "../blog.css";
+
+const sans = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
+const serif = STIX_Two_Text({
+  subsets: ["latin"],
+  variable: "--font-stix",
+});
 
 export const metadata = zineMetadata("007");
 
+const SANS = "font-[family-name:var(--font-archivo)]";
+const TITLE = `font-extrabold tracking-[-0.04em] ${SANS}`;
+const H2 = `text-[length:calc(66.3*var(--px))] leading-[0.92] lg:text-[length:calc(140.8*var(--px))] ${TITLE}`;
+const H3 = `text-[26px] leading-8 font-bold tracking-[-0.01em] lg:text-[30px] lg:leading-9 ${SANS}`;
+const TEST = `text-[23px] leading-[29px] font-bold tracking-[-0.01em] lg:text-[26px] lg:leading-8 ${SANS}`;
+const CAPTION = `mt-5 text-[15px] leading-[21px] font-medium ${SANS}`;
+const COST = "text-[17px] leading-[27px] lg:text-[18px] lg:leading-7";
+const BAND = "bg-[#121212] text-[#deded8]";
+const ON_BAND = "absolute whitespace-nowrap";
+const SCALED = "relative [--u:calc(100cqw/390)] lg:[--u:calc(100cqw/1280)]";
+const ROW = "mt-11 gap-y-8 lg:mt-20 lg:items-center";
+const BUTTON = `h-12! border-2 border-current text-[16px] font-semibold ${SANS}`;
+const LINK =
+  "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
+
+const PRINCIPLES = [
+  {
+    word: "NAME",
+    rule: (
+      <>
+        <strong>Name the job and the person.</strong> Work left to anyone gets
+        done by nobody or by the same person forever. The members decide what
+        the job is, who holds it and until when.
+      </>
+    ),
+  },
+  {
+    word: "ANSWER",
+    rule: (
+      <>
+        <strong>Make each role answer to the members.</strong> Ask for a report
+        at every meeting and write down how members can recall the holder.
+      </>
+    ),
+  },
+  {
+    word: "SPREAD",
+    rule: (
+      <>
+        <strong>Spread the jobs.</strong> No job should stop because one member
+        is away.
+      </>
+    ),
+  },
+  {
+    word: "ROTATE",
+    rule: (
+      <>
+        <strong>Rotate and review.</strong> Rotate the facilitator and the note
+        taker on a fixed schedule. Freeman’s reason is that a job one person
+        holds too long, formally or not, comes to be seen as theirs. Payroll and
+        the books need experience, so their holders keep long terms while the
+        members take turns checking the work.
+      </>
+    ),
+  },
+  {
+    word: "MATCH",
+    rule: (
+      <>
+        <strong>Match the job to the person.</strong> Freeman’s tests are
+        ability, interest and responsibility. Add the time each person has. Ask
+        who can do the job and who wants to learn it before anyone asks who was
+        here first, then teach it to the members who asked.
+      </>
+    ),
+  },
+  {
+    word: "TELL",
+    rule: (
+      <>
+        <strong>Tell every member, and tell them often.</strong> Write every
+        decision in a log that all members can read. Keeping the log takes
+        someone a little time every week, and the job should rotate like the
+        facilitator’s. Decide together what stays inside the group, and write
+        that down too.
+      </>
+    ),
+  },
+  {
+    word: "SHARE",
+    rule: (
+      <>
+        <strong>Share the keys.</strong> Put every password and account in two
+        hands, each with their own login wherever the service allows it, as{" "}
+        <ZineLink number="002">002 Who Holds the Keys</ZineLink> shows. At the
+        bank, add a second signer. Make sure two members know every outside
+        contact. A second holder is a second way to lose a key, so choose both
+        with care. The books are a key. If members cannot read the books, the
+        bookkeeper runs the money.
+      </>
+    ),
+  },
+];
+
 export default function HowChaosConcentratesControl() {
   return (
-    <ZinePage number="007">
-      <div className="post-body page-container page-measure text-medium-paragraph md:text-large-paragraph">
+    <ZinePage
+      number="007"
+      className={`${sans.variable} ${serif.variable} font-[family-name:var(--font-stix)] text-[17px] leading-[27px] text-[#121212] lg:text-[19px] lg:leading-[30px] [&_p+p]:mt-[15px]`}
+    >
+      <div className={SCALED}>
         <ZineArt
-          name="lines-to-the-title"
+          name="007-cover"
           alt="Red lines start at the edges of the page and run round and round, closer each time, until they end at the title."
+          size={[1280, 780]}
+          phone={[390, 640]}
+          first
         />
-        <h1>How Chaos Concentrates Control</h1>
-        <p>
+        <h1
+          className={`top-[calc(342.8*var(--u))] left-[calc(83.8*var(--u))] text-[length:calc(45*var(--u))] leading-[0.92] lg:top-[calc(294.2*var(--u))] lg:left-[calc(623.8*var(--u))] lg:text-[length:calc(84*var(--u))] ${ON_BAND} ${TITLE}`}
+        >
+          How Chaos <br />
+          Concentrates <br />
+          Control
+        </h1>
+        <p
+          className={`absolute top-[calc(479.8*var(--u))] left-[calc(86*var(--u))] w-[calc(262*var(--u))] text-[length:calc(16.5*var(--u))] leading-[1.27] font-semibold lg:top-[calc(548.2*var(--u))] lg:left-[calc(628*var(--u))] lg:w-[calc(442*var(--u))] lg:text-[length:calc(23*var(--u))] lg:leading-[1.304] ${SANS}`}
+        >
           Tell people nobody is in charge and somebody still ends up holding the
           keys.
         </p>
-        <p className="text-small-paragraph">By prefigure.coop</p>
-        <p className="text-small-paragraph">CommunityRule Anthology 007</p>
-        <h2>The door is open</h2>
-        <ZineArt
-          name="open-door"
-          alt="A door in a plan drawing stands open. Behind the wall nine loose chips lie about, joined to nothing. The edge of the door runs on as a line to the text below."
-        />
-        <p className="text-large-heading">
-          A group that will not look at its own structure still has bosses, and
-          nobody can check them.
-        </p>
-        <p>
-          Mutual aid groups and co-ops often refuse an executive director or a
-          boss and tell each new member that nobody is in charge.
-        </p>
-        <p>
-          In 1970 Jo Freeman gave a talk in Beulah, Mississippi, about women’s
-          liberation groups that called themselves leaderless and structureless.
-          The magazine The Second Wave printed it in 1972 as The Tyranny of
-          Structurelessness. She argued that no group is structureless, because
-          any group that meets for long enough will structure itself. Some
-          members talk and some listen. Some know the answers. Others have to
-          ask the ones who know, and over time the patterns harden. What a group
-          can still choose is whether its members can see that structure and
-          change it.
-        </p>
-        <ZineArt
-          name="org-chart"
-          alt="Nine labeled chips stand apart with no lines between them. In the middle a dashed org chart puts nine boxes in three rows of one, two and six."
+        <p
+          className={`top-[calc(564.8*var(--u))] right-[calc(44*var(--u))] mt-0! text-right text-[length:calc(13.4*var(--u))] leading-[1.343] font-bold lg:top-[calc(652.2*var(--u))] lg:right-[calc(124*var(--u))] lg:text-[length:calc(16*var(--u))] lg:leading-[1.375] ${ON_BAND} ${SANS}`}
         >
-          fig. 1. Nine members and no lines. The dashed org chart shows the same
-          nine.
-        </ZineArt>
-        <p>
-          Written rules can hide a structure too. A co-op’s bylaws can sit
-          untouched for years after the lawyer sends them, while the members
-          elect a board that signs whatever the founders hand it.
+          By prefigure.coop <br />
+          CommunityRule Anthology 007
         </p>
-        <p>
-          A hidden structure is often the stronger one. Its limits are written
-          nowhere. A treasurer has a job description and a term, and the member
-          who happens to hold the group’s payment app login has neither. Members
-          can recall a coordinator they elected, but not the friend everyone
-          texts at night when something needs deciding before the next meeting.
-          Nobody elected her to anything. She just answers her phone.
-        </p>
-        <p>
-          Power settles on whoever can stand the chaos longest, usually the
-          members with the most spare hours and the most friends in the room.
-          Then it hides behind the story the group tells about itself. We are
-          all equal here. Anyone can step up. The door is open.
-        </p>
-        <p className="text-large-heading">The door is open.</p>
-        <p className="text-large-heading">The map is not.</p>
+      </div>
+
+      <div className={`${SCALED} ${BAND}`}>
         <ZineArt
-          name="the-map"
-          alt="Thin red lines join the nine members. Most of them run to M2, who has the longest row of pins and holds the keys."
+          name="007-open-door"
+          alt="A door in a plan drawing stands open. Behind the wall nine loose chips lie about, joined to nothing. The edge of the door runs on as a line to the text below."
+          size={[1280, 900]}
+          phone={[390, 660]}
         />
-        <h2>Friends talk</h2>
-        <p className="text-large-heading">
+        <h2
+          className={`top-[calc(44*var(--u))] left-[calc(16.7*var(--u))] text-[length:calc(66.3*var(--u))] leading-[0.92] lg:top-[calc(72*var(--u))] lg:left-[calc(57*var(--u))] lg:text-[length:calc(140.8*var(--u))] ${ON_BAND} ${TITLE}`}
+        >
+          The door <br />
+          is open
+        </h2>
+        <p
+          className={`absolute top-[calc(528*var(--u))] left-[calc(92*var(--u))] w-[calc(280*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] lg:top-[calc(744*var(--u))] lg:left-[calc(340*var(--u))] lg:w-[calc(700*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[1.333] ${SANS}`}
+        >
+          A group that will not look at its own structure still has{" "}
+          <br className="max-lg:hidden" />
+          bosses, and nobody can check them.
+        </p>
+      </div>
+
+      <ZineGrid className="mt-11 gap-y-8 lg:mt-20">
+        <div className="lg:col-span-6 lg:col-start-3">
+          <p>
+            Mutual aid groups and co-ops often refuse an executive director or a
+            boss and tell each new member that nobody is in charge.
+          </p>
+          <p>
+            In 1970 Jo Freeman gave a talk in Beulah, Mississippi, about women’s
+            liberation groups that called themselves leaderless and
+            structureless. The magazine The Second Wave printed it in 1972 as
+            The Tyranny of Structurelessness. She argued that no group is
+            structureless, because any group that meets for long enough will
+            structure itself. Some members talk and some listen. Some know the
+            answers. Others have to ask the ones who know, and over time the
+            patterns harden. What a group can still choose is whether its
+            members can see that structure and change it.
+          </p>
+        </div>
+        <figure className="lg:col-span-4">
+          <ZineArt
+            name="007-org-chart"
+            alt="Nine labeled chips stand apart with no lines between them. In the middle a dashed org chart puts nine boxes in three rows of one, two and six."
+            size={[368, 369.8]}
+          />
+          <figcaption className={CAPTION}>
+            fig. 1. Nine members and no lines. The dashed org chart shows the
+            same nine.
+          </figcaption>
+        </figure>
+      </ZineGrid>
+      <ZineGrid className={ROW}>
+        <div className="lg:order-last lg:col-span-5 lg:col-start-8">
+          <p>
+            Written rules can hide a structure too. A co-op’s bylaws can sit
+            untouched for years after the lawyer sends them, while the members
+            elect a board that signs whatever the founders hand it.
+          </p>
+          <p>
+            A hidden structure is often the stronger one. Its limits are written
+            nowhere. A treasurer has a job description and a term, and the
+            member who happens to hold the group’s payment app login has
+            neither. Members can recall a coordinator they elected, but not the
+            friend everyone texts at night when something needs deciding before
+            the next meeting. Nobody elected her to anything. She just answers
+            her phone.
+          </p>
+          <p>
+            Power settles on whoever can stand the chaos longest, usually the
+            members with the most spare hours and the most friends in the room.
+            Then it hides behind the story the group tells about itself. We are
+            all equal here. Anyone can step up. The door is open.
+          </p>
+        </div>
+        <ZineArt
+          name="007-the-map"
+          alt="Thin red lines join the nine members. Most of them run to M2, who has the longest row of pins and holds the keys."
+          size={[564, 574.7]}
+          className="lg:col-span-6 lg:col-start-1 lg:row-start-1"
+        />
+      </ZineGrid>
+      <ZineGrid className="mt-11 lg:mt-20">
+        <p
+          className={`-ml-[3px] text-[length:calc(66.3*var(--px))] leading-[0.92] lg:col-span-full lg:-ml-[7px] lg:text-[length:calc(133.1*var(--px))] ${TITLE}`}
+        >
+          The door <br className="lg:hidden" />
+          is open. <br />
+          The map <br className="lg:hidden" />
+          is not.
+        </p>
+        <p
+          className={`mt-11! font-medium lg:col-span-full lg:mt-20! lg:text-[17px] lg:leading-[25px] ${SANS}`}
+        >
+          Tap two people to join them. Tap the same two again to take the line
+          away. Drag to move.
+        </p>
+        <figure id="blank-board" className="mt-5 lg:col-span-full">
+          <ZineArt
+            name="007-blank-board"
+            alt="A board of nine chips you can move and join, where whoever the lines run through grows large and red."
+            size={[1152, 680]}
+            phone={[350, 560]}
+          />
+          <div
+            aria-hidden="true"
+            className={`mt-[57px] flex flex-wrap items-center gap-3 text-[16px] font-medium max-sm:[&>*]:grow ${SANS}`}
+          >
+            <span className="grow-0!">Initials</span>
+            <span className="h-12 w-24 grow-0! border-2 border-current" />
+            {[
+              "Add a person",
+              "Two weeks away",
+              "Remove",
+              "Clear",
+              "Show the nine",
+              "Print",
+            ].map((label) => (
+              <DrawnButton
+                key={label}
+                className={`px-[14.75px] lg:px-[18px] ${BUTTON}`}
+              >
+                {label}
+              </DrawnButton>
+            ))}
+          </div>
+          <figcaption className={CAPTION}>
+            fig. 2. The blank board. Each person draws their own lines.
+          </figcaption>
+        </figure>
+      </ZineGrid>
+
+      <div className={`mt-11 lg:mt-20 ${SCALED} ${BAND}`}>
+        <ZineArt
+          name="007-friends-talk"
+          alt="Two thick white lines come in from the right, twist round each other and close into one line that runs down to the text."
+          size={[1280, 880]}
+          phone={[390, 620]}
+        />
+        <h2
+          className={`inset-0 text-[length:calc(89.7*var(--u))] leading-[0.9] lg:text-[length:calc(217.6*var(--u))] ${ON_BAND} ${TITLE}`}
+        >
+          <span className="absolute top-[calc(44*var(--u))] left-[calc(15.5*var(--u))] lg:top-[calc(72*var(--u))] lg:left-[calc(53.1*var(--u))]">
+            Friends
+          </span>{" "}
+          <span className="absolute top-[calc(373.3*var(--u))] left-[calc(107.5*var(--u))] lg:top-[calc(496*var(--u))] lg:left-[calc(693.1*var(--u))]">
+            talk
+          </span>
+        </h2>
+        <p
+          className={`absolute top-[calc(466*var(--u))] left-[calc(96*var(--u))] w-[calc(276*var(--u))] text-[length:calc(20*var(--u))] leading-[1.35] font-medium tracking-[-0.007em] lg:top-[calc(716*var(--u))] lg:left-[calc(704*var(--u))] lg:w-[calc(514*var(--u))] lg:text-[length:calc(24*var(--u))] lg:leading-[1.375] ${SANS}`}
+        >
           Hidden structures grow out of friendship and out of who happened to be
           standing in the room first when a job needed doing.
         </p>
-        <ZineArt
-          name="friends-talk"
-          alt="Two thick white lines come in from the right, twist round each other and close into one line that runs down to the text."
-        />
-        <p>
+      </div>
+      <ZineGrid className={ROW}>
+        <p className="lg:col-span-5">
           Ask each member to draw a line to everyone they discussed group
-          business with outside meetings in the last month, as page 20 sets out.
-          The lines clump into tight knots. They gather around the people who
-          started the group or already knew each other, and those members text
-          each other the night before. By the time the meeting opens the
-          decision is already half made. The meeting approves what the side chat
-          decided, and the people outside the chat go home thinking they took
-          part.
+          business with outside meetings in the last month, as{" "}
+          <a href="#draw-it" className={LINK}>
+            Draw it
+          </a>{" "}
+          sets out. The lines clump into tight knots. They gather around the
+          people who started the group or already knew each other, and those
+          members text each other the night before. By the time the meeting
+          opens the decision is already half made. The meeting approves what the
+          side chat decided, and the people outside the chat go home thinking
+          they took part.
         </p>
+        <figure className="lg:col-span-6 lg:col-start-7">
+          <ZineArt
+            name="007-a-month-later"
+            alt="The same nine a month later. Bundles of red lines tie M1, M2, M3 and M9 together, and one thin line trails round the rest."
+            size={[564, 599.4]}
+          />
+          <figcaption className={CAPTION}>
+            fig. 3. The same nine a month later.
+          </figcaption>
+        </figure>
+      </ZineGrid>
+      <ZineGrid className="mt-11 lg:mt-20">
+        <div className="pl-[26px] lg:col-span-7 lg:col-start-3 lg:pl-11 [&>p+p]:mt-7 lg:[&>p+p]:mt-12">
+          <p>
+            Friends will always talk about the group. A clump of friends that
+            settles the group’s business between meetings has become a
+            committee, and the only way onto it is to be liked by the people
+            already inside. Nobody can bring a proposal to the side chat, ask it
+            for notes or run for a seat in it.
+          </p>
+          <p>
+            Keys feed the same structure. In this zine a key is anything only
+            one person holds, such as the bank login, the van or the lawyer’s
+            number. Each key stayed with the member who got it first, because
+            the group never decided otherwise.
+          </p>
+          <p>
+            Freeman called a group of friends with this kind of power an elite,
+            by which she meant a few people whose power the rest never chose and
+            cannot take away. A clump becomes an elite when it holds a key the
+            rest of the group cannot copy or get around. If this page sounds
+            like you, count your keys.
+          </p>
+        </div>
+        <figure className="mt-8 lg:col-span-full lg:mt-20">
+          <ZineArt
+            name="007-keyring"
+            alt="A chip labeled M2 with seven pins along its lower edge. A red key hangs from every pin."
+            size={[1152, 656]}
+            phone={[350, 564]}
+          />
+          <ul aria-label="Keys on the ring" className="sr-only">
+            <li>Bank login</li>
+            <li>Signal group</li>
+            <li>Storage unit</li>
+            <li>Van</li>
+            <li>Books</li>
+            <li>Lawyer’s number</li>
+            <li>Biggest customer</li>
+          </ul>
+          <figcaption className={CAPTION}>
+            fig. 4. The keyring. Seven keys and one holder.
+          </figcaption>
+        </figure>
+      </ZineGrid>
+
+      <div className={`mt-11 lg:mt-20 ${SCALED} ${BAND}`}>
         <ZineArt
-          name="a-month-later"
-          alt="The same nine a month later. Bundles of red lines tie M1, M2, M3 and M9 together, and one thin line trails round the rest."
-        >
-          fig. 2. The same nine a month later.
-        </ZineArt>
-        <p>
-          Friends will always talk about the group. A clump of friends that
-          settles the group’s business between meetings has become a committee,
-          and the only way onto it is to be liked by the people already inside.
-          Nobody can bring a proposal to the side chat, ask it for notes or run
-          for a seat in it.
-        </p>
-        <p>
-          Keys feed the same structure. In this zine a key is anything only one
-          person holds, such as the bank login, the van or the lawyer’s number.
-          Each key stayed with the member who got it first, because the group
-          never decided otherwise.
-        </p>
-        <p>
-          Freeman called a group of friends with this kind of power an elite, by
-          which she meant a few people whose power the rest never chose and
-          cannot take away. A clump becomes an elite when it holds a key the
-          rest of the group cannot copy or get around. If this page sounds like
-          you, count your keys.
-        </p>
-        <ZineArt
-          name="keyring"
-          alt="A chip labeled M2 with seven pins along its lower edge. A red key hangs from every pin."
-        >
-          fig. 3. The keyring. Seven keys and one holder.
-        </ZineArt>
-        <h2>What drives it</h2>
-        <p className="text-large-heading">
-          Four things drive power into a few hands, even when nobody does
-          anything wrong.
-        </p>
-        <ZineArt
-          name="four-lines"
+          name="007-four-lines"
           alt="Four white lines labeled time, memory, outsiders and look of consensus. They turn together and run into M2."
+          size={[1280, 935.1]}
+          phone={[390, 621.9]}
         />
-        <p>
-          <strong>Time.</strong> Work goes to whoever is around. Without written
-          roles, the member who can come to every meeting and answer every
-          message within the hour ends up running the group just by being there.
-          Spare hours often go with money, or with a job that lets a person
-          check a phone all day. Retired members and members between jobs have
-          them too.
+        <h2
+          className={`top-[calc(330*var(--u))] left-[calc(17*var(--u))] text-[length:calc(60.8*var(--u))] leading-[0.92] lg:top-[calc(500*var(--u))] lg:left-[calc(57*var(--u))] lg:text-[length:calc(140.8*var(--u))] ${ON_BAND} ${TITLE}`}
+        >
+          What <br />
+          drives it
+        </h2>
+        <p
+          className={`absolute top-[calc(461.9*var(--u))] left-[calc(20*var(--u))] w-[calc(236*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] lg:top-[calc(783.1*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(700*var(--u))] lg:text-[length:calc(30*var(--u))] lg:leading-[1.333] ${SANS}`}
+        >
+          Four things drive power into a few hands, even{" "}
+          <br className="max-lg:hidden" />
+          when nobody does anything wrong.
         </p>
-        <p>
-          <strong>Memory.</strong> With no decision log, power goes to the
-          member who remembers. Everyone else has to ask that member what the
-          group decided in March, where the supplies went and who has which key.
-          Each time someone asks, that member’s word counts for a little more,
-          until after a year one member knows and everyone else asks. To get
-          what that member knows onto paper, use the binder and cards in{" "}
-          <ZineLink number="004">004 The Person Who Knew</ZineLink>.
-        </p>
-        <p>
-          <strong>Outsiders.</strong> The reporter, the funder, the landlord,
-          the bank and the county each want one name to call. They pick the
-          member who answered the email first or sounded most sure, and from
-          then on they treat that member as the one in charge. Freeman watched
-          reporters do this in the women’s movement, picking stars and treating
-          them as the movement’s leaders. She called it the star system. The
-          group never chose its star and often resents the attention, but it
-          cannot remove someone who holds no office.
-        </p>
-        <p>
-          <strong>The look of consensus.</strong> With no written way to
-          disagree, objections turn into silence and the clump reads the silence
-          as agreement. From inside the clump, the group feels harmonious.
-          Members outside the clump find that their opinion does not count, and
-          they cannot say why. So they stop coming. The clump takes their
-          leaving as a lack of commitment.
-        </p>
+      </div>
+      <div className="relative [--u:calc(100cqw/1280)]">
         <ZineArt
-          name="the-wiring"
+          name="007-wiring"
           alt="The red lines of all the other members run up both sides of the text, thicken into solid bars and end in M2, a big red chip."
+          size={[1280, 1240]}
+          phone={[390, 130]}
         />
+        <div className="mt-5 px-5 lg:absolute lg:top-[calc(190*var(--u))] lg:left-1/2 lg:mt-0 lg:w-[700px] lg:-translate-x-1/2 lg:px-0 lg:max-lg2:text-[17px] lg:max-lg2:leading-[27px] lg2:left-[calc(260*var(--u))] lg2:w-[662px] lg2:translate-x-0 [&_h3+p]:mt-1.5 [&_p+h3]:mt-7">
+          <h3 className={H3}>Time.</h3>
+          <p>
+            Work goes to whoever is around. Without written roles, the member
+            who can come to every meeting and answer every message within the
+            hour ends up running the group just by being there. Spare hours
+            often go with money, or with a job that lets a person check a phone
+            all day. Retired members and members between jobs have them too.
+          </p>
+          <h3 className={H3}>Memory.</h3>
+          <p>
+            With no decision log, power goes to the member who remembers.
+            Everyone else has to ask that member what the group decided in
+            March, where the supplies went and who has which key. Each time
+            someone asks, that member’s word counts for a little more, until
+            after a year one member knows and everyone else asks. To get what
+            that member knows onto paper, use the binder and cards in{" "}
+            <ZineLink number="004">004 The Person Who Knew</ZineLink>.
+          </p>
+          <h3 className={H3}>Outsiders.</h3>
+          <p>
+            The reporter, the funder, the landlord, the bank and the county each
+            want one name to call. They pick the member who answered the email
+            first or sounded most sure, and from then on they treat that member
+            as the one in charge. Freeman watched reporters do this in the
+            women’s movement, picking stars and treating them as the movement’s
+            leaders. She called it the star system. The group never chose its
+            star and often resents the attention, but it cannot remove someone
+            who holds no office.
+          </p>
+          <h3 className={H3}>The look of consensus.</h3>
+          <p>
+            With no written way to disagree, objections turn into silence and
+            the clump reads the silence as agreement. From inside the clump, the
+            group feels harmonious. Members outside the clump find that their
+            opinion does not count, and they cannot say why. So they stop
+            coming. The clump takes their leaving as a lack of commitment.
+          </p>
+        </div>
+      </div>
+      <div className={`mt-7 lg:mt-0 ${SCALED}`}>
         <ZineArt
-          name="the-loop"
+          name="007-the-loop"
           alt="Red and black lines run round and round the whole frame, tighter each time, and end on two chips. The red ones end on M2 and the black ones on M9. The other seven members are small chips among the lines."
+          size={[1280, 900]}
+          phone={[390, 540]}
         />
-        <p className="text-large-heading">
-          The member with the most time ends up remembering what was decided,
-          and outsiders who want one name make that member a star. Doubters go
-          quiet. The clump counts quiet as consensus. Each round, fewer people
-          decide.
+        <p
+          className={`mt-7 px-5 text-[22px] leading-[29px] font-bold tracking-[-0.007em] lg:absolute lg:bottom-[calc(64*var(--u))] lg:left-[calc(64*var(--u))] lg:mt-0 lg:px-0 lg:text-[length:calc(30*var(--u))] lg:leading-[1.3] lg:whitespace-nowrap ${SANS}`}
+        >
+          The member with the most time <br className="max-lg:hidden" />
+          ends up remembering what was <br className="max-lg:hidden" />
+          decided, and outsiders who want <br className="max-lg:hidden" />
+          one name make that member a <br className="max-lg:hidden" />
+          star. Doubters go quiet. The <br className="max-lg:hidden" />
+          clump counts quiet as <br className="max-lg:hidden" />
+          consensus. Each round, fewer <br className="max-lg:hidden" />
+          people decide.
         </p>
-        <h2>Who pays</h2>
-        <p className="text-large-heading">
+      </div>
+
+      <div className={`mt-11 lg:mt-0 ${SCALED} ${BAND}`}>
+        <ZineArt
+          name="007-who-pays"
+          alt="Three lines leave M2, each wider than the one before. They read the group pays first, the elite pays second, and neighbors and customers pay last and most."
+          size={[1280, 770]}
+          phone={[390, 480]}
+        />
+        <h2
+          className={`top-[calc(44*var(--u))] left-[calc(16.7*var(--u))] text-[length:calc(66.3*var(--u))] leading-[0.92] lg:top-[calc(72*var(--u))] lg:left-[calc(57*var(--u))] lg:text-[length:calc(140.8*var(--u))] ${ON_BAND} ${TITLE}`}
+        >
+          Who pays
+        </h2>
+        <p
+          className={`absolute top-[calc(119*var(--u))] left-[calc(20*var(--u))] w-[calc(352*var(--u))] text-[length:calc(21*var(--u))] leading-[1.381] font-medium tracking-[-0.007em] lg:top-[calc(217.5*var(--u))] lg:left-[calc(64*var(--u))] lg:w-[calc(370*var(--u))] lg:text-[length:calc(23*var(--u))] lg:leading-[1.391] ${SANS}`}
+        >
           A hidden structure sends a bill to the group, to the few who run it
           and to the neighbors and customers who count on it.
         </p>
-        <ZineArt
-          name="who-pays"
-          alt="Three lines leave M2, each wider than the one before. They read the group pays first, the elite pays second, and neighbors and customers pay last and most."
-        />
-        <h3>The group pays first.</h3>
-        <p>
-          A hidden structure runs on the attention of a few people, and the
-          group cannot grow past what those few can keep track of. With no
-          agreed way to work through a conflict, every disagreement becomes a
-          test of a friendship.
-        </p>
-        <p>
-          When the clump burns out or moves away, it takes the keys and the
-          memory, and the members left behind find out they were never inside
-          the group that decided. A mutual aid network can feed a neighborhood
-          through a winter and then shrink to a few tired people and a social
-          media page nobody posts to. A co-op can stop growing because new
-          members cannot learn jobs that live in one person’s head.
-        </p>
-        <h3>The elite pays second.</h3>
-        <p>
-          Its members rarely see the cost coming. They work more hours than
-          anyone and take the blame when things go wrong, because with no
-          written roles a failure can only land on a person. Nobody handed them
-          their power, which leaves them no agreed way to give it back.
-        </p>
-        <h3>Neighbors and customers pay last and most.</h3>
-        <p>
-          The group promises a neighbor groceries and a customer a finished job,
-          and both rely on a structure they cannot see or question. A neighbor
-          with a complaint can only call the member who answers the phone,
-          because there is no role to write to and no meeting to come to. A
-          customer can go elsewhere, but a neighbor who needs the food often
-          cannot.
-        </p>
-        <p className="text-large-heading">
+      </div>
+      <ZineGrid className="gap-y-10">
+        <div className={`pl-[38px] lg:col-span-4 lg:mt-10 lg:pl-0 ${COST}`}>
+          <h3
+            className={`mb-3 text-[24px] leading-7 font-bold tracking-[-0.015em] lg:text-[28px] lg:leading-8 ${SANS}`}
+          >
+            The group pays first.
+          </h3>
+          <p>
+            A hidden structure runs on the attention of a few people, and the
+            group cannot grow past what those few can keep track of. With no
+            agreed way to work through a conflict, every disagreement becomes a
+            test of a friendship.
+          </p>
+          <p className="mt-3.5!">
+            When the clump burns out or moves away, it takes the keys and the
+            memory, and the members left behind find out they were never inside
+            the group that decided. A mutual aid network can feed a neighborhood
+            through a winter and then shrink to a few tired people and a social
+            media page nobody posts to. A co-op can stop growing because new
+            members cannot learn jobs that live in one person’s head.
+          </p>
+        </div>
+        <div
+          className={`pl-[38px] lg:col-span-4 lg:mt-[150px] lg:pl-0 ${COST}`}
+        >
+          <h3
+            className={`mb-3 text-[29px] leading-[33px] font-bold tracking-[-0.015em] lg:text-[36px] lg:leading-10 ${SANS}`}
+          >
+            The elite <br className="max-lg:hidden" />
+            pays second.
+          </h3>
+          <p>
+            Its members rarely see the cost coming. They work more hours than
+            anyone and take the blame when things go wrong, because with no
+            written roles a failure can only land on a person. Nobody handed
+            them their power, which leaves them no agreed way to give it back.
+          </p>
+        </div>
+        <div
+          className={`pl-[38px] lg:col-span-4 lg:mt-[260px] lg:pl-0 ${COST}`}
+        >
+          <h3
+            className={`mb-3 text-[37px] leading-[39px] font-extrabold tracking-[-0.024em] lg:text-[46px] lg:leading-12 ${SANS}`}
+          >
+            Neighbors and <br />
+            customers pay <br />
+            last and most.
+          </h3>
+          <p>
+            The group promises a neighbor groceries and a customer a finished
+            job, and both rely on a structure they cannot see or question. A
+            neighbor with a complaint can only call the member who answers the
+            phone, because there is no role to write to and no meeting to come
+            to. A customer can go elsewhere, but a neighbor who needs the food
+            often cannot.
+          </p>
+        </div>
+      </ZineGrid>
+      <ZineGrid className="mt-21 gap-y-8 lg:mt-20 lg:items-center">
+        <p
+          className={`text-[22px] leading-8 font-medium tracking-[-0.012em] lg:order-last lg:col-span-5 lg:col-start-8 lg:text-[29px] lg:leading-[41px] lg:tracking-[-0.007em] ${SANS}`}
+        >
           A structure members can see is fairer, and it lets a group hand work
           over and keep going when one member moves away or quits. A hidden
           structure can do neither. Start there when you talk to the key
@@ -235,230 +547,311 @@ export default function HowChaosConcentratesControl() {
           could open the van, and how much less work would land on them.
         </p>
         <ZineArt
-          name="m2-missing"
+          name="007-m2-missing"
           alt="M2 is gone. The thick red bars that ran to M2 end at an empty place, and the other eight are left holding them."
+          size={[564, 566.7]}
+          className="lg:col-span-6 lg:col-start-1 lg:row-start-1"
         />
-        <h2>Seven principles</h2>
-        <p>
-          The fix is a few written rules that every member can read and the
-          members together can change.
-        </p>
-        <p>
-          Some decisions are about what the group is for. Others are about the
-          daily work. Members keep the first kind for themselves and hand the
-          second to roles that answer to them.
-        </p>
-        <p>
-          Freeman’s essay closes with seven principles for democratic structure.
-          A small group can keep all seven with everyone in one room, and a
-          group of thirty can keep them through smaller circles that report back
-          to everyone.
-        </p>
+      </ZineGrid>
+
+      <div className={`mt-11 pb-11 lg:mt-20 lg:pb-18 ${BAND}`}>
         <ZineArt
-          name="seven-tags"
+          name="007-seven-tags"
           alt="Seven tags hang from a line between two chips. Each tag carries a number and one of the words below, and leads to that principle."
+          size={[1280, 610]}
+          phone={[390, 340]}
         />
-        <ol>
-          <li>
-            <strong>Name the job and the person.</strong> Work left to anyone
-            gets done by nobody or by the same person forever. The members
-            decide what the job is, who holds it and until when.
-          </li>
-          <li>
-            <strong>Make each role answer to the members.</strong> Ask for a
-            report at every meeting and write down how members can recall the
-            holder.
-          </li>
-          <li>
-            <strong>Spread the jobs.</strong> No job should stop because one
-            member is away.
-          </li>
-          <li>
-            <strong>Rotate and review.</strong> Rotate the facilitator and the
-            note taker on a fixed schedule. Freeman’s reason is that a job one
-            person holds too long, formally or not, comes to be seen as theirs.
-            Payroll and the books need experience, so their holders keep long
-            terms while the members take turns checking the work.
-          </li>
-          <li>
-            <strong>Match the job to the person.</strong> Freeman’s tests are
-            ability, interest and responsibility. Add the time each person has.
-            Ask who can do the job and who wants to learn it before anyone asks
-            who was here first, then teach it to the members who asked.
-          </li>
-          <li>
-            <strong>Tell every member, and tell them often.</strong> Write every
-            decision in a log that all members can read. Keeping the log takes
-            someone a little time every week, and the job should rotate like the
-            facilitator’s. Decide together what stays inside the group, and
-            write that down too.
-          </li>
-          <li>
-            <strong>Share the keys.</strong> Put every password and account in
-            two hands, each with their own login wherever the service allows it,
-            as <ZineLink number="002">002 Who Holds the Keys</ZineLink> shows.
-            At the bank, add a second signer. Make sure two members know every
-            outside contact. A second holder is a second way to lose a key, so
-            choose both with care. The books are a key. If members cannot read
-            the books, the bookkeeper runs the money.
-          </li>
+        <ZineGrid className="gap-y-[15px] font-medium">
+          <h2
+            className={`-ml-0.5 text-[length:calc(41.3*var(--px))] leading-[0.92] lg:col-span-full lg:-ml-[7px] lg:text-[length:calc(135.7*var(--px))] ${TITLE}`}
+          >
+            Seven principles
+          </h2>
+          <div className="mt-1.5 lg:col-span-6 lg:mt-6">
+            <p>
+              The fix is a few written rules that every member can read and the
+              members together can change.
+            </p>
+            <p>
+              Some decisions are about what the group is for. Others are about
+              the daily work. Members keep the first kind for themselves and
+              hand the second to roles that answer to them.
+            </p>
+          </div>
+          <p className="lg:col-span-6 lg:mt-6">
+            Freeman’s essay closes with seven principles for democratic
+            structure. A small group can keep all seven with everyone in one
+            room, and a group of thirty can keep them through smaller circles
+            that report back to everyone.
+          </p>
+        </ZineGrid>
+      </div>
+      <ZineGrid className="mt-10 lg:mt-[86px]">
+        <ol className="flex flex-col gap-7 lg:col-span-9 lg:col-start-2 lg:gap-[52px]">
+          {PRINCIPLES.map(({ word, rule }, index) => (
+            <li
+              key={word}
+              className="grid gap-3 lg:min-h-11 lg:grid-cols-[242px_minmax(0,616px)] lg:gap-x-0"
+            >
+              <span
+                aria-hidden="true"
+                className={`flex h-11 items-center pl-[38px] text-[18.5px] font-bold lg:-mt-1.5 lg:pl-[47px] lg:text-[22.9px] ${SANS}`}
+              >
+                {index + 1} {word}
+              </span>
+              <p>{rule}</p>
+            </li>
+          ))}
         </ol>
-        <p>
+      </ZineGrid>
+      <ZineGrid className={ROW}>
+        <p className="lg:order-last lg:col-span-5 lg:col-start-8">
           For sorting decisions and ways to make them, see{" "}
           <ZineLink number="001">001 Roles, Yes. Bosses, No</ZineLink>. A
           coordinator whom the members elect for a set term and can recall is
           not a boss. That coordinator can keep the log and the key list current
           for the group.
         </p>
+        <figure className="lg:col-span-6 lg:col-start-1 lg:row-start-1">
+          <ZineArt
+            name="007-even-lines"
+            alt="The nine members joined by seven even black lines. Each line carries a key and has a holder at both ends."
+            size={[564, 566.7]}
+          />
+          <figcaption className={CAPTION}>
+            fig. 5. The same nine rewired. Seven keys with two holders each.
+          </figcaption>
+        </figure>
+      </ZineGrid>
+
+      <div
+        id="draw-it"
+        className={`mt-11 py-11 font-medium lg:mt-20 lg:py-18 ${BAND}`}
+      >
+        <ZineGrid className="gap-y-7 lg:min-h-[616px]">
+          <div className="lg:col-span-5">
+            <h2 className={`-ml-[3px] lg:-ml-[7px] ${H2}`}>
+              Draw <br />
+              it
+            </h2>
+            <p className="mt-[18px] lg:mt-9">
+              First say who the group is. If nobody can list the members, start
+              with the people who show up. Talk first with the members who seem
+              to hold the most keys, so they do not walk in feeling ambushed.
+              Bring everyone you can. Bring pencils and big paper. Agree that
+              the map is about structure and blames nobody. A complaint about
+              how someone treated you stays off this paper. It goes to the
+              people your group named to hear conflicts, as{" "}
+              <ZineLink number="005">005 The Smallest Room</ZineLink> explains.
+            </p>
+          </div>
+          <ZineArt
+            name="007-the-ring"
+            alt="A line joins the nine members one by one into a ring. The last stretch, from M9 back to M1, is still dashed."
+            size={[564, 616]}
+            phone={[350, 400]}
+            className="lg:col-span-6 lg:col-start-7"
+          />
+        </ZineGrid>
+      </div>
+      <ZineGrid className="mt-11 gap-y-[26px] lg:mt-20 lg:gap-y-11 lg:[&>div]:col-span-6 lg:[&>div]:max-w-[520px] [&_h3]:mb-0.5 lg:[&_h3]:mb-1.5">
+        <div>
+          <h3 className={TEST}>The keyring.</h3>
+          <p>
+            List every password, account, door key, customer relationship and
+            set of books that only one person holds, with their initials beside
+            it.
+          </p>
+        </div>
+        <div>
+          <h3 className={TEST}>The channels.</h3>
+          <p>
+            List every place the group made a decision in the last three months,
+            counting the meeting, the Signal group, the side chat and the car
+            ride home from the job. Be honest about the car.
+          </p>
+        </div>
+        <div>
+          <h3 className={TEST}>The vacation test.</h3>
+          <p>Name the members whose two weeks away would stop the work.</p>
+        </div>
+        <div>
+          <h3 className={TEST}>The newcomer test.</h3>
+          <p>
+            Pick someone who joined last month or has come for a year without
+            joining. Could they say how the group decides? Could you?
+          </p>
+        </div>
+        <div>
+          <h3 className={TEST}>The reversal test.</h3>
+          <p>
+            Pick one recent decision. Say how the group would undo it, and if
+            nobody can, write down what undoing it would take or that it cannot
+            be undone.
+          </p>
+        </div>
+        <div>
+          <h3 className={TEST}>
+            <a href="#blank-board" className={LINK}>
+              Draw the map.
+            </a>
+          </h3>
+          <p>
+            Put everyone’s initials in a circle and let each person draw only
+            their own lines to the people they discuss group business with.
+            Where the lines clump is your real chart of who decides.
+          </p>
+        </div>
+      </ZineGrid>
+
+      <div className={`mt-11 pb-11 lg:mt-20 lg:pb-18 ${BAND}`}>
         <ZineArt
-          name="even-lines"
-          alt="The nine members joined by seven even black lines. Each line carries a key and has a holder at both ends."
-        >
-          fig. 4. The same nine rewired. Seven keys with two holders each.
-        </ZineArt>
-        <h2>Draw it</h2>
-        <p>
-          First say who the group is. If nobody can list the members, start with
-          the people who show up. Talk first with the members who seem to hold
-          the most keys, so they do not walk in feeling ambushed. Bring everyone
-          you can. Bring pencils and big paper. Agree that the map is about
-          structure and blames nobody. A complaint about how someone treated you
-          stays off this paper. It goes to the people your group named to hear
-          conflicts, as <ZineLink number="005">005 The Smallest Room</ZineLink>{" "}
-          explains.
-        </p>
-        <ZineArt
-          name="the-ring"
-          alt="A line joins the nine members one by one into a ring. The last stretch, from M9 back to M1, is still dashed."
-        />
-        <p>
-          <strong>The keyring.</strong> List every password, account, door key,
-          customer relationship and set of books that only one person holds,
-          with their initials beside it.
-        </p>
-        <p>
-          <strong>The channels.</strong> List every place the group made a
-          decision in the last three months, counting the meeting, the Signal
-          group, the side chat and the car ride home from the job. Be honest
-          about the car.
-        </p>
-        <p>
-          <strong>The vacation test.</strong> Name the members whose two weeks
-          away would stop the work.
-        </p>
-        <p>
-          <strong>The newcomer test.</strong> Pick someone who joined last month
-          or has come for a year without joining. Could they say how the group
-          decides? Could you?
-        </p>
-        <p>
-          <strong>The reversal test.</strong> Pick one recent decision. Say how
-          the group would undo it, and if nobody can, write down what undoing it
-          would take or that it cannot be undone.
-        </p>
-        <p>
-          <strong>Draw the map.</strong> Put everyone’s initials in a circle and
-          let each person draw only their own lines to the people they discuss
-          group business with. Where the lines clump is your real chart of who
-          decides.
-        </p>
-        <ZineArt
-          name="radar"
+          name="007-radar"
           alt="A radar fan sweeps over nine small chips and its beam rests on M2."
+          size={[1280, 560]}
+          phone={[390, 301]}
         />
-        <h2>Keep looking</h2>
-        <p>
-          Look at the map together, then keep it in initials in the locked box
-          from <ZineLink number="004">004 The Person Who Knew</ZineLink>, not
-          the open binder, since it shows who talks to whom. Look again when a
-          decision turns up that nobody remembers making, or when one member’s
-          week off stops everything. The hidden structure grows back. Redraw the
-          map twice a year and compare it with the last one.
-        </p>
-        <p>
-          Say the group has asked a member three times to share a key and the
-          key has not moved. Ask what is in the way. Often the holder has nobody
-          ready to take it or no time to teach. If it still does not move, make
-          holding that key a role with a term, then use the steps for a missed
-          job in <ZineLink number="001">001 Roles, Yes. Bosses, No</ZineLink>.
-        </p>
-        <p>
-          Jo Freeman’s essay is short and free on her website. Read it together
-          before you redraw the map, and focus on its closing principles.
-        </p>
-        <p>
-          <strong>Keys.</strong> List each one, such as the bank login, the
-          Signal group, the storage unit, the van, the books, the lawyer’s
-          number and the biggest customer’s number.
-        </p>
-        <WriteInTable
-          columns={["Key", "Held by", "Second holder"]}
-          rows={["K1", "K2", "K3", "K4", "K5", "K6", "K7"]}
-        />
-        <p>
-          Before the group decides anything, ask these three questions and wait
-          for answers.
-        </p>
-        <ol>
-          <li>Who decides this?</li>
-          <li>Where do we write it down?</li>
-          <li>Who can undo it?</li>
-        </ol>
-        <p>
-          The group has decided only when it can answer all three, and the
-          answers for your biggest decisions go into your Rule.
-        </p>
-        <p>
-          Pick one key now. Before the meeting ends, give it a second holder,
-          with their own login or a copy and whatever they need to use it. Write
-          both sets of initials in the Held by and Second holder columns.
-        </p>
-        <p>
-          Key <Blank />
-        </p>
-        <p>
-          Copied to <Blank />
-        </p>
-        <p>
-          Date <Blank kind="date" />
-        </p>
-        <p>
-          Written down in <Blank />
-        </p>
-        <ZineArt
-          name="blank-board"
-          alt="A board of nine chips you can move and join, where whoever the lines run through grows large and red."
-        >
-          fig. 5. The blank board. Write initials under each chip. Each person
-          draws their own lines. Draw more chips if there are more than nine of
-          you.
-        </ZineArt>
-        <h2>Whose two weeks away would stop the work?</h2>
-        <h3>Read.</h3>
-        <p>
-          Jo Freeman, The Tyranny of Structurelessness. 1972. Free for anyone to
-          read online.
-        </p>
-        <h3>Sources.</h3>
-        <p>
-          Jo Freeman, the history of The Tyranny of Structurelessness,
-          jofreeman.com.
-        </p>
-        <p>Write your Rule at communityrule.info.</p>
-        <AlsoInAnthology number="007" />
-        <p>
-          CommunityRule Anthology 007 How Chaos Concentrates Control By
-          prefigure.coop. 2027
-        </p>
-        <p>
-          Set in Archivo and STIX Two Text. Riso in black and marine red on grey
-          newsprint. Free for anyone to copy, retype and translate. Licensed
-          under CC BY-SA 4.0.
-        </p>
-        <p>
-          <strong>This came from.</strong> Name, group and how to reach them.
-        </p>
-        <WriteInLines count={4} />
+        <ZineGrid className="gap-y-[15px] font-medium">
+          <h2
+            className={`-ml-[3px] text-[length:calc(58.5*var(--px))] leading-[0.92] lg:col-span-full lg:-ml-2 lg:text-[length:calc(153.6*var(--px))] ${TITLE}`}
+          >
+            Keep looking
+          </h2>
+          <p className="mt-1 lg:col-span-6 lg:mt-6">
+            Look at the map together, then keep it in initials in the locked box
+            from <ZineLink number="004">004 The Person Who Knew</ZineLink>, not
+            the open binder, since it shows who talks to whom. Look again when a
+            decision turns up that nobody remembers making, or when one member’s
+            week off stops everything. The hidden structure grows back. Redraw
+            the map twice a year and compare it with the last one.
+          </p>
+          <div className="lg:col-span-6 lg:mt-6">
+            <p>
+              Say the group has asked a member three times to share a key and
+              the key has not moved. Ask what is in the way. Often the holder
+              has nobody ready to take it or no time to teach. If it still does
+              not move, make holding that key a role with a term, then use the
+              steps for a missed job in{" "}
+              <ZineLink number="001">001 Roles, Yes. Bosses, No</ZineLink>.
+            </p>
+            <p>
+              Jo Freeman’s essay is short and free on her website. Read it
+              together before you redraw the map, and focus on its closing
+              principles.
+            </p>
+          </div>
+        </ZineGrid>
+      </div>
+
+      <ZineGrid className="mt-11 lg:mt-20">
+        <div className="lg:col-span-8 lg:col-start-3">
+          <p>
+            <strong>Keys.</strong> List each one, such as the bank login, the
+            Signal group, the storage unit, the van, the books, the lawyer’s
+            number and the biggest customer’s number.
+          </p>
+          <div
+            className={`mt-5 text-[14px] leading-[18px] lg:text-[16px] lg:leading-[22px] ${SANS} [&_table]:w-full [&_table]:table-fixed [&_table]:text-left [&_td]:relative [&_td]:after:absolute [&_td]:after:right-0 [&_td]:after:bottom-0 [&_td]:after:left-[9.5px] lg:[&_td]:after:left-[15px] [&_td]:after:border-b-2 [&_tbody_th]:relative [&_tbody_th]:h-11 [&_tbody_th]:align-bottom [&_tbody_th]:leading-7 [&_tbody_th]:font-bold [&_tbody_th]:after:absolute [&_tbody_th]:after:right-0 [&_tbody_th]:after:bottom-0 [&_tbody_th]:after:left-[25px] lg:[&_tbody_th]:after:left-[34px] [&_tbody_th]:after:border-b-2 [&_thead_th]:pb-1.5 [&_thead_th]:align-bottom [&_thead_th]:font-semibold [&_thead_th:first-child]:w-1/2 [&_thead_th:nth-child(2)]:w-[24.4%] [&_thead_th:not(:first-child)]:pl-[9.5px] lg:[&_thead_th:not(:first-child)]:pl-[15px]`}
+          >
+            <WriteInTable
+              columns={["Key", "Held by", "Second holder"]}
+              rows={["K1", "K2", "K3", "K4", "K5", "K6", "K7"]}
+            />
+          </div>
+          <p className="mt-12">
+            Before the group decides anything, ask these three questions and
+            wait for answers.
+          </p>
+          <ol
+            className={`mt-6 list-inside list-decimal text-[22.6px] leading-9 font-bold tracking-[-0.018em] lg:text-[42px] lg:leading-[54px] ${SANS}`}
+          >
+            <li>Who decides this?</li>
+            <li>Where do we write it down?</li>
+            <li>Who can undo it?</li>
+          </ol>
+          <p className="mt-7">
+            The group has decided only when it can answer all three, and the
+            answers for your biggest decisions go into your Rule.
+          </p>
+          <p>
+            Pick one key now. Before the meeting ends, give it a second holder,
+            with their own login or a copy and whatever they need to use it.
+            Write both sets of initials in the Held by and Second holder
+            columns.
+          </p>
+          <div
+            className={`mt-7 grid gap-x-6 gap-y-5 text-[16px] leading-5 font-semibold lg:grid-cols-2 [&>p]:mt-0! ${SANS}`}
+          >
+            {["Key", "Copied to", "Date", "Written down in"].map((label) => (
+              <p key={label}>
+                {label}
+                <Blank className="block! min-h-11 w-full border-b-2" />
+              </p>
+            ))}
+          </div>
+          <DrawnButton className={`mt-8 w-fit px-[18px] ${BUTTON}`}>
+            Print
+          </DrawnButton>
+        </div>
+      </ZineGrid>
+
+      <div
+        className={`mt-11 pt-13 pb-17 lg:mt-20 lg:pt-22 lg:pb-27 ${BAND} text-[17px] leading-[26px] ${SANS}`}
+      >
+        <ZineGrid>
+          <h2
+            className={`-ml-[3px] text-[length:calc(49.1*var(--px))] leading-[0.92] lg:col-span-full lg:-ml-1.5 lg:text-[length:calc(115.2*var(--px))] ${TITLE}`}
+          >
+            Whose two <br className="lg:hidden" />
+            weeks <br className="max-lg:hidden" />
+            away <br className="lg:hidden" />
+            would stop the <br />
+            work?
+          </h2>
+          <div className="mt-9 grid gap-x-6 gap-y-5 lg:col-span-full lg:mt-16 lg:grid-cols-3 [&_h3]:font-bold [&_p+p]:mt-0!">
+            <div className="flex flex-col gap-5">
+              <div>
+                <h3>Read.</h3>
+                <p>
+                  Jo Freeman, The Tyranny of Structurelessness. 1972. Free for
+                  anyone to read online.
+                </p>
+              </div>
+              <div>
+                <h3>Sources.</h3>
+                <p>
+                  Jo Freeman, the history of The Tyranny of Structurelessness,{" "}
+                  <a href="https://jofreeman.com" className={LINK}>
+                    jofreeman.com
+                  </a>
+                  .
+                </p>
+              </div>
+              <p>
+                Write your Rule at{" "}
+                <a href="https://communityrule.info" className={LINK}>
+                  communityrule.info
+                </a>
+                .
+              </p>
+            </div>
+            <div>
+              <AlsoInAnthology number="007" headingClassName="font-bold" />
+            </div>
+            <div className="flex flex-col gap-5">
+              <div>
+                <p>CommunityRule Anthology 007</p>
+                <p>How Chaos Concentrates Control</p>
+                <p>By prefigure.coop. 2027</p>
+                <p>Set in Archivo and STIX Two Text.</p>
+              </div>
+              <p>
+                Free for anyone to copy, retype and translate. Licensed under CC
+                BY-SA 4.0.
+              </p>
+            </div>
+          </div>
+        </ZineGrid>
       </div>
     </ZinePage>
   );

@@ -9,19 +9,32 @@ import messages from "../../../../messages/en/index";
 import ZineLink from "./ZineLink";
 
 /** The other zines that are on. */
-export default function AlsoInAnthology({ number }: { number: ZineNumber }) {
+export default function AlsoInAnthology({
+  number,
+  headingClassName,
+  listClassName,
+  numberClassName,
+}: {
+  number: ZineNumber;
+  headingClassName?: string;
+  listClassName?: string;
+  numberClassName?: string;
+}) {
   const others = ZINE_NUMBERS.filter(
     (other) => other !== number && zinePdfHref(other),
   );
 
   return (
     <>
-      <h3>{messages.pages.blogPost.alsoInAnthology}</h3>
-      <ul>
+      <h3 className={headingClassName}>
+        {messages.pages.blogPost.alsoInAnthology}
+      </h3>
+      <ul className={listClassName}>
         {others.map((other) => (
           <li key={other}>
             <ZineLink number={other}>
-              {other} {getBlogPostBySlug(zineSlug(other))?.frontmatter.title}
+              <span className={numberClassName}>{other}</span>{" "}
+              {getBlogPostBySlug(zineSlug(other))?.frontmatter.title}
             </ZineLink>
           </li>
         ))}

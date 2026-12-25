@@ -44,7 +44,7 @@ export default async function ZinePage({
       />
 
       <div
-        className="section-tint relative min-h-screen overflow-x-clip"
+        className="relative min-h-screen overflow-x-clip bg-[var(--section-surface)]"
         style={
           {
             "--section-surface": post.frontmatter.background?.color,
@@ -52,11 +52,15 @@ export default async function ZinePage({
         }
       >
         <PrintZine number={number} />
-        <article className={`relative w-full overflow-x-clip ${className}`}>
+        {/* `--px` is one pixel of the zine's frame, so its lettering shrinks
+            with a page narrower than the frame. */}
+        <article
+          className={`@container relative w-full overflow-x-clip [--px:min(1px,calc(100cqw/390))] lg:[--px:min(1px,calc(100cqw/1280))] ${className}`}
+        >
           {children}
         </article>
-        <PrintZine number={number} />
-        <WriteItDown />
+        <PrintZine number={number} end />
+        <WriteItDown palette="inverse" className="md:pb-[var(--space-200)]" />
         <ArticleClosing post={post} />
       </div>
     </>
