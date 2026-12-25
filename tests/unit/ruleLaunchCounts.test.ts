@@ -243,6 +243,7 @@ describe("loadRuleLaunchCounts", () => {
     userId: string | null;
     seeded: boolean;
     uneditedCopy: boolean;
+    deletingSince: Date | null;
     orgType: string | null;
     communityLocation: string | null;
     document: Record<string, unknown>;
@@ -256,6 +257,7 @@ describe("loadRuleLaunchCounts", () => {
       userId: `owner-${id}`,
       seeded: false,
       uneditedCopy: false,
+      deletingSince: null,
       orgType: null,
       communityLocation: null,
       document: {},
@@ -281,6 +283,16 @@ describe("loadRuleLaunchCounts", () => {
   it("leaves sample Rules out of the total and the five", async () => {
     for (let i = 0; i < 4; i += 1) store({ ...boulder, document: boulder });
     store({ ...boulder, document: boulder, seeded: true });
+    expect(await loadRuleLaunchCounts()).toEqual({
+      finished: 4,
+      cells: [other(4)],
+    });
+  });
+
+  it("leaves out a Rule that is being deleted", async () => {
+    for (let i = 0; i < 4; i += 1) store({ ...boulder, document: boulder });
+    store({ ...boulder, document: boulder, deletingSince: new Date() });
+    store({ deletingSince: new Date() });
     expect(await loadRuleLaunchCounts()).toEqual({
       finished: 4,
       cells: [other(4)],

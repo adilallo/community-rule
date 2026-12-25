@@ -20,6 +20,10 @@ import {
   buildRuleFollowUpMail,
   type RuleFollowUpMailInput,
 } from "./ruleFollowUpMail";
+import {
+  buildDeletedRuleMail,
+  type DeletedRuleMailInput,
+} from "./deletedRuleMail";
 
 function escapeHtml(value: string): string {
   return value
@@ -87,6 +91,7 @@ async function sendHtmlMail(opts: {
   html: string;
   from?: string;
   replyTo?: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
   devLog: string;
 }): Promise<void> {
   const smtpUrl = getSmtpUrl();
@@ -108,6 +113,7 @@ async function sendHtmlMail(opts: {
     html: opts.html,
     textEncoding: MAIL_TEXT_ENCODING,
     replyTo: opts.replyTo,
+    attachments: opts.attachments,
   });
 }
 
@@ -173,6 +179,27 @@ export async function sendRuleFollowUpEmail(
     text,
     html,
     devLog: `[dev] Rule follow-up mail for ${input.to}`,
+  });
+}
+
+/** The PDF of a Rule its owner deletes, for one person who was invited. */
+export async function sendDeletedRuleEmail(
+  input: DeletedRuleMailInput,
+): Promise<void> {
+  const { subject, text, html } = buildDeletedRuleMail(input);
+  await sendHtmlMail({
+    to: input.to,
+    subject,
+    text,
+    html,
+    attachments: [
+      {
+        filename: input.pdf.filename,
+        content: Buffer.from(input.pdf.content),
+        contentType: "application/pdf",
+      },
+    ],
+    devLog: `[dev] Copy of a deleted Rule for ${input.to}: ${input.pdfUrl}`,
   });
 }
 

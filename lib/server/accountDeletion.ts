@@ -1,0 +1,111 @@
+import type { PrismaClient } from "@prisma/client";
+import {
+  finishRuleDeletions,
+  startDeletedRuleCopies,
+} from "./deletedRuleCopies";
+import { loadInvitedReaders } from "./invitedReaders";
+import {
+  DELETE_TRANSACTION,
+  makeRuleCopies,
+  markRuleDeleting,
+  untilUnchanged,
+} from "./ruleDeletion";
+import { deleteUnlinkedUploads, unlinkUploads } from "./uploads/deleteUploadedFiles";
+
+type Outcome = { uploads: string[]; waitingIds: string[]; leftIds: string[] };
+
+/**
+ * Deletes an account and everything in it, all of it or nothing.
+ *
+ * A Rule with invited people is taken from the account and stays, without an
+ * owner, until each of them has their PDF. The account does not wait for that.
+ * This function is the only place that decides so. Throws with nothing changed
+ * when one of the PDFs cannot be made.
+ */
+export async function deleteAccount(
+  db: PrismaClient,
+  { userId, origin }: { userId: string; origin: string },
+): Promise<void> {
+  const { uploads, waitingIds, leftIds } = await untilUnchanged<Outcome>(
+    async () => {
+      const owner = await db.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          rules: { select: { id: true } },
+        },
+      });
+      if (!owner) return { uploads: [], waitingIds: [], leftIds: [] };
+      const readers = await loadInvitedReaders(
+        db,
+        owner.rules.map((rule) => rule.id),
+        owner,
+      );
+      const copies = await makeRuleCopies(
+        db,
+        [...new Set(readers.map((reader) => reader.ruleId))],
+        origin,
+      );
+
+      return db.$transaction(async (tx): Promise<Outcome | null> => {
+        // With the account locked no new Rule can be added to it.
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM "PublishedRule" WHERE "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
+        const rules = await tx.publishedRule.findMany({
+          where: { userId },
+          select: { id: true, updatedAt: true },
+        });
+        const waiting = await loadInvitedReaders(
+          tx,
+          rules.map((rule) => rule.id),
+          owner,
+        );
+        const waitingIds = [...new Set(waiting.map((row) => row.ruleId))];
+        for (const { id, updatedAt } of rules) {
+          if (!waitingIds.includes(id)) continue;
+          const copy = copies.get(id);
+          if (copy?.updatedAt.getTime() !== updatedAt.getTime()) return null;
+        }
+
+        for (const id of waitingIds) {
+          await markRuleDeleting(
+            tx,
+            copies.get(id)!,
+            waiting.filter((row) => row.ruleId === id),
+          );
+        }
+
+        // Somebody else's Rule this person was invited to and still waits for:
+        // their address goes with the account.
+        const ownRow = {
+          rule: { deletingSince: { not: null } },
+          OR: [{ userId }, { email: owner.email }],
+        };
+        const left = await tx.ruleStakeholder.findMany({
+          where: ownRow,
+          select: { ruleId: true },
+        });
+        await tx.ruleStakeholder.deleteMany({ where: ownRow });
+
+        const uploads = await unlinkUploads(tx, {
+          OR: [
+            { rule: { userId } },
+            { draft: { userId } },
+            { userId, ruleId: null, draftId: null },
+          ],
+        });
+        await tx.user.delete({ where: { id: userId } });
+        return {
+          uploads,
+          waitingIds,
+          leftIds: left.map((row) => row.ruleId),
+        };
+      }, DELETE_TRANSACTION);
+    },
+  );
+
+  await deleteUnlinkedUploads(db, uploads);
+  startDeletedRuleCopies(db, waitingIds, origin);
+  if (leftIds.length > 0) await finishRuleDeletions(db, leftIds);
+}

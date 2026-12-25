@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiRoute } from "../../../../../../lib/server/apiRoute";
+import { attachmentDisposition } from "../../../../../../lib/server/attachmentDisposition";
 import { prisma } from "../../../../../../lib/server/db";
 import {
   getSessionPepper,
@@ -27,12 +28,6 @@ import {
 } from "../../../../../../lib/create/ruleExport";
 
 type RouteContext = { params: Promise<{ id: string; format: string }> };
-
-function attachmentDisposition(filename: string): string {
-  const ascii = filename.replace(/[^\x20-\x7E]/g, "_").replace(/"/g, "");
-  const encoded = encodeURIComponent(filename);
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
-}
 
 function documentRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;

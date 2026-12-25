@@ -7,15 +7,14 @@ const destroySessionFromRequest = vi.hoisted(() => vi.fn());
 const clearSessionCookie = vi.hoisted(() => vi.fn());
 const clearGuestRuleClaimCookie = vi.hoisted(() => vi.fn());
 const deleteRuleDraftForUser = vi.hoisted(() => vi.fn());
-const userDelete = vi.hoisted(() => vi.fn());
+const accountDelete = vi.hoisted(() => vi.fn());
 const ruleFind = vi.hoisted(() => vi.fn());
 const ruleDelete = vi.hoisted(() => vi.fn());
 
 vi.mock("../../lib/server/env", () => ({ isDatabaseConfigured }));
 vi.mock("../../lib/server/db", () => ({
   prisma: {
-    user: { delete: userDelete },
-    publishedRule: { findUnique: ruleFind, delete: ruleDelete },
+    publishedRule: { findUnique: ruleFind },
   },
 }));
 vi.mock("../../lib/server/session", () => ({
@@ -35,9 +34,11 @@ vi.mock("../../lib/server/ruleDrafts", () => ({ deleteRuleDraftForUser }));
 vi.mock("../../lib/server/uploads/linkUploads", () => ({
   linkUploadsToDraft: vi.fn(),
 }));
-vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
-  deleteUploadsForUser: vi.fn().mockResolvedValue(undefined),
-  deleteUploadsForRule: vi.fn().mockResolvedValue(undefined),
+vi.mock("../../lib/server/ruleDeletion", () => ({
+  deleteFinishedRule: ruleDelete,
+}));
+vi.mock("../../lib/server/accountDeletion", () => ({
+  deleteAccount: accountDelete,
 }));
 
 import { POST as logout } from "../../app/api/auth/logout/route";
@@ -77,7 +78,7 @@ describe("delete and log out when the server fails", () => {
       for (const write of [
         deleteRuleDraftForUser,
         ruleDelete,
-        userDelete,
+        accountDelete,
         destroySessionFromRequest,
       ]) {
         expect(write).not.toHaveBeenCalled();
@@ -88,7 +89,7 @@ describe("delete and log out when the server fails", () => {
   it.each([
     ["draft", deleteRuleDraftForUser],
     ["rule", ruleDelete],
-    ["account", userDelete],
+    ["account", accountDelete],
     ["logout", destroySessionFromRequest],
   ] as const)(
     "answers 500 without the database's own words when the write fails (%s)",
@@ -102,7 +103,7 @@ describe("delete and log out when the server fails", () => {
   );
 
   it("keeps the person logged in when their account could not be deleted", async () => {
-    userDelete.mockRejectedValueOnce(new Error("down"));
+    accountDelete.mockRejectedValueOnce(new Error("down"));
     await calls.account();
 
     expect(clearSessionCookie).not.toHaveBeenCalled();

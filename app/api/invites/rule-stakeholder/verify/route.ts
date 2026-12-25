@@ -159,7 +159,7 @@ async function handleStakeholderInviteVerify(
       update: {},
     });
 
-    await prisma.ruleStakeholder.update({
+    const accepted = await prisma.ruleStakeholder.updateMany({
       where: { id: row.id },
       data: {
         userId: user.id,
@@ -167,6 +167,15 @@ async function handleStakeholderInviteVerify(
         sendingAt: null,
       },
     });
+    // Taken off the list since the read above.
+    if (accepted.count === 0) {
+      return redirectWithRequestId(
+        request,
+        inviteExpiredPath(token),
+        requestId,
+        303,
+      );
+    }
 
     if (existingSession?.kind !== "login") {
       const { token: sessionToken, expiresAt } = await createSessionForUser(

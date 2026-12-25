@@ -118,6 +118,23 @@ describe("DeleteAccount modal", () => {
       ),
     );
     expect(screen.getByText(copy.description)).toBeInTheDocument();
+    expect(screen.queryByText(copy.descriptionInvited)).not.toBeInTheDocument();
+
+    rerender(
+      dialog(
+        [
+          { id: "r1", title: "Seed Library", status: "Finished" },
+          {
+            id: "r2",
+            title: "Tool Shed",
+            status: "Finished",
+            hasInvitedPeople: true,
+          },
+        ],
+        "ready",
+      ),
+    );
+    expect(screen.getByText(copy.descriptionInvited)).toBeInTheDocument();
   });
 
   it("needs the whole list before the account can be deleted", async () => {

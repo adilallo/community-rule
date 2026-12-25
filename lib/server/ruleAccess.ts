@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import type { NextResponse } from "next/server";
 import {
   canReadPublishedRule,
@@ -18,6 +18,7 @@ export const RULE_READER_SELECT = {
   userId: true,
   claimTokenHash: true,
   visibility: true,
+  deletingSince: true,
   stakeholders: { select: { email: true, userId: true } },
 } as const;
 
@@ -26,8 +27,17 @@ export type RuleReaderRow = {
   userId: string | null;
   claimTokenHash: string | null;
   visibility: RuleVisibility;
+  deletingSince?: Date | null;
   stakeholders: Array<{ email: string; userId: string | null }>;
 };
+
+/** Named admins lose a Rule when its owner deletes it, like its owner does. */
+export function hasAdminRights(
+  row: Pick<RuleReaderRow, "deletingSince">,
+  user: SessionUser | null,
+): boolean {
+  return row.deletingSince == null && isRuleAdmin(user);
+}
 
 export async function ruleReadAccess(
   row: RuleReaderRow,
@@ -44,7 +54,7 @@ export async function ruleReadAccess(
     invitedUserIds: row.stakeholders
       .map((s) => s.userId)
       .filter((id): id is string => typeof id === "string" && id.length > 0),
-    isAdmin: isRuleAdmin(user),
+    isAdmin: hasAdminRights(row, user),
     holdsGuestClaim: await browserHoldsClaimForHash(row.claimTokenHash),
   };
 }
@@ -71,6 +81,27 @@ export async function logPrivilegedRuleRead(
     path,
     db,
   });
+}
+
+/**
+ * For a write with `deletingSince: null` in its `where`: runs it, and gives
+ * `null` when the Rule was deleted after the request read it. Without that,
+ * the change would be missing from the PDF the invited people get.
+ */
+export async function writeUnlessDeleted<T>(
+  write: () => Promise<T>,
+): Promise<T | null> {
+  try {
+    return await write();
+  } catch (err) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2025"
+    ) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 /**

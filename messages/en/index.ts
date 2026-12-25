@@ -38,6 +38,7 @@ import blogPost from "./pages/blogPost.json";
 import notFoundPage from "./pages/notFoundPage.json";
 import ruleDetail from "./pages/ruleDetail.json";
 import invite from "./pages/invite.json";
+import deletedRuleCopy from "./deletedRuleCopy.json";
 import navigation from "./navigation.json";
 import metadata from "./metadata.json";
 import modalsShare from "./modals/share.json";
@@ -169,6 +170,7 @@ export default {
     upload: createUpload,
     draftField: createDraftField,
   },
+  deletedRuleCopy,
   navigation,
   metadata,
   modals: {

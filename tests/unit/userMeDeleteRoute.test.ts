@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isDatabaseConfiguredMock = vi.fn();
-const userDeleteMock = vi.fn();
+const deleteAccountMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const sessionKindMock = { current: "login" as "login" | "invite" };
 
@@ -10,12 +10,10 @@ vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
 }));
 
-vi.mock("../../lib/server/db", () => ({
-  prisma: {
-    user: {
-      delete: (...args: unknown[]) => userDeleteMock(...args),
-    },
-  },
+vi.mock("../../lib/server/db", () => ({ prisma: {} }));
+
+vi.mock("../../lib/server/accountDeletion", () => ({
+  deleteAccount: (_db: unknown, args: unknown) => deleteAccountMock(args),
 }));
 
 vi.mock("../../lib/server/session", () => ({
@@ -33,10 +31,6 @@ vi.mock("../../lib/server/session", () => ({
   clearSessionCookie: vi.fn(),
 }));
 
-vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
-  deleteUploadsForUser: vi.fn().mockResolvedValue(undefined),
-}));
-
 vi.mock("../../lib/server/guestRuleClaim", () => ({
   clearGuestRuleClaimCookie: vi.fn().mockResolvedValue(undefined),
 }));
@@ -45,7 +39,7 @@ import { DELETE } from "../../app/api/user/me/route";
 
 beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
-  userDeleteMock.mockReset();
+  deleteAccountMock.mockReset();
   getSessionUserMock.mockReset();
   sessionKindMock.current = "login";
 });
@@ -68,7 +62,7 @@ describe("DELETE /api/user/me", () => {
       undefined,
     );
     expect(res.status).toBe(401);
-    expect(userDeleteMock).not.toHaveBeenCalled();
+    expect(deleteAccountMock).not.toHaveBeenCalled();
   });
 
   it("refuses account deletion from an invitation session", async () => {
@@ -80,18 +74,21 @@ describe("DELETE /api/user/me", () => {
       undefined,
     );
     expect(res.status).toBe(403);
-    expect(userDeleteMock).not.toHaveBeenCalled();
+    expect(deleteAccountMock).not.toHaveBeenCalled();
   });
 
   it("deletes the user and returns 200 when signed in", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
-    userDeleteMock.mockResolvedValueOnce(undefined);
+    deleteAccountMock.mockResolvedValueOnce(undefined);
     const res = await DELETE(
       new NextRequest("https://x.test/api/user/me"),
       undefined,
     );
     expect(res.status).toBe(200);
-    expect(userDeleteMock).toHaveBeenCalledWith({ where: { id: "u1" } });
+    expect(deleteAccountMock).toHaveBeenCalledWith({
+      userId: "u1",
+      origin: "https://x.test",
+    });
   });
 });

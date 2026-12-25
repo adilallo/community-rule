@@ -1,7 +1,8 @@
 {
   "_comment": "Overlay / Modal / Delete Account 24985:1959",
   "title": "Delete your account",
-  "description": "This deletes your account and every Rule you made. The people you invited can no longer read them and shared links stop working. Export any Rule you want to keep first.",
+  "description": "This deletes your account and your Rules. Shared links stop working.",
+  "descriptionInvited": "This deletes your account and your Rules. The people you invited first get an email with a PDF of each finished Rule. Then they can no longer read it and shared links stop working. We keep the PDFs for 30 days.",
   "descriptionNoRules": "This deletes your account.",
   "yourRules": "Your Rules",
   "listLoading": "Loading your Rules…",

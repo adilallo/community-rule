@@ -1,0 +1,4 @@
+{
+  "_comment": "Shown when the download link in the email about a deleted Rule no longer works.",
+  "noLongerHere": "This link does not work. We keep a copy of a deleted Rule for 30 days. Look for the file attached to the email."
+}

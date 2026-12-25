@@ -225,6 +225,21 @@ describe("Profile: deleting a Rule", () => {
     expect(
       screen.getByRole("dialog", { name: `Delete ${RULE.title}?` }),
     ).toHaveTextContent(copy.deleteRuleModalBody);
+    expect(
+      screen.queryByText(copy.deleteRuleModalBodyInvited),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says that invited people get a PDF first", async () => {
+    replies["GET /api/rules/me"] = () => ({
+      body: { rules: [{ ...RULE, hasInvitedPeople: true }] },
+    });
+    const user = await openProfile();
+    await user.click(cardButton(RULE.title, /^Delete\b/));
+
+    expect(
+      screen.getByText(copy.deleteRuleModalBodyInvited),
+    ).toBeInTheDocument();
   });
 
   it("says inside the dialog that it failed and leaves focus on the pressed button", async () => {

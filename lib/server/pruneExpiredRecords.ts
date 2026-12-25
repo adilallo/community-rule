@@ -30,6 +30,11 @@ export interface PruneStore extends Partial<NamedUploadReader> {
       where: { createdAt: { lt: Date } };
     }) => Promise<{ count: number }>;
   };
+  deletedRuleCopy?: {
+    deleteMany: (args: {
+      where: { expiresAt: { lt: Date }; ruleId: { notIn: string[] } };
+    }) => Promise<{ count: number }>;
+  };
   upload?: {
     findMany: (args: {
       where: Record<string, unknown>;
@@ -59,6 +64,7 @@ export interface PruneExpiredResult {
   magicLinkTokens: number;
   emailChangeTokens: number;
   workshopInquiries: number;
+  deletedRuleCopies: number;
   unlinkedUploads: number;
   ownerlessRules: number;
 }
@@ -80,8 +86,9 @@ export interface PruneExpiredOpts {
 
 /**
  * Delete expired sessions, login/save-progress tokens (and the draft they
- * carry), email-change tokens, old workshop inquiries, unlinked uploads, and
- * ownerless guest Rules whose claim can no longer reach them.
+ * carry), email-change tokens, old workshop inquiries, the PDFs of deleted
+ * Rules after 30 days, unlinked uploads, and ownerless guest Rules whose claim
+ * can no longer reach them.
  *
  * Does not delete stakeholder rows, accounts, or invitation token hashes.
  * Verify already rejects an invite once `inviteExpiresAt` has passed. The
@@ -104,6 +111,7 @@ export async function pruneExpiredRecords(
     where: { expiresAt: { lt: now } },
   });
   const workshopInquiries = await deleteExpiredWorkshopInquiries(db, now);
+  const deletedRuleCopies = await pruneDeletedRuleCopies(db, now);
   const unlinkedUploads = await pruneUnlinkedUploads(db, now, opts);
   const ownerlessRules = await pruneOwnerlessGuestRules(db, now, opts);
 
@@ -112,9 +120,30 @@ export async function pruneExpiredRecords(
     magicLinkTokens: magicLinkTokens.count,
     emailChangeTokens: emailChangeTokens.count,
     workshopInquiries,
+    deletedRuleCopies,
     unlinkedUploads,
     ownerlessRules,
   };
+}
+
+async function pruneDeletedRuleCopies(
+  db: PruneStore,
+  now: Date,
+): Promise<number> {
+  if (!db.deletedRuleCopy || !db.publishedRule) return 0;
+  // Someone may still wait for the mail with this PDF, for example while mail
+  // is down. That mail starts the 30 days again.
+  const waiting = await db.publishedRule.findMany({
+    where: { deletingSince: { not: null } },
+    select: { id: true },
+  });
+  const deleted = await db.deletedRuleCopy.deleteMany({
+    where: {
+      expiresAt: { lt: now },
+      ruleId: { notIn: waiting.map((row) => row.id) },
+    },
+  });
+  return deleted.count;
 }
 
 async function stillNamed(
@@ -164,6 +193,7 @@ async function pruneOwnerlessGuestRules(
   const rows = await db.publishedRule.findMany({
     where: {
       userId: null,
+      deletingSince: null,
       createdAt: { lt: claimCutoff },
       seeded: false,
       visibility: { not: RULE_VISIBILITY.public_and_featured },

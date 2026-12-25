@@ -5,6 +5,8 @@ export type DeleteAccountRule = {
   title: string;
   /** Shown under the name, such as Draft or Finished. */
   status: string;
+  /** They get a PDF by email before the Rule goes. */
+  hasInvitedPeople?: boolean;
 };
 
 /** Whether `rules` holds everything the account would lose. */
@@ -28,6 +30,7 @@ export type DeleteAccountProps = {
 export type DeleteAccountCopy = {
   title: string;
   description: string;
+  descriptionInvited: string;
   descriptionNoRules: string;
   yourRules: string;
   listLoading: string;
@@ -62,6 +65,7 @@ export type DeleteAccountViewProps = {
   titleId: string;
   rulesHeadingId: string;
   copy: DeleteAccountCopy;
+  description: string;
   understood: boolean;
   onUnderstoodChange: (_checked: boolean) => void;
 };

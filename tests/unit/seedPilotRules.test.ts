@@ -48,6 +48,7 @@ describe("seedPilotRules", () => {
         where: {
           title: { in: [PILOT_RULE_TITLES[0]] },
           userId: null,
+          deletingSince: null,
         },
       }),
     );

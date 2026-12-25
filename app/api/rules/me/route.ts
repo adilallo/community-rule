@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
+import { prisma } from "../../../../lib/server/db";
+import { loadInvitedReaders } from "../../../../lib/server/invitedReaders";
 import { listProfileRulesForUser } from "../../../../lib/server/publishedRules";
 import {
   dbUnavailable,
@@ -28,6 +30,13 @@ export const GET = apiRoute("rules.me.list", async (request: NextRequest) => {
     return internalError("Failed to list rules");
   }
 
+  const readers = await loadInvitedReaders(
+    prisma,
+    rules.filter((r) => r.role === "owner").map((r) => r.id),
+    user,
+  );
+  const withInvitedPeople = new Set(readers.map((reader) => reader.ruleId));
+
   return NextResponse.json({
     rules: rules.map((r) => ({
       id: r.id,
@@ -37,6 +46,7 @@ export const GET = apiRoute("rules.me.list", async (request: NextRequest) => {
       updatedAt: r.updatedAt.toISOString(),
       role: r.role,
       logoUrl: r.logoUrl,
+      hasInvitedPeople: withInvitedPeople.has(r.id),
     })),
   });
 });

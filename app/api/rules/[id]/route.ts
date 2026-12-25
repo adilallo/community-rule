@@ -11,11 +11,13 @@ import { browserHoldsClaimForHash } from "../../../../lib/server/guestRuleClaim"
 import {
   RULE_READER_SELECT,
   refuseRuleRequest,
+  writeUnlessDeleted,
 } from "../../../../lib/server/ruleAccess";
+import { getPublicOrigin } from "../../../../lib/server/publicOrigin";
+import { deleteFinishedRule } from "../../../../lib/server/ruleDeletion";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getSessionUser } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { deleteUploadsForRule } from "../../../../lib/server/uploads/deleteUploadedFiles";
 import { linkUploadsToRule } from "../../../../lib/server/uploads/linkUploads";
 import { publishRuleBodySchema } from "../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../lib/server/validation/requestBody";
@@ -116,24 +118,27 @@ export const PATCH = apiRoute<RouteContext>(
       row.document,
     );
 
-    await prisma.publishedRule.update({
-      where: { id: row.id },
-      data: {
-        title,
-        summary,
-        document: document as Prisma.InputJsonValue,
-        ...publishedRuleAnalyticsColumns(document),
-        ...(row.uneditedCopy || isOlderDuplicate(row)
-          ? {
-              uneditedCopy: !publishedRuleSaveIsEdit(row, {
-                title,
-                summary,
-                document,
-              }),
-            }
-          : {}),
-      },
-    });
+    const saved = await writeUnlessDeleted(() =>
+      prisma.publishedRule.update({
+        where: { id: row.id, deletingSince: null },
+        data: {
+          title,
+          summary,
+          document: document as Prisma.InputJsonValue,
+          ...publishedRuleAnalyticsColumns(document),
+          ...(row.uneditedCopy || isOlderDuplicate(row)
+            ? {
+                uneditedCopy: !publishedRuleSaveIsEdit(row, {
+                  title,
+                  summary,
+                  document,
+                }),
+              }
+            : {}),
+        },
+      }),
+    );
+    if (saved === null) return notFound();
     await linkUploadsToRule({
       ruleId: row.id,
       document,
@@ -146,7 +151,7 @@ export const PATCH = apiRoute<RouteContext>(
 
 export const DELETE = apiRoute<RouteContext>(
   "rules.byId.delete",
-  async (_request, context) => {
+  async (request: NextRequest, context) => {
     if (!isDatabaseConfigured()) {
       return dbUnavailable();
     }
@@ -177,12 +182,11 @@ export const DELETE = apiRoute<RouteContext>(
       );
     }
 
-    await deleteUploadsForRule(row.id);
-    await prisma.publishedRule.delete({ where: { id: row.id } });
-
-    return NextResponse.json({
-      ok: true,
-      invitedPeople: row.stakeholders.length > 0,
+    const { invitedPeople } = await deleteFinishedRule(prisma, {
+      ruleId: row.id,
+      origin: getPublicOrigin(request),
     });
+
+    return NextResponse.json({ ok: true, invitedPeople });
   },
 );

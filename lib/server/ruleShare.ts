@@ -12,12 +12,13 @@ import { formatShareUrlDisplay, shareCopyUrl } from "../sharePaths";
 import { prisma } from "./db";
 import {
   RULE_READER_SELECT,
+  hasAdminRights,
   logPrivilegedRuleRead,
   ruleReadAccess,
+  writeUnlessDeleted,
   type RuleReaderRow,
 } from "./ruleAccess";
 import { inviteStatus } from "./inviteSending";
-import { isRuleAdmin } from "./ruleAdmins";
 import type { SessionUser } from "./session";
 import { allocateShareSlug } from "./shareSlug";
 
@@ -28,7 +29,7 @@ async function shareRefusal(
   row: RuleReaderRow,
   user: SessionUser,
 ): Promise<ShareRefusal | null> {
-  if (row.userId === user.id || isRuleAdmin(user)) return null;
+  if (row.userId === user.id || hasAdminRights(row, user)) return null;
   return canReadPublishedRule(await ruleReadAccess(row, user))
     ? "forbidden"
     : "not_found";
@@ -166,7 +167,7 @@ export async function patchOwnedRuleShare(opts: {
   const refusal = await shareRefusal(row, opts.user);
   if (refusal) return { ok: false, reason: refusal };
   const isOwner = row.userId === opts.user.id;
-  const isAdmin = isRuleAdmin(opts.user);
+  const isAdmin = hasAdminRights(row, opts.user);
 
   if (
     opts.visibility === RULE_VISIBILITY.public_and_featured &&
@@ -203,21 +204,24 @@ export async function patchOwnedRuleShare(opts: {
     row.visibility !== RULE_VISIBILITY.private;
 
   const access = await ruleReadAccess(row, opts.user);
-  await prisma.$transaction(async (tx) => {
-    // Featuring makes the Rule public, so the settings read below no longer
-    // counts as an admin reading a private Rule.
-    await logPrivilegedRuleRead(row.id, access, opts.requestPath, true, tx);
-    await tx.publishedRule.update({
-      where: { id: row.id },
-      data: {
-        visibility: opts.visibility,
-        shareSlug,
-        ...(turningLinkOff
-          ? { exportTokenVersion: { increment: 1 } }
-          : {}),
-      },
-    });
-  });
+  const saved = await writeUnlessDeleted(() =>
+    prisma.$transaction(async (tx) => {
+      // Featuring makes the Rule public, so the settings read below no longer
+      // counts as an admin reading a private Rule.
+      await logPrivilegedRuleRead(row.id, access, opts.requestPath, true, tx);
+      return tx.publishedRule.update({
+        where: { id: row.id, deletingSince: null },
+        data: {
+          visibility: opts.visibility,
+          shareSlug,
+          ...(turningLinkOff
+            ? { exportTokenVersion: { increment: 1 } }
+            : {}),
+        },
+      });
+    }),
+  );
+  if (saved === null) return { ok: false, reason: "not_found" };
 
   const settings = await getOwnedRuleShareSettings({
     ruleId: row.id,

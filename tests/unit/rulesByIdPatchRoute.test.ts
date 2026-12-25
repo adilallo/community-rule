@@ -127,7 +127,7 @@ describe("PATCH /api/rules/[id]", () => {
     expect(body.ok).toBe(true);
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "r1" },
+        where: { id: "r1", deletingSince: null },
         data: expect.objectContaining({
           title: "Updated",
           summary: "Context",

@@ -122,6 +122,7 @@ export default function ProfilePageClient() {
   const [ruleDeleteTarget, setRuleDeleteTarget] = useState<{
     id: string;
     title: string;
+    hasInvitedPeople: boolean;
   } | null>(null);
   const [ruleDeleteBusy, setRuleDeleteBusy] = useState(false);
   const [ruleDeleteError, setRuleDeleteError] = useState<string | null>(null);
@@ -437,10 +438,14 @@ export default function ProfilePageClient() {
 
   const handleRequestDeleteRule = useCallback(
     (id: string) => {
-      const title = rules.find((rule) => rule.id === id)?.title ?? "";
+      const rule = rules.find((candidate) => candidate.id === id);
       setActionError(null);
       setRuleDeleteError(null);
-      setRuleDeleteTarget({ id, title });
+      setRuleDeleteTarget({
+        id,
+        title: rule?.title ?? "",
+        hasInvitedPeople: rule?.hasInvitedPeople === true,
+      });
     },
     [rules],
   );
@@ -781,6 +786,7 @@ export default function ProfilePageClient() {
         draftRowId={DRAFT_ROW_ID}
         ruleDeleteOpen={ruleDeleteTarget !== null}
         ruleDeleteTitle={ruleDeleteTarget?.title ?? ""}
+        ruleDeleteHasInvitedPeople={ruleDeleteTarget?.hasInvitedPeople ?? false}
         ruleDeleteBusy={ruleDeleteBusy}
         ruleDeleteError={ruleDeleteError}
         draftDeleteOpen={draftDeleteOpen}

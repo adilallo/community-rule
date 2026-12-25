@@ -12,7 +12,7 @@ vi.mock("../../lib/server/db", () => ({
   prisma: {
     ruleStakeholder: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      update: (...args: unknown[]) => updateMock(...args),
+      updateMany: (...args: unknown[]) => updateMock(...args),
     },
     user: {
       upsert: (...args: unknown[]) => upsertMock(...args),
@@ -198,7 +198,7 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
     expect(setCookieMock).not.toHaveBeenCalled();
 
     upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
-    updateMock.mockResolvedValue({});
+    updateMock.mockResolvedValue({ count: 1 });
     createSessionMock.mockResolvedValue({
       token: "sess",
       expiresAt: new Date(),
@@ -212,6 +212,30 @@ describe("GET /api/invites/rule-stakeholder/verify", () => {
     expect(post.status).toBe(303);
     expect(post.headers.get("location")).toContain("/invite/rule-1");
     expect(updateMock).toHaveBeenCalled();
+  });
+
+  it("sends someone whose invitation was just taken off the list to the expired screen", async () => {
+    getSessionMock.mockResolvedValue(null);
+    findUniqueMock.mockResolvedValue({
+      id: "st1",
+      email: "inv@example.com",
+      ruleId: "rule-1",
+      inviteExpiresAt: new Date(Date.now() + 60_000),
+      acceptedAt: null,
+    });
+    upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
+    updateMock.mockResolvedValue({ count: 0 });
+
+    const res = await POST(
+      new NextRequest(
+        `https://x.test/api/invites/rule-stakeholder/verify?token=${"x".repeat(12)}`,
+        { method: "POST" },
+      ),
+    );
+
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toContain("/invite/expired");
+    expect(setCookieMock).not.toHaveBeenCalled();
   });
 
   it("sends a used link to the expired screen when the invitee is signed out", async () => {
@@ -248,7 +272,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
       acceptedAt: null,
     });
     upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
-    updateMock.mockResolvedValue({});
+    updateMock.mockResolvedValue({ count: 1 });
     createSessionMock.mockResolvedValue({
       token: "sess",
       expiresAt: new Date(),
@@ -285,7 +309,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
       acceptedAt: null,
     });
     upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
-    updateMock.mockResolvedValue({});
+    updateMock.mockResolvedValue({ count: 1 });
     createSessionMock.mockResolvedValue({
       token: "sess",
       expiresAt: new Date(),
@@ -315,7 +339,7 @@ describe("POST /api/invites/rule-stakeholder/verify", () => {
       acceptedAt: null,
     });
     upsertMock.mockResolvedValue({ id: "u1", email: "inv@example.com" });
-    updateMock.mockResolvedValue({});
+    updateMock.mockResolvedValue({ count: 1 });
 
     const res = await POST(
       new NextRequest(

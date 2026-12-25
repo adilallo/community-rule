@@ -485,6 +485,8 @@ export type MyPublishedRule = {
   /** `owner` = authored rule; `stakeholder` = accepted invite (view only). */
   role: "owner" | "stakeholder";
   logoUrl: string | null;
+  /** Own Rules only: deleting this Rule mails somebody a PDF first. */
+  hasInvitedPeople?: boolean;
 };
 
 /**

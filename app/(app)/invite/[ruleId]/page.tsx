@@ -78,6 +78,7 @@ export default async function InviteRulePage({
       inviterEmail={view.inviterEmail}
       ownerEmail={view.ownerEmail}
       visibility={view.visibility}
+      isBeingDeleted={view.isBeingDeleted}
       agreement={view.agreement}
       viewerEmail={user.email}
       countsSpoken={inviteRuleCountsSpoken(view.document)}

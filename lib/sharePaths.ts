@@ -54,6 +54,14 @@ export function ruleExportMarkdownUrl(
   return `${origin.replace(/\/$/, "")}${ruleExportMarkdownPath(ruleId, token)}`;
 }
 
+export function deletedRuleCopyUrl(
+  origin: string,
+  copyId: string,
+  token: string,
+): string {
+  return `${origin.replace(/\/$/, "")}/api/deleted-rules/${encodeURIComponent(copyId)}?t=${encodeURIComponent(token)}`;
+}
+
 export function buildShareRuleUrl(origin: string, shareSlug: string): string {
   const base = origin.replace(/\/$/, "");
   return `${base}${shareRulePath(shareSlug)}`;

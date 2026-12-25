@@ -1,6 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { deleteAccount } from "../../../../lib/server/accountDeletion";
 import { prisma } from "../../../../lib/server/db";
 import { isDatabaseConfigured } from "../../../../lib/server/env";
+import { getPublicOrigin } from "../../../../lib/server/publicOrigin";
+import { logRouteError } from "../../../../lib/server/requestId";
 import {
   dbUnavailable,
   forbidden,
@@ -10,15 +13,11 @@ import {
 import { clearGuestRuleClaimCookie } from "../../../../lib/server/guestRuleClaim";
 import { clearSessionCookie, getSession } from "../../../../lib/server/session";
 import { apiRoute } from "../../../../lib/server/apiRoute";
-import { deleteUploadsForUser } from "../../../../lib/server/uploads/deleteUploadedFiles";
 
-/**
- * Delete the signed-in user and associated data.
- *
- * Prisma `User` deletion cascades `Session`, `RuleDraft`, and `PublishedRule`
- * (and uploads linked to those rows). Disk files are removed first.
- */
-export const DELETE = apiRoute("user.me.delete", async () => {
+const SCOPE = "user.me.delete";
+
+/** Delete the signed-in user and associated data. See {@link deleteAccount}. */
+export const DELETE = apiRoute(SCOPE, async (request: NextRequest, _ctx, { requestId }) => {
   if (!isDatabaseConfigured()) {
     return dbUnavailable();
   }
@@ -35,9 +34,12 @@ export const DELETE = apiRoute("user.me.delete", async () => {
   const user = session.user;
 
   try {
-    await deleteUploadsForUser(user.id);
-    await prisma.user.delete({ where: { id: user.id } });
-  } catch {
+    await deleteAccount(prisma, {
+      userId: user.id,
+      origin: getPublicOrigin(request),
+    });
+  } catch (err) {
+    logRouteError(SCOPE, requestId, err);
     return internalError("Failed to delete account");
   }
 

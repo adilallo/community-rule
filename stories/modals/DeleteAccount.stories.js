@@ -18,7 +18,12 @@ export default {
 
 const RULES = [
   { id: "draft", title: "Mill Lane Tenants Union", status: "Draft" },
-  { id: "rule-1", title: "Juniper Street Food Share", status: "Finished" },
+  {
+    id: "rule-1",
+    title: "Juniper Street Food Share",
+    status: "Finished",
+    hasInvitedPeople: true,
+  },
   { id: "rule-2", title: "Mutual Aid Colorado", status: "Finished" },
 ];
 

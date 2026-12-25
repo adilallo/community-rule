@@ -44,6 +44,7 @@ export type InvitedRuleViewProps = {
   inviterEmail: string | null;
   ownerEmail: string | null;
   visibility: RuleVisibility;
+  isBeingDeleted?: boolean;
   agreement: RuleAgreement;
   viewerEmail: string;
   countsSpoken: string;
@@ -59,6 +60,7 @@ export function InvitedRuleView({
   inviterEmail,
   ownerEmail,
   visibility,
+  isBeingDeleted = false,
   agreement,
   viewerEmail,
   countsSpoken,
@@ -76,12 +78,13 @@ export function InvitedRuleView({
     parsePublishedDocumentForCommunityRuleDisplay(document);
   const possessive = communityPossessive(title);
   const lastChanged = formatInviteLastChanged(updatedAt);
-  const penEmail = ownerEmail ?? inviterEmail;
-  const bannerTitle = inviterEmail
+  const penEmail = isBeingDeleted ? null : (ownerEmail ?? inviterEmail);
+  const invitedTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)
     : t("bannerTitleNoEmail");
+  const bannerTitle = isBeingDeleted ? t("deletingTitle") : invitedTitle;
   const suggestWords = howToSuggestChangesSentence(document);
-  const bannerDescription = [
+  const invitedDescription = [
     penEmail
       ? t("bannerWhoCanEdit").replace("{email}", penEmail)
       : t("bannerDescription"),
@@ -89,7 +92,12 @@ export function InvitedRuleView({
       ? t("bannerSuggestChange").replace("{words}", () => suggestWords)
       : t("bannerNextMeeting"),
   ].join(" ");
-  const whoCanEdit = penEmail ?? t("whoCanEditUnknown");
+  const bannerDescription = isBeingDeleted
+    ? t("deletingDescription")
+    : invitedDescription;
+  const whoCanEdit = isBeingDeleted
+    ? t("whoCanEditDeleting")
+    : (penEmail ?? t("whoCanEditUnknown"));
   const linkOn =
     visibility === RULE_VISIBILITY.shared_by_link ||
     visibility === RULE_VISIBILITY.public_and_featured;
@@ -287,7 +295,9 @@ export function InvitedRuleView({
                   {t("copyCardTitle")}
                 </p>
                 <p className="text-small-paragraph">
-                  {t("copyCardBody").replace("{counts}", countsSpoken)}
+                  {t(
+                    isBeingDeleted ? "copyCardBodyDeleting" : "copyCardBody",
+                  ).replace("{counts}", countsSpoken)}
                 </p>
                 <Button
                   buttonType="outline"
@@ -306,30 +316,32 @@ export function InvitedRuleView({
                   {t("copyCardHelper")}
                 </p>
               </div>
-              <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] text-[var(--color-content-invert-primary)] print:hidden">
-                <p className="font-bricolage text-x-small-heading">
-                  {t("startCardTitle")}
-                </p>
-                <p className="text-small-paragraph">
-                  {t("startCardBody").replace("{possessive}", possessive)}
-                </p>
-                <Button
-                  buttonType="outline"
-                  palette="inverse"
-                  size="small"
-                  type="button"
-                  className="self-start"
-                  onClick={() => {
-                    setCopyError(null);
-                    setCopyOpen(true);
-                  }}
-                >
-                  {t("makeACopy")}
-                </Button>
-                <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
-                  {privacy}
-                </p>
-              </div>
+              {isBeingDeleted ? null : (
+                <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] text-[var(--color-content-invert-primary)] print:hidden">
+                  <p className="font-bricolage text-x-small-heading">
+                    {t("startCardTitle")}
+                  </p>
+                  <p className="text-small-paragraph">
+                    {t("startCardBody").replace("{possessive}", possessive)}
+                  </p>
+                  <Button
+                    buttonType="outline"
+                    palette="inverse"
+                    size="small"
+                    type="button"
+                    className="self-start"
+                    onClick={() => {
+                      setCopyError(null);
+                      setCopyOpen(true);
+                    }}
+                  >
+                    {t("makeACopy")}
+                  </Button>
+                  <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
+                    {privacy}
+                  </p>
+                </div>
+              )}
             </div>
           </RuleDocumentScrollRegion>
         </div>

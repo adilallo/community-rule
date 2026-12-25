@@ -67,6 +67,7 @@ describe("seedTeamRule", () => {
     expect(findManyMock).toHaveBeenCalledWith({
       where: {
         title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
+        deletingSince: null,
       },
       orderBy: { createdAt: "asc" },
       select: {

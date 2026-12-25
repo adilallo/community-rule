@@ -124,6 +124,10 @@ model PublishedRule {
   agreementDate       String?
   /// Optional one line on how the community agreed.
   agreementHow        String?
+  /// Set when the owner deleted this Rule while invited people still wait for
+  /// their PDF. It then has no owner, and is deleted with the last of its
+  /// stakeholder rows. Anything that finds Rules without an owner must skip it.
+  deletingSince       DateTime?
 
   stakeholders RuleStakeholder[]
   uploads      Upload[]
@@ -132,6 +136,23 @@ model PublishedRule {
   @@index([visibility, updatedAt])
   @@index([orgType, communityLocation])
   @@index([followUpEmailSentAt, createdAt])
+  @@index([deletingSince])
+}
+
+/// PDF of a deleted Rule, for the people who were invited. Holds no relation:
+/// it outlives the Rule and its owner's account.
+model DeletedRuleCopy {
+  id        String   @id @default(cuid())
+  ruleId    String   @unique
+  title     String
+  filename  String
+  pdf       Bytes
+  createdAt DateTime @default(now())
+  /// Moves with every email that goes out. The daily cleanup deletes the row
+  /// after this, unless the Rule still exists because somebody waits.
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 /// File written under UPLOAD_ROOT. Readers follow the linked Rule or draft.
@@ -190,6 +211,11 @@ model RuleStakeholder {
   /// few seconds. Null once the mail was handed over. An old time means the
   /// server stopped halfway and the mail never went out.
   sendingAt DateTime?
+  /// Only while the Rule is being deleted: do not mail the PDF before this.
+  /// Set ahead of each try, so a try that never ends is made again.
+  copyTryAt    DateTime?
+  /// How often the mail server refused this address for that PDF.
+  copyRefusals Int       @default(0)
 
   @@unique([ruleId, email])
   @@index([userId])

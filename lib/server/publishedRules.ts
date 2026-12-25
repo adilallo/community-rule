@@ -116,6 +116,7 @@ async function resolveAccessForRow(opts: {
     claimTokenHash: string | null;
     visibility: RuleVisibility;
     shareSlug: string | null;
+    deletingSince?: Date | null;
     agreementRecordedAt: Date | null;
     agreementDate: string | null;
     agreementHow: string | null;
@@ -396,6 +397,8 @@ export type StakeholderInviteView = {
   inviterEmail: string | null;
   ownerEmail: string | null;
   visibility: RuleVisibility;
+  /** The owner deleted it, and this person's PDF is on its way. */
+  isBeingDeleted: boolean;
   agreement: RuleAgreementFields;
 };
 
@@ -424,6 +427,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
             document: true,
             updatedAt: true,
             visibility: true,
+            deletingSince: true,
             agreementRecordedAt: true,
             agreementDate: true,
             agreementHow: true,
@@ -448,6 +452,7 @@ export async function getAcceptedStakeholderInviteView(opts: {
       inviterEmail: row.invitedBy?.email ?? null,
       ownerEmail: row.rule.user?.email.trim().toLowerCase() ?? null,
       visibility: row.rule.visibility,
+      isBeingDeleted: row.rule.deletingSince != null,
       agreement: toAgreement(row.rule),
     };
   } catch {

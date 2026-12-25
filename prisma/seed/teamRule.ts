@@ -39,6 +39,7 @@ export async function seedTeamRule(
   const rows = await prisma.publishedRule.findMany({
     where: {
       title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
+      deletingSince: null,
     },
     orderBy: { createdAt: "asc" },
     select: {

@@ -55,6 +55,7 @@ describe("pruneExpiredRecords", () => {
       magicLinkTokens: 3,
       emailChangeTokens: 1,
       workshopInquiries: 5,
+      deletedRuleCopies: 0,
       unlinkedUploads: 0,
       ownerlessRules: 0,
     });
@@ -190,6 +191,7 @@ describe("pruneExpiredRecords", () => {
     expect(JSON.stringify(where)).not.toContain("claimTokenHash");
     expect(where).toEqual({
       userId: null,
+      deletingSince: null,
       createdAt: { lt: new Date(now.getTime() - GUEST_RULE_CLAIM_MAX_AGE_MS) },
       seeded: false,
       visibility: { not: "public_and_featured" },
@@ -271,6 +273,32 @@ describe("pruneExpiredRecords", () => {
     expect(ruleDeleteMany.mock.calls[0][0].where.id.in).not.toContain(
       "pilot-unfeatured",
     );
+  });
+
+  it("deletes a PDF after its 30 days, unless someone still waits for it", async () => {
+    const now = new Date("2026-11-10T12:00:00.000Z");
+    const copyDeleteMany = vi.fn().mockResolvedValue({ count: 2 });
+    const mocks = store({});
+    const result = await pruneExpiredRecords(
+      {
+        ...mocks.db,
+        deletedRuleCopy: { deleteMany: copyDeleteMany },
+        publishedRule: {
+          findMany: vi
+            .fn()
+            .mockImplementation(async ({ where }) =>
+              where.deletingSince?.not === null ? [{ id: "waiting" }] : [],
+            ),
+          deleteMany: vi.fn(),
+        },
+      },
+      now,
+    );
+
+    expect(result.deletedRuleCopies).toBe(2);
+    expect(copyDeleteMany).toHaveBeenCalledWith({
+      where: { expiresAt: { lt: now }, ruleId: { notIn: ["waiting"] } },
+    });
   });
 
   it("does not look up tokens by hash or email", async () => {

@@ -1,6 +1,7 @@
 import { unlink } from "node:fs/promises";
+import type { Prisma } from "@prisma/client";
 import { logger } from "../../logger";
-import { prisma } from "../db";
+import { uploadIdsStillNamed } from "./namedUploads";
 import { resolveUploadedFileById } from "./resolveUploadedFile";
 
 async function unlinkResolved(id: string): Promise<void> {
@@ -22,48 +23,46 @@ export async function deleteDiskFilesForUploadIds(
   }
 }
 
-export async function deleteUploadsForRule(ruleId: string): Promise<void> {
-  const rows = await prisma.upload.findMany({
-    where: { ruleId },
-    select: { id: true },
-  });
-  await deleteDiskFilesForUploadIds(rows.map((r) => r.id));
+/**
+ * Lets go of the files whose Rule, draft or account is about to be deleted, so
+ * that a delete that fails loses no picture. Call {@link deleteUnlinkedUploads}
+ * with the result once the delete is final. The daily cleanup finds the files
+ * if that never happens.
+ */
+export async function unlinkUploads(
+  tx: Prisma.TransactionClient,
+  where: Prisma.UploadWhereInput,
+): Promise<string[]> {
+  const rows = await tx.upload.findMany({ where, select: { id: true } });
+  const ids = rows.map((row) => row.id);
+  if (ids.length > 0) {
+    await tx.upload.updateMany({
+      where: { id: { in: ids } },
+      data: { ruleId: null, draftId: null },
+    });
+  }
+  return ids;
 }
 
-export async function deleteUploadsForUser(userId: string): Promise<void> {
-  const [ownedRules, draft, ownedUploads] = await Promise.all([
-    prisma.publishedRule.findMany({
-      where: { userId },
+export async function deleteUnlinkedUploads(
+  db: Pick<Prisma.TransactionClient, "upload" | "$queryRaw">,
+  ids: string[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    const named = await uploadIdsStillNamed(db, ids);
+    const rows = await db.upload.findMany({
+      where: {
+        id: { in: ids.filter((id) => !named.has(id)) },
+        ruleId: null,
+        draftId: null,
+      },
       select: { id: true },
-    }),
-    prisma.ruleDraft.findUnique({
-      where: { userId },
-      select: { id: true },
-    }),
-    prisma.upload.findMany({
-      where: { userId },
-      select: { id: true },
-    }),
-  ]);
-  const ruleIds = ownedRules.map((r) => r.id);
-  const [ruleUploads, draftUploads] = await Promise.all([
-    ruleIds.length === 0
-      ? Promise.resolve([] as Array<{ id: string }>)
-      : prisma.upload.findMany({
-          where: { ruleId: { in: ruleIds } },
-          select: { id: true },
-        }),
-    draft
-      ? prisma.upload.findMany({
-          where: { draftId: draft.id },
-          select: { id: true },
-        })
-      : Promise.resolve([] as Array<{ id: string }>),
-  ]);
-  const ids = [
-    ...ownedUploads.map((r) => r.id),
-    ...ruleUploads.map((r) => r.id),
-    ...draftUploads.map((r) => r.id),
-  ];
-  await deleteDiskFilesForUploadIds(ids);
+    });
+    const unused = rows.map((row) => row.id);
+    await deleteDiskFilesForUploadIds(unused);
+    await db.upload.deleteMany({ where: { id: { in: unused } } });
+  } catch (err) {
+    logger.warn("[uploads] files left for the daily cleanup", err);
+  }
 }

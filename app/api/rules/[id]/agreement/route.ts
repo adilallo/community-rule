@@ -10,11 +10,12 @@ import {
 } from "../../../../../lib/server/responses";
 import {
   RULE_READER_SELECT,
+  hasAdminRights,
   logPrivilegedRuleRead,
   refuseRuleRequest,
   ruleReadAccess,
+  writeUnlessDeleted,
 } from "../../../../../lib/server/ruleAccess";
-import { isRuleAdmin } from "../../../../../lib/server/ruleAdmins";
 import { getSessionUser } from "../../../../../lib/server/session";
 import { patchRuleAgreementBodySchema } from "../../../../../lib/server/validation/createFlowSchemas";
 import { readLimitedJson } from "../../../../../lib/server/validation/requestBody";
@@ -47,7 +48,7 @@ export const PATCH = apiRoute<RouteContext>(
     if (!user && !claimUpdate) {
       return unauthorized();
     }
-    const isAdmin = isRuleAdmin(user);
+    const isAdmin = hasAdminRights(row, user);
     if (user && row.userId !== user.id && !claimUpdate && !isAdmin) {
       return refuseRuleRequest(
         row,
@@ -66,28 +67,31 @@ export const PATCH = apiRoute<RouteContext>(
     }
 
     const access = await ruleReadAccess(row, user);
-    const updated = await prisma.$transaction(async (tx) => {
-      await logPrivilegedRuleRead(
-        row.id,
-        access,
-        request.nextUrl.pathname,
-        !claimUpdate,
-        tx,
-      );
-      return tx.publishedRule.update({
-        where: { id: row.id },
-        data: {
-          agreementRecordedAt: new Date(),
-          agreementDate: validated.data.date,
-          agreementHow: validated.data.how,
-        },
-        select: {
-          agreementRecordedAt: true,
-          agreementDate: true,
-          agreementHow: true,
-        },
-      });
-    });
+    const updated = await writeUnlessDeleted(() =>
+      prisma.$transaction(async (tx) => {
+        await logPrivilegedRuleRead(
+          row.id,
+          access,
+          request.nextUrl.pathname,
+          !claimUpdate,
+          tx,
+        );
+        return tx.publishedRule.update({
+          where: { id: row.id, deletingSince: null },
+          data: {
+            agreementRecordedAt: new Date(),
+            agreementDate: validated.data.date,
+            agreementHow: validated.data.how,
+          },
+          select: {
+            agreementRecordedAt: true,
+            agreementDate: true,
+            agreementHow: true,
+          },
+        });
+      }),
+    );
+    if (updated === null) return notFound();
 
     return NextResponse.json({
       agreement: {

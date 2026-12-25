@@ -89,6 +89,35 @@ describe("InvitedRuleView", () => {
     ).toBeInTheDocument();
   });
 
+  it("says the Rule is being deleted and offers nobody to ask", () => {
+    render(
+      <InvitedRuleView
+        {...baseProps}
+        document={{ ...document, howToSuggestChanges: "Give Maya a note" }}
+        inviterEmail={null}
+        ownerEmail={null}
+        isBeingDeleted
+      />,
+    );
+    expect(screen.getByText("This Rule is being deleted")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Nobody can change it any more. We are emailing you a PDF of it. After that you can no longer read it here.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nobody, because it is being deleted"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Care")).toBeInTheDocument();
+    expect(screen.queryByText(/To suggest a change/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/The person who invited you/)).toBeNull();
+    // "Rule stays as it is" and "until the owner turns on a link" would be untrue.
+    expect(screen.queryByText("Start a Rule from this one")).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: "Make a copy of this Rule" }),
+    ).toHaveLength(1);
+  });
+
   it("says anyone with the link can read it when the share link is on", () => {
     render(
       <InvitedRuleView

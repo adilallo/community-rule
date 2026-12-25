@@ -70,7 +70,11 @@ async function upsertPilot(
 ): Promise<{ action: SeedPilotRulesResult["action"]; id: string }> {
   const data = dataFor(pilot);
   const rows = await prisma.publishedRule.findMany({
-    where: { title: { in: pilot.aliases }, userId: null },
+    where: {
+      title: { in: pilot.aliases },
+      userId: null,
+      deletingSince: null,
+    },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,

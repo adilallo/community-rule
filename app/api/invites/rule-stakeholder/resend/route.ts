@@ -76,6 +76,7 @@ export const POST = apiRoute(
             title: true,
             summary: true,
             document: true,
+            deletingSince: true,
             user: { select: { email: true } },
           },
         },
@@ -84,7 +85,7 @@ export const POST = apiRoute(
 
     const inviterEmail = row?.invitedBy?.email ?? row?.rule.user?.email;
     // The invitation names who sent it, so without an address it cannot go out.
-    if (!row || row.email !== email || !inviterEmail) {
+    if (!row || row.email !== email || !inviterEmail || row.rule.deletingSince) {
       return NextResponse.json({ ok: true });
     }
 
