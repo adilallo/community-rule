@@ -1,5 +1,6 @@
 import Button from "../../../components/buttons/Button";
 import messages from "../../../../messages/en/index";
+import { isPageEnabled } from "../../../../lib/pageSwitches";
 import SmallestRoomText from "./SmallestRoomText";
 
 const { hero, path, links } = messages.pages.howItWorks;
@@ -122,9 +123,11 @@ export default function GuideHero() {
           <Button href={links.createRule.href} size="large">
             {links.createRule.text}
           </Button>
-          <Button href={links.kit.href} size="large" buttonType="outline">
-            {links.kit.text}
-          </Button>
+          {isPageEnabled("kit") ? (
+            <Button href={links.kit.href} size="large" buttonType="outline">
+              {links.kit.text}
+            </Button>
+          ) : null}
         </div>
         <p className="text-medium-paragraph">
           <SmallestRoomText text={hero.dispute} />

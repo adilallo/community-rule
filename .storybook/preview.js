@@ -2,10 +2,13 @@ import "../app/globals.css";
 import "./fonts.css";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { AuthModalProvider } from "../app/contexts/AuthModalContext";
+import { EnabledPagesProvider } from "../app/contexts/EnabledPagesContext";
 import { MessagesProvider } from "../app/contexts/MessagesContext";
 import { CreateFlowProvider } from "../app/(app)/create/context/CreateFlowContext";
 import { clearCreateFlowPersistedDrafts } from "../app/(app)/create/utils/clearCreateFlowPersistedDrafts";
 import messages from "../messages/en/index";
+
+const ALL_PAGES_ON = { privacy: true, terms: true, kit: true, press: true };
 
 /** Figma / Tailwind breakpoints from `app/tailwind.css`. */
 const dsViewports = {
@@ -70,13 +73,15 @@ const preview = {
   decorators: [
     (Story) => (
       <MessagesProvider messages={messages}>
-        <AuthModalProvider>
-          <CreateFlowProvider enableLocalDraftMirroring>
-            <div className="font-inter">
-              <Story />
-            </div>
-          </CreateFlowProvider>
-        </AuthModalProvider>
+        <EnabledPagesProvider pages={ALL_PAGES_ON}>
+          <AuthModalProvider>
+            <CreateFlowProvider enableLocalDraftMirroring>
+              <div className="font-inter">
+                <Story />
+              </div>
+            </CreateFlowProvider>
+          </AuthModalProvider>
+        </EnabledPagesProvider>
       </MessagesProvider>
     ),
   ],

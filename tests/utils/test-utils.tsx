@@ -1,14 +1,16 @@
 import React, { type ReactElement } from "react";
 import { cleanup, render, type RenderOptions } from "@testing-library/react";
 import { AuthModalProvider } from "../../app/contexts/AuthModalContext";
+import { EnabledPagesProvider } from "../../app/contexts/EnabledPagesContext";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
 import { CreateFlowProvider } from "../../app/(app)/create/context/CreateFlowContext";
 import { resetAnonymousDraftWriteTracking } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { clearCreateFlowPersistedDrafts } from "../../app/(app)/create/utils/clearCreateFlowPersistedDrafts";
+import { enabledPages } from "../../lib/pageSwitches";
 import messages from "../../messages/en/index";
 
 /**
- * Custom render function: MessagesProvider, AuthModalProvider (`Top` login), CreateFlowProvider.
+ * Custom render function: MessagesProvider, EnabledPagesProvider, AuthModalProvider (`Top` login), CreateFlowProvider.
  */
 export function renderWithProviders(
   ui: ReactElement,
@@ -43,13 +45,15 @@ function renderInProviders(
   function Wrapper({ children }: { children: React.ReactNode }) {
     return (
       <MessagesProvider messages={messages}>
-        <AuthModalProvider>
-          <CreateFlowProvider
-            enableLocalDraftMirroring={enableLocalDraftMirroring}
-          >
-            {children}
-          </CreateFlowProvider>
-        </AuthModalProvider>
+        <EnabledPagesProvider pages={enabledPages()}>
+          <AuthModalProvider>
+            <CreateFlowProvider
+              enableLocalDraftMirroring={enableLocalDraftMirroring}
+            >
+              {children}
+            </CreateFlowProvider>
+          </AuthModalProvider>
+        </EnabledPagesProvider>
       </MessagesProvider>
     );
   }

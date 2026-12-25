@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthModal } from "../../contexts/AuthModalContext";
+import { useEnabledPages } from "../../contexts/EnabledPagesContext";
 import { useTranslation } from "../../contexts/MessagesContext";
 import {
   deleteAccount,
@@ -91,6 +92,7 @@ function focusOnProfile(id: string): void {
 export default function ProfilePageClient() {
   const t = useTranslation("pages.profile");
   const tLogin = useTranslation("pages.login");
+  const { kit: hasKit } = useEnabledPages();
   const router = useRouter();
   const { openLogin } = useAuthModal();
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
@@ -775,6 +777,7 @@ export default function ProfilePageClient() {
         }
         greeting={greeting}
         hadRule={hadRule}
+        hasKit={hasKit}
         profileLgUp={isProfileLgUp}
         profileListSize={isProfileXlUp ? "l" : "m"}
         rules={rules}

@@ -118,6 +118,7 @@
     "number": "2",
     "title": "Talk it through",
     "lead": "Take the sketch into five short meetings, each inside a meeting you already hold. Any member can run them with the kit.",
+    "leadWithoutKit": "Take the sketch into five short meetings, each inside a meeting you already hold. Any member can run them.",
     "meetings": [
       {
         "time": "60 minutes",

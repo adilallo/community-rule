@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import messages from "../messages/en/index";
 import { ASSETS, getAssetPath } from "../lib/assetUtils";
+import { enabledPages } from "../lib/pageSwitches";
 import {
   defaultShareImages,
   originFromHost,
@@ -12,6 +13,7 @@ import {
 } from "../lib/siteMetadata";
 import { umamiPublicPaths, umamiTracker } from "../lib/umami";
 import UmamiScript from "./_components/UmamiScript";
+import { EnabledPagesProvider } from "./contexts/EnabledPagesContext";
 import "./globals.css";
 
 // Session chrome (`ConditionalNavigation`) lives in `(marketing)`, `(app)`, and
@@ -149,7 +151,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Umami />
         </Suspense>
         <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col">
-          {children}
+          <EnabledPagesProvider pages={enabledPages()}>
+            {children}
+          </EnabledPagesProvider>
         </div>
       </body>
     </html>

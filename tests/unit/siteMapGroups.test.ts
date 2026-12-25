@@ -28,7 +28,8 @@ function pageExists(href: string): boolean {
 }
 
 describe("site map", () => {
-  const groups = buildSiteMapGroups({ privacyEnabled: false });
+  const ALL_ON = { privacy: true, terms: true, kit: true, press: true };
+  const groups = buildSiteMapGroups(ALL_ON);
   const links = groups.flatMap((group) => group.links);
 
   it("has its six groups in order", () => {
@@ -67,12 +68,16 @@ describe("site map", () => {
     expect(held.map(({ href }) => href)).toEqual(["/press"]);
   });
 
-  it("lists the privacy policy only while it is on", () => {
-    expect(links.map(({ href }) => href)).not.toContain("/privacy");
-    expect(
-      buildSiteMapGroups({ privacyEnabled: true })
+  it.each(["privacy", "terms", "kit", "press"] as const)(
+    "lists /%s only while it is on",
+    (page) => {
+      const without = buildSiteMapGroups({ ...ALL_ON, [page]: false })
         .flatMap((group) => group.links)
-        .map(({ href }) => href),
-    ).toContain("/privacy");
-  });
+        .map(({ href }) => href);
+      expect(without).toEqual(
+        links.map(({ href }) => href).filter((href) => href !== `/${page}`),
+      );
+      expect(without).toHaveLength(links.length - 1);
+    },
+  );
 });

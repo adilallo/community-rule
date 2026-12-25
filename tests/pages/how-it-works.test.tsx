@@ -48,9 +48,18 @@ function sectionOf(title: string): HTMLElement {
   return section as HTMLElement;
 }
 
-/** Every sentence in the page's messages, leaving out links, picture names and notes. */
+/** Every sentence in the page's messages, leaving out links, picture names, notes and the words for a held-back kit. */
 function words(value: unknown, key = ""): string[] {
-  if (["_comment", "slug", "href", "alt", "relatedSlugs"].includes(key))
+  if (
+    [
+      "_comment",
+      "slug",
+      "href",
+      "alt",
+      "relatedSlugs",
+      "leadWithoutKit",
+    ].includes(key)
+  )
     return [];
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap((item) => words(item, key));

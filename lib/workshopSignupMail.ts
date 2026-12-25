@@ -1,5 +1,6 @@
 import workshopsMessages from "../messages/en/pages/workshops.json";
 import { ASSETS, getAssetPath } from "./assetUtils";
+import { isPageEnabled } from "./pageSwitches";
 import { MEDLAB_LOGO_PATH } from "./server/magicLinkMail";
 import {
   mailLegalFooterHtml,
@@ -102,13 +103,15 @@ export function buildWorkshopConfirmationMail(
   const bookingUrl = input.largeOrganization ? input.schedulingUrl.trim() : "";
   const why = copy.why.replace("{host}", () => new URL(origin).host);
 
+  const hasKit = isPageEnabled("kit");
+
   const text = [
     copy.heading,
     intro,
     ...(bookingUrl
       ? [`${copy.scheduleLead}\n${copy.scheduleButton}: ${bookingUrl}`]
       : []),
-    copy.kit,
+    ...(hasKit ? [copy.kit] : []),
     copy.signOff,
     why,
     copy.madeBy,
@@ -118,10 +121,12 @@ export function buildWorkshopConfirmationMail(
     ].join("\n"),
   ].join("\n\n");
 
-  const kitHtml = escapeHtml(copy.kit).replace(
-    KIT_ADDRESS,
-    `<a href="${escapeHtml(`${origin}/kit`)}" style="color:#303030;text-decoration:underline;">${KIT_ADDRESS}</a>`,
-  );
+  const kitHtml = hasKit
+    ? `<p style="${BODY_TEXT}margin:0 0 20px;">${escapeHtml(copy.kit).replace(
+        KIT_ADDRESS,
+        `<a href="${escapeHtml(`${origin}/kit`)}" style="color:#303030;text-decoration:underline;">${KIT_ADDRESS}</a>`,
+      )}</p>`
+    : "";
   const divider = `<div style="height:1px;background:#e4e4e4;margin:0 0 32px;"></div>`;
   const booking = bookingUrl
     ? `<p style="${SMALL_TEXT}margin:0 0 16px;">${escapeHtml(copy.scheduleLead)}</p>
@@ -157,7 +162,7 @@ export function buildWorkshopConfirmationMail(
             <p style="margin:0 0 32px;font-family:Inter,Arial,sans-serif;font-size:18px;line-height:24px;color:#303030;">${escapeHtml(intro)}</p>
             ${booking}
             ${divider}
-            <p style="${BODY_TEXT}margin:0 0 20px;">${kitHtml}</p>
+            ${kitHtml}
             <p style="${BODY_TEXT}margin:0 0 32px;">${escapeHtml(copy.signOff)}</p>
             <div style="border-top:1px solid #e4e4e4;padding-top:24px;">
               <p style="${SMALL_TEXT}margin:0 0 12px;">${escapeHtml(why)}</p>

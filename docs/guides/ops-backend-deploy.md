@@ -87,6 +87,13 @@ per-app in the manifest and provisioned at install time.
   until that review is done (the route 404s and public chrome does not
   link to it). Only this runtime name counts. A build-time
   `NEXT_PUBLIC_ENABLE_PRIVACY_POLICY` value does not turn the page on.
+- `ENABLE_TERMS=true`, `ENABLE_KIT=true`, `ENABLE_PRESS=true` — the same
+  for `/terms`, `/kit` and `/press`. **Unset is off. Set all three on
+  staging before the first deploy that has these switches, or all three
+  pages and every link to them disappear there.**
+- `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` — the day
+  the page went live, as `YYYY-MM-DD`. Set it together with the switch. See
+  [ops-runbook.md](ops-runbook.md) §7.1.
 - `NEXT_PUBLIC_ENABLE_BACKEND_SYNC=true` — turns on Postgres draft
   persistence for signed-in users. Required in production.
 - `UPLOAD_ROOT` — absolute path to a writable directory on the Cloudron
@@ -474,6 +481,9 @@ production env vars, and verify the vertical slice before apex cutover
      SESSION_SECRET="$(openssl rand -hex 32)" \
      SMTP_FROM="CommunityRule <hello@communityrule.info>" \
      ENABLE_PRIVACY_POLICY=true \
+     ENABLE_TERMS=true \
+     ENABLE_KIT=true \
+     ENABLE_PRESS=true \
      NEXT_PUBLIC_ENABLE_BACKEND_SYNC=true \
      UPLOAD_ROOT=/app/data/uploads \
      RULE_ADMIN_EMAILS="<named-admin-emails>" \

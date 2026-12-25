@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { MessagesProvider } from "../contexts/MessagesContext";
 import { AuthModalProvider } from "../contexts/AuthModalContext";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
-import { isPrivacyPolicyEnabled } from "../../lib/privacyPolicyEnabled";
 import marketingMessages from "../../messages/en/marketing";
 
 /** Full-viewport case-study surfaces (completed rule demos) — no marketing footer. */
@@ -13,7 +12,7 @@ export default function MarketingCaseStudyLayout({
 }) {
   return (
     <MessagesProvider messages={marketingMessages}>
-      <AuthModalProvider privacyEnabled={isPrivacyPolicyEnabled()}>
+      <AuthModalProvider>
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}

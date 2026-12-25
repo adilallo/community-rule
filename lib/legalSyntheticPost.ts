@@ -12,7 +12,8 @@ export type LegalDocumentMessages = {
     title: string;
     description: string;
     author: string;
-    date: string;
+    /** Only for a page without a switch; the others get their day from a setting. */
+    date?: string;
   };
   updated: string;
   intro: string[];
@@ -38,6 +39,7 @@ export function legalPathForSlug(slug: LegalDocumentSlug): string {
 export function buildLegalSyntheticPost(
   slug: LegalDocumentSlug,
   page: LegalDocumentMessages,
+  date: string | null,
 ): BlogPost {
   return {
     slug: `__legal__:${slug}`,
@@ -45,11 +47,11 @@ export function buildLegalSyntheticPost(
       title: page.banner.title,
       description: page.banner.description,
       author: page.banner.author,
-      date: page.banner.date,
+      date: date ?? "",
     },
     content: "",
     htmlContent: "",
     filePath: `messages/en/pages/${slug}.json`,
-    lastModified: new Date(page.banner.date),
+    lastModified: new Date(date ?? 0),
   };
 }
