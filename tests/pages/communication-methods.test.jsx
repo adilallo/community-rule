@@ -220,7 +220,7 @@ describe("Create flow communication-methods page", () => {
     ).toHaveValue("");
   });
 
-  test("toggle expands and shows Show less", async () => {
+  test("See all shows the full deck and leaves no toggle", async () => {
     const user = userEvent.setup();
     render(<CommunicationMethodsScreen />);
 
@@ -229,9 +229,8 @@ describe("Create flow communication-methods page", () => {
     });
     await user.click(toggle);
 
-    expect(
-      screen.getByRole("button", { name: "Show less" }),
-    ).toBeInTheDocument();
+    expect(toggle).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(
       screen.getByText(
         "How does your community talk, meet and keep its records?",

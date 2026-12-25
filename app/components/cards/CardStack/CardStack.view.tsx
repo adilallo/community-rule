@@ -107,7 +107,6 @@ export function CardStackView({
   onToggleExpand,
   hasMore,
   toggleLabel,
-  showLessLabel,
   layout,
   compactRecommendedLimit,
   compactCardIds,
@@ -125,7 +124,6 @@ export function CardStackView({
   listRef,
   toolsRef,
   searchButtonRef,
-  toggleRef,
 }: CardStackViewProps) {
   const isRows = layout === "singleStack";
   const isLoading = Boolean(loadingLabel);
@@ -255,21 +253,20 @@ export function CardStackView({
           )}
         </div>
       </div>
-      {hasMore ? (
+      {hasMore && !expanded ? (
         <div
           inert={isLoading}
           aria-hidden={isLoading || undefined}
           className="relative flex shrink-0 self-center"
         >
           <button
-            ref={toggleRef}
             type="button"
             onClick={onToggleExpand}
             className={`cursor-pointer rounded-full px-[var(--space-400)] py-[9px] text-x-small-label text-[color:var(--color-content-default-primary)] underline outline-none focus-visible:shadow-[var(--shadow-focus-default)] ${
               isLoading ? "invisible" : ""
             }`}
           >
-            {expanded ? showLessLabel : toggleLabel}
+            {toggleLabel}
           </button>
           {isLoading ? (
             <span className="absolute inset-x-[var(--space-400)] inset-y-0 flex animate-pulse items-center">

@@ -99,7 +99,6 @@ export function DecisionApproachesScreen() {
             }}
             hasMore={sampleCards.length > compactLimit}
             toggleLabel={da.cardStack.toggleSeeAll}
-            showLessLabel={da.cardStack.toggleShowLess}
             layout="singleStack"
             compactRecommendedLimit={compactLimit}
             compactCardIds={compactCardIds}

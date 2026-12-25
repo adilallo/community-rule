@@ -27,7 +27,6 @@ export interface CardStackProps {
   onToggleExpand?: () => void;
   hasMore?: boolean;
   toggleLabel?: string;
-  showLessLabel?: string;
   /**
    * `default` is three across from 1024, two from 640 and one on phones; See
    * all is two across in the reading measure. `singleStack` is one column of
@@ -72,7 +71,6 @@ export interface CardStackViewProps {
   onToggleExpand: () => void;
   hasMore: boolean;
   toggleLabel: string;
-  showLessLabel: string;
   layout: "default" | "singleStack";
   compactRecommendedLimit: number;
   compactCardIds: string[] | undefined;
@@ -90,5 +88,4 @@ export interface CardStackViewProps {
   listRef: RefObject<HTMLDivElement | null>;
   toolsRef: RefObject<HTMLDivElement | null>;
   searchButtonRef: RefObject<HTMLButtonElement | null>;
-  toggleRef: RefObject<HTMLButtonElement | null>;
 }

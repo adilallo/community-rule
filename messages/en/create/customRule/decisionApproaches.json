@@ -5,8 +5,7 @@
   },
   "cardStack": {
     "toggleSeeAll": "See all decision agreements",
-    "deckName": "All decision agreements",
-    "toggleShowLess": "Show less"
+    "deckName": "All decision agreements"
   },
   "sectionHeadings": {
     "corePrinciple": "Core principle",

@@ -63,7 +63,7 @@ describe("Create flow decision-approaches page", () => {
     ).toBeInTheDocument();
   });
 
-  test("toggle expands and shows Show less", async () => {
+  test("See all shows the full deck and leaves no toggle", async () => {
     const user = userEvent.setup();
     render(<DecisionApproachesScreen />);
 
@@ -72,9 +72,8 @@ describe("Create flow decision-approaches page", () => {
     });
     await user.click(toggle);
 
-    expect(
-      screen.getByRole("button", { name: "Show less" }),
-    ).toBeInTheDocument();
+    expect(toggle).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^Write your own agreement/ }),
     ).toHaveLength(1);
@@ -150,9 +149,7 @@ describe("Create flow decision-approaches page", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    expect(
-      screen.getByRole("button", { name: "Show less" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(cardLabels()).toEqual(labelsBefore);
     expect(
       screen.getByRole("button", { name: /^Consent \(sociocracy\):/ }),

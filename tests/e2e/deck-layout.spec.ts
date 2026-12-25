@@ -338,10 +338,9 @@ for (const { fits, end = 96, decks, ...viewport } of [
         const all = await readPlace(page);
         expect(all.title).toBeCloseTo(titleTop(viewport.width), 0);
         expect(all.above).toBeCloseTo(gap, 0);
-
-        await page.getByRole("button", { name: "Show less" }).click();
-        await scrollStep(page, 0);
-        expect(await readPlace(page)).toEqual(place);
+        await expect(
+          page.getByRole("button", { name: "Show less" }),
+        ).toHaveCount(0);
       });
     }
   });

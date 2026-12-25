@@ -1,7 +1,6 @@
 "use client";
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "../../../contexts/MessagesContext";
 import { useMediaQuery } from "../../../hooks";
 import { CardStackView } from "./CardStack.view";
 import type { CardStackProps } from "./CardStack.types";
@@ -10,8 +9,8 @@ const DEFAULT_TOGGLE_LABEL = "See all communication approaches";
 
 /**
  * Figma: "Utility / Card Stack" (19750:19149); canonical code under `cards/`.
- * A deck of {@link Selection} cards with an optional See all / Show less
- * control, ending on a tile for the community's own card. Decisions uses
+ * A deck of {@link Selection} cards with an optional See all control,
+ * ending on a tile for the community's own card. Decisions uses
  * `layout="singleStack"` beside its heading.
  */
 const CardStackContainer = memo<CardStackProps>(
@@ -24,7 +23,6 @@ const CardStackContainer = memo<CardStackProps>(
     onToggleExpand: controlledOnToggleExpand,
     hasMore = true,
     toggleLabel = DEFAULT_TOGGLE_LABEL,
-    showLessLabel,
     layout = "default",
     compactRecommendedLimit = 7,
     compactCardIds,
@@ -35,7 +33,6 @@ const CardStackContainer = memo<CardStackProps>(
     deckName = "",
     searchCopy,
   }) => {
-    const t = useTranslation("controlsChrome");
     const [internalExpanded, setInternalExpanded] = useState(false);
     const [internalSelectedIds, setInternalSelectedIds] = useState<string[]>(
       [],
@@ -46,7 +43,6 @@ const CardStackContainer = memo<CardStackProps>(
     const listRef = useRef<HTMLDivElement>(null);
     const toolsRef = useRef<HTMLDivElement>(null);
     const searchButtonRef = useRef<HTMLButtonElement>(null);
-    const toggleRef = useRef<HTMLButtonElement>(null);
     const wasToggledRef = useRef(false);
 
     const expanded =
@@ -65,26 +61,16 @@ const CardStackContainer = memo<CardStackProps>(
     }, []);
 
     useEffect(() => {
-      if (!expanded) {
-        setSearchQuery("");
-        setSearchOpen(false);
-      }
-      if (!wasToggledRef.current) return;
+      if (!expanded || !wasToggledRef.current) return;
       wasToggledRef.current = false;
-      // See all pushes its own button past the new cards, and Show less pulls
-      // the page up under it, so either press would leave focus off screen.
-      if (expanded && searchButtonRef.current) {
-        searchButtonRef.current.focus({ preventScroll: true });
-        // The page scrolls, or on a wide screen the column the cards are in.
-        let box: HTMLElement | null = listRef.current;
-        while (box) {
-          box.scrollTop = 0;
-          box = box.parentElement;
-        }
-        return;
+      // See all goes away with the press, so focus needs a new place.
+      searchButtonRef.current?.focus({ preventScroll: true });
+      // The page scrolls, or on a wide screen the column the cards are in.
+      let box: HTMLElement | null = listRef.current;
+      while (box) {
+        box.scrollTop = 0;
+        box = box.parentElement;
       }
-      toggleRef.current?.focus({ preventScroll: true });
-      toggleRef.current?.scrollIntoView?.({ block: "center" });
     }, [expanded]);
 
     // Fewer cards would otherwise leave the matches above the screen.
@@ -144,7 +130,6 @@ const CardStackContainer = memo<CardStackProps>(
         onToggleExpand={handleToggleExpand}
         hasMore={hasMore}
         toggleLabel={toggleLabel}
-        showLessLabel={showLessLabel ?? t("cardStackShowLess")}
         layout={layout}
         compactRecommendedLimit={compactRecommendedLimit}
         compactCardIds={compactCardIds}
@@ -162,7 +147,6 @@ const CardStackContainer = memo<CardStackProps>(
         listRef={listRef}
         toolsRef={toolsRef}
         searchButtonRef={searchButtonRef}
-        toggleRef={toggleRef}
       />
     );
   },

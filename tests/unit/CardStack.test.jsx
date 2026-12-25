@@ -260,7 +260,7 @@ describe("CardStack Component", () => {
     }
   });
 
-  test("See all moves focus to the search and Show less keeps it on the button", async () => {
+  test("See all moves focus to the search and goes away", async () => {
     const user = userEvent.setup();
     render(<CardStack cards={SAMPLE_CARDS} hasMore={true} {...SEARCH} />);
     expect(document.body).toHaveFocus();
@@ -268,8 +268,9 @@ describe("CardStack Component", () => {
     await user.click(screen.getByRole("button", { name: /^See all/ }));
     expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
 
-    await user.click(screen.getByRole("button", { name: "Show less" }));
-    expect(screen.getByRole("button", { name: /^See all/ })).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: /^See all/ }),
+    ).not.toBeInTheDocument();
   });
 
   test("shows See all toggle when hasMore is true", () => {
@@ -290,21 +291,22 @@ describe("CardStack Component", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("toggle expands when clicked", async () => {
+  test("See all adds the other cards and leaves no button under them", async () => {
     const user = userEvent.setup();
-    render(<CardStack cards={SAMPLE_CARDS} hasMore={true} />);
+    render(<CardStack cards={SAMPLE_CARDS} hasMore={true} {...SEARCH} />);
+    expect(cardNames()).toEqual(["Option A", "Option C"]);
 
-    const toggle = screen.getByRole("button", {
-      name: "See all communication approaches",
-    });
-    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
+    expect(cardNames()).toEqual(["Option A", "Option B", "Option C"]);
 
+    openSearch();
+    type("nothing like this");
     expect(
-      screen.getByRole("button", { name: "Show less" }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("button").map((button) => button.textContent.trim()),
+    ).toEqual([""]);
   });
 
-  test("single-stack See all / Show less is centered, not end-aligned", () => {
+  test("single-stack See all is centered, not end-aligned", () => {
     render(
       <CardStack cards={SAMPLE_CARDS} hasMore={true} layout="singleStack" />,
     );
