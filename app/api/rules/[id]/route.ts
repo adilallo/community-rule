@@ -43,6 +43,8 @@ export const GET = apiRoute<RouteContext>(
       user,
       viaShareSlug: false,
       requestPath: request.nextUrl.pathname,
+      // The create flow takes a 404 for a deleted Rule.
+      throwOnFailedLookup: true,
     });
     if (!resolved) {
       return notFound();
