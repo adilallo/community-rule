@@ -167,12 +167,18 @@ const OLD_THREE_QUARTERS_LINES: readonly string[] = [
   "Our supermajority share",
   "At least three quarters of those who vote",
 ];
+const OLD_LAZY_CONSENSUS_LINE =
+  "Every active member. Silence counts as consent.";
 
 /**
  * Each line a level has now or had before, with the one line that stands for
  * it when two Rules are compared.
  */
 const COMPARABLE_LEVEL_LINES: ReadonlyMap<string, string> = new Map([
+  [
+    OLD_LAZY_CONSENSUS_LINE,
+    decisionApproachesMessages.consensusLevelDisplay.lazyConsensus,
+  ] as const,
   ...OLD_THREE_QUARTERS_LINES.map(
     (line) =>
       [
@@ -226,6 +232,9 @@ export function readPrintedConsensusLevel(
   const number = /^(\d+)\s*%?$/.exec(words);
   if (number && Number(number[1]) <= 100) return { level: Number(number[1]) };
   if (words === OLD_NO_NUMBER_LINE) return { level: 0 };
+  if (methodId === "lazy-consensus" && words === OLD_LAZY_CONSENSUS_LINE) {
+    return { level: 0 };
+  }
   if (
     CARDS_AT_THREE_QUARTERS.has(methodId) &&
     (OLD_THREE_QUARTERS_LINES.includes(words) ||

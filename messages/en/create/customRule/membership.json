@@ -127,7 +127,7 @@
     {
       "id": "leaving-the-group",
       "label": "Leaving the group",
-      "supportText": "Members can leave at any time, hand back what they hold, say what they saw and come back later.",
+      "supportText": "Members can leave at any time and come back later. They hand back keys and logins and can tell us what they saw.",
       "sections": {
         "eligibility": "Any member can leave at any time for any reason, and nobody is pressed to stay or to explain. A group that is easy to leave should still hear why people go, and a group that is hard to leave, like a worker co-op, should make leaving fair. This covers leaving by choice, not removal or members who drift away.",
         "joiningProcess": "A member who leaves tells any member, who passes it to the members who keep our roster. The departing member hands roles to another member and returns keys, equipment and shared money within two weeks, and their access to private channels and accounts is closed. A member they choose offers a short talk about what they saw, what worked and what made them go, and brings what they agree to share to the next meeting without their name. Where our governing documents set a notice period or a member share, the departing member gives that notice and is repaid the share as they say.",
@@ -170,7 +170,7 @@
     {
       "id": "starting-with-one-person",
       "label": "Starting with one person",
-      "supportText": "One person starts the group, writes the first draft of this Rule and hands their sole say to the first members.",
+      "supportText": "One person starts the group, writes the first draft of this Rule and lets the first members decide with them.",
       "sections": {
         "eligibility": "Our group starts with one person who writes this Rule as a draft for the people who join. Their first job is to make room for others. Anyone they invite, and anyone who agrees to this draft and wants to do the work, can be a founding member. The person who started the group gets no title, extra vote or veto once others join. Later members join the way our Rule says.",
         "joiningProcess": "The person who started the group invites the first members, shares this draft and asks each to agree to follow it while it is a draft. They decide alone only as long as our Rule’s methods for deciding allow, and if those name no end, until a second member joins. They record each decision, why they made it and how it can be undone. When the group has three members, or after three months with two, the founding members read the draft together, change what they want and adopt it by a decision of the whole group.",
@@ -224,7 +224,7 @@
       "sections": {
         "eligibility": "We use this when membership carries real power, such as a vote on this Rule, keys or access to shared money, and every member should have a say in who joins. Anyone who agrees to this Rule can ask. We judge everyone against the same written commitments and never by whether they are like us. If our Rule also keeps our work open to everyone, this decides who becomes a member.",
         "joiningProcess": "The person tells any member they want to join and meets members at a meeting or on a call any member can join. Members ask only the questions we agreed in advance about our commitments and the work, the same for everyone, and the person asks theirs. A member then posts the request where every member will see it and raises it at the next meeting. If no member raises a concern within fifteen days, the person is a member. A concern must give a reason tied to our commitments or to safety. The person hears it without private details and can answer it. If it still stands, the active members vote and the person joins with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
-        "expectations": "A person who is not approved hears why in plain words and can ask again after three months. Nobody can block a new member over dislike, a disagreement outside our commitments or who the person is. Approving members pulls against speed and can let a few longtime members guard the door, so once a year we review who asked to join and who was turned away. New members join on the same terms as everyone else. Removal follows our conflict process."
+        "expectations": "A person who is not approved hears why in plain words and can ask again after three months. Nobody can block a new member over dislike, a disagreement outside our commitments or who the person is. Approving members pulls against speed and can let a few longtime members control who gets in, so once a year we review who asked to join and who was turned away. New members join on the same terms as everyone else. Removal follows our conflict process."
       }
     },
     {
@@ -330,7 +330,7 @@
     {
       "id": "a-voice-for-people-without-a-vote",
       "label": "A voice for people without a vote",
-      "supportText": "People who do our work without a vote are heard before we decide anything that touches them.",
+      "supportText": "We ask people who do our work without a vote what they think before we decide anything that affects them.",
       "sections": {
         "eligibility": "This covers everyone who works with us without a vote, such as staff, volunteers, contributors, contractors and candidates. Where our work serves other people, it covers any of them who choose to take part. Keeping the vote to members pulls against hearing the people closest to the work. It breaks when they learn of a decision after it is made, or when a voice becomes a reason never to open the vote. A voice never replaces a path to membership.",
         "joiningProcess": "Anyone who has worked with us for a month, and anyone we serve who wants to, can come to an open forum. We hold it at least every three months and before any decision about their work, pay, hours or safety or about who may join, except one made alone to prevent immediate harm, which we report to the forum afterward. Those at the forum choose one or two speakers among themselves. Speakers serve six months, come to our meetings and speak on any item, and only the people they speak for can replace them. Anyone this agreement covers can put an item on a meeting’s agenda by asking any member, and it is heard within two meetings. A proposal that touches their work, pay or safety, or any aid they get from us, goes where they will see it at least seven days before we decide, unless waiting would cause immediate harm. Their comments go into our records beside the decision, without names unless the person asks to be named.",

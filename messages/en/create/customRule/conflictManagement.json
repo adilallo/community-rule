@@ -34,7 +34,7 @@
       "label": "Precautionary suspension",
       "supportText": "When someone may put others at risk, we pause their access for up to 30 days while a fair process starts.",
       "sections": {
-        "corePrinciple": "Safety comes first and a fair process follows. When someone may put others at risk, we pause their access at once instead of waiting for a hearing. A pause is not a finding, and we say so. It protects people and what we share while the facts are gathered, and it ends on a date. It pulls against fairness to the person paused, so it is short, explained and open to review. It breaks when a pause becomes a quiet way to remove someone.",
+        "corePrinciple": "Safety comes first and a fair process follows. When someone may put others at risk, we pause their access at once instead of waiting for a hearing. A pause does not mean someone did wrong, and we say so. It protects people and what we share while the facts are gathered, and it ends on a date. It pulls against fairness to the person paused, so it is short, explained and open to review. It breaks when a pause becomes a quiet way to remove someone.",
         "applicableScope": [
           "Threats, violence or abuse",
           "Harassment or stalking",
@@ -109,7 +109,7 @@
     {
       "id": "code-of-conduct-team",
       "label": "Code of conduct team",
-      "supportText": "A small team named in advance takes reports about conduct in our spaces, keeps them private and responds in proportion.",
+      "supportText": "A small team named in advance takes reports about conduct in our spaces, keeps them private and does what fits how serious it is.",
       "sections": {
         "corePrinciple": "Where many people take part and few know each other, conduct problems need a known door and people with the authority to act. Our code of conduct team takes reports from anyone in our spaces, protects the people who make them and responds to behavior in proportion to the harm. Because it decides, its members serve fixed terms, step aside from cases they are close to and can be overruled on appeal. It pulls against openness, and it breaks when a team shields its friends.",
         "applicableScope": [
@@ -140,7 +140,7 @@
     {
       "id": "managerial-decision",
       "label": "Managerial decision",
-      "supportText": "Where we have managers, a manager settles conflicts about the work within written limits, and staff can take a grievance past them.",
+      "supportText": "Where we have managers, a manager settles conflicts about the work within written limits, and staff can take a complaint beyond that manager.",
       "sections": {
         "corePrinciple": "Where we have managers, the person responsible for the work can settle conflicts that block it, quickly and close to the people involved. That speed puts power with someone the staff did not choose, so we limit it in writing. A manager decides only how the work is arranged, never a conflict they are part of and never a report of harassment or discrimination. Staff can see the policies a manager must follow. It breaks when raising a concern costs someone their shifts.",
         "applicableScope": [
@@ -170,7 +170,7 @@
     {
       "id": "conflict-workshops",
       "label": "Conflict workshops",
-      "supportText": "Twice a year, members practice the skills our conflict process needs, from hard conversations to being a fair friend.",
+      "supportText": "Twice a year, members practice the skills our conflict process needs, such as having hard conversations and helping a friend in a conflict fairly.",
       "sections": {
         "corePrinciple": "Most of us learned conflict where someone above us ended the argument, so we arrive out of practice. Handling conflict as equals is a skill anyone can learn, and it is cheaper to learn in calm times than in the middle of a fight. We practice on situations from our own kind of work, so that everyone, not just a few, can talk directly, be a fair friend and calm a heated moment. It costs a few evenings a year, and it breaks when only the same few come.",
         "applicableScope": [
@@ -291,7 +291,7 @@
     {
       "id": "restorative-practices",
       "label": "Restorative practices",
-      "supportText": "When someone owns the harm they caused and the person harmed wants it, a facilitator helps them agree how to repair it.",
+      "supportText": "When someone admits the harm they caused and the person harmed wants it, a facilitator helps them agree how to repair it.",
       "sections": {
         "corePrinciple": "Some harm is best answered by the person who caused it making things right. A restorative meeting puts the person harmed at the center and asks the person who caused harm to understand what their actions did and take concrete steps to repair it. It is voluntary for both, never a condition of anyone’s place, and works alongside our conflict process rather than replacing it. It never delays a safety step. It breaks when anyone is pushed into it, so nobody is asked to forgive.",
         "applicableScope": [

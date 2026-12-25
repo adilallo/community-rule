@@ -371,6 +371,19 @@ describe("a finished Rule stored only as text", () => {
     },
   );
 
+  it("reads the older line of Lazy consensus, on that agreement only", () => {
+    const older = "Every active member. Silence counts as consent.";
+    const lazy = edit(decisionInText("Lazy consensus", older));
+    expect(
+      lazy.decisionApproachDetailsById?.["lazy-consensus"].consensusLevel,
+    ).toBe(0);
+    expect(printedLevels(finish(lazy), "Lazy consensus")).toEqual([
+      "Every active member. Saying nothing counts as consent.",
+    ]);
+    const other = edit(decisionInText("Majority rule", older));
+    expect(printedLevels(finish(other), "Majority rule")).toEqual([older]);
+  });
+
   it.each([
     "Three quarters of the active members who vote",
     "At least three quarters of those who vote",
@@ -492,7 +505,7 @@ describe("a decision card saved from its dialog", () => {
       expect(methodCardConsensusLevel(card)).toBe(consensusLevel);
       expect(printed(document, "Consensus level")).toBe(
         consensusLevel === 0
-          ? "Every active member. Silence counts as consent."
+          ? "Every active member. Saying nothing counts as consent."
           : consensusSentence(consensusLevel, true),
       );
     },

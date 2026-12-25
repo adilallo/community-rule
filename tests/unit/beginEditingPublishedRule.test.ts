@@ -259,6 +259,13 @@ describe("publishedRuleWasMadeFrom", () => {
 
   it.each([
     [
+      "lazy-consensus",
+      "Lazy consensus",
+      "Every active member. Saying nothing counts as consent.",
+      "Every active member. Silence counts as consent.",
+      "At least two thirds of the members we ask. Saying nothing counts as a yes.",
+    ],
+    [
       "weighted-voting",
       "Weighted voting",
       "More than half of the weight cast",

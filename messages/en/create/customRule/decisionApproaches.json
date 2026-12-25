@@ -17,7 +17,7 @@
   "consensusLevelDisplay": {
     "supermajorityShare": "Three quarters of the active members who vote",
     "noSetShare": "No number set",
-    "lazyConsensus": "Every active member. Silence counts as consent."
+    "lazyConsensus": "Every active member. Saying nothing counts as consent."
   },
   "scopeAddButtonLabel": "Add a scope",
   "defaultScopeChips": [
@@ -70,20 +70,20 @@
       "label": "Modified consensus",
       "supportText": "We aim for full agreement, and if a concern still stands after two rounds or two weeks, we vote.",
       "sections": {
-        "corePrinciple": "We prefer full agreement and refuse to be stuck without it. Every proposal starts as a search for something every member can live with. If that fails, a fallback vote lets us move while the minority’s view stays on record. The vote pulls against our wish to bring everyone along, so we use it only after real effort. This breaks when the fallback becomes the plan and nobody tries for agreement first.",
+        "corePrinciple": "We prefer full agreement and vote when we cannot reach it. Every proposal starts as a search for something every member can live with. If that fails, a fallback vote lets us move while the minority’s view stays on record. The vote pulls against our wish to bring everyone along, so we use it only after real effort. This breaks when members go straight to the vote and nobody tries for agreement first.",
         "applicableScope": [
           "Big decisions",
           "Policies",
           "Changing this Rule"
         ],
         "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting. The group takes clarifying questions, hears concerns and amends the proposal. The facilitator asks whether any active member stands aside, which means they will not help but will not stop it, or blocks, which means they believe it would harm the group. With no block the proposal passes. If a block still stands, the group tries a second round at the next meeting or within two weeks. If it still stands after two rounds or two weeks, the proposal goes to a vote. It passes with at least three quarters of the active members who vote, if at least two members and half of active members vote, or a tenth in a group of more than a hundred.",
-        "objectionsDeadlocks": "Before the vote, members who disagree say why, and their view goes into our records with the result. A proposal that fails the vote waits three months before it returns, unless it has changed. Members on leave do not count toward the half who must vote. A decision passed by the fallback vote is reviewed after six months. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it."
+        "objectionsDeadlocks": "Before the vote, members who disagree say why, and their view goes into our records with the result. A proposal that fails the vote waits three months before it returns, unless it has changed. Members on leave do not count toward the half who must vote. A decision passed by the fallback vote is reviewed after six months. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action ends after 14 days unless the group confirms it."
       }
     },
     {
       "id": "weighted-voting",
       "label": "Weighted voting",
-      "supportText": "Votes count in proportion to a recorded stake, such as shares, tokens or hours worked, on a record every member sees.",
+      "supportText": "Members with more shares, tokens or recorded hours get more votes, and every member can see the record.",
       "levelSentence": "{share} of the weight cast",
       "sections": {
         "corePrinciple": "Some groups give more say to members who carry more of the risk or the work, as companies do with shares and many DAOs do with tokens. If we weight votes, we say exactly what earns weight and keep the record open to every member. Weighted voting pulls against equal say, so the biggest decisions also need a majority of members counted one each. It breaks when weight piles up with a few holders who can outvote everyone else.",
@@ -204,7 +204,7 @@
       "label": "Shared money",
       "supportText": "We name where the group’s money is held and who can reach it. Every payment is recorded where members can see it.",
       "sections": {
-        "corePrinciple": "Money is where trust breaks first, so we write down where it is kept, who can act on it and who checks. Money held in one member’s name puts that member at risk and leaves the group exposed, so every account has more than one pair of hands on it. Members who cannot read the money do not govern it, so the books are open to every member. This breaks when one person holds every key.",
+        "corePrinciple": "Money is where trust breaks first, so we write down where it is kept, who can act on it and who checks. Money held in one member’s name puts that member at risk and leaves the group exposed, so at least two members can use every account. Members cannot decide about money they cannot see, so every member can read the accounts. This breaks when only one person can use the accounts.",
         "applicableScope": [
           "Shared money",
           "Bank and payment accounts",
@@ -237,9 +237,9 @@
     {
       "id": "emergency-decisions",
       "label": "Emergency decisions",
-      "supportText": "When waiting would cause harm, one member can act to prevent it, tells every member within 24 hours and the action lapses after 14 days unless the group confirms it.",
+      "supportText": "When waiting would cause harm, one member can act to prevent it, tells every member within 24 hours and the action ends after 14 days unless the group confirms it.",
       "sections": {
-        "corePrinciple": "Some decisions cannot wait for our usual process, and safety comes before procedure. In an emergency one member can act alone to prevent immediate harm. Then the whole group takes the decision back. Emergency powers pull against our usual care and openness, so we keep them narrow, report them at once and let them lapse unless the group confirms them. An emergency that keeps coming back needs a regular process instead. A risk from one member’s conduct goes to our conflict process, never to a vote of every member.",
+        "corePrinciple": "Some decisions cannot wait for our usual process, and safety comes before procedure. In an emergency one member can act alone to prevent immediate harm. After that the whole group decides. Acting alone skips our usual care and openness, so we allow it only in emergencies, report it at once and end it unless the group confirms it. An emergency that keeps coming back needs a regular process instead. A risk from one member’s conduct goes to our conflict process, never to a vote of every member.",
         "applicableScope": [
           "Emergencies",
           "Threats to safety",
@@ -256,7 +256,7 @@
     {
       "id": "elected-board-of-directors",
       "label": "Elected board of directors",
-      "supportText": "Members elect a board for set terms to make defined decisions between general meetings, and can recall any director.",
+      "supportText": "Members elect a board for set terms to make defined decisions between general meetings, and can remove any director early.",
       "sections": {
         "corePrinciple": "When we are too many to decide everything together, we elect people to decide some things for us, and we keep the power to undo what they do. Directors serve the members. A board is not a boss so long as its powers are written down, its terms end and members can recall it. It breaks when the board approves whatever staff or founders bring it and members stop watching.",
         "applicableScope": [
@@ -290,7 +290,7 @@
       "label": "Changing this Rule",
       "supportText": "Any member can propose a change to this Rule, with fifteen days’ notice before the group decides.",
       "sections": {
-        "corePrinciple": "This Rule belongs to all of us, so any member can propose a change and every change is ours to decide together. Changes get more notice and a higher bar than other decisions, because they change how every later decision is made. Once a year we read the Rule together and fix what is not working. A Rule that is too hard to change gets quietly ignored, and one that is too easy to change protects nobody.",
+        "corePrinciple": "This Rule belongs to all of us, so any member can propose a change and every change is ours to decide together. Changes need more notice and more agreement than other decisions, because they change how every later decision is made. Once a year we read the Rule together and fix what is not working. A Rule that is too hard to change gets quietly ignored, and one that is too easy to change protects nobody.",
         "applicableScope": [
           "Changing this Rule",
           "Our values",
@@ -345,15 +345,15 @@
       "label": "Consensus decision-making",
       "supportText": "We decide together and move forward only when every member can live with the proposal.",
       "sections": {
-        "corePrinciple": "We move together or not at all on the decisions that only work when everyone is behind them, such as our purpose, our name, who belongs and this Rule. Every member can stand aside or block. Consensus costs time and slows badly past about twenty people. It breaks when a block becomes one person’s veto over taste, or when consensus quietly comes to mean that the people who started the group agree.",
+        "corePrinciple": "We need every member to agree or stand aside on the decisions that only work when everyone supports them, such as our purpose, our name, who belongs and this Rule. Every member can stand aside or block. Consensus costs time and slows badly past about twenty people. It breaks when a block becomes one person’s veto over taste, or when consensus quietly comes to mean that the people who started the group agree.",
         "applicableScope": [
           "Our purpose and values",
           "Who can be a member",
           "Changing this Rule"
         ],
         "consensusLevel": 100,
-        "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting, and members who cannot come can send a concern or a block in writing. At the meeting a facilitator takes clarifying questions first, then concerns, and the group amends the proposal until it holds. The facilitator then asks whether anyone stands aside or blocks. To stand aside is to say I will not help, and I will not stop you. To block is to say this crosses a line for the whole group. With no block, the proposal passes if at least two members and half of active members take part, or a tenth in a group of more than a hundred, in person or in writing. Stand asides go into our records with it.",
-        "objectionsDeadlocks": "A block must name how the proposal harms our values, our purpose or this Rule, and the member who blocks helps write an alternative within two weeks. If the block still stands after that, the proposal fails and things stay as they are. If a quarter or more of those taking part stand aside, we treat the proposal as weak and rework it before it passes. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it. If blocks keep stalling us, we consider adding a fallback vote."
+        "stepByStepInstructions": "A member shares a written proposal where every member will see it at least three days before the meeting, and members who cannot come can send a concern or a block in writing. At the meeting a facilitator takes clarifying questions first, then concerns, and the group changes the proposal until members can support it. The facilitator then asks whether anyone stands aside or blocks. To stand aside is to say I will not help, and I will not stop you. To block is to say this crosses a line for the whole group. With no block, the proposal passes if at least two members and half of active members take part, or a tenth in a group of more than a hundred, in person or in writing. Stand asides go into our records with it.",
+        "objectionsDeadlocks": "A block must name how the proposal harms our values, our purpose or this Rule, and the member who blocks helps write an alternative within two weeks. If the block still stands after that, the proposal fails and things stay as they are. If a quarter or more of those taking part stand aside, we treat the proposal as weak and rework it before it passes. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action ends after 14 days unless the group confirms it. If blocks keep stalling us, we consider adding a fallback vote."
       }
     },
     {
@@ -369,7 +369,7 @@
         ],
         "consensusLevel": 100,
         "stepByStepInstructions": "A member brings a written proposal with a review date, three months out unless it says otherwise. The facilitator runs rounds where each member speaks in turn. First a round of clarifying questions, then a round of quick reactions, after which the proposer can amend. Then a consent round, where each member gives consent or an objection. An objection counts when it names a harm to our stated aims or a reason the proposal is not safe to try. With no objection the proposal passes. If we have working groups, each decides this way inside its own area and has two members who also sit in the wider group, so information flows both ways.",
-        "objectionsDeadlocks": "The objector and the group test each objection together against the written test, and the facilitator does not rule on it alone. The group then changes the proposal to resolve the objection, often by shrinking it, adding a check or setting an earlier review. If it cannot be resolved in two meetings, the proposal goes to the wider group, or fails and things stay as they are. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action lapses after 14 days unless the group confirms it. At the review date we keep, change or drop the decision."
+        "objectionsDeadlocks": "The objector and the group test each objection together against the written test, and the facilitator does not rule on it alone. The group then changes the proposal to resolve the objection, often by shrinking it, adding a check or setting an earlier review. If it cannot be resolved in two meetings, the proposal goes to the wider group, or fails and things stay as they are. When a matter cannot wait, a member may act alone only to prevent immediate harm. They tell every member within 24 hours, and the action ends after 14 days unless the group confirms it. At the review date we keep, change or drop the decision."
       }
     },
     {
@@ -407,7 +407,7 @@
     {
       "id": "follow-through",
       "label": "Follow-through",
-      "supportText": "Every decision names who does it, who checks and when we review it, and missed commitments meet steps agreed in advance.",
+      "supportText": "Every decision names who does it, who checks and when we review it. We agree in advance what happens if the work is not done.",
       "sections": {
         "corePrinciple": "A decision nobody follows up is only a wish. Groups without bosses last when someone’s job is to check and when the steps for not following through grow in order and everyone knows them in advance. So every decision we record names who does it and who checks. Written steps are a kindness, because unwritten ones turn into gossip and cliques. This breaks when checking turns into blame, or when nobody reads the record.",
         "applicableScope": [
@@ -455,7 +455,7 @@
     {
       "id": "coordinating-committee",
       "label": "Coordinating committee",
-      "supportText": "A small committee handles what falls between working groups between meetings, and reports to every member.",
+      "supportText": "Between meetings a small committee does the work no working group covers and reports to every member.",
       "sections": {
         "corePrinciple": "Once a group has several working groups, some decisions fall between them, and someone has to hold them between meetings. A coordinating committee does that job and nothing more, for the members or for a board. It coordinates the working groups rather than directing them, and every member can see what it decided and replace it. It breaks when the committee starts deciding what belongs to the working groups or to all of us.",
         "applicableScope": [
@@ -519,7 +519,7 @@
     {
       "id": "annual-budget",
       "label": "Annual budget",
-      "supportText": "Members approve a yearly budget, and the people holding each line spend within it without asking again.",
+      "supportText": "Members approve a yearly budget, and the member in charge of each part can spend up to its limit without asking again.",
       "sections": {
         "corePrinciple": "A budget is a decision made once instead of many times. Each year we agree how much we expect to bring in, what we will spend it on and who holds each line. Inside the budget, the work moves without asking again, and outside it, the group decides. A budget takes an evening a year and someone who can read the numbers. It breaks when nobody compares the plan with what really happened.",
         "applicableScope": [
@@ -535,7 +535,7 @@
     {
       "id": "pay-and-hiring",
       "label": "Pay and hiring",
-      "supportText": "We set pay on a written scale every member can read, cap the pay gap and decide hiring together.",
+      "supportText": "We set pay on a written scale every member can read, limit the gap between top and bottom pay and decide hiring together.",
       "sections": {
         "corePrinciple": "Where we pay people, pay and hiring decide who the group becomes, so they belong to all of us. Pay that is secret or set by one person hands that person power over everyone else. We write down how pay is set and keep the gap between the highest and lowest pay small. This pulls against flexibility in a tight job market, and it breaks when exceptions pile up outside the scale.",
         "applicableScope": [
@@ -567,7 +567,7 @@
     {
       "id": "conflicts-of-interest",
       "label": "Conflicts of interest",
-      "supportText": "A member with a personal stake in a decision says so and steps out of deciding it.",
+      "supportText": "A member who could gain or lose from a decision says so and does not help decide it.",
       "sections": {
         "corePrinciple": "We trust each other, and we still keep personal stakes out of shared decisions. When a decision could benefit a member, their family, a close friend or another group they work for, they say so before it is made and leave the deciding to others. This protects the member as much as the group, since nobody can later say the decision was bent. It breaks when people stay quiet about stakes because naming them feels awkward.",
         "applicableScope": [
@@ -806,7 +806,7 @@
     {
       "id": "formal-motions",
       "label": "Formal motions",
-      "supportText": "At formal meetings, proposals move by motion, second, discussion, amendment and vote, in an order every member can follow.",
+      "supportText": "At formal meetings one member makes a proposal and another backs it. Then members discuss it, change it and vote.",
       "sections": {
         "corePrinciple": "Large meetings need a shared order so that everyone knows what is being decided and when. A motion puts one proposal on the table, a second shows at least two members want to discuss it, and amendments improve it before the vote. The governing documents of many co-ops and nonprofits expect this order. It protects fair debate and the minority’s right to be heard. It breaks when rules of order become a weapon that only the experts in the room can use.",
         "applicableScope": [

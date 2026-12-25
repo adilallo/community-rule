@@ -150,7 +150,7 @@ describe("sectionFromDecision", () => {
       "lazy consensus without one",
       "lazy-consensus",
       0,
-      "Every active member. Silence counts as consent.",
+      "Every active member. Saying nothing counts as consent.",
     ],
     ["weight", "weighted-voting", 51, "More than half of the weight cast"],
     [
