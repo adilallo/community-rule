@@ -15,9 +15,10 @@ import CustomMethodCardModalBody from "./CustomMethodCardModalBody";
 import { buildCustomRuleModalKebabMenu } from "./customRuleModalKebabMenu";
 import { useDiscardCustomizeConfirm } from "../hooks/useDiscardCustomizeConfirm";
 import { useBeforeUnloadGuard } from "../../../hooks/useBeforeUnloadGuard";
+import { earlierValueMeanings } from "../../../../lib/create/earlierLibraryWords";
 import {
   coreValuePresetFor,
-  coreValuePresetForLabel,
+  resolveCoreValueChipIdFromLabel,
 } from "../../../../lib/create/finalReviewChipPresets";
 import { usesWizardFieldBlocksModalBody } from "../../../../lib/create/usesWizardFieldBlocksModalBody";
 import type { CustomMethodCardFieldBlock } from "../../../../lib/create/customMethodCardFieldBlocks";
@@ -402,6 +403,10 @@ export function FinalReviewChipEditModal({
     [closeWizard, draft, onInteract, onSave, target],
   );
 
+  const libraryId = target
+    ? libraryValueId(target.overrideKey, target.chipLabel)
+    : null;
+
   return (
     <>
       <ValueDialog
@@ -410,11 +415,8 @@ export function FinalReviewChipEditModal({
         session="editing"
         draft={draft ?? { meaning: "", signals: "" }}
         onDraftChange={setDraft}
-        generateDraft={
-          target
-            ? catalogCoreValueDraft(target.overrideKey, target.chipLabel)
-            : undefined
-        }
+        generateDraft={libraryId ? coreValuePresetFor(libraryId) : undefined}
+        earlierMeanings={earlierValueMeanings(libraryId)}
         onClose={() => {
           void handleModalClose();
         }}
@@ -452,11 +454,8 @@ export function FinalReviewChipEditModal({
   );
 }
 
-function catalogCoreValueDraft(
-  chipId: string,
-  label: string,
-): CoreValueDetailEntry {
-  const fromId = coreValuePresetFor(chipId);
-  if (fromId.meaning.trim() || fromId.signals.trim()) return fromId;
-  return coreValuePresetForLabel(label);
+function libraryValueId(chipId: string, label: string): string | null {
+  return coreValuePresetFor(chipId).meaning
+    ? chipId
+    : resolveCoreValueChipIdFromLabel(label);
 }
