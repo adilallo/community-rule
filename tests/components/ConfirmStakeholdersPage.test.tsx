@@ -77,7 +77,7 @@ describe("ConfirmStakeholdersScreen", () => {
     render(<ConfirmStakeholdersScreen />);
     expect(
       screen.getByRole("heading", {
-        name: "Invite people to read your Rule",
+        name: /^Invite people to\sread\syour\sRule$/,
       }),
     ).toBeInTheDocument();
     expect(
@@ -175,7 +175,7 @@ describe("ConfirmStakeholdersScreen", () => {
 
     const stopped = field.closest<HTMLElement>(".tall\\:lg\\:sticky");
     expect(stopped).toHaveClass(
-      "tall:lg:top-0",
+      "tall:lg:-top-[var(--space-400)]",
       "tall:lg:bg-[var(--color-surface-default-primary)]",
     );
     expect(stopped).toContainElement(

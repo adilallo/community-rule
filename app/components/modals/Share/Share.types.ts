@@ -57,7 +57,6 @@ export type ShareCopy = {
   inviteOnly: string;
   inviteOnlyHint: string;
   anyoneWithLink: string;
-  anyoneWithLinkHint: string;
   confirmBody: string;
   communityAgreed: string;
   turnOnLink: string;

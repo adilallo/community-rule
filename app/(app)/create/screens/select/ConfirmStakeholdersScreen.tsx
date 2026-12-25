@@ -36,12 +36,13 @@ import { PublishedStakeholdersManagePanel } from "./PublishedStakeholdersManageP
 const VISIBLE_WHEN_COLLAPSED = 6;
 
 /**
- * From `lg` the field stops at the top of the column and the names pass under
- * it. Without this class it scrolls away with them. The first shadow covers a
- * focus ring's width around the box, the second the shell's padding above it.
+ * From `lg` the field stops 24 under the top bar and the names pass under it.
+ * Without this class it scrolls away with them. The browser counts `top` from
+ * inside the shell's 40 of padding, so it is negative. The first shadow covers
+ * a focus ring's width around the box, the second that padding above it.
  */
 const PINNED_FIELD_CLASS =
-  "tall:lg:sticky tall:lg:top-0 tall:lg:z-[1] tall:lg:-mb-[var(--space-300)] tall:lg:bg-[var(--color-surface-default-primary)] tall:lg:pb-[var(--space-300)] tall:lg:shadow-[0_0_0_4px_var(--color-surface-default-primary),0_calc(var(--space-1000)*-1)_0_4px_var(--color-surface-default-primary)]";
+  "tall:lg:sticky tall:lg:-top-[var(--space-400)] tall:lg:z-[1] tall:lg:-mb-[var(--space-300)] tall:lg:bg-[var(--color-surface-default-primary)] tall:lg:pb-[var(--space-300)] tall:lg:shadow-[0_0_0_4px_var(--color-surface-default-primary),0_calc(var(--space-1000)*-1)_0_4px_var(--color-surface-default-primary)]";
 
 /** A single pasted address goes into the field like any other text. */
 const LIST_PATTERN = /[\s,;<]/;
@@ -381,8 +382,8 @@ export function ConfirmStakeholdersScreen() {
             ref={listRef}
             className={`flex w-full flex-col border-t border-[var(--color-border-default-secondary)] ${
               fieldError || pasteResult
-                ? "[&_button]:scroll-mt-64"
-                : "[&_button]:scroll-mt-36"
+                ? "[&_button]:scroll-mt-60"
+                : "[&_button]:scroll-mt-32"
             } [&_button]:scroll-mb-4`}
           >
             {visibleRows.map((row) => (

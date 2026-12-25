@@ -31,7 +31,6 @@
   "inviteOnly": "Only people you invite",
   "inviteOnlyHint": "Only the people you invite can read it.",
   "anyoneWithLink": "Anyone with the link",
-  "anyoneWithLinkHint": "Anyone with the link can read it without logging in. They can pass it on.",
   "confirmBody": "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
   "communityAgreed": "Our community agreed to share this Rule",
   "turnOnLink": "Turn on link",

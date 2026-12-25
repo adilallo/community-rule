@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { fireEvent } from "@testing-library/react";
+import { cleanup, fireEvent } from "@testing-library/react";
 import {
   renderWithProviders as render,
   screen,
@@ -259,7 +259,11 @@ describe("Share modal", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
-    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
+    const failed = await screen.findByText(SAVE_FAILED);
+    expect(failed.closest("[role=alert]")).toHaveClass("-mb-5");
+    expect(
+      screen.getByRole("button", { name: "Turn off link" }),
+    ).toHaveAccessibleDescription(SAVE_FAILED);
     expect(
       screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
     ).toBeInTheDocument();
@@ -362,6 +366,44 @@ describe("Share modal", () => {
     );
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills Done only while no other button in the dialog is filled", async () => {
+    const user = userEvent.setup();
+    const filled = "bg-[var(--color-surface-invert-primary)]";
+    const done = () => screen.getByRole("button", { name: "Done" });
+    openShare();
+    expect(done()).toHaveClass(filled);
+    await user.click(
+      screen.getByRole("button", { name: /Only people you invite/i }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Anyone with the link" }),
+    );
+    expect(screen.getByRole("button", { name: "Turn on link" })).toBeInTheDocument();
+    expect(done()).not.toHaveClass(filled);
+    cleanup();
+
+    openShare(sharedSettings);
+    expect(screen.getByRole("button", { name: /Copy link/i })).toHaveClass(filled);
+    expect(done()).not.toHaveClass(filled);
+  });
+
+  it("leaves out the line under the select while the link is on", () => {
+    openShare(sharedSettings);
+    expect(
+      screen.queryByText(/Anyone with the link can read it/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Only the people you invite can read it."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("puts what a person can do on the line of their name", () => {
+    openShare();
+    const row = screen.getByText("Holds the pen").parentElement;
+    expect(row).toHaveClass("items-baseline");
+    expect(row).toContainElement(screen.getByText("You"));
   });
 
   it("asks before removing a reader and drops the row", async () => {
@@ -544,7 +586,7 @@ describe("Share modal", () => {
     expect(linkField).toHaveClass("focus-visible:shadow-[var(--shadow-focus-default)]");
     expect(linkField).toHaveClass("text-[16px]");
     expect(linkField).toHaveClass("leading-[20px]");
-    expect(linkField).toHaveClass("font-medium");
+    expect(linkField).not.toHaveClass("font-medium");
   });
 
   it("says Copied on the button for three seconds, with no toast", async () => {

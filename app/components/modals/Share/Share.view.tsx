@@ -132,20 +132,22 @@ function PersonRow(props: {
         shape="circle"
         variant="filled"
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-        <p className="whitespace-normal break-all text-small-label text-[var(--color-content-default-primary)]">
-          {props.title}
-        </p>
-        {props.subtitle ? (
-          <p className="whitespace-normal break-all text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
-            {props.subtitle}
+      <div className="flex min-w-0 flex-1 items-baseline gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="whitespace-normal break-all text-small-label text-[var(--color-content-default-primary)]">
+            {props.title}
           </p>
-        ) : null}
+          {props.subtitle ? (
+            <p className="whitespace-normal break-all text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+              {props.subtitle}
+            </p>
+          ) : null}
+        </div>
+        <p className="shrink-0 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
+          {props.roleLabel}
+        </p>
+        {props.action}
       </div>
-      <p className="shrink-0 text-x-small-paragraph text-[var(--color-content-default-tertiary)]">
-        {props.roleLabel}
-      </p>
-      {props.action}
     </div>
   );
 }
@@ -173,9 +175,9 @@ function ReaderRow({
           type="button"
           buttonType="ghost"
           palette="default"
-          size="xsmall"
+          size="small"
           disabled={disabled}
-          className="-mr-[var(--space-200)]"
+          className="-mr-[var(--space-250)]"
           onClick={onRemove}
         >
           {removeLabel}
@@ -238,6 +240,8 @@ export const ShareView = memo(function ShareView({
 }: ShareViewProps) {
   const linkOn = selectValue === "shared_by_link";
   const confirmRemove = removingReader != null;
+  // One filled button at a time: Copy link, Turn on link and Try again come first.
+  const doneIsMain = !linkOn && !showRetryLoad;
   const inviteMessageId = `${titleId}-invite-message`;
   const saveFailedId = `${titleId}-save-failed`;
   const copyFailedId = `${titleId}-copy-failed`;
@@ -442,22 +446,32 @@ export const ShareView = memo(function ShareView({
                           showSaveError ? saveFailedId : undefined
                         }
                         onClick={onTurnOffLink}
-                        className="-mx-[var(--space-300)] shrink-0 px-[var(--space-300)]!"
+                        className="-mx-[var(--space-300)] shrink-0 md:ml-0 px-[var(--space-300)]!"
                       >
                         {copy.turnOffLink}
                       </Button>
                     ) : null}
                   </div>
-                  {!showConfirm && !showError ? (
+                  {showConfirm || showError ? null : linkOn ? (
+                    // The words sit in the gap below the row, so nothing moves.
+                    <div
+                      role="alert"
+                      className={showSaveError ? "-mt-1 -mb-5" : "-mt-2"}
+                    >
+                      {showSaveError ? (
+                        <p id={saveFailedId} className={FAILURE_WORDS}>
+                          {copy.saveFailed}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
                     <HintOrFailure
                       id={saveFailedId}
-                      hint={
-                        linkOn ? copy.anyoneWithLinkHint : copy.inviteOnlyHint
-                      }
+                      hint={copy.inviteOnlyHint}
                       hintClassName="text-small-paragraph"
                       failure={showSaveError ? copy.saveFailed : null}
                     />
-                  ) : null}
+                  )}
                 </>
               ) : null}
             </div>
@@ -469,7 +483,7 @@ export const ShareView = memo(function ShareView({
                     readOnly
                     value={shareUrlDisplay}
                     aria-label={copy.anyoneWithLink}
-                    className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] font-medium leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+                    className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
                   />
                   <CopyLinkButton
                     copyLabel={copy.copyLink}
@@ -545,12 +559,12 @@ export const ShareView = memo(function ShareView({
         />
       ) : (
         <ModalFooter
-          showCancelButton
+          showCancelButton={!doneIsMain}
           cancelButtonText={copy.done}
           onCancel={onClose}
-          showNextButton={showRetryLoad}
-          nextButtonText={copy.retry}
-          onNext={onRetryLoad}
+          showNextButton={doneIsMain || showRetryLoad}
+          nextButtonText={doneIsMain ? copy.done : copy.retry}
+          onNext={doneIsMain ? onClose : onRetryLoad}
           error={showLoadError ? copy.loadFailed : isLoading ? null : undefined}
           errorPlace="beside"
         />
