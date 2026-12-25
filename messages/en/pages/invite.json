@@ -55,7 +55,7 @@
   "expiredTitle": "This link has expired",
   "expiredDescription": "Each invitation link works once, which keeps the Rule private. Enter the address the invitation went to and we will send a new link there.",
   "emailLabel": "Email address",
-  "emailPlaceholder": "you@example.org",
+  "emailPlaceholder": "name@example.org",
   "sendNewLink": "Send a new link",
   "notInvitedAddress": "Not the address you were invited at? Ask the community to invite you again.",
   "backToHome": "Back to home",

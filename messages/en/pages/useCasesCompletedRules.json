@@ -235,7 +235,7 @@
                 },
                 {
                   "label": "How it works",
-                  "body": "Structure: Public channels are for active volunteers. Core channels are for core members.\n\nAdministration: All Core Members are admins (strictly a technical role). All channels use a standard 4-week disappearing message timer.\n\nAccess: The Stewardship & Process Working Group manages rosters, removing inactive volunteers with a “soft touch” message so they know they are welcome back.\n\nNorms: Use emoji reactions for acknowledgments to prevent notification spam. Only join channels where you actively contribute; do not lurk."
+                  "body": "Public channels are for active volunteers. Core channels are for core members. All core members are admins, which is a technical role. Channels use a disappearing message timer."
                 },
                 {
                   "label": "Norms",
