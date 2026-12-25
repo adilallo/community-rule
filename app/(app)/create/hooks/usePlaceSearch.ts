@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CommunityPlace } from "../utils/placeAnswer";
+import type { CommunityPlace } from "../../../../lib/create/communityPlace";
 
 /**
  * Resolves to an empty list when nothing matches, and rejects when the search

@@ -1,9 +1,10 @@
 "use client";
 
-import copy from "../../../../messages/en/create/community/communityPlace.json";
+import { useMessages } from "../../../contexts/MessagesContext";
 import Chip from "../../../components/controls/Chip";
+import type { CommunityPlace } from "../../../../lib/create/communityPlace";
 import type { PlaceSearch } from "../hooks/usePlaceSearch";
-import type { CommunityPlace, PlaceAnswer } from "../utils/placeAnswer";
+import type { PlaceAnswer } from "../utils/placeAnswer";
 
 export interface PlaceChoicesProps {
   search: PlaceSearch;
@@ -33,12 +34,25 @@ const KEEP_BESIDE_MATCHES: boolean = false;
 const withWords = (template: string, words: string) =>
   template.replace("{words}", () => words);
 
-function messageFor(search: PlaceSearch, text: string, failed: string) {
+type PlaceCopy = ReturnType<
+  typeof useMessages
+>["create"]["community"]["communityPlace"];
+
+function messageFor(
+  copy: PlaceCopy,
+  search: PlaceSearch,
+  text: string,
+  failed: string,
+) {
   if (search.status === "none") return withWords(copy.notListed, text);
   return search.status === "failed" ? failed : null;
 }
 
-function spokenFor(search: PlaceSearch, message: string | null) {
+function spokenFor(
+  copy: PlaceCopy,
+  search: PlaceSearch,
+  message: string | null,
+) {
   if (search.status === "idle" || !search.isCurrent) return "";
   if (search.status !== "matches") return message;
   const { length } = search.places;
@@ -57,14 +71,20 @@ export function PlaceChoices({
   picked,
   reminder,
   timesReminded,
-  failedMessage = copy.searchFailed,
+  failedMessage,
   onPick,
   onKeep,
 }: PlaceChoicesProps & {
   /** What it says when the search did not work. */
   failedMessage?: string;
 }) {
-  const message = messageFor(search, text, failedMessage);
+  const copy = useMessages().create.community.communityPlace;
+  const message = messageFor(
+    copy,
+    search,
+    text,
+    failedMessage ?? copy.searchFailed,
+  );
   let places: CommunityPlace[] = [];
   if (search.status === "matches") places = search.places;
   // A place from an earlier visit, before anything is typed.
@@ -82,7 +102,7 @@ export function PlaceChoices({
       <p aria-live="polite" className="sr-only">
         {/* Words that stay the same are only read again as a new element. */}
         <span key={timesReminded}>
-          {reminder ?? (picked ? "" : spokenFor(search, message))}
+          {reminder ?? (picked ? "" : spokenFor(copy, search, message))}
         </span>
       </p>
       {places.length > 0 || canKeep ? (

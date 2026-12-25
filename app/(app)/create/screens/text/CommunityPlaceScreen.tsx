@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import copy from "../../../../../messages/en/create/community/communityPlace.json";
+import { useMessages } from "../../../../contexts/MessagesContext";
 import TextInput from "../../../../components/controls/TextInput";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
@@ -31,6 +31,7 @@ export function CommunityPlaceScreen({
   searchPlaces,
   fromCard = false,
 }: CommunityPlaceScreenProps) {
+  const copy = useMessages().create.community.communityPlace;
   const { markCreateFlowInteraction } = useCreateFlow();
   const id = useId();
   const titleId = `${id}-title`;

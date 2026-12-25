@@ -8,10 +8,10 @@ import type { SearchPlaces } from "../../app/(app)/create/hooks/usePlaceSearch";
 import { CREATE_FLOW_TEXT_STEP_FORM_ID } from "../../app/(app)/create/utils/createFlowPaths";
 import {
   placeAnswerFrom,
-  type CommunityPlace,
   type PlaceAnswer,
   type SavedPlace,
 } from "../../app/(app)/create/utils/placeAnswer";
+import type { CommunityPlace } from "../../lib/create/communityPlace";
 import copy from "../../messages/en/create/community/communityPlace.json";
 import {
   BOULDER_COLORADO,

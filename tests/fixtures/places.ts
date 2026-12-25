@@ -1,4 +1,4 @@
-import type { CommunityPlace } from "../../app/(app)/create/utils/placeAnswer";
+import type { CommunityPlace } from "../../lib/create/communityPlace";
 
 const inUnitedStates = (
   id: number,

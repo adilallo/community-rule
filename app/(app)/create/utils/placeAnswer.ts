@@ -1,19 +1,14 @@
-/** One place from the list, as the search gives it. */
-export type CommunityPlace = {
-  id: number;
-  /** The words for the chip, the field and the card. Never built from the parts. */
-  label: string;
-  name: string;
-  county: string | null;
-  state: string | null;
-  country: string;
-};
+import {
+  placeOf,
+  type CommunityPlace,
+} from "../../../../lib/create/communityPlace";
+import type { CreateFlowState } from "../types";
 
 /** What a draft holds about the place. */
-export type SavedPlace = {
-  communityLocation?: string;
-  communityPlace?: CommunityPlace;
-};
+export type SavedPlace = Pick<
+  CreateFlowState,
+  "communityLocation" | "communityPlace"
+>;
 
 /** The place question while someone is on it. */
 export type PlaceAnswer = {
@@ -22,21 +17,11 @@ export type PlaceAnswer = {
   picked: CommunityPlace | "own" | null;
 };
 
-/**
- * The question as a saved draft fills it. A place only counts while it reads
- * like the saved words: a tab with an older version changes the words and
- * leaves the place behind.
- */
-export function placeAnswerFrom({
-  communityLocation = "",
-  communityPlace,
-}: SavedPlace): PlaceAnswer {
-  if (!communityLocation.trim()) return { words: "", picked: null };
-  return {
-    words: communityLocation,
-    picked:
-      communityPlace?.label === communityLocation ? communityPlace : "own",
-  };
+/** The question as a saved draft fills it. */
+export function placeAnswerFrom(saved: SavedPlace): PlaceAnswer {
+  const words = saved.communityLocation ?? "";
+  if (!words.trim()) return { words: "", picked: null };
+  return { words, picked: placeOf(saved) ?? "own" };
 }
 
 export type PlaceButton = "skip" | "confirm" | "confirmPlace";
