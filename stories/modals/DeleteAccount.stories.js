@@ -10,7 +10,7 @@ export default {
     docs: {
       description: {
         component:
-          "Account deletion lists the saved draft and each owned Rule with its status and PDF and RULE.md export, then requires a confirmation checkbox. Nothing can be deleted until the list is complete.",
+          "Account deletion lists the saved draft and each owned Rule with its status and PDF and Markdown export, then requires a confirmation checkbox. Nothing can be deleted until the list is complete.",
       },
     },
   },

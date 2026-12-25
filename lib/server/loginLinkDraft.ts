@@ -1,14 +1,13 @@
 import type { Prisma, RuleDraft } from "@prisma/client";
-import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
-  answersVersion,
   createFlowStateHasAnswers,
+  withoutAddress,
 } from "../create/finishedAnswers";
 import { logger } from "../logger";
 import { prisma } from "./db";
 import { getSessionPepper, isDatabaseConfigured } from "./env";
 import { hashSessionToken } from "./hash";
-import { storedAnswers } from "./ruleDrafts";
+import { replacesAnotherDraft, storedAnswers } from "./ruleDrafts";
 
 /**
  * What a login link's draft does to the account's: takes its place, leaves it
@@ -16,25 +15,14 @@ import { storedAnswers } from "./ruleDrafts";
  */
 export type LinkDraftOutcome = "save" | "keep" | "ask";
 
-/** Without the address: the account the link opens already has it. */
-function answersIn(draft: { payload: Prisma.JsonValue }): CreateFlowState {
-  return { ...storedAnswers(draft), communitySaveEmail: undefined };
-}
-
 export function linkDraftOutcome(
   linkPayload: Prisma.JsonValue,
   account: RuleDraft | null,
 ): LinkDraftOutcome {
   if (!account) return "save";
-  const fromLink = answersIn({ payload: linkPayload });
+  const fromLink = withoutAddress(storedAnswers({ payload: linkPayload }));
   if (!createFlowStateHasAnswers(fromLink)) return "keep";
-  const saved = answersIn(account);
-  if (!createFlowStateHasAnswers(saved)) return "save";
-  const isNewerCopy =
-    fromLink.serverDraftRevision === account.updatedAt.toISOString();
-  return isNewerCopy || answersVersion(fromLink) === answersVersion(saved)
-    ? "save"
-    : "ask";
+  return replacesAnotherDraft(fromLink, account) ? "ask" : "save";
 }
 
 /**

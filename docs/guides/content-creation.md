@@ -100,8 +100,8 @@ background:
 
 A CommunityRule Anthology zine has a page of its own instead of a Markdown body.
 [lib/zines.ts](../../lib/zines.ts) lists all ten. A zine is on when it names its PDF there. Until
-then its address opens the older article, and nothing of the zine may be in this
-repository, because anyone can read it.
+then its address opens the older article, no page links to it, and nothing of
+the zine may be in this repository, because anyone can read it.
 
 To turn one on:
 
@@ -127,6 +127,9 @@ To turn one on:
 5. Run `npm run generate:og-images` for the share picture. Check that
    the generated `public/content/blog/{slug}-og.png` is staged.
 6. Name the PDF and the number of pages in `lib/zines.ts`.
+7. Add its slug, title and line to `articleOrder`, `articleTitles` and
+   `articleSummaries` in `messages/en/pages/learn.json`. Learn and the site map
+   read them.
 
 [The zine test](../../tests/unit/zines.test.ts) fails when these do not agree.
 

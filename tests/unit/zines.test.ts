@@ -11,6 +11,7 @@ import {
   zinePdfHref,
   zineSlug,
 } from "../../lib/zines";
+import learn from "../../messages/en/pages/learn.json";
 
 const root = process.cwd();
 const pagePath = (slug: string) =>
@@ -20,9 +21,9 @@ const on = ZINE_NUMBERS.filter((number) => zinePdfHref(number));
 const held = ZINE_NUMBERS.filter((number) => !zinePdfHref(number));
 
 describe("the Anthology's on and off list", () => {
-  it("holds back three of the ten zines", () => {
+  it("holds back one of the ten zines", () => {
     expect(ZINE_NUMBERS).toHaveLength(10);
-    expect(held).toEqual(["004", "006", "008"]);
+    expect(held).toEqual(["008"]);
   });
 
   it.each(ZINE_NUMBERS)("zine %s opens an article that exists", (number) => {
@@ -80,6 +81,13 @@ describe("the Anthology's on and off list", () => {
     )!.frontmatter;
     expect(card).toBeUndefined();
     expect(thumbnail?.vertical).toBeTruthy();
+  });
+
+  it("lists every zine that is on, and no held one, on Learn", () => {
+    const slugs = on.map(zineSlug).sort();
+    expect([...learn.articleOrder].sort()).toEqual(slugs);
+    expect(Object.keys(learn.articleTitles).sort()).toEqual(slugs);
+    expect(Object.keys(learn.articleSummaries).sort()).toEqual(slugs);
   });
 
   it.each(held)("held zine %s has no page of its own", (number) => {

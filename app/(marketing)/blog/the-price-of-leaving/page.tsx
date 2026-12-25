@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import AlsoInAnthology from "../_components/AlsoInAnthology";
 import { Blank, WriteInLines, WriteInTable } from "../_components/WriteIn";
 import ZineArt from "../_components/ZineArt";
-import { DrawnButton, ZineGrid } from "../_components/ZineLayout";
+import { ZineGrid } from "../_components/ZineLayout";
 import ZineLink from "../_components/ZineLink";
 import ZinePage, { zineMetadata } from "../_components/ZinePage";
 
@@ -45,7 +45,6 @@ const FIELD = `flex items-end gap-3 text-[16px] leading-8 ${MONO}`;
 const RULE = "border-t-2 border-[#141414]";
 const TWO = "lg:col-span-9 lg:col-start-4 lg:grid lg:grid-cols-2 lg:gap-x-6";
 const BAND = "bg-[#141414] text-[#fbf5e6]";
-const BUTTON = `h-[46px]! w-fit bg-[#141414] px-5 text-[18px] font-bold text-[#fbf5e6] ${MONO}`;
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
@@ -406,7 +405,7 @@ export default function ThePriceOfLeaving() {
           </Paper>
         </div>
 
-        <div className="flex flex-col px-5 lg:pt-[39px] lg:pr-[calc(64*var(--px))] lg:pb-12 lg:pl-8">
+        <div className="flex flex-col px-5 pt-[27px] lg:pt-[39px] lg:pr-[calc(64*var(--px))] lg:pb-12 lg:pl-8">
           <nav aria-label="Contents">
             <ul className="grid grid-cols-2 gap-x-3.5 max-lg:[&>li:nth-child(n+5)]:min-h-[266px] lg:gap-x-6">
               {CONTENTS.map(({ href, title, line, art, beside }) => (
@@ -453,11 +452,6 @@ export default function ThePriceOfLeaving() {
             <br />
             CommunityRule Anthology 009
           </p>
-          <div className="flex flex-wrap gap-2.5 max-lg:order-first max-lg:-mx-5 max-lg:mb-[27px] max-lg:bg-[#4f92c7] max-lg:px-5 max-lg:pb-5 max-lg:[&>span]:px-3.5 lg:mt-[52px] lg:gap-3">
-            <DrawnButton className={BUTTON}>Add a line</DrawnButton>
-            <DrawnButton className={BUTTON}>Clear</DrawnButton>
-            <DrawnButton className={BUTTON}>Print</DrawnButton>
-          </div>
         </div>
       </div>
 
@@ -821,7 +815,6 @@ export default function ThePriceOfLeaving() {
             </div>
           ))}
         </div>
-        <DrawnButton className={`mt-6 ${BUTTON}`}>Print</DrawnButton>
         <p className="mt-[55px] -ml-[3px] text-[length:calc(89.7*var(--px))] leading-[0.8] tracking-[-0.045em] whitespace-nowrap lg:col-span-full lg:mt-20 lg:-ml-2 lg:text-[length:calc(294.4*var(--px))]">
           No charge
         </p>
@@ -863,10 +856,6 @@ export default function ThePriceOfLeaving() {
             columns={["Date", "Job or where it went", "Dollars", "Hours"]}
             rows={8}
           />
-        </div>
-        <div className="mt-6 flex gap-3 lg:col-span-full">
-          <DrawnButton className={BUTTON}>Add a line</DrawnButton>
-          <DrawnButton className={BUTTON}>Print</DrawnButton>
         </div>
         <div className={`mt-[63px] [&_p+p]:indent-7 ${TWO}`}>
           <div>
@@ -1253,7 +1242,6 @@ export default function ThePriceOfLeaving() {
             ))}
           </ul>
         </div>
-        <DrawnButton className={`mt-6 ${BUTTON}`}>Print</DrawnButton>
       </ZineGrid>
 
       <ZineGrid className="mt-[59px] lg:mt-[88px]">
@@ -1276,9 +1264,6 @@ export default function ThePriceOfLeaving() {
           <div className="mt-6 [&_[aria-hidden]]:h-12 [&_[aria-hidden]]:border-b-2">
             <WriteInLines count={5} />
           </div>
-          <DrawnButton className={`mt-6 max-lg:hidden ${BUTTON}`}>
-            Print
-          </DrawnButton>
         </div>
         <div className="mt-8 lg:col-span-6 lg:mt-[33px]">
           <h3 className={SUBHEAD}>Groups within a bus ride.</h3>
@@ -1290,9 +1275,6 @@ export default function ThePriceOfLeaving() {
               rows={4}
             />
           </div>
-          <DrawnButton className={`mt-6 lg:hidden ${BUTTON}`}>
-            Print
-          </DrawnButton>
         </div>
       </ZineGrid>
 
@@ -1330,10 +1312,6 @@ export default function ThePriceOfLeaving() {
             </thead>
             <tbody>
               <PrintedRow character="-" />
-              <tr>
-                <td colSpan={2}>Untick what your group does not have yet.</td>
-              </tr>
-              <PrintedRow character="-" />
               {LOWERED.map(([fee, amount, help]) => (
                 <tr key={fee} className="align-top">
                   <th
@@ -1341,10 +1319,6 @@ export default function ThePriceOfLeaving() {
                     className="pt-[3px]! pb-[11px]! lg:pt-0! lg:pb-1.5!"
                   >
                     <span className="flex items-center gap-[calc(13*var(--px))] text-[length:calc(14*var(--px))] leading-[25px] whitespace-nowrap lg:gap-[18px] lg:text-[1em] lg:leading-[37px]">
-                      <span
-                        aria-hidden="true"
-                        className="size-7 shrink-0 border-2 border-[#141414] bg-[#141414] bg-clip-content p-1"
-                      />
                       {fee}
                     </span>
                     <span className="-mr-[calc(84*var(--px))] block text-right text-[length:calc(18*var(--px))] leading-[1.3] font-bold text-[#4f92c7] italic lg:-mr-[133.8px] lg:text-[27.5px] lg:leading-[35.7px]">

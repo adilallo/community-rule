@@ -63,4 +63,11 @@ describe("the scope a decision card prints", () => {
     ]);
     expect(print(["Changing the Rule"])).toEqual(["Changing the Rule"]);
   });
+
+  it("keeps the order the scopes are listed in on final review", () => {
+    expect(print(["Big decisions", "Policies"])).toEqual([
+      "Big decisions",
+      "Policies",
+    ]);
+  });
 });

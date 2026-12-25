@@ -413,16 +413,94 @@ describe("Invite your members footer", () => {
       setTransferPendingFlag("save-1");
     });
 
-    it("sends the invitations without a second press", async () => {
-      setInvitesPending();
-      renderInvitePage({
-        stakeholderEmails: ["rosa@example.org", "sam@example.org"],
+    const list = {
+      stakeholderEmails: ["rosa@example.org", "sam@example.org"],
+    };
+    const isReadyToPress = async () => {
+      await waitFor(() =>
+        expect(nav.router.replace).toHaveBeenCalledWith(
+          "/create/confirm-stakeholders",
+        ),
+      );
+      const send = await screen.findByRole("button", {
+        name: "Send invitations",
       });
+      await waitFor(() => expect(send).toBeEnabled());
+      expect(publishRule).not.toHaveBeenCalled();
+    };
+
+    it("sends the invitations once, without a second press and not again on a reload", async () => {
+      setInvitesPending({ ...draft, ...list });
+      renderInvitePage(list);
       await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
-      expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject({
-        stakeholderEmails: ["rosa@example.org", "sam@example.org"],
-      });
+      expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject(list);
       expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+
+      cleanup();
+      vi.mocked(loadServerDraft).mockResolvedValue({
+        ok: true,
+        draft: { ...draft, ...list },
+      });
+      render(
+        <CreateFlowLayoutClient>
+          <ConfirmStakeholdersScreen />
+        </CreateFlowLayoutClient>,
+      );
+      expect(await screen.findByText("sam@example.org")).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Send invitations" }),
+        ).toBeEnabled(),
+      );
+      expect(publishRule).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["the list", list],
+      [
+        "an agreement",
+        { selectedMembershipMethodIds: ["membership-by-token"] },
+      ],
+    ])(
+      "waits for a press when %s changed after the link was asked for",
+      async (_name, change) => {
+        setInvitesPending(draft);
+        renderInvitePage(change);
+        await isReadyToPress();
+        expect(saveDraftToServer).toHaveBeenCalledWith(
+          expect.objectContaining(change),
+        );
+        expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
+      },
+    );
+
+    it("waits for a press when something was typed during the save", async () => {
+      let finish = () => {};
+      vi.mocked(saveDraftToServer).mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true });
+        }),
+      );
+      setInvitesPending(draft);
+      renderInvitePage();
+      await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+      await userEvent.type(suggestBox(), "Ask at the meeting");
+      finish();
+      await isReadyToPress();
+      expect(suggestBox()).toHaveValue("Ask at the meeting");
+    });
+
+    it("waits for a press when another tab changed the draft during the save", async () => {
+      vi.mocked(saveDraftToServer).mockImplementationOnce(async () => {
+        window.localStorage.setItem(
+          CREATE_FLOW_ANONYMOUS_KEY,
+          JSON.stringify({ ...draft, stakeholderEmails: [] }),
+        );
+        return { ok: true };
+      });
+      setInvitesPending(draft);
+      renderInvitePage();
+      await isReadyToPress();
     });
 
     it("waits for a press when the login was for something else", async () => {

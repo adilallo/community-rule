@@ -7,6 +7,10 @@ import {
   sameCreateFlowDraftSnapshot,
   wouldEmptyCreateFlowDraft,
 } from "../../../../lib/create/draftHydrationUtils";
+import {
+  answersVersion,
+  withoutAddress,
+} from "../../../../lib/create/finishedAnswers";
 import { clearCardWords } from "./openCardStorage";
 import { clearAccountDraftUnread } from "./unreadAccountDraft";
 
@@ -30,7 +34,7 @@ export const CREATE_FLOW_ANONYMOUS_REV_KEY =
 export const CREATE_FLOW_TRANSFER_PENDING_KEY =
   "create-flow-transfer-pending" as const;
 
-/** The login link that sends the invitations once it is opened. */
+/** The login link that sends the invitations once it is opened, and the answers it was asked for. */
 export const CREATE_FLOW_INVITES_PENDING_KEY =
   "create-flow-invites-pending" as const;
 
@@ -194,8 +198,9 @@ export function clearAnonymousCreateFlowStorage(options?: {
   lastSeenRev = 0;
   lastStoredStep = undefined;
   if (options?.preservePendingAvatar) return;
-  forgetFlushedCommunityAvatarUrl();
+  // In this order, so a logo picked for the next draft is not taken out.
   void clearPendingCommunityAvatarFile();
+  forgetFlushedCommunityAvatarUrl();
 }
 
 export function setTransferPendingFlag(saveId: string): void {
@@ -218,45 +223,62 @@ export function hasTransferPendingFlag(): boolean {
   }
 }
 
-function isStoredSaveId(key: string, saveId: string | null): boolean {
+/** True only for the link this browser asked for last. */
+export function isPendingTransfer(saveId: string | null): boolean {
   // "1" is what browsers from before the id hold, and it names no request.
   if (typeof window === "undefined" || !saveId || saveId === "1") return false;
   try {
-    return window.localStorage.getItem(key) === saveId;
+    return (
+      window.localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) === saveId
+    );
   } catch {
     return false;
   }
 }
 
-/** True only for the link this browser asked for last. */
-export function isPendingTransfer(saveId: string | null): boolean {
-  return isStoredSaveId(CREATE_FLOW_TRANSFER_PENDING_KEY, saveId);
+function invitesMark(saveId: string, answers: CreateFlowState): string {
+  return `${saveId} ${answersVersion(withoutAddress(answers))}`;
 }
 
 /**
- * Send invitations was pressed here and the link for it just went out. Kept in
- * this browser and not in the link or the draft: those can be made by someone
- * else, and would then finish a Rule and mail people on a click.
+ * Send invitations was pressed here and the link for it just went out with
+ * `sent`. Kept in this browser and not in the link or the draft: those can be
+ * made by someone else, and would then finish a Rule and mail people on a click.
  */
-export function setInvitesPending(): void {
+export function setInvitesPending(sent: CreateFlowState): void {
   if (typeof window === "undefined") return;
   try {
     const saveId = window.localStorage.getItem(
       CREATE_FLOW_TRANSFER_PENDING_KEY,
     );
     if (!saveId) return;
-    window.localStorage.setItem(CREATE_FLOW_INVITES_PENDING_KEY, saveId);
+    window.localStorage.setItem(
+      CREATE_FLOW_INVITES_PENDING_KEY,
+      invitesMark(saveId, sent),
+    );
   } catch {
     // ignore
   }
 }
 
-/** A link asked for later was for something else, so the last one decides. */
-export function areInvitesPending(saveId: string | null): boolean {
-  return (
-    isPendingTransfer(saveId) &&
-    isStoredSaveId(CREATE_FLOW_INVITES_PENDING_KEY, saveId)
-  );
+/**
+ * A link asked for later was for something else, so the last one decides. The
+ * press covers only the Rule and the list it was made for, so with any other
+ * answers somebody has to press again.
+ */
+export function areInvitesPending(
+  saveId: string | null,
+  answers: CreateFlowState,
+): boolean {
+  if (!saveId || !isPendingTransfer(saveId)) return false;
+  try {
+    return (
+      window.localStorage.getItem(CREATE_FLOW_INVITES_PENDING_KEY) ===
+      invitesMark(saveId, answers)
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Drop the transfer flag without touching the stored draft. */

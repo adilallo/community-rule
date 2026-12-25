@@ -208,6 +208,7 @@ export default function ProfilePageClient() {
 
   const emailChangeQueryHandledRef = useRef(false);
   const continueDraftBusyRef = useRef(false);
+  const duplicateBusyRef = useRef(false);
   const [continueDraftBusy, setContinueDraftBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -505,29 +506,38 @@ export default function ProfilePageClient() {
     }
   }, [load, ruleDeleteBusy, ruleDeleteTarget, t]);
 
+  const toStoredRule = useCallback(
+    (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
+      if (
+        rule.document === null ||
+        typeof rule.document !== "object" ||
+        Array.isArray(rule.document)
+      ) {
+        return null;
+      }
+      const finishedAt = finishedAtIso(rule.createdAt);
+      return {
+        id: rule.id,
+        title: rule.title,
+        summary: rule.summary,
+        document: rule.document as Record<string, unknown>,
+        ...(finishedAt ? { finishedAt } : {}),
+      };
+    },
+    [],
+  );
+
   const handleInviteMembers = useCallback(
     async (id: string) => {
       setActionError(null);
       const detail = await fetchPublishedRuleDetail(id);
-      if (
-        !detail ||
-        !detail.viewerIsOwner ||
-        detail.rule.document === null ||
-        typeof detail.rule.document !== "object" ||
-        Array.isArray(detail.rule.document)
-      ) {
+      const stored = detail?.viewerIsOwner ? toStoredRule(detail.rule) : null;
+      if (!stored) {
         setActionError(t("actionError"));
         return;
       }
-      const finishedAt = finishedAtIso(detail.rule.createdAt);
       const opened = await openRuleForInvitesFromProfile(
-        {
-          id: detail.rule.id,
-          title: detail.rule.title,
-          summary: detail.rule.summary,
-          document: detail.rule.document as Record<string, unknown>,
-          ...(finishedAt ? { finishedAt } : {}),
-        },
+        stored,
         requestConfirm,
       );
       if (!opened) return;
@@ -539,13 +549,16 @@ export default function ProfilePageClient() {
         }),
       );
     },
-    [requestConfirm, router, t],
+    [requestConfirm, router, t, toStoredRule],
   );
 
   const handleDuplicateRule = useCallback(
     async (id: string) => {
+      if (duplicateBusyRef.current) return;
+      duplicateBusyRef.current = true;
       setActionError(null);
       const res = await duplicatePublishedRule(id);
+      duplicateBusyRef.current = false;
       if (res.ok === true) {
         await load();
         setGreeting("return");
@@ -639,27 +652,6 @@ export default function ProfilePageClient() {
     setFocusRequest({ id: PROFILE_TITLE_ID, onlyIfLost: true });
     void load();
   }, [draft, draftDeleteBusy, load, t]);
-
-  const toStoredRule = useCallback(
-    (rule: PublishedRuleDetailForClient): StoredLastPublishedRule | null => {
-      if (
-        rule.document === null ||
-        typeof rule.document !== "object" ||
-        Array.isArray(rule.document)
-      ) {
-        return null;
-      }
-      const finishedAt = finishedAtIso(rule.createdAt);
-      return {
-        id: rule.id,
-        title: rule.title,
-        summary: rule.summary,
-        document: rule.document as Record<string, unknown>,
-        ...(finishedAt ? { finishedAt } : {}),
-      };
-    },
-    [],
-  );
 
   const storedRuleForExport = useCallback(
     async (id: string): Promise<StoredLastPublishedRule | null> => {

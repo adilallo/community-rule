@@ -53,6 +53,12 @@ export async function findVisibleElement(
   throw new Error(`No visible element with selector "${selector}" found`);
 }
 
+/** Back on an open dialog. Its history entry comes back a frame after a step back. */
+export async function goBackInDialog(page: Page) {
+  await page.waitForFunction(() => window.history.state?.createFlowDialog);
+  await page.goBack();
+}
+
 /** The server log of a local run with no mail server, where the links are written. */
 export const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
 

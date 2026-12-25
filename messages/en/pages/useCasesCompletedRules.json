@@ -9,161 +9,24 @@
           "categoryName": "Values",
           "entries": [
             {
-              "title": "Mutual Aid, Not Charity",
-              "body": "We act in political solidarity rather than charity. We are building systems of community care and resilience, recognizing that our liberation is bound together."
+              "title": "Solidarity",
+              "body": "We stand with mutual aid groups across Colorado as equals, never as their boss or their charity. We share what we have across regions. It pulls against favoring the groups we already know."
             },
             {
-              "title": "Local Autonomy",
-              "body": "We fiercely protect the autonomy of individual local chapters. We exist to support and connect local work, not to dictate it, ensuring we do not transform into the very top-down bureaucracies we aim to subvert."
+              "title": "Common ownership",
+              "body": "People should own and govern what they depend on together, from co-ops to community land trusts. What we help start belongs to the people who use it, never to MAC. It pulls against control."
             },
             {
-              "title": "Action Over Bureaucracy",
-              "body": "We prioritize moving physical goods and supporting local groups efficiently over unnecessary administration. We use our explicit agreements to prevent operational bottlenecks and keep the work moving."
+              "title": "Prefiguration",
+              "body": "We build the economy we want in how we work now. Our own money, meetings and decisions model the solidarity economy we are seeding. It pulls against shortcuts."
             },
             {
-              "title": "Durable Commons",
-              "body": "We explicitly document our resource sharing protocols and logistical agreements. This ensures that knowledge regarding supply routes and shared assets is accessible to any participating community, functioning as a true commons rather than being hoarded by a few central organizers."
+              "title": "Trust",
+              "body": "Our network runs on relationships built over time. We keep our word, admit mistakes quickly and give people time to earn a place. It pulls against growing fast."
             },
             {
-              "title": "Decentralized Power",
-              "body": "We are committed to building massive material power without centralizing authority. We engineer our structures to distribute responsibility and prevent the consolidation of control within the network."
-            }
-          ]
-        },
-        {
-          "categoryName": "Membership",
-          "entries": [
-            {
-              "title": "Membership Agreement or Pledge",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "We are a small, experimental group building civic infrastructure to connect mutual aid groups across Colorado. Access to shared physical infrastructure (like the print shop and supply vehicles) comes with the responsibility of stewardship."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "Groups and core organizers who use the shared tools agree to follow these agreements."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Members are expected to actively steward and maintain these shared assets. This ensures that the equipment remains in good working order for the next autonomous group that needs it."
-                }
-              ]
-            },
-            {
-              "title": "Contribution Based",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "Roles are tiered between Volunteers and Core Members. Core Membership is not a status symbol, it grants access privileges (keys, door codes, independent pickups, internal Signal chats) required to facilitate logistics."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "Local groups and regional hubs become part of the network by actively participating in the supply chains, contributing labor to the print shops, or sharing their logistical resources."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Membership is inherently tied to active contribution. Maintaining standing requires continuous participation in the statewide infrastructure and shared operations."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Decision-Making",
-          "entries": [
-            {
-              "title": "Consensus Decision-Making",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "We make the big decisions together. For strategic changes, the core organizing team takes the time to have deep conversations and build genuine agreement. This ensures our infrastructure is guided by our collective values, rather than just being driven by whoever speaks the loudest."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Strategic decisions, shared network values, and organization-wide policy changes."
-                },
-                {
-                  "label": "Consensus Level",
-                  "body": "100%"
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "Core members openly discuss strategic issues and collaboratively shape proposals. Once a proposal is drafted, it is presented to the full core organizing team. We deliberate, address concerns, and refine the proposal together until every core member can consent to its adoption."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal passes with three quarters of the core organizing team."
-                }
-              ]
-            },
-            {
-              "title": "Delegated Do-ocracy",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. Working groups decide inside their own area so goods keep moving."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Statewide logistics, specialized operational domains, and day-to-day physical infrastructure (e.g., operating the print shop, driving supply routes, managing the warehouse floor)."
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly’s approval."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "Authority has limits based on impact. If an individual’s logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group’s decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Conflict Management",
-          "entries": [
-            {
-              "title": "Peer Mediation",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Conflict and miscommunication are inevitable when coordinating logistics across a large region. The goal is to manage behavior and communication so the supply chain flows smoothly and infrastructure remains functional, without requiring everyone to be close friends."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Day-to-day friction, miscommunications, or minor interpersonal disputes over operational tasks (e.g., scheduling conflicts, route overlaps, or minor workflow disagreements)."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "We handle friction at the lowest possible level to prevent disrupting the supply chain.\n\nLevel 1: Direct Engagement between the organizers involved to clarify misunderstandings quickly.\n\nLevel 2: Supported Conversation with neutral witnesses acting purely to keep the conversation calm, clear, and focused on operational solutions."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "If the friction cannot be resolved at these lower levels and begins to threaten operational continuity, it escalates to Level 3 (Formal Facilitation by a designated Conflict Management Working Group)."
-                }
-              ]
-            },
-            {
-              "title": "Conflict Resolution Council",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "The Conflict Management Working Group acts as facilitators rather than judges. They prioritize the integrity of the shared infrastructure and the sustainable capacity of the volunteer base."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Level 3 conflicts, severe organizer burnout, and the misuse of shared regional assets."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "If a conflict reaches Level 3, the working group investigates the behavioral facts and how they are impacting operations. They draft a boundary plan and present a factual, redacted summary to the rest of the core organizers for collective ratification.\n\nCapacity & Burnout Clause: Operating statewide infrastructure can lead to severe exhaustion. The working group can mandate a temporary leave of absence for a core organizer as a mechanism of care to address burnout, preventing them from dropping the ball on critical logistics or becoming overwhelmed."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "Misuse of shared statewide assets for personal gain, hoarding supplies, or intentional sabotage of the supply chain bypasses the escalation ladder entirely. These severe breaches of trust trigger an Immediate Precautionary Suspension, temporarily restricting the organizer’s access to warehouses, vehicles, and coordination channels while a formal investigation takes place."
-                }
-              ]
+              "title": "Joy",
+              "body": "Parties, shared meals and trips are part of the work, not a break from it. We gather across regions and celebrate what groups build. It pulls against urgency."
             }
           ]
         },
@@ -174,7 +37,7 @@
               "title": "Signal",
               "blocks": [
                 {
-                  "label": "Core Principle & Scope",
+                  "label": "Core principle and scope",
                   "body": "All communication for Mutual Aid Colorado happens on Signal. We keep our talk on Signal to protect the groups in the network."
                 },
                 {
@@ -182,8 +45,145 @@
                   "body": "We maintain highly structured channels to keep our digital workspace organized. The Announcements channel holds our agreements and how we share resources. Day-to-day management of regional supply chains (moving physical goods, coordinating print shop shifts, handling logistical emergencies) happens in specific, encrypted group chats or shared platforms."
                 },
                 {
-                  "label": "Code of Conduct",
+                  "label": "Norms",
                   "body": "Tactical channels must be kept absolutely clear of policy debates or social chatter. This ensures drivers and logistics volunteers can quickly access the real-time information they need to keep people safe and supplied."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Membership",
+          "entries": [
+            {
+              "title": "Membership agreement",
+              "blocks": [
+                {
+                  "label": "Eligibility and philosophy",
+                  "body": "We are a small, experimental group building civic infrastructure to connect mutual aid groups across Colorado. Access to shared physical infrastructure (like the print shop and supply vehicles) comes with the responsibility of stewardship."
+                },
+                {
+                  "label": "Joining process",
+                  "body": "Groups and core organizers who use the shared tools agree to follow these agreements."
+                },
+                {
+                  "label": "Expectations and removal",
+                  "body": "Members are expected to actively steward and maintain these shared assets. This ensures that the equipment remains in good working order for the next autonomous group that needs it."
+                }
+              ]
+            },
+            {
+              "title": "Join by contributing",
+              "blocks": [
+                {
+                  "label": "Eligibility and philosophy",
+                  "body": "The core is invitation only and takes years to join. Provisional core members are part of every core meeting and proposal and can raise any concern, but they cannot block a decision."
+                },
+                {
+                  "label": "Joining process",
+                  "body": "A full core member who has worked with someone proposes inviting them, and the full core agrees by lazy consensus. The person becomes a provisional core member once they have read this manual and said yes to it. The path to full core lasts at least two years, and in that time they hold a regional relationship, co-lead a project and come to most core meetings."
+                },
+                {
+                  "label": "Expectations and removal",
+                  "body": "A full core member who misses three core meetings in a row without taking leave stops counting as active until they come to one. Any core member can step back for up to six months without losing their place."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Decision-making",
+          "entries": [
+            {
+              "title": "Consensus decision-making",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "We make the big decisions together. For strategic changes, the core organizing team takes the time to have deep conversations and build genuine agreement. This ensures our infrastructure is guided by our collective values, rather than just being driven by whoever speaks the loudest."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Strategic decisions, shared network values, and organization-wide policy changes."
+                },
+                {
+                  "label": "Consensus level",
+                  "body": "100%"
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Core members openly discuss strategic issues and collaboratively shape proposals. Once a proposal is drafted, it is presented to the full core organizing team. We deliberate, address concerns, and refine the proposal together until every core member can consent to its adoption."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "If a core member objects to a proposal, the group must make a good faith effort to resolve their concerns and modify the plan. However, we do not let the perfect be the enemy of the good. If multiple good faith attempts to find consensus fail, and a decision must be made to keep the infrastructure functioning, we trigger a fallback mechanism: the proposal passes with three quarters of the core organizing team."
+                }
+              ]
+            },
+            {
+              "title": "Delegated Do-ocracy",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "To manage a statewide logistics operation without bottlenecks, authority must be distributed. Working groups decide inside their own area so goods keep moving."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Statewide logistics, specialized operational domains, and day-to-day physical infrastructure (e.g., operating the print shop, driving supply routes, managing the warehouse floor)."
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "We explicitly map our arenas of operation so specialized working groups have full authority over their specific domains. Within these domains, individual volunteers are empowered to make immediate operational choices (like organizing inventory or adjusting a supply route) to keep goods moving efficiently, without waiting for a statewide assembly’s approval."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "Authority has limits based on impact. If an individual’s logistical experiment is irreversible, highly costly, or could permanently alter the shared infrastructure, they must pause and seek guidance from the relevant Working Group. If a Working Group’s decision will have a material, network-wide impact or disrupt another team, they must coordinate with the affected groups or escalate to a broader coordination body."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Conflict management",
+          "entries": [
+            {
+              "title": "Conflict ladder",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Most trouble is a disagreement about the work, and it climbs a ladder one step at a time."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Disagreements about the work. Harm takes other paths, and conflicts between other groups stay theirs to settle."
+                },
+                {
+                  "label": "Process protocol",
+                  "body": "The two people talk one on one. If that fails, each brings a friend, and the friends try to settle it on their behalf. If that fails, a mediator hears both sides and proposes what happens next."
+                },
+                {
+                  "label": "Restoration and fallbacks",
+                  "body": "A big gap in power between the two people skips the first step. A case never moves back down the ladder."
+                }
+              ]
+            },
+            {
+              "title": "Mediation",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "At four or five people we are too few to hear our own hard cases, so an outside mediator both sides accept hears them."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "When the friends cannot settle it, a mediator hears both sides and proposes what happens next."
+                },
+                {
+                  "label": "Process protocol",
+                  "body": "Our list of outside help names two mediators. If the two sides cannot agree on one within fourteen days, the full core members who are not involved choose one. MAC pays for mediation within our spending limits or by a decision of the full core."
+                },
+                {
+                  "label": "Restoration and fallbacks",
+                  "body": "After every trip, gathering and big project we debrief within a week. We ask what went well, what to change and who needs care, and we note the changes in our records."
                 }
               ]
             }
@@ -207,160 +207,19 @@
             },
             {
               "title": "Shared Leadership",
-              "body": "We operate without bosses or managers. This does not mean we are disorganized. It means we are self-organized. Authority in this chapter is temporary and task-specific rather than permanent or personal. We believe the people doing the work should make the decisions about that work. By distributing responsibility we prevent burnout and ensure the movement survives beyond any single leader.\n\n“Everyone contributes, no one controls.”\n\nWe operate without bosses or managers. This does not mean we are disorganized. It means we are self-organized. Authority in this chapter is temporary and task-specific rather than permanent or personal. We believe the people doing the work should make the decisions about that work. By distributing responsibility we prevent burnout and ensure the movement survives beyond any single leader."
+              "body": "“Everyone contributes, no one controls.”\n\nWe operate without bosses or managers. This does not mean we are disorganized. It means we are self-organized. Authority in this chapter is temporary and task-specific rather than permanent or personal. We believe the people doing the work should make the decisions about that work. By distributing responsibility we prevent burnout and ensure the movement survives beyond any single leader."
             },
             {
               "title": "Organizing Offline",
-              "body": "We use digital tools to coordinate but we build power in the physical world. An algorithm cannot cook a meal and a group chat cannot look someone in the eye. We prioritize face-to-face interaction and physical presence at distributions. We resist the temptation to let digital metrics replace tangible impact.\n\n“Relationships over algorithms.”\n\nWe use digital tools to coordinate but we build power in the physical world. An algorithm cannot cook a meal and a group chat cannot look someone in the eye. We prioritize face-to-face interaction and physical presence at distributions. We resist the temptation to let digital metrics replace tangible impact."
+              "body": "“Relationships over algorithms.”\n\nWe use digital tools to coordinate but we build power in the physical world. An algorithm cannot cook a meal and a group chat cannot look someone in the eye. We prioritize face-to-face interaction and physical presence at distributions. We resist the temptation to let digital metrics replace tangible impact."
             },
             {
               "title": "Circular Food Systems",
-              "body": "Our logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere.\n\n“Rescued food doesn’t add carbon.”\n\nOur logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere."
+              "body": "“Rescued food doesn’t add carbon.”\n\nOur logistics are an ecological intervention. Food waste is a major driver of climate change. By intercepting food that would otherwise be discarded and redirecting it to hungry neighbors we close the loop. We view food recovery as stewarding a resource that the industrial food system has abandoned. Every pound of food we rescue is a pound of carbon kept out of the atmosphere."
             },
             {
               "title": "Powered by People",
               "body": "“Collective giving builds collective power.”\n\nOur budget is labor rather than capital. We rely on the time and care of our volunteers rather than large grants or corporate sponsorships. This independence gives us the political freedom to operate according to our values. When we pool our small individual capacities we create a collective power that money cannot buy."
-            }
-          ]
-        },
-        {
-          "categoryName": "Membership",
-          "entries": [
-            {
-              "title": "Consensus or Vote-Based Approval",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "Access to critical resources is restricted to safeguard the project. Safety and accountability are prioritized."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "Volunteers who have completed two full Saturday distributions can submit a request via the Stewardship & Process Working Group form. The request is subject to a 15-day lazy consensus period. If an existing Core Member raises a concern, the volunteer must address it. If the objection stands, the volunteer can reapply after 15 days."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Any single Core Member may immediately ask a participant to leave for physical safety threats. For non-emergent issues:\n\nVolunteers: Exclusion requires agreement from at least five Core Members or a ratified conflict management plan.\n\nCore Members: Revoking membership requires a 3/4 supermajority vote of the full Core Membership, excluding the member in question."
-                }
-              ]
-            },
-            {
-              "title": "Weighted or Tiered Membership",
-              "blocks": [
-                {
-                  "label": "Eligibility & Philosophy",
-                  "body": "Roles are tiered between Volunteers and Core Members. Core Membership is not a status symbol, it grants access privileges (keys, door codes, independent pickups, internal Signal chats) required to facilitate logistics."
-                },
-                {
-                  "label": "Joining Process",
-                  "body": "Volunteers advance to Core Membership through sustained contribution. Once a Core Member, individuals can sign up to “bottom-line” (take responsibility for) shifts via the roll call channel in the week leading up to a distribution."
-                },
-                {
-                  "label": "Expectations & Removal",
-                  "body": "Labor Requirements: Core Members must complete at least one shift, pickup, or two hours of labor (distribution, cleaning, admin, or working group participation) every month to maintain standing.\n\nShift Coverage & Bottom-Lining: Covering shifts is everyone’s job. Members watch the schedule for gaps. Bottom-liners (experienced Core Members) must ensure all operational checklists are completed.\n\nHand-off Protocol: The last Core Member on-site must not leave until a new bottom-liner is confirmed or all checklist items are complete. If leaving early, they must ping the chat immediately to request coverage.\n\nLoss of Standing: The Stewardship & Process Working Group posts potentially inactive members to the chat. If an individual’s activity is not verified, they revert to volunteer status and must restart the entry process."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Decision-Making",
-          "entries": [
-            {
-              "title": "Lazy Consensus",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Consensus is assumed if no specific concerns are raised within a set timeframe."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Decisions that cannot be easily reverted, Amendments to the governance manual"
-                },
-                {
-                  "label": "Consensus Level",
-                  "body": "100%"
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "Any Core Member can propose an amendment or global decision by posting it to the Core Member chat. If no concern is raised within 15 days, it is adopted. To protect shared time, facilitators strictly enforce this model during meetings, redirecting complex policy debates to async written deliberation or authorized ad-hoc breakout meetings."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "If objections occur, the group must make a good faith effort to resolve them. If attempts fail and the decision is critical, the Stewardship & Process Working Group must certify that efforts are exhausted and organize a vote. A 3/4 supermajority of the full Core Membership is required to override the objection and pass the decision."
-                }
-              ]
-            },
-            {
-              "title": "Do-ocracy",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Distribute authority and operate on trust to move efficiently. Decisions are made by those doing the work or by specific empowered groups. It is better to try a solution and adjust later than to do nothing."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Reversible Implementation Details, Low-Risk Experiments"
-                },
-                {
-                  "label": "Consensus Level",
-                  "body": "0%"
-                },
-                {
-                  "label": "Step-by-Step Instructions",
-                  "body": "Core Members and Bottom-liners possess a broad mandate to act and can immediately try new approaches to solve problems. Simultaneously, Working Groups execute binding decisions within their domains independently, without seeking chapter-wide consent."
-                },
-                {
-                  "label": "Objections & Deadlocks",
-                  "body": "If an individual’s experiment is permanent, costly, or hard to undo, they must seek advice first. Working Groups must seek consent from the full Core Membership if a decision has a material impact on the broader group (e.g., unbudgeted Finance expenses over $500, or actions that fundamentally change chapter operations or public reputation)."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "categoryName": "Conflict Management",
-          "entries": [
-            {
-              "title": "Peer Mediation",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "Manage behavior so the project functions safely, establishing boundaries rather than forcing friendship. Handle conflicts at the lowest possible level to preserve capacity for serious issues."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Lower-level disputes, initial conflicts."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "Level 1 requires Direct Engagement to communicate clearly without triangulation. Level 2 utilizes Supported Conversations where each person brings a sympathetic third-party witness to help them remain calm and clear, not to argue or advocate."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "If direct engagement feels unsafe, or if third-party witnesses begin to argue, the meeting is considered a failure and the process escalates immediately to Formal Facilitation."
-                }
-              ]
-            },
-            {
-              "title": "Judicial Committees",
-              "blocks": [
-                {
-                  "label": "Core Principle",
-                  "body": "The Conflict Management Working Group acts as facilitators and investigators, not judges. They do not unilaterally punish, but propose solutions for the broader group to ratify."
-                },
-                {
-                  "label": "Applicable Scope",
-                  "body": "Serious violations, conflicts that fail lower-level resolution."
-                },
-                {
-                  "label": "Process Protocol",
-                  "body": "The Working Group interviews parties to establish a behavioral timeline, focusing on facts rather than blame. They draft a Conflict Management Plan outlining specific consequences or boundaries. A short, factual summary that leaves out names and states any disputed facts goes to the core members for ratification under a standard 15-day lazy consensus."
-                },
-                {
-                  "label": "Restoration & Fallbacks",
-                  "body": "The Working Group can issue an immediate Precautionary Suspension (restricting access to keys/chats) if safety is a concern. If a plan faces unresolved objections or recommends removing a Core Member, ratification requires a 3/4 supermajority vote of the full Core Membership."
-                }
-              ]
             }
           ]
         },
@@ -371,33 +230,242 @@
               "title": "Signal",
               "blocks": [
                 {
-                  "label": "Core Principle & Scope",
-                  "body": "Signal is the primary platform for operational communication. Group chats are strictly for logistics, sensitive coordination, and governance. Social conversations and community building should happen elsewhere."
+                  "label": "Core principle and scope",
+                  "body": "We use Signal for all operational communication. The group chats are strictly for logistics. Please take social conversations to in-person spaces or personal messages to keep our operational channels clear."
                 },
                 {
                   "label": "How it works",
-                  "body": "Public channels are for active volunteers. Core channels are for core members. All core members are admins, which is a technical role. Channels use a disappearing message timer."
+                  "body": "Public channels are open to all active volunteers. Core channels are restricted to Core Members only.\n\nMessages disappear on a standard timer across all channels.\n\nThe Stewardship & Process Working Group adds new Core Members to these channels and removes those who have lapsed. Volunteers may be removed from public channels if they leave the group, are banned or remain inactive for more than one month. Inactive volunteers get a message so they know they are not banned and are welcome to return."
                 },
                 {
-                  "label": "Code of Conduct",
-                  "body": "The In-person Code of Conduct applies equally to all off-platform and synchronous interactions. Always assume good intentions and give others the benefit of the doubt before reacting."
+                  "label": "Norms",
+                  "body": "Use emoji reactions for simple acknowledgments. Typing “thanks” or “got it” triggers a push notification for every member of the group.\n\nText is a poor medium for nuance. Do not discuss controversial topics or start debates in the chat. If a conversation becomes heated stop typing immediately. Move it to a phone call, video chat or in-person meeting.\n\nOnly join the channels where you can offer help or contribute. Assume good intentions and give others the benefit of the doubt before reacting."
                 }
               ]
             },
             {
-              "title": "In-Person Meetings",
+              "title": "In-person meetings",
               "blocks": [
                 {
-                  "label": "Core Principle & Scope",
-                  "body": "Synchronous mediums are the dedicated spaces for social connection, community building, and navigating emotionally nuanced conversations."
+                  "label": "Core principle and scope",
+                  "body": "Building community is a core mission of our work. We strongly encourage members to meet up and hang out outside of official operations. Friendship is the glue that holds the work together."
                 },
                 {
                   "label": "How it works",
-                  "body": "Members are strongly encouraged to meet up outside of official operations to build friendship. If a text chat in Signal becomes heated or controversial, members must immediately transition the conversation to a synchronous medium (phone, video chat, or in-person meeting)."
+                  "body": "General meetings are for coordination and connection. Drafting policy from scratch must happen in dedicated spaces.\n\nThe Stewardship & Process Working Group plans the meetings and manages the voting. If a member starts a complex policy debate during a distribution or social gathering the facilitator can move it to the Core Member chat or to a one-off meeting for the people who want to draft a proposal."
                 },
                 {
-                  "label": "Code of Conduct",
-                  "body": "We don’t have strict rules but we aspire to operate within these principles:\n\n1. We don’t need to see eye to eye on everything, but the core point of unity that ties this group together is the belief that the world can be improved by both individual and collective action.\n\n2. Willfully spreading obviously false or misleading information will not be tolerated.\n\n3. We have zero tolerance for racism, sexism, and bigotry. We explicitly reject all identity-based hierarchies. No group is singled out for priority, special classification, or unique levels of responsibility. We do not create segregated spaces based on race, gender, or sexuality.\n\n4. Aspire to do no harm, especially to members of this community. We distinguish actual harm from intellectual discomfort. Vigorous disagreement is encouraged and does not constitute harm. We face difficult topics directly and minimize the use of content warnings."
+                  "label": "Norms",
+                  "body": "The Code of Conduct applies to all interactions between members including private direct messages. Unwanted messages, harassment or pressure in private messages are violations of our safety policy and should be reported to the Conflict Management Working Group."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Membership",
+          "entries": [
+            {
+              "title": "Members approve new members",
+              "blocks": [
+                {
+                  "label": "Eligibility and philosophy",
+                  "body": "We restrict access to critical resources to safeguard the project. Volunteers who have completed two full Saturday distributions can ask to become Core Members."
+                },
+                {
+                  "label": "Joining process",
+                  "body": "The volunteer submits a request to the Stewardship & Process Working Group. The request is subject to a 15-day lazy consensus period. If an existing Core Member raises a concern the volunteer must address it. If the objection stands the volunteer can reapply after 15 days."
+                },
+                {
+                  "label": "Expectations and removal",
+                  "body": "We prioritize safety and accountability. Any single Core Member may ask a participant to leave immediately if there is a threat to physical safety. For non-emergent issues the process depends on the status of the individual.\n\nVolunteers: Excluding a volunteer requires agreement from at least five Core Members or a conflict management plan ratified by Core Members.\n\nCore Members: Revoking Core Membership requires a 3/4 supermajority vote of the full Core Membership excluding the member in question."
+                }
+              ]
+            },
+            {
+              "title": "Volunteers and core members",
+              "blocks": [
+                {
+                  "label": "Eligibility and philosophy",
+                  "body": "Core Membership is not a status symbol. It is a set of access privileges required to do the work. Core Members hold keys and run pickups. They accept responsibility for facilitating logistics rather than holding power over other participants."
+                },
+                {
+                  "label": "Joining process",
+                  "body": "Any Core Member may sign up to bottom-line as many shifts as they desire in the week leading up to a distribution. Bottom-liners are experienced Core Members responsible for the success of specific shifts. They make sure all operational checklists are followed and completed."
+                },
+                {
+                  "label": "Expectations and removal",
+                  "body": "Ensuring coverage is a collective responsibility. It must not fall on a single person to fill the roster.\n\nThe last Core Member on site must not leave until a new bottom-liner is confirmed on duty or all checklist items are complete. If a Core Member must leave early they must ping the Core Member chat immediately to request coverage."
+                }
+              ]
+            },
+            {
+              "title": "Hours and time away",
+              "blocks": [
+                {
+                  "label": "Six hours a month",
+                  "body": "Core Members must put in at least six hours a month through distribution, pickups, cleaning, admin or working groups. When it is unclear whether something counts, it counts."
+                },
+                {
+                  "label": "Monthly check-in",
+                  "body": "Each month Stewardship & Process checks in privately with anyone who seems to have missed their six hours, to make sure they are okay and to alert that they appear to be below hours. The notified person then has 15 days to find two other Core Members who can vouch for their hours. In extraordinary cases Stewardship & Process can grant a dispensation instead."
+                },
+                {
+                  "label": "Being out",
+                  "body": "Anyone who needs time away can say so in the core chat. While out they do not take part in consensus, lazy consensus or supermajority votes and are not counted toward them. Nobody can come back for one decision and then go back out. If someone is out at check-in time their 15 days start when they return or 30 days into their time away if that comes first."
+                },
+                {
+                  "label": "Stepping back",
+                  "body": "If the 15 days end without two vouches or a dispensation, Stewardship & Process moves the member to volunteer status."
+                },
+                {
+                  "label": "Coming back",
+                  "body": "Former Core Members removed for inactivity can rejoin within 6 months after 6 hours of work and an endorsement from two current Core Members. Those two brief them on what has changed. After 6 months they rejoin the way any volunteer does."
+                }
+              ]
+            },
+            {
+              "title": "Equipment and kitchens",
+              "blocks": [
+                {
+                  "label": "Care",
+                  "body": "Core Members with access to our equipment are responsible for its care. Misuse for personal gain is a violation of trust and grounds for revoked access."
+                },
+                {
+                  "label": "Access",
+                  "body": "Use of the kitchens is strictly limited to our operations and necessary resource retrieval. Only Core Members are permitted to access them outside of scheduled distribution hours. These spaces are for work and resource access only. They are not social hubs."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Decision-making",
+          "entries": [
+            {
+              "title": "Lazy consensus",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Global decisions operate on a 15-day lazy consensus model. If no Core Member raises a specific concern within 15 days the proposal is adopted."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Decisions for the whole chapter, changes to the operating manual, new Core Members and conflict management plans"
+                },
+                {
+                  "label": "Consensus level",
+                  "body": "100%"
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Any Core Member may post a proposal or an amendment to the manual in the Core Member chat. It stays open for 15 days."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "The group must make a good faith effort to resolve the concerns. If multiple attempts fail and the decision is critical the Stewardship & Process Working Group must certify that good faith efforts have been exhausted. They then organize a vote. A 3/4 supermajority of the full Core Membership is required to override the objection and pass the decision."
+                }
+              ]
+            },
+            {
+              "title": "Do-ocracy",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "We operate on trust. It is better to try a solution and adjust later than to do nothing."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Anything that can be reversed without significant labor"
+                },
+                {
+                  "label": "Consensus level",
+                  "body": "0%"
+                },
+                {
+                  "label": "Step-by-step instructions",
+                  "body": "Core Members and bottom-liners possess a broad mandate to act. If you see a problem you are empowered to try a new approach immediately.\n\nWorking groups and active bottom-liners can update checklists and recipes as needed. Following the current checklist is mandatory for all bottom-liners to ensure safety and hygiene."
+                },
+                {
+                  "label": "Objections and deadlocks",
+                  "body": "If an action is permanent, costly or hard to undo you must seek advice first."
+                }
+              ]
+            },
+            {
+              "title": "Working groups",
+              "blocks": [
+                {
+                  "label": "What they decide",
+                  "body": "Working groups make binding decisions within their purview without seeking chapter-wide consent.\n\nFinance makes purchasing and budget decisions.\n\nStewardship & Process manages the membership roster, meeting agendas and voting processes and enforces decision-making protocols.\n\nConflict Management handles disputes, safety and accountability."
+                },
+                {
+                  "label": "When the whole core decides",
+                  "body": "Working groups need consent from the full Core Membership if a decision will have a material impact on the broader group. This includes any action that fundamentally changes chapter operations or public reputation."
+                }
+              ]
+            },
+            {
+              "title": "Money",
+              "blocks": [
+                {
+                  "label": "What it is for",
+                  "body": "“Money is a tool, not a goal.”\n\nWe view our financial resources as a commons that belongs to the community rather than any individual. We do not hoard wealth. We steward it to sustain our operations."
+                },
+                {
+                  "label": "Who spends it",
+                  "body": "Membership in the Finance Working Group is restricted to experienced Core Members who are highly active and have demonstrated long-term reliability.\n\nThe Finance Working Group makes purchasing decisions up to $500 without seeking outside permission. Any single expense over $500 must be approved by the full Core Membership through the standard decision-making process."
+                },
+                {
+                  "label": "Keeping it open",
+                  "body": "The Finance Working Group posts a monthly summary of the money to the Core Members with a sentence that explains the numbers. If a member authorizes a large expense without permission the Conflict Management Working Group will investigate."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "categoryName": "Conflict management",
+          "entries": [
+            {
+              "title": "Conflict ladder",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "Conflict is inevitable in any group. Our goal is not to control feelings or force friendship. Our goal is to manage behavior so the project can function safely. We handle conflict at the lowest possible level."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Conflicts between people in the project"
+                },
+                {
+                  "label": "Process protocol",
+                  "body": "Level 1, direct engagement. Speak directly with the person you have a conflict with.\n\nLevel 2, supported conversation. If direct engagement fails or feels unsafe each person invites a sympathetic third party to join. They act as witnesses, not combatants. Their role is to help their person remain calm and clear.\n\nLevel 3, formal facilitation. When these steps fail or the issue involves a serious violation of safety or principles it moves to the Conflict Management Working Group."
+                },
+                {
+                  "label": "Restoration and fallbacks",
+                  "body": "If the third parties begin to argue or advocate for a side the meeting is considered a failure and the process moves immediately to Level 3."
+                }
+              ]
+            },
+            {
+              "title": "Hearing panel",
+              "blocks": [
+                {
+                  "label": "Core principle",
+                  "body": "The Conflict Management Working Group acts as facilitators not judges. They do not have the authority to unilaterally punish members or issue binding decrees. Their role is to investigate facts and propose solutions for the group to ratify."
+                },
+                {
+                  "label": "Applicable scope",
+                  "body": "Serious violations of safety or principles and conflicts that Levels 1 and 2 did not settle"
+                },
+                {
+                  "label": "Process protocol",
+                  "body": "The working group interviews the people involved and any witnesses to establish a timeline of events. They focus on behavioral facts rather than assigning blame. They draft a plan with specific consequences or boundaries.\n\nThe Core Membership receives a redacted summary. It must be dry, factual and specific regarding observed behaviors. If facts are disputed the summary must say so. The plan is enacted if no Core Member objects within 15 days."
+                },
+                {
+                  "label": "Restoration and fallbacks",
+                  "body": "If safety is a concern the working group can issue a Precautionary Suspension immediately. They may restrict access to keys, chats or events until the investigation concludes and a plan is ratified.\n\nIf objections cannot be resolved the plan needs a 3/4 supermajority vote of the full Core Membership. If the plan recommends removing a Core Member it takes that vote, excluding the member in question."
                 }
               ]
             }

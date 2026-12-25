@@ -44,6 +44,13 @@ describe("clearAnonymousCreateFlowStorage", () => {
     expect(forgetFlushedCommunityAvatarUrl).toHaveBeenCalledTimes(1);
   });
 
+  it("names the next draft only after the old logo is asked for", () => {
+    clearAnonymousCreateFlowStorage();
+    expect(
+      clearPendingCommunityAvatarFile.mock.invocationCallOrder[0],
+    ).toBeLessThan(forgetFlushedCommunityAvatarUrl.mock.invocationCallOrder[0]);
+  });
+
   it("keeps the staged logo when a transfer upload still needs to retry", () => {
     clearAnonymousCreateFlowStorage({ preservePendingAvatar: true });
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBeNull();
@@ -238,17 +245,39 @@ describe("writeAnonymousCreateFlowState", () => {
 describe("areInvitesPending", () => {
   beforeEach(() => localStorage.clear());
 
+  const sent = {
+    title: "Riverside Food Shelf",
+    selectedMembershipMethodIds: ["open-admission"],
+    stakeholderEmails: ["rosa@example.org"],
+  };
+
   it("knows only the link Send invitations asked for, while it is the last one", () => {
-    setInvitesPending();
-    expect(areInvitesPending("save-1")).toBe(false);
+    setInvitesPending(sent);
+    expect(areInvitesPending("save-1", sent)).toBe(false);
     setTransferPendingFlag("save-1");
-    expect(areInvitesPending("save-1")).toBe(false);
-    setInvitesPending();
-    expect(areInvitesPending("save-1")).toBe(true);
-    expect(areInvitesPending("save-2")).toBe(false);
+    expect(areInvitesPending("save-1", sent)).toBe(false);
+    setInvitesPending(sent);
+    expect(areInvitesPending("save-1", sent)).toBe(true);
+    expect(areInvitesPending("save-2", sent)).toBe(false);
     setTransferPendingFlag("save-2");
-    expect(areInvitesPending("save-1")).toBe(false);
-    expect(areInvitesPending("save-2")).toBe(false);
+    expect(areInvitesPending("save-1", sent)).toBe(false);
+    expect(areInvitesPending("save-2", sent)).toBe(false);
+  });
+
+  it("covers only the Rule and the list the press was for", () => {
+    setTransferPendingFlag("save-1");
+    setInvitesPending({ ...sent, communitySaveEmail: "maya@example.org" });
+    expect(
+      areInvitesPending("save-1", { ...sent, currentStep: "final-review" }),
+    ).toBe(true);
+    for (const change of [
+      { stakeholderEmails: ["rosa@example.org", "sam@example.org"] },
+      { stakeholderEmails: [] },
+      { selectedMembershipMethodIds: ["invitation-only"] },
+      { title: "Oak Court" },
+    ]) {
+      expect(areInvitesPending("save-1", { ...sent, ...change })).toBe(false);
+    }
   });
 
   it("goes with the transfer, so a reload sends nothing again", () => {
@@ -257,10 +286,10 @@ describe("areInvitesPending", () => {
       () => clearAnonymousCreateFlowStorage(),
     ]) {
       setTransferPendingFlag("save-1");
-      setInvitesPending();
+      setInvitesPending(sent);
       clear();
       setTransferPendingFlag("save-1");
-      expect(areInvitesPending("save-1")).toBe(false);
+      expect(areInvitesPending("save-1", sent)).toBe(false);
     }
   });
 });

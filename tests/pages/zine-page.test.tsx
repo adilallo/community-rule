@@ -4,10 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import NotAllAtOnce from "../../app/(marketing)/blog/not-all-at-once/page";
-import {
-  renderWithProviders as render,
-  screen,
-} from "../utils/test-utils";
+import { renderWithProviders as render, screen } from "../utils/test-utils";
 
 const push = vi.hoisted(() => vi.fn());
 

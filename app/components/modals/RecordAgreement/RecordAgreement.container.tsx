@@ -22,6 +22,7 @@ const RecordAgreementContainer = memo<RecordAgreementProps>((props) => {
     onSave,
     saveBusy,
     saveFailed,
+    nothingToSave,
     className = "",
   } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -60,7 +61,13 @@ const RecordAgreementContainer = memo<RecordAgreementProps>((props) => {
         onHowChange={onHowChange}
         onSave={onSave}
         saveBusy={saveBusy}
-        saveFailed={saveFailed}
+        error={
+          nothingToSave
+            ? copy.nothingToSave
+            : saveFailed
+              ? copy.saveFailed
+              : null
+        }
       />
       {confirmDialog}
     </>

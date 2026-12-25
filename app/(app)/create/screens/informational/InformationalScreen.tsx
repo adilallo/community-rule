@@ -12,15 +12,29 @@ import NumberedList from "../../../../components/type/NumberedList";
 import { useEnabledPages } from "../../../../contexts/EnabledPagesContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
-import { createFlowStateHasAnswers } from "../../../../../lib/create/finishedAnswers";
+import {
+  answersVersion,
+  createFlowStateHasAnswers,
+  withoutAddress,
+} from "../../../../../lib/create/finishedAnswers";
 import { MAIN_CONTENT_ID } from "../../../../../lib/mainContent";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
 import { useCreateFlow } from "../../context/CreateFlowContext";
 import type { CreateFlowState } from "../../types";
 import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
+import { replaceBrowserDraft } from "../../utils/continueSavedDraft";
 import { prepareFreshCreateFlowEntrySync } from "../../utils/prepareFreshCreateFlowEntry";
 import { readAccountDraft } from "../../utils/readAccountDraft";
+
+function hasSameAnswers(
+  a: CreateFlowState | null,
+  b: CreateFlowState | null,
+): boolean {
+  return (
+    answersVersion(withoutAddress(a)) === answersVersion(withoutAddress(b))
+  );
+}
 
 /**
  * Create Community — frame 1 (Figma [20094-16005](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=20094-16005)),
@@ -46,29 +60,64 @@ export function InformationalScreen() {
   const shown = draftRead ? state : (early ?? state);
   const hasDraft = createFlowStateHasAnswers(shown);
 
+  // The question can stay open while another tab changes the draft.
+  const shownRef = useRef<CreateFlowState | null>(shown);
+  useLayoutEffect(() => {
+    shownRef.current = shown;
+  });
+  useLayoutEffect(
+    () => () => {
+      shownRef.current = null;
+    },
+    [],
+  );
+
   const busyRef = useRef(false);
   const startedNewRef = useRef(false);
   const startNew = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     try {
-      const account = await readAccountDraft();
-      const agreed = await requestConfirm({
-        title: createRule.title,
-        description: createRule.description,
-        proceedText: createRule.proceed,
-        cancelText: keep,
-        keepFirst: true,
+      let account = await readAccountDraft();
+      await replaceBrowserDraft({
+        onScreen: () => shownRef.current ?? {},
+        losesDraft: () => true,
+        ask: async () => {
+          for (;;) {
+            const agreed = await requestConfirm({
+              title: createRule.title,
+              description: createRule.description,
+              proceedText: createRule.proceed,
+              cancelText: keep,
+              keepFirst: true,
+            });
+            if (!agreed) return false;
+            // A login's save can end while the question is open. The draft is
+            // deleted in one version only, so that one has to be the latest.
+            const latest = await readAccountDraft();
+            if (!latest.ok) return true;
+            const known = [shownRef.current, account.ok ? account.draft : null];
+            account = latest;
+            const isKnown = known.some(
+              (draft) => draft && hasSameAnswers(draft, latest.draft),
+            );
+            if (!latest.draft || isKnown) return true;
+          }
+        },
+        write: () => {
+          // Gone on to the next step, with the draft they still see there.
+          if (!shownRef.current) return false;
+          startedNewRef.current = true;
+          setEarly(null);
+          clearState();
+          prepareFreshCreateFlowEntrySync({
+            accountDraft: account.ok ? account.draft : null,
+          });
+          // Nobody agreed to lose a draft that could not be read, so show it.
+          if (!account.ok) loadAccountDraft();
+          return true;
+        },
       });
-      if (!agreed) return;
-      startedNewRef.current = true;
-      setEarly(null);
-      clearState();
-      prepareFreshCreateFlowEntrySync({
-        accountDraft: account.ok ? account.draft : null,
-      });
-      // Nobody agreed to lose a draft that could not be read, so show it.
-      if (!account.ok) loadAccountDraft();
     } finally {
       busyRef.current = false;
     }
