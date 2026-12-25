@@ -136,7 +136,7 @@ export function withLibraryDecisionSteps(
   };
 }
 
-/** The document as anyone but its owner may receive it. */
+/** Only the owner's editor needs the record. */
 export function withoutLibraryWordingRecord<T>(document: T): T {
   if (
     !document ||
