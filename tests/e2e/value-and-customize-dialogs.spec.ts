@@ -15,15 +15,19 @@ const draft = {
   coreValueDetailsByChipId: { ecology: { meaning: long, signals: "" } },
 };
 
-async function openValue(page: Page) {
+async function openValue(page: Page, label = "Ecology", id = "ecology") {
   await page.addInitScript(
     (value) => localStorage.setItem("create-flow-anonymous", value),
-    JSON.stringify(draft),
+    JSON.stringify({
+      ...draft,
+      selectedCoreValueIds: [id],
+      coreValuesChipsSnapshot: [{ id, label, state: "selected" }],
+    }),
   );
   await page.goto("/create/core-values", { waitUntil: "networkidle" });
   await page
     .getByRole("main")
-    .getByRole("button", { name: /^Ecology/ })
+    .getByRole("button", { name: new RegExp(`^${label}`) })
     .first()
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -73,6 +77,84 @@ for (const width of [1280, 390, 320]) {
     await expect(first).toBeFocused();
   });
 }
+
+for (const width of [1280, 390, 320]) {
+  test(`a value section has a help tip after its description at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openValue(
+      page,
+      "Looking after the garden and everyone who works in it",
+    );
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: /^About / })).toHaveCount(
+      0,
+    );
+    await rows(page).nth(1).click();
+    const field = dialog.getByRole("textbox");
+    await expect(field).toBeFocused();
+
+    const icon = dialog.getByRole("button", {
+      name: "About Signals of violation",
+    });
+    const place = async () => ({
+      icon: (await icon.boundingBox())!,
+      field: (await field.boundingBox())!,
+    });
+    const before = await place();
+    const lastLine = await dialog
+      .getByText(/How do we know when we are not living up to/)
+      .evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.firstChild!);
+        const { right, top, bottom } = [...range.getClientRects()].at(-1)!;
+        return { right, top, bottom };
+      });
+    expect(Math.round(before.icon.x - lastLine.right)).toBe(6);
+    expect(before.icon.y).toBeGreaterThanOrEqual(lastLine.top - 1);
+    expect(before.icon.y + 16).toBeLessThanOrEqual(lastLine.bottom + 1);
+    expect(before.field.y - before.icon.y - 16).toBeGreaterThan(4);
+
+    await icon.click();
+    const tip = dialog.getByRole("tooltip");
+    await expect(tip).toHaveText(
+      "These are the signs that the value is slipping. Write things anyone could see and name.",
+    );
+    const box = (await tip.boundingBox())!;
+    const edges = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(edges.x + 11.5);
+    expect(box.x + box.width).toBeLessThanOrEqual(edges.x + edges.width - 11.5);
+    expect(await place()).toEqual(before);
+
+    await page.keyboard.press("Escape");
+    await expect(tip).toBeHidden();
+    await expect(field).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(rows(page)).toHaveCount(2);
+  });
+}
+
+test("Generate draft in a value section says the words are a first draft", async ({
+  page,
+}) => {
+  // Only values from our list come with a draft.
+  await openValue(page, "Accessibility", "accessibility");
+  await rows(page).nth(1).click();
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByRole("textbox");
+  await dialog.getByRole("button", { name: "Generate draft" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).not.toHaveValue("");
+  await expect(field).toHaveAccessibleDescription(
+    "A first draft. Change anything that does not fit.",
+  );
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Empty sheds.");
+  await expect(field).toHaveAccessibleDescription(
+    "These are your community’s words. Change anything that does not fit.",
+  );
+});
 
 test("a value step returns to its row and asks about changed words", async ({
   page,

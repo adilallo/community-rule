@@ -3,9 +3,13 @@ import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { renderWithProviders, dispatchBeforeUnload } from "../utils/test-utils";
 import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/CoreValuesSelectScreen";
+import partHelp from "../../messages/en/create/customRule/partHelp.json";
 
 const MEANING_STEP = "What does this value mean to your community?";
 const SIGNALS_STEP = "Signals of violation";
+const DRAFTED_HINT = "A first draft. Change anything that does not fit.";
+const OWN_WORDS_HINT =
+  "These are your community’s words. Change anything that does not fit.";
 const ADD_TO_RULE = "Add to Rule";
 const CUSTOMIZE_NAME = "What do you call this value?";
 const CUSTOMIZE_DESCRIPTION = "How do you want to describe this value?";
@@ -137,11 +141,50 @@ describe("CoreValuesSelectScreen", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Generate draft" }),
     ).not.toBeInTheDocument();
+    expect(field).toHaveAccessibleDescription(DRAFTED_HINT);
+    expect(within(dialog).queryByText(OWN_WORDS_HINT)).not.toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: `${field.value} On Sundays.` } });
+    expect(field).toHaveAccessibleDescription(OWN_WORDS_HINT);
+    expect(within(dialog).queryByText(DRAFTED_HINT)).not.toBeInTheDocument();
+  });
+
+  it("still calls an untouched draft ours when its section opens again", async () => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    const dialog = await openValueDialog();
+    const openSignals = () =>
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: SIGNALS_STEP }),
+      );
+    openSignals();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Generate draft" }),
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    openSignals();
+    expect(within(dialog).getByRole("textbox")).toHaveAccessibleDescription(
+      DRAFTED_HINT,
+    );
+  });
+
+  it.each([
+    [MEANING_STEP, partHelp.coreValues.meaning],
+    [SIGNALS_STEP, partHelp.coreValues.signals],
+  ])("has a help tip once %s is open, and none in the list", async (step, tip) => {
+    renderWithProviders(<CoreValuesSelectScreen />);
+    const dialog = await openValueDialog();
     expect(
-      within(dialog).getByText(
-        "These are your community’s words. Change anything that does not fit.",
-      ),
-    ).toBeInTheDocument();
+      within(dialog).queryByRole("button", { name: /^About / }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: step }));
+
+    const icon = within(dialog).getByRole("button", { name: `About ${step}` });
+    expect(icon).toHaveAccessibleDescription(tip);
+    fireEvent.click(icon);
+    expect(within(dialog).getByRole("tooltip")).toHaveTextContent(tip);
+    fireEvent.keyDown(icon, { key: "Escape" });
+    expect(within(dialog).queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox")).toBeInTheDocument();
   });
 
   it("asks for signals in the same words before and after a meaning is written", async () => {
