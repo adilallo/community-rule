@@ -34,8 +34,8 @@ const NEUTRAL_PADDING_CLASS =
 const TITLE_CLASS: Record<AlertTypeValue, Record<AlertSizeKey, string>> = {
   toast: {
     s: "text-small-label",
-    m: "text-large-label",
-    responsive: "text-small-label md:text-large-label",
+    m: "text-medium-label",
+    responsive: "text-small-label md:text-medium-label",
   },
   banner: {
     s: "text-small-label",
@@ -50,8 +50,8 @@ const DESCRIPTION_CLASS: Record<
 > = {
   toast: {
     s: "text-small-paragraph",
-    m: "text-large-paragraph",
-    responsive: "text-small-paragraph md:text-large-paragraph",
+    m: "text-medium-paragraph",
+    responsive: "text-small-paragraph md:text-medium-paragraph",
   },
   banner: {
     s: "text-small-paragraph",

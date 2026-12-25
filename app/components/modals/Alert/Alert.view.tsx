@@ -54,7 +54,7 @@ export function AlertView({
         >
           <div
             className={
-              actionBesideText ? "min-w-0 max-w-[760px] flex-[1_1_180px]" : "w-full"
+              actionBesideText ? "min-w-0 max-w-[700px] flex-[1_1_180px]" : "w-full"
             }
           >
             <p className={titleClasses}>{title}</p>

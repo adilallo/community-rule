@@ -68,9 +68,9 @@ describe("Alert dismiss control", () => {
 
   it("follows the page size unless a size is set", () => {
     const { rerender } = render(<Alert title="T" />);
-    expect(screen.getByText("T")).toHaveClass("md:text-large-label");
+    expect(screen.getByText("T")).toHaveClass("md:text-medium-label");
     rerender(<Alert title="T" size="s" />);
-    expect(screen.getByText("T")).not.toHaveClass("md:text-large-label");
+    expect(screen.getByText("T")).not.toHaveClass("md:text-medium-label");
   });
 
   it("runs a toast from edge to edge with its content on the page margins", () => {

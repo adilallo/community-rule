@@ -3,7 +3,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 const EMAIL = "ana@example.org";
 
 /** Every request is answered here, so no mail goes out. */
-async function openMessage(page: Page) {
+async function openMessage(page: Page, email = EMAIL) {
   const server: { sent: number; answer: Parameters<Route["fulfill"]>[0] } = {
     sent: 0,
     answer: { json: { ok: true } },
@@ -21,7 +21,7 @@ async function openMessage(page: Page) {
       );
   });
   await page.goto("/create/community-save", { waitUntil: "networkidle" });
-  await page.getByRole("textbox").first().fill(EMAIL);
+  await page.getByRole("textbox").first().fill(email);
   await page.getByRole("textbox").first().press("Enter");
   const toast = page
     .getByRole("alert")
@@ -114,6 +114,45 @@ test("says when it did not send, and offers it again when it was too soon", asyn
   await toast.getByRole("button", { name: "try again" }).click();
   await expect(toast).toContainText("Sent again");
 });
+
+for (const width of [640, 768, 1024, 1280]) {
+  test(`keeps one height with a long address at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const { server, toast } = await openMessage(
+      page,
+      "the-whole-fern-street-community-garden-committee@mail.fernstreetgarden.example.org",
+    );
+    const first = (await toast.boundingBox())!.height;
+    const expectSame = async (words: string) => {
+      await expect(toast).toContainText(words);
+      expect((await toast.boundingBox())!.height).toBe(first);
+      const text = toast.locator("p").last();
+      await expect(text).toHaveCSS("font-size", "16px");
+      expect((await text.boundingBox())!.width).toBeLessThanOrEqual(700);
+    };
+    await expectSame("Check your email");
+    await page.clock.runFor(30_500);
+    await expectSame("send it again");
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/auth/magic-link/request", async (route) => {
+      await held;
+      await route.fallback();
+    });
+    server.answer = { status: 502, json: { error: { code: "mail_failed" } } };
+    await toast.getByRole("button", { name: "send it again" }).click();
+    await expectSame("Sending it again to");
+    answer();
+    await expectSame("The email did not send");
+
+    server.answer = { json: { ok: true } };
+    await toast.getByRole("button", { name: "try again" }).click();
+    await expectSame("Sent again");
+    await page.clock.runFor(30_500);
+    await expectSame("Still nothing at");
+  });
+}
 
 test("is gone once the person leaves the card", async ({ page }) => {
   const { toast } = await openMessage(page);
