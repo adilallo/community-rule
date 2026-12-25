@@ -14,7 +14,10 @@ import {
   rateLimited,
   unauthorized,
 } from "../../../../../lib/server/responses";
-import { getRuleReader } from "../../../../../lib/server/session";
+import {
+  getRuleReader,
+  openFilesToInviteSession,
+} from "../../../../../lib/server/session";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { rateLimitKey } from "../../../../../lib/server/rateLimit";
@@ -29,6 +32,7 @@ import {
   stripCopiedRuleDocument,
 } from "../../../../../lib/create/copiedRuleDocument";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
+import { extractUploadIdsFromUnknown } from "../../../../../lib/server/uploads/extractUploadIds";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -117,6 +121,16 @@ export const POST = apiRoute<RouteContext>(
         });
       }
       throw err;
+    }
+
+    if (isInviteSession) {
+      // A file that was not copied keeps its id, and may be another Rule's.
+      const named = extractUploadIdsFromUnknown(documentParsed.data);
+      await openFilesToInviteSession(
+        extractUploadIdsFromUnknown(document).filter(
+          (fileId) => !named.includes(fileId),
+        ),
+      );
     }
 
     return NextResponse.json({

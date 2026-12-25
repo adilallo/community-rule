@@ -344,6 +344,7 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
             expiresAt: row.expiresAt,
             kind: row.kind,
             inviteRuleIds: row.inviteRuleIds,
+            inviteFileIds: row.inviteFileIds,
           },
           update: {},
         });
@@ -371,25 +372,43 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
     60_000,
   );
 
+  async function storeFile(ruleId: string) {
+    const id = randomUUID();
+    await writeFile(path.join(uploadRoot, `${id}.png`), "png");
+    await prisma.upload.create({
+      data: {
+        id,
+        ruleId,
+        userId: ruleId === ownPrivateRule.id ? reader.id : owner.id,
+        mimeType: "image/png",
+        byteLength: 3,
+        purpose: "customMethodAttachment",
+      },
+    });
+    return id;
+  }
+
   it("reads and copies the invited Rule, with its files", async () => {
     await openInvitation(invitedRule.id);
-    const [shown, hidden] = [randomUUID(), randomUUID()];
-    for (const [id, ruleId] of [
-      [shown, invitedRule.id],
-      [hidden, ownPrivateRule.id],
-    ]) {
-      await writeFile(path.join(uploadRoot, `${id}.png`), "png");
-      await prisma.upload.create({
-        data: {
-          id,
-          ruleId,
-          userId: ruleId === ownPrivateRule.id ? reader.id : owner.id,
-          mimeType: "image/png",
-          byteLength: 3,
-          purpose: "communityAvatar",
+    const shown = await storeFile(invitedRule.id);
+    const hidden = await storeFile(ownPrivateRule.id);
+    // Whoever writes a Rule can name any file in it.
+    const blocks = [shown, hidden].map((id) => ({
+      label: "Map",
+      body: "",
+      imageUrl: `/api/uploads/${id}`,
+    }));
+    const [values] = document.sections;
+    await prisma.publishedRule.update({
+      where: { id: invitedRule.id },
+      data: {
+        document: {
+          sections: [
+            { ...values, entries: [{ ...values.entries[0], blocks }] },
+          ],
         },
-      });
-    }
+      },
+    });
 
     expect(await invitedPage(invitedRule.id)).toBe("shown");
     expect((await readRule(invitedRule.id)).status).toBe(200);
@@ -397,12 +416,31 @@ describe.skipIf(databaseUrl === "")("An invitation session on Postgres", () => {
     expect((await readFileById(hidden)).status).toBe(404);
     const copy = await makeCopy(invitedRule.id);
     expect(copy.status).toBe(200);
-    const { rule } = (await copy.json()) as { rule: { id: string } };
-    // The copy is in the account, so opening it takes a login too.
+    const { rule } = (await copy.json()) as {
+      rule: { id: string; document: typeof document };
+    };
+    // The copy is in the account, so opening it takes a login too. Its page is
+    // on screen already and shows the files that were copied, no others.
     expect((await readRule(rule.id)).status).toBe(401);
+    const copied = await prisma.upload.findFirstOrThrow({
+      where: { ruleId: rule.id },
+    });
+    expect(JSON.stringify(rule.document)).toContain(copied.id);
+    const addedLater = await storeFile(rule.id);
+    const file = await readFileById(copied.id);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("cache-control")).toBe("private, no-store");
+    expect((await readFileById(hidden)).status).toBe(404);
+    expect((await readFileById(addedLater)).status).toBe(404);
+
+    const opened = new Map(jar);
+    jar.clear();
+    expect((await readFileById(copied.id)).status).toBe(404);
+    for (const [name, value] of opened) jar.set(name, value);
 
     await logIn();
     expect((await readRule(rule.id)).status).toBe(200);
+    expect((await readFileById(addedLater)).status).toBe(200);
   });
 
   it("answers the same for a Rule that exists and one that does not", async () => {

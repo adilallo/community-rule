@@ -73,7 +73,8 @@ redirects with 303. Keep links, tokens and cookies out of logs and reports.
   its read policy, including link access for a shared-by-link Rule when
   someone has the file URL. Draft files require the draft owner. Unattached
   files require the uploader's account or a signed-out browser with the
-  grant. Denied reads return 404.
+  grant. An invitation session also reads the files of a copy it made, though
+  not the copy itself. Denied reads return 404.
 
 See [Rule visibility](../lib/ruleVisibility.ts), [share permissions](../lib/server/ruleShare.ts)
 and [file reads](../app/api/uploads/[id]/route.ts) for the checks behind these distinctions.

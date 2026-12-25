@@ -9,7 +9,11 @@ import {
   serverMisconfigured,
 } from "../../../../lib/server/responses";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
-import { getRuleReader, getSessionUser } from "../../../../lib/server/session";
+import {
+  getRuleReader,
+  getSessionUser,
+  inviteSessionMayReadFile,
+} from "../../../../lib/server/session";
 import { isValidUploadFileId } from "../../../../lib/server/uploads/uploadConstants";
 import { resolveUploadedFileById } from "../../../../lib/server/uploads/resolveUploadedFile";
 import { getUploadRootFromEnv } from "../../../../lib/server/uploads/uploadRoot";
@@ -74,7 +78,7 @@ export const GET = apiRoute<RouteContext>(
         lookup: "id",
         requestPath: request.nextUrl.pathname,
       });
-      allowed = resolved != null;
+      allowed = resolved != null || (await inviteSessionMayReadFile(row.id));
       visibility = resolved?.visibility ?? visibility;
     } else if (row.draftId) {
       allowed = Boolean(user && row.draft?.userId === user.id);

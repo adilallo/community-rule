@@ -34,6 +34,7 @@ vi.mock("../../lib/server/session", () => ({
     user: await getSessionUserMock(),
     isInviteSession: false,
   }),
+  inviteSessionMayReadFile: async () => false,
 }));
 
 vi.mock("../../lib/server/publishedRules", () => ({

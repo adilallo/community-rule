@@ -31,6 +31,14 @@ const ALLOWED = {
       "lib/server/session.ts",
     ],
   },
+  "opens the files of a copy to an invitation session": {
+    pattern: /\b(?:openFilesToInviteSession|inviteSessionMayReadFile)\b/,
+    files: [
+      "app/api/rules/[id]/make-copy/route.ts",
+      "app/api/uploads/[id]/route.ts",
+      "lib/server/session.ts",
+    ],
+  },
   "uses the Session table": {
     pattern:
       /\bsession\s*[?!]?\.\s*(?:find|create|update|upsert|delete|count|aggregate|groupBy)\w*\s*\(|\bsessions\s*:|\[\s*["'`]session["'`]\s*\]|\\?"Session\\?"/,
@@ -130,6 +138,8 @@ describe("code that can see an invitation session", () => {
       "getSession",
       "getSessionUser",
       "getValidatedSessionTokenHashForUser",
+      "inviteSessionMayReadFile",
+      "openFilesToInviteSession",
       "pruneExpiredSessions",
       "setPendingGuestClaimHashes",
       "setSessionCookie",
