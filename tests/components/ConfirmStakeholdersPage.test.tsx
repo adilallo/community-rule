@@ -106,7 +106,7 @@ describe("ConfirmStakeholdersScreen", () => {
       name: /Add people by email/i,
     });
     expect(field).toHaveAttribute("autocomplete", "off");
-    expect(field).toHaveClass("field", "min-h-11");
+    expect(field).toHaveClass("field", "h-11");
   });
 
   it("does not show the old draft toast", () => {
