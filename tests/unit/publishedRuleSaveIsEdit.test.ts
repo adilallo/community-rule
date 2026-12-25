@@ -153,7 +153,7 @@ describe("a Rule stored before its lines and headings were printed as today", ()
     ["noMethod", []],
     ["noVote", ["consensus-decision-making"]],
   ])(
-    "is no edit without the three quarters line it held (%s)",
+    "is no edit without the three quarters line it showed (%s)",
     (_ending, methods) => {
       const id = "changing-this-rule";
       const rule = finished({
@@ -165,12 +165,17 @@ describe("a Rule stored before its lines and headings were printed as today", ()
         label: "Consensus level",
         body: "At least three quarters of those who vote",
       };
-      expect(JSON.stringify(rule)).not.toContain(oldLine.body);
+      // The line was never stored, so it is gone without a save as well.
+      const shown = ({ document }: Rule) =>
+        parsePublishedDocumentForCommunityRuleDisplay(document);
+      for (const version of [rule, save(rule)]) {
+        expect(JSON.stringify(version)).not.toContain('"consensusLevel"');
+        expect(JSON.stringify(shown(version))).toContain("Changing this Rule");
+        expect(JSON.stringify(shown(version))).not.toContain(oldLine.body);
+      }
       expect(isUntouched(rule)).toBe(true);
 
-      const sections = parsePublishedDocumentForCommunityRuleDisplay(
-        rule.document,
-      );
+      const sections = shown(rule);
       sections
         .flatMap(({ entries }) => entries)
         .find(({ title }) => title === "Changing this Rule")!
