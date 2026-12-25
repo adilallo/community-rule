@@ -4,7 +4,7 @@
  * Figma: "Navigation / Top" (5944:17779)
  */
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthModal } from "../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
@@ -59,6 +59,19 @@ const TopContainer = memo<TopProps>(
       [openLogin],
     );
 
+    // The outline moves on the press; the address only changes once the new
+    // page is there.
+    const [pressed, setPressed] = useState<{
+      href: string;
+      from: string;
+    } | null>(null);
+    if (pressed && pressed.from !== pathname) setPressed(null);
+    const selectedHref = pressed?.href ?? pathname;
+
+    const markPressed = (href: string) => (event: React.MouseEvent) => {
+      if (isPlainClick(event)) setPressed({ href, from: pathname });
+    };
+
     const links: TopLink[] = NAV_LINKS.map((link) => {
       const { href, labelKey } = link;
       const label = t(labelKey);
@@ -66,8 +79,9 @@ const TopContainer = memo<TopProps>(
         href,
         label,
         ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
-        selected: pathname === href,
+        selected: selectedHref === href,
         fromTablet: "fromTablet" in link,
+        onClick: markPressed(href),
       };
     });
 
@@ -77,14 +91,15 @@ const TopContainer = memo<TopProps>(
         href: "/profile",
         label: t("buttons.profile"),
         ariaLabel: t("ariaLabels.goToProfile"),
-        selected: pathname === "/profile",
+        selected: selectedHref === "/profile",
+        onClick: markPressed("/profile"),
       };
     } else if (!loggedIn && hasLogIn) {
       authLink = {
         href: "/login",
         label: t("buttons.logIn"),
         ariaLabel: t("ariaLabels.logInToAccount"),
-        selected: pathname === "/login",
+        selected: selectedHref === "/login",
         onClick: handleLogInClick,
       };
     }
