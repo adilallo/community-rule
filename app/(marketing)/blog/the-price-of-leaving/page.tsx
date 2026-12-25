@@ -219,6 +219,19 @@ function Item({
   );
 }
 
+/** Which way each small drawing sits in the shorter boxes of the phone. */
+const SMALL_ART: Record<string, string> = {
+  lock: "max-lg:w-[81px]! max-lg:[&>img]:aspect-[3/4] max-lg:[&>img]:object-cover",
+  allen:
+    "max-lg:w-[84px]! max-lg:[&>img]:aspect-[7/9] max-lg:[&>img]:object-cover",
+  cable:
+    "max-lg:w-[81px]! max-lg:[&>img]:aspect-[3/4] max-lg:[&>img]:object-cover",
+  grass: "max-lg:w-[63px]!",
+  meet: "max-lg:[&>img]:h-28 max-lg:[&>img]:object-contain",
+  register: "max-lg:[&>img]:h-28 max-lg:[&>img]:object-cover",
+  pencil: "max-lg:[&>img]:h-28 max-lg:[&>img]:object-contain",
+};
+
 /** A line of a receipt, printed with one character from edge to edge. */
 function Printed({ character }: { character: "=" | "-" | "." }) {
   return (
@@ -297,8 +310,8 @@ export default function ThePriceOfLeaving() {
       className={`text-[18px] leading-[25px] font-[family-name:var(--font-stix)] text-[#141414] lg:text-[19px] lg:leading-[27px] ${serif.variable} ${sans.variable} ${mono.variable}`}
     >
       <div className="isolate mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,758fr)_minmax(0,522fr)]">
-        <div className="relative bg-[#4f92c7] px-2 pt-6 pb-2 before:absolute before:inset-y-0 before:right-0 before:-z-10 before:w-screen before:bg-[#4f92c7] lg:py-12 lg:pr-8 lg:pl-[calc(64*var(--px))]">
-          <Paper className="px-4 pt-8 pb-6 lg:px-[calc(36*var(--px))] lg:pt-[calc(44*var(--px))] lg:pb-[calc(118*var(--px))] lg:text-[length:calc(21.2*var(--px))]">
+        <div className="relative bg-[#4f92c7] px-2.5 pt-6 pb-6 before:absolute before:inset-y-0 before:right-0 before:-z-10 before:w-screen before:bg-[#4f92c7] lg:py-12 lg:pr-8 lg:pl-[calc(64*var(--px))]">
+          <Paper className="px-3.5 pt-8 pb-[31px] lg:px-[calc(36*var(--px))] lg:pt-[calc(44*var(--px))] lg:pb-[calc(118*var(--px))] lg:text-[length:calc(21.2*var(--px))]">
             <p className="text-center font-bold tracking-[0.6em]">DEFAULT</p>
             <p className="text-center">what runs when nobody chooses</p>
             <div className="leading-[1.1]">
@@ -395,7 +408,7 @@ export default function ThePriceOfLeaving() {
 
         <div className="flex flex-col px-5 lg:pt-[39px] lg:pr-[calc(64*var(--px))] lg:pb-12 lg:pl-8">
           <nav aria-label="Contents">
-            <ul className="grid grid-cols-2 gap-x-3.5 lg:gap-x-6">
+            <ul className="grid grid-cols-2 gap-x-3.5 max-lg:[&>li:nth-child(n+5)]:min-h-[266px] lg:gap-x-6">
               {CONTENTS.map(({ href, title, line, art, beside }) => (
                 <li
                   key={href}
@@ -419,7 +432,7 @@ export default function ThePriceOfLeaving() {
                       name={`009-small-${art}`}
                       alt=""
                       size={beside ? [88, 150] : [201, 112]}
-                      className={beside ? "max-w-[88px]" : ""}
+                      className={`${beside ? "lg:max-w-[88px]" : ""} ${SMALL_ART[art]}`}
                       first
                     />
                   </div>
@@ -440,7 +453,7 @@ export default function ThePriceOfLeaving() {
             <br />
             CommunityRule Anthology 009
           </p>
-          <div className="mt-[22px] flex flex-wrap gap-2.5 max-lg:order-first max-lg:mb-[46px] max-lg:[&>span]:px-3.5 lg:gap-3 lg:mt-[52px]">
+          <div className="flex flex-wrap gap-2.5 max-lg:order-first max-lg:-mx-5 max-lg:mb-[27px] max-lg:bg-[#4f92c7] max-lg:px-5 max-lg:pb-5 max-lg:[&>span]:px-3.5 lg:mt-[52px] lg:gap-3">
             <DrawnButton className={BUTTON}>Add a line</DrawnButton>
             <DrawnButton className={BUTTON}>Clear</DrawnButton>
             <DrawnButton className={BUTTON}>Print</DrawnButton>
@@ -522,7 +535,7 @@ export default function ThePriceOfLeaving() {
       </ZineGrid>
 
       <ZineGrid className="mt-14 lg:mt-[71px]">
-        <div className={`pt-3.5 lg:col-span-7 ${RULE}`}>
+        <div className="border-[#141414] lg:col-span-7 lg:border-t-2 lg:pt-3.5">
           <h3 className={LEAD}>
             Four things that once held tech companies back, from Doctorow’s
             Enshittification
@@ -550,21 +563,23 @@ export default function ThePriceOfLeaving() {
             leave and backing workers who say no.
           </p>
         </div>
-        <ZineArt
-          name="009-lock"
-          alt=""
-          size={[423, 562]}
-          className="max-lg:order-first max-lg:mx-auto max-lg:mb-10 max-lg:max-w-[190px] lg:col-span-4 lg:col-start-9 lg:mt-4 lg:-ml-9 lg:w-[423px]!"
-        />
+        <div className="border-[#141414] max-lg:order-first max-lg:mb-[11px] max-lg:border-t-2 max-lg:pt-3.5 lg:col-span-4 lg:col-start-9 lg:mt-4 lg:-ml-9 lg:w-[423px]">
+          <ZineArt
+            name="009-lock"
+            alt=""
+            size={[423, 562]}
+            className="mx-auto max-lg:max-w-[210px]"
+          />
+        </div>
       </ZineGrid>
 
-      <div className={`mt-20 lg:mt-[85px] ${BAND}`}>
+      <div className={`mt-[54px] lg:mt-[85px] ${BAND}`}>
         <ZineGrid className="pt-6 pb-12 lg:items-start lg:pt-[43px] lg:pb-[46px]">
           <ZineArt
             name="009-cage"
             alt="A birdcage built like a church, with bars for walls and two clocks in the tower."
             size={[543, 698]}
-            className="lg:col-span-6"
+            className="max-lg:-ml-1.5 max-lg:w-[calc(100%+10px)]! lg:col-span-6"
           />
           <div className="mt-6 lg:col-span-6 lg:col-start-7 lg:mt-[129px] lg:pl-3">
             <h3 className="text-[length:calc(40.6*var(--px))] leading-[0.98] tracking-[-0.045em] lg:text-[length:calc(74*var(--px))]">
@@ -605,7 +620,7 @@ export default function ThePriceOfLeaving() {
         </p>
       </ZineGrid>
       <ZineGrid className="mt-8 lg:mt-8">
-        <div className="flex items-end lg:col-span-full lg:gap-6 lg:pr-[68px] lg:pl-[69px]">
+        <div className="flex items-end gap-2 max-lg:[&>*]:min-w-0 max-lg:[&>*]:flex-4 lg:col-span-full lg:gap-6 lg:pr-[68px] lg:pl-[69px]">
           <ZineArt
             name="009-allen"
             alt="Portrait of Richard Allen, an old print."
@@ -615,7 +630,7 @@ export default function ThePriceOfLeaving() {
             name="009-box"
             alt="A small studded trunk, the money box of Bishop Richard Allen."
             size={[263, 183]}
-            className="max-w-[263px]"
+            className="max-w-[263px] max-lg:mb-2 max-lg:flex-3!"
           />
           <ZineArt
             name="009-jones"
@@ -623,7 +638,7 @@ export default function ThePriceOfLeaving() {
             size={[351, 402]}
           />
         </div>
-        <div className={`mt-9 ${TWO}`}>
+        <div className={`mt-[26px] lg:mt-9 ${TWO}`}>
           <p>
             Richard Allen and Absalom Jones started the Free African Society in
             Philadelphia in 1787. Each member paid a shilling a month, and the
@@ -697,7 +712,7 @@ export default function ThePriceOfLeaving() {
                 </p>
                 <p>
                   Last checked
-                  <span className="flex h-11 items-end">
+                  <span className="flex h-11 items-end text-[12px] lg:text-[16px]">
                     <Blank kind="date" />
                   </span>
                 </p>
@@ -778,13 +793,13 @@ export default function ThePriceOfLeaving() {
               <h4 className={HEAD}>From the co-op</h4>
               <Terms items={FROM_THE_CO_OP} start={1} />
             </div>
-            <div className="mt-4 bg-[#4f92c7] pt-4 pb-3 max-lg:-mx-5 max-lg:px-5 lg:mt-0 lg:px-5">
+            <div className="mt-[22px] bg-[#4f92c7] pt-4 pb-3 max-lg:-mx-5 max-lg:px-5 lg:mt-0 lg:px-5">
               <h4 className={HEAD}>From the group</h4>
               <Terms items={FROM_THE_GROUP} start={6} />
             </div>
           </div>
           <p
-            className={`mt-7 pt-3 lg:mt-[26px] lg:flex lg:justify-between lg:border-b-2 lg:pb-4 ${TOTAL} ${RULE}`}
+            className={`mt-[18px] pt-3 lg:mt-[26px] lg:flex lg:justify-between lg:border-b-2 lg:pb-4 ${TOTAL} ${RULE}`}
           >
             Total due from both sides. <br className="lg:hidden" />
             <span>No charge.</span>
@@ -825,15 +840,15 @@ export default function ThePriceOfLeaving() {
       <Item number="Item 04" id="open-books">
         Open books
       </Item>
-      <ZineGrid className="mt-4 lg:mt-[30px] lg:items-center">
+      <ZineGrid className="mt-3 lg:mt-[30px] lg:items-center">
         <ZineArt
           name="009-register"
           alt="An early model of a cash register with a paper tag in its drawer."
           size={[470, 305]}
-          className="max-lg:max-w-[246px] lg:col-span-5"
+          className="max-lg:mx-auto max-lg:max-w-[273px] lg:col-span-5"
         />
         <p
-          className={`mt-5 lg:col-span-7 lg:col-start-6 lg:mt-0 lg:pl-1 ${LEAD}`}
+          className={`mt-2 lg:col-span-7 lg:col-start-6 lg:mt-0 lg:pl-1 ${LEAD}`}
         >
           Record here every dollar and every hour the group gives, and keep the
           sheet where any member can read it without asking anyone. Decisions go
@@ -842,7 +857,7 @@ export default function ThePriceOfLeaving() {
           column on the sheet says who owes whom.
         </p>
         <div
-          className={`mt-10 text-[14px] leading-[18px] lg:col-span-full lg:text-[17px] lg:leading-9 ${SANS} [&_table]:w-full [&_table]:table-fixed [&_tbody_tr]:h-[35px] lg:[&_tbody_tr]:h-11 [&_tbody_tr:nth-child(odd)]:bg-[#4f92c7] [&_th]:text-left [&_th]:font-normal max-lg:[&_th]:pb-1 lg:[&_th]:pl-3 [&_th:first-child]:w-[21.4%] lg:[&_th:first-child]:w-[15.3%] [&_th:nth-child(3)]:w-[23.7%] lg:[&_th:nth-child(3)]:w-[15.3%] [&_th:nth-child(4)]:w-[16.2%] lg:[&_th:nth-child(4)]:w-[12%]`}
+          className={`mt-10 text-[14px] leading-[18px] max-lg:-mx-2 lg:col-span-full lg:text-[17px] lg:leading-9 ${SANS} [&_table]:w-full [&_table]:table-fixed [&_tbody_tr]:h-[46px] max-lg:[&_tbody_tr:nth-child(n+7)]:hidden lg:[&_tbody_tr]:h-11 [&_tbody_tr:nth-child(odd)]:bg-[#4f92c7] [&_th]:text-left [&_th]:font-normal max-lg:[&_th]:pb-[7px] max-lg:[&_th:first-child]:pl-2 lg:[&_th]:pl-3 [&_th:first-child]:w-[22.7%] lg:[&_th:first-child]:w-[15.3%] [&_th:nth-child(3)]:w-[22.6%] lg:[&_th:nth-child(3)]:w-[15.3%] [&_th:nth-child(4)]:w-[17.6%] lg:[&_th:nth-child(4)]:w-[12%]`}
         >
           <WriteInTable
             columns={["Date", "Job or where it went", "Dollars", "Hours"]}
@@ -887,14 +902,14 @@ export default function ThePriceOfLeaving() {
         </div>
       </ZineGrid>
 
-      <ZineGrid className="mt-9 lg:mt-[63px]">
+      <ZineGrid className="mt-[63px]">
         <ZineArt
           name="009-lumber"
           alt="Two men cutting down a tree in the snow, an old print."
           size={[460, 605]}
           className="lg:col-span-5 lg:max-w-[460px]"
         />
-        <div className={`mt-9 pt-2.5 lg:col-span-4 lg:mt-0 ${RULE}`}>
+        <div className={`mt-[27px] pt-2.5 lg:col-span-4 lg:mt-0 ${RULE}`}>
           <h3 className={HEAD}>Olympia Veneer Co.</h3>
           <dl className="mt-3 flex flex-col gap-3">
             {[
@@ -932,7 +947,7 @@ export default function ThePriceOfLeaving() {
           </p>
         </div>
       </ZineGrid>
-      <ZineGrid className="mt-9 lg:mt-[72px] lg:items-start">
+      <ZineGrid className="mt-[72px] lg:items-start">
         <div className="lg:col-span-7 lg:row-start-1 lg:max-w-[644px] [&_p+p]:indent-7">
           <p>
             Equal Exchange’s bylaws say that if the co-op is sold, what is left
@@ -960,7 +975,7 @@ export default function ThePriceOfLeaving() {
           name="009-ship"
           alt="A quick ink drawing of the ship of Ulysses. He is tied to the mast while a Siren swims by."
           size={[460, 612]}
-          className="max-lg:order-first max-lg:mb-9 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:ml-2"
+          className="max-lg:order-first max-lg:mb-7 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:ml-2"
         />
       </ZineGrid>
       <ZineGrid className="mt-[55px] lg:mt-[47px]">
@@ -1040,10 +1055,10 @@ export default function ThePriceOfLeaving() {
           name="009-cable"
           alt="A cut piece of telephone cable that shows its layers, from the copper core out."
           size={[282, 376]}
-          className="mt-6 max-lg:max-w-[180px] lg:absolute lg:right-10 lg:bottom-0 lg:w-[282px]! lg2:right-16"
+          className="mt-3.5 max-lg:mx-auto max-lg:max-w-[161px] lg:absolute lg:right-10 lg:bottom-0 lg:w-[282px]! lg2:right-16"
         />
       </ZineGrid>
-      <ZineGrid className="mt-10 lg:mt-14">
+      <ZineGrid className="mt-14">
         <h3 className="text-[length:calc(37.4*var(--px))] leading-none tracking-[-0.045em] lg:col-span-full lg:text-[length:calc(64*var(--px))]">
           Call.
         </h3>
@@ -1073,16 +1088,16 @@ export default function ThePriceOfLeaving() {
           ))}
         </div>
       </ZineGrid>
-      <div className="mt-12 bg-[#141414] lg:mt-20">
+      <div className="mt-14 overflow-hidden bg-[#141414] lg:mt-20">
         <ZineArt
           name="009-star"
           alt="A round pattern like a cobweb, white on black, from a magic lantern slide."
           size={[1180, 1049.5]}
-          className="mx-auto max-w-[1180px]"
+          className="mx-auto max-w-[1180px] max-lg:-ml-[25%] max-lg:w-[150%]! max-lg:max-w-none"
         />
       </div>
 
-      <ZineGrid className="mt-12 lg:mt-20">
+      <ZineGrid className="mt-14 lg:mt-20">
         <h3 className={`lg:col-span-full ${BIG}`}>
           Does it lower <br className="lg:hidden" />
           the <br className="max-lg:hidden" />
@@ -1135,8 +1150,7 @@ export default function ThePriceOfLeaving() {
             name="009-grass"
             alt="A stem of grass with its seed heads, white on black."
             size={[660, 1132.8]}
-            phone={[390, 540]}
-            className="max-lg:order-1 max-lg:-mt-10 lg:absolute lg:top-0 lg:right-10 lg:w-[660px]! lg2:right-16"
+            className="max-lg:order-1 max-lg:-mt-[69px] max-lg:px-5 lg:absolute lg:top-0 lg:right-10 lg:w-[660px]! lg2:right-16"
           />
           <ZineGrid className="relative pt-9">
             <p className={`text-[16px] leading-5 lg:col-span-full ${SANS}`}>
@@ -1150,7 +1164,7 @@ export default function ThePriceOfLeaving() {
               days
             </h2>
           </ZineGrid>
-          <ZineGrid className="relative order-2 pb-12 lg:mt-auto">
+          <ZineGrid className="relative order-2 pt-2 pb-9 lg:mt-auto lg:pb-12">
             <p className={`lg:col-span-4 lg:-mr-6 ${LEAD}`}>
               Default will not fall this year.
               <br />
@@ -1173,7 +1187,7 @@ export default function ThePriceOfLeaving() {
         name="009-pencil"
         alt="A man in a straw hat sits at a table and holds a pencil, an old photograph."
         size={[1280, 557.7]}
-        phone={[390, 170]}
+        phone={[390, 254.9]}
         className="mt-3 lg:mt-[30px]"
       />
       <ZineGrid className="mt-9">
@@ -1213,7 +1227,7 @@ export default function ThePriceOfLeaving() {
             rows={6}
           />
         </div>
-        <div className="mt-6 flex flex-col gap-6 lg:col-span-6 lg:mt-9 lg:max-w-[564px]">
+        <div className="mt-9 flex flex-col gap-6 lg:col-span-6 lg:max-w-[564px]">
           <Field label="The fee we pick" />
           <Field label="What we will do" />
           <div className="grid grid-cols-[159px_1fr] gap-x-5 lg:grid-cols-[270px_1fr] lg:gap-x-6">
@@ -1269,7 +1283,7 @@ export default function ThePriceOfLeaving() {
         <div className="mt-8 lg:col-span-6 lg:mt-[33px]">
           <h3 className={SUBHEAD}>Groups within a bus ride.</h3>
           <div
-            className={`mt-2 text-[16px] leading-7 ${MONO} [&_table]:w-full [&_table]:table-fixed [&_td]:h-14 [&_td]:border-b-2 [&_td]:border-[#141414] [&_td:not(:last-child)]:border-r-[10px] [&_td:not(:last-child)]:border-r-transparent [&_th]:pr-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-normal lg:[&_th]:pr-6`}
+            className={`mt-2 text-[16px] leading-7 max-lg:-mr-2.5 ${MONO} [&_table]:w-full [&_table]:table-fixed [&_td]:h-14 [&_td]:border-b-2 [&_td]:border-[#141414] max-lg:[&_td]:border-r-[10px] max-lg:[&_td]:border-r-transparent lg:[&_td:not(:last-child)]:border-r-[10px] lg:[&_td:not(:last-child)]:border-r-transparent [&_th]:pr-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-normal lg:[&_th]:pr-6`}
           >
             <WriteInTable
               columns={["Group", "We can offer", "We will ask for"]}
@@ -1282,8 +1296,8 @@ export default function ThePriceOfLeaving() {
         </div>
       </ZineGrid>
 
-      <div className="mt-[55px] bg-[#4f92c7] py-8 lg:mt-20 lg:pt-12 lg:pb-14">
-        <Paper className="mx-2 max-w-[760px] px-4 pt-8 pb-8 sm:mx-auto lg:px-12 lg:pt-11 lg:pb-[82px] lg:text-[23.9px]">
+      <div className="mt-[55px] bg-[#4f92c7] pt-6 pb-10 lg:mt-20 lg:pt-12 lg:pb-14">
+        <Paper className="mx-2.5 max-w-[760px] px-3.5 pt-8 pb-[59px] sm:mx-auto lg:px-12 lg:pt-11 lg:pb-[82px] lg:text-[23.9px]">
           <div className="leading-[1.1]">
             <Printed character="=" />
           </div>
@@ -1324,7 +1338,7 @@ export default function ThePriceOfLeaving() {
                 <tr key={fee} className="align-top">
                   <th
                     scope="row"
-                    className="pt-[3px]! pb-3.5! lg:pt-0! lg:pb-1.5!"
+                    className="pt-[3px]! pb-[11px]! lg:pt-0! lg:pb-1.5!"
                   >
                     <span className="flex items-center gap-[13px] text-[14px] leading-[25px] whitespace-nowrap lg:gap-[18px] lg:text-[1em] lg:leading-[37px]">
                       <span
@@ -1352,7 +1366,7 @@ export default function ThePriceOfLeaving() {
                     </span>
                   </span>
                 </th>
-                <td className="relative text-right before:absolute before:top-[0.55em] before:right-0 before:h-1 before:w-[calc(100cqw-48px)] before:bg-[#4f92c7] lg:before:right-[-0.25em] lg:before:w-[676px]">
+                <td className="relative text-right before:absolute before:top-[0.45em] before:-right-1.5 before:h-1 before:w-[calc(100cqw-36px)] before:bg-[#4f92c7] lg:before:right-[-0.25em] lg:before:w-[676px]">
                   <del className="no-underline">$13,640</del>
                 </td>
               </tr>
@@ -1384,14 +1398,14 @@ export default function ThePriceOfLeaving() {
         </Paper>
       </div>
 
-      <ZineGrid className="mt-12 lg:mt-20 lg:items-start">
+      <ZineGrid className="mt-14 lg:mt-20 lg:items-start">
         <ZineArt
           name="009-walkbig"
           alt="The man with the satchel and the cane, much larger, walks off."
           size={[590, 897.5]}
-          className="max-lg:-ml-5 lg:col-span-6 lg:-ml-10 lg:w-[590px]! lg2:-ml-16"
+          className="max-lg:-ml-5 max-lg:w-[calc(100%+2.5rem)]! lg:col-span-6 lg:-ml-10 lg:w-[590px]! lg2:-ml-16"
         />
-        <div className="mt-9 lg:col-span-6 lg:col-start-7 lg:mt-[216px] lg:-ml-[26px]">
+        <div className="mt-6 lg:col-span-6 lg:col-start-7 lg:mt-[216px] lg:-ml-[26px]">
           <p className="text-[length:calc(41.3*var(--px))] leading-[0.98] tracking-[-0.045em] lg:text-[length:calc(68*var(--px))]">
             Retype this zine with your group’s name beside ours, then hand it to
             the group down the road and ask what they have too much of.
