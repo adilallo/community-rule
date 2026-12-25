@@ -51,7 +51,7 @@ describe("Page Flow Integration", () => {
     await waitFor(() => {
       expect(screen.getByAltText("Food Not Bombs")).toBeInTheDocument();
     });
-    expect(screen.getByAltText("Boulder Street Medics")).toBeInTheDocument();
+    expect(screen.getByAltText("Boulder County Street Medics")).toBeInTheDocument();
     expect(screen.getByAltText("Mutual Aid Colorado")).toBeInTheDocument();
     expect(screen.queryByAltText("Start COOP")).not.toBeInTheDocument();
 

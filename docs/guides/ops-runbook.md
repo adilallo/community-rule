@@ -127,7 +127,8 @@ for any correction. Rolling back code does not reverse a migration.
 The [full seed](../../prisma/seed.ts) writes templates and facets and also
 runs the team and [pilot Rule writers](../../prisma/seed/pilotRules.ts).
 The pilot writer matches title aliases on Rules without an account owner.
-Those matches can include guest Rules. It can replace content, feature a
+It skips a guest Rule that a browser can still claim, but those matches can
+include an older guest Rule stored without a claim. It can replace content, feature a
 Rule or make other featured matches private.
 
 **Hold the first seed and every rerun** until the operator explicitly

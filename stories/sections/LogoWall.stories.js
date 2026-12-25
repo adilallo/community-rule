@@ -7,7 +7,7 @@ export default {
     layout: "fullscreen",
     docs: {
       description: {
-        component: `Home Logo Wall: six marks (Food Not Bombs, START.COOP, Metagov, Boulder Street Medics, Mutual Aid Colorado, University of Colorado Boulder) with no heading.
+        component: `Home Logo Wall: six marks (Food Not Bombs, START.COOP, Metagov, Boulder County Street Medics, Mutual Aid Colorado, University of Colorado Boulder) with no heading.
 
 ## Responsive Behavior
 

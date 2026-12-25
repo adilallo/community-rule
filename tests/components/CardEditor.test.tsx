@@ -19,6 +19,7 @@ import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePub
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
 import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
+import { textOnlyRule } from "../fixtures/textOnlyRule";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import {
   act,
@@ -802,18 +803,7 @@ describe("the scope of a conflict agreement", () => {
 
 describe("a card's own sections and the ones a community added", () => {
   it("are one list on a library card, and a change keeps every one of them", async () => {
-    const stored = structuredClone(useCases.boulderCountyStreetMedics.document);
-    const entries = stored.sections.flatMap<{
-      title: string;
-      blocks?: { label: string; body: string }[];
-    }>((section) => section.entries);
-    entries
-      .find((entry) => entry.title === "One person decides")
-      ?.blocks?.push({
-        label: "On a shift",
-        body: "The lead medic decides.\n\nThey log it afterwards.",
-      });
-    const draft = copyOf(stored);
+    const draft = copyOf(textOnlyRule);
     const id = "one-person-decides";
     openDeck(DecisionApproachesScreen, draft);
     await openCard(id);
@@ -823,7 +813,7 @@ describe("a card's own sections and the ones a community added", () => {
       "Consensus level",
       "Step-by-step instructions",
       "Objections and deadlocks",
-      "On a shift",
+      "On an open day",
     ]);
     const added = draft.customMethodCardFieldBlocksById?.[id];
     expect(added).toHaveLength(1);
@@ -841,23 +831,23 @@ describe("a card's own sections and the ones a community added", () => {
     ]);
     await press("Done");
 
-    await press("On a shift");
+    await press("On an open day");
     expect(
       within(dialog()).getByRole("textbox", { name: "Name this section" }),
-    ).toHaveValue("On a shift");
+    ).toHaveValue("On an open day");
     const text = within(dialog()).getByRole("textbox", {
       name: "What does your community do?",
     });
     expect(text).toHaveValue(
-      "The lead medic decides.\n\nThey log it afterwards.",
+      "The shed keeper decides.\n\nThey write it down afterwards.",
     );
     await user.clear(text);
-    await user.type(text, "The lead medic on a shift.");
+    await user.type(text, "The shed keeper on the day.");
     await press("Done");
     await press("Save");
 
     expect(state.customMethodCardFieldBlocksById?.[id]).toEqual([
-      { ...added?.[0], placeholderText: "The lead medic on a shift." },
+      { ...added?.[0], placeholderText: "The shed keeper on the day." },
     ]);
     expect(state.decisionApproachDetailsById?.[id]).toMatchObject({
       corePrinciple: details?.corePrinciple,
