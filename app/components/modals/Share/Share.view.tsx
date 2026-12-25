@@ -30,7 +30,7 @@ function PersonRow(props: {
   action?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-[38px] w-full shrink-0 items-center gap-3">
+    <div className="flex min-h-8 w-full shrink-0 items-center gap-3">
       <Avatar
         alt=""
         initials={props.initials}
@@ -38,19 +38,21 @@ function PersonRow(props: {
         shape="circle"
         variant="filled"
       />
-      <p className="min-w-0 flex-1 text-small-paragraph text-[var(--color-content-default-primary)] wrap-anywhere md:text-medium-paragraph">
-        {props.email}
-        {props.you ? (
-          <span className="text-[var(--color-content-default-tertiary)]">
-            {" "}
-            {props.you}
-          </span>
-        ) : null}
-      </p>
-      {props.action}
-      <p className="shrink-0 text-small-paragraph text-[var(--color-content-default-tertiary)]">
-        {props.roleLabel}
-      </p>
+      <div className="flex min-w-0 flex-1 items-baseline gap-2 md:gap-3">
+        <p className="min-w-0 flex-1 text-small-paragraph text-[var(--color-content-default-primary)] wrap-anywhere md:text-medium-paragraph">
+          {props.email}
+          {props.you ? (
+            <span className="ml-1 text-small-paragraph text-[var(--color-content-default-tertiary)]">
+              {" "}
+              {props.you}
+            </span>
+          ) : null}
+        </p>
+        {props.action}
+        <p className="shrink-0 text-small-paragraph text-[var(--color-content-default-tertiary)]">
+          {props.roleLabel}
+        </p>
+      </div>
     </div>
   );
 }
@@ -84,7 +86,7 @@ function ReaderRow({
           palette="default"
           size="medium"
           disabled={disabled}
-          className={`-mx-[var(--space-250)] ${OFF_LABEL}`}
+          className={`-my-[3px] -mr-2 -ml-3 ${OFF_LABEL}`}
           onClick={onRemove}
         >
           {removeLabel}
@@ -354,7 +356,7 @@ export const ShareView = memo(function ShareView({
                     buttonType="ghost"
                     palette="default"
                     size="medium"
-                    className="-ml-[var(--space-250)]"
+                    className="-my-[7px] -ml-3"
                     onClick={onOpenEveryone}
                   >
                     {overflowLabel}
@@ -368,7 +370,7 @@ export const ShareView = memo(function ShareView({
             )}
 
             {!isLoading ? (
-              <div className="flex w-full flex-col items-start gap-2">
+              <div className="flex w-full flex-col items-start gap-3">
                 <p className="w-full text-medium-label text-[var(--color-content-default-secondary)]">
                   {copy.whoCanRead}
                 </p>
@@ -385,56 +387,56 @@ export const ShareView = memo(function ShareView({
                       palette="default"
                       size="medium"
                       disabled={controlsDisabled}
-                      className={`-mr-[var(--space-250)] shrink-0 ${OFF_LABEL}`}
+                      className={`-my-[3px] -mr-3 shrink-0 ${OFF_LABEL}`}
                       onClick={onChangeLink}
                     >
                       {linkButtonLabel}
                     </Button>
                   ) : null}
                 </WhoCanReadRow>
-              </div>
-            ) : null}
 
-            {linkOn ? (
-              <div className="flex w-full flex-col items-start gap-2">
-                <div className="flex w-full items-center gap-2">
-                  <input
-                    readOnly
-                    value={shareUrlDisplay}
-                    aria-label={copy.anyoneWithLink}
-                    className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
-                  />
-                  <CopyLinkButton
-                    copyLabel={copy.copyLink}
-                    copiedLabel={copy.copied}
-                    copied={linkCopied}
-                    describedBy={copyFailed ? copyFailedId : undefined}
-                    onClick={onCopyLink}
-                  />
-                </div>
-                <HintOrFailure
-                  id={copyFailedId}
-                  hint={linkCanChange ? copy.linkHint : null}
-                  failure={copyFailed ? copy.copyFailed : null}
-                />
-                <span role="status" className="sr-only">
-                  {linkCopied ? copy.copiedLive : null}
-                </span>
-              </div>
-            ) : null}
+                {linkOn ? (
+                  <div className="flex w-full flex-col items-start gap-2">
+                    <div className="flex w-full items-center gap-2">
+                      <input
+                        readOnly
+                        value={shareUrlDisplay}
+                        aria-label={copy.anyoneWithLink}
+                        className="h-[44px] min-w-0 flex-1 text-ellipsis rounded-[8px] border border-solid border-[var(--color-border-default-control)] bg-[var(--color-surface-default-secondary)] px-3 py-2.5 text-[16px] leading-[20px] text-[var(--color-content-default-primary)] outline-none focus-visible:shadow-[var(--shadow-focus-default)]"
+                      />
+                      <CopyLinkButton
+                        copyLabel={copy.copyLink}
+                        copiedLabel={copy.copied}
+                        copied={linkCopied}
+                        describedBy={copyFailed ? copyFailedId : undefined}
+                        onClick={onCopyLink}
+                      />
+                    </div>
+                    <HintOrFailure
+                      id={copyFailedId}
+                      hint={linkCanChange ? copy.linkHint : null}
+                      failure={copyFailed ? copy.copyFailed : null}
+                    />
+                    <span role="status" className="sr-only">
+                      {linkCopied ? copy.copiedLive : null}
+                    </span>
+                  </div>
+                ) : null}
 
-            {showConfirm ? (
-              <div className="flex w-full flex-col items-start gap-4">
-                <p className="w-full text-small-paragraph text-[var(--color-content-default-primary)]">
-                  {copy.confirmBody}
-                </p>
-                <Checkbox
-                  size="m"
-                  checked={communityAgreed}
-                  label={copy.communityAgreed}
-                  className="!gap-3"
-                  onChange={(data) => onCommunityAgreedChange(data.checked)}
-                />
+                {showConfirm ? (
+                  <div className="flex w-full flex-col items-start gap-3">
+                    <p className="w-full text-medium-paragraph text-[var(--color-content-default-primary)]">
+                      {copy.confirmBody}
+                    </p>
+                    <Checkbox
+                      size="m"
+                      checked={communityAgreed}
+                      label={copy.communityAgreed}
+                      className="!gap-3"
+                      onChange={(data) => onCommunityAgreedChange(data.checked)}
+                    />
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </>

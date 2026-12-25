@@ -19,7 +19,7 @@ export function WhoCanReadRow(props: {
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-[38px] w-full items-center gap-3">
+    <div className="flex min-h-8 w-full items-center gap-4 pl-1">
       <Image
         src={getAssetPath(shareIconPath(props.icon))}
         alt=""
@@ -82,7 +82,7 @@ export function CopyLinkButton(props: {
       buttonType="filled"
       palette="default"
       size="large"
-      className="shrink-0"
+      className="min-w-[132px] shrink-0"
       aria-describedby={props.describedBy}
       onClick={props.onClick}
     >

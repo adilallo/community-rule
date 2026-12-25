@@ -46,8 +46,8 @@ for (const view of [
     const height = async () => (await dialog.boundingBox())!.height;
     const turnOn = dialog.getByRole("button", { name: "Turn on link" });
     const copy = dialog.getByRole("button", { name: "Copy link" });
-    // Drawn at 590 with the link on and 564 without; every state gets the taller one.
-    const drawn = view.width < 640 ? view.height : 590;
+    // Drawn at 584 with the link on and 490 without; every state gets the taller one.
+    const drawn = view.width < 640 ? view.height : 584;
     expect(await height()).toBe(drawn);
 
     const place = (await turnOn.boundingBox())!;
