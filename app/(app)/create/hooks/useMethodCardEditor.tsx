@@ -28,6 +28,7 @@ import {
   type MethodCardWorkingCopy,
   type RemovedMethodCard,
 } from "../../../../lib/create/methodCardWorkingCopy";
+import { MAIN_CONTENT_ID } from "../../../../lib/mainContent";
 import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCardFromFacetSelection";
 import { CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS } from "../../../../lib/create/customMethodCardWizardConstants";
 import MethodCardEditor, {
@@ -92,6 +93,18 @@ function isInRule(
     CUSTOM_RULE_FACET_BY_GROUP.get(group)
       ?.selectionIds(state)
       .includes(cardId) ?? false
+  );
+}
+
+/** A deck marks its cards with their id; final review shows only the name. */
+function findCard(cardId: string, name: string): HTMLElement | undefined {
+  return (
+    document.querySelector<HTMLElement>(
+      `[data-card-id="${CSS.escape(cardId)}"]`,
+    ) ??
+    [...document.querySelectorAll("button")].find(
+      (button) => name.trim() && button.textContent?.trim() === name.trim(),
+    )
   );
 }
 
@@ -262,14 +275,7 @@ export function useMethodCardEditor(
       setRemoved(null);
     });
     // The notice goes away with its button, so the card takes the focus.
-    const card =
-      document.querySelector<HTMLElement>(
-        `[data-card-id="${CSS.escape(removed.card.cardId)}"]`,
-      ) ??
-      [...document.querySelectorAll("button")].find(
-        (button) => button.textContent?.trim() === removed.name.trim(),
-      );
-    card?.focus({ preventScroll: true });
+    findCard(removed.card.cardId, removed.name)?.focus({ preventScroll: true });
   };
 
   // Final review no longer shows the button that opened the card, so nothing
@@ -279,6 +285,20 @@ export function useMethodCardEditor(
       noticeRef.current?.querySelector("button")?.focus();
     }
   }, [removed]);
+
+  // A card that a reload opened again has no button to give the focus back to,
+  // and with the focus on nothing Safari's Tab key stays stuck.
+  const closedRef = useRef<Session | null>(null);
+  useEffect(() => {
+    const closed = closedRef.current;
+    closedRef.current = session;
+    if (session || !closed || removed) return;
+    if (document.activeElement !== document.body) return;
+    const { cardId: id, name } = closed.opened;
+    (findCard(id, name) ?? document.getElementById(MAIN_CONTENT_ID))?.focus({
+      preventScroll: true,
+    });
+  }, [removed, session]);
 
   const openAlternative = async (alternativeId: string) => {
     nextCardIdRef.current = alternativeId;

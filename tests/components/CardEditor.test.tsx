@@ -16,6 +16,7 @@ import {
 import * as uploadToServer from "../../lib/create/uploadToServer";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { createFlowStateFromPublishedRule } from "../../lib/create/publishedDocumentToCreateFlowState";
+import { MAIN_CONTENT_ID } from "../../lib/mainContent";
 import wizard from "../../messages/en/create/customRule/customMethodCardWizard.json";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 import {
@@ -65,7 +66,11 @@ function Deck({
     state = current;
     change = replaceState;
   }, [current, replaceState]);
-  return <Screen />;
+  return (
+    <main id={MAIN_CONTENT_ID} tabIndex={-1}>
+      <Screen />
+    </main>
+  );
 }
 
 function openDeck(Screen: ComponentType, draft: CreateFlowState = {}) {
@@ -601,6 +606,29 @@ describe("closing a card", () => {
       "New principle",
     );
   });
+
+  it.each([
+    ["the agreement", "signal", () => cardOnDeck("signal")],
+    [
+      "the step, for one that only See all shows,",
+      "loomio",
+      () => screen.getByRole("main"),
+    ],
+  ])(
+    "gives the focus to %s after a reload opened it",
+    async (_, id, target) => {
+      const { unmount } = openDeck(CommunicationMethodsScreen);
+      await openCard(id);
+      await press("Norms");
+      await user.type(box(), "New norms");
+      unmount();
+
+      openDeck(CommunicationMethodsScreen);
+      await press("Close");
+      await answer(CHANGED, "Keep");
+      expect(target()).toHaveFocus();
+    },
+  );
 });
 
 describe("the consensus level of a Rule opened again", () => {
