@@ -234,7 +234,9 @@ export function InvitedRuleView({
               title={title}
               description={summary ?? undefined}
               justification="left"
+              size="M"
               palette="inverse"
+              className="md:lockup-l md:[&>p]:measure-large"
             />
             <RuleAgreementStatus
               className="print:hidden"

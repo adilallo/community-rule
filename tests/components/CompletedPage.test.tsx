@@ -166,7 +166,7 @@ describe("CompletedScreen", () => {
     );
     render(<CompletedScreen />);
     const link = screen.getByRole("link", {
-      name: "Tell an organizer what changed",
+      name: "Tell an organizer what changed.",
     });
     expect(link).toHaveAttribute("href", "/#ask-organizer");
     expect(
@@ -343,7 +343,7 @@ describe("CompletedScreen", () => {
       ).toBeInTheDocument();
       expect(screen.queryByText("Not yet agreed")).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("link", { name: "Tell an organizer what changed" }),
+        screen.queryByRole("link", { name: "Tell an organizer what changed." }),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: "Values" }),

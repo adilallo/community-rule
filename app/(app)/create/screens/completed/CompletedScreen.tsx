@@ -332,8 +332,9 @@ export function CompletedScreen() {
                 title={headerTitle}
                 description={headerDescription}
                 justification="left"
-                size="L"
+                size="M"
                 palette="inverse"
+                className="md:lockup-l md:[&>p]:measure-large"
               />
               {isCopy && !headerDescription ? (
                 <Button
@@ -414,11 +415,11 @@ export function CompletedScreen() {
                       onInvite={() => void handleInviteMembers()}
                     />
                   ) : (
-                    <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
+                    <p className="measure-medium text-medium-paragraph text-[var(--color-content-invert-secondary)]">
                       {completed.askOrganizerLead}{" "}
                       <Link
                         href={`/#${ASK_ORGANIZER_HASH}`}
-                        className="text-small-paragraph text-[var(--color-content-invert-primary)] underline"
+                        className="text-[var(--color-content-invert-primary)] underline"
                       >
                         {completed.askOrganizerLink}
                       </Link>
