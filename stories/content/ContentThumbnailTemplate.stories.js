@@ -1,7 +1,7 @@
 import ContentThumbnailTemplate from "../../app/components/content/ContentThumbnailTemplate";
 
 const mockPost = {
-  slug: "knowledge-management-and-institutional-amnesia",
+  slug: "digital-mediation-and-the-death-of-nuance",
   frontmatter: {
     title: "Resolving Active Conflicts",
     description:
@@ -9,9 +9,8 @@ const mockPost = {
     author: "Author name",
     date: "2025-04-15",
     thumbnail: {
-      vertical: "knowledge-management-and-institutional-amnesia-vertical.svg",
-      horizontal:
-        "knowledge-management-and-institutional-amnesia-horizontal.svg",
+      vertical: "digital-mediation-and-the-death-of-nuance-vertical.svg",
+      horizontal: "digital-mediation-and-the-death-of-nuance-horizontal.svg",
     },
   },
 };
