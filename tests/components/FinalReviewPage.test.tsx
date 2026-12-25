@@ -334,7 +334,7 @@ describe("FinalReviewScreen — prefilled selections", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "No signals of violation yet. Add them so your community knows when this value is at risk.",
+        "You have not said what breaking this value looks like. Add it so members can tell when it happens.",
       ),
     ).toBeInTheDocument();
     expect(

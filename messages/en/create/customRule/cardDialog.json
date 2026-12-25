@@ -32,7 +32,7 @@
     "choicesLabel": "Which choices do people have?",
     "fileLabel": "Which file belongs here?",
     "fileHint": "You can add an image or a PDF to this agreement.",
-    "percentLabel": "What percentage do you want to set?",
+    "percentLabel": "Starting percentage",
     "remove": "Remove",
     "moveUp": "Move up",
     "moveDown": "Move down",
