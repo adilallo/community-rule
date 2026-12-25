@@ -38,7 +38,7 @@ export const Default = {
   args: {
     title: "Tools for the parts that get hard",
     subtitle:
-      "Every community runs into the same knots. CommunityRule gives you a way through, and a written record of what you decided.",
+      "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
   },
   parameters: {
     docs: {

@@ -24,6 +24,15 @@ function formatMonthYear(isoDate: string): string {
   });
 }
 
+function formatDayMonthYear(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-GB", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 const ContentContainerContainer = memo<ContentContainerProps>(
   ({
     post,
@@ -65,9 +74,11 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     const iconImage = leadingImageSrc ?? getIconImage(post.slug);
     const iconAlt = leadingImageAlt ?? "";
 
-    const formattedDate = dateLabel ?? formatMonthYear(post.frontmatter.date);
-
     const isUseCase = size === "useCase";
+
+    const formattedDate =
+      dateLabel ??
+      (isUseCase ? formatDayMonthYear : formatMonthYear)(post.frontmatter.date);
 
     const containerClasses =
       size === "xs"

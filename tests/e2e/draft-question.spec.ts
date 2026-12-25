@@ -71,6 +71,22 @@ for (const view of [
       expect((await browserDraft(page)).title).toBeUndefined();
     });
 
+    test("a story's Create rule asks too", async ({ page }) => {
+      await seedDraft(page);
+      await page.goto("/use-cases/food-not-bombs", {
+        waitUntil: "networkidle",
+      });
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: "Create rule", exact: true })
+        .click();
+      const question = page.getByRole("dialog", { name: createRule.title });
+      await button(page, keep).click();
+      await expect(question).toBeHidden();
+      await expect(page).toHaveURL(/\/use-cases\/food-not-bombs$/);
+      expect(await browserDraft(page)).toMatchObject(DRAFT);
+    });
+
     for (const [name, step] of [
       [template.useWithoutChanges, "community-name"],
       [template.customize, "core-values"],

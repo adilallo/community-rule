@@ -307,6 +307,7 @@ function WorkshopSignupView({
                     required
                     placeholder={copy.organizationKind.placeholder}
                     options={copy.organizationKind.options}
+                    volunteerNote={copy.organizationKind.volunteerNote}
                     invalid={Boolean(fieldErrors.organizationKind)}
                     message={errorText(
                       fieldErrors,
@@ -529,6 +530,7 @@ function SelectField({
   options,
   required,
   held,
+  volunteerNote,
   invalid,
   message,
 }: {
@@ -544,13 +546,15 @@ function SelectField({
    * read-only state, and turning it off would drop the focus on it.
    */
   held?: string;
+  /** Read out and shown while "Volunteer-run group" is the answer. */
+  volunteerNote?: string;
   invalid: boolean;
   message?: string;
 }) {
   const id = `workshop-${name}`;
   const isOff = (value: string) => held !== undefined && value !== held;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="group flex flex-col gap-2">
       <label
         htmlFor={id}
         className="text-medium-label text-[var(--color-content-default-primary)]"
@@ -601,6 +605,13 @@ function SelectField({
           className="pointer-events-none absolute top-1/2 right-[var(--space-400)] -translate-y-1/2 text-[color:var(--color-content-default-tertiary)]"
         />
       </span>
+      {volunteerNote ? (
+        <div role="status" className="contents">
+          <p className="mt-3 hidden rounded-[var(--radius-300)] border border-[var(--color-border-default-brand-primary)] p-[var(--space-400)] text-small-paragraph text-[var(--color-content-default-primary)] group-has-[option[value=volunteer]:checked]:block">
+            {volunteerNote}
+          </p>
+        </div>
+      ) : null}
       <FieldError id={`${id}-error`} message={message} />
     </div>
   );

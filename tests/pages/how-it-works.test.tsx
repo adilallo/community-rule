@@ -50,7 +50,8 @@ function sectionOf(title: string): HTMLElement {
 
 /** Every sentence in the page's messages, leaving out links, picture names and notes. */
 function words(value: unknown, key = ""): string[] {
-  if (["_comment", "slug", "href", "alt", "relatedSlugs"].includes(key)) return [];
+  if (["_comment", "slug", "href", "alt", "relatedSlugs"].includes(key))
+    return [];
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap((item) => words(item, key));
   return Object.entries(value as object).flatMap(([k, v]) => words(v, k));
@@ -89,6 +90,21 @@ describe("HowItWorksPage", () => {
       .getAllByRole("list")
       .filter((list) => list.children.length === 7);
     expect(sevens).toHaveLength(1);
+    const colors = [...sevens[0].children].map(
+      (tile) => tile.lastElementChild?.className ?? "",
+    );
+    expect(
+      sevens[0].children[0].querySelector("rect[stroke-dasharray]"),
+    ).not.toBeNull();
+    [
+      "",
+      "surface-invert-brand-secondary",
+      "surface-invert-brand-teal",
+      "surface-invert-brand-lavender",
+      "surface-invert-brand-red",
+      "surface-invert-brand-kiwi",
+      "surface-invert-brand-primary",
+    ].forEach((color, index) => expect(colors[index]).toContain(color));
   });
 
   it("shows four pictures of the product, each with one sentence of alt text", async () => {

@@ -95,7 +95,7 @@ describe("ContentLockup", () => {
       <ContentLockup
         size="S"
         title="Tools for the parts that get hard"
-        subtitle="Every group runs into the same knots."
+        subtitle="Every group runs into the same problems."
         linkText="Explore the toolkit"
         linkHref="/learn"
       />,

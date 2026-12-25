@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { screen, cleanup } from "@testing-library/react";
 import { describe, test, expect, afterEach } from "vitest";
 import { renderWithProviders as render } from "../utils/test-utils";
@@ -7,16 +9,25 @@ afterEach(() => {
   cleanup();
 });
 describe("LogoWall Component", () => {
-  test("renders the three pilot marks", () => {
+  test("shows six different groups, each named and with its own picture", () => {
     render(<LogoWall />);
 
-    expect(screen.getByAltText("Boulder Street Medics")).toBeInTheDocument();
-    expect(screen.getByAltText("Food Not Bombs")).toBeInTheDocument();
-    expect(screen.getByAltText("Mutual Aid Colorado")).toBeInTheDocument();
-    expect(screen.queryByAltText("Start COOP")).not.toBeInTheDocument();
-    expect(screen.queryByAltText("Metagov")).not.toBeInTheDocument();
-    expect(screen.queryByAltText("Open Civics")).not.toBeInTheDocument();
-    expect(screen.queryByAltText("CU Boulder")).not.toBeInTheDocument();
+    const marks = screen.getAllByRole("img");
+    expect(marks.map((mark) => mark.getAttribute("alt"))).toEqual([
+      "Food Not Bombs",
+      "START.COOP",
+      "Metagov",
+      "Boulder Street Medics",
+      "Mutual Aid Colorado",
+      "University of Colorado Boulder",
+    ]);
+
+    const files = marks.map((mark) => mark.getAttribute("src"));
+    expect(files[4]).toBe("/assets/logos/partners/mutual-aid-colorado.svg");
+    const drawings = files.map((file) =>
+      readFileSync(join("public", file), "utf8"),
+    );
+    expect(new Set(drawings).size).toBe(6);
   });
 
   test("renders with custom logos", () => {
@@ -61,14 +72,15 @@ describe("LogoWall Component", () => {
     );
   });
 
-  test("pairs the marks on phones and lines them up in one row from 640", () => {
+  test("lays the marks out in two columns, then three, then one row", () => {
     render(<LogoWall />);
 
-    const row = document.querySelector("section .grid");
-    expect(row).toHaveClass("grid-cols-2", "md:flex", "md:justify-around");
-    for (const cell of row.children) {
-      expect(cell).toHaveClass("last:odd:col-span-2");
-    }
+    expect(document.querySelector("section .grid")).toHaveClass(
+      "grid-cols-2",
+      "sm:grid-cols-3",
+      "md:flex",
+      "md:justify-between",
+    );
   });
 
   test("renders logos with correct attributes", () => {
@@ -95,12 +107,10 @@ describe("LogoWall Component", () => {
   test("does not apply hover effects on partner logos", () => {
     render(<LogoWall />);
 
-    expect(
-      document.querySelectorAll('[class*="hover:opacity"]').length,
-    ).toBe(0);
-    expect(
-      document.querySelectorAll('[class*="hover:scale"]').length,
-    ).toBe(0);
+    expect(document.querySelectorAll('[class*="hover:opacity"]').length).toBe(
+      0,
+    );
+    expect(document.querySelectorAll('[class*="hover:scale"]').length).toBe(0);
   });
 
   test("renders with proper semantic structure and no heading", () => {
