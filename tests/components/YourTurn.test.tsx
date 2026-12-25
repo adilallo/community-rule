@@ -29,7 +29,7 @@ describe("About, Your turn", () => {
       name: "Whoever set up the group chat decides is crossed out and Members decide is written under it",
     });
     const words = art.querySelectorAll("p");
-    expect(Array.from(words, (line) => line.textContent)).toEqual([
+    expect(Array.from(words, (line) => line.textContent?.trim())).toEqual([
       "Whoever set up",
       "the group chat",
       "decides",
@@ -38,6 +38,8 @@ describe("About, Your turn", () => {
     for (const line of words) {
       expect(line.closest("[aria-hidden]")).not.toBeNull();
     }
-    expect(art.querySelectorAll("p > span")).toHaveLength(3);
+    expect(
+      art.querySelectorAll('span[class*="absolute"][class*="bg-"]'),
+    ).toHaveLength(7);
   });
 });

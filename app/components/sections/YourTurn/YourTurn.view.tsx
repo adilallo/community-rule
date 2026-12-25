@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { Fragment, memo } from "react";
 import Button from "../../buttons/Button";
 import Link from "../../navigation/Link";
 import type { YourTurnViewProps } from "./YourTurn.types";
@@ -12,6 +12,7 @@ const COLOR_BARS = [
   "bg-[var(--color-surface-invert-brand-red)]",
 ] as const;
 
+/** One bar per word. They meet across the spaces, and enlarged text that wraps stays crossed out. */
 const ART_BARS = [
   "bg-[var(--color-lavender-lavender200)]",
   "bg-[var(--color-surface-invert-brand-teal)]",
@@ -111,18 +112,24 @@ function YourTurnView({
         <div
           role="img"
           aria-label={artAlt}
-          className="min-w-0 font-bricolage-grotesque text-[30px] font-bold leading-[36px] tracking-[-0.03em] text-[var(--color-content-invert-primary)] forced-color-adjust-none min-[360px]:text-[36px] min-[360px]:leading-[42px] lg2:text-[64px] lg2:leading-[68px]"
+          className="min-w-0 break-words font-bricolage-grotesque text-[30px] font-bold leading-[36px] tracking-[-0.03em] text-[var(--color-content-invert-primary)] forced-color-adjust-none min-[360px]:text-[36px] min-[360px]:leading-[42px] lg2:text-[64px] lg2:leading-[68px]"
         >
           <div
             aria-hidden
             className={`bg-[var(--color-gray-000)] ${ART_PANEL}`}
           >
             {artCrossedOut.map((line, index) => (
-              <p key={line} className="relative w-fit">
-                {line}
-                <span
-                  className={`absolute inset-x-[-5px] top-1/2 h-[5px] -translate-y-1/2 lg2:inset-x-[-8px] lg2:h-[7px] ${ART_BARS[index]}`}
-                />
+              <p key={line}>
+                {line.split(" ").map((word) => (
+                  <Fragment key={word}>
+                    <span className="relative inline-block max-w-full">
+                      {word}
+                      <span
+                        className={`absolute inset-x-[-5px] top-1/2 h-[5px] -translate-y-1/2 lg2:inset-x-[-8px] lg2:h-[7px] ${ART_BARS[index]}`}
+                      />
+                    </span>{" "}
+                  </Fragment>
+                ))}
               </p>
             ))}
           </div>
