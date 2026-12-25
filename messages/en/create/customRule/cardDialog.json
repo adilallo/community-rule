@@ -61,10 +61,16 @@
     "summary": "Summary"
   },
   "leave": {
-    "title": "Leave this agreement without saving?",
-    "description": "The sections you wrote will be lost.",
-    "proceed": "Leave",
-    "cancel": "Keep writing"
+    "changed": {
+      "title": "Keep your changes to this agreement?",
+      "description": "Your words stay in this agreement. They do not go in your Rule until you add or save it."
+    },
+    "written": {
+      "title": "Keep the agreement you wrote?",
+      "description": "It is not in your Rule yet. Discard it and its words are gone."
+    },
+    "discard": "Discard",
+    "keep": "Keep"
   },
   "library": {
     "changed": "You changed this agreement.",

@@ -39,6 +39,18 @@ const byKeyboard: Press = async (page, target) => {
   throw new Error(`Tab never reached ${target}`);
 };
 
+/** Asked on leaving an agreement with new words. */
+const question = (page: Page) =>
+  page.getByRole("dialog", { name: "Keep your changes to this agreement?" });
+
+async function answer(page: Page, press: Press, choice: string) {
+  await press(
+    page,
+    question(page).getByRole("button", { name: choice, exact: true }),
+  );
+  await expect(dialogOf(page)).toBeHidden();
+}
+
 async function openDeck(page: Page, press: Press) {
   await page.goto("/create/communication-methods", {
     waitUntil: "networkidle",
@@ -118,17 +130,47 @@ for (const viewport of windows) {
       await page.keyboard.press("Escape");
       await expect(button(page, "How it works")).toBeFocused();
       await page.keyboard.press("Escape");
-      await expect(
-        page.getByText("Leave this agreement without saving?"),
-      ).toBeVisible();
-      await byKeyboard(
-        page,
-        page.getByRole("button", { name: "Keep writing", exact: true }),
-      );
+      await expect(question(page)).toBeVisible();
+      // Escape on the question goes back to the agreement.
+      await page.keyboard.press("Escape");
+      await expect(question(page)).toBeHidden();
 
       await page.reload({ waitUntil: "networkidle" });
       await button(page, "How it works").click();
       await expect(box(page)).toHaveValue("Two people hold every key.");
+
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await answer(page, byKeyboard, "Keep");
+      await byKeyboard(page, cardOnDeck(page));
+      await expect(button(page, "How it works")).toHaveAccessibleDescription(
+        "Finished. Two people hold every key.",
+      );
+    });
+
+    test("the close button and a press outside ask too, and Discard drops the words", async ({
+      page,
+    }) => {
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      await button(page, "How it works").click();
+      await box(page).fill("Two people hold every key.");
+      await button(page, "Done").click();
+
+      await button(page, "Close").click();
+      await expect(question(page)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(question(page)).toBeHidden();
+
+      await page.mouse.click(4, 4);
+      await answer(page, byMouse, "Discard");
+
+      await cardOnDeck(page).click();
+      await expect(
+        button(page, "How it works"),
+      ).not.toHaveAccessibleDescription(/Two people hold every key/);
+      await button(page, "Close").click();
+      await expect(dialogOf(page)).toBeHidden();
     });
 
     test("Close, Back, Edit and Add your own section are easy to press", async ({

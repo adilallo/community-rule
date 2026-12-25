@@ -1,7 +1,16 @@
 import type { MethodCardWorkingCopy } from "../../../../lib/create/methodCardWorkingCopy";
+import type { MethodFacetGroupKey } from "../../../../lib/create/removeMethodCardFromFacetSelection";
 
 /** The words of the card that is open now, until they are saved or left. */
 const OPEN_CARD_KEY = "create-flow-open-card";
+
+/** Words a person closed a card on and chose to keep. They live as long as the draft. */
+const KEPT_CARDS_KEY = "create-flow-kept-cards";
+
+type KeptCard = { ruleId?: string; copy: MethodCardWorkingCopy };
+
+/** Set while the browser stores nothing, so Keep still holds on this page. */
+let keptInMemory: KeptCard[] | null = null;
 
 export type StoredOpenCard = {
   /** The deck it was opened on, or "review". */
@@ -62,4 +71,70 @@ export function readOpenCard(
   } catch {
     return null;
   }
+}
+
+function readKeptCards(): KeptCard[] {
+  if (keptInMemory) return keptInMemory;
+  try {
+    const cards: unknown = JSON.parse(
+      window.localStorage.getItem(KEPT_CARDS_KEY) ?? "[]",
+    );
+    return Array.isArray(cards)
+      ? cards.filter((card) => isWorkingCopy(card?.copy))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeKeptCards(cards: KeptCard[]): void {
+  try {
+    if (cards.length > 0) {
+      window.localStorage.setItem(KEPT_CARDS_KEY, JSON.stringify(cards));
+    } else {
+      window.localStorage.removeItem(KEPT_CARDS_KEY);
+    }
+    keptInMemory = null;
+  } catch {
+    keptInMemory = cards;
+  }
+}
+
+/** The kept cards of one part of this Rule, the last one kept first. */
+export function readKeptCopies(
+  ruleId: string | undefined,
+  group: MethodFacetGroupKey,
+): MethodCardWorkingCopy[] {
+  return readKeptCards()
+    .filter((card) => card.ruleId === ruleId && card.copy.group === group)
+    .map((card) => card.copy)
+    .reverse();
+}
+
+export function forgetKeptCopy(
+  ruleId: string | undefined,
+  { group, cardId }: Pick<MethodCardWorkingCopy, "group" | "cardId">,
+): void {
+  const cards = readKeptCards();
+  const others = cards.filter(
+    (card) =>
+      card.ruleId !== ruleId ||
+      card.copy.group !== group ||
+      card.copy.cardId !== cardId,
+  );
+  if (others.length < cards.length) writeKeptCards(others);
+}
+
+export function keepCopy(
+  ruleId: string | undefined,
+  copy: MethodCardWorkingCopy,
+): void {
+  forgetKeptCopy(ruleId, copy);
+  writeKeptCards([...readKeptCards(), { ruleId, copy }]);
+}
+
+/** For when the draft these words belong to is gone. */
+export function clearCardWords(): void {
+  clearOpenCard();
+  writeKeptCards([]);
 }

@@ -7,7 +7,7 @@ import {
   sameCreateFlowDraftSnapshot,
   wouldEmptyCreateFlowDraft,
 } from "../../../../lib/create/draftHydrationUtils";
-import { clearOpenCard } from "./openCardStorage";
+import { clearCardWords } from "./openCardStorage";
 
 /** Anonymous in-progress create flow (local only until magic-link transfer). */
 export const CREATE_FLOW_ANONYMOUS_KEY = "create-flow-anonymous" as const;
@@ -167,7 +167,7 @@ export function clearAnonymousCreateFlowStorage(options?: {
   } catch {
     // ignore
   }
-  clearOpenCard();
+  clearCardWords();
   lastSeenRev = 0;
   if (options?.preservePendingAvatar) return;
   forgetFlushedCommunityAvatarUrl();
