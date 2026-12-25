@@ -203,13 +203,16 @@ describe("Save and exit for a guest without an email", () => {
   it("offers a link, and a way out that keeps the draft in the browser", async () => {
     const { user, dialog } = await openDialog();
     await user.click(
-      within(dialog).getByRole("button", { name: login.leaveWithoutEmail }),
+      within(dialog).getAllByRole("button", {
+        name: login.leaveWithoutEmail,
+      })[0],
     );
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith("/");
     expect(storedDraft().title).toBe(DRAFT.title);
     expect(linksAsked()).toHaveLength(0);
     expect(saveLinkSentMessage.take()).toBeNull();
+    expect(draftSavedMessage.take()).toBeNull();
   });
 
   it("goes nowhere and gives focus back when it is closed with Escape", async () => {
