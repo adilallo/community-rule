@@ -14,7 +14,10 @@ import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/
 import type { CreateFlowState } from "../../app/(app)/create/types";
 
 // An agreement left open with changes opens again on the next visit.
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 function catalogChipName(label: string) {
   return new RegExp(`^${label}(, missing (words|signals))?$`);
@@ -1015,6 +1018,40 @@ describe("FinalReviewScreen — chip detail modal", () => {
     expect(
       screen.queryByRole("button", { name: "Undo" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("puts a deselected agreement back with words that were not saved yet", async () => {
+    let latest: CreateFlowState = {};
+    render(
+      <FinalReviewWithStateProbe
+        onState={(s) => {
+          latest = s;
+        }}
+        initial={{
+          title: "Oak Park Commons",
+          selectedCommunicationMethodIds: ["signal"],
+        }}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: catalogChipName("Signal") }),
+    );
+    typePrinciple("Edited principle");
+    openSection("Done");
+    openSection("Deselect");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(latest.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(latest.communicationMethodDetailsById?.signal).toBeUndefined();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: catalogChipName("Signal") }),
+    );
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Core principle and scope",
+      }),
+    ).toHaveAccessibleDescription("Finished. Edited principle");
   });
 
   it("names what a row's agreements leave open", async () => {

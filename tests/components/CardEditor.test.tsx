@@ -8,6 +8,7 @@ import { MembershipMethodsScreen } from "../../app/(app)/create/screens/card/Mem
 import { DecisionApproachesScreen } from "../../app/(app)/create/screens/right-rail/DecisionApproachesScreen";
 import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { prepareFreshCreateFlowEntrySync } from "../../app/(app)/create/utils/prepareFreshCreateFlowEntry";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import {
   communicationPresetFor,
@@ -330,6 +331,94 @@ describe("a card in the Rule", () => {
     expect(
       screen.queryByText("Signal is not in your Rule now."),
     ).not.toBeInTheDocument();
+  });
+
+  it.each(["closing it with Keep", "Done"])(
+    "comes back with its unsaved words after %s, Deselect and Undo",
+    async (path) => {
+      const { unmount } = openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+      await openCard("signal");
+      await press("Core principle and scope");
+      await replaceWords("Edited principle");
+      await press("Done");
+      if (path !== "Done") {
+        await press("Close");
+        await answer(CHANGED, "Keep");
+        await openCard("signal");
+      }
+
+      for (let round = 0; round < 2; round += 1) {
+        await press("Deselect");
+        await user.click(screen.getByRole("button", { name: "Undo" }));
+        expect(state).toMatchObject(SAVED_SIGNAL);
+        await openCard("signal");
+        expect(button("Core principle and scope")).toHaveAccessibleDescription(
+          "Finished. Edited principle",
+        );
+      }
+      await press("Deselect");
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+      unmount();
+
+      openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await openCard("signal");
+      expect(button("Core principle and scope")).toHaveAccessibleDescription(
+        "Finished. Edited principle",
+      );
+      expect(state).toMatchObject(SAVED_SIGNAL);
+      await press("Save");
+      expect(state.communicationMethodDetailsById?.signal?.corePrinciple).toBe(
+        "Edited principle",
+      );
+    },
+  );
+
+  it("leaves no words behind when Deselect is not undone", async () => {
+    const { unmount } = openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Edited principle");
+    await press("Done");
+    await press("Close");
+    await answer(CHANGED, "Keep");
+    await openCard("signal");
+    await press("Deselect");
+
+    const opensEmpty = async () => {
+      await openCard("signal");
+      expect(button("Add to Rule")).toBeInTheDocument();
+      expect(
+        button("Core principle and scope"),
+      ).not.toHaveAccessibleDescription(/principle$/);
+      await press("Close");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    };
+    await opensEmpty();
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+    unmount();
+    openDeck(CommunicationMethodsScreen);
+    await opensEmpty();
+  });
+
+  it("starts over without the words that Undo brought back", async () => {
+    const { unmount } = openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Edited principle");
+    await press("Done");
+    await press("Deselect");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    unmount();
+    prepareFreshCreateFlowEntrySync();
+
+    openDeck(CommunicationMethodsScreen);
+    await openCard("signal");
+    expect(button("Core principle and scope")).not.toHaveAccessibleDescription(
+      /principle$/,
+    );
   });
 
   it("goes back to the library agreement and can undo that", async () => {
@@ -983,6 +1072,36 @@ describe("an agreement of the community's own", () => {
       }),
     ).toHaveValue("Channel 5 at 7 pm.");
     expect(button("Deselect")).toBeInTheDocument();
+  });
+
+  it("comes back with its unsaved words after Deselect and Undo, and not without Undo", async () => {
+    openDeck(CommunicationMethodsScreen, {
+      selectedCommunicationMethodIds: [OWN_CARD],
+      customMethodCardMetaById: {
+        [OWN_CARD]: { label: "My policy", supportText: "" },
+      },
+    });
+    const text = () =>
+      within(dialog()).getByRole("textbox", {
+        name: "What does your community do?",
+      });
+    await openCard(OWN_CARD);
+    await user.type(text(), "We ask first.");
+    await press("Deselect");
+    expect(cardOnDeck(OWN_CARD)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(state.customMethodCardFieldBlocksById?.[OWN_CARD]).toBeUndefined();
+    await openCard(OWN_CARD);
+    expect(text()).toHaveValue("We ask first.");
+
+    await press("Deselect");
+    await user.click(
+      screen.getByRole("button", { name: /^Write your own agreement/ }),
+    );
+    expect(text()).toHaveValue("");
+    expect(
+      within(dialog()).getByRole("textbox", { name: "Name this agreement" }),
+    ).toHaveValue("");
   });
 
   it("can be written when all it had was a name", async () => {

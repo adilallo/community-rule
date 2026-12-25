@@ -126,6 +126,8 @@ export function useMethodCardEditor(
   const [removed, setRemoved] = useState<{
     card: RemovedMethodCard;
     name: string;
+    /** Words that were not saved into the Rule yet. */
+    unsaved?: MethodCardWorkingCopy;
   } | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const sessionRef = useRef<Session | null>(null);
@@ -263,11 +265,18 @@ export function useMethodCardEditor(
     clearOpenCard();
     forgetKeptCopy(ruleId, current.copy);
     show(null);
-    if (card) setRemoved({ card, name: current.opened.name });
+    if (card) {
+      setRemoved({
+        card,
+        name: current.opened.name,
+        unsaved: changed ? current.copy : undefined,
+      });
+    }
   };
 
   const undoDeselect = () => {
     if (!removed) return;
+    if (removed.unsaved) keepCopy(ruleId, removed.unsaved);
     // On final review the card is only on the page again after this update.
     flushSync(() => {
       markCreateFlowInteraction();

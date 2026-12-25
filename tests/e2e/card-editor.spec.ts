@@ -152,6 +152,49 @@ for (const viewport of windows) {
       );
     });
 
+    test("kept words come back after Deselect and Undo, also after a reload", async ({
+      page,
+    }) => {
+      await openDeck(page, byKeyboard);
+      await byKeyboard(page, cardOnDeck(page));
+      await byKeyboard(page, button(page, "How it works"));
+      await box(page).fill("Two people hold every key.");
+      await byKeyboard(page, button(page, "Done"));
+      await byKeyboard(page, button(page, "Add to Rule"));
+
+      await byKeyboard(page, cardOnDeck(page));
+      await byKeyboard(page, button(page, "How it works"));
+      await box(page).fill("Three people hold every key.");
+      await byKeyboard(page, button(page, "Done"));
+      await byKeyboard(page, button(page, "Close"));
+      await answer(page, byKeyboard, "Keep");
+
+      await byKeyboard(page, cardOnDeck(page));
+      await byKeyboard(page, button(page, "Deselect"));
+      await byKeyboard(
+        page,
+        page.getByRole("button", { name: "Undo", exact: true }),
+      );
+      await expect(cardOnDeck(page)).toBeFocused();
+
+      // Reloaded with the agreement closed, so only Undo can have kept them.
+      await page.reload({ waitUntil: "networkidle" });
+      await seeAll(page, byKeyboard);
+      await byKeyboard(page, cardOnDeck(page));
+      await expect(button(page, "Deselect")).toBeVisible();
+      await expect(button(page, "How it works")).toHaveAccessibleDescription(
+        "Finished. Three people hold every key.",
+      );
+
+      // The Rule still has the saved words underneath.
+      await byKeyboard(page, button(page, "Close"));
+      await answer(page, byKeyboard, "Discard");
+      await byKeyboard(page, cardOnDeck(page));
+      await expect(button(page, "How it works")).toHaveAccessibleDescription(
+        "Finished. Two people hold every key.",
+      );
+    });
+
     test("the close button and a press outside ask too, and Discard drops the words", async ({
       page,
     }) => {
