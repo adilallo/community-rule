@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from "vitest";
-import { screen, render as rtlRender } from "@testing-library/react";
+import { screen, within, render as rtlRender } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
 import { MessagesProvider } from "../../app/contexts/MessagesContext";
@@ -8,7 +8,11 @@ import MarketingCaseStudyLayout from "../../app/(marketing-case-study)/layout";
 import messages from "../../messages/en/index";
 import marketingMessages from "../../messages/en/marketing";
 import { getTranslation } from "../../lib/i18n/getTranslation";
-import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
+import {
+  USE_CASE_DETAIL_SLUGS,
+  useCaseContentKeyForSlug,
+} from "../../lib/useCaseSyntheticPost";
+import { readLastPublishedRule } from "../../lib/create/lastPublishedRule";
 
 const mockPush = vi.fn();
 const mockOpenLogin = vi.fn();
@@ -37,13 +41,37 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
   return {
     ...actual,
     fetchAuthSession: () => mockFetchAuthSession(),
-    duplicateUseCaseTemplate: (slug) => mockDuplicateUseCaseTemplate(slug),
+    duplicateUseCaseTemplate: (...args) => mockDuplicateUseCaseTemplate(...args),
   };
 });
 
 vi.mock("../../app/(app)/create/hooks/useCreateFlowMdUp", () => ({
   useCreateFlowMdUp: () => true,
 }));
+
+async function openCopyDialog(user, slug = "food-not-bombs") {
+  mockDuplicateUseCaseTemplate.mockReset();
+  mockPush.mockClear();
+  mockFetchAuthSession.mockResolvedValue({
+    user: { id: "u1", email: "a@b.c" },
+  });
+  rtlRender(
+    <MessagesProvider messages={marketingMessages}>
+      {await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) })}
+    </MessagesProvider>,
+  );
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.pages.useCasesCompletedRule.topNav.duplicateAriaLabel,
+    }),
+  );
+  const dialog = within(await screen.findByRole("dialog"));
+  return {
+    dialog,
+    name: dialog.getByLabelText("What is your community called?"),
+    confirm: dialog.getByRole("button", { name: "Make a copy" }),
+  };
+}
 
 describe("UseCaseCompletedRulePage", () => {
   test.each(USE_CASE_DETAIL_SLUGS)(
@@ -223,82 +251,106 @@ describe("UseCaseCompletedRulePage", () => {
     expect(mockDuplicateUseCaseTemplate).not.toHaveBeenCalled();
   });
 
-  test("Duplicate saves to profile when signed in", async () => {
+  test("A session that cannot be read says so and does not ask to log in", async () => {
     const user = userEvent.setup();
-    mockPush.mockClear();
-    mockFetchAuthSession.mockResolvedValue({
-      user: { id: "u1", email: "a@b.c" },
-    });
-    mockDuplicateUseCaseTemplate.mockResolvedValue({
-      ok: true,
-      id: "rule-copy",
-      title: "Boulder Food Not Bombs Template (Copy)",
-    });
-
+    mockOpenLogin.mockClear();
+    mockFetchAuthSession.mockResolvedValue({ user: null, failed: true });
     render(
       await UseCaseCompletedRulePage({
         params: Promise.resolve({ slug: "food-not-bombs" }),
       }),
     );
-
     await user.click(
       screen.getByRole("button", {
         name: messages.pages.useCasesCompletedRule.topNav.duplicateAriaLabel,
       }),
     );
-    expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledWith("food-not-bombs");
-    expect(mockPush).toHaveBeenCalledWith("/profile");
+    expect(
+      await screen.findByText("Something went wrong. Try again."),
+    ).toBeInTheDocument();
+    expect(mockOpenLogin).not.toHaveBeenCalled();
   });
 
-  test("A double tap on Make a copy asks for one copy", async () => {
-    const user = userEvent.setup();
-    mockDuplicateUseCaseTemplate.mockClear();
-    mockFetchAuthSession.mockResolvedValue({
-      user: { id: "u1", email: "a@b.c" },
-    });
-    mockDuplicateUseCaseTemplate.mockResolvedValue({ ok: true, id: "copy" });
-    render(
-      await UseCaseCompletedRulePage({
-        params: Promise.resolve({ slug: "food-not-bombs" }),
-      }),
-    );
+  test.each(USE_CASE_DETAIL_SLUGS)(
+    "Make a copy of %s asks for a name, then opens Copy ready",
+    async (slug) => {
+      const user = userEvent.setup();
+      const { dialog, name, confirm } = await openCopyDialog(user, slug);
+      const fixture =
+        messages.pages.useCasesCompletedRules[useCaseContentKeyForSlug(slug)];
+      expect(
+        dialog.getByText(`Stays with ${fixture.title}`),
+      ).toBeInTheDocument();
+      expect(dialog.getByText(/It saves to a@b\.c\./)).toBeInTheDocument();
 
-    await user.dblClick(
-      screen.getByRole("button", {
-        name: messages.pages.useCasesCompletedRule.topNav.duplicateAriaLabel,
-      }),
-    );
-    expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledTimes(1);
+      await user.click(confirm);
+      expect(mockDuplicateUseCaseTemplate).not.toHaveBeenCalled();
+
+      mockDuplicateUseCaseTemplate.mockResolvedValue({
+        ok: true,
+        id: "rule-copy",
+        title: "Cedar Tenants",
+        summary: null,
+        document: fixture.document,
+        copiedFromTitle: fixture.title,
+        copiedNameHit: null,
+      });
+      await user.type(name, "Cedar Tenants");
+      await user.dblClick(confirm);
+      expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledTimes(1);
+      expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledWith(
+        slug,
+        "Cedar Tenants",
+      );
+      expect(mockPush).toHaveBeenCalledWith("/create/completed?copied=1");
+      expect(readLastPublishedRule()).toMatchObject({
+        id: "rule-copy",
+        title: "Cedar Tenants",
+        summary: null,
+        copiedFromTitle: fixture.title,
+      });
+    },
+  );
+
+  test("Cancel makes no copy", async () => {
+    const user = userEvent.setup();
+    const { dialog, name } = await openCopyDialog(user);
+    await user.type(name, "Cedar Tenants");
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mockDuplicateUseCaseTemplate).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   test("A failed copy says so in the site's words and can be tried again", async () => {
     const user = userEvent.setup();
-    mockDuplicateUseCaseTemplate.mockClear();
-    mockFetchAuthSession.mockResolvedValue({
-      user: { id: "u1", email: "a@b.c" },
-    });
+    const { dialog, name, confirm } = await openCopyDialog(user);
     mockDuplicateUseCaseTemplate.mockResolvedValue({
       ok: false,
       error: "P2024 pool timeout",
       status: 500,
     });
-    render(
-      await UseCaseCompletedRulePage({
-        params: Promise.resolve({ slug: "food-not-bombs" }),
-      }),
-    );
-    const copy = screen.getByRole("button", {
-      name: messages.pages.useCasesCompletedRule.topNav.duplicateAriaLabel,
-    });
-
-    await user.click(copy);
+    await user.type(name, "Cedar Tenants");
+    await user.click(confirm);
     expect(
-      await screen.findByText("Something went wrong. Try again."),
+      await dialog.findByText("Could not make a copy. Try again."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/P2024/)).not.toBeInTheDocument();
-
-    await user.click(copy);
+    await user.click(confirm);
     expect(mockDuplicateUseCaseTemplate).toHaveBeenCalledTimes(2);
+  });
+
+  test("A session that ended in between asks to log in", async () => {
+    const user = userEvent.setup();
+    const { name, confirm } = await openCopyDialog(user);
+    mockOpenLogin.mockClear();
+    mockDuplicateUseCaseTemplate.mockResolvedValue({ ok: false, status: 401 });
+    await user.type(name, "Cedar Tenants");
+    await user.click(confirm);
+    expect(mockOpenLogin).toHaveBeenCalledWith(
+      expect.objectContaining({ nextPath: "/use-cases/food-not-bombs/rule" }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("Return navigates to use case detail", async () => {

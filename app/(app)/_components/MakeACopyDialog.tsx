@@ -4,14 +4,14 @@
  * Figma: "Invite - Make a copy" (24393:23552), phone (24397:24312)
  */
 import { useId, useRef, useState, type FormEvent } from "react";
-import TextInput from "../../../components/controls/TextInput";
-import Dialog from "../../../components/modals/Dialog";
-import { useTranslation } from "../../../contexts/MessagesContext";
+import TextInput from "../../components/controls/TextInput";
+import Dialog from "../../components/modals/Dialog";
+import { useTranslation } from "../../contexts/MessagesContext";
 import {
   communityPossessive,
   inviteRuleCountsInDigits,
   inviteRuleCountsSpoken,
-} from "../../../../lib/create/ruleInviteCardMeta";
+} from "../../../lib/create/ruleInviteCardMeta";
 
 const COMMUNITY_NAME_MAX = 48;
 
@@ -21,7 +21,7 @@ export function MakeACopyDialog({
   originalName,
   document,
   viewerEmail,
-  error,
+  failed,
   onConfirm,
 }: {
   isOpen: boolean;
@@ -29,10 +29,10 @@ export function MakeACopyDialog({
   originalName: string;
   document: Record<string, unknown>;
   viewerEmail: string;
-  error: string | null;
+  failed: boolean;
   onConfirm: (_title: string) => void;
 }) {
-  const t = useTranslation("pages.invite");
+  const t = useTranslation("modals.makeACopy");
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
@@ -67,8 +67,8 @@ export function MakeACopyDialog({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title={t("dialogTitle")}
-      description={t("dialogDescription")
+      title={t("title")}
+      description={t("description")
         .replace("{possessive}", communityPossessive(originalName))
         .replace("{counts}", inviteRuleCountsSpoken(document))}
       showCancelButton
@@ -76,7 +76,7 @@ export function MakeACopyDialog({
       cancelButtonText={t("cancel")}
       nextButtonText={t("confirm")}
       nextButtonForm={formId}
-      error={error}
+      error={failed ? t("copyFailed") : null}
       onCancel={onClose}
     >
       <form id={formId} noValidate onSubmit={handleSubmit}>

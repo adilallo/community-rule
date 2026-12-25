@@ -52,6 +52,7 @@ import ruleDetail from "./pages/ruleDetail.json";
 import navigation from "./navigation.json";
 import metadata from "./metadata.json";
 import modalsShare from "./modals/share.json";
+import modalsMakeACopy from "./modals/makeACopy.json";
 import modalsPopoverExport from "./modals/popoverExport.json";
 import modalsAskOrganizerInquiry from "./modals/askOrganizerInquiry.json";
 import createTopNav from "./create/topNav.json";
@@ -101,6 +102,7 @@ const marketingMessages = {
   metadata,
   modals: {
     share: modalsShare,
+    makeACopy: modalsMakeACopy,
     popoverExport: modalsPopoverExport,
     askOrganizerInquiry: modalsAskOrganizerInquiry,
   },

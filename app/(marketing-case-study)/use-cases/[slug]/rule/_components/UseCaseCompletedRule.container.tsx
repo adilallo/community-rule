@@ -22,7 +22,7 @@ function UseCaseCompletedRuleContainerComponent({
   const [actionBanner, setActionBanner] =
     useState<UseCaseCompletedRuleActionBanner | null>(null);
 
-  const { copyPageLink, handleDuplicate } = useUseCaseCompletedRuleActions({
+  const { copyPageLink, openCopy, ...copy } = useUseCaseCompletedRuleActions({
     slug,
     fixture,
     setActionBanner,
@@ -42,10 +42,14 @@ function UseCaseCompletedRuleContainerComponent({
       duplicateAriaLabel={tTopNav("duplicateAriaLabel")}
       exitLabel={tTopNav("return")}
       onShare={() => void copyPageLink()}
-      onDuplicate={() => void handleDuplicate()}
+      onDuplicate={() => void openCopy()}
       onExit={() => router.push(`/use-cases/${slug}`)}
       actionBanner={actionBanner}
       onActionBannerClose={() => setActionBanner(null)}
+      copyEmail={copy.copyEmail}
+      copyFailed={copy.copyFailed}
+      onCopyClose={copy.closeCopy}
+      onCopyConfirm={(communityName) => void copy.confirmCopy(communityName)}
     />
   );
 }

@@ -838,20 +838,34 @@ export type MakeCopyRuleResult =
     }
   | { ok: false; error: string; status: number };
 
-export async function makeCopyPublishedRule(
+export function makeCopyPublishedRule(
   id: string,
   title: string,
 ): Promise<MakeCopyRuleResult> {
+  return requestCopy(`/api/rules/${encodeURIComponent(id)}/make-copy`, title);
+}
+
+export function duplicateUseCaseTemplate(
+  slug: string,
+  title: string,
+): Promise<MakeCopyRuleResult> {
+  return requestCopy(
+    `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
+    title,
+  );
+}
+
+async function requestCopy(
+  path: string,
+  title: string,
+): Promise<MakeCopyRuleResult> {
   try {
-    const res = await fetch(
-      `/api/rules/${encodeURIComponent(id)}/make-copy`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: jsonHeaders,
-        body: JSON.stringify({ title }),
-      },
-    );
+    const res = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: jsonHeaders,
+      body: JSON.stringify({ title }),
+    });
     const data = (await safeParseJsonResponse(res)) as {
       rule?: {
         id: string;
@@ -942,44 +956,6 @@ export async function duplicatePublishedRule(
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(id)}/duplicate`,
-      {
-        method: "POST",
-        credentials: "include",
-      },
-    );
-    const data = (await safeParseJsonResponse(res)) as {
-      rule?: { id: string; title: string };
-    } | null;
-    const rule = data && typeof data === "object" ? data.rule : undefined;
-    if (!res.ok || !rule) {
-      const fromBody =
-        data && typeof data === "object" ? readApiErrorMessage(data) : null;
-      const msg =
-        fromBody && fromBody !== "Request failed"
-          ? fromBody
-          : PUBLISH_FAILED_FALLBACK;
-      return {
-        ok: false as const,
-        error: msg,
-        status: res.status,
-      };
-    }
-    return { ok: true, id: rule.id, title: rule.title };
-  } catch {
-    return {
-      ok: false as const,
-      error: DRAFT_SAVE_NETWORK_ERROR,
-      status: 0,
-    };
-  }
-}
-
-export async function duplicateUseCaseTemplate(
-  slug: string,
-): Promise<DuplicateRuleResult> {
-  try {
-    const res = await fetch(
-      `/api/use-cases/${encodeURIComponent(slug)}/duplicate`,
       {
         method: "POST",
         credentials: "include",

@@ -20,24 +20,19 @@ import { makeCopyPublishedRule } from "../../../../lib/create/api";
 import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
-import {
-  CREATE_FLOW_COPIED_QUERY,
-  CREATE_FLOW_COPIED_VALUE,
-} from "../../../../lib/create/invitePaths";
 import { formatInviteLastChanged } from "../../../../lib/create/inviteLastChanged";
-import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import {
   downloadStoredRuleAsPdf,
   printStoredRule,
 } from "../../../../lib/create/ruleExport";
-import { createCompletedPath } from "../../create/utils/createFlowPaths";
+import { copyReadyPath } from "../../create/utils/copyReadyPath";
 import { CreateFlowHeaderLockup } from "../../create/components/CreateFlowHeaderLockup";
 import {
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "../../create/components/createFlowLayoutTokens";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
-import { MakeACopyDialog } from "./MakeACopyDialog";
+import { MakeACopyDialog } from "../../_components/MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
 import { RuleFactRow } from "../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
@@ -81,7 +76,7 @@ export function InvitedRuleView({
   const router = useRouter();
   const [copyOpen, setCopyOpen] = useState(openCopyDialog);
   const copyingRef = useRef(false);
-  const [copyError, setCopyError] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [bannerOpen, setBannerOpen] = useState(true);
   const [outputError, setOutputError] = useState<{
     title: string;
@@ -159,33 +154,20 @@ export function InvitedRuleView({
     async (communityName: string) => {
       if (copyingRef.current) return;
       copyingRef.current = true;
-      setCopyError(null);
+      setCopyFailed(false);
       const result = await makeCopyPublishedRule(ruleId, communityName);
       if (result.ok === false) {
         copyingRef.current = false;
-        setCopyError(t("copyFailed"));
+        setCopyFailed(true);
         return;
       }
-      writeLastPublishedRule({
-        id: result.id,
-        title: result.title,
-        summary: result.summary,
-        document: result.document,
-        finishedAt: new Date().toISOString(),
-        copiedFromTitle: result.copiedFromTitle,
-        copiedNameHit: result.copiedNameHit,
-      });
-      router.push(
-        createCompletedPath({
-          [CREATE_FLOW_COPIED_QUERY]: CREATE_FLOW_COPIED_VALUE,
-        }),
-      );
+      router.push(copyReadyPath(result));
     },
-    [ruleId, router, t],
+    [ruleId, router],
   );
 
   const openCopy = () => {
-    setCopyError(null);
+    setCopyFailed(false);
     setCopyOpen(true);
   };
 
@@ -374,7 +356,7 @@ export function InvitedRuleView({
         originalName={title}
         document={document}
         viewerEmail={viewerEmail}
-        error={copyError}
+        failed={copyFailed}
         onConfirm={(communityName) => {
           void handleCopy(communityName);
         }}

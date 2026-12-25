@@ -7,6 +7,7 @@ import { communityPossessive } from "../../../../../../lib/create/ruleInviteCard
 import CreateFlowTopNav from "../../../../../components/navigation/CreateFlowTopNav";
 import Alert from "../../../../../components/modals/Alert";
 import { CreateFlowHeaderLockup } from "../../../../../(app)/create/components/CreateFlowHeaderLockup";
+import { MakeACopyDialog } from "../../../../../(app)/_components/MakeACopyDialog";
 import type { UseCaseCompletedRuleViewProps } from "./UseCaseCompletedRule.types";
 
 export function UseCaseCompletedRuleView({
@@ -22,6 +23,10 @@ export function UseCaseCompletedRuleView({
   onExit,
   actionBanner,
   onActionBannerClose,
+  copyEmail,
+  copyFailed,
+  onCopyClose,
+  onCopyConfirm,
 }: UseCaseCompletedRuleViewProps) {
   const pageBg = fixture.pageBackground;
 
@@ -86,6 +91,15 @@ export function UseCaseCompletedRuleView({
           </div>
         ) : null}
       </div>
+      <MakeACopyDialog
+        isOpen={copyEmail !== null}
+        onClose={onCopyClose}
+        originalName={fixture.title}
+        document={fixture.document}
+        viewerEmail={copyEmail ?? ""}
+        failed={copyFailed}
+        onConfirm={onCopyConfirm}
+      />
     </>
   );
 }

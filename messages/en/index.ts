@@ -43,6 +43,7 @@ import metadata from "./metadata.json";
 import modalsShare from "./modals/share.json";
 import modalsShareGuest from "./modals/shareGuest.json";
 import modalsRecordAgreement from "./modals/recordAgreement.json";
+import modalsMakeACopy from "./modals/makeACopy.json";
 import modalsDeleteAccount from "./modals/deleteAccount.json";
 import modalsPopoverExport from "./modals/popoverExport.json";
 import modalsAskOrganizerInquiry from "./modals/askOrganizerInquiry.json";
@@ -172,6 +173,7 @@ export default {
     share: modalsShare,
     shareGuest: modalsShareGuest,
     recordAgreement: modalsRecordAgreement,
+    makeACopy: modalsMakeACopy,
     deleteAccount: modalsDeleteAccount,
     popoverExport: modalsPopoverExport,
     askOrganizerInquiry: modalsAskOrganizerInquiry,
