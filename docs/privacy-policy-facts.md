@@ -34,7 +34,7 @@ Loading a public page logged out sets none.
 | `cr_rule_claim`          | Someone finishes a Rule without logging in                                                                                   | 30 days, or until a login claims the Rule | `lib/server/guestRuleClaim.ts`            |
 | `cr_anon_pub`            | Someone finishes a Rule without logging in. A random code that keeps people on one network from sharing one publishing limit | 30 days                                   | `lib/server/anonymousPublish.ts`          |
 | `cr_upload_grant`        | Someone adds a logo without logging in. It lets that browser show the logo and attach it to their Rule                       | 30 days                                   | `lib/server/uploads/uploadGrantCookie.ts` |
-| `workshop_inquiry_admin` | The team opens the workshop messages page with its password                                                                  | 12 hours                                  | `lib/server/workshopInquiryAdmin.ts`      |
+| `workshop_inquiry_admin` | The team opens the workshop messages page or the weekly counts page with its password                                        | 12 hours                                  | `lib/server/workshopInquiryAdmin.ts`      |
 
 The workshop form keeps no answers in a cookie.
 
@@ -82,6 +82,19 @@ type and changes each month. Beside the code it keeps the browser,
 system, device type, screen size, language, and the country, region and
 city worked out from the IP address. It has no column for the IP address
 itself.
+
+**Weekly totals**, in our own database. The `WeeklyCount` table has one row a
+week with four numbers: Rules started, save links sent, Rules finished and, of
+those, Rules with a first invitation sent within seven days. It holds no time,
+address, account or Rule. The numbers stay when a Rule or an account is
+deleted. Counting begins with the launch. See `lib/server/weeklyCounts.ts`.
+
+- To count each event once, a finished Rule carries a yes/no mark that its
+  first invitation has not been counted yet. No page or export shows it.
+- When a new Rule gets its first answer, the browser sends an empty request
+  without cookies. Browsers that ask not to be tracked send it too, because
+  it says nothing about the person. The network address is used only for an
+  hourly limit, in memory, and is not stored with the number.
 
 ## Product copy the build already matches
 

@@ -22,6 +22,7 @@ import about from "./pages/about.json";
 import workshops from "./pages/workshops.json";
 import workshopInquiries from "./pages/workshopInquiries.json";
 import ruleCounts from "./pages/ruleCounts.json";
+import weeklyCounts from "./pages/weeklyCounts.json";
 import useCases from "./pages/useCases.json";
 import useCasesDetail from "./pages/useCasesDetail.json";
 import useCasesCompletedRules from "./pages/useCasesCompletedRules.json";
@@ -114,6 +115,7 @@ export default {
     workshops,
     workshopInquiries,
     ruleCounts,
+    weeklyCounts,
     useCases,
     useCasesDetail,
     useCasesCompletedRules,

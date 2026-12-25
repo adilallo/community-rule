@@ -90,6 +90,7 @@ const DECISIONS: Record<string, [address: string, reported: string]> = {
     "/use-cases/food-not-bombs/rule",
     "/use-cases/food-not-bombs/rule",
   ],
+  "/weekly-counts": ["/weekly-counts", "/other/"],
   "/workshop-inquiries": ["/workshop-inquiries", "/other/"],
   "/workshops": ["/workshops", "/workshops"],
 };

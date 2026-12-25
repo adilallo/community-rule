@@ -322,6 +322,8 @@ persist across image updates unless changed:
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
 | `WORKSHOP_INQUIRY_PURGE_TOKEN` | Bearer token for `POST /api/workshop-inquiries/purge`. Unset hides that route. |
+| `WORKSHOP_INQUIRY_ADMIN_TOKEN` | Shared password for `/workshop-inquiries`, its CSV export and `/weekly-counts`. Whoever has it can read both. Unset hides them. |
+| `WEEKLY_COUNTS_START` | When the weekly counts begin, as a full date and time with its zone, such as `2027-01-19T12:00:00-07:00`. Unset or without a zone: 19 January 2027, midnight in Denver (§9.1). |
 | `RULE_ADMIN_EMAILS` | Named admins. Comma-separated. Can open private Rules, `/rule-counts` and `/monitor` after logging in with a login link; opening an invitation email is not enough. Unset: nobody can open `/monitor`. Every admin read or change of a private Rule is logged. If the log row cannot be written, the admin gets an error and the Rule stays closed and unchanged. |
 | `NEXT_PUBLIC_UMAMI_SRC` | Umami script URL. Unset: no tracker. Pair with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`. Read at request time. |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
@@ -452,6 +454,20 @@ node --env-file=.env --import tsx scripts/send-rule-follow-up.ts
 Named admins can read finished-Rule counts (folded under five) at
 `/rule-counts`, or `GET /api/ops/rule-counts` with the same session or
 `Authorization: Bearer $OPS_PRUNE_TOKEN`.
+
+The team can read four totals a week at `/weekly-counts`, with the
+workshop password: Rules started, save links sent, Rules finished and, of
+those, Rules with a first invitation sent within seven days. Weeks begin on
+Monday in Denver. The `WeeklyCount` table holds only the numbers, so nothing
+in it can be corrected or traced back later:
+
+- Test Rules made after the start stay in the totals. Test before it, or
+  move `WEEKLY_COUNTS_START` to after the test.
+- A total never holds up or undoes what it counts. A log line with the scope
+  `weeklyCounts` means one event is missing from the total it names.
+- A log line with the scope `createFlow.started` means more than 200 Rules
+  were started in an hour, or someone is sending false ones. The rest of that
+  hour is not counted.
 
 ### 9.2 Logs
 

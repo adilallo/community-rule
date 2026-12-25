@@ -89,8 +89,11 @@ per-app in the manifest and provisioned at install time.
   (`start.sh` chowns `/app/data` for the `node` user). When unset, upload
   routes return `server_misconfigured`. See the [API reference](../api.md).
 - `WORKSHOP_INQUIRY_ADMIN_TOKEN` — unlocks the workshop inquiry view and
-  export via a signed cookie. The purge route uses a separate
+  export, and `/weekly-counts`, via a signed cookie. The purge route uses a separate
   `WORKSHOP_INQUIRY_PURGE_TOKEN` bearer credential.
+- `WEEKLY_COUNTS_START` — optional. When the weekly counts begin (runbook
+  §9.1). Set it when the switch to `communityrule.info` is not at midnight
+  in Denver on 19 January 2027.
 - `RULE_ADMIN_EMAILS` — comma-separated named admins. Required on staging
   so `/rule-counts` exists and an admin read of a private Rule is logged.
 - `OPS_PRUNE_TOKEN` — bearer token for `POST /api/ops/prune` and
@@ -390,6 +393,9 @@ out of logs. Never run these checks against a restored copy.
 - [ ] **Rule counts** return 401 logged out, or 404 when both access methods
       are disabled. When configured, a named admin or the ops bearer token
       gets 200. Check `/rule-counts` with a named admin login.
+- [ ] **Weekly counts** open at `/weekly-counts` with the workshop password
+      and show the intended start. Test Rules made after the start stay in
+      the totals, so test first or move `WEEKLY_COUNTS_START` past the test.
 - [ ] **Umami**, if enabled, appears in the homepage HTML. Confirm cookie
       settings with the operator.
 
