@@ -411,13 +411,20 @@ export function useCreateFlowFinalize({
         // An unfinished send proves the Rule is theirs: they are logged out.
         const guestCannotUpdate =
           isGuest &&
-          !sendUnfinished &&
           (updateResult.status === 401 ||
             updateResult.status === 403 ||
             updateResult.status === 404);
-        if (!guestCannotUpdate) {
+        // A copy always has an account, so this id is not a leftover: a new
+        // Rule would hold the changes and the copy would silently miss them.
+        const needsOwner =
+          guestCannotUpdate && sameRule?.copiedFromTitle !== undefined;
+        if (!guestCannotUpdate || sendUnfinished || needsOwner) {
           setIsPublishing(false);
-          if (updateResult.status === 401 || (isGuest && sendUnfinished)) {
+          if (
+            updateResult.status === 401 ||
+            needsOwner ||
+            (isGuest && sendUnfinished)
+          ) {
             openLogin({
               variant: "default",
               nextPath: loginReturnPath,

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { hashSessionToken } from "../../lib/server/hash";
 
 /**
@@ -119,8 +119,11 @@ async function downloaded(page: Page, start: () => Promise<void>) {
   };
 }
 
-/** Sends the open form, with no mail, and follows the link it asked for. */
-async function logInFromDialog(page: Page) {
+/**
+ * Sends the open form, with no mail, and follows the link it asked for in
+ * `tab`. The account has a draft, so a link that carries one asks which to keep.
+ */
+async function logInFromDialog(page: Page, tab = page) {
   const asked = page.waitForRequest("**/api/auth/magic-link/request");
   await page.route("**/api/auth/magic-link/request", (route) =>
     route.fulfill({ json: { ok: true } }),
@@ -128,9 +131,10 @@ async function logInFromDialog(page: Page) {
   await loginDialog(page)
     .getByRole("button", { name: "Send login link" })
     .click();
-  const { email, next } = (await asked).postDataJSON() as {
+  const { email, next, draft } = (await asked).postDataJSON() as {
     email: string;
     next: string;
+    draft?: Prisma.InputJsonObject;
   };
   expect(email).toBe(reader.email);
   const token = randomUUID();
@@ -138,14 +142,19 @@ async function logInFromDialog(page: Page) {
     data: {
       email,
       nextPath: next,
+      draftPayload: draft,
       tokenHash: hashSessionToken(token, pepper),
       expiresAt: inAnHour(),
     },
   });
-  await page.goto(`/login/confirm?token=${token}`);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.waitForURL((url) => url.pathname === next.split("?")[0]);
-  await page.waitForLoadState("networkidle");
+  await tab.goto(`/login/confirm?token=${token}`);
+  await tab
+    .getByRole("button", {
+      name: draft ? "Use the draft from the link" : "Continue",
+    })
+    .click();
+  await tab.waitForURL((url) => url.pathname === next.split("?")[0]);
+  await tab.waitForLoadState("networkidle");
 }
 
 test("the Rule, Print, Download PDF and Make a copy work without a login", async ({
@@ -281,3 +290,49 @@ test("Edit on the new copy asks for a login, and then opens the copy", async ({
   await expect(page.getByText(copyTitle()).first()).toBeVisible();
   await expect(loginDialog(page)).toBeHidden();
 });
+
+for (const where of ["the same tab", "a new tab"]) {
+  test(`a copy opened while the login check failed is saved after a login in ${where}`, async ({
+    page,
+  }) => {
+    await makeCopy(page);
+    await page.route("**/api/auth/session", (route) => route.abort());
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.waitForURL("**/create/edit-rule");
+
+    const changed = `${copyTitle()} changed`;
+    const dialog = page.getByRole("dialog");
+    await page.getByRole("button", { name: `Edit ${copyTitle()}` }).click();
+    await dialog.getByRole("textbox").fill(changed);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+
+    const save = (tab: Page) =>
+      tab.getByRole("button", { name: "Save changes" }).click();
+    const titles = async () =>
+      (
+        await prisma.publishedRule.findMany({
+          where: { title: { startsWith: copyTitle() } },
+        })
+      ).map(({ title }) => title);
+    for (let time = 0; time < 2; time += 1) {
+      await save(page);
+      await expect(loginDialog(page)).toBeVisible();
+      expect(await titles()).toEqual([copyTitle()]);
+      if (time === 1) break;
+      await page.keyboard.press("Escape");
+      await expect(loginDialog(page)).toBeHidden();
+      await expect(page.getByText(changed).first()).toBeVisible();
+    }
+
+    await loginDialog(page).getByRole("textbox").fill(reader.email);
+    await page.unroute("**/api/auth/session");
+    const tab =
+      where === "a new tab" ? await page.context().newPage() : page;
+    await logInFromDialog(page, tab);
+    await expect(tab.getByText(changed).first()).toBeVisible();
+    await save(tab);
+    await tab.waitForURL("**/create/completed**");
+    expect(await titles()).toEqual([changed]);
+  });
+}
