@@ -9,9 +9,12 @@ import {
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
 const findManyMock = vi.fn();
-const updateMock = vi.fn();
 const updateManyMock = vi.fn();
 const createMock = vi.fn();
+const mayWrite = {
+  userId: null,
+  OR: [{ seeded: true }, { claimTokenHash: null }],
+};
 const homeFindFirst = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/server/db", () => ({
   prisma: { publishedRule: { findFirst: homeFindFirst } },
@@ -25,7 +28,6 @@ function prismaStub() {
   return {
     publishedRule: {
       findMany: findManyMock,
-      update: updateMock,
       updateMany: updateManyMock,
       create: createMock,
     },
@@ -50,10 +52,8 @@ function staleRow(
 
 beforeEach(() => {
   findManyMock.mockReset();
-  updateMock.mockReset();
   updateManyMock.mockReset();
   createMock.mockReset();
-  updateMock.mockResolvedValue({});
   updateManyMock.mockResolvedValue({ count: 1 });
 });
 
@@ -74,8 +74,7 @@ describe("seedTeamRule", () => {
     expect(findManyMock).toHaveBeenCalledWith({
       where: {
         title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
-        userId: null,
-        OR: [{ seeded: true }, { claimTokenHash: null }],
+        ...mayWrite,
       },
       orderBy: [{ seeded: "desc" }, { createdAt: "asc" }],
       select: {
@@ -90,8 +89,9 @@ describe("seedTeamRule", () => {
         claimTokenHash: true,
       },
     });
-    expect(updateMock).toHaveBeenCalledWith({
-      where: { id: "draft-1" },
+    expect(updateManyMock).toHaveBeenCalledTimes(1);
+    expect(updateManyMock).toHaveBeenCalledWith({
+      where: { id: "draft-1", ...mayWrite },
       data: {
         title: adopted.title,
         summary: adopted.summary,
@@ -102,7 +102,6 @@ describe("seedTeamRule", () => {
         claimTokenHash: null,
       },
     });
-    expect(updateManyMock).not.toHaveBeenCalled();
     expect(createMock).not.toHaveBeenCalled();
   });
 
@@ -114,8 +113,8 @@ describe("seedTeamRule", () => {
     const result = await seedTeamRule(prismaStub() as never);
 
     expect(result.action).toBe("updated");
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "adopted-1" } }),
+    expect(updateManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "adopted-1", ...mayWrite } }),
     );
   });
 
@@ -166,11 +165,11 @@ describe("seedTeamRule", () => {
       id: "draft-1",
       title: TEAM_RULE_TITLE,
     });
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "draft-1" } }),
+    expect(updateManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "draft-1", ...mayWrite } }),
     );
     expect(updateManyMock).toHaveBeenCalledWith({
-      where: { id: { in: ["adopted-1"] } },
+      where: { id: { in: ["adopted-1"] }, ...mayWrite },
       data: { visibility: RULE_VISIBILITY.private },
     });
   });
@@ -198,7 +197,7 @@ describe("seedTeamRule", () => {
     const result = await seedTeamRule(prismaStub() as never);
 
     expect(result.action).toBe("updated");
-    expect(updateMock).toHaveBeenCalledWith(
+    expect(updateManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ document: adopted.document }),
       }),
@@ -225,7 +224,6 @@ describe("seedTeamRule", () => {
     const result = await seedTeamRule(prismaStub() as never);
 
     expect(result.action).toBe("unchanged");
-    expect(updateMock).not.toHaveBeenCalled();
     expect(updateManyMock).not.toHaveBeenCalled();
   });
 
@@ -262,35 +260,33 @@ describe("seedTeamRule", () => {
       };
     }
 
-    /** Answers the seed's own query and keeps its writes, so a looser query would reach the other rows. */
+    /** Applies the seed's own conditions, so a looser one would reach other rows. */
+    function matches(each: Row, where: Record<string, unknown>): boolean {
+      return Object.entries(where).every(([key, wanted]) => {
+        if (key === "OR") {
+          return (wanted as Record<string, unknown>[]).some((either) =>
+            matches(each, either),
+          );
+        }
+        const value = each[key as keyof Row];
+        const list = (wanted as { in?: unknown[] } | null)?.in;
+        return list ? list.includes(value) : value === wanted;
+      });
+    }
+
     function store(rows: Row[]) {
       stored = structuredClone(rows);
-      const matches = (each: Row, conditions: Record<string, unknown>) =>
-        Object.entries(conditions).every(
-          ([key, value]) => each[key as keyof Row] === value,
-        );
       findManyMock.mockImplementation(async ({ where }) =>
         stored
-          .filter(
-            (each) =>
-              where.title.in.includes(each.title) &&
-              (!("userId" in where) || each.userId === where.userId) &&
-              (!where.OR ||
-                where.OR.some((either: Record<string, unknown>) =>
-                  matches(each, either),
-                )),
-          )
+          .filter((each) => matches(each, where))
           .sort(
             (a, b) =>
               Number(b.seeded) - Number(a.seeded) || a.createdAt - b.createdAt,
           )
           .map((each) => ({ ...each })),
       );
-      updateMock.mockImplementation(async ({ where, data }) => {
-        Object.assign(stored.find((each) => each.id === where.id)!, data);
-      });
       updateManyMock.mockImplementation(async ({ where, data }) => {
-        const hit = stored.filter((each) => where.id.in.includes(each.id));
+        const hit = stored.filter((each) => matches(each, where));
         hit.forEach((each) => Object.assign(each, data));
         return { count: hit.length };
       });
@@ -302,6 +298,18 @@ describe("seedTeamRule", () => {
     }
 
     const byId = (id: string) => stored.find((each) => each.id === id);
+
+    /** Lets someone take a row just before each of the seed's writes, in order. */
+    function takeBeforeWrites(...ids: string[]) {
+      const write = updateManyMock.getMockImplementation()!;
+      updateManyMock.mockImplementation(async (args) => {
+        const id = ids.shift();
+        if (id) {
+          Object.assign(byId(id)!, { userId: "member", claimTokenHash: null });
+        }
+        return write(args);
+      });
+    }
 
     async function expectHomeToFindOnly(id: string) {
       let found: Row[] = [];
@@ -319,12 +327,11 @@ describe("seedTeamRule", () => {
 
     async function expectSecondRunToChangeNothing() {
       const before = structuredClone(stored);
-      for (const mock of [updateMock, updateManyMock, createMock]) {
+      for (const mock of [updateManyMock, createMock]) {
         mock.mockClear();
       }
       const again = await seedTeamRule(prismaStub() as never);
       expect(again.action).toBe("unchanged");
-      expect(updateMock).not.toHaveBeenCalled();
       expect(updateManyMock).not.toHaveBeenCalled();
       expect(createMock).not.toHaveBeenCalled();
       expect(stored).toEqual(before);
@@ -430,6 +437,78 @@ describe("seedTeamRule", () => {
       ).toEqual(["first"]);
       await expectHomeToFindOnly("first");
       await expectSecondRunToChangeNothing();
+    });
+
+    it("makes its own row when the seeded one gets an owner before the write", async () => {
+      store([row({ id: "team", seeded: true, claimTokenHash: "a-browser" })]);
+      takeBeforeWrites("team");
+
+      const result = await seedTeamRule(prismaStub() as never);
+
+      expect(result).toMatchObject({ action: "created", id: "made-by-seed" });
+      expect(findManyMock).toHaveBeenCalledTimes(2);
+      expect(byId("team")).toMatchObject({
+        userId: "member",
+        summary: "Ours",
+        document: { sections: [] },
+      });
+      await expectHomeToFindOnly("made-by-seed");
+      await expectSecondRunToChangeNothing();
+    });
+
+    it("takes the next row when the chosen one gets an owner", async () => {
+      store([
+        row({ id: "first", seeded: true, claimTokenHash: "a-browser" }),
+        row({ id: "second", title: TEAM_RULE_DRAFT_TITLE, createdAt: 2 }),
+      ]);
+      takeBeforeWrites("first");
+
+      const result = await seedTeamRule(prismaStub() as never);
+
+      expect(result).toMatchObject({ action: "updated", id: "second" });
+      expect(createMock).not.toHaveBeenCalled();
+      expect(byId("first")).toMatchObject({
+        userId: "member",
+        summary: "Ours",
+      });
+    });
+
+    it("does not hide or count an extra row that gets an owner before the write", async () => {
+      store([]);
+      await seedTeamRule(prismaStub() as never);
+      stored.push(
+        row({
+          id: "extra",
+          seeded: true,
+          claimTokenHash: "a-browser",
+          createdAt: 100,
+        }),
+      );
+      takeBeforeWrites("extra");
+
+      const result = await seedTeamRule(prismaStub() as never);
+
+      expect(result).toMatchObject({ action: "unchanged", id: "made-by-seed" });
+      expect(byId("extra")).toMatchObject({
+        userId: "member",
+        visibility: RULE_VISIBILITY.public_and_featured,
+      });
+    });
+
+    it("stops after three lost rows and names none of them", async () => {
+      const ids = ["one", "two", "three", "four"];
+      store(
+        ids.map((id, createdAt) =>
+          row({ id, createdAt, seeded: true, claimTokenHash: id }),
+        ),
+      );
+      takeBeforeWrites("one", "two", "three");
+
+      await expect(seedTeamRule(prismaStub() as never)).rejects.toThrow(
+        "changed hands 3 times",
+      );
+      expect(byId("four")).toMatchObject({ userId: null, summary: "Ours" });
+      expect(createMock).not.toHaveBeenCalled();
     });
   });
 });
