@@ -180,6 +180,9 @@ export const DELETE = apiRoute<RouteContext>(
     await deleteUploadsForRule(row.id);
     await prisma.publishedRule.delete({ where: { id: row.id } });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      invitedPeople: row.stakeholders.length > 0,
+    });
   },
 );

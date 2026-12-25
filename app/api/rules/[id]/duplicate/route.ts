@@ -20,6 +20,7 @@ import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { withoutHowToSuggestChanges } from "../../../../../lib/create/howToSuggestChanges";
 import { copyNamedUploadsForRule } from "../../../../../lib/server/uploads/copyNamedUploads";
+import { nextCopyTitle } from "../../../../../lib/create/nextCopyTitle";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -44,6 +45,7 @@ export const POST = apiRoute<RouteContext>(
         title: true,
         summary: true,
         document: true,
+        uneditedCopy: true,
       },
     });
     if (!source) {
@@ -61,14 +63,25 @@ export const POST = apiRoute<RouteContext>(
       return capReached(ACCOUNT_RULE_CAP_MESSAGE);
     }
 
-    const newRule = await prisma.publishedRule.create({
-      data: {
-        userId: user.id,
-        title: `${source.title} (Copy)`,
-        summary: source.summary,
-        document: withoutHowToSuggestChanges(source.document),
-        uneditedCopy: true,
-      },
+    const newRule = await prisma.$transaction(async (tx) => {
+      // Two presses close together would both read the same free name.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0))`;
+      const owned = await tx.publishedRule.findMany({
+        where: { userId: user.id },
+        select: { title: true },
+      });
+      return tx.publishedRule.create({
+        data: {
+          userId: user.id,
+          title: nextCopyTitle(
+            { title: source.title, isCopy: source.uneditedCopy },
+            owned.map((rule) => rule.title),
+          ),
+          summary: source.summary,
+          document: withoutHowToSuggestChanges(source.document),
+          uneditedCopy: true,
+        },
+      });
     });
     try {
       await copyNamedUploadsForRule({

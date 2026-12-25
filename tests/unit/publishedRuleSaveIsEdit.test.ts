@@ -80,7 +80,8 @@ const own = finished({
 } as CreateFlowState);
 
 const copies: Array<[string, Rule]> = [
-  ["Duplicate", { ...own, title: `${own.title} (Copy)` }],
+  ["A Profile copy", { ...own, title: `${own.title} 2` }],
+  ["An older Profile copy", { ...own, title: `${own.title} (Copy)` }],
   [
     "Make a copy",
     {

@@ -54,6 +54,21 @@ describe("calls whose error text reaches a person", () => {
     },
   );
 
+  it.each([
+    [{ ok: true, invitedPeople: true }, true],
+    [{ ok: true, invitedPeople: false }, false],
+    [{ ok: true }, false],
+  ])(
+    "reads from %j whether a deleted Rule had invited people",
+    async (body, invitedPeople) => {
+      answer(200, JSON.stringify(body));
+      expect(await deletePublishedRule("rule-1")).toEqual({
+        ok: true,
+        invitedPeople,
+      });
+    },
+  );
+
   it("still passes on a message written for the person", async () => {
     answer(
       400,

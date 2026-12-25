@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isDatabaseConfiguredMock = vi.fn();
 const findUniqueMock = vi.fn();
+const findManyMock = vi.fn();
 const createMock = vi.fn();
+const lockMock = vi.fn();
 const deleteMock = vi.fn();
 const getSessionUserMock = vi.fn();
 
@@ -14,9 +16,16 @@ vi.mock("../../lib/server/env", () => ({
 
 vi.mock("../../lib/server/db", () => ({
   prisma: {
+    $transaction: (run: (_tx: unknown) => unknown) =>
+      run({
+        $executeRaw: (...args: unknown[]) => lockMock(...args),
+        publishedRule: {
+          findMany: (...args: unknown[]) => findManyMock(...args),
+          create: (...args: unknown[]) => createMock(...args),
+        },
+      }),
     publishedRule: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      create: (...args: unknown[]) => createMock(...args),
       delete: (...args: unknown[]) => deleteMock(...args),
       count: vi.fn().mockResolvedValue(0),
     },
@@ -41,7 +50,10 @@ function makeContext(id: string) {
 beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
   findUniqueMock.mockReset();
+  findManyMock.mockReset();
+  findManyMock.mockResolvedValue([]);
   createMock.mockReset();
+  lockMock.mockReset();
   deleteMock.mockReset();
   getSessionUserMock.mockReset();
   deleteMock.mockResolvedValue({});
@@ -104,7 +116,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
     });
     createMock.mockResolvedValueOnce({
       id: "r2",
-      title: "Original (Copy)",
+      title: "Original 2",
       summary: "S",
       createdAt: new Date("2026-01-01T00:00:00Z"),
       updatedAt: new Date("2026-01-01T00:00:00Z"),
@@ -116,7 +128,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { rule: { id: string; title: string } };
     expect(body.rule.id).toBe("r2");
-    expect(body.rule.title).toBe("Original (Copy)");
+    expect(body.rule.title).toBe("Original 2");
     expect(copyNamedUploadsForRule).toHaveBeenCalledWith({
       document: { x: 1 },
       sourceRuleId: "r1",
@@ -126,8 +138,42 @@ describe("POST /api/rules/[id]/duplicate", () => {
     expect(deleteMock).not.toHaveBeenCalled();
   });
 
+  it("names the copy after the names the person already has, read under the lock", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
+    findUniqueMock.mockResolvedValueOnce({
+      id: "r1",
+      userId: "u1",
+      title: "Original",
+      summary: null,
+      document: {},
+      uneditedCopy: false,
+    });
+    findManyMock.mockResolvedValueOnce([
+      { title: "Original 2" },
+      { title: "Original" },
+    ]);
+    createMock.mockImplementationOnce(async ({ data }) => ({
+      id: "r3",
+      title: data.title,
+    }));
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules/r1/duplicate"),
+      makeContext("r1"),
+    );
+    expect(((await res.json()) as { rule: { title: string } }).rule.title).toBe(
+      "Original 3",
+    );
+    expect(findManyMock.mock.calls[0][0]).toMatchObject({
+      where: { userId: "u1" },
+    });
+    expect(lockMock.mock.invocationCallOrder[0]).toBeLessThan(
+      findManyMock.mock.invocationCallOrder[0],
+    );
+  });
+
   // The finished-Rule counts know an older duplicate only by these blank columns.
-  it("copies the document without how to suggest changes and leaves the type and place columns blank", async () => {
+  it("numbers the copy, leaves out how to suggest changes and keeps the type and place columns blank", async () => {
     const document = { orgType: "mutualAid", communityLocation: "Boulder, CO" };
     isDatabaseConfiguredMock.mockReturnValue(true);
     getSessionUserMock.mockResolvedValue({ id: "u1", email: "a@b.c" });
@@ -139,6 +185,10 @@ describe("POST /api/rules/[id]/duplicate", () => {
       ...document,
       document: { ...document, howToSuggestChanges: "Email Maya" },
     });
+    findManyMock.mockResolvedValueOnce([
+      { title: "Original" },
+      { title: "Original 2" },
+    ]);
     createMock.mockResolvedValueOnce({ id: "r2" });
     await POST(
       new NextRequest("https://x.test/api/rules/r1/duplicate"),
@@ -147,6 +197,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
     const { data } = createMock.mock.calls[0][0] as {
       data: Record<string, unknown>;
     };
+    expect(data.title).toBe("Original 3");
     expect(data.document).toEqual(document);
     expect(data.uneditedCopy).toBe(true);
     expect(data).not.toHaveProperty("orgType");
@@ -165,7 +216,7 @@ describe("POST /api/rules/[id]/duplicate", () => {
     });
     createMock.mockResolvedValueOnce({
       id: "r2",
-      title: "Original (Copy)",
+      title: "Original 2",
       summary: "S",
       createdAt: new Date("2026-01-01T00:00:00Z"),
       updatedAt: new Date("2026-01-01T00:00:00Z"),
