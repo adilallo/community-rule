@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { goBackInDialog } from "./helpers";
 
 /** The value card's rows and steps, and Enter and focus in Customize. */
 const long =
@@ -191,6 +192,139 @@ test("a value step returns to its row and asks about changed words", async ({
   await expect(rows(page).nth(1)).toContainText("Empty sheds.");
   expect(Math.round((await rows(page).nth(1).boundingBox())!.height)).toBe(76);
 });
+
+for (const late of [false, true]) {
+  const when = late ? "late" : "at once";
+  for (const width of [1280, 390]) {
+    test(`Back closes only the dialog on top when the browser answers ${when} at ${width}`, async ({
+      page,
+    }) => {
+      if (late) {
+        await page.addInitScript(() => {
+          const go = History.prototype.go;
+          History.prototype.go = function (delta) {
+            setTimeout(() => go.call(this, delta), 200);
+          };
+        });
+      }
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+      await page.goto("/create/core-values", { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Write a value" }).click();
+      await page.keyboard.type("Tool care");
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      const heading = dialog.getByRole("heading", { name: "Tool care" });
+      const name = dialog.getByRole("textbox").first();
+      const customize = async () => {
+        await dialog.getByRole("button", { name: "More options" }).click();
+        await page.getByRole("menuitem", { name: "Customize" }).click();
+        await expect(name).toHaveValue("Tool care");
+      };
+
+      await customize();
+      await page.goBack();
+      await expect(name).toHaveCount(0);
+      await expect(heading).toBeVisible();
+
+      await customize();
+      await page.waitForTimeout(600);
+      await expect(name).toBeVisible();
+      await page.goBack();
+      await expect(name).toHaveCount(0);
+      await expect(heading).toBeVisible();
+
+      // Closed and opened again before the browser has gone back.
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        page.getByRole("textbox", { name: "Name the value" }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(600);
+      await expect(heading).toBeVisible();
+      await page.goBack();
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(/\/create\/core-values/);
+    });
+  }
+}
+
+test("Back still leaves no step behind when the browser never answers", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    History.prototype.go = () => {};
+  });
+  await page.goto("/create/core-values", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Write a value" }).click();
+  await page.keyboard.type("Tool care");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const field = page.getByRole("textbox", { name: "Name the value" });
+  await dialog.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("menuitem", { name: "Customize" }).click();
+  // Next writes the history state again after a step back; the mark must stay.
+  await goBackInDialog(page);
+  await expect(
+    dialog.getByRole("heading", { name: "Tool care" }),
+  ).toBeVisible();
+  const mark = () =>
+    page.evaluate(() => window.history.state?.createFlowDialog ?? null);
+  await expect.poll(mark).not.toBeNull();
+  await page.waitForTimeout(500);
+  const first = await mark();
+  const length = await page.evaluate(() => window.history.length);
+
+  for (let i = 0; i < 2; i += 1) {
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(await mark()).toBe(first);
+    expect(await page.evaluate(() => window.history.length)).toBe(length);
+  }
+
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(mark).toBeNull();
+  await expect(page).toHaveURL(/\/create\/core-values/);
+});
+
+for (const width of [1280, 390]) {
+  test(`Back in Customize asks each time and Keep editing stays at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await page.goto("/create/core-values", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Write a value" }).click();
+    await page.keyboard.type("Tool care");
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("menuitem", { name: "Customize" }).click();
+    const name = page.getByRole("dialog").getByRole("textbox").first();
+    await name.fill("Tool sharing");
+
+    const keep = page.getByRole("button", { name: "Keep editing" });
+    for (let i = 0; i < 2; i += 1) {
+      await goBackInDialog(page);
+      await keep.click();
+      await expect(keep).toHaveCount(0);
+      await expect(name).toHaveValue("Tool sharing");
+    }
+    await goBackInDialog(page);
+    await page.getByRole("button", { name: "Discard", exact: true }).click();
+    await expect(name).toHaveCount(0);
+    await expect(
+      dialog.getByRole("heading", { name: "Tool care" }),
+    ).toBeVisible();
+    await goBackInDialog(page);
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/create\/core-values/);
+  });
+}
 
 for (const width of [1280, 390]) {
   test(`one-line fields are 44 tall at ${width}`, async ({ page }) => {

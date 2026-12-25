@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { goBackInDialog } from "./helpers";
 
 /**
  * One card of a deck from first draft to Rule and back, with a mouse and with
@@ -175,6 +176,28 @@ for (const viewport of windows) {
       await expect(button(page, "How it works")).toHaveAccessibleDescription(
         "Finished. Two people hold every key.",
       );
+    });
+
+    test("Back leaves the section, then asks each time and stays on the deck", async ({
+      page,
+    }) => {
+      await openDeck(page, byMouse);
+      await cardOnDeck(page).click();
+      await button(page, "How it works").click();
+      await box(page).fill("Two people hold every key.");
+      await goBackInDialog(page);
+      await expect(button(page, "How it works")).toBeVisible();
+
+      for (let i = 0; i < 2; i += 1) {
+        await goBackInDialog(page);
+        await expect(question(page)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(question(page)).toBeHidden();
+        await expect(button(page, "How it works")).toBeVisible();
+      }
+      await goBackInDialog(page);
+      await answer(page, byMouse, "Discard");
+      await expect(page).toHaveURL(/\/create\/communication-methods/);
     });
 
     test("kept words come back after Deselect and Undo, also after a reload", async ({
