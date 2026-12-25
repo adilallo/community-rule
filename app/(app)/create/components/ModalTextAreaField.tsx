@@ -16,6 +16,7 @@ import {
   CREATE_FLOW_CARD_PART_MAX_CHARS,
   clampCreateFlowField,
 } from "../../../../lib/create/createFlowFieldLimits";
+import { asTodaysLibraryWords } from "../../../../lib/create/earlierLibraryWords";
 import { useTranslation } from "../../../contexts/MessagesContext";
 
 export interface ModalTextAreaFieldProps {
@@ -88,7 +89,8 @@ function ModalTextAreaFieldComponent({
   const writerNoteId = useId();
   const filled = value.trim().length > 0;
   const hintWhenFilled =
-    (value.trim() === draftSource && draftedHint) || filledHint;
+    (asTodaysLibraryWords(value.trim()) === draftSource && draftedHint) ||
+    filledHint;
   const showFilledHint = filled && Boolean(hintWhenFilled) && !locked;
   const offersDraft =
     !showFilledHint && draftSource.length > 0 && Boolean(generateDraftLabel);

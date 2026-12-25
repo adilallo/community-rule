@@ -25,6 +25,7 @@ import {
 } from "./finalReviewChipPresets";
 import { CONSENSUS_DEFAULT_LEVEL, stepsWithShare } from "./consensusShare";
 import { withoutDecisionApproachKeyResourceLabels } from "./decisionApproachKeyResources";
+import { asTodaysLibraryWords } from "./earlierLibraryWords";
 import { finishedDecisionSteps } from "./finishedCardWording";
 import { foldCopiedOwnParts } from "./methodCardOwnParts";
 import {
@@ -439,11 +440,28 @@ export function resetMethodCard(
   };
 }
 
+function withTodaysLibraryWords(
+  copy: MethodCardWorkingCopy,
+): MethodCardWorkingCopy {
+  return {
+    ...copy,
+    details: Object.fromEntries(
+      Object.entries(copy.details).map(([key, value]) => [
+        key,
+        typeof value === "string" ? asTodaysLibraryWords(value) : value,
+      ]),
+    ) as MethodCardDetails,
+  };
+}
+
 /** Parts left empty are not changes: nothing in them differs from the library. */
 export function differsFromLibraryCard(copy: MethodCardWorkingCopy): boolean {
   return (
     isCatalogMethodCardId(copy.cardId) &&
-    hasMethodCardChanged(resetMethodCard(copy), draftMethodCardParts(copy))
+    hasMethodCardChanged(
+      resetMethodCard(copy),
+      withTodaysLibraryWords(draftMethodCardParts(copy)),
+    )
   );
 }
 

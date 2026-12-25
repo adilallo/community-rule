@@ -15,6 +15,7 @@ import {
   resetAnonymousDraftWriteTracking,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { CoreValuesSelectScreen } from "../../app/(app)/create/screens/select/CoreValuesSelectScreen";
+import { coreValuePresetFor } from "../../lib/create/finalReviewChipPresets";
 import coreValues from "../../messages/en/create/customRule/coreValues.json";
 
 const search = vi.hoisted(() => ({ value: "" }));
@@ -304,6 +305,30 @@ describe("After the dialog", () => {
     await waitFor(() => expect(chip).toHaveFocus());
     dialog = await openValue("Rest");
     expect(within(dialog).getByText("We stop on Sundays.")).toBeInTheDocument();
+  });
+
+  it("keeps a first draft saved with the library's earlier words, and still calls it a first draft", async () => {
+    const { meaning } = coreValuePresetFor("adaptability");
+    const saved = `${meaning} We acknowledge a tension with Reliability (Changing course vs keeping our word).`;
+    openValues({
+      selectedCoreValueIds: ["adaptability"],
+      coreValueDetailsByChipId: {
+        adaptability: { meaning: saved, signals: "" },
+      },
+    });
+    const dialog = await openValue("Adaptability");
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: "What does this value mean to your community?",
+      }),
+    );
+    const field = within(dialog).getByRole("textbox");
+    expect(field).toHaveValue(saved);
+    expect(field).toHaveAccessibleDescription(/^A first draft\./);
+    await userEvent.type(field, " On Sundays.");
+    expect(field).toHaveAccessibleDescription(
+      /^These are your community’s words\./,
+    );
   });
 
   it("adds a duplicate only with Add to Rule", async () => {

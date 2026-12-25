@@ -4,7 +4,10 @@ import {
   MAX_ADDED_PARTS,
   type CustomMethodCardFieldBlock,
 } from "../../lib/create/customMethodCardFieldBlocks";
-import { membershipPresetFor } from "../../lib/create/finalReviewChipPresets";
+import {
+  decisionApproachPresetFor,
+  membershipPresetFor,
+} from "../../lib/create/finalReviewChipPresets";
 import {
   addMethodCardPart,
   commitMethodCard,
@@ -300,6 +303,25 @@ describe("going back to the library card", () => {
     expect(differsFromLibraryCard(open("communication", RADIO_NET_CARD))).toBe(
       false,
     );
+  });
+
+  it("does not call a card changed because the library's words changed since", () => {
+    const { corePrinciple } = decisionApproachPresetFor("supermajority-rule");
+    const earlier = corePrinciple.replace(
+      "unless another agreement sets its own share.",
+      "so every high bar in this Rule uses the same number.",
+    );
+    expect(earlier).not.toBe(corePrinciple);
+    const saved = write(
+      draftMethodCardParts(open("decisionApproaches", "supermajority-rule")),
+      { corePrinciple: earlier },
+    );
+    expect(differsFromLibraryCard(saved)).toBe(false);
+    expect(
+      differsFromLibraryCard(
+        write(saved, { corePrinciple: `${earlier} We vote in June.` }),
+      ),
+    ).toBe(true);
   });
 
   it("restores the stored words and drops what was added", () => {
