@@ -45,8 +45,8 @@ describe("The Price of Leaving", () => {
     ).toEqual(post?.frontmatter.related);
   });
 
-  it("stays out of the sitemap until its words are final", () => {
+  it("is in the sitemap now that its words are final", () => {
     const urls = buildPublicSitemap().map((entry) => entry.url);
-    expect(urls).not.toContain(sitemapUrl(`/blog/${SLUG}`));
+    expect(urls).toContain(sitemapUrl(`/blog/${SLUG}`));
   });
 });
