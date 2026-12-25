@@ -14,7 +14,7 @@ const ENTRY_TITLE_CLASS =
   "font-bricolage-grotesque text-x-small-heading text-[var(--color-content-invert-primary)] shrink-0";
 
 const LABEL_TITLE_CLASS =
-  "font-inter text-[length:16px]/[24px] font-medium text-[var(--color-content-invert-primary)] shrink-0";
+  "font-inter text-medium-label text-[var(--color-content-invert-primary)] shrink-0";
 
 const ROW_LABEL_CLASS =
   "font-medium text-[14px] leading-[18px] text-[var(--color-content-invert-primary)] shrink-0";

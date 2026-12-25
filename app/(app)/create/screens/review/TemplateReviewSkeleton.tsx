@@ -71,15 +71,17 @@ export function TemplateReviewSkeleton() {
         className="loading-wait rule-m w-full bg-[var(--color-surface-default-secondary)] outline-1 -outline-offset-1 outline-[var(--color-border-default-secondary)] outline-solid md:rule-l"
       >
         <div className="loading-shapes flex flex-col gap-[var(--rule-gap)]">
-          <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-transparent pb-[var(--rule-mark-space)]">
+          <div className="flex items-center gap-[var(--rule-mark-space)] border-b border-[var(--color-border-default-tertiary)] pb-[var(--rule-mark-space)]">
             <div className="size-[var(--rule-mark)] shrink-0 rounded-full bg-[var(--color-border-default-tertiary)]" />
-            <div className="border-l border-transparent" />
+            <div className="h-[var(--rule-mark)] border-l border-[var(--color-border-default-tertiary)]" />
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--rule-tag-gap)]">
               <div className="flex h-[var(--rule-title-line)] items-center">
-                <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
+                <div
+                  className={`h-[18px] w-[180px] md:h-[22px] ${BAR_CLASS}`}
+                />
               </div>
               <div className="flex h-5 items-center">
-                <div className={`h-2.5 w-[110px] ${BAR_CLASS}`} />
+                <div className={`h-2.5 w-[134px] ${BAR_CLASS}`} />
               </div>
             </div>
           </div>
@@ -101,8 +103,8 @@ export function TemplateReviewSkeleton() {
               </div>
             ))}
           </div>
-          <div className="border-t border-transparent pt-[var(--rule-edge-space)]">
-            {[504, 180].map((width) => (
+          <div className="border-t border-[var(--color-border-default-tertiary)] pt-[var(--rule-edge-space)]">
+            {[504, 230].map((width) => (
               <div
                 key={width}
                 className="flex h-[var(--rule-text-line)] items-center"

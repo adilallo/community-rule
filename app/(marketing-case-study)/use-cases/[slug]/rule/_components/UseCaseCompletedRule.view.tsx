@@ -59,6 +59,7 @@ export function UseCaseCompletedRuleView({
               justification="left"
               size="L"
               palette="inverse"
+              className="gap-[var(--space-300)]! [&>p]:text-medium-paragraph!"
             />
           </div>
           <RuleDocumentScrollRegion
@@ -66,7 +67,7 @@ export function UseCaseCompletedRuleView({
             className="scrollbar-hide relative flex min-w-0 shrink-0 flex-col tall:lg:min-h-0 tall:lg:overflow-x-hidden tall:lg:overflow-y-auto"
           >
             <div
-              className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 tall:lg:block"
+              className="pointer-events-none sticky top-0 z-10 hidden h-4 shrink-0 tall:lg:block"
               style={{
                 backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${pageBg} 55%, transparent), color-mix(in srgb, ${pageBg} 20%, transparent) 50%, transparent)`,
               }}
