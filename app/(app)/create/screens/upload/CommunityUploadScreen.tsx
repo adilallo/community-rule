@@ -229,16 +229,14 @@ export function CommunityUploadScreen() {
       : undefined);
 
   return (
-    <CreateFlowStepShell
-      contentTopBelowMd="space-1400"
-      className="md:my-auto md:pt-0"
-    >
+    <CreateFlowStepShell centered>
       <div className="page-measure flex flex-col items-center gap-4 md:gap-[18px]">
         <div className="w-full">
           <CreateFlowHeaderLockup
             title={u.title}
             description={u.description}
             justification="left"
+            className="!pt-0"
           />
         </div>
         <input

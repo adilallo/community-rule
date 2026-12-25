@@ -358,6 +358,11 @@ export function CommunityStructureSelectScreen() {
   const showMaturityError =
     attempted && firstSelectedId(maturityOptions) == null;
 
+  const errorCount = Number(showMainError) + Number(showMaturityError);
+  const errorHeight = errorCount
+    ? `calc(${errorCount} * (var(--space-200) + var(--text-x-small-label--line-height)))`
+    : undefined;
+
   useEffect(() => {
     if (!showMainError && !showMaturityError) return;
     const groupId = showMainError
@@ -436,11 +441,13 @@ export function CommunityStructureSelectScreen() {
 
   return (
     <CreateFlowTwoColumnSelectShell
+      errorHeight={errorHeight}
       header={
         <CreateFlowHeaderLockup
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
+          className="max-lg:!pt-0"
         />
       }
     >

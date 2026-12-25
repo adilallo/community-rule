@@ -89,6 +89,10 @@ export function CommunitySizeSelectScreen() {
   const showSizeError =
     attempted && soleSizeId(state.selectedCommunitySizeIds) == null;
 
+  const errorHeight = showSizeError
+    ? "calc(var(--space-300) + var(--text-medium-label--line-height))"
+    : undefined;
+
   const multiSelectBlock = (
     <MultiSelect
       hasFormHeader={false}
@@ -105,11 +109,13 @@ export function CommunitySizeSelectScreen() {
 
   return (
     <CreateFlowTwoColumnSelectShell
+      errorHeight={errorHeight}
       header={
         <CreateFlowHeaderLockup
           title={cs.header.title}
           description={cs.header.description}
           justification="left"
+          className="max-lg:!pt-0"
         />
       }
     >

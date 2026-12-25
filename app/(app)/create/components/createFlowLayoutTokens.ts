@@ -25,4 +25,7 @@ export const CREATE_FLOW_NOTICES_ID = "create-flow-notices";
 /** CSS variable on the step with that row's height, on steps that center. */
 export const CREATE_FLOW_NOTICES_HEIGHT = "--create-flow-notices-height";
 
+/** CSS variable on a centered step with the height of the errors it shows. */
+export const CREATE_FLOW_ERROR_HEIGHT = "--create-flow-error-height";
+
 export const CREATE_FLOW_FOOTER_MESSAGE_ID = "create-flow-footer-message";
