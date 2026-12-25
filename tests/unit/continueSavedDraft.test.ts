@@ -17,6 +17,7 @@ const forgetFlushedCommunityAvatarUrl = vi.fn();
 
 vi.mock("../../lib/create/pendingCommunityAvatarUpload", () => ({
   clearPendingCommunityAvatarFile: () => clearPendingCommunityAvatarFile(),
+  readPendingCommunityAvatarFile: async () => null,
 }));
 
 vi.mock("../../lib/create/flushPendingCommunityAvatar", () => ({
@@ -206,5 +207,30 @@ describe("continueSavedDraftFromProfile", () => {
     expect(
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(browserDraft);
+  });
+
+  it("asks again about a draft another tab wrote under the question", async () => {
+    const store = (draft: CreateFlowState) =>
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
+    const newer = { title: "Written in another tab" };
+    store(browserDraft);
+    const requestConfirm = vi
+      .fn<() => Promise<boolean>>()
+      .mockImplementationOnce(async () => {
+        store(newer);
+        return true;
+      })
+      .mockResolvedValueOnce(false);
+
+    expect(
+      await continueSavedDraftFromProfile(
+        async () => savedDraft,
+        requestConfirm,
+      ),
+    ).toBeNull();
+    expect(requestConfirm).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(newer);
   });
 });

@@ -11,6 +11,11 @@
     "description": "Your draft will be deleted and cannot be brought back.",
     "proceed": "Edit this Rule"
   },
+  "invite": {
+    "title": "Delete your draft and invite members to this Rule?",
+    "description": "Your draft will be deleted and cannot be brought back.",
+    "proceed": "Invite members"
+  },
   "loginLink": {
     "title": "Your account already has a draft",
     "description": "This link brings another one. An account keeps one draft, so the other will be deleted and cannot be brought back.",

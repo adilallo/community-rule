@@ -58,6 +58,68 @@ describe("publishedRuleEditWouldReplaceDraft", () => {
     expect(createFlowStateMatchesPublishedRule(state, published)).toBe(true);
   });
 
+  it("is false after pages of the edit were opened and nothing was changed", () => {
+    const rule: StoredLastPublishedRule = {
+      ...published,
+      document: {
+        ...published.document,
+        communityAvatarUrl: "/api/uploads/logo",
+        communityLocation: "Boulder",
+      },
+    };
+    const loaded = createFlowStateForEditingPublishedRule(rule);
+    expect(loaded.communityAvatarUrl).toBe("/api/uploads/logo");
+    const looked: CreateFlowState = {
+      ...loaded,
+      currentStep: "core-values",
+      methodSectionsPinCommitted: { communication: true },
+      coreValuesChipsSnapshot: [
+        { id: "1", label: "Accessibility", state: "unselected" },
+        ...(loaded.coreValuesChipsSnapshot ?? []),
+      ],
+      communityStructureChipSnapshots: {
+        scale: [{ id: "1", label: "Local", state: "unselected" }],
+      },
+      stakeholderEmails: [],
+      communityLocation: "",
+    };
+    expect(publishedRuleEditWouldReplaceDraft(looked, rule)).toBe(false);
+  });
+
+  it("takes a missing and an empty logo as the same", () => {
+    const loaded = createFlowStateForEditingPublishedRule(published);
+    expect(
+      publishedRuleEditWouldReplaceDraft(
+        { ...loaded, communityAvatarUrl: "" },
+        published,
+      ),
+    ).toBe(false);
+  });
+
+  it.each<[string, CreateFlowState]>([
+    ["the logo", { communityAvatarUrl: "/api/uploads/logo" }],
+    [
+      "the name of a value",
+      {
+        coreValuesChipsSnapshot: [
+          { id: "accountability", label: "Owning up", state: "selected" },
+        ],
+      },
+    ],
+    ["a section", { sections: [{ categoryName: "Values", entries: [] }] }],
+    ["the community type", { selectedOrganizationTypeIds: ["1"] }],
+    ["the size", { selectedCommunitySizeIds: ["1"] }],
+    ["the scale", { selectedScaleIds: ["1"] }],
+    ["the maturity", { selectedMaturityIds: ["1"] }],
+    ["the place", { communityLocation: "Boulder" }],
+    ["people to invite", { stakeholderEmails: ["bo@example.org"] }],
+  ])("is true when only %s differs", (_what, change) => {
+    const loaded = createFlowStateForEditingPublishedRule(published);
+    expect(
+      publishedRuleEditWouldReplaceDraft({ ...loaded, ...change }, published),
+    ).toBe(true);
+  });
+
   it("is true when the draft is a different community", () => {
     const state: CreateFlowState = {
       title: "The CommunityRule Project",
