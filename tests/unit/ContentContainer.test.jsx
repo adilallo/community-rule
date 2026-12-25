@@ -173,20 +173,20 @@ describe("ContentContainer", () => {
     );
   });
 
-  it("formats YYYY-MM-DD bylines in local calendar months", () => {
+  it("gives a story its full date", () => {
     render(
       <ContentContainer
         post={{
           ...mockPost,
           frontmatter: {
             ...mockPost.frontmatter,
-            date: "2027-02-01",
+            date: "2027-02-18",
           },
         }}
         size="useCase"
       />,
     );
-    expect(screen.getByText("February 2027")).toBeInTheDocument();
+    expect(screen.getByText("18 February 2027")).toBeInTheDocument();
   });
 
   it("uses per-article tag assets for catalog slugs", () => {

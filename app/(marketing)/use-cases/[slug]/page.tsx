@@ -17,6 +17,7 @@ import { getRequestSiteOrigin } from "../../../../lib/requestSiteOrigin";
 import { absoluteSiteUrl, routeMetadata } from "../../../../lib/siteMetadata";
 import ContentBanner from "../../../components/sections/ContentBanner";
 import AskOrganizer from "../../../components/sections/AskOrganizer";
+import StoryActions from "./_components/StoryActions";
 import "../use-cases.css";
 
 type PageProps = {
@@ -37,14 +38,15 @@ export async function generateMetadata({
 
   const contentKey = useCaseContentKeyForSlug(slug);
   const meta = messages.metadata.useCasesDetail[contentKey];
+  const { description } = messages.pages.useCasesDetail[contentKey].banner;
 
   return routeMetadata(`/use-cases/${slug}`, {
     title: meta.title,
-    description: meta.description,
+    description,
     keywords: meta.keywords,
     openGraph: {
       title: meta.title,
-      description: meta.description,
+      description,
       type: "website",
       siteName: messages.metadata.siteName,
     },
@@ -62,6 +64,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   const entry = getUseCaseDetailEntry(slug, detail);
   const syntheticPost = buildUseCaseSyntheticPost(slug, detail);
   const { ruleCard, askOrganizer } = entry;
+  const { storyActions } = messages.pages.useCases;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -141,6 +144,12 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             dangerouslySetInnerHTML={{ __html: syntheticPost.htmlContent }}
           />
         </article>
+
+        <StoryActions
+          ruleHref={`/use-cases/${slug}/rule`}
+          readRule={storyActions.readRule}
+          createRule={storyActions.createRule}
+        />
 
         <AskOrganizer
           title={askOrganizer.title}

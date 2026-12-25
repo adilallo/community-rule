@@ -94,6 +94,14 @@ describe("press page", () => {
     }
   });
 
+  test("says what the medics do and not where", async () => {
+    await renderPressPage();
+
+    expect(
+      screen.getByText("Teaches first aid free to anyone."),
+    ).toBeInTheDocument();
+  });
+
   test("lists the seven facts and leaves out figures nobody has settled", async () => {
     await renderPressPage();
 

@@ -80,7 +80,7 @@
     "stops": [
       {
         "title": "Say who you are",
-        "body": "Your answers sort the cards and are never published.",
+        "body": "Your answers sort the agreements and are never published.",
         "picture": {
           "slug": "who-you-are",
           "alt": "A CommunityRule screen asks what kind of community you are, and Mutual aid is picked."
@@ -96,10 +96,10 @@
       },
       {
         "title": "Answer the four questions",
-        "body": "Each question has its own screen of cards. Pick what is closest to what you do now and change the words.",
+        "body": "Each question has its own screen of agreements. Pick what is closest to what you do now and change the words.",
         "picture": {
           "slug": "four-questions",
-          "alt": "Two cards for how a community decides, Lazy consensus and When to ask the group, with Lazy consensus tagged Recommended."
+          "alt": "Two agreements for how a community decides, Lazy consensus and When to ask the group, with Lazy consensus tagged Recommended."
         }
       },
       {
@@ -181,7 +181,7 @@
       },
       {
         "title": "Choose whose email can edit the Rule",
-        "answer": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. Use your community’s shared inbox if it has one. Write down who can open that inbox and check the list whenever someone leaves. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
+        "answer": "The tool keeps your place in one browser until someone adds an email. That email becomes the login and only that login can change the Rule later. You can use a shared inbox. Everyone who can open it can edit the Rule. Write down who can open it and check the list whenever someone leaves. Deleting that account deletes the Rule. If your community has no shared inbox, choose the person on purpose."
       },
       {
         "title": "List the keys people forget",
@@ -189,7 +189,7 @@
       },
       {
         "title": "Decide where to start",
-        "answer": "Your community can pick card by card, start from one of the thirteen templates or start from a copy of a Rule another community shared with you. Changing a template is how a community finds out where it differs."
+        "answer": "Your community can pick agreement by agreement, start from one of the thirteen templates or start from a copy of a Rule another community shared with you. Changing a template is how a community finds out where it differs."
       },
       {
         "title": "Find what is already written",
@@ -207,11 +207,11 @@
     "items": [
       {
         "title": "Members disagree about what to pick",
-        "answer": "This is the argument the meetings are for. It costs less now than in the middle of a dispute. Ask what the community did the last time it came up and pick that card. Give the other card a meeting of its own."
+        "answer": "This is the argument the meetings are for. It costs less now than in the middle of a dispute. Ask what the community did the last time it came up and pick that agreement. Give the other one a meeting of its own."
       },
       {
         "title": "Nobody knows the answer",
-        "answer": "Then nobody decided and somebody has been handling it anyway. Ask who dealt with it last time and pick the card closest to what they did. Then ask the community whether to keep doing it that way."
+        "answer": "Then nobody decided and somebody has been handling it anyway. Ask who dealt with it last time and pick the agreement closest to what they did. Then ask the community whether to keep doing it that way."
       },
       {
         "title": "Time runs out",

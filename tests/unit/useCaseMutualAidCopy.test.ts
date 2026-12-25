@@ -13,10 +13,10 @@ describe("Mutual Aid Colorado story copy", () => {
     expect(mac.banner.date).toBe("2027-02-18");
     expect(mac.bodyMarkdown).toBe(
       [
-        "Mutual Aid Colorado connects mutual aid groups across the state. Print shops and supply routes grew out of those connections and belong to the groups that run them. The network grew on relationships, and the core team wanted to keep it that way as more groups joined.",
+        "The network grew on relationships, and the core team wanted to keep it that way as more groups joined.",
         "So they wrote down how the network decides. Big questions, like the network’s values or a change in strategy, go to the whole core team and take as long as real agreement takes. Day-to-day logistics sit with the working groups that run them. The volunteers at the print shop order paper without waiting for a statewide meeting, and anything costly or hard to undo comes back to the core.",
         "Membership works the same way. Groups that share the print shop and the supply routes agree to look after them. The core itself is small and grows slowly, by invitation, with a provisional stretch first.",
-        "All of it runs on Signal, with one channel for announcements and tactical channels kept clear for drivers. When people disagree, the Conflict ladder keeps it in the smallest room that can hold it.",
+        "All of it runs on Signal, with one channel for announcements and tactical channels kept clear for drivers. When people disagree, the Conflict ladder has them settle it with as few people as possible.",
         "Writing it down means the next organizer can see how the network works without asking the one person who knows.",
       ].join("\n\n"),
     );

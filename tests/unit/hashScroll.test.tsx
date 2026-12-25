@@ -1,5 +1,5 @@
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HashScroll, {
   scrollHashTargetIntoView,
 } from "../../app/(marketing)/_components/HashScroll";
@@ -19,12 +19,24 @@ function mountAskOrganizer(id = "ask-organizer") {
   return { section, scrollIntoView, focus };
 }
 
-function mountIncompleteImage() {
-  const img = document.createElement("img");
-  Object.defineProperty(img, "complete", { get: () => false });
-  document.body.appendChild(img);
-  return img;
-}
+let pageResized: () => void;
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        pageResized = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("scrollHashTargetIntoView", () => {
   afterEach(() => {
@@ -73,26 +85,51 @@ describe("HashScroll", () => {
 
   it("does not scroll again after a successful land", () => {
     window.location.hash = "#ask-organizer";
-    const img = mountIncompleteImage();
     const { scrollIntoView } = mountAskOrganizer();
 
     render(<HashScroll />);
     const callsAfterLand = scrollIntoView.mock.calls.length;
     expect(callsAfterLand).toBeGreaterThan(0);
 
-    img.dispatchEvent(new Event("load"));
+    pageResized();
     expect(scrollIntoView).toHaveBeenCalledTimes(callsAfterLand);
   });
 
+  it("goes back to the target when the page above it grows, without taking focus again", () => {
+    window.location.hash = "#ask-organizer";
+    const { section, scrollIntoView, focus } = mountAskOrganizer();
+
+    render(<HashScroll />);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    section.getBoundingClientRect = () => ({ top: 290 }) as DOMRect;
+    pageResized();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["wheel", "touchmove", "pointerdown", "keydown"])(
+    "leaves the page alone after a %s",
+    (type) => {
+      window.location.hash = "#ask-organizer";
+      const { section, scrollIntoView } = mountAskOrganizer();
+
+      render(<HashScroll />);
+      window.dispatchEvent(new Event(type));
+      section.getBoundingClientRect = () => ({ top: 290 }) as DOMRect;
+      pageResized();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("does not yank back after the user starts scrolling", () => {
     window.location.hash = "#ask-organizer";
-    const img = mountIncompleteImage();
 
     render(<HashScroll />);
     window.dispatchEvent(new Event("wheel"));
 
     const { scrollIntoView } = mountAskOrganizer();
-    img.dispatchEvent(new Event("load"));
+    pageResized();
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

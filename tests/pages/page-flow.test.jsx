@@ -73,7 +73,7 @@ describe("Page Flow Integration", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Invite your members and change it together as you grow",
+        "Invite your members to read it and agree on changes as you grow",
       ),
     ).toBeInTheDocument();
 
@@ -101,7 +101,7 @@ describe("Page Flow Integration", () => {
     });
     expect(
       screen.getByText(
-        "Every community runs into the same knots. Your community can agree on a way through and keep a written record of what it decided.",
+        "Every community runs into the same problems. Your community can agree on how to handle them and keep a written record of what it decided.",
       ),
     ).toBeInTheDocument();
 
