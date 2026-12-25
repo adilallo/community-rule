@@ -1,7 +1,6 @@
 import { parsePublishedDocumentForCommunityRuleDisplay } from "./publishedDocumentToDisplaySections";
 import { formatInviteCountWord } from "./parseInviteEmails";
 import { RULE_SECTION_CATEGORY } from "./ruleSectionCategory";
-import sharedTerms from "../../messages/en/create/sharedTerms.json";
 
 const DESCRIPTION_MAX = 140;
 
@@ -38,7 +37,7 @@ export function clipCommunityInviteDescription(
   return trimmed.slice(0, DESCRIPTION_MAX).trimEnd();
 }
 
-/** Values vs method cards on a published Rule. Shared terms do not count. */
+/** Values vs method cards on a published Rule. */
 export function inviteRuleValueAndCardCounts(document: unknown): {
   values: number;
   cards: number;
@@ -50,25 +49,38 @@ export function inviteRuleValueAndCardCounts(document: unknown): {
     const n = section.entries.length;
     if (section.categoryName === RULE_SECTION_CATEGORY.values) {
       values += n;
-    } else if (section.categoryName !== sharedTerms.sectionTitle) {
+    } else {
       cards += n;
     }
   }
   return { values, cards };
 }
 
-/** Tag on the invite Rule card (`3 VALUES AND 6 CARDS`). Shared terms do not count. */
+/** Tag on the invite Rule card (`3 VALUES AND 6 AGREEMENTS`). */
 export function inviteRuleCountsLabel(document: unknown): string {
   const { values, cards } = inviteRuleValueAndCardCounts(document);
   const valuePart = values === 1 ? "1 VALUE" : `${values} VALUES`;
-  const cardPart = cards === 1 ? "1 CARD" : `${cards} CARDS`;
-  return `${valuePart} AND ${cardPart}`;
+  const agreementPart =
+    cards === 1 ? "1 AGREEMENT" : `${cards} AGREEMENTS`;
+  return `${valuePart} AND ${agreementPart}`;
 }
 
-/** Spoken counts for Make a copy (`three values and six cards`). */
-export function inviteRuleCountsSpoken(document: unknown): string {
+function countsSentence(
+  document: unknown,
+  formatCount: (_n: number) => string,
+): string {
   const { values, cards } = inviteRuleValueAndCardCounts(document);
   const valueNoun = values === 1 ? "value" : "values";
-  const cardNoun = cards === 1 ? "card" : "cards";
-  return `${formatInviteCountWord(values)} ${valueNoun} and ${formatInviteCountWord(cards)} ${cardNoun}`;
+  const agreementNoun = cards === 1 ? "agreement" : "agreements";
+  return `${formatCount(values)} ${valueNoun} and ${formatCount(cards)} ${agreementNoun}`;
+}
+
+/** Spoken counts for Make a copy (`three values and six agreements`). */
+export function inviteRuleCountsSpoken(document: unknown): string {
+  return countsSentence(document, formatInviteCountWord);
+}
+
+/** The same counts in digits (`3 values and 6 agreements`). */
+export function inviteRuleCountsInDigits(document: unknown): string {
+  return countsSentence(document, String);
 }

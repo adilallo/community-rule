@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import NextLink from "next/link";
 import type { CSSProperties } from "react";
+import CommunityLogo from "../../asset/CommunityLogo";
 import Icon from "../../asset/icon";
 import InlineTextButton from "../../buttons/InlineTextButton";
 import MultiSelect from "../../controls/MultiSelect";
@@ -13,16 +13,10 @@ import InputLabel from "../../type/InputLabel";
 import Tag from "../../utility/Tag";
 import type { RuleBottomLink, RuleViewProps } from "./Rule.types";
 
-/**
- * `next/image` cannot load blob previews or localhost optimizer targets. It also
- * asks for uploads without the reader's session, so a private logo comes back 404.
- */
-const NATIVE_IMAGE_URL = /^(blob:|data:|https?:\/\/localhost|\/api\/uploads\/)/;
-
-const MARK_CIRCLE = "size-[var(--rule-mark)] shrink-0 rounded-full";
 const INK = "text-[color:var(--color-content-invert-primary)]";
 const TITLE = `w-full min-w-0 break-words font-bricolage-grotesque text-[length:var(--rule-title)] font-bold leading-[var(--rule-title-line)] ${INK}`;
-const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-medium leading-[var(--rule-text-line)] ${INK}`;
+const TEXT = `w-full min-w-0 break-words text-[length:var(--rule-text)] font-[number:var(--rule-text-weight)] leading-[var(--rule-text-line)] ${INK}`;
+const SECTION_NAME = `w-full min-w-0 break-words [font-family:var(--rule-section-font)] text-[length:var(--rule-section)] font-[number:var(--rule-section-weight)] leading-[var(--rule-section-line)] ${INK}`;
 const HOVER_EDGE =
   "outline-2 -outline-offset-2 outline-transparent outline-solid hover:outline-[var(--color-border-invert-brand-primary)]";
 const FOCUS_RING =
@@ -54,7 +48,7 @@ export function RuleView({
   categories,
   logoUrl,
   logoAlt,
-  communityInitials,
+  communityName,
   hideCategoryAddButton = false,
   interactive = false,
   hasBottomLinks = false,
@@ -105,42 +99,27 @@ export function RuleView({
   };
 
   const renderMark = () => {
-    if (logoUrl) {
-      const logo = {
-        src: logoUrl,
-        alt: logoAlt || title,
-        width: 106,
-        height: 106,
-        className: `${MARK_CIRCLE} bg-[var(--color-gray-000)] object-cover`,
-      };
-      return NATIVE_IMAGE_URL.test(logoUrl) ? (
-        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-        <img {...logo} />
-      ) : (
-        // eslint-disable-next-line jsx-a11y/alt-text
-        <Image {...logo} />
-      );
-    }
-    if (icon) {
+    if (icon && !logoUrl) {
       return (
         <div className="flex size-[var(--rule-mark)] shrink-0 items-center justify-center">
           {icon}
         </div>
       );
     }
-    if (communityInitials) {
+    if (logoUrl || communityName !== undefined) {
       return (
-        <div
-          className={`${MARK_CIRCLE} flex items-center justify-center bg-[var(--color-surface-default-primary)] text-[length:24px] font-medium leading-[28px] text-[color:var(--color-content-default-primary)]`}
-        >
-          {communityInitials}
-        </div>
+        <CommunityLogo
+          src={logoUrl ?? null}
+          name={communityName ?? title}
+          alt={logoAlt || title}
+          className="size-[var(--rule-mark)]"
+        />
       );
     }
     if (hasNameField) {
       return (
         <span
-          className={`${MARK_CIRCLE} flex items-center justify-center border border-dashed border-[var(--color-content-invert-primary)] ${INK}`}
+          className={`flex size-[var(--rule-mark)] shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--color-content-invert-primary)] ${INK}`}
         >
           <Icon name="add" />
         </span>
@@ -327,36 +306,39 @@ export function RuleView({
       {hasCategories ? (
         <div className="flex w-full shrink-0 flex-col items-start gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">
           {categories?.map((category, categoryIndex) => (
-            <MultiSelect
+            <div
               key={categoryIndex}
-              label={category.name}
-              hasHelpIcon={false}
-              size="s"
-              palette="inverse"
-              chipSelectAriaLabel={category.chipSelectAriaLabel}
-              options={category.chipOptions}
-              onChipClick={(chipId) => {
-                category.onChipClick?.(category.name, chipId);
-              }}
-              onAddClick={() => {
-                category.onAddClick?.(category.name);
-              }}
-              onCustomChipConfirm={(chipId, value) => {
-                category.onCustomChipConfirm?.(category.name, chipId, value);
-              }}
-              onCustomChipClose={(chipId) => {
-                category.onCustomChipClose?.(category.name, chipId);
-              }}
-              hasAddButton={
-                !hideCategoryAddButton && category.hasAddButton !== false
-              }
-              addButtonText={category.addButtonText ?? ""}
-              addButtonAriaLabel={category.addButtonAriaLabel}
-              chipAriaMode={category.chipAriaMode}
-              flag={category.flag}
-              note={category.note}
-              className="w-full"
-            />
+              className="flex w-full min-w-0 flex-col gap-[var(--space-200)]"
+            >
+              <p className={SECTION_NAME}>{category.name}</p>
+              <MultiSelect
+                hasFormHeader={false}
+                size="s"
+                palette="inverse"
+                chipSelectAriaLabel={category.chipSelectAriaLabel}
+                options={category.chipOptions}
+                onChipClick={(chipId) => {
+                  category.onChipClick?.(category.name, chipId);
+                }}
+                onAddClick={() => {
+                  category.onAddClick?.(category.name);
+                }}
+                onCustomChipConfirm={(chipId, value) => {
+                  category.onCustomChipConfirm?.(category.name, chipId, value);
+                }}
+                onCustomChipClose={(chipId) => {
+                  category.onCustomChipClose?.(category.name, chipId);
+                }}
+                hasAddButton={
+                  !hideCategoryAddButton && category.hasAddButton !== false
+                }
+                addButtonText={category.addButtonText ?? ""}
+                addButtonAriaLabel={category.addButtonAriaLabel}
+                chipAriaMode={category.chipAriaMode}
+                flag={category.flag}
+                note={category.note}
+              />
+            </div>
           ))}
         </div>
       ) : null}

@@ -1,13 +1,14 @@
 {
   "_comment": "Overlay / Modal / Record Agreement 26067:182969",
-  "title": "Record your agreement",
-  "description": "Both are optional. They show on your Rule, the reader’s view and the exports.",
+  "title": "When and how you agreed",
+  "description": "Both are optional. Everyone who can read your Rule sees them. Downloads show them too.",
   "dateLabel": "Date your community agreed",
   "datePlaceholder": "25 April 2027",
   "howLabel": "How your community agreed",
-  "howPlaceholder": "Lazy consensus. Nobody raised a concern in seven days.",
+  "howPlaceholder": "Lazy consensus. Nobody raised a concern in fifteen days.",
   "cancel": "Cancel",
   "save": "Save",
   "saveFailed": "That did not save. Check your connection and try again.",
+  "nothingToSave": "Add the date or how your community agreed.",
   "closeDialogAriaLabel": "Close"
 }

@@ -114,7 +114,6 @@ export function buildAdoptedTeamRule(): AdoptedTeamRule {
     summary: TEAM_RULE_SUMMARY,
     document: {
       sections: structuredClone(TEAM_RULE_SECTIONS),
-      omitSharedTerms: true,
     },
   };
 }

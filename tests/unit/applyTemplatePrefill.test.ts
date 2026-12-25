@@ -6,7 +6,11 @@ import {
   templatePresetDetailsFromPrefill,
 } from "../../lib/create/applyTemplatePrefill";
 import { methodSectionsPinsForHydratedSelections } from "../../lib/create/publishedDocumentToCreateFlowState";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import coreValuesMessages from "../../messages/en/create/customRule/coreValues.json";
+import decisionApproachesMessages from "../../messages/en/create/customRule/decisionApproaches.json";
+import templateChipsFile from "../../data/templates/templateChips.json";
 
 function coreValuePresetId(label: string): string {
   const values = coreValuesMessages.values as Array<{ id: string; label: string }>;
@@ -50,9 +54,32 @@ describe("buildTemplateCustomizePrefill", () => {
     };
     expect(buildTemplateCustomizePrefill(body)).toEqual({
       selectedCommunicationMethodIds: ["in-person-meetings", "loomio"],
-      selectedMembershipMethodIds: ["peer-sponsorship"],
+      selectedMembershipMethodIds: ["vouching"],
       selectedDecisionApproachIds: ["consensus-decision-making"],
       selectedConflictManagementIds: ["restorative-justice"],
+    });
+  });
+
+  it("selects today's card for a title from before it was renamed or moved", () => {
+    expect(
+      buildTemplateCustomizePrefill({
+        sections: [
+          {
+            categoryName: "Communication",
+            entries: [{ title: "Slack" }],
+          },
+          {
+            categoryName: "Decision-making",
+            entries: [
+              { title: "Sociocracy" },
+              { title: "Collaborative Platforms" },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({
+      selectedCommunicationMethodIds: ["slack", "loomio"],
+      selectedDecisionApproachIds: ["consent-sociocracy"],
     });
   });
 
@@ -297,6 +324,70 @@ describe("buildAppliedTemplateCreateFlowState", () => {
     expect(seeded.selectedMaturityIds).toEqual(["forming"]);
     expect(seeded.selectedCommunitySizeIds).toEqual(["thirteenToOneHundred"]);
     expect(seeded.setupTraits).toEqual({ employer: true });
+  });
+});
+
+describe("decision scopes of a template draft", () => {
+  const slugs = Object.keys(templateChipsFile.templates);
+
+  function templateDraft(slug: string) {
+    return buildAppliedTemplateCreateFlowState({
+      slug,
+      body: { sections: [] },
+      mode: "useWithoutChanges",
+      identity: { title: "Oak Park Commons" },
+    });
+  }
+
+  function publishedScopes(state: ReturnType<typeof templateDraft>) {
+    const published = buildPublishPayload(state);
+    if (published.ok === false) throw new Error(published.error);
+    const section = parsePublishedDocumentForCommunityRuleDisplay(
+      published.document,
+    ).find((s) => s.categoryName === "Decision-making");
+    return Object.fromEntries(
+      (section?.entries ?? []).map((entry) => [
+        entry.title,
+        entry.blocks?.find((block) => block.label === "Applicable scope")
+          ?.body ?? "",
+      ]),
+    );
+  }
+
+  it.each(slugs)("%s shows the scopes its finished Rule prints", (slug) => {
+    const state = templateDraft(slug);
+    const printed = publishedScopes(state);
+    for (const id of state.selectedDecisionApproachIds ?? []) {
+      const label = decisionApproachesMessages.methods.find(
+        (method) => method.id === id,
+      )?.label;
+      expect(
+        state.decisionApproachDetailsById?.[id]?.selectedApplicableScope.join(
+          "\n",
+        ),
+        `${slug} / ${label}`,
+      ).toBe(printed[label ?? ""]);
+    }
+  });
+
+  it("names the Consensus template's decisions", () => {
+    const details =
+      templateDraft("consensus").decisionApproachDetailsById ?? {};
+    const scopes = Object.fromEntries(
+      Object.entries(details).map(([id, entry]) => [
+        id,
+        entry.selectedApplicableScope,
+      ]),
+    );
+    expect(scopes).toMatchObject({
+      "when-to-ask-the-group": ["When to ask first", "Small spending"],
+      "consensus-decision-making": [
+        "Our purpose and values",
+        "Who can be a member",
+        "Changing this Rule",
+      ],
+      "modified-consensus": ["Big decisions", "Policies"],
+    });
   });
 });
 

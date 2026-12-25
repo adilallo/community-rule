@@ -1,252 +1,425 @@
-import { jsPDF } from "jspdf";
+import PDFDocument from "pdfkit";
 
 import exportCopy from "../../messages/en/create/export.json";
-import type {
-  RuleExportCard,
-  RuleExportDocument,
-  RuleExportLine,
-  RuleExportTerm,
+import {
+  COMMUNITY_MARK_LETTER_SIZE,
+  COMMUNITY_MARK_SIZE,
+} from "./communityMark";
+import {
+  RULE_TEXT,
+  type RuleExportCard,
+  type RuleExportDocument,
 } from "./ruleExportModel";
+import {
+  createPdfTypesetter,
+  type PdfDocument,
+  type PdfFontLoader,
+  type PdfSpan,
+  type PdfTextLine,
+} from "./ruleExportPdfText";
 
-const PAGE_W = 215.9;
-const PAGE_H = 279.4;
-const MARGIN_X = 16.9;
-const MARGIN_TOP = 12.7;
-const FOOTER_Y = PAGE_H - 9.5;
-const CONTENT_BOTTOM = PAGE_H - 16;
-const COL_GAP = 8.5;
-const COL_W = (PAGE_W - 2 * MARGIN_X - COL_GAP) / 2;
+const POINTS_PER_MM = 72 / 25.4;
+const mm = (value: number): number => value * POINTS_PER_MM;
 
-function lineText(line: RuleExportLine): string {
-  return line.lead ? `${line.lead} ${line.body}` : line.body;
+/** The printed page is measured in CSS pixels, 96 to the inch. */
+const px = (value: number): number => value * 0.75;
+
+const PAGE_W = 612;
+const PAGE_H = 792;
+const MARGIN_X = mm(16.9);
+const MARGIN_TOP = mm(12.7);
+const FOOTER_BASELINE = PAGE_H - mm(9.5);
+const CONTENT_BOTTOM = PAGE_H - mm(16);
+const CONTENT_W = PAGE_W - 2 * MARGIN_X;
+const HEADER_INDENT = mm(25.4);
+const MARK_SIZE = mm(19);
+const MARK_SCALE = MARK_SIZE / COMMUNITY_MARK_SIZE;
+const LOGO_RING = px(2);
+const HEADER_GAP = px(32);
+const DIVIDER_GAP = px(16);
+
+const INK = "#141414";
+const FOOTER_INK = "#464646";
+
+const SIZE = {
+  name: px(32),
+  part: px(24),
+  card: px(16),
+  small: px(RULE_TEXT.small.size),
+} as const;
+
+type Block = {
+  tag: "H1" | "H2" | "H3" | "P";
+  spans: PdfSpan[];
+  lines: PdfTextLine[];
+  gapAfter: number;
+};
+
+/** A page may hold this many lines of a paragraph, never one on its own. */
+const MIN_LINES = 2;
+
+const linesHeight = (lines: readonly PdfTextLine[]): number =>
+  lines.reduce((sum, line) => sum + line.height, 0);
+
+/** The first lines that must share a page. */
+const openingLines = (lines: readonly PdfTextLine[]): readonly PdfTextLine[] =>
+  lines.length < 2 * MIN_LINES ? lines : lines.slice(0, MIN_LINES);
+
+/** Height of a heading with at least two lines of the text under it. */
+function openingHeight([title, ...paragraphs]: readonly Block[]): number {
+  let height = linesHeight(title.lines) + title.gapAfter;
+  let count = 0;
+  for (const { lines, gapAfter } of paragraphs) {
+    const opening = openingLines(lines);
+    height += linesHeight(opening);
+    count += opening.length;
+    if (count >= MIN_LINES) break;
+    height += gapAfter;
+  }
+  return height;
 }
 
-export function ruleExportDocumentToPdfBytes(docModel: RuleExportDocument): Uint8Array {
-  const doc = new jsPDF({ unit: "mm", format: "letter" });
-  const maxW = PAGE_W - 2 * MARGIN_X;
+function agreementLines(
+  agreement: NonNullable<RuleExportDocument["agreement"]>,
+): string[] {
+  if (!agreement.recorded) return [exportCopy.agreementNotYet];
+  const agreed = agreement.date
+    ? exportCopy.agreementAgreedOn.replace("{date}", agreement.date)
+    : exportCopy.agreementAgreed;
+  return agreement.how ? [agreed, agreement.how] : [agreed];
+}
+
+async function finishedBytes(doc: PdfDocument): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = [];
+  await new Promise<void>((resolve, reject) => {
+    doc.on("data", (chunk: Uint8Array) => chunks.push(chunk));
+    doc.on("end", () => resolve());
+    doc.on("error", reject);
+    doc.end();
+  });
+  const bytes = new Uint8Array(
+    chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0),
+  );
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+export async function ruleExportDocumentToPdfBytes(
+  rule: RuleExportDocument,
+  loadFont: PdfFontLoader,
+  logo: Uint8Array | null = null,
+): Promise<Uint8Array> {
+  const doc = new PDFDocument({
+    size: "LETTER",
+    // The browser build has no Helvetica, pdfkit's own default, and stops without it.
+    font: "",
+    margin: 0,
+    autoFirstPage: false,
+    pdfVersion: "1.7",
+    lang: "en",
+    tagged: true,
+    displayTitle: true,
+    info: { Title: rule.title, Creator: "CommunityRule" },
+  });
+  const type = createPdfTypesetter(doc, loadFont);
+
+  const plain = (text: string): PdfSpan[] => [{ text, style: "regular" }];
+  const heading = (text: string): PdfSpan[] => [{ text, style: "heading" }];
+  const block = (
+    tag: Block["tag"],
+    spans: PdfSpan[],
+    size: number,
+    gapAfter: number,
+    width = CONTENT_W,
+  ): Block => ({
+    tag,
+    spans,
+    gapAfter,
+    lines: type.layout(spans, size, width),
+  });
+
+  const paragraph = (
+    spans: PdfSpan[],
+    text: keyof typeof RULE_TEXT,
+    gapAfter: number,
+    width = CONTENT_W,
+  ): Block =>
+    block(
+      "P",
+      spans,
+      px(RULE_TEXT[text].size),
+      gapAfter,
+      Math.min(px(RULE_TEXT[text].measure), width),
+    );
+
+  const cardSpans = (card: RuleExportCard): PdfSpan[][] =>
+    card.lines.map((line) =>
+      line.lead
+        ? [{ text: `${line.lead} `, style: "strong" }, ...plain(line.body)]
+        : plain(line.body),
+    );
+  const markLetter: PdfSpan[] = [{ text: rule.mark.letter, style: "mark" }];
+  const agreement = rule.agreement ? agreementLines(rule.agreement) : [];
+  const takeaway: PdfSpan[] = [
+    ...plain(`${rule.takeaway} `),
+    {
+      // Broken over two lines, a screen reader hears two links.
+      text: rule.takeawayLink.replace(/ /g, "\u00a0"),
+      style: "regular",
+      href: rule.takeawayUrl,
+    },
+  ];
+
+  await type.prepare([
+    ...heading(rule.title),
+    ...(logo ? [] : markLetter),
+    ...plain(`${rule.summary} ${rule.credit} 0123456789`),
+    ...heading(exportCopy.agreementHeading),
+    ...agreement.flatMap(plain),
+    ...rule.sections.flatMap((section) => [
+      ...heading(section.title),
+      ...section.cards.flatMap((card) => [
+        ...heading(card.title),
+        ...cardSpans(card).flat(),
+      ]),
+    ]),
+    ...takeaway,
+  ]);
+
+  const root = doc.struct("Document");
+  doc.addStructure(root);
+
   let y = MARGIN_TOP;
+  let pageNumber = 0;
+
+  /** Outside the tagged text, so a screen reader never hears the footer. */
+  function drawFooter(): void {
+    const [credit] = type.layout(plain(rule.credit), SIZE.small, CONTENT_W);
+    const [number] = type.layout(
+      plain(String(pageNumber)),
+      SIZE.small,
+      CONTENT_W,
+    );
+    doc.markContent("Artifact", { type: "Pagination" });
+    doc.fillColor(FOOTER_INK);
+    drawLineAt(credit, MARGIN_X, FOOTER_BASELINE);
+    drawLineAt(number, PAGE_W - MARGIN_X - number.width, FOOTER_BASELINE);
+    doc.endMarkedContent();
+    doc.fillColor(INK).strokeColor(INK);
+  }
 
   function addPage(): void {
     doc.addPage();
+    pageNumber += 1;
     y = MARGIN_TOP;
+    drawFooter();
   }
 
-  function ensureSpace(height: number): void {
-    if (y + height > CONTENT_BOTTOM) addPage();
+  function keepTogether(height: number): void {
+    if (y + height > CONTENT_BOTTOM && y > MARGIN_TOP) addPage();
   }
 
-  function writeWrapped(
-    text: string,
-    opts: {
-      size: number;
-      style: "normal" | "bold" | "italic";
-      width?: number;
-      x?: number;
-      gap?: number;
-    },
-  ): void {
-    const width = opts.width ?? maxW;
-    const x = opts.x ?? MARGIN_X;
-    doc.setFont("helvetica", opts.style);
-    doc.setFontSize(opts.size);
-    const lines = doc.splitTextToSize(text, width) as string[];
-    const dim = doc.getTextDimensions(lines.join("\n"), { maxWidth: width });
-    ensureSpace(dim.h + 0.4);
-    doc.text(lines, x, y);
-    y += dim.h + (opts.gap ?? 1.6);
-  }
-
-  function writeCard(card: RuleExportCard): void {
-    writeWrapped(card.title, { size: 11, style: "bold", gap: 1.4 });
-    for (const line of card.lines) {
-      writeWrapped(lineText(line), { size: 9.5, style: "normal", gap: 2 });
+  function drawLineAt(line: PdfTextLine, x: number, baseline: number): void {
+    let at = x;
+    for (const atom of line.atoms) {
+      at = type.drawAtom(atom, at, baseline, line.size);
     }
-    y += 1;
   }
 
-  function termHeight(term: RuleExportTerm, width: number): number {
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(9);
-    const termLines = doc.splitTextToSize(
-      `${term.term} ${term.meaning}`,
-      width,
-    ) as string[];
-    const dim = doc.getTextDimensions(termLines.join("\n"), { maxWidth: width });
-    return dim.h + 2.2;
-  }
-
-  function writeTermAt(
-    term: RuleExportTerm,
+  function drawLine(
+    line: PdfTextLine,
     x: number,
-    top: number,
     width: number,
-  ): number {
-    const text = `${term.term} ${term.meaning}`;
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(9);
-    const lines = doc.splitTextToSize(text, width) as string[];
-    const dim = doc.getTextDimensions(lines.join("\n"), { maxWidth: width });
-    doc.text(lines, x, top);
-    return dim.h + 2.2;
-  }
-
-  function writeTerms(terms: RuleExportTerm[]): void {
-    let index = 0;
-    while (index < terms.length) {
-      if (y > CONTENT_BOTTOM - 10) addPage();
-      const colTop = y;
-      const left: RuleExportTerm[] = [];
-      let leftH = 0;
-      while (index < terms.length) {
-        const next = terms[index];
-        if (!next) break;
-        const height = termHeight(next, COL_W);
-        if (leftH > 0 && colTop + leftH + height > CONTENT_BOTTOM) break;
-        if (leftH === 0 && colTop + height > CONTENT_BOTTOM) {
-          addPage();
-          break;
-        }
-        left.push(next);
-        leftH += height;
-        index += 1;
+    element: ReturnType<PdfDocument["struct"]>,
+    tag: string,
+  ): void {
+    const baseline = y + line.ascent;
+    let at = line.rightToLeft ? x + width - line.width : x;
+    const written = line.atoms.filter((atom) => !atom.href);
+    if (written.length > 0) {
+      element.add(doc.markStructureContent(tag));
+      if (line.needsActualText) {
+        doc.markContent("Span", { actual: line.text });
       }
-      if (left.length === 0) {
-        const overflow = terms[index];
-        if (!overflow) break;
-        left.push(overflow);
-        index += 1;
+      for (const atom of written) {
+        at = type.drawAtom(atom, at, baseline, line.size);
       }
-      const right: RuleExportTerm[] = [];
-      let rightH = 0;
-      while (index < terms.length) {
-        const next = terms[index];
-        if (!next) break;
-        const height = termHeight(next, COL_W);
-        if (right.length > 0 && colTop + rightH + height > CONTENT_BOTTOM) {
-          break;
-        }
-        if (right.length === 0 && colTop + height > CONTENT_BOTTOM) break;
-        right.push(next);
-        rightH += height;
-        index += 1;
-      }
-      let leftY = colTop;
-      for (const term of left) {
-        leftY += writeTermAt(term, MARGIN_X, leftY, COL_W);
-      }
-      let rightY = colTop;
-      for (const term of right) {
-        rightY += writeTermAt(
-          term,
-          MARGIN_X + COL_W + COL_GAP,
-          rightY,
-          COL_W,
-        );
-      }
-      y = Math.max(leftY, rightY);
+      if (line.needsActualText) doc.endMarkedContent();
+      doc.endMarkedContent();
     }
-  }
-
-  doc.setTextColor(0, 0, 0);
-  doc.setDrawColor(20, 20, 20);
-  doc.setLineWidth(0.5);
-  doc.circle(MARGIN_X + 9.5, y + 9.5, 9.5, "S");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(docModel.initials, MARGIN_X + 9.5, y + 11.2, { align: "center" });
-
-  const headerX = MARGIN_X + 25.4;
-  const headerW = maxW - 25.4;
-  const titleY = y;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  const titleLines = doc.splitTextToSize(docModel.title, headerW) as string[];
-  const titleDim = doc.getTextDimensions(titleLines.join("\n"), {
-    maxWidth: headerW,
-  });
-  doc.text(titleLines, headerX, y + 6);
-  let headerBottom = titleY + Math.max(19, titleDim.h + 4);
-  if (docModel.summary.length > 0) {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    const sumLines = doc.splitTextToSize(docModel.summary, headerW) as string[];
-    const sumDim = doc.getTextDimensions(sumLines.join("\n"), {
-      maxWidth: headerW,
-    });
-    doc.text(sumLines, headerX, titleY + titleDim.h + 8);
-    headerBottom = titleY + titleDim.h + sumDim.h + 10;
-  }
-  y = Math.max(headerBottom, y + 22);
-
-  if (docModel.agreement) {
-    const agreedLabel = docModel.agreement.recorded
-      ? docModel.agreement.date
-        ? exportCopy.agreementAgreedOn.replace(
-            "{date}",
-            docModel.agreement.date,
-          )
-        : exportCopy.agreementAgreed
-      : exportCopy.agreementNotYet;
-    writeWrapped(exportCopy.agreementHeading, {
-      size: 14,
-      style: "bold",
-      gap: 2,
-    });
-    writeWrapped(agreedLabel, { size: 9.5, style: "normal", gap: 2 });
-    if (docModel.agreement.recorded && docModel.agreement.how) {
-      writeWrapped(docModel.agreement.how, {
-        size: 9.5,
-        style: "normal",
-        gap: 3,
-      });
+    for (const atom of line.atoms) {
+      if (!atom.href) continue;
+      const link = doc.struct("Link");
+      element.add(link);
+      link.add(doc.markStructureContent("Link"));
+      const end = type.drawAtom(atom, at, baseline, line.size);
+      doc
+        .lineWidth(line.size * 0.06)
+        .moveTo(at, baseline + line.size * 0.15)
+        .lineTo(end, baseline + line.size * 0.15)
+        .stroke();
+      doc.endMarkedContent();
+      doc.link(at, y, end - at, line.height, atom.href, {
+        structParent: link,
+        // pdfkit writes a primitive string as a PDF name, not as text.
+        Contents: new String(atom.href) as string,
+      } as Parameters<PdfDocument["link"]>[5]);
+      link.end();
+      at = end;
     }
+    y += line.height;
   }
 
-  for (const section of docModel.sections) {
-    doc.setDrawColor(20, 20, 20);
-    doc.setLineWidth(0.25);
-    ensureSpace(14);
-    doc.line(MARGIN_X, y, PAGE_W - MARGIN_X, y);
-    y += 5;
-    writeWrapped(section.title, { size: 14, style: "bold", gap: 3 });
-    for (const card of section.cards) {
-      writeCard(card);
+  function drawBlock(
+    { tag, lines, gapAfter }: Block,
+    x = MARGIN_X,
+    width = CONTENT_W,
+  ): void {
+    const element = doc.struct(tag);
+    root.add(element);
+    let rest = lines;
+    while (rest.length > 0) {
+      let fits = 0;
+      let bottom = y;
+      while (
+        fits < rest.length &&
+        bottom + rest[fits].height <= CONTENT_BOTTOM
+      ) {
+        bottom += rest[fits].height;
+        fits += 1;
+      }
+      if (fits < rest.length) {
+        fits = Math.min(fits, rest.length - MIN_LINES);
+        if (fits < MIN_LINES) fits = 0;
+      }
+      rest
+        .slice(0, fits)
+        .forEach((line) => drawLine(line, x, width, element, tag));
+      rest = rest.slice(fits);
+      if (rest.length > 0) addPage();
     }
+    element.end();
+    y += gapAfter;
   }
 
-  if (docModel.terms.length > 0) {
-    doc.setDrawColor(20, 20, 20);
-    doc.setLineWidth(0.25);
-    ensureSpace(16);
-    doc.line(MARGIN_X, y, PAGE_W - MARGIN_X, y);
-    y += 5;
-    writeWrapped(exportCopy.sharedTermsHeading, {
-      size: 14,
-      style: "bold",
-      gap: 4,
+  function drawLogo(jpeg: Uint8Array): void {
+    const radius = MARK_SIZE / 2;
+    doc
+      .save()
+      .circle(MARGIN_X + radius, y + radius, radius)
+      .clip()
+      .image(new Uint8Array(jpeg).buffer, MARGIN_X, y, {
+        width: MARK_SIZE,
+        height: MARK_SIZE,
+      })
+      .restore();
+    doc
+      .lineWidth(LOGO_RING)
+      .circle(MARGIN_X + radius, y + radius, radius - LOGO_RING / 2)
+      .stroke();
+  }
+
+  function drawDivider(): void {
+    doc.markContent("Artifact", { type: "Layout" });
+    doc
+      .lineWidth(mm(0.25))
+      .moveTo(MARGIN_X, y)
+      .lineTo(PAGE_W - MARGIN_X, y)
+      .stroke();
+    doc.endMarkedContent();
+    y += DIVIDER_GAP;
+  }
+
+  function drawMark(): void {
+    doc
+      .save()
+      .translate(MARGIN_X, y)
+      .scale(MARK_SCALE)
+      .path(rule.mark.shape)
+      .fill("#000000")
+      .restore();
+    const [letter] = type.layout(
+      markLetter,
+      COMMUNITY_MARK_LETTER_SIZE * MARK_SCALE,
+      CONTENT_W,
+    );
+    // A box in place of a letter no font has would say nothing here.
+    if (!letter || letter.missing) return;
+    doc.fillColor("#ffffff").strokeColor("#ffffff");
+    drawLineAt(
+      letter,
+      MARGIN_X + (MARK_SIZE - letter.width) / 2,
+      y + rule.mark.baseline * MARK_SCALE,
+    );
+    doc.fillColor(INK).strokeColor(INK);
+  }
+
+  addPage();
+
+  const headerWidth = CONTENT_W - HEADER_INDENT;
+  const headerX = MARGIN_X + HEADER_INDENT;
+  doc.markContent("Artifact", { type: "Layout" });
+  if (logo) drawLogo(logo);
+  else drawMark();
+  doc.endMarkedContent();
+  const markBottom = y + MARK_SIZE;
+  drawBlock(
+    block("H1", heading(rule.title), SIZE.name, mm(1.5), headerWidth),
+    headerX,
+    headerWidth,
+  );
+  if (rule.summary.length > 0) {
+    drawBlock(
+      paragraph(plain(rule.summary), "summary", 0, headerWidth),
+      headerX,
+      headerWidth,
+    );
+  }
+  y = (pageNumber === 1 ? Math.max(y, markBottom) : y) + HEADER_GAP;
+
+  if (rule.agreement) {
+    const blocks = [
+      block("H2", heading(exportCopy.agreementHeading), SIZE.part, mm(1.5)),
+      ...agreement.map((text) => paragraph(plain(text), "body", mm(1.5))),
+    ];
+    keepTogether(DIVIDER_GAP + openingHeight(blocks));
+    drawDivider();
+    blocks.forEach((item) => drawBlock(item));
+    y += mm(2);
+  }
+
+  for (const section of rule.sections) {
+    const title = block("H2", heading(section.title), SIZE.part, mm(2));
+    const cards = section.cards.map((card) => [
+      block("H3", heading(card.title), SIZE.card, mm(0.8)),
+      ...cardSpans(card).map((spans) => paragraph(spans, "body", mm(1.5))),
+    ]);
+    keepTogether(
+      DIVIDER_GAP + openingHeight([title]) + openingHeight(cards[0]),
+    );
+    drawDivider();
+    drawBlock(title);
+    const bookmark = doc.outline.addItem(section.title, { expanded: true });
+    section.cards.forEach((card, index) => {
+      keepTogether(openingHeight(cards[index]));
+      const [name, ...lines] = cards[index];
+      drawBlock(name);
+      bookmark.addItem(card.title);
+      lines.forEach((line) => drawBlock(line));
+      y += mm(1.5);
     });
-    writeTerms(docModel.terms);
+    y += mm(1.5);
   }
 
-  ensureSpace(8);
-  y += 4;
-  writeWrapped(`${docModel.takeaway} ${docModel.takeawayUrl}`, {
-    size: 8,
-    style: "normal",
-    gap: 2,
-  });
+  const closing = paragraph(takeaway, "small", 0);
+  y += mm(2);
+  keepTogether(linesHeight(closing.lines));
+  drawBlock(closing);
 
-  const pageCount = doc.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i += 1) {
-    doc.setPage(i);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(70, 70, 70);
-    doc.text(docModel.credit, MARGIN_X, FOOTER_Y);
-    doc.text(String(i), PAGE_W - MARGIN_X, FOOTER_Y, { align: "right" });
-    doc.setTextColor(0, 0, 0);
-  }
-
-  const ab = doc.output("arraybuffer") as ArrayBuffer;
-  return new Uint8Array(ab);
+  root.end();
+  return finishedBytes(doc);
 }

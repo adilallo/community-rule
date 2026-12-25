@@ -105,7 +105,7 @@ const STATUS_CLASS: Record<
   },
   neutral: {
     surface: "bg-transparent",
-    edge: "border-[var(--color-content-invert-primary)]",
+    edge: "outline-[var(--color-content-invert-primary)]",
     title: "text-[var(--color-content-invert-primary)]",
     description: "text-[var(--color-content-invert-primary)]",
     icon: "text-[var(--color-content-invert-primary)]",
@@ -143,7 +143,7 @@ const AlertContainer = memo<AlertProps>(
     const surfaceClasses =
       type === "toast"
         ? `w-full rounded-t-[var(--radius-200)] border-b-[length:var(--border-large)] border-solid ${colors.edge}`
-        : `rounded-[var(--radius-200)] ${neutral ? `border border-solid ${colors.edge}` : ""}`;
+        : "rounded-[var(--radius-200)]";
     const paddingClasses =
       type === "toast"
         ? TOAST_PADDING_CLASS
@@ -161,9 +161,10 @@ const AlertContainer = memo<AlertProps>(
         className={className}
         // The clear edge around a filled alert shows only in forced colors,
         // where the fill is dropped.
-        surfaceClasses={`${surfaceClasses} outline-transparent outline-solid outline-1 -outline-offset-1 ${colors.surface} ${colors.title}`}
+        surfaceClasses={`${surfaceClasses} ${neutral ? colors.edge : "outline-transparent"} outline-solid outline-1 -outline-offset-1 ${colors.surface} ${colors.title}`}
         contentClasses={`flex items-center gap-[var(--space-300)] ${paddingClasses}`}
-        actionBesideText={type === "toast"}
+        actionBesideText={type === "toast" || neutral}
+        isActionButton={neutral}
         actionClasses={
           type === "toast"
             ? `relative shrink-0 self-start before:absolute before:-inset-3 md:self-center ${
