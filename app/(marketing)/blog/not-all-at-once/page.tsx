@@ -804,7 +804,7 @@ export default function NotAllAtOnce() {
       </ZineGrid>
 
       <ZineGrid className="pt-18 pb-18 lg:pt-32 lg:pb-32">
-        <p className="text-[26px] leading-[31px] tracking-[-0.02em] lg:col-span-11 lg:text-[38px] lg:leading-[44px]">
+        <p className="max-w-[314px] text-[26px] leading-[31px] tracking-[-0.02em] lg:col-span-11 lg:max-w-none lg:text-[38px] lg:leading-[44px]">
           Write the step in the margin of the Rule with the check date
           underneath. Then take the step together. If it breaks, undo it at the
           check and write down what went wrong, so the next try starts from what

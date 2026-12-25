@@ -91,7 +91,11 @@ const STEPS = [
 
 const THIS_MONTH: ReactNode[] = [
   "A second holder for every account, the bank included.",
-  "A shared password manager. Every group login in it, two-factor on and two vault admins.",
+  <>
+    A shared password manager. Every group login in it,{" "}
+    <span className="whitespace-nowrap">two-factor</span> on and two vault
+    admins.
+  </>,
   <>
     The request form cut to the three fields from{" "}
     <a href="#keep-less" className={LINK}>
@@ -325,7 +329,7 @@ export default function WhoHoldsTheKeys() {
           name="002-four-questions"
           alt="Four numbered questions, each in its own envelope window with lines to write on, and two dates."
           size={[1152, 864.7]}
-          phone={[350, 1181.7]}
+          phone={[350, 1183]}
         />
         <ol className="sr-only">
           {QUESTIONS.map((question) => (
@@ -373,7 +377,7 @@ export default function WhoHoldsTheKeys() {
           name="002-request-form"
           alt="A request form. First name, a way to reach you, what you need and the deletion date are open. Six other fields are covered by the printed tint."
           size={[958, 832]}
-          phone={[350, 634]}
+          phone={[352, 634]}
         />
       </Figure>
 
@@ -712,8 +716,8 @@ export default function WhoHoldsTheKeys() {
         name="002-torn-envelope"
         alt="An envelope torn open across the top, its seal in two pieces."
         size={[1280, 296]}
-        phone={[390, 234]}
-        className="lg:mt-[108px]"
+        phone={[390, 175]}
+        className="mt-[60px] lg:mt-[108px]"
       />
       <div className="flow-root bg-[#3f4544] pb-18 text-[#efddb5] lg:pb-32">
         <ZineGrid className="relative lg:-mt-[5.22cqw]">

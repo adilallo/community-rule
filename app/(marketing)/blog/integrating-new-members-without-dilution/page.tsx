@@ -74,7 +74,7 @@ export default function IntegratingNewMembersWithoutDilution() {
       className={`${serif.variable} ${sans.variable} font-[family-name:var(--font-hedvig-sans)] text-[17px] leading-[26px] text-[#5b3f9e] lg:text-[18px] lg:leading-[28px]`}
     >
       <div className="relative flex flex-col [--u:var(--px)] lg:[--u:calc(100cqw/1280)]">
-        <div className="z-10 px-5 pt-5 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
+        <div className="z-10 px-5 pt-7 lg:absolute lg:top-[calc(43.5*var(--u))] lg:left-[calc(64*var(--u))] lg:p-0">
           <h1
             className={`text-[length:calc(46.8*var(--u))] leading-[1.04] lg:text-[length:calc(76.8*var(--u))] ${TITLE}`}
           >
@@ -408,7 +408,7 @@ export default function IntegratingNewMembersWithoutDilution() {
         </ZineGrid>
       </section>
 
-      <ZineGrid className="mt-[60px] lg:mt-27">
+      <ZineGrid className="mt-16 lg:mt-27">
         <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-5 lg:col-span-full lg:grid-cols-[230px_minmax(0,421fr)_minmax(0,405fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
           <figure className="row-span-2">
             <figcaption
