@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import inviteCopy from "../../messages/en/create/reviewAndComplete/confirmStakeholders.json";
 import loginCopy from "../../messages/en/pages/login.json";
-import { confirmLink, readLinkFor, serverLog } from "./helpers";
+import upload from "../../messages/en/create/community/communityUpload.json";
+import {
+  confirmLink,
+  readLinkFor,
+  serverLog,
+  stageLogo,
+  testWithStoredFiles,
+} from "./helpers";
 
 const DRAFT = {
   title: "Fern Street Garden",
@@ -13,15 +20,28 @@ const addressBox = (page: Page) =>
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-async function openInviteStep(page: Page) {
-  await page.addInitScript((draft) => {
+async function openWithDraft(page: Page, path: string, draft: object) {
+  await page.addInitScript((seed) => {
     if (window.sessionStorage.getItem("e2e-draft-seeded")) return;
     window.sessionStorage.setItem("e2e-draft-seeded", "1");
-    window.localStorage.setItem("create-flow-anonymous", JSON.stringify(draft));
+    window.localStorage.setItem("create-flow-anonymous", JSON.stringify(seed));
     window.localStorage.setItem("create-flow-anonymous-rev", "1");
-  }, DRAFT);
-  await page.goto("/create/confirm-stakeholders", { waitUntil: "networkidle" });
+  }, draft);
+  await page.goto(path, { waitUntil: "networkidle" });
+}
+
+async function openInviteStep(page: Page) {
+  await openWithDraft(page, "/create/confirm-stakeholders", DRAFT);
   await expect(addressBox(page)).toBeVisible();
+}
+
+async function askForLink(page: Page, email: string) {
+  const login = page.getByRole("dialog", { name: loginCopy.inviteTitle });
+  await login.locator('input[type="email"]').fill(email);
+  await login.getByRole("button", { name: loginCopy.sendMagicLink }).click();
+  await expect(
+    page.getByRole("dialog", { name: loginCopy.successTitle }),
+  ).toBeVisible();
 }
 
 for (const view of [
@@ -80,12 +100,7 @@ test.describe("inviting with a login by email", () => {
     await addressBox(page).fill(typed);
     await button(page, inviteCopy.sendInvitations).click();
 
-    const login = page.getByRole("dialog", { name: loginCopy.inviteTitle });
-    await login.locator('input[type="email"]').fill(email);
-    await login.getByRole("button", { name: loginCopy.sendMagicLink }).click();
-    await expect(
-      page.getByRole("dialog", { name: loginCopy.successTitle }),
-    ).toBeVisible();
+    await askForLink(page, email);
 
     let invited: string[] | undefined;
     page.on("request", (request) => {
@@ -99,4 +114,65 @@ test.describe("inviting with a login by email", () => {
     await readLinkFor(added);
     await readLinkFor(typed);
   });
+
+  testWithStoredFiles(
+    "a changed value and a logo waiting for the login need no second press",
+    async ({ page }, testInfo) => {
+      const stamp = `${testInfo.project.name}-${Date.now()}`.toLowerCase();
+      const [sam, email] = ["sam-logo", "maya-logo"].map(
+        (name) => `${name}-${stamp}@example.org`,
+      );
+      const meaning = "We leave the last beds for whoever comes late.";
+      await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-l-${stamp}` });
+      await openWithDraft(page, "/create/core-values", {
+        ...DRAFT,
+        selectedCoreValueIds: ["ecology"],
+        coreValuesChipsSnapshot: [
+          { id: "ecology", label: "Ecology", state: "selected" },
+        ],
+        coreValueDetailsByChipId: {
+          ecology: { meaning: "We tend the soil.", signals: "Bare beds." },
+        },
+      });
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: /^Ecology/ })
+        .first()
+        .click();
+      const value = page.getByRole("dialog");
+      await value.getByRole("button", { name: /We tend the soil/ }).click();
+      await value.getByRole("textbox").fill(meaning);
+      await button(page, "Save").click();
+      await expect(value.getByText(meaning)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(value).toHaveCount(0);
+
+      await stageLogo(page);
+      await page.goto("/create/community-upload", { waitUntil: "networkidle" });
+      await expect(
+        page.getByRole("img", { name: upload.previewAlt }),
+      ).toBeVisible();
+
+      await page.goto("/create/confirm-stakeholders", {
+        waitUntil: "networkidle",
+      });
+      await addressBox(page).fill(sam);
+      await button(page, inviteCopy.sendInvitations).click();
+      await askForLink(page, email);
+
+      const published: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() !== "POST") return;
+        if (!request.url().endsWith("/api/rules")) return;
+        published.push(request.postData() ?? "");
+      });
+      await confirmLink(page, await readLinkFor(email));
+      await expect(page).toHaveURL(/\/create\/completed/, { timeout: 20_000 });
+      expect(published).toHaveLength(1);
+      expect(JSON.parse(published[0]).stakeholderEmails).toEqual([sam]);
+      expect(published[0]).toContain(meaning);
+      expect(published[0]).toContain("/api/uploads/");
+      await readLinkFor(sam);
+    },
+  );
 });

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, Locator, Page, Route } from "@playwright/test";
+import { expect, Locator, Page, Route, test } from "@playwright/test";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -85,3 +85,51 @@ export async function confirmLink(page: Page, link: string): Promise<void> {
   ).toBeVisible();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
+
+export const testWithStoredFiles = test.extend({
+  // A private WebKit window cannot keep a file in IndexedDB, and that is the
+  // only kind the usual `context` opens.
+  context: async ({ context, browserName, playwright }, provide, testInfo) => {
+    if (browserName !== "webkit") return provide(context);
+    const lasting = await playwright.webkit.launchPersistentContext(
+      "",
+      testInfo.project.use,
+    );
+    await provide(lasting);
+    await lasting.close();
+  },
+});
+
+const ONE_PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+/** A picture waiting for its upload, picked for the draft now in this browser. */
+export const stageLogo = (page: Page) =>
+  page.evaluate(
+    (base64) =>
+      new Promise<void>((resolve, reject) => {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const file = new File([bytes], "mill.png", { type: "image/png" });
+        const request = indexedDB.open("community-rule-pending-uploads", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("communityAvatar");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const write = db.transaction("communityAvatar", "readwrite");
+          write.objectStore("communityAvatar").put(
+            {
+              file,
+              draft: localStorage.getItem("create-flow-logo-draft") ?? "",
+            },
+            "pending",
+          );
+          write.onerror = () => reject(write.error);
+          write.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    ONE_PIXEL_PNG,
+  );

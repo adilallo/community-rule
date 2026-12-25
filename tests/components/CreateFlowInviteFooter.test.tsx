@@ -20,6 +20,11 @@ import {
 import { MAX_STAKEHOLDER_EMAILS } from "../../lib/create/stakeholderLimits";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import {
+  clearPendingCommunityAvatarFile,
+  readPendingCommunityAvatarFile,
+} from "../../lib/create/pendingCommunityAvatarUpload";
+import { uploadCreateFlowFile } from "../../lib/create/uploadToServer";
+import {
   cleanup,
   renderWithProviders as render,
   screen,
@@ -57,6 +62,15 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
     requestMagicLink: vi.fn(async () => ({ ok: true })),
   };
 });
+
+vi.mock("../../lib/create/pendingCommunityAvatarUpload", () => ({
+  readPendingCommunityAvatarFile: vi.fn(async () => null),
+  clearPendingCommunityAvatarFile: vi.fn(async () => {}),
+}));
+
+vi.mock("../../lib/create/uploadToServer", () => ({
+  uploadCreateFlowFile: vi.fn(),
+}));
 
 const draft: CreateFlowState = {
   title: "Riverside Food Shelf",
@@ -473,6 +487,38 @@ describe("Invite your members footer", () => {
         expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
       },
     );
+
+    it("sends them with a logo that only gets its address after the login", async () => {
+      const url = "/api/uploads/11111111-1111-4111-8111-111111111111";
+      let waiting: File | null = new File(["logo"], "mill.png");
+      vi.mocked(readPendingCommunityAvatarFile).mockImplementation(
+        async () => waiting,
+      );
+      vi.mocked(clearPendingCommunityAvatarFile).mockImplementation(
+        async () => {
+          waiting = null;
+        },
+      );
+      vi.mocked(uploadCreateFlowFile).mockResolvedValue({
+        url,
+        id: "11111111-1111-4111-8111-111111111111",
+        mimeType: "image/png",
+        byteLength: 4,
+      });
+      // Long enough for the page to write the address into the browser's draft.
+      vi.mocked(saveDraftToServer).mockImplementationOnce(async () => {
+        await waitFor(() => expect(storedDraft().communityAvatarUrl).toBe(url));
+        return { ok: true };
+      });
+      const named = { communityAvatarFileName: "mill.png" };
+      setInvitesPending({ ...draft, ...named });
+      renderInvitePage(named);
+      await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject({
+        stakeholderEmails: draft.stakeholderEmails,
+        document: { communityAvatarUrl: url },
+      });
+    });
 
     it("waits for a press when something was typed during the save", async () => {
       let finish = () => {};

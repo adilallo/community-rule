@@ -221,6 +221,7 @@ export function PostLoginDraftTransfer({
         latestRef.current.pathname,
       );
       let hasStagedAvatar = false;
+      let uploadedLogo: string | null = null;
       let serverDraftRevision = account?.serverDraftRevision;
 
       if (local) {
@@ -230,6 +231,7 @@ export function PostLoginDraftTransfer({
         if (!mountedRef.current || hasMovedOn()) return;
         hasStagedAvatar = flushed.status === "failed";
         if (flushed.status === "uploaded") {
+          uploadedLogo = flushed.url;
           transferred = { ...transferred, communityAvatarUrl: flushed.url };
         }
 
@@ -261,11 +263,19 @@ export function PostLoginDraftTransfer({
 
       setHasSaveFailed(false);
       const hasNewAnswers = latestRef.current.interactionTouched;
+      let answersNow = readAnonymousCreateFlowStateUntracked();
+      // Picked before the link was asked for. Only its address is new.
+      if (uploadedLogo && answersNow.communityAvatarUrl === uploadedLogo) {
+        answersNow = {
+          ...answersNow,
+          communityAvatarUrl: local?.communityAvatarUrl,
+        };
+      }
       const mustSendInvites =
         Boolean(local) &&
         isFromLink &&
         !hasNewAnswers &&
-        areInvitesPending(saveId, readAnonymousCreateFlowStateUntracked());
+        areInvitesPending(saveId, answersNow);
       clearAnonymousCreateFlowStorage({
         // The same draft goes on, maybe with a logo still on its way up.
         preservePendingAvatar: true,
