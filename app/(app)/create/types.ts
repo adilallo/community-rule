@@ -277,14 +277,10 @@ export interface CreateFlowState {
 export interface CreateFlowContextValue {
   state: CreateFlowState;
   currentStep: CreateFlowStep | null;
-  /**
-   * `typed`: a person typed this, so the stored draft must not replace it.
-   * `early`: they began before the page was ready. The account's draft still
-   * loads around it, as {@link readEarlyText} explains.
-   */
+  /** `typed`: a person typed this, so the stored draft must not replace it. */
   updateState: (
     _updates: Partial<CreateFlowState>,
-    _options?: { typed?: boolean; early?: boolean },
+    _options?: { typed?: boolean },
   ) => void;
   /**
    * Replace entire flow state (e.g. hydrate from server draft), or compute the
@@ -317,19 +313,13 @@ export interface CreateFlowContextValue {
    * True after the user has edited any control inside the wizard. Screens flip
    * it via {@link markCreateFlowInteraction} from their event handlers.
    *
-   * Current consumer: {@link SignedInDraftHydration} — when a signed-in user
-   * has already started editing, we skip replaying their server draft on top
-   * of in-progress local state. Save and exit visibility is
+   * Current consumers: {@link SignedInDraftHydration} and
+   * {@link PostLoginDraftTransfer} — answers given while the account's draft
+   * loads are laid over it instead of being replaced by it. Save and exit visibility is
    * `shouldOfferCreateFlowSaveAndExit` in `utils/flowSteps.ts`, not this flag.
    */
   interactionTouched: boolean;
   markCreateFlowInteraction: () => void;
-  /**
-   * Text begun before the page was ready, while it is the only thing edited
-   * here; otherwise null. Without it, one early word would make the account's
-   * draft be skipped, and the next save would write over that draft.
-   */
-  readEarlyText: () => Partial<CreateFlowState> | null;
   /**
    * True once the draft kept in this browser is in `state`, or there is none.
    * It waits for the session, and for a draft on its way from the account.

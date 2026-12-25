@@ -1,27 +1,51 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
 import { useAuthModal } from "../../app/contexts/AuthModalContext";
 import messages from "../../messages/en/index";
-import { renderWithProviders, screen, within } from "../utils/test-utils";
+import { act, renderWithProviders, screen, within } from "../utils/test-utils";
 
-const nav = vi.hoisted(() => ({ path: "/create/community-save" }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: vi.fn(),
+const nav = vi.hoisted(() => ({
+  path: "/create/community-save",
+  onChange: () => {},
+}));
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const router = {
+    push: (href: string) => {
+      nav.path = href.split("?")[0]!;
+      nav.onChange();
+    },
     replace: vi.fn(),
     refresh: vi.fn(),
     prefetch: vi.fn(),
     back: vi.fn(),
-  }),
-  usePathname: () => nav.path,
-  useSearchParams: () => new URLSearchParams(),
-}));
+  };
+  const subscribe = (onChange: () => void) => {
+    const others = nav.onChange;
+    nav.onChange = () => {
+      others();
+      onChange();
+    };
+    return () => {};
+  };
+  return {
+    useRouter: () => router,
+    usePathname: () =>
+      useSyncExternalStore(
+        subscribe,
+        () => nav.path,
+        () => nav.path,
+      ),
+    useSearchParams: () => new URLSearchParams(),
+  };
+});
 
 const login = messages.pages.login;
 const save = messages.create.community.communitySave;
+const AGAIN = save.message.offerLink;
 let sendStatus: number;
 
 function OpenLogin() {
@@ -33,10 +57,15 @@ function OpenLogin() {
   );
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   nav.path = "/create/community-save";
+  nav.onChange = () => {};
   sendStatus = 200;
   vi.stubGlobal(
     "fetch",
@@ -60,8 +89,10 @@ beforeEach(() => {
   );
 });
 
-async function submitAddress(address: string) {
-  const user = userEvent.setup();
+async function submitAddress(
+  address: string,
+  user = userEvent.setup(),
+) {
   renderWithProviders(
     <>
       <OpenLogin />
@@ -84,6 +115,20 @@ async function submitAddress(address: string) {
   return user;
 }
 
+/** Runs the half minute the link waits for without waiting for it. */
+async function submitAddressOnTestClock(address: string) {
+  vi.useFakeTimers({
+    shouldAdvanceTime: true,
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+  return submitAddress(
+    address,
+    userEvent.setup({ advanceTimers: vi.advanceTimersByTime }),
+  );
+}
+
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
 async function expectLoginStartsWith(
   user: ReturnType<typeof userEvent.setup>,
   address: string,
@@ -100,8 +145,30 @@ async function expectLoginStartsWith(
 describe("the address from Save your progress", () => {
   it("starts the Log in dialog after the link is sent, and can be edited", async () => {
     const user = await submitAddress("ana@example.org");
-    await screen.findByText(save.sentToastTitle);
+    await screen.findByText(save.message.checkTitle);
     await expectLoginStartsWith(user, "ana@example.org");
+  });
+
+  it.each([
+    { who: "a guest", user: null, sends: 1 },
+    { who: "someone signed in", user: { id: "u1", email: "ana@example.org" }, sends: 0 },
+  ])("sends $sends for $who who presses before the session answers", async ({ user, sends }) => {
+    let answer = () => {};
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (!String(input).includes("session")) return respond(input, init);
+      await new Promise<void>((resolve) => (answer = resolve));
+      return Response.json({ user });
+    });
+    const sent = () =>
+      vi.mocked(fetch).mock.calls.filter(([url]) =>
+        String(url).includes("magic-link"),
+      );
+    await submitAddress("ana@example.org");
+    expect(sent()).toHaveLength(0);
+    await act(async () => answer());
+    await act(async () => {});
+    expect(sent()).toHaveLength(sends);
   });
 
   it("starts the Log in dialog after the send fails", async () => {
@@ -114,7 +181,7 @@ describe("the address from Save your progress", () => {
 
   it("announces the sent toast once", async () => {
     await submitAddress("ana@example.org");
-    const toast = await screen.findByText(save.sentToastTitle);
+    const toast = await screen.findByText(save.message.checkTitle);
     let regions = 0;
     for (let node = toast.parentElement; node; node = node.parentElement) {
       if (
@@ -126,21 +193,9 @@ describe("the address from Save your progress", () => {
     expect(regions).toBe(1);
   });
 
-  it("says how long to wait when Resend is pressed too soon", async () => {
-    const user = await submitAddress("ana@example.org");
-    await screen.findByText(save.sentToastTitle);
-    sendStatus = 429;
-    await user.click(screen.getByRole("button", { name: save.sentToastAction }));
-    expect(
-      await screen.findByText(
-        login.errors.rateLimited.replace("{seconds}", "45"),
-      ),
-    ).toBeInTheDocument();
-  });
-
   it("turns Exit into Save and exit once an address has been sent", async () => {
     await submitAddress("ana@example.org");
-    await screen.findByText(save.sentToastTitle);
+    await screen.findByText(save.message.checkTitle);
     expect(
       await screen.findByRole("button", { name: messages.create.topNav.saveAndExit }),
     ).toBeInTheDocument();
@@ -166,7 +221,7 @@ describe("which save a browser is waiting for", () => {
 
   it("remembers the id in the link and never the address", async () => {
     await submitAddress("ana@example.org");
-    await screen.findByText(save.sentToastTitle);
+    await screen.findByText(save.message.checkTitle);
     const [id] = sentSaveIds();
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(localStorage.getItem(PENDING_KEY)).toBe(id);
@@ -180,22 +235,26 @@ describe("which save a browser is waiting for", () => {
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
   });
 
-  it("waits for the newest link after Resend, and for the old one when Resend fails", async () => {
-    const user = await submitAddress("ana@example.org");
-    await screen.findByText(save.sentToastTitle);
+  it("waits for the newest link, and for the old one when the server says it is too soon", async () => {
+    const user = await submitAddressOnTestClock("ana@example.org");
+    await screen.findByText(save.message.checkTitle);
+    await pass(30_000);
     sendStatus = 429;
-    await user.click(screen.getByRole("button", { name: save.sentToastAction }));
-    await screen.findByText(login.errors.rateLimited.replace("{seconds}", "45"));
+    await user.click(await screen.findByRole("button", { name: AGAIN }));
+    await vi.waitFor(() => expect(sentSaveIds()).toHaveLength(2));
     const [first] = sentSaveIds();
     expect(localStorage.getItem(PENDING_KEY)).toBe(first);
 
+    await screen.findByText(save.message.sent.replace("{email}", "ana@example.org"));
+    await pass(44_000);
+    expect(screen.queryByRole("button", { name: AGAIN })).toBeNull();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    await pass(1_500);
     sendStatus = 200;
-    await user.click(screen.getByRole("button", { name: save.sentToastAction }));
-    await vi.waitFor(() => {
-      const ids = sentSaveIds();
-      expect(ids).toHaveLength(3);
-      expect(localStorage.getItem(PENDING_KEY)).toBe(ids[2]);
-    });
-    expect(new Set(sentSaveIds()).size).toBe(3);
+    await user.click(screen.getByRole("button", { name: AGAIN }));
+    await screen.findByText(save.message.sentAgainTitle);
+    const ids = sentSaveIds();
+    expect(new Set(ids).size).toBe(3);
+    expect(localStorage.getItem(PENDING_KEY)).toBe(ids[2]);
   });
 });

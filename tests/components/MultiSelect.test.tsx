@@ -294,6 +294,31 @@ describe("MultiSelect – behaviour specifics", () => {
     );
   });
 
+  it.each([
+    ["s", "text-x-small-label"],
+    ["m", "text-medium-label"],
+  ] as const)("writes the hint and the error like the %s chips", (size, look) => {
+    render(
+      <MultiSelect
+        label="Main kind"
+        helperText="Pick one"
+        errorMessage="Pick one to continue."
+        size={size}
+        options={defaultChipOptions}
+      />,
+    );
+    expect(screen.getByText("Option 1").closest("button")).toHaveClass(look);
+    expect(screen.getByText("Pick one")).toHaveClass(look);
+    expect(screen.getByRole("alert")).toHaveClass(look);
+  });
+
+  it("hides no check mark in a chip nobody picked", () => {
+    render(<MultiSelect options={defaultChipOptions} hasAddButton={false} />);
+    const chip = screen.getByRole("button", { name: "Select Option 1" });
+    expect(chip.querySelector("svg, img, .invisible, .opacity-0")).toBeNull();
+    expect(chip).toHaveTextContent(/^Option 1$/);
+  });
+
   it("shows helper text beside the label", () => {
     render(
       <MultiSelect

@@ -5,6 +5,7 @@ import { useCallback, useLayoutEffect, useMemo } from "react";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
 import { useCreateFlow } from "../context/CreateFlowContext";
 import type { CreateFlowStep } from "../types";
+import { isCommunityCardStep } from "../utils/communityCardVisit";
 import {
   type CreateFlowNavigationOptions,
   type CreateFlowReviewReturnTarget,
@@ -13,6 +14,7 @@ import {
   getNextStep,
   getPreviousStep,
   parseCreateFlowScreenFromPathname,
+  parseReviewReturnSearchParam,
   resolveCreateFlowBackTarget,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY,
   TEMPLATE_REVIEW_FROM_CREATE_FLOW_VALUE,
@@ -70,17 +72,24 @@ export function useCreateFlowNavigation(
 
   const validStep = parseCreateFlowScreenFromPathname(pathname ?? null);
   const draftHasKeys = createFlowStateHasProgress(state);
+  /** A draft left on a step that was opened from the card opens on the card. */
+  const savedStep =
+    validStep &&
+    isCommunityCardStep(validStep) &&
+    parseReviewReturnSearchParam(searchParams) === "review"
+      ? "review"
+      : validStep;
 
   useLayoutEffect(() => {
     if (!validStep || validStep === "completed" || validStep === "edit-rule") {
       return;
     }
-    if (state.currentStep === validStep) return;
+    if (state.currentStep === savedStep) return;
     // Finish clears the wizard draft while this screen is still mounted.
     // Writing only `currentStep` would resurrect Invite your members.
     if (!draftHasKeys) return;
-    updateState({ currentStep: validStep });
-  }, [validStep, state.currentStep, draftHasKeys, updateState]);
+    updateState({ currentStep: savedStep });
+  }, [validStep, savedStep, state.currentStep, draftHasKeys, updateState]);
 
   useLayoutEffect(() => {
     if (!pathname?.includes("/create/review-template/")) return;

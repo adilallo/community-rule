@@ -6,12 +6,19 @@
   "skipHint": "This is optional. You can finish your Rule without an email. Skip it and your progress stays in this browser only. You can use a shared inbox. Everyone who can open it can edit the Rule.",
   "emptyErrorMessage": "Add an email address.",
   "errorMessage": "Enter an email address like name@example.org.",
-  "magicLinkErrorTitle": "Could not send link",
   "sendError": "We could not send that. Your answers are still here. Try again.",
   "lengthError": "A field is too long. Shorten the city or region, description or card text and try again.",
-  "sentToastTitle": "Check your email",
-  "sentToastDescription": "A link back to your Rule is on its way to {email}.",
-  "sentAgainToastTitle": "New link sent",
-  "sentAgainToastDescription": "We sent a new link to {email}. Use the newest one.",
-  "sentToastAction": "Resend"
+  "message": {
+    "checkTitle": "Check your email",
+    "sentAgainTitle": "Sent again",
+    "failedTitle": "The email did not send",
+    "sent": "A link back to your Rule is on its way to {email}.",
+    "offer": "Nothing at {email} yet? Check spam or {link}.",
+    "offerLink": "send it again",
+    "sending": "Sending it again to {email}.",
+    "sentAgain": "A new link is on its way to {email}.",
+    "stillNothing": "Still nothing at {email}? Press Back to check the address.",
+    "failed": "Check your connection and {link}.",
+    "failedLink": "try again"
+  }
 }

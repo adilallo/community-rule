@@ -116,23 +116,15 @@ export function ConfirmStakeholdersScreen() {
   const listRef = useRef<HTMLDivElement>(null);
   const removedIndexRef = useRef<number | null>(null);
 
-  /**
-   * An account draft may still be on its way, and opening it moves the person
-   * to the step it was left on. Not while someone is typing here.
-   */
-  const stayOnThisStep = useCallback(
-    () => updateState({}, { early: true }),
-    [updateState],
-  );
-
   // Text typed before the page's scripts arrive fires no `onChange`, and the
-  // next render empties the box. A plain effect can run after that render.
+  // next render empties the box. A plain effect can run after that render. It
+  // counts as an answer, or the account's draft would open another step.
   useLayoutEffect(() => {
     const typed = fieldRef.current?.value;
     if (!typed) return;
     setDraftEmail(typed);
-    stayOnThisStep();
-  }, [stayOnThisStep]);
+    markCreateFlowInteraction();
+  }, [markCreateFlowInteraction]);
 
   useEffect(() => {
     let cancelled = false;
@@ -354,7 +346,7 @@ export function ConfirmStakeholdersScreen() {
                 textHint={fieldError || false}
                 onChange={(event) => {
                   setDraftEmail(event.target.value);
-                  if (!draftRead) stayOnThisStep();
+                  if (!draftRead) markCreateFlowInteraction();
                   setFieldError(null);
                   setPasteResult(null);
                 }}

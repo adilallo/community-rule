@@ -6,6 +6,7 @@ import {
   clearTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "./anonymousDraftStorage";
+import { clearAccountDraftUnread } from "./unreadAccountDraft";
 import { writeCoreValueDetailsToLocalStorage } from "./coreValueDetailsLocalStorage";
 
 /**
@@ -17,6 +18,7 @@ export function seedContinuedDraftLocalStorage(state: CreateFlowState): void {
   writeAnonymousCreateFlowState(state, { force: true });
   writeCoreValueDetailsToLocalStorage(state.coreValueDetailsByChipId);
   clearTransferPendingFlag();
+  clearAccountDraftUnread();
   forgetFlushedCommunityAvatarUrl();
   void clearPendingCommunityAvatarFile();
   if (typeof window === "undefined") return;

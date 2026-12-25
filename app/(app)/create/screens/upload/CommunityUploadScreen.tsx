@@ -7,6 +7,7 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
+import { useSearchParams } from "next/navigation";
 import Upload from "../../../../components/controls/Upload";
 import { useMessages, useTranslation } from "../../../../contexts/MessagesContext";
 import { useCreateFlow } from "../../context/CreateFlowContext";
@@ -26,6 +27,7 @@ import {
   clearPendingCommunityAvatarFile,
   readPendingCommunityAvatarFile,
 } from "../../../../../lib/create/pendingCommunityAvatarUpload";
+import { parseReviewReturnSearchParam } from "../../utils/flowSteps";
 
 function hasCommunityAvatarUrl(url: string | undefined): boolean {
   return typeof url === "string" && url.trim().length > 0;
@@ -45,6 +47,16 @@ export function CommunityUploadScreen() {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
+
+  const fromCard = parseReviewReturnSearchParam(useSearchParams()) === "review";
+  /** Back to the card changes nothing, also when an upload finishes after it. */
+  const backOnCardRef = useRef(false);
+  useEffect(() => {
+    backOnCardRef.current = false;
+    return () => {
+      backOnCardRef.current = fromCard;
+    };
+  }, [fromCard]);
 
   useEffect(
     () => () => {
@@ -143,6 +155,7 @@ export function CommunityUploadScreen() {
       setStatusMessage(u.uploadingLabel);
       try {
         const { url } = await uploadCreateFlowFile(file, "communityAvatar");
+        if (backOnCardRef.current) return;
         setLocalPreviewUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
           return null;

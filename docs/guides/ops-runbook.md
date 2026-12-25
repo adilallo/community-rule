@@ -227,6 +227,7 @@ process memory. Limits apply **per container**, not globally across instances.
 | Route / action | Key | Min interval |
 | -------------- | --- | ------------ |
 | Magic-link request | per email | 60 s |
+| Magic-link request, one early resend from Save your progress | per email, own key | 30 s after the last email, once in 15 min |
 | Magic-link request | per IP | 20 s |
 | Email change request | per email / IP / user | 60 s |
 | Organizer inquiry | per email / IP | 60 s / 20 s |

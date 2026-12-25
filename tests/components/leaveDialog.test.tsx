@@ -18,10 +18,11 @@ const router = vi.hoisted(() => ({
   prefetch: vi.fn(),
   back: vi.fn(),
 }));
+const query = vi.hoisted(() => ({ text: "" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/create/community-name",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(query.text),
 }));
 
 const copy = messages.create.topNav;
@@ -29,6 +30,7 @@ const DRAFT = '{"title":"Oak Street Garden"}';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  query.text = "";
   localStorage.clear();
   sessionStorage.clear();
   localStorage.setItem("create-flow-anonymous", DRAFT);
@@ -38,18 +40,20 @@ beforeEach(() => {
   );
 });
 
+const nameStep = (
+  <CreateFlowLayoutClient>
+    <CreateFlowTextFieldScreen
+      messageNamespace="create.community.communityName"
+      stateField="title"
+      maxLength={48}
+    />
+  </CreateFlowLayoutClient>
+);
+
 /** A guest: a logged-in person's button saves without asking. */
 async function openLeave() {
   const user = userEvent.setup();
-  renderWithProviders(
-    <CreateFlowLayoutClient>
-      <CreateFlowTextFieldScreen
-        messageNamespace="create.community.communityName"
-        stateField="title"
-        maxLength={48}
-      />
-    </CreateFlowLayoutClient>,
-  );
+  renderWithProviders(nameStep);
   const exit = await screen.findByRole("button", { name: copy.exit });
   await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Oak Street Garden"));
   await user.click(exit);
@@ -77,5 +81,32 @@ describe("Leave dialog", () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(exit);
     expect(localStorage.getItem("create-flow-anonymous")).toContain("Oak Street");
+  });
+});
+
+describe("the way out for a logged-in person", () => {
+  beforeEach(() => {
+    vi.mocked(fetch).mockImplementation(
+      async () =>
+        new Response('{"user":{"id":"u1","email":"ana@example.org"}}', {
+          status: 200,
+        }),
+    );
+  });
+
+  it("is Save and exit on a step opened from the community card, as on the card", async () => {
+    query.text = "reviewReturn=review";
+    renderWithProviders(nameStep);
+    expect(
+      await screen.findByRole("button", { name: copy.saveAndExit }),
+    ).toBeInTheDocument();
+  });
+
+  it("is Exit on the same step the first time", async () => {
+    renderWithProviders(nameStep);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(
+      await screen.findByRole("button", { name: copy.exit }),
+    ).toBeInTheDocument();
   });
 });
