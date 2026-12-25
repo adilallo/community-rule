@@ -62,12 +62,28 @@ function StaffHeading({ id, children }: { id?: string; children: ReactNode }) {
   );
 }
 
+function Play({ className }: { className: string }) {
+  return (
+    <DrawnButton
+      className={`absolute left-5 w-[104px] gap-2 bg-black text-[22px] text-white lg:left-[5%] ${className} ${CASLON}`}
+    >
+      <svg viewBox="0 0 18 16" className="h-4 w-[18px] fill-current">
+        <path d="M18 0v16H0z" />
+      </svg>
+      Play
+    </DrawnButton>
+  );
+}
+
 function Method({
   art,
+  play = "bottom-1",
   children,
   className = "mt-11",
 }: {
   art: ReactNode;
+  /** Where the drawn button sits on a phone. */
+  play?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -75,14 +91,7 @@ function Method({
     <div className={className}>
       <div className="relative">
         {art}
-        <DrawnButton
-          className={`absolute bottom-5 left-5 w-[104px] gap-2 bg-black text-[22px] text-white lg:top-full lg:bottom-auto lg:left-[5%] lg:-mt-1.5 ${CASLON}`}
-        >
-          <svg viewBox="0 0 18 16" className="h-4 w-[18px] fill-current">
-            <path d="M18 0v16H0z" />
-          </svg>
-          Play
-        </DrawnButton>
+        <Play className={`${play} lg:top-full lg:bottom-auto lg:-mt-1.5`} />
       </div>
       <ZineGrid className="mt-8 lg:mt-0">
         <div className={COLUMN}>{children}</div>
@@ -451,6 +460,7 @@ export default function RolesYesBossesNo() {
           </p>
         </ZineGrid>
         <Method
+          play="bottom-5"
           art={
             <ZineArt
               name="001-consensus"
@@ -485,6 +495,7 @@ export default function RolesYesBossesNo() {
       </div>
       <Method
         className="mt-10 lg:mt-16"
+        play="bottom-2.5"
         art={
           <ZineArt
             name="001-consent"
@@ -507,6 +518,7 @@ export default function RolesYesBossesNo() {
         </p>
       </Method>
       <Method
+        play="bottom-2"
         art={
           <ZineArt
             name="001-do-ocracy"
@@ -530,6 +542,7 @@ export default function RolesYesBossesNo() {
         </p>
       </Method>
       <Method
+        play="top-0"
         art={
           <ZineArt
             name="001-circles"
@@ -904,12 +917,15 @@ export default function RolesYesBossesNo() {
       </ZineGrid>
 
       <div className={`pt-10 pb-11 lg:pt-18 lg:pb-20 ${BAND}`}>
-        <ZineArt
-          name="001-new-britain"
-          alt="The melody of New Britain in four shape notes, with a triangle, an oval and a square for its steps."
-          size={[1280, 701]}
-          phone={[390, 652]}
-        />
+        <div className="relative">
+          <ZineArt
+            name="001-new-britain"
+            alt="The melody of New Britain in four shape notes, with a triangle, an oval and a square for its steps."
+            size={[1280, 701]}
+            phone={[390, 652]}
+          />
+          <Play className="bottom-0" />
+        </div>
         <ZineGrid className="mt-[77px] gap-y-12 lg:mt-[18px]">
           <div className="lg:col-span-4">
             <h3 className={HEAD}>Read.</h3>
