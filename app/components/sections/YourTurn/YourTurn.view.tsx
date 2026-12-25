@@ -12,6 +12,13 @@ const COLOR_BARS = [
   "bg-[var(--color-surface-invert-brand-red)]",
 ] as const;
 
+const ART_BARS = [
+  "bg-[var(--color-lavender-lavender200)]",
+  "bg-[var(--color-surface-invert-brand-teal)]",
+  "bg-[var(--color-surface-invert-brand-red)]",
+] as const;
+const ART_PANEL = "px-4 py-3 lg2:px-6 lg2:py-[18px]";
+
 function YourTurnView({
   heading,
   body,
@@ -23,6 +30,9 @@ function YourTurnView({
   faqHref,
   or,
   askOrganizer,
+  artAlt,
+  artCrossedOut,
+  artAnswer,
   createRuleLink,
   onAskOrganizer,
 }: YourTurnViewProps) {
@@ -32,7 +42,7 @@ function YourTurnView({
       className="border-b border-[var(--color-border-default-secondary)] section-charcoal [--section-surface:var(--color-surface-default-tertiary)]"
       aria-labelledby="about-your-turn-heading"
     >
-      <div className="page-container section-space lg:grid lg:grid-cols-2 lg:gap-6">
+      <div className="page-container section-space grid gap-[30px] md:grid-cols-[minmax(0,1fr)_minmax(312px,1fr)] md:items-center md:gap-6">
         <div className="flex min-w-0 flex-col gap-[30px] md:gap-8 lg:gap-12">
           <div className="flex flex-col gap-5 md:gap-6">
             <div
@@ -95,6 +105,32 @@ function YourTurnView({
             >
               {askOrganizer}
             </Link>
+          </p>
+        </div>
+        {/* A contrast theme would drop the fills, and with them the bars that cross the words out. */}
+        <div
+          role="img"
+          aria-label={artAlt}
+          className="min-w-0 font-bricolage-grotesque text-[30px] font-bold leading-[36px] tracking-[-0.03em] text-[var(--color-content-invert-primary)] forced-color-adjust-none min-[360px]:text-[36px] min-[360px]:leading-[42px] lg2:text-[64px] lg2:leading-[68px]"
+        >
+          <div
+            aria-hidden
+            className={`bg-[var(--color-gray-000)] ${ART_PANEL}`}
+          >
+            {artCrossedOut.map((line, index) => (
+              <p key={line} className="relative w-fit">
+                {line}
+                <span
+                  className={`absolute inset-x-[-5px] top-1/2 h-[5px] -translate-y-1/2 lg2:inset-x-[-8px] lg2:h-[7px] ${ART_BARS[index]}`}
+                />
+              </p>
+            ))}
+          </div>
+          <p
+            aria-hidden
+            className={`bg-[var(--color-surface-invert-brand-secondary)] ${ART_PANEL}`}
+          >
+            {artAnswer}
           </p>
         </div>
       </div>
