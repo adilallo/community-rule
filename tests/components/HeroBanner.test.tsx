@@ -112,14 +112,14 @@ describe("HeroBanner (behavioral tests)", () => {
     expect(screen.queryByText("When it slips")).not.toBeInTheDocument();
   });
 
-  it("opens Consensus copy from the Consensus chip, not Forkability", async () => {
+  it("opens Lazy consensus copy from its own chip, not Forkability", async () => {
     const user = userEvent.setup();
     render(<HeroBanner title="Test" />);
     await user.click(
-      screen.getByRole("button", { name: "Open Consensus decision-making" }),
+      screen.getByRole("button", { name: "Open Lazy consensus" }),
     );
     expect(
-      screen.getByRole("heading", { name: "Consensus decision-making" }),
+      screen.getByRole("heading", { name: "Lazy consensus" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(
@@ -128,7 +128,7 @@ describe("HeroBanner (behavioral tests)", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "The team makes final decisions by consensus. A proposal passes when every member agrees or stands aside.",
+        "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late and we talk it through.",
       ),
     ).toBeInTheDocument();
   });

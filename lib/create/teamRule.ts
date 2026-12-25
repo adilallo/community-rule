@@ -18,8 +18,8 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
     categoryName: RULE_SECTION_CATEGORY.values,
     entries: [
       {
-        title: "Transparency",
-        body: "Our decisions, money and meeting notes are open to anyone. We keep private only what would put a person at risk and security problems we have not fixed yet.",
+        title: "Craft",
+        body: "We take care over every word, every screen and every line of code. When something looks off we go back and fix it.",
       },
       {
         title: "Forkability",
@@ -30,12 +30,12 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
         body: "We write down how we work so the next person can pick it up. A change is not done until its doc is done.",
       },
       {
-        title: "Maintenance",
-        body: "Keeping what we built working comes before building something new. Half of every release cycle goes to repair.",
+        title: "Invention",
+        body: "We make things we have not seen anywhere else. Any of us can build a rough version of an odd idea and show it before asking.",
       },
       {
-        title: "Voluntarism",
-        body: "Everyone here chose to be here. Nobody is on call and stepping back needs no explanation.",
+        title: "Choice",
+        body: "We only take on work we have said yes to. Any of us can hand work back without giving a reason. Tell the others where you left it.",
       },
     ],
   },
@@ -43,16 +43,12 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
     categoryName: RULE_SECTION_CATEGORY.communication,
     entries: [
       {
-        title: "GitHub / GitLab",
-        body: "Our code and our decisions live in issues on our own Gitea. A decision that is not in an issue did not happen.",
+        title: "Linear",
+        body: "Our open work lives in Linear. Each ticket says what needs doing and who is doing it.",
       },
       {
         title: "Matrix / Element",
         body: "Day-to-day work happens in a public Matrix room. Anything decided there goes into an issue the same day.",
-      },
-      {
-        title: "Email distribution list",
-        body: "An announce list tells the organizers who use CommunityRule about every change to the cards before it goes live.",
       },
       {
         title: "How we run meetings",
@@ -65,11 +61,11 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
     entries: [
       {
         title: "Join by contributing",
-        body: "Anyone whose work is merged is a contributor. No application is needed.",
+        body: "Anyone whose work is merged is a contributor. A contributor joins the team when none of us objects.",
       },
       {
-        title: "Companions",
-        body: "Each newcomer is paired with a team member for their first term. The companion offers support and does not assess.",
+        title: "Who does what",
+        body: "Dani Shipley decides on research, design, words and testing. Andy DiLallo decides on code and servers. Nathan Schneider decides on money and our work with the university lab.",
       },
     ],
   },
@@ -77,20 +73,16 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
     categoryName: RULE_SECTION_CATEGORY.decisionMaking,
     entries: [
       {
-        title: "Consensus decision-making",
-        body: "The team makes final decisions by consensus. A proposal passes when every member agrees or stands aside.",
-      },
-      {
         title: "Lazy consensus",
-        body: "A proposal posted as an issue passes after seventy-two hours with no objection. One reasoned objection sends it to the team.",
+        body: "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late and we talk it through.",
       },
       {
         title: "Do-ocracy",
-        body: "Whoever does the work decides how it gets done when a change is small and easy to undo.",
+        body: "Whoever does the work decides how it gets done when a change is small and easy to undo. If one of us disagrees we talk on a call and then whoever has that job decides.",
       },
       {
         title: "Changing this Rule",
-        body: "Anyone on the team or any contributor can propose a change in an issue. After fourteen days for comment the team decides by consensus.",
+        body: "Anyone on the team or any contributor can propose a change in an issue. It passes after fourteen days if nobody on the team objects.",
       },
     ],
   },
@@ -99,15 +91,11 @@ export const TEAM_RULE_SECTIONS: CommunityRuleSection[] = [
     entries: [
       {
         title: "Conflict ladder",
-        body: "Talk to each other first. If that fails each of you brings a friend and you try again.",
-      },
-      {
-        title: "Hearing panel",
-        body: "Three people hear serious cases. One is from the team, one is an organizer who uses CommunityRule and one has no tie to the university.",
+        body: "Talk to each other first. If that fails ask the third person on the team to sit in. If that does not settle it we agree on someone outside the team to help.",
       },
       {
         title: "Restorative practices",
-        body: "Repair comes first. The person who was harmed decides whether a joint conversation happens.",
+        body: "Anyone who was harmed can tell whichever of us they trust. They never have to meet the person who harmed them. They say what would help put it right.",
       },
     ],
   },
@@ -119,7 +107,7 @@ export type AdoptedTeamRule = {
   document: Record<string, unknown>;
 };
 
-/** The Rule the team adopted on 30 Oct, as stored and as Home shows it. */
+/** The team's Rule, as stored and as Home shows it. */
 export function buildAdoptedTeamRule(): AdoptedTeamRule {
   return {
     title: TEAM_RULE_TITLE,
