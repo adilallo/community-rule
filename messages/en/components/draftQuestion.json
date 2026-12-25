@@ -1,0 +1,26 @@
+{
+  "_comment": "Asked before a draft is deleted or replaced. The button that keeps the draft comes first and is filled.",
+  "keep": "Keep my draft",
+  "createRule": {
+    "title": "Delete your draft and start a new Rule?",
+    "description": "Your draft will be deleted and cannot be brought back.",
+    "proceed": "Start a new Rule"
+  },
+  "edit": {
+    "title": "Delete your draft and edit this Rule?",
+    "description": "Your draft will be deleted and cannot be brought back.",
+    "proceed": "Edit this Rule"
+  },
+  "loginLink": {
+    "title": "Your account already has a draft",
+    "description": "This link brings another one. An account keeps one draft, so the other will be deleted and cannot be brought back.",
+    "proceed": "Use the draft from the link",
+    "gone": "Your account no longer has another draft. Press Continue to log in and save the draft from this link to your account."
+  },
+  "template": {
+    "title": "Replace the agreements in your draft?",
+    "description": "The agreements you picked will be deleted and cannot be brought back. Your community’s name and answers are kept.",
+    "useWithoutChanges": "Use without changes",
+    "customize": "Customize"
+  }
+}

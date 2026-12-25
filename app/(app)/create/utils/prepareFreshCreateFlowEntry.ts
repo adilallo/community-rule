@@ -16,10 +16,11 @@ export const TEMPLATE_APPLY_LATCH_KEY = "create:template-apply-latch";
 
 export type PrepareFreshCreateFlowEntryOptions = {
   /**
-   * When `true`, and backend sync is on, also `DELETE /api/drafts/me`.
-   * Omit or pass `false` for guests — they have no server draft to clear.
+   * The account's draft as it was just read. It is deleted in that version
+   * only, so one saved since on another device stays. Leave it out for guests,
+   * and when the draft could not be read: nobody agreed to lose that one.
    */
-  signedIn?: boolean;
+  accountDraft?: { serverDraftRevision?: string } | null;
 };
 
 export function hasFreshEntryPending(): boolean {
@@ -76,17 +77,22 @@ function clearFreshEntryPending(): void {
   }
 }
 
-function clearServerDraftWhenSignedIn(signedIn: boolean): void {
-  if (!signedIn || !isBackendSyncEnabled()) return;
+async function deleteAccountDraft(
+  accountDraft: PrepareFreshCreateFlowEntryOptions["accountDraft"],
+): Promise<void> {
+  if (!accountDraft || !isBackendSyncEnabled()) return;
   setFreshEntryPending();
-  void deleteServerDraft().finally(clearFreshEntryPending);
+  try {
+    await deleteServerDraft(accountDraft.serverDraftRevision);
+  } finally {
+    clearFreshEntryPending();
+  }
 }
 
 /**
- * Call **before** navigating into `/create` from marketing or profile “new rule”
- * entry points so signed-in + sync matches an anonymous fresh start: wipe
- * `localStorage` draft keys and, when sync is on and the user is signed in,
- * `DELETE /api/drafts/me`.
+ * Call once the person has agreed to lose their draft, **before** navigating
+ * into `/create`: wipe the `localStorage` draft keys and, when sync is on,
+ * delete the account's draft.
  *
  * Synchronous variant: returns immediately after clearing local state and
  * scheduling the server draft delete in the background. Sets a sessionStorage
@@ -98,10 +104,9 @@ function clearServerDraftWhenSignedIn(signedIn: boolean): void {
 export function prepareFreshCreateFlowEntrySync(
   options: PrepareFreshCreateFlowEntryOptions = {},
 ): void {
-  const signedIn = options.signedIn === true;
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
-  clearServerDraftWhenSignedIn(signedIn);
+  void deleteAccountDraft(options.accountDraft);
 }
 
 /**
@@ -112,14 +117,7 @@ export function prepareFreshCreateFlowEntrySync(
 export async function prepareFreshCreateFlowEntry(
   options: PrepareFreshCreateFlowEntryOptions = {},
 ): Promise<void> {
-  const signedIn = options.signedIn === true;
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
-  if (!signedIn || !isBackendSyncEnabled()) return;
-  setFreshEntryPending();
-  try {
-    await deleteServerDraft();
-  } finally {
-    clearFreshEntryPending();
-  }
+  await deleteAccountDraft(options.accountDraft);
 }

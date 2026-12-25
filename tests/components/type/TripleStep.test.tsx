@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import TripleStep from "../../../app/components/type/TripleStep";
+import {
+  renderWithProviders as render,
+  screen,
+} from "../../utils/test-utils";
 
 describe("TripleStep", () => {
   it("renders heading, steps, and CTA", () => {

@@ -41,6 +41,17 @@ describe("publishedRuleEditWouldReplaceDraft", () => {
     expect(publishedRuleEditWouldReplaceDraft({}, published)).toBe(false);
   });
 
+  it("is false when a page was opened but nothing was answered", () => {
+    const state: CreateFlowState = {
+      currentStep: "core-values",
+      title: "",
+      coreValuesChipsSnapshot: [
+        { id: "1", label: "Accessibility", state: "unselected" },
+      ],
+    };
+    expect(publishedRuleEditWouldReplaceDraft(state, published)).toBe(false);
+  });
+
   it("is false when the draft is already this finished Rule", () => {
     const state = createFlowStateForEditingPublishedRule(published);
     expect(publishedRuleEditWouldReplaceDraft(state, published)).toBe(false);

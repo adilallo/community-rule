@@ -1,4 +1,10 @@
-import { clearAnonymousCreateFlowStorage } from "./anonymousDraftStorage";
+import { sameCreateFlowDraftSnapshot } from "../../../../lib/create/draftHydrationUtils";
+import { createFlowStateHasAnswers } from "../../../../lib/create/finishedAnswers";
+import type { CreateFlowState } from "../types";
+import {
+  clearAnonymousCreateFlowStorage,
+  readAnonymousCreateFlowState,
+} from "./anonymousDraftStorage";
 import { clearCoreValueDetailsLocalStorage } from "./coreValueDetailsLocalStorage";
 
 /**
@@ -15,4 +21,20 @@ import { clearCoreValueDetailsLocalStorage } from "./coreValueDetailsLocalStorag
 export function clearCreateFlowPersistedDrafts(): void {
   clearAnonymousCreateFlowStorage();
   clearCoreValueDetailsLocalStorage();
+}
+
+/**
+ * Call after `saved` is deleted from the account, or this browser would bring
+ * it back. Another draft that was only ever written here stays: nobody was
+ * asked about it.
+ */
+export function clearBrowserCopyOfDraft(saved: CreateFlowState): void {
+  const local = readAnonymousCreateFlowState();
+  const isCopy =
+    (local.serverDraftRevision !== undefined &&
+      local.serverDraftRevision === saved.serverDraftRevision) ||
+    sameCreateFlowDraftSnapshot(local, saved);
+  if (isCopy || !createFlowStateHasAnswers(local)) {
+    clearCreateFlowPersistedDrafts();
+  }
 }

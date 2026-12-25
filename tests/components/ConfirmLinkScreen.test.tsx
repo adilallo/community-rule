@@ -116,6 +116,40 @@ describe("ConfirmLinkScreen", () => {
     expect(button).toBeEnabled();
   });
 
+  it("offers two choices, each with its own answer, and sends one", async () => {
+    const { container } = render(
+      <ConfirmLinkScreen
+        {...baseProps}
+        choices={[
+          { label: "Keep my draft", fields: { draft: "keep" } },
+          { label: "Use the other", fields: { draft: "replace" } },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Continue" }),
+    ).not.toBeInTheDocument();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "Keep my draft",
+      "Use the other",
+    ]);
+    await waitFor(() => expect(buttons[0]).toHaveFocus());
+
+    const sent = buttons.map((button) => {
+      const { form } = button as HTMLButtonElement;
+      return Object.fromEntries(new FormData(form as HTMLFormElement));
+    });
+    expect(sent).toEqual([
+      { token: "abcdefghijkl", draft: "keep" },
+      { token: "abcdefghijkl", draft: "replace" },
+    ]);
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    for (const button of buttons) expect(button).toBeDisabled();
+  });
+
   it("draws the way home in gray text inside the black card on phones", () => {
     render(<ConfirmLinkScreen {...baseProps} />);
 

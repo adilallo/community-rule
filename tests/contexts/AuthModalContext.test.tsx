@@ -48,6 +48,8 @@ import { setTransferPendingFlag } from "../../app/(app)/create/utils/anonymousDr
 function LoginTrigger() {
   const { openLogin, closeLogin } = useAuthModal();
   const [leftCompleted, setLeftCompleted] = useState(false);
+  const [leftFlow, setLeftFlow] = useState(0);
+  const [sentTo, setSentTo] = useState("");
   return (
     <div>
       <button type="button" onClick={() => openLogin()}>
@@ -98,10 +100,24 @@ function LoginTrigger() {
       >
         Open invite login
       </button>
+      <button
+        type="button"
+        onClick={() =>
+          openLogin({
+            variant: "saveProgress",
+            onDismiss: () => setLeftFlow((n) => n + 1),
+            onSent: setSentTo,
+          })
+        }
+      >
+        Open save and exit
+      </button>
       <button type="button" onClick={() => closeLogin()}>
         Close from outside
       </button>
       {leftCompleted ? <p>Left completed</p> : null}
+      <p>Left the flow: {leftFlow}</p>
+      <p>Sent to: {sentTo}</p>
     </div>
   );
 }
@@ -196,6 +212,57 @@ describe("AuthModalProvider (header overlay)", () => {
       );
     });
     expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
+  });
+
+  describe("saveProgress opened by Save and exit", () => {
+    async function openSaveAndExit() {
+      const user = userEvent.setup();
+      vi.mocked(requestMagicLink).mockResolvedValue({ ok: true });
+      renderWithProviders(
+        <Suspense fallback={null}>
+          <LoginTrigger />
+        </Suspense>,
+      );
+      await user.click(
+        screen.getByRole("button", { name: /open save and exit/i }),
+      );
+      await screen.findByRole("dialog");
+      return user;
+    }
+
+    it("leaves without an email, and does not leave when it is only closed", async () => {
+      const user = await openSaveAndExit();
+      await user.keyboard("{Escape}");
+      expect(screen.getByText("Left the flow: 0")).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /open save and exit/i }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: /leave without an email/i }),
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Left the flow: 1")).toBeInTheDocument();
+    });
+
+    it("names the address, then leaves when the sent message is closed", async () => {
+      const user = await openSaveAndExit();
+      await user.type(
+        screen.getByRole("textbox", { name: /email address/i }),
+        "guest@example.com",
+      );
+      await user.click(
+        screen.getByRole("button", { name: /send login link/i }),
+      );
+      expect(
+        await screen.findByText("Sent to: guest@example.com"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Left the flow: 0")).toBeInTheDocument();
+      const [, footerClose] = screen.getAllByRole("button", { name: "Close" });
+      await user.click(footerClose);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Left the flow: 1")).toBeInTheDocument();
+    });
   });
 
   it("keepRule openLogin does not set transfer pending", async () => {

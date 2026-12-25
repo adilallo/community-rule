@@ -1,5 +1,6 @@
-import { describe, test, expect, vi } from "vitest";
+import { afterEach, describe, test, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders as render } from "../utils/test-utils";
 import UseCaseDetailPage, {
   generateMetadata,
@@ -7,9 +8,11 @@ import UseCaseDetailPage, {
 import messages from "../../messages/en/index";
 import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
 
+const push = vi.hoisted(() => vi.fn());
+
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 
 vi.mock("../../lib/requestSiteOrigin", () => ({
@@ -47,6 +50,29 @@ vi.mock("../../app/components/sections/AskOrganizer", () => ({
 }));
 
 describe("UseCaseDetailPage", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  test("Create rule asks before it replaces a draft", async () => {
+    const draft = JSON.stringify({ title: "Oak Court" });
+    window.localStorage.setItem("create-flow-anonymous", draft);
+    const user = userEvent.setup();
+    render(
+      await UseCaseDetailPage({
+        params: Promise.resolve({ slug: "food-not-bombs" }),
+      }),
+    );
+
+    await user.click(screen.getByRole("link", { name: "Create rule" }));
+    const { createRule, keep } = messages.draftQuestion;
+    await screen.findByRole("dialog", { name: createRule.title });
+    await user.click(screen.getByRole("button", { name: keep }));
+
+    expect(push).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("create-flow-anonymous")).toBe(draft);
+  });
+
   test.each(USE_CASE_DETAIL_SLUGS)(
     "renders banner, body, footer, and ask organizer for %s",
     async (slug) => {
