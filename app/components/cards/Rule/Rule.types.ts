@@ -117,7 +117,7 @@ export interface RuleProps {
    * Ignored when `expanded`.
    */
   hasRecommendedTag?: boolean;
-  /** Figma Size Tag above the title, e.g. "For 2 to 12 members". */
+  /** Group size in plain text under the title, e.g. "For 2 to 12 members". */
   sizeLabel?: string;
   /**
    * Title level of a pressable card, `h3` when left out. `h2` when the cards

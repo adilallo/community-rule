@@ -53,7 +53,7 @@ export default {
     },
     sizeLabel: {
       control: { type: "text" },
-      description: "Group size tag above the title",
+      description: "Group size in plain text under the title",
     },
     size: {
       control: { type: "select" },
@@ -85,7 +85,7 @@ export const Default = {
   },
 };
 
-/** The size tag the templates grid and template pages print above the title. */
+/** The size line the templates grid and template pages print under the title. */
 export const WithSizeLabel = {
   args: { ...Default.args, sizeLabel: circles.size },
 };

@@ -25,7 +25,7 @@ Quick map from the Figma file **Community Rule System** (`agv0VBLiBlcnSAaiAORgPR
 - **`InputLabel`** (standalone label + optional help asterisk/helpers) lives under **`type/InputLabel`** (Figma may still nest it under Utility in the file).
 - **Lines / rules:** use **`utility/Divider`** only (`content` \| `menu` × horizontal \| vertical). The old **`Separator`** component was removed; Figma aligns with Divider, not a second primitive.
 - **Create-flow chrome (`CreateFlowFooter`, `CreateFlowTopNav`)** lives next to **`Top`** / **`Footer`** under **`navigation/`** — wizard shell / step navigation, grouped with other nav-like components even though Figma files it under Utility.
-- **`Tag/`** — Figma **Card / Tag** (17861:22238). `variant` is `recommended`, `selected` or `outline`. Used by **`cards/Rule`** and **`cards/Selection`**.
+- **`Tag/`** — Figma **Card / Tag** (17861:22238). `variant` is `recommended` or `selected`. Used by **`cards/Rule`** and **`cards/Selection`**.
 - **Scrims / number indicators:** promote to shared **`utility`** primitives only when reuse is justified; otherwise keep local to screens.
 
 ## Button conventions (Figma “Button” canvas)

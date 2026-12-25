@@ -76,9 +76,13 @@ export function TemplateReviewSkeleton() {
             <div className="flex shrink-0 items-center p-[var(--rule-mark-pad)]">
               <div className="size-[var(--rule-mark)] rounded-full bg-[var(--color-border-default-tertiary)]" />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--space-200)] border-l border-transparent p-[var(--rule-title-pad)] md:gap-[19px]">
-              <div className={`h-2.5 w-[110px] ${BAR_CLASS}`} />
-              <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-[var(--rule-tag-gap)] border-l border-transparent p-[var(--rule-title-pad)]">
+              <div className="flex h-[var(--rule-title-line)] items-center">
+                <div className={`h-5 w-[220px] md:h-7 ${BAR_CLASS}`} />
+              </div>
+              <div className="flex h-5 items-center">
+                <div className={`h-2.5 w-[110px] ${BAR_CLASS}`} />
+              </div>
             </div>
           </div>
           <div className="flex flex-col gap-[var(--rule-section-gap)] px-[var(--rule-inset)]">

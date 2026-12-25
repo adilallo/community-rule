@@ -59,8 +59,9 @@ describe("template size labels", () => {
         (link) => link.getAttribute("href") === hrefForTemplate(slug),
       );
       expect(card, slug).toBeDefined();
-      expect(within(card!).getByText(title)).toBeInTheDocument();
-      expect(within(card!).getByText(size)).toBeInTheDocument();
+      const line = within(card!).getByText(size);
+      expect(line).toHaveClass("text-small-paragraph");
+      expect(line.previousElementSibling).toHaveTextContent(title);
     }
   });
 
@@ -70,7 +71,9 @@ describe("template size labels", () => {
       renderWithProviders(
         <TemplateReviewCard template={savedTemplate(slug, title)} size="L" />,
       );
-      expect(screen.getByText(size)).toBeInTheDocument();
+      const line = screen.getByText(size);
+      expect(line).toHaveClass("text-small-paragraph");
+      expect(line.previousElementSibling).toHaveTextContent(title);
     },
   );
 });

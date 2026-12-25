@@ -184,7 +184,6 @@ export function RuleView({
         {hasRecommendedTag && !expanded ? (
           <Tag variant="selected">{recommendedLabel}</Tag>
         ) : null}
-        {sizeLabel ? <Tag variant="outline">{sizeLabel}</Tag> : null}
         {hasNameField && onNameChange ? (
           <div
             className="flex w-full min-w-0 flex-col gap-[var(--space-150)]"
@@ -241,6 +240,11 @@ export function RuleView({
         ) : (
           <p className={TITLE}>{title}</p>
         )}
+        {sizeLabel ? (
+          <p className={`w-full min-w-0 text-small-paragraph ${INK}`}>
+            {sizeLabel}
+          </p>
+        ) : null}
       </div>
     </div>
   );
