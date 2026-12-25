@@ -45,6 +45,7 @@ export const POST = apiRoute<RouteContext>(
         title: true,
         summary: true,
         document: true,
+        communityPlace: true,
         uneditedCopy: true,
       },
     });
@@ -79,6 +80,7 @@ export const POST = apiRoute<RouteContext>(
           ),
           summary: source.summary,
           document: withoutHowToSuggestChanges(source.document),
+          communityPlace: source.communityPlace ?? undefined,
           uneditedCopy: true,
         },
       });

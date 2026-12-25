@@ -43,6 +43,7 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
+import { rulePlaceColumn } from "../../../lib/server/rulePlace";
 import {
   deleteRuleDraftForUser,
   type DraftVersion,
@@ -163,8 +164,14 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails, draft } =
-      validated.data;
+    const {
+      title,
+      summary,
+      document,
+      communityPlace,
+      stakeholderEmails,
+      draft,
+    } = validated.data;
     if (overReaderCap(stakeholderEmails, user?.email)) {
       return readerCapReached();
     }
@@ -209,6 +216,7 @@ export const POST = apiRoute(
           document: document as Prisma.InputJsonValue,
           claimTokenHash,
           ...publishedRuleAnalyticsColumns(document),
+          ...(await rulePlaceColumn(document, communityPlace)),
         },
       });
 
@@ -304,6 +312,7 @@ export const POST = apiRoute(
       }
     }
 
+    const placeColumn = await rulePlaceColumn(document, communityPlace);
     const expiresAt = new Date(Date.now() + STAKEHOLDER_INVITE_TTL_MS);
     const stored = await prisma.$transaction(
       async (tx) => {
@@ -323,6 +332,7 @@ export const POST = apiRoute(
             summary,
             document: document as Prisma.InputJsonValue,
             ...publishedRuleAnalyticsColumns(document),
+            ...placeColumn,
           },
         });
         const toSend: { id: string; email: string; token: string }[] = [];

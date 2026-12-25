@@ -5,7 +5,10 @@ import {
   CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS,
   CUSTOM_METHOD_CARD_WIZARD_MAX_FIELD_CHARS,
 } from "../../../lib/create/customMethodCardWizardConstants";
-import { placeOf } from "../../../lib/create/communityPlace";
+import {
+  type CommunityPlace,
+  placeOf,
+} from "../../../lib/create/communityPlace";
 import { HOW_TO_SUGGEST_CHANGES_MAX } from "../../../lib/create/howToSuggestChanges";
 import { EMAIL_MAX_LEN } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { MAX_LISTED_EMAILS } from "../../../lib/create/stakeholderLimits";
@@ -111,14 +114,14 @@ export const publishedRuleDocumentSchema = z
 
 const placeNameSchema = z.string().min(1).max(200);
 
-const communityPlaceSchema = z.object({
+export const communityPlaceSchema = z.object({
   id: z.number().int().positive(),
   label: placeNameSchema,
   name: placeNameSchema,
   county: placeNameSchema.nullable(),
   state: placeNameSchema.nullable(),
   country: placeNameSchema,
-});
+}) as z.ZodType<CommunityPlace>;
 
 /**
  * Create-flow draft payload: known optional fields plus passthrough for future steps.
@@ -247,6 +250,8 @@ export const publishRuleBodySchema = z.object({
       return t.length > 0 ? t : null;
     }),
   document: publishedRuleDocumentSchema,
+  // A place the page got wrong must not cost the person their Rule.
+  communityPlace: communityPlaceSchema.optional().catch(undefined),
   stakeholderEmails: stakeholderEmailListSchema.optional(),
   /** Which saved draft this Rule was made from. Without it no draft is cleared. */
   draft: z

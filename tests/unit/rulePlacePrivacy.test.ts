@@ -9,6 +9,14 @@ import { RULE_VISIBILITY, type RuleVisibility } from "../../lib/ruleVisibility";
 const PEPPER = "test-pepper-16chars";
 const PLACE = "Quillhaven";
 const KIND = "workersCoop";
+const PICKED = {
+  id: 4711,
+  label: PLACE,
+  name: PLACE,
+  county: "Thistle County",
+  state: "Oregon",
+  country: "United States",
+};
 const NAME = "Mutual Aid Mondays";
 
 const owner = { id: "owner-1", email: "owner@example.org" };
@@ -19,6 +27,7 @@ const admin = { id: "admin-1", email: "ops@example.org", sessionKind: "login" };
 const getSessionUserMock = vi.fn();
 const holdsClaimMock = vi.fn();
 const updateMock = vi.fn();
+const createMock = vi.fn();
 let stored: Record<string, unknown>;
 
 const invitation = () => ({
@@ -58,10 +67,10 @@ vi.mock("../../lib/server/db", () => ({
     publishedRule: {
       findUnique: async (args: Query) => project(stored, args.select),
       findMany: async (args: Query) => project([stored], args.select),
-      create: async (args: { data: Record<string, unknown> }) => ({
-        ...args.data,
-        id: "copy-1",
-      }),
+      create: async (args: { data: Record<string, unknown> }) => {
+        createMock(args);
+        return { ...args.data, id: "copy-1" };
+      },
       update: (...args: unknown[]) => updateMock(...args),
     },
     ruleStakeholder: {
@@ -145,12 +154,15 @@ function expectNeither(output: string) {
   expect(output).not.toContain(KIND);
   expect(output).not.toContain("communityLocation");
   expect(output).not.toContain("orgType");
+  expect(output).not.toContain("communityPlace");
+  expect(output).not.toContain(PICKED.county);
 }
 
 beforeEach(() => {
   getSessionUserMock.mockReset().mockResolvedValue(null);
   holdsClaimMock.mockReset().mockResolvedValue(false);
   updateMock.mockReset().mockResolvedValue({});
+  createMock.mockReset();
   stored = {
     id: "rule-1",
     title: NAME,
@@ -168,6 +180,7 @@ beforeEach(() => {
     },
     orgType: KIND,
     communityLocation: PLACE,
+    communityPlace: PICKED,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     updatedAt: new Date("2026-01-02T00:00:00Z"),
     userId: owner.id,
@@ -242,6 +255,9 @@ describe("the place and the kind of community of a finished Rule", () => {
     );
     expect(res.status).toBe(200);
     expectNeither(await res.text());
+    const copy = createMock.mock.calls[0][0].data;
+    expect(copy).not.toHaveProperty("communityPlace");
+    expect(JSON.stringify(copy)).not.toContain(PLACE);
   });
 
   it.each(["md", "pdf"])("change nothing in a %s export", async (format) => {
@@ -325,6 +341,7 @@ describe("the owner's own place and kind of community", () => {
         orgType: KIND,
         communityLocation: PLACE,
         document: { orgType: KIND, communityLocation: PLACE },
+        communityPlace: PICKED,
       });
     },
   );
