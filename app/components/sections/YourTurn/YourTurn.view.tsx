@@ -43,7 +43,7 @@ function YourTurnView({
       className="border-b border-[var(--color-border-default-secondary)] section-charcoal [--section-surface:var(--color-surface-default-tertiary)]"
       aria-labelledby="about-your-turn-heading"
     >
-      <div className="page-container section-space grid gap-[30px] md:grid-cols-[minmax(0,1fr)_minmax(312px,1fr)] md:items-center md:gap-6">
+      <div className="page-container section-space grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(312px,1fr)] md:items-center md:gap-6">
         <div className="flex min-w-0 flex-col gap-[30px] md:gap-8 lg:gap-12">
           <div className="flex flex-col gap-5 md:gap-6">
             <div
@@ -125,7 +125,7 @@ function YourTurnView({
                     <span className="relative inline-block max-w-full">
                       {word}
                       <span
-                        className={`absolute inset-x-[-5px] top-1/2 h-[5px] -translate-y-1/2 lg2:inset-x-[-8px] lg2:h-[7px] ${ART_BARS[index]}`}
+                        className={`absolute inset-x-[-5px] top-[0.62em] h-[5px] lg2:inset-x-[-8px] lg2:top-[0.5625em] lg2:h-[7px] ${ART_BARS[index]}`}
                       />
                     </span>{" "}
                   </Fragment>
