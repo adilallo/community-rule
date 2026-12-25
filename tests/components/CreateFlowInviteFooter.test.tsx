@@ -3,14 +3,21 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
 import { ConfirmStakeholdersScreen } from "../../app/(app)/create/screens/select/ConfirmStakeholdersScreen";
-import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  setInvitesPending,
+  setTransferPendingFlag,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
+  fetchAuthSession,
   fetchRuleStakeholders,
   loadServerDraft,
   publishRule,
+  requestMagicLink,
   saveDraftToServer,
 } from "../../lib/create/api";
+import { MAX_STAKEHOLDER_EMAILS } from "../../lib/create/stakeholderLimits";
 import { writeLastPublishedRule } from "../../lib/create/lastPublishedRule";
 import {
   cleanup,
@@ -47,6 +54,7 @@ vi.mock("../../lib/create/api", async (importOriginal) => {
     publishRule: vi.fn(),
     loadServerDraft: vi.fn(async () => ({ ok: true, draft: null })),
     saveDraftToServer: vi.fn(async () => ({ ok: true })),
+    requestMagicLink: vi.fn(async () => ({ ok: true })),
   };
 });
 
@@ -68,8 +76,11 @@ const storedDraft = () =>
     window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}",
   ) as CreateFlowState;
 
-function renderInvitePage() {
-  window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(draft));
+function renderInvitePage(patch: CreateFlowState = {}) {
+  window.localStorage.setItem(
+    CREATE_FLOW_ANONYMOUS_KEY,
+    JSON.stringify({ ...draft, ...patch }),
+  );
   render(
     <CreateFlowLayoutClient>
       <ConfirmStakeholdersScreen />
@@ -277,5 +288,152 @@ describe("Invite your members footer", () => {
 
     await waitFor(() => expect(storedDraft().title).toBe("Oak Park Commons"));
     expect(storedDraft().stakeholderEmails ?? []).toEqual([]);
+  });
+
+  describe("an address still in the box", () => {
+    const box = () => screen.getByRole("textbox", { name: /Add people/ });
+    const sentTo = () =>
+      vi
+        .mocked(publishRule)
+        .mock.calls.map(([payload]) => payload.stakeholderEmails);
+    const type = async (words: string) => {
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Send invitations" }),
+        ).toBeEnabled(),
+      );
+      await userEvent.type(box(), words);
+    };
+    beforeEach(() => {
+      vi.mocked(publishRule).mockReturnValue(new Promise(() => {}));
+    });
+    afterEach(() => {
+      vi.mocked(fetchAuthSession).mockReset();
+    });
+
+    it("is invited on its own", async () => {
+      renderInvitePage({ stakeholderEmails: [] });
+      await type("sam@example.org");
+      await pressWhenReady("Send invitations");
+      await waitFor(() => expect(sentTo()).toEqual([["sam@example.org"]]));
+      expect(box()).toHaveValue("");
+      expect(screen.getByText("sam@example.org")).toBeInTheDocument();
+    });
+
+    it("is invited with the people already added", async () => {
+      renderInvitePage();
+      await type("sam@example.org");
+      await pressWhenReady("Send invitations");
+      await waitFor(() =>
+        expect(sentTo()).toEqual([["rosa@example.org", "sam@example.org"]]),
+      );
+    });
+
+    it("is sent to once when it is on the list already", async () => {
+      renderInvitePage();
+      await type("Rosa@example.org");
+      await pressWhenReady("Send invitations");
+      await waitFor(() => expect(sentTo()).toEqual([["rosa@example.org"]]));
+      expect(box()).toHaveValue("");
+    });
+
+    it.each([
+      ["not an address", "sam at example", {}, "sam at example"],
+      ["one good and one wrong", "sam@example.org, ana@", {}, "ana@"],
+      [
+        "one over the limit",
+        "sam@example.org",
+        {
+          stakeholderEmails: Array.from(
+            { length: MAX_STAKEHOLDER_EMAILS },
+            (_, i) => `member${i}@example.org`,
+          ),
+        },
+        "sam@example.org",
+      ],
+    ])("holds the send back for %s", async (_name, words, patch, left) => {
+      renderInvitePage(patch);
+      await type(words);
+      await pressWhenReady("Send invitations");
+
+      expect(box()).toHaveValue(left);
+      expect(box()).toBeInvalid();
+      expect(box()).toHaveFocus();
+      expect(publishRule).not.toHaveBeenCalled();
+    });
+
+    it("stays out of Finish without inviting", async () => {
+      renderInvitePage({ stakeholderEmails: [] });
+      await type("sam@example.org");
+      await pressWhenReady("Finish without inviting");
+      await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
+      expect(sentTo()).toEqual([undefined]);
+      expect(box()).toHaveValue("sam@example.org");
+    });
+
+    it("is kept for a guest who has to log in first", async () => {
+      vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
+      renderInvitePage();
+      await type("sam@example.org");
+      await pressWhenReady("Send invitations");
+      await userEvent.type(
+        await screen.findByRole("textbox", { name: /email address/i }),
+        "maya@example.org",
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Send login link" }),
+      );
+      await waitFor(() => expect(requestMagicLink).toHaveBeenCalled());
+      expect(storedDraft().stakeholderEmails).toEqual([
+        "rosa@example.org",
+        "sam@example.org",
+      ]);
+      expect(publishRule).not.toHaveBeenCalled();
+    });
+
+    it("asks a guest for no login while it is wrong", async () => {
+      vi.mocked(fetchAuthSession).mockResolvedValue({ user: null });
+      renderInvitePage();
+      await type("sam at example");
+      await pressWhenReady("Send invitations");
+      expect(box()).toBeInvalid();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      await userEvent.clear(box());
+      await pressWhenReady("Send invitations");
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    });
+  });
+
+  describe("after the login Send invitations asked for", () => {
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+      vi.mocked(publishRule).mockReturnValue(new Promise(() => {}));
+      nav.query = "syncDraft=1&draftSave=save-1";
+      setTransferPendingFlag("save-1");
+    });
+
+    it("sends the invitations without a second press", async () => {
+      setInvitesPending();
+      renderInvitePage({
+        stakeholderEmails: ["rosa@example.org", "sam@example.org"],
+      });
+      await waitFor(() => expect(publishRule).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(publishRule).mock.calls[0]?.[0]).toMatchObject({
+        stakeholderEmails: ["rosa@example.org", "sam@example.org"],
+      });
+      expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits for a press when the login was for something else", async () => {
+      renderInvitePage();
+      await waitFor(() => expect(saveDraftToServer).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(nav.router.replace).toHaveBeenCalledWith(
+          "/create/confirm-stakeholders",
+        ),
+      );
+      expect(publishRule).not.toHaveBeenCalled();
+    });
   });
 });

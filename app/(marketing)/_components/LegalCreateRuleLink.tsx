@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCreateRuleLink } from "../../hooks/useCreateRuleLink";
 
-/** Create rule inside a sentence. It asks before a draft is deleted. */
+/** Create rule inside a sentence. */
 export default function LegalCreateRuleLink({
   label,
   href,
@@ -13,13 +13,10 @@ export default function LegalCreateRuleLink({
   href: string;
   className: string;
 }) {
-  const { createRuleLink, draftQuestion } = useCreateRuleLink();
+  const { createRuleLink } = useCreateRuleLink();
   return (
-    <>
-      <Link {...createRuleLink} href={href} className={className}>
-        {label}
-      </Link>
-      {draftQuestion}
-    </>
+    <Link {...createRuleLink} href={href} className={className}>
+      {label}
+    </Link>
   );
 }

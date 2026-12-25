@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import draftQuestion from "../../messages/en/components/draftQuestion.json";
@@ -6,6 +5,7 @@ import topNav from "../../messages/en/create/topNav.json";
 import upload from "../../messages/en/create/upload.json";
 import loginCopy from "../../messages/en/pages/login.json";
 import profileCopy from "../../messages/en/pages/profile.json";
+import { confirmLink, readLinkFor, serverLog } from "./helpers";
 
 const DRAFT = {
   title: "Oak Street Garden",
@@ -14,9 +14,6 @@ const DRAFT = {
 
 const ONE_PIXEL_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-
-/** The server log of a local run with no mail server, where the links are written. */
-const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
 
 async function openPhotoStepAsGuest(page: Page, seed = DRAFT): Promise<void> {
   await page.addInitScript((draft) => {
@@ -89,22 +86,6 @@ async function goHomeByLogo(page: Page): Promise<void> {
   await expect(
     page.getByRole("heading", { name: /Build the structure/ }),
   ).toBeVisible();
-}
-
-/** Never put the result in a test title or an assertion message: it logs a person in. */
-async function readLinkFor(email: string): Promise<string> {
-  let link = "";
-  await expect
-    .poll(() => {
-      const line = readFileSync(serverLog, "utf8")
-        .split("\n")
-        .filter((entry) => entry.includes(` link for ${email}: `))
-        .at(-1);
-      link = line?.split(`${email}: `)[1]?.trim() ?? "";
-      return link.length > 0;
-    })
-    .toBe(true);
-  return link;
 }
 
 test.describe("Save your progress to Profile", () => {
@@ -192,14 +173,6 @@ test.describe("Emailed links to Profile", () => {
     await expect(
       page.getByRole("heading", { name: "Here is your community" }),
     ).toBeVisible();
-  }
-
-  async function confirmLink(page: Page, link: string): Promise<void> {
-    await page.goto(link);
-    await expect(
-      page.getByRole("heading", { name: "Open this login link" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
   }
 
   async function saveAndOpenProfile(page: Page): Promise<void> {

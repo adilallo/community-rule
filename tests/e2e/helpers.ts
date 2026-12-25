@@ -1,4 +1,5 @@
-import { Locator, Page, Route } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, Locator, Page, Route } from "@playwright/test";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -50,4 +51,31 @@ export async function findVisibleElement(
   }
 
   throw new Error(`No visible element with selector "${selector}" found`);
+}
+
+/** The server log of a local run with no mail server, where the links are written. */
+export const serverLog = process.env.E2E_SERVER_LOG?.trim() ?? "";
+
+/** Never put the result in a test title or an assertion message: it logs a person in. */
+export async function readLinkFor(email: string): Promise<string> {
+  let link = "";
+  await expect
+    .poll(() => {
+      const line = readFileSync(serverLog, "utf8")
+        .split("\n")
+        .filter((entry) => entry.includes(` for ${email}: `))
+        .at(-1);
+      link = line?.split(`${email}: `)[1]?.trim() ?? "";
+      return link.length > 0;
+    })
+    .toBe(true);
+  return link;
+}
+
+export async function confirmLink(page: Page, link: string): Promise<void> {
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: "Open this login link" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }

@@ -273,6 +273,12 @@ export interface CreateFlowState {
 }
 
 /**
+ * Where the draft on the page was read. `unread`: the account may hold one that
+ * could not be loaded.
+ */
+export type CreateFlowDraftSource = "browser" | "account" | "unread";
+
+/**
  * Context value interface for CreateFlowContext
  * Provides state management and navigation capabilities
  */
@@ -335,4 +341,10 @@ export interface CreateFlowContextValue {
    * releases only its own wait: two loads can overlap when the address changes.
    */
   waitForAccountDraft: () => () => void;
+  draftSource: CreateFlowDraftSource;
+  setDraftSource: (_source: CreateFlowDraftSource) => void;
+  /** Goes up with each {@link loadAccountDraft}. */
+  accountDraftAttempt: number;
+  /** Reads the account's draft again, after a load that failed. */
+  loadAccountDraft: () => void;
 }

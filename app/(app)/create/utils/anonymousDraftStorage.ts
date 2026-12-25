@@ -30,6 +30,10 @@ export const CREATE_FLOW_ANONYMOUS_REV_KEY =
 export const CREATE_FLOW_TRANSFER_PENDING_KEY =
   "create-flow-transfer-pending" as const;
 
+/** The login link that sends the invitations once it is opened. */
+export const CREATE_FLOW_INVITES_PENDING_KEY =
+  "create-flow-invites-pending" as const;
+
 /** Profile Continue wrote the account draft into this tab’s storage. */
 export const CREATE_FLOW_DRAFT_SEEDED_EVENT = "create-flow-draft-seeded";
 
@@ -47,6 +51,12 @@ const LEGACY_LIVE_KEY = "create-flow-state";
 const LEGACY_DRAFT_KEY = "create-flow-draft";
 
 let lastSeenRev = 0;
+
+/**
+ * The step this tab stored last. A step alone is stored once per change: two
+ * tabs on different steps would otherwise answer each other's writes forever.
+ */
+let lastStoredStep: CreateFlowState["currentStep"];
 
 function readStoredRev(): number {
   if (typeof window === "undefined") return 0;
@@ -112,14 +122,21 @@ export function writeAnonymousCreateFlowState(
       sameCreateFlowDraftSnapshot(value, current)
     ) {
       lastSeenRev = Math.max(lastSeenRev, storedRev);
-      const { previewSurfaceColor, serverDraftRevision, lastFinish } = value;
+      const {
+        previewSurfaceColor,
+        serverDraftRevision,
+        lastFinish,
+        currentStep,
+      } = value;
       const changed = Object.entries({
         previewSurfaceColor,
         serverDraftRevision,
         lastFinish,
+        ...(currentStep !== lastStoredStep ? { currentStep } : {}),
       }).filter(
         ([key, next]) => typeof next === "string" && next !== current[key],
       );
+      lastStoredStep = currentStep;
       if (changed.length > 0) {
         window.localStorage.setItem(
           CREATE_FLOW_ANONYMOUS_KEY,
@@ -150,6 +167,7 @@ export function writeAnonymousCreateFlowState(
     );
     window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_REV_KEY, String(rev));
     lastSeenRev = rev;
+    lastStoredStep = value.currentStep;
     return { ok: true };
   } catch {
     return { ok: true };
@@ -168,11 +186,13 @@ export function clearAnonymousCreateFlowStorage(options?: {
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_KEY);
     window.localStorage.removeItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
     window.localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+    window.localStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
   } catch {
     // ignore
   }
   if (!options?.preserveCardWords) clearCardWords();
   lastSeenRev = 0;
+  lastStoredStep = undefined;
   if (options?.preservePendingAvatar) return;
   forgetFlushedCommunityAvatarUrl();
   void clearPendingCommunityAvatarFile();
@@ -198,17 +218,45 @@ export function hasTransferPendingFlag(): boolean {
   }
 }
 
-/** True only for the link this browser asked for last. */
-export function isPendingTransfer(saveId: string | null): boolean {
+function isStoredSaveId(key: string, saveId: string | null): boolean {
   // "1" is what browsers from before the id hold, and it names no request.
   if (typeof window === "undefined" || !saveId || saveId === "1") return false;
   try {
-    return (
-      window.localStorage.getItem(CREATE_FLOW_TRANSFER_PENDING_KEY) === saveId
-    );
+    return window.localStorage.getItem(key) === saveId;
   } catch {
     return false;
   }
+}
+
+/** True only for the link this browser asked for last. */
+export function isPendingTransfer(saveId: string | null): boolean {
+  return isStoredSaveId(CREATE_FLOW_TRANSFER_PENDING_KEY, saveId);
+}
+
+/**
+ * Send invitations was pressed here and the link for it just went out. Kept in
+ * this browser and not in the link or the draft: those can be made by someone
+ * else, and would then finish a Rule and mail people on a click.
+ */
+export function setInvitesPending(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const saveId = window.localStorage.getItem(
+      CREATE_FLOW_TRANSFER_PENDING_KEY,
+    );
+    if (!saveId) return;
+    window.localStorage.setItem(CREATE_FLOW_INVITES_PENDING_KEY, saveId);
+  } catch {
+    // ignore
+  }
+}
+
+/** A link asked for later was for something else, so the last one decides. */
+export function areInvitesPending(saveId: string | null): boolean {
+  return (
+    isPendingTransfer(saveId) &&
+    isStoredSaveId(CREATE_FLOW_INVITES_PENDING_KEY, saveId)
+  );
 }
 
 /** Drop the transfer flag without touching the stored draft. */
@@ -216,6 +264,7 @@ export function clearTransferPendingFlag(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(CREATE_FLOW_TRANSFER_PENDING_KEY);
+    window.localStorage.removeItem(CREATE_FLOW_INVITES_PENDING_KEY);
   } catch {
     // ignore
   }
@@ -224,6 +273,7 @@ export function clearTransferPendingFlag(): void {
 /** Test helper: this tab has not observed another tab’s write yet. */
 export function resetAnonymousDraftWriteTracking(): void {
   lastSeenRev = 0;
+  lastStoredStep = undefined;
 }
 
 /** One-time cleanup of pre–anonymous-draft keys. */

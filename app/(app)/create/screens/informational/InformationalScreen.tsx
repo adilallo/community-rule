@@ -1,19 +1,88 @@
 "use client";
 
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "../../../../components/navigation/Link";
 import NumberedList from "../../../../components/type/NumberedList";
 import { useEnabledPages } from "../../../../contexts/EnabledPagesContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
+import { useAsyncConfirm } from "../../../../hooks/useAsyncConfirm";
+import { createFlowStateHasAnswers } from "../../../../../lib/create/finishedAnswers";
+import { MAIN_CONTENT_ID } from "../../../../../lib/mainContent";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
+import { useCreateFlow } from "../../context/CreateFlowContext";
+import type { CreateFlowState } from "../../types";
+import { readAnonymousCreateFlowStateUntracked } from "../../utils/anonymousDraftStorage";
+import { prepareFreshCreateFlowEntrySync } from "../../utils/prepareFreshCreateFlowEntry";
+import { readAccountDraft } from "../../utils/readAccountDraft";
 
 /**
- * Create Community — frame 1 (Figma [20094-16005](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=20094-16005)).
+ * Create Community — frame 1 (Figma [20094-16005](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=20094-16005)),
+ * and with a draft (Figma [29015-249097](https://www.figma.com/design/agv0VBLiBlcnSAaiAORgPR/Community-Rule-System?node-id=29015-249097)).
  * URL: /create/informational
  */
 export function InformationalScreen() {
-  const copy = useMessages().create.community.informational;
+  const messages = useMessages();
+  const copy = messages.create.community.informational;
+  const { keep, createRule } = messages.draftQuestion;
   const { kit } = useEnabledPages();
+  const { state, clearState, draftRead, draftSource, loadAccountDraft } =
+    useCreateFlow();
+  const { requestConfirm, confirmDialog } = useAsyncConfirm();
+
+  // The draft reaches `state` only after the session has answered. Until then
+  // the page would look like a new Rule.
+  const [early, setEarly] = useState<CreateFlowState | null>(null);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- before the first paint
+    setEarly(readAnonymousCreateFlowStateUntracked());
+  }, []);
+  const shown = draftRead ? state : (early ?? state);
+  const hasDraft = createFlowStateHasAnswers(shown);
+
+  const busyRef = useRef(false);
+  const startedNewRef = useRef(false);
+  const startNew = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      const account = await readAccountDraft();
+      const agreed = await requestConfirm({
+        title: createRule.title,
+        description: createRule.description,
+        proceedText: createRule.proceed,
+        cancelText: keep,
+        keepFirst: true,
+      });
+      if (!agreed) return;
+      startedNewRef.current = true;
+      setEarly(null);
+      clearState();
+      prepareFreshCreateFlowEntrySync({
+        accountDraft: account.ok ? account.draft : null,
+      });
+      // Nobody agreed to lose a draft that could not be read, so show it.
+      if (!account.ok) loadAccountDraft();
+    } finally {
+      busyRef.current = false;
+    }
+  }, [clearState, createRule, keep, loadAccountDraft, requestConfirm]);
+
+  // The pressed link is gone with the draft, and focus with it.
+  useEffect(() => {
+    if (hasDraft || !startedNewRef.current) return;
+    startedNewRef.current = false;
+    const main = document.getElementById(MAIN_CONTENT_ID);
+    main?.focus({ preventScroll: true });
+    main?.scrollTo?.(0, 0);
+    window.scrollTo(0, 0);
+  }, [hasDraft]);
 
   const items = [
     {
@@ -31,18 +100,47 @@ export function InformationalScreen() {
   ];
 
   return (
-    <CreateFlowStepShell className="max-md:grow py-[var(--space-800)] md:my-auto">
-      <div className="page-measure flex flex-col items-center max-md:grow gap-[var(--space-800)] md:gap-[var(--space-1000)]">
+    <CreateFlowStepShell className="max-md:grow py-[var(--space-800)] md:my-auto md:pb-[var(--space-400)]">
+      <div className="page-measure flex flex-col items-center max-md:grow gap-[var(--space-800)]">
         <CreateFlowHeaderLockup
-          title={copy.title}
-          description={copy.description}
+          title={(hasDraft && shown.title?.trim()) || copy.title}
+          description={
+            !hasDraft
+              ? copy.description
+              : draftSource === "account"
+                ? copy.draftInAccount
+                : copy.draftInBrowser
+          }
           justification="left"
           className="[&>p]:text-medium-paragraph [&>p]:max-w-[534px]!"
         />
-        <div className="mt-auto w-full">
+        <div
+          className={`mt-auto w-full ${
+            hasDraft
+              ? "md:[&_li:first-child_p]:max-w-[440px] lg:[&_li:first-child_p]:max-w-[384px]"
+              : ""
+          }`}
+        >
           <NumberedList items={items} />
         </div>
-        {kit ? (
+        {hasDraft ? (
+          <div
+            className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-small-paragraph--line-height)] [--link-text:var(--text-small-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
+            data-figma-node="29015:249097"
+          >
+            <p className="w-full measure-medium text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+              {copy.startNewLine}
+            </p>
+            <Link
+              onClick={() => void startNew()}
+              variant="paragraph"
+              type="primary"
+              palette="inverse"
+            >
+              {copy.startNew}
+            </Link>
+          </div>
+        ) : kit ? (
           <div
             className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-medium-paragraph--line-height)] [--link-text:var(--text-medium-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
             data-figma-node="25849:15228"
@@ -64,6 +162,7 @@ export function InformationalScreen() {
           </div>
         ) : null}
       </div>
+      {confirmDialog}
     </CreateFlowStepShell>
   );
 }

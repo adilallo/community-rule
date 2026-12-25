@@ -53,15 +53,17 @@ leaves a Rule alone when someone claims it between the read and the write.
 for login and email-change links. They prove that a link whose save fails can be
 opened again, and that two requests cannot both spend one link.
 
-**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`):
-the tests that open a real login link need a local server with a throwaway
+**Save your progress to Profile** (`tests/e2e/save-progress-to-profile.spec.ts`)
+and **Send invitations with a login** (`tests/e2e/invite-login.spec.ts`): the
+tests that open a real login link need a local server with a throwaway
 database and no `CLOUDRON_MAIL_SMTP_SERVER`, so the links go to its log. Without
 `E2E_SERVER_LOG` they are skipped and the rest run against any server.
 
 ```bash
 npx next dev -H 127.0.0.1 -p 3140 > /tmp/dev.log 2>&1 &
 E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
-  npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
+  npx playwright test tests/e2e/save-progress-to-profile.spec.ts \
+  tests/e2e/invite-login.spec.ts --project=chromium
 ```
 
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's

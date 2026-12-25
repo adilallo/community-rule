@@ -251,6 +251,7 @@ const dialogs: Dialogs[] = [
         .filter({ visible: true })
         .first()
         .click();
+      await page.getByRole("button", { name: "Start a new Rule" }).click();
     },
   },
 ];

@@ -15,11 +15,13 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_ANONYMOUS_REV_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
+  areInvitesPending,
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
   isPendingTransfer,
   readAnonymousCreateFlowStateUntracked,
   resetAnonymousDraftWriteTracking,
+  setInvitesPending,
   setTransferPendingFlag,
   writeAnonymousCreateFlowState,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
@@ -196,7 +198,7 @@ describe("writeAnonymousCreateFlowState", () => {
     ).toEqual({ title: "Garden", serverDraftRevision, lastFinish: "v2" });
   });
 
-  it("skips a write when the draft already matches storage", () => {
+  it("stores the step a person went on to without calling it a new draft", () => {
     expect(
       writeAnonymousCreateFlowState({
         title: "Garden",
@@ -204,17 +206,62 @@ describe("writeAnonymousCreateFlowState", () => {
       }).ok,
     ).toBe(true);
     const rev = localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
-    const snapshot = localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY);
+    const onValues = {
+      title: "Garden",
+      selectedCoreValueIds: ["solidarity"],
+      currentStep: "core-values",
+    } as const;
 
     expect(
       writeAnonymousCreateFlowState({
-        title: "Garden",
+        ...onValues,
         selectedCoreValueIds: ["solidarity"],
-        currentStep: "core-values",
       }),
     ).toEqual({ ok: true });
     expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(rev);
-    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(snapshot);
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(onValues);
+  });
+
+  it("leaves the step another tab stored after its own", () => {
+    const draft = { title: "Garden", currentStep: "core-values" } as const;
+    writeAnonymousCreateFlowState(draft);
+    const otherTab = JSON.stringify({ ...draft, currentStep: "review" });
+    localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, otherTab);
+
+    writeAnonymousCreateFlowState(draft);
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(otherTab);
+  });
+});
+
+describe("areInvitesPending", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("knows only the link Send invitations asked for, while it is the last one", () => {
+    setInvitesPending();
+    expect(areInvitesPending("save-1")).toBe(false);
+    setTransferPendingFlag("save-1");
+    expect(areInvitesPending("save-1")).toBe(false);
+    setInvitesPending();
+    expect(areInvitesPending("save-1")).toBe(true);
+    expect(areInvitesPending("save-2")).toBe(false);
+    setTransferPendingFlag("save-2");
+    expect(areInvitesPending("save-1")).toBe(false);
+    expect(areInvitesPending("save-2")).toBe(false);
+  });
+
+  it("goes with the transfer, so a reload sends nothing again", () => {
+    for (const clear of [
+      clearTransferPendingFlag,
+      () => clearAnonymousCreateFlowStorage(),
+    ]) {
+      setTransferPendingFlag("save-1");
+      setInvitesPending();
+      clear();
+      setTransferPendingFlag("save-1");
+      expect(areInvitesPending("save-1")).toBe(false);
+    }
   });
 });
 

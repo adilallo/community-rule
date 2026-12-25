@@ -7,7 +7,6 @@ import NotAllAtOnce from "../../app/(marketing)/blog/not-all-at-once/page";
 import {
   renderWithProviders as render,
   screen,
-  waitFor,
 } from "../utils/test-utils";
 
 const push = vi.hoisted(() => vi.fn());
@@ -44,23 +43,15 @@ describe("a zine's page", () => {
     window.localStorage.clear();
   });
 
-  it("asks before Create rule deletes a draft", async () => {
+  it("Create rule opens the first step and leaves the draft", async () => {
     const draft = JSON.stringify({ title: "Oak Court" });
     window.localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, draft);
     const user = userEvent.setup();
     await openZine();
 
     await user.click(screen.getByRole("link", { name: "Create rule" }));
-    await screen.findByRole("dialog", {
-      name: "Delete your draft and start a new Rule?",
-    });
-    expect(push).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Keep my draft" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
+    expect(push).toHaveBeenCalledWith("/create/informational");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(draft);
-    expect(push).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  areInvitesPending,
   clearAnonymousCreateFlowStorage,
   clearTransferPendingFlag,
   hasTransferPendingFlag,
@@ -16,7 +17,10 @@ import {
   CREATE_FLOW_SYNC_DRAFT_QUERY,
   CREATE_FLOW_SYNC_DRAFT_VALUE,
 } from "./utils/createFlowPaths";
-import { parseCreateFlowScreenFromPathname } from "./utils/flowSteps";
+import {
+  draftStepToKeep,
+  parseCreateFlowScreenFromPathname,
+} from "./utils/flowSteps";
 import { loadServerDraft, saveDraftToServer } from "../../../lib/create/api";
 import {
   createFlowStateHasProgress,
@@ -40,7 +44,10 @@ function buildPayloadWithStep(
   pathname: string | null,
 ): CreateFlowState {
   const step =
-    parseCreateFlowScreenFromPathname(pathname ?? null) ?? undefined;
+    draftStepToKeep(
+      parseCreateFlowScreenFromPathname(pathname ?? null),
+      base,
+    ) ?? undefined;
   return {
     ...base,
     ...(step ? { currentStep: step } : {}),
@@ -57,11 +64,18 @@ function buildPayloadWithStep(
  */
 export function PostLoginDraftTransfer({
   sessionUser,
+  onSendInvites,
 }: {
   sessionUser: { id: string; email: string } | null | undefined;
+  /** The login was for Send invitations, and the draft is in the account. */
+  onSendInvites?: () => void;
 }) {
-  const { replaceState, interactionTouched, waitForAccountDraft } =
-    useCreateFlow();
+  const {
+    replaceState,
+    interactionTouched,
+    waitForAccountDraft,
+    setDraftSource,
+  } = useCreateFlow();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -77,9 +91,16 @@ export function PostLoginDraftTransfer({
     router,
     searchParams,
     interactionTouched,
+    onSendInvites,
   });
   useEffect(() => {
-    latestRef.current = { pathname, router, searchParams, interactionTouched };
+    latestRef.current = {
+      pathname,
+      router,
+      searchParams,
+      interactionTouched,
+      onSendInvites,
+    };
   });
 
   useEffect(() => {
@@ -207,6 +228,8 @@ export function PostLoginDraftTransfer({
       }
 
       setHasSaveFailed(false);
+      const mustSendInvites =
+        Boolean(local) && isFromLink && areInvitesPending(saveId);
       clearAnonymousCreateFlowStorage({
         preservePendingAvatar: hasStagedAvatar,
         preserveCardWords: Boolean(local),
@@ -214,7 +237,8 @@ export function PostLoginDraftTransfer({
       const hasNewAnswers = latestRef.current.interactionTouched;
       // The storage above held the flag for a draft nobody has read. A press
       // before the page has the draft would save over it.
-      flushSync(() =>
+      flushSync(() => {
+        if (!local && !hasNewAnswers) setDraftSource("account");
         replaceState((prev) => {
           // Answers given while the draft was on its way are newer than it.
           if (!local) {
@@ -227,9 +251,10 @@ export function PostLoginDraftTransfer({
             transferred.communityAvatarUrl?.trim() ||
             prev.communityAvatarUrl?.trim();
           return communityAvatarUrl ? { ...next, communityAvatarUrl } : next;
-        }),
-      );
+        });
+      });
       stripSyncDraft();
+      if (mustSendInvites) latestRef.current.onSendInvites?.();
     };
 
     void transfer().finally(() => {
@@ -242,6 +267,7 @@ export function PostLoginDraftTransfer({
     saveId,
     replaceState,
     waitForAccountDraft,
+    setDraftSource,
   ]);
 
   if (isLoadingAccount) {
