@@ -1100,12 +1100,12 @@
         },
         "conflict-working-group": {
           "job": "formal",
-          "priority": 1,
+          "priority": 2,
           "smallestSize": 6
         },
         "mediation": {
           "job": "formal",
-          "priority": 2
+          "priority": 1
         },
         "harassment-and-discrimination-complaints": {
           "job": "other",
