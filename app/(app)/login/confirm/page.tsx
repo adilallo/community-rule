@@ -48,11 +48,18 @@ export async function generateMetadata({
 export default async function LoginConfirmPage({ searchParams }: PageProps) {
   const token = await readToken(searchParams);
   const revision = await readQuestion(token);
+  const isDraftGone = (await searchParams).draft === "gone";
 
   return (
     <ConfirmLinkScreen
       title={revision ? question.title : copy.confirmTitle}
-      description={revision ? question.description : copy.confirmDescription}
+      description={
+        revision
+          ? question.description
+          : isDraftGone
+            ? question.gone
+            : copy.confirmDescription
+      }
       choices={
         revision
           ? [

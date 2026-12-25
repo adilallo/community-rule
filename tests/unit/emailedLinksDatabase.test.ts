@@ -246,6 +246,54 @@ describe.skipIf(databaseUrl === "")("Emailed links on Postgres", () => {
         const shown = await draftQuestionForLoginLink(token);
         expect(shown).not.toBe(revision);
         expect(shown).toBe((await accountDraft()).updatedAt.toISOString());
+        expect(
+          await openLoginLink(token, { draft: "keep", revision: shown! }),
+        ).toBe("https://x.test/profile");
+        expect((await accountDraft()).payload).toEqual(later);
+      },
+    );
+
+    const goneStates: [string, () => Promise<unknown>][] = [
+      ["deleted", () => prisma.ruleDraft.delete({ where: { userId } })],
+      [
+        "emptied",
+        () =>
+          prisma.ruleDraft.update({
+            where: { userId },
+            data: { payload: { currentStep: "review" } },
+          }),
+      ],
+    ];
+    it.each(
+      goneStates.flatMap(([how, change]) =>
+        ["keep", "replace"].map((choice) => ({ how, change, choice })),
+      ),
+    )(
+      "brings no draft in when the account's was $how after the page opened ($choice)",
+      async ({ change, choice }) => {
+        const token = await loginLink();
+        const revision = (await draftQuestionForLoginLink(token)) ?? "";
+        await change();
+        const left = await prisma.ruleDraft.findMany({ where: { userId } });
+
+        expect(await openLoginLink(token, { draft: choice, revision })).toBe(
+          `${confirmPage(token)}&draft=gone`,
+        );
+
+        expect(await prisma.ruleDraft.findMany({ where: { userId } })).toEqual(
+          left,
+        );
+        expect(await links()).toBe(1);
+        expect(await sessions()).toBe(0);
+
+        // The page has nothing to ask now, so its one button is the consent.
+        expect(await draftQuestionForLoginLink(token)).toBeNull();
+        expect(await openLoginLink(token)).toBe(
+          "https://x.test/create/review?syncDraft=1",
+        );
+        expect((await accountDraft()).payload).toEqual(draft);
+        expect(await links()).toBe(0);
+        expect(await sessions()).toBe(1);
       },
     );
 

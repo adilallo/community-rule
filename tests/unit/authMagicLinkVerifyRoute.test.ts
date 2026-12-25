@@ -348,6 +348,21 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
       expect(setSessionCookieMock).not.toHaveBeenCalled();
     });
 
+    it.each([keep, replace])(
+      "writes and spends nothing when the draft it was asked about is gone ($draft)",
+      async (choice) => {
+        draftFindUniqueMock.mockResolvedValue(null);
+        const res = await spend(choice);
+        expect(res.status).toBe(303);
+        expect(res.headers.get("location")).toBe(
+          "https://x.test/login/confirm?token=a-token-value-long-enough&draft=gone",
+        );
+        expect(draftUpsertMock).not.toHaveBeenCalled();
+        expect(createSessionForUserMock).not.toHaveBeenCalled();
+        expect(setSessionCookieMock).not.toHaveBeenCalled();
+      },
+    );
+
     it("keeps the account's draft and opens Profile", async () => {
       const res = await spend(keep);
       expect(res.headers.get("location")).toBe("https://x.test/profile");

@@ -81,6 +81,22 @@ describe("/login/confirm", () => {
     ]);
   });
 
+  it("says that Continue saves the link's draft when the account's is gone", async () => {
+    const { container } = renderWithProviders(
+      await LoginConfirmPage({
+        searchParams: Promise.resolve({
+          token: "a-token-value-long-enough",
+          draft: "gone",
+        }),
+      }),
+    );
+    expect(screen.getByText(copy.loginLink.gone)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.keep })).toBeNull();
+    expect([...new FormData(container.querySelector("form")!).keys()]).toEqual([
+      "token",
+    ]);
+  });
+
   it("looks nothing up for a link that was cut short", async () => {
     renderWithProviders(await LoginConfirmPage(query("cut")));
     expect(draftQuestion).not.toHaveBeenCalled();

@@ -14,7 +14,8 @@
   "loginLink": {
     "title": "Your account already has a draft",
     "description": "This link brings another one. An account keeps one draft, so the other will be deleted and cannot be brought back.",
-    "proceed": "Use the draft from the link"
+    "proceed": "Use the draft from the link",
+    "gone": "Your account no longer has another draft. Press Continue to log in and save the draft from this link to your account."
   },
   "template": {
     "title": "Replace the agreements in your draft?",

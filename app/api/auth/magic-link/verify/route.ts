@@ -59,7 +59,14 @@ async function readDraftChoice(
 }
 
 /** Thrown to undo the transaction, so asking spends nothing. */
-class DraftQuestion extends Error {}
+class DraftQuestion extends Error {
+  readonly draftGone: boolean;
+
+  constructor({ draftGone }: { draftGone: boolean }) {
+    super();
+    this.draftGone = draftGone;
+  }
+}
 
 /**
  * One transaction: the link carries the only server copy of a guest's draft,
@@ -67,8 +74,8 @@ class DraftQuestion extends Error {}
  * to let it go.
  *
  * @returns null when another request spent the link first.
- * @throws DraftQuestion when the account has another draft and this version of
- * it was not chosen about.
+ * @throws DraftQuestion when the account has another draft that was not chosen
+ * about, or the draft that was chosen about has changed or is gone.
  */
 async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
   return prisma.$transaction(
@@ -90,15 +97,18 @@ async function spendMagicLink(row: MagicLinkToken, choice: DraftChoice | null) {
 
       const existing = await lockedDraft(tx, user.id);
       const outcome = linkDraftOutcome(row.draftPayload, existing);
+      // Before anything is saved: "Keep my draft" about a draft that is gone
+      // would otherwise bring in the one the person turned down.
+      if (choice && choice.revision !== existing?.updatedAt.toISOString()) {
+        throw new DraftQuestion({ draftGone: outcome !== "ask" });
+      }
       if (outcome === "keep") {
         return { user, draft: null, nextPath: row.nextPath };
       }
       if (outcome === "ask") {
-        if (choice?.revision !== existing?.updatedAt.toISOString()) {
-          throw new DraftQuestion();
-        }
+        if (!choice) throw new DraftQuestion({ draftGone: false });
         // The link's own page would bring back the draft that was let go.
-        if (choice?.draft === "keep") {
+        if (choice.draft === "keep") {
           return { user, draft: null, nextPath: "/profile" };
         }
       }
@@ -222,7 +232,7 @@ async function handleMagicLinkVerify(
     if (err instanceof DraftQuestion && token) {
       return redirectWithRequestId(
         request,
-        magicLinkConfirmPath(token),
+        magicLinkConfirmPath(token, { draftGone: err.draftGone }),
         requestId,
         303,
       );

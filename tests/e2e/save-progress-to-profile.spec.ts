@@ -298,6 +298,43 @@ test.describe("Emailed links to Profile", () => {
     await expect(page.getByText(profileCopy.draftSavedTitle)).toHaveCount(0);
   });
 
+  test("words typed while Save and exit is still saving are in the draft Profile opens", async ({
+    page,
+  }, testInfo) => {
+    const email = `typing-${testInfo.project.name}-${Date.now()}@example.org`;
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/review$/);
+
+    await page.goto("/create/community-context");
+    const field = page.getByRole("textbox").first();
+    await expect(field).toHaveValue(DRAFT.communityContext);
+
+    const held: (() => void)[] = [];
+    await page.route("**/api/drafts/me", async (route) => {
+      if (route.request().method() === "PUT") {
+        await new Promise<void>((resolve) => held.push(resolve));
+      }
+      await route.continue();
+    });
+    await page.getByRole("button", { name: topNav.saveAndExit }).click();
+    await expect.poll(() => held.length).toBe(1);
+    const later = "We grow food, and we mend tools on Sundays.";
+    await field.fill(later);
+    held[0]!();
+    await expect.poll(() => held.length).toBe(2);
+    await expect(page).toHaveURL(/\/create\/community-context$/);
+    held[1]!();
+
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
+    expect(await browserDraftTitle(page)).toBeUndefined();
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await expect(page).toHaveURL(/\/create\/community-context$/);
+    await expect(page.getByRole("textbox").first()).toHaveValue(later);
+  });
+
   for (const { name, status, opens } of [
     {
       name: "opens the saved community, without passing the first step",
@@ -508,6 +545,59 @@ test.describe("Emailed links to Profile", () => {
       }
     });
   }
+
+  test("Keep my draft, pressed after that draft was deleted, brings nothing in until Continue is", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    test.setTimeout(150_000);
+    const stamp = `${testInfo.project.name}-${testInfo.testId}-${Date.now()}`;
+    const email = `gone-${stamp}@example.org`.toLowerCase();
+    const other = {
+      title: "Mill Lane Tenants Union",
+      communityContext: "We rent on the same street.",
+    };
+    await openPhotoStepAsGuest(page);
+    await sendSaveLink(page, email);
+    const sentAt = Date.now();
+    await confirmLink(page, await readLinkFor(email));
+    await expect(page).toHaveURL(/\/create\/review$/);
+    await expectOneDraftInAccount(page);
+    const accountDraft = async () =>
+      (await (await page.request.get("/api/drafts/me")).json()).draft;
+
+    const context = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `e2e-other-${stamp}` },
+    });
+    try {
+      const second = await context.newPage();
+      await openPhotoStepAsGuest(second, other);
+      // One address waits half a minute for its next link.
+      await second.waitForTimeout(Math.max(0, sentAt + 31_000 - Date.now()));
+      await sendSaveLink(second, email);
+      await second.goto(await readLinkFor(email));
+      const keep = second.getByRole("button", { name: draftQuestion.keep });
+      await expect(keep).toBeVisible();
+
+      await page.evaluate(() => fetch("/api/drafts/me", { method: "DELETE" }));
+      expect(await accountDraft()).toBeNull();
+      await keep.click();
+
+      await expect(
+        second.getByText(draftQuestion.loginLink.gone),
+      ).toBeVisible();
+      await expect(keep).toBeHidden();
+      expect(await accountDraft()).toBeNull();
+
+      await second
+        .getByRole("button", { name: "Continue", exact: true })
+        .click();
+      await expect(second).toHaveURL(/\/create\/review$/);
+      await expectOneDraftInAccount(second, other.title);
+    } finally {
+      await context.close();
+    }
+  });
 
   test("answers changed after the link was asked for reach the account", async ({
     page,
