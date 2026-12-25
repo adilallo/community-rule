@@ -6,7 +6,9 @@ import {
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
+import { decisionApproachPresetFor } from "../../lib/create/finalReviewChipPresets";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
+import { parsePublishedDocumentForCommunityRuleDisplay } from "../../lib/create/publishedDocumentToDisplaySections";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
 import useCases from "../../messages/en/pages/useCasesCompletedRules.json";
 
@@ -140,6 +142,96 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     ],
   ])("is an edit when the owner changes %s", (_part, change) => {
     expect(publishedRuleSaveIsEdit(copy, save(copy, change))).toBe(true);
+  });
+});
+
+describe("a Rule stored before its lines and headings were printed as today", () => {
+  const isUntouched = (stored: Rule) =>
+    !publishedRuleSaveIsEdit(stored, save(stored));
+
+  it.each([
+    ["noMethod", []],
+    ["noVote", ["consensus-decision-making"]],
+  ])(
+    "is no edit without the three quarters line it held (%s)",
+    (_ending, methods) => {
+      const id = "changing-this-rule";
+      const rule = finished({
+        title: "Fern Street Pantry",
+        selectedDecisionApproachIds: [...methods, id],
+        decisionApproachDetailsById: { [id]: decisionApproachPresetFor(id) },
+      });
+      const oldLine = {
+        label: "Consensus level",
+        body: "At least three quarters of those who vote",
+      };
+      expect(JSON.stringify(rule)).not.toContain(oldLine.body);
+      expect(isUntouched(rule)).toBe(true);
+
+      const sections = parsePublishedDocumentForCommunityRuleDisplay(
+        rule.document,
+      );
+      sections
+        .flatMap(({ entries }) => entries)
+        .find(({ title }) => title === "Changing this Rule")!
+        .blocks!.push(oldLine);
+      const asText = { ...rule, document: { sections } };
+      expect(isUntouched(asText)).toBe(true);
+      expect(JSON.stringify(save(asText))).toContain(oldLine.body);
+    },
+  );
+
+  it.each(Object.entries(useCases))(
+    "is no edit when it is a copy of %s with the added headings",
+    (_key, { title, document }) => {
+      const copy = normalizePublishedDocumentForEdit(document) as {
+        coreValues: Array<{ meaning: string; signals: string }>;
+        methodSelections: Record<
+          string,
+          Array<{ id: string; sections: Record<string, unknown> }>
+        >;
+        customMethodCardFieldBlocksById?: Record<
+          string,
+          Array<{ blockTitle: string; placeholderText: string }>
+        >;
+      };
+      for (const value of copy.coreValues) {
+        const [meaning, ...rest] = value.meaning.split("\n\n");
+        Object.assign(value, { meaning, signals: rest.join("\n\n") });
+      }
+      const added = copy.customMethodCardFieldBlocksById ?? {};
+      for (const { id, sections } of Object.values(
+        copy.methodSelections,
+      ).flat()) {
+        if (added[id]?.[0].blockTitle !== "") continue;
+        const [opening, ...others] = added[id];
+        sections[Object.keys(sections)[0]] = opening.placeholderText;
+        if (others.length > 0) added[id] = others;
+        else delete added[id];
+      }
+      expect(
+        isUntouched(throughDatabase({ title, summary: null, document: copy })),
+      ).toBe(true);
+    },
+  );
+
+  it("is no edit when its cards are in another order than the library's", () => {
+    const { methodSelections } = own.document as {
+      methodSelections: Record<string, unknown[]>;
+    };
+    const document = {
+      ...own.document,
+      methodSelections: {
+        ...methodSelections,
+        communication: [...methodSelections.communication].reverse(),
+      },
+    };
+    const stored = { ...own, document };
+    expect(isUntouched(stored)).toBe(true);
+    expect(
+      (save(stored).document.methodSelections as typeof methodSelections)
+        .communication,
+    ).toEqual(document.methodSelections.communication);
   });
 });
 

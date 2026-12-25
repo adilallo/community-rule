@@ -116,7 +116,10 @@ export function methodCardConsensusLevel({
     "consensusLevel" in details ? details.consensusLevel : undefined;
   return (
     saved ??
-    (isCardAtThreeQuarters(cardId) ? CONSENSUS_DEFAULT_LEVEL : undefined)
+    ("stepByStepInstructions" in details &&
+    isCardAtThreeQuarters(cardId, details.stepByStepInstructions)
+      ? CONSENSUS_DEFAULT_LEVEL
+      : undefined)
   );
 }
 
