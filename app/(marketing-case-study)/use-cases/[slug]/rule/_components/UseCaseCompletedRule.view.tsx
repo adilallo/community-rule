@@ -7,12 +7,14 @@ import { communityPossessive } from "../../../../../../lib/create/ruleInviteCard
 import CreateFlowTopNav from "../../../../../components/navigation/CreateFlowTopNav";
 import Alert from "../../../../../components/modals/Alert";
 import { CreateFlowHeaderLockup } from "../../../../../(app)/create/components/CreateFlowHeaderLockup";
+import { MakeACopyDialog } from "../../../../../(app)/_components/MakeACopyDialog";
 import type { UseCaseCompletedRuleViewProps } from "./UseCaseCompletedRule.types";
 
 export function UseCaseCompletedRuleView({
   fixture,
   sections,
-  mdUp,
+  bannerAriaLabel,
+  navAriaLabel,
   duplicateLabel,
   duplicateAriaLabel,
   exitLabel,
@@ -21,6 +23,10 @@ export function UseCaseCompletedRuleView({
   onExit,
   actionBanner,
   onActionBannerClose,
+  copyEmail,
+  copyFailed,
+  onCopyClose,
+  onCopyConfirm,
 }: UseCaseCompletedRuleViewProps) {
   const pageBg = fixture.pageBackground;
 
@@ -37,18 +43,21 @@ export function UseCaseCompletedRuleView({
           duplicateLabel={duplicateLabel}
           duplicateAriaLabel={duplicateAriaLabel}
           exitLabel={exitLabel}
+          bannerAriaLabel={bannerAriaLabel}
+          navAriaLabel={navAriaLabel}
           palette="inverse"
-          className="relative z-[21] shrink-0"
+          className="relative z-[21] shrink-0 md:section-header-band"
           onShare={onShare}
           onDuplicate={onDuplicate}
           onExit={onExit}
         />
-        <div className="page-container flex flex-1 flex-col gap-[var(--space-600)] pt-[var(--space-800)] pb-[var(--space-800)] tall:min-h-0 tall:overflow-y-auto tall:overscroll-y-contain lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:overflow-hidden">
-          <div className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-8">
+        <div className="page-container flex flex-1 flex-col gap-[var(--space-800)] pt-[var(--space-800)] pb-[var(--space-800)] tall:min-h-0 tall:overflow-y-auto tall:overscroll-y-contain lg:grid lg:grid-cols-2 lg:gap-[var(--space-600)] lg:py-0 tall:lg:overflow-hidden">
+          <div className="title-column flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-[72px]">
             <CreateFlowHeaderLockup
               title={fixture.title}
               description={fixture.summary}
               justification="left"
+              size="L"
               palette="inverse"
             />
           </div>
@@ -64,12 +73,7 @@ export function UseCaseCompletedRuleView({
               aria-hidden
             />
             <div className="w-full min-w-0 lg:pb-[var(--space-2400)]">
-              <CommunityRule
-                sections={sections}
-                useCardStyle={!mdUp}
-                cardAccentColor={pageBg}
-                className={mdUp ? "min-w-0" : "w-full min-w-0 p-4"}
-              />
+              <CommunityRule sections={sections} />
             </div>
           </RuleDocumentScrollRegion>
         </div>
@@ -87,6 +91,15 @@ export function UseCaseCompletedRuleView({
           </div>
         ) : null}
       </div>
+      <MakeACopyDialog
+        isOpen={copyEmail !== null}
+        onClose={onCopyClose}
+        originalName={fixture.title}
+        document={fixture.document}
+        viewerEmail={copyEmail ?? ""}
+        failed={copyFailed}
+        onConfirm={onCopyConfirm}
+      />
     </>
   );
 }

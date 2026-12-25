@@ -446,7 +446,9 @@ describe("ConfirmStakeholdersScreen", () => {
     );
     const caption = screen.getAllByText("What people will see")[0];
     const preview = within(caption.parentElement as HTMLElement);
-    expect(preview.getByText("RF")).toBeInTheDocument();
+    expect(
+      preview.getByText("Riverside Food Shelf").previousElementSibling?.tagName,
+    ).toBe("svg");
     expect(
       preview.getByText("We share food every Sunday."),
     ).toBeInTheDocument();

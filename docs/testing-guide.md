@@ -45,8 +45,9 @@ TEST_DATABASE_URL=postgresql://… npx vitest run tests/unit/ruleAccessDatabase.
 **the follow-up mail** (`tests/unit/ruleFollowUpDatabase.test.ts`) use the same
 variable: the limits count stored rows, and the mail claims them.
 
-**Pilot Rule seed** (`tests/unit/seedPilotRulesDatabase.test.ts`): the same
-setup. It rewrites and deletes Rules with a pilot name, and proves that the seed
+**Pilot and team Rule seeds** (`tests/unit/seedPilotRulesDatabase.test.ts`,
+`tests/unit/seedTeamRuleDatabase.test.ts`): the same setup. They rewrite
+and delete Rules with a pilot's or the team Rule's name, and prove that a seed
 leaves a Rule alone when someone claims it between the read and the write.
 
 **Emailed links** (`tests/unit/emailedLinksDatabase.test.ts`): the same setup,

@@ -5,55 +5,81 @@
   "cards": {
     "consensus": {
       "size": "For 2 to 12 members",
-      "description": "Members decide big questions together. A proposal passes when no member blocks it."
+      "description": "Members decide big questions together. A proposal passes when no member blocks it.",
+      "about": "Consensus works when a few people meet often and trust each other enough to say no out loud. It gets harder past a dozen members or when one person blocks every proposal and meetings run long. Small housing co-ops and volunteer collectives often decide this way.",
+      "goodFor": "Good for small groups that meet in person."
     },
     "consensus-clusters": {
       "size": "For 2 or more members",
-      "description": "Small circles decide the work in their own area. A council of their delegates settles what crosses between them."
+      "description": "Small circles decide the work in their own area. A council of their delegates settles what crosses between them.",
+      "about": "Circles works when the work splits into clear areas and each team can decide inside its own. It strains when a decision crosses areas and nobody knows which circle owns it. Cohousing communities and worker co-ops that practice sociocracy often run this way.",
+      "goodFor": "Good for groups with several teams that each own a piece of the work."
     },
     "solidarity-network": {
       "size": "For 2 or more members",
-      "description": "Each cell decides for itself. A hub passes resources between cells and gives none of them orders."
+      "description": "Each cell decides for itself. A hub passes resources between cells and gives none of them orders.",
+      "about": "Solidarity Network works when pods already act on their own and need one place to match requests with what people can give. It strains when the hub starts deciding for the pods or one pod holds all the money. Neighborhood mutual aid networks often run this way.",
+      "goodFor": "Good for mutual aid pods that act on their own and share one hub."
     },
     "sortition-jury": {
       "size": "For 13 or more members",
-      "description": "Members draw names by lot to seat a short-term panel that decides for everyone."
+      "description": "Members draw names by lot to seat a short-term panel that decides for everyone.",
+      "about": "Sortition works when a large membership needs a fair few to study a question closely and report back. It strains in a small group, where a draw leaves out too many voices, and when the people chosen cannot give the time. Citizens’ assemblies choose their members this way.",
+      "goodFor": "Good for large memberships where a few people drawn by lot can study a question for everyone."
     },
     "liquid-democracy": {
       "size": "For 6 or more members",
-      "description": "Members vote on each question themselves or hand their vote to another member one topic at a time."
+      "description": "Members vote on each question themselves or hand their vote to another member one topic at a time.",
+      "about": "Liquid Democracy works when members want a say on every topic but lack the time to follow them all. It strains when a few trusted people gather most of the votes and nobody notices. Some political parties and online communities have used it for their policy debates.",
+      "goodFor": "Good for members who want a say on some topics and to hand others to someone they trust."
     },
     "do-ocracy": {
       "size": "For 2 or more members",
-      "description": "Whoever does the work decides how it gets done."
+      "description": "Whoever does the work decides how it gets done.",
+      "about": "Do-ocracy works when the work is easy to see and anyone can pick it up. It strains when a task touches everyone, such as spending shared money or removing a member, and the people doing it stop asking. Hackerspaces and volunteer festival crews often run this way.",
+      "goodFor": "Good for volunteer groups where whoever shows up does the work."
     },
     "quadratic-governance": {
       "size": "For 6 or more members",
-      "description": "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more."
+      "description": "Each member gets a budget of votes. A second vote on one question costs four. A majority cannot easily outvote a minority that cares more.",
+      "about": "Quadratic Governance works when members must rank many options and some care far more than others. It strains when the math is hard to explain or members do not trust the count. Caucuses and groups that set a shared budget sometimes use it to rank priorities.",
+      "goodFor": "Good for groups that weigh many options and want strong minority views to count."
     },
     "federated-clusters": {
       "size": "For 2 or more member groups",
-      "description": "Member groups share a name and a charter. Each writes its own rules."
+      "description": "Member groups share a name and a charter. Each writes its own rules.",
+      "about": "Federated Clusters works when separate groups share a name and a few principles but run their own affairs. It strains when the shared charter has no way to change or one group starts speaking for all. Networks of local chapters and federations of co-ops often run this way.",
+      "goodFor": "Good for separate groups that share a name and a few principles."
     },
     "devolution": {
       "size": "For 1 to 5 members",
-      "description": "One person decides at first. A board takes over next and then the whole community decides."
+      "description": "One person decides at first. A board takes over next and then the whole community decides.",
+      "about": "Devolution works when a new group needs one person to move fast and agrees from the start when that ends. It strains when the handoff has no date and the person who started the group keeps every key. Open source projects often start this way and later hand power to an elected council.",
+      "goodFor": "Good for a new group that wants to share power as it grows."
     },
     "benevolent-dictator": {
       "size": "For any size",
-      "description": "One person decides, with a review each year. When it ends a majority picks the next way to decide."
+      "description": "One person decides, with a review each year. When it ends a majority picks the next way to decide.",
+      "about": "Benevolent Dictator works when one person started the project, carries most of the work and the others are glad to let them decide. It strains when that person burns out or stops listening, since nobody else can change anything. Many open source projects run this way while the person who started them is still active.",
+      "goodFor": "Good for a project one person started and still carries."
     },
     "petition": {
       "size": "For 6 or more members",
-      "description": "Any member can propose a change to the Rule. If enough members sign it, every member votes on it."
+      "description": "Any member can propose a change to the Rule. If enough members sign it, every member votes on it.",
+      "about": "Petition works when any member should be able to raise a change without asking anyone first. It strains when the number of signatures is set too low and votes never stop, or too high and nothing moves. Many cities and some co-ops let members force a vote this way.",
+      "goodFor": "Good for groups where any member should be able to put a change to a vote."
     },
     "self-appointed-board": {
       "size": "For 13 or more members",
-      "description": "The board chooses its own new members. Members cannot vote it out."
+      "description": "The board chooses its own new members. Members cannot vote it out.",
+      "about": "Self-Appointed Board works when an organization needs a steady hand over many years and members are glad to leave the running to the board. It strains when members want a say, since the board answers only to itself. Many private foundations and nonprofits choose their own board members this way.",
+      "goodFor": "Good for organizations that want a board to keep the work steady over many years."
     },
     "elected-board": {
       "size": "For 6 or more members",
-      "description": "Members elect a board for a set term. The board sets policy until the next election."
+      "description": "Members elect a board for a set term. The board sets policy until the next election.",
+      "about": "Elected Board works when a membership is too large to decide everything together and wants a few people to run things for a set term. It strains when elections go uncontested or members cannot see what the board decided. Credit unions and large housing co-ops elect their boards from their own members.",
+      "goodFor": "Good for larger memberships that want a few people to run things for a term."
     }
   }
 }

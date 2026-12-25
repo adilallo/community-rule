@@ -1,39 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useRouter } from "next/navigation";
+import CommunityLogo from "../../../components/asset/CommunityLogo";
 import Logo from "../../../components/asset/Logo";
+import Icon from "../../../components/asset/icon";
 import Button from "../../../components/buttons/Button";
 import Alert from "../../../components/modals/Alert";
 import CommunityRule from "../../../components/type/CommunityRule";
 import { RuleDocumentScrollRegion } from "../../../components/type/CommunityRule/RuleDocumentScrollRegion";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import { makeCopyPublishedRule } from "../../../../lib/create/api";
+import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
 import { howToSuggestChangesSentence } from "../../../../lib/create/howToSuggestChanges";
+import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { communityPossessive } from "../../../../lib/create/ruleInviteCardMeta";
-import { CREATE_FLOW_COPIED_QUERY, CREATE_FLOW_COPIED_VALUE } from "../../../../lib/create/invitePaths";
 import { formatInviteLastChanged } from "../../../../lib/create/inviteLastChanged";
-import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import {
   downloadStoredRuleAsPdf,
   printStoredRule,
 } from "../../../../lib/create/ruleExport";
-import { createCompletedPath } from "../../create/utils/createFlowPaths";
+import { copyReadyPath } from "../../create/utils/copyReadyPath";
 import { CreateFlowHeaderLockup } from "../../create/components/CreateFlowHeaderLockup";
-import { useCreateFlowMdUp } from "../../create/hooks/useCreateFlowMdUp";
 import {
   CREATE_FLOW_SCROLL_REGION_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "../../create/components/createFlowLayoutTokens";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
-import { MakeACopyDialog } from "./MakeACopyDialog";
+import { MakeACopyDialog } from "../../_components/MakeACopyDialog";
 import type { CommunityRuleSection } from "../../../components/type/CommunityRule/CommunityRule.types";
+import { RuleFactRow } from "../../_components/RuleFactRow";
 import { RuleAgreementStatus } from "../../_components/RuleAgreementStatus";
 import type { RuleAgreement } from "../../../../lib/ruleAgreement";
-import { RULE_VISIBILITY, type RuleVisibility } from "../../../../lib/ruleVisibility";
-
-const SURFACE =
-  "section-tint [--section-surface:var(--color-surface-invert-brand-teal)]";
+import {
+  RULE_VISIBILITY,
+  type RuleVisibility,
+} from "../../../../lib/ruleVisibility";
 
 export type InvitedRuleViewProps = {
   ruleId: string;
@@ -65,31 +74,41 @@ export function InvitedRuleView({
   openCopyDialog = false,
 }: InvitedRuleViewProps) {
   const t = useTranslation("pages.invite");
+  const tCompleted = useTranslation("create.reviewAndComplete.completed");
   const router = useRouter();
-  const mdUp = useCreateFlowMdUp();
   const [copyOpen, setCopyOpen] = useState(openCopyDialog);
-  const [copyBusy, setCopyBusy] = useState(false);
-  const [copyError, setCopyError] = useState<string | null>(null);
-  const [exportError, setExportError] = useState(false);
+  const copyingRef = useRef(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [bannerOpen, setBannerOpen] = useState(true);
+  const [outputNotice, setOutputNotice] = useState<{
+    status: "positive" | "warning" | "danger";
+    title: string;
+    description: string;
+  } | null>(null);
+  const surfaceStyle = {
+    "--section-surface": ruleSurfaceColor(document),
+  } as CSSProperties;
 
-  const sections: CommunityRuleSection[] =
-    parsePublishedDocumentForCommunityRuleDisplay(document);
+  const sections: CommunityRuleSection[] = useMemo(
+    () => parsePublishedDocumentForCommunityRuleDisplay(document),
+    [document],
+  );
   const possessive = communityPossessive(title);
   const lastChanged = formatInviteLastChanged(updatedAt);
-  const penEmail = ownerEmail ?? inviterEmail;
+  const makerEmail = ownerEmail ?? inviterEmail;
   const bannerTitle = inviterEmail
     ? t("bannerTitle").replace("{email}", inviterEmail)
     : t("bannerTitleNoEmail");
   const suggestWords = howToSuggestChangesSentence(document);
   const bannerDescription = [
-    penEmail
-      ? t("bannerWhoCanEdit").replace("{email}", penEmail)
+    makerEmail
+      ? t("bannerWhoCanEdit").replace("{email}", makerEmail)
       : t("bannerDescription"),
     suggestWords
       ? t("bannerSuggestChange").replace("{words}", () => suggestWords)
       : t("bannerNextMeeting"),
   ].join(" ");
-  const whoCanEdit = penEmail ?? t("whoCanEditUnknown");
+  const whoCanEdit = makerEmail ?? t("whoCanEditUnknown");
   const linkOn =
     visibility === RULE_VISIBILITY.shared_by_link ||
     visibility === RULE_VISIBILITY.public_and_featured;
@@ -98,7 +117,7 @@ export function InvitedRuleView({
     ? t("privacyAnyoneWithLink")
     : t("privacy").replace("{name}", title);
   const agreementHelper = agreement.recorded
-    ? agreement.how ?? ""
+    ? (agreement.how ?? "")
     : t("readerNotRecorded").replace("{name}", title);
 
   useEffect(() => {
@@ -106,75 +125,73 @@ export function InvitedRuleView({
     router.replace(`/invite/${encodeURIComponent(ruleId)}`);
   }, [openCopyDialog, ruleId, router]);
 
-  const handlePdf = useCallback(() => {
-    try {
-      downloadStoredRuleAsPdf(
-        {
-          id: ruleId,
-          title,
-          summary,
-          document,
-          agreementRecorded: agreement.recorded,
-          agreementDate: agreement.date,
-          agreementHow: agreement.how,
-        },
-        window.location.origin,
-      );
-      setExportError(false);
-    } catch {
-      setExportError(true);
-    }
-  }, [agreement, document, ruleId, summary, title]);
+  const storedRule = {
+    id: ruleId,
+    title,
+    summary,
+    document,
+    agreementRecorded: agreement.recorded,
+    agreementDate: agreement.date,
+    agreementHow: agreement.how,
+  };
 
-  const handlePrint = useCallback(() => {
-    const opened = printStoredRule(
-        {
-          id: ruleId,
-          title,
-          summary,
-          document,
-          agreementRecorded: agreement.recorded,
-          agreementDate: agreement.date,
-          agreementHow: agreement.how,
-        },
-        window.location.origin,
-      );
-    setExportError(!opened);
-  }, [agreement, document, ruleId, summary, title]);
+  const handlePdf = async () => {
+    try {
+      await downloadStoredRuleAsPdf(storedRule, window.location.origin);
+      setOutputNotice({
+        status: "positive",
+        title: tCompleted("pdfDownloadedTitle"),
+        description: tCompleted("pdfDownloadedDescription"),
+      });
+    } catch {
+      setOutputNotice({
+        status: "danger",
+        title: t("exportFailedTitle"),
+        description: t("exportFailedDescription"),
+      });
+    }
+  };
+
+  const handlePrint = () => {
+    const opened = printStoredRule(storedRule, window.location.origin);
+    setOutputNotice(
+      opened
+        ? null
+        : {
+            status: "warning",
+            title: tCompleted("printBlockedTitle"),
+            description: tCompleted("printBlockedDescription"),
+          },
+    );
+  };
 
   const handleCopy = useCallback(
     async (communityName: string) => {
-      setCopyBusy(true);
-      setCopyError(null);
+      if (copyingRef.current) return;
+      copyingRef.current = true;
+      setCopyFailed(false);
       const result = await makeCopyPublishedRule(ruleId, communityName);
-      setCopyBusy(false);
       if (result.ok === false) {
-        setCopyError(t("copyFailed"));
+        copyingRef.current = false;
+        setCopyFailed(true);
         return;
       }
-      writeLastPublishedRule({
-        id: result.id,
-        title: result.title,
-        summary: result.summary,
-        document: result.document,
-        copiedFromTitle: result.copiedFromTitle,
-        copiedNameHit: result.copiedNameHit,
-      });
-      router.push(
-        createCompletedPath({
-          [CREATE_FLOW_COPIED_QUERY]: CREATE_FLOW_COPIED_VALUE,
-        }),
-      );
+      router.push(copyReadyPath(result));
     },
-    [ruleId, router, t],
+    [ruleId, router],
   );
 
+  const openCopy = () => {
+    setCopyFailed(false);
+    setCopyOpen(true);
+  };
+
   return (
-    <div className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} ${SURFACE}`}>
-      <header
-        className={`${SURFACE} w-full print:hidden`}
-        role="banner"
-      >
+    <div
+      className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} section-tint`}
+      style={surfaceStyle}
+    >
+      <header className="w-full print:hidden" role="banner">
         <nav
           className="page-container flex items-center justify-between py-[var(--space-300)] md:py-[var(--space-400)]"
           aria-label={t("navAria")}
@@ -183,185 +200,188 @@ export function InvitedRuleView({
           <Button
             buttonType="outline"
             palette="inverse"
-            size="xsmall"
-            type="button"
+            size="small"
             ariaLabel={t("makeACopyAria")}
-            className="md:button-s"
-            onClick={() => {
-              setCopyError(null);
-              setCopyOpen(true);
-            }}
+            leadingIcon={<Icon name="content_copy" size={14} />}
+            className="max-md:hidden"
+            onClick={openCopy}
           >
             {t("makeACopy")}
           </Button>
         </nav>
       </header>
 
-      <div className="flex w-full flex-1 flex-col tall:min-h-0 tall:overflow-y-auto tall:lg:overflow-hidden">
-        <div
-          className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-12 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden"
-        >
+      <div
+        className={`flex w-full flex-1 flex-col tall:min-h-0 tall:overflow-y-auto tall:lg:overflow-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+      >
+        {bannerOpen ? (
+          <div className="page-container shrink-0 pt-[var(--space-200)] print:hidden">
+            <div className="section-clear flex w-full items-center gap-[var(--space-300)] rounded-[var(--radius-200)] bg-[var(--color-surface-default-tertiary)] px-[var(--space-400)] py-[var(--space-400)] text-[var(--color-content-default-primary)] md:px-[var(--space-600)]">
+              <Icon name="mail" className="shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-100)] break-words">
+                <p className="text-small-label md:text-medium-label">
+                  {bannerTitle}
+                </p>
+                <p className="text-small-paragraph md:text-medium-paragraph">
+                  {bannerDescription}
+                </p>
+              </div>
+              <Button
+                buttonType="ghost"
+                size="large"
+                ariaLabel={t("closeBanner")}
+                hasText={false}
+                leadingIcon={<Icon name="close" size={20} />}
+                onClick={() => setBannerOpen(false)}
+              />
+            </div>
+          </div>
+        ) : null}
+        <div className="page-container flex flex-1 flex-col gap-[var(--space-800)] py-[var(--space-800)] lg:grid lg:grid-cols-12 lg:gap-[var(--space-600)] lg:py-0 tall:lg:min-h-0 tall:lg:overflow-hidden">
           <div
-            className="flex min-w-0 shrink-0 flex-col lg:justify-center lg:pb-8 lg:col-span-5"
+            className={`title-column flex min-w-0 shrink-0 flex-col gap-[var(--space-600)] lg:col-span-5 lg:pb-[var(--space-800)] lg:pt-[var(--space-1000)] tall:lg:-ml-[var(--space-100)] tall:lg:min-h-0 tall:lg:overflow-y-auto tall:lg:pl-[var(--space-100)] ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
           >
+            <CommunityLogo
+              name={title}
+              src={communityLogoUrl(document.communityAvatarUrl)}
+            />
             <CreateFlowHeaderLockup
               title={title}
               description={summary ?? undefined}
               justification="left"
-              size="L"
+              size="M"
               palette="inverse"
+              className="md:lockup-l md:[&>p]:measure-large"
             />
-            <div className="mt-[var(--space-400)] print:hidden">
-              <RuleAgreementStatus
-                agreement={agreement}
-                ownerEmail={penEmail}
-                canRecord={false}
-                copy={{
-                  notYetAgreed: t("notYetAgreed"),
-                  agreementHelper,
-                  recordAgreement: "",
-                  agreed: t("agreed"),
-                  agreedOn: t("agreedOn"),
-                  penHolder: t("penHolder"),
-                }}
-              />
+            <RuleAgreementStatus
+              className="print:hidden"
+              agreement={agreement}
+              whoCanEdit={
+                makerEmail
+                  ? t("onlyMakerCanEdit").replace("{email}", makerEmail)
+                  : t("onlyMakerCanEditUnknown")
+              }
+              canRecord={false}
+              copy={{
+                notYetAgreed: t("notYetAgreed"),
+                agreementHelper,
+                recordAgreement: "",
+                changeAgreement: "",
+                agreed: t("agreed"),
+                agreedOn: t("agreedOn"),
+              }}
+            />
+            <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
+              <Button
+                buttonType="outline"
+                palette="inverse"
+                size="medium"
+                leadingIcon={<Icon name="picture_as_pdf" size={16} />}
+                onClick={() => void handlePdf()}
+              >
+                {t("downloadPdf")}
+              </Button>
+              <Button
+                buttonType="outline"
+                palette="inverse"
+                size="medium"
+                leadingIcon={<Icon name="print" size={16} />}
+                onClick={handlePrint}
+              >
+                {t("print")}
+              </Button>
             </div>
           </div>
-          <RuleDocumentScrollRegion
-            label={`${communityPossessive(title)} Rule`}
-            className={`relative flex min-w-0 flex-col overflow-x-hidden tall:lg:max-h-full tall:lg:min-h-0 tall:lg:self-stretch tall:lg:overflow-y-auto ${CREATE_FLOW_SCROLL_REGION_CLASS} lg:col-span-7`}
-          >
-            <div className="flex w-full min-w-0 flex-col gap-[var(--space-600)] lg:pb-[var(--space-2400)]">
-              <div className="print:hidden">
-                <Alert
-                  type="banner"
-                  status="default"
-                  title={bannerTitle}
-                  description={bannerDescription}
-                  hasLeadingIcon
-                  hasBodyText
-                  hasTrailingIcon={false}
-                  className="w-full"
+          <div className="min-w-0 lg:col-span-7 tall:lg:min-h-0">
+            <RuleDocumentScrollRegion
+              label={`${communityPossessive(title)} Rule`}
+              className={`relative flex min-w-0 flex-col lg:-mx-[var(--space-400)] lg:px-[var(--space-400)] tall:lg:h-full tall:lg:overflow-y-auto tall:lg:overflow-x-hidden ${CREATE_FLOW_SCROLL_REGION_CLASS}`}
+            >
+              <div className="flex w-full min-w-0 flex-col gap-[var(--space-1400)] lg:pb-[var(--space-2400)] lg:pt-[var(--space-1000)]">
+                <CommunityRule
+                  sections={sections}
+                  hasSectionMenu
+                  className="min-w-0"
                 />
+                <div className="flex w-full flex-col print:hidden">
+                  <h2 className="sr-only">{t("factsHeading")}</h2>
+                  <dl className="border-t border-[var(--color-border-default-primary)]">
+                    <RuleFactRow label={t("whoCanEdit")} value={whoCanEdit} />
+                    <RuleFactRow label={t("whoCanSee")} value={whoCanSee} />
+                    <RuleFactRow label={t("lastChanged")} value={lastChanged} />
+                  </dl>
+                </div>
+                <div className="section-clear flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-500)] bg-[var(--color-surface-default-primary)] p-[var(--space-600)] print:hidden">
+                  <h2 className="font-bricolage-grotesque text-small-heading text-[var(--color-content-default-primary)]">
+                    {t("copyCardTitle")}
+                  </h2>
+                  <p className="measure-medium text-medium-paragraph text-[var(--color-content-default-secondary)]">
+                    {t("copyCardBody").replace("{counts}", countsSpoken)}
+                  </p>
+                  <Button
+                    size="large"
+                    leadingIcon={<Icon name="content_copy" size={20} />}
+                    className="self-start"
+                    onClick={openCopy}
+                  >
+                    {t("makeACopy")}
+                  </Button>
+                  <p className="measure-small text-small-paragraph text-[var(--color-content-default-tertiary)]">
+                    {t("copyCardHelper")}
+                  </p>
+                </div>
+                <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] border-t border-[var(--color-border-default-primary)] pt-[var(--space-1000)] print:hidden">
+                  <h2 className="font-bricolage-grotesque text-medium-heading text-[var(--color-content-invert-primary)]">
+                    {t("startCardTitle")}
+                  </h2>
+                  <p className="measure-large text-large-paragraph text-[var(--color-content-invert-secondary)]">
+                    {t("startCardBody").replace("{possessive}", possessive)}
+                  </p>
+                  <Button
+                    palette="inverse"
+                    size="large"
+                    leadingIcon={<Icon name="content_copy" size={20} />}
+                    className="self-start"
+                    onClick={openCopy}
+                  >
+                    {t("makeACopy")}
+                  </Button>
+                  <p className="measure-small text-small-paragraph text-[var(--color-content-invert-tertiary)]">
+                    {privacy}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-[var(--space-300)] print:hidden">
-                <Button
-                  buttonType="outline"
-                  palette="inverse"
-                  size="xsmall"
-                  type="button"
-                  className="md:button-s"
-                  onClick={handlePdf}
-                >
-                  {t("downloadPdf")}
-                </Button>
-                <Button
-                  buttonType="outline"
-                  palette="inverse"
-                  size="xsmall"
-                  type="button"
-                  className="md:button-s"
-                  onClick={handlePrint}
-                >
-                  {t("print")}
-                </Button>
-              </div>
-              {exportError ? (
-                <p role="alert" className="text-small-paragraph print:hidden">
-                  {t("exportFailedDescription")}
-                </p>
-              ) : null}
-              <CommunityRule
-                sections={sections}
-                useCardStyle={!mdUp}
-                className={mdUp ? "min-w-0" : "w-full min-w-0 p-4"}
-              />
-              <div className="flex w-full flex-col border-t border-[var(--color-content-invert-secondary)] print:hidden">
-                <h2 className="sr-only">{t("factsHeading")}</h2>
-                <FactRow label={t("whoCanEdit")} value={whoCanEdit} />
-                <FactRow label={t("whoCanSee")} value={whoCanSee} />
-                <FactRow label={t("lastChanged")} value={lastChanged} />
-              </div>
-              <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] rounded-[var(--radius-400)] bg-[var(--color-surface-invert-brand-primary)] p-[var(--space-600)] text-[var(--color-content-invert-primary)] print:hidden">
-                <p className="font-bricolage text-x-small-heading">
-                  {t("copyCardTitle")}
-                </p>
-                <p className="text-small-paragraph">
-                  {t("copyCardBody").replace("{counts}", countsSpoken)}
-                </p>
-                <Button
-                  buttonType="outline"
-                  palette="inverse"
-                  size="small"
-                  type="button"
-                  className="self-start"
-                  onClick={() => {
-                    setCopyError(null);
-                    setCopyOpen(true);
-                  }}
-                >
-                  {t("makeACopy")}
-                </Button>
-                <p className="text-x-small-paragraph text-[var(--color-content-invert-secondary)]">
-                  {t("copyCardHelper")}
-                </p>
-              </div>
-              <div className="flex w-full min-w-0 flex-col gap-[var(--space-400)] text-[var(--color-content-invert-primary)] print:hidden">
-                <p className="font-bricolage text-x-small-heading">
-                  {t("startCardTitle")}
-                </p>
-                <p className="text-small-paragraph">
-                  {t("startCardBody").replace("{possessive}", possessive)}
-                </p>
-                <Button
-                  buttonType="outline"
-                  palette="inverse"
-                  size="small"
-                  type="button"
-                  className="self-start"
-                  onClick={() => {
-                    setCopyError(null);
-                    setCopyOpen(true);
-                  }}
-                >
-                  {t("makeACopy")}
-                </Button>
-                <p className="text-small-paragraph text-[var(--color-content-invert-secondary)]">
-                  {privacy}
-                </p>
-              </div>
-            </div>
-          </RuleDocumentScrollRegion>
+            </RuleDocumentScrollRegion>
+          </div>
         </div>
       </div>
+
+      {outputNotice ? (
+        <div className="sticky bottom-0 z-[2] shrink-0 print:hidden">
+          <Alert
+            key={outputNotice.title}
+            type="toast"
+            status={outputNotice.status}
+            title={outputNotice.title}
+            description={outputNotice.description}
+            onClose={() => setOutputNotice(null)}
+          />
+        </div>
+      ) : null}
 
       <MakeACopyDialog
         isOpen={copyOpen}
         onClose={() => {
-          if (!copyBusy) setCopyOpen(false);
+          if (!copyingRef.current) setCopyOpen(false);
         }}
-        possessive={possessive}
-        countsSpoken={countsSpoken}
+        originalName={title}
+        document={document}
         viewerEmail={viewerEmail}
-        busy={copyBusy}
-        error={copyError}
+        failed={copyFailed}
         onConfirm={(communityName) => {
           void handleCopy(communityName);
         }}
       />
-    </div>
-  );
-}
-
-function FactRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-[var(--space-400)] border-b border-[var(--color-content-invert-secondary)] py-[var(--space-300)]">
-      <p className="text-small-label text-[var(--color-content-invert-secondary)]">
-        {label}
-      </p>
-      <p className="text-right text-small-paragraph text-[var(--color-content-invert-primary)]">
-        {value}
-      </p>
     </div>
   );
 }

@@ -1,7 +1,12 @@
 import exportCopy from "../../messages/en/create/export.json";
+import {
+  COMMUNITY_MARK_LETTER_SIZE,
+  COMMUNITY_MARK_SIZE,
+} from "./communityMark";
 import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import {
   RULE_MD_FILENAME,
+  RULE_TEXT,
   buildRuleExportDocument,
   exportPdfFilename,
   yamlQuote,
@@ -9,7 +14,7 @@ import {
   type RuleExportLine,
   type RuleExportSource,
 } from "./ruleExportModel";
-import { ruleExportDocumentToPdfBytes } from "./ruleExportPdf";
+import type { PdfFontLoader } from "./ruleExportPdfText";
 
 export {
   buildPublicRuleUrl,
@@ -26,8 +31,9 @@ export {
 export type RuleExportFormat = "pdf" | "markdown" | "print";
 
 function lineMarkdown(line: RuleExportLine): string {
-  if (line.lead) return `**${line.lead}** ${line.body}`;
-  return line.body;
+  // Two spaces keep the writer's own line break; Markdown joins the lines without them.
+  const body = line.body.replace(/\s*\n/g, "  \n");
+  return line.lead ? `**${line.lead}** ${body}` : body;
 }
 
 export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
@@ -78,13 +84,7 @@ export function ruleExportDocumentToMarkdown(doc: RuleExportDocument): string {
       }
     }
   }
-  if (doc.terms.length > 0) {
-    front.push(`## ${exportCopy.sharedTermsHeading}`, "");
-    for (const term of doc.terms) {
-      front.push(`**${term.term}**`, `: ${term.meaning}`, "");
-    }
-  }
-  front.push(`${doc.takeaway} ${doc.takeawayUrl}`, "");
+  front.push(`${doc.takeaway} [${doc.takeawayLink}](${doc.takeawayUrl})`, "");
   return `${front.join("\n").trimEnd()}\n`;
 }
 
@@ -98,18 +98,29 @@ function escapeHtml(value: string): string {
 
 function lineHtml(line: RuleExportLine): string {
   if (line.lead) {
-    return `<p><span class="lead">${escapeHtml(line.lead)}</span> ${escapeHtml(line.body)}</p>`;
+    return `<p dir="auto"><span class="lead">${escapeHtml(line.lead)}</span> ${escapeHtml(line.body)}</p>`;
   }
-  return `<p>${escapeHtml(line.body)}</p>`;
+  return `<p dir="auto">${escapeHtml(line.body)}</p>`;
 }
 
-export function ruleExportDocumentToPrintHtml(doc: RuleExportDocument): string {
-  const photo = doc.photoUrl
-    ? `<img class="photo" src="${escapeHtml(doc.photoUrl)}" alt="" />`
-    : `<div class="photo initials">${escapeHtml(doc.initials)}</div>`;
+/**
+ * @param origin Address the page's fonts and logo are read from.
+ * @param marginBoxes Whether the browser prints text in the page margins. One
+ * that cannot gets the credit once, after the Rule, and no page numbers.
+ */
+export function ruleExportDocumentToPrintHtml(
+  doc: RuleExportDocument,
+  origin: string,
+  marginBoxes: boolean,
+): string {
+  // The mark waits, hidden, behind a logo that may not load.
+  const logo = doc.photoUrl
+    ? `<img class="photo" src="${escapeHtml(doc.photoUrl)}" alt="" onerror="this.remove()" />`
+    : "";
+  const photo = `${logo}<svg class="mark" viewBox="0 0 ${COMMUNITY_MARK_SIZE} ${COMMUNITY_MARK_SIZE}" aria-hidden="true"><path d="${doc.mark.shape}"/><text x="${COMMUNITY_MARK_SIZE / 2}" y="${doc.mark.baseline}">${escapeHtml(doc.mark.letter)}</text></svg>`;
   const summary =
     doc.summary.length > 0
-      ? `<p class="summary">${escapeHtml(doc.summary)}</p>`
+      ? `<p class="summary" dir="auto">${escapeHtml(doc.summary)}</p>`
       : "";
   let agreementHtml = "";
   if (doc.agreement) {
@@ -120,7 +131,7 @@ export function ruleExportDocumentToPrintHtml(doc: RuleExportDocument): string {
       : exportCopy.agreementNotYet;
     const how =
       doc.agreement.recorded && doc.agreement.how
-        ? `<p>${escapeHtml(doc.agreement.how)}</p>`
+        ? `<p dir="auto">${escapeHtml(doc.agreement.how)}</p>`
         : "";
     agreementHtml = `<section class="agreement"><h2>${escapeHtml(exportCopy.agreementHeading)}</h2><p>${escapeHtml(agreedLabel)}</p>${how}</section>`;
   }
@@ -129,7 +140,7 @@ export function ruleExportDocumentToPrintHtml(doc: RuleExportDocument): string {
       const cards = section.cards
         .map(
           (card) =>
-            `<article class="card"><h3>${escapeHtml(card.title)}</h3>${card.lines
+            `<article class="card"><h3 dir="auto">${escapeHtml(card.title)}</h3>${card.lines
               .map(lineHtml)
               .join("")}</article>`,
         )
@@ -137,47 +148,48 @@ export function ruleExportDocumentToPrintHtml(doc: RuleExportDocument): string {
       return `<section><h2>${escapeHtml(section.title)}</h2>${cards}</section>`;
     })
     .join("");
-  const terms = doc.terms
-    .map(
-      (term) =>
-        `<p class="term"><i>${escapeHtml(term.term)}</i> ${escapeHtml(term.meaning)}</p>`,
-    )
-    .join("");
-  const termsBlock =
-    doc.terms.length > 0
-      ? `<section class="terms"><h2>${escapeHtml(exportCopy.sharedTermsHeading)}</h2><div class="term-columns">${terms}</div></section>`
-      : "";
+  const fontFace = (family: string, weight: number, file: string): string =>
+    `@font-face { font-family: "${family}"; font-weight: ${weight}; src: url("${origin}/fonts/pdf/${file}.woff") format("woff"); }`;
+  const footerText =
+    "font: 400 12px Inter, system-ui, sans-serif; color: #464646;";
   const styles = `
-@page { size: letter; margin: 12.7mm 16.9mm 12mm; }
+${fontFace("Inter", 400, "Inter-400")}
+${fontFace("Inter", 500, "Inter-500")}
+${fontFace("Inter", 700, "Inter-700")}
+${fontFace("Bricolage Grotesque", 700, "Bricolage-700")}
+@page { size: letter; margin: 12.7mm 16.9mm 64px;
+@bottom-left { content: ${JSON.stringify(doc.credit)}; ${footerText} }
+@bottom-right { content: counter(page); ${footerText} } }
 html, body { margin: 0; padding: 0; background: #fff; color: #141414; }
 body { font-family: Inter, system-ui, sans-serif; font-size: 12pt; line-height: 1.35; }
 h1, h2, h3 { font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif; font-weight: 700; margin: 0; }
 .header { display: flex; gap: 24px; align-items: center; padding-bottom: 12px; }
-.photo { width: 72px; height: 72px; border-radius: 9999px; object-fit: cover; flex-shrink: 0; }
-.photo.initials { border: 2px solid #141414; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 500; }
+.photo, .mark { width: 72px; height: 72px; flex-shrink: 0; }
+.photo { box-sizing: border-box; border: 2px solid #141414; border-radius: 9999px; object-fit: cover; }
+.photo + .mark { display: none; }
+.mark { fill: #000; print-color-adjust: exact; }
+.mark text { fill: #fff; font: 700 ${COMMUNITY_MARK_LETTER_SIZE}px Inter, system-ui, sans-serif; text-anchor: middle; }
 .group { min-width: 0; flex: 1; }
 h1 { font-size: 32px; line-height: 40px; }
-.summary { font-size: 16px; line-height: 24px; margin: 8px 0 0; font-weight: 400; }
+.summary { font-size: ${RULE_TEXT.summary.size}px; line-height: 24px; max-width: ${RULE_TEXT.summary.measure}px; margin: 8px 0 0; font-weight: 400; }
 section { border-top: 1px solid #141414; padding-top: 16px; margin-top: 20px; }
 h2 { font-size: 24px; line-height: 32px; margin-bottom: 12px; }
+h2, h3, h2 + p:not(:last-child), h3 + p:not(:last-child) { break-after: avoid; }
 .card { margin: 0 0 12px; }
 h3 { font-size: 16px; line-height: 22px; margin-bottom: 8px; }
-p { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
+p { margin: 0 0 8px; font-size: ${RULE_TEXT.body.size}px; line-height: 20px; max-width: ${RULE_TEXT.body.measure}px; orphans: 2; widows: 2; white-space: pre-line; overflow-wrap: anywhere; }
+p:dir(rtl) { margin-left: auto; }
+h1, h2, h3 { overflow-wrap: anywhere; }
 .lead { font-weight: 500; }
-.terms h2 { margin-bottom: 16px; }
-.term-columns { column-count: 2; column-gap: 32px; }
-.term { font-size: 12px; line-height: 16px; break-inside: avoid; margin: 0 0 12px; }
-.term i { font-style: italic; }
-.takeaway { margin-top: 24px; font-size: 12px; }
-.takeaway a { color: #141414; }
-.footer { display: flex; justify-content: space-between; color: #464646; font-size: 12px; margin-top: 24px; }
-@media print {
-  .footer { position: running(pageFooter); }
-  @page { @bottom-center { content: none; } }
-}
+.takeaway { margin-top: 24px; font-size: ${RULE_TEXT.small.size}px; max-width: ${RULE_TEXT.small.measure}px; }
+.takeaway a { color: #141414; white-space: nowrap; }
+.footer { color: #464646; font-size: 12px; margin-top: 24px; }
 `.replace(/\n/g, "");
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1>${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}${termsBlock}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayUrl)}</a></p><div class="footer"><span>${escapeHtml(doc.credit)}</span></div></body></html>`;
+  const footer = marginBoxes
+    ? ""
+    : `<div class="footer">${escapeHtml(doc.credit)}</div>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><base href="${escapeHtml(origin)}/"/><title>${escapeHtml(doc.title)}</title><style>${styles}</style></head><body><header class="header">${photo}<div class="group"><h1 dir="auto">${escapeHtml(doc.title)}</h1>${summary}</div></header>${agreementHtml}${sections}<p class="takeaway">${escapeHtml(doc.takeaway)} <a href="${escapeHtml(doc.takeawayUrl)}">${escapeHtml(doc.takeawayLink)}</a></p>${footer}</body></html>`;
 }
 
 export function exportStoredRuleAsMarkdown(
@@ -190,25 +202,70 @@ export function exportStoredRuleAsMarkdown(
 export function buildPrintableRuleHtmlDocument(
   rule: RuleExportSource,
   origin: string,
+  marginBoxes = false,
 ): string {
-  return ruleExportDocumentToPrintHtml(buildRuleExportDocument(rule, origin));
+  return ruleExportDocumentToPrintHtml(
+    buildRuleExportDocument(rule, origin),
+    origin,
+    marginBoxes,
+  );
 }
 
-export function buildStoredRulePdfBytes(
-  rule: RuleExportSource,
-  origin: string,
-): Uint8Array {
-  return ruleExportDocumentToPdfBytes(buildRuleExportDocument(rule, origin));
+async function fetchPdfFont(file: string): Promise<Uint8Array> {
+  const response = await fetch(`/fonts/pdf/${file}.woff`);
+  if (!response.ok) throw new Error(`PDF font ${file} is unavailable`);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
-export function buildStoredRulePdfBlob(
+/** Three times its size on the page, so it prints sharp. */
+export const PDF_LOGO_PIXELS = 288;
+
+/** The logo cropped to a square JPEG: a PDF takes no WebP or GIF. */
+async function fetchPdfLogo(url: string): Promise<Uint8Array> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("The logo is unavailable");
+  const image = await createImageBitmap(await response.blob());
+  const canvas = document.createElement("canvas");
+  canvas.width = PDF_LOGO_PIXELS;
+  canvas.height = PDF_LOGO_PIXELS;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("The logo cannot be drawn");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, PDF_LOGO_PIXELS, PDF_LOGO_PIXELS);
+  context.imageSmoothingQuality = "high";
+  const scale = PDF_LOGO_PIXELS / Math.min(image.width, image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  context.drawImage(
+    image,
+    (PDF_LOGO_PIXELS - width) / 2,
+    (PDF_LOGO_PIXELS - height) / 2,
+    width,
+    height,
+  );
+  const jpeg = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.92),
+  );
+  if (!jpeg) throw new Error("The logo cannot be drawn");
+  return new Uint8Array(await jpeg.arrayBuffer());
+}
+
+/**
+ * @param loadFont A server has no page address to fetch from and passes its own.
+ * @param loadLogo Gives a square JPEG. The mark is drawn when it gives null or fails.
+ */
+export async function buildStoredRulePdfBytes(
   rule: RuleExportSource,
   origin: string,
-): Blob {
-  const bytes = buildStoredRulePdfBytes(rule, origin);
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return new Blob([copy.buffer], { type: "application/pdf" });
+  loadFont: PdfFontLoader = fetchPdfFont,
+  loadLogo: (_url: string) => Promise<Uint8Array | null> = fetchPdfLogo,
+): Promise<Uint8Array> {
+  const { ruleExportDocumentToPdfBytes } = await import("./ruleExportPdf");
+  const document = buildRuleExportDocument(rule, origin);
+  const logo = document.photoUrl
+    ? await loadLogo(document.photoUrl).catch(() => null)
+    : null;
+  return ruleExportDocumentToPdfBytes(document, loadFont, logo);
 }
 
 /** Safe filename fragment from rule title, with stable fallback. */
@@ -243,11 +300,15 @@ export function downloadTextFile(
   downloadBlob(filename, new Blob([contents], { type: mime }));
 }
 
-export function downloadStoredRuleAsPdf(
+export async function downloadStoredRuleAsPdf(
   rule: RuleExportSource,
   origin: string,
-): void {
-  downloadBlob(exportPdfFilename(rule.title), buildStoredRulePdfBlob(rule, origin));
+): Promise<void> {
+  const bytes = await buildStoredRulePdfBytes(rule, origin);
+  downloadBlob(
+    exportPdfFilename(rule.title),
+    new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
+  );
 }
 
 export function downloadStoredRuleAsMarkdown(
@@ -261,18 +322,26 @@ export function downloadStoredRuleAsMarkdown(
   );
 }
 
+/**
+ * Printing before the fonts and the logo arrive prints the page without them.
+ * Fonts are asked for once the page is measured, not when it is written.
+ */
+const PRINT_WHEN_LOADED = `<script>addEventListener("load", () => { document.body.getBoundingClientRect(); document.fonts.ready.then(() => print()); });</script>`;
+
 export function printStoredRule(
   rule: RuleExportSource,
   origin: string,
 ): boolean {
   if (typeof window === "undefined") return false;
-  const html = buildPrintableRuleHtmlDocument(rule, origin);
-  const popup = window.open("", "_blank");
-  if (!popup) return false;
-  popup.document.open();
-  popup.document.write(html);
-  popup.document.close();
-  popup.focus();
-  popup.print();
-  return true;
+  const html = buildPrintableRuleHtmlDocument(
+    rule,
+    origin,
+    "CSSMarginRule" in window,
+  );
+  // A page written into an empty tab has no address of its own, so Firefox
+  // counts our fonts and the logo as another site's and blocks them.
+  const url = URL.createObjectURL(
+    new Blob([html, PRINT_WHEN_LOADED], { type: "text/html;charset=utf-8" }),
+  );
+  return window.open(url, "_blank") !== null;
 }

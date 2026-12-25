@@ -37,7 +37,7 @@ describe("clipCommunityInviteDescription", () => {
 });
 
 describe("inviteRuleCountsLabel", () => {
-  it("counts values and other cards, not shared terms", () => {
+  it("counts values and other cards", () => {
     expect(
       inviteRuleCountsLabel({
         sections: [
@@ -59,7 +59,7 @@ describe("inviteRuleCountsLabel", () => {
           },
         ],
       }),
-    ).toBe("3 VALUES AND 2 CARDS");
+    ).toBe("3 VALUES AND 2 AGREEMENTS");
   });
 
   it("counts titled cards that still have no words", () => {
@@ -90,7 +90,7 @@ describe("inviteRuleCountsLabel", () => {
           ],
         },
       }),
-    ).toBe("0 VALUES AND 2 CARDS");
+    ).toBe("0 VALUES AND 2 AGREEMENTS");
   });
 });
 
@@ -113,6 +113,6 @@ describe("inviteRuleCountsSpoken", () => {
           },
         ],
       }),
-    ).toBe("three values and one card");
+    ).toBe("three values and one agreement");
   });
 });

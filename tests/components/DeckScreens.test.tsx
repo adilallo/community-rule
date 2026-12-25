@@ -77,8 +77,7 @@ describe.each([
     const user = userEvent.setup();
     render(<Deck Screen={Screen} draft={draft} />);
     expectOnlyATitle();
-    const seeAll = screen.queryByRole("button", { name: /^See all/ });
-    if (seeAll) await user.click(seeAll);
+    await user.click(screen.getByRole("button", { name: /^See all/ }));
     expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
     expectOnlyATitle();
   });
