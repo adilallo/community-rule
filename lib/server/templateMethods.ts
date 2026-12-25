@@ -1,4 +1,7 @@
-import { methodSlugFromTitle } from "../create/methodSlugFromTitle";
+import {
+  methodFromTemplateTitle,
+  methodSlugFromTitle,
+} from "../create/methodSlugFromTitle";
 import type { SectionId } from "./validation/methodFacetsSchemas";
 
 /**
@@ -7,9 +10,9 @@ import type { SectionId } from "./validation/methodFacetsSchemas";
  * (CR-88, §9.1).
  *
  * `body.sections[].categoryName` is mapped to the canonical recommendation
- * `section` id; `entries[].title` is slugified the same way the messages
- * ingest produced `methods[].id` (kebab-case, ASCII-folded, lowercase) so
- * the slugs line up with `MethodFacet.slug`.
+ * `section` id; `entries[].title` goes through `methodFromTemplateTitle` so
+ * the slugs line up with `MethodFacet.slug`, also for titles that have since
+ * been renamed.
  *
  * "Values" entries are intentionally skipped — values are out of scope for
  * the facet matrix (§11).
@@ -54,12 +57,12 @@ export function templateMethodsFromBody(
       if (!entry || typeof entry !== "object") continue;
       const title = (entry as { title?: unknown }).title;
       if (typeof title !== "string" || title.trim() === "") continue;
-      const slug = methodSlugFromTitle(title);
-      if (!slug) continue;
-      const key = `${section}:${slug}`;
+      const method = methodFromTemplateTitle(section, title);
+      if (!method) continue;
+      const key = `${method.deck}:${method.id}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ section, slug });
+      out.push({ section: method.deck, slug: method.id });
     }
   }
   return out;

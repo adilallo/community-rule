@@ -10,6 +10,7 @@ interface LogoProps {
     | "default"
     | "footer"
     | "createFlow"
+    | "createFlowTop"
     | "topNavFolderTop"
     | "topNavHeader";
   /**
@@ -87,6 +88,10 @@ const Logo = memo<LogoProps>(
       },
     };
 
+    // The create flow header drops the wordmark on a phone to make room for its
+    // buttons; nothing else changes.
+    sizes.createFlowTop = sizes.createFlow;
+
     const config = sizes[size || "default"] || sizes.default;
     const isInverse = palette === "inverse";
     const textColorClass = isInverse
@@ -97,7 +102,7 @@ const Logo = memo<LogoProps>(
         ? wordmark
           ? "hidden sm:block"
           : "hidden"
-        : size === "topNavFolderTop"
+        : size === "topNavFolderTop" || size === "createFlowTop"
           ? wordmark
             ? "hidden md:block"
             : "hidden"

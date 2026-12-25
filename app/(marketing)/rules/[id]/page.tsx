@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { cache } from "react";
+import { cache, type CSSProperties } from "react";
 import messages from "../../../../messages/en/index";
 import { invitedRulePath } from "../../../../lib/create/invitePaths";
 import { getReadablePublishedRule } from "../../../../lib/server/publishedRules";
 import { getRuleReader } from "../../../../lib/server/session";
+import { communityLogoUrl } from "../../../../lib/create/communityLogoUrl";
+import { ruleSurfaceColor } from "../../../../lib/create/previewSurfaceColor";
 import { parsePublishedDocumentForCommunityRuleDisplay } from "../../../../lib/create/publishedDocumentToDisplaySections";
 import { createCompletedPath } from "../../../(app)/create/utils/createFlowPaths";
 import {
   robotsForPublishedRule,
   routeMetadata,
 } from "../../../../lib/siteMetadata";
+import CommunityLogo from "../../../components/asset/CommunityLogo";
 import CommunityRule from "../../../components/type/CommunityRule";
 import HeaderLockup from "../../../components/type/HeaderLockup";
 
@@ -84,6 +87,7 @@ export default async function PublicRuleDetailPage({ params }: PageProps) {
     redirect(invitedRulePath(rule.id));
   }
 
+  const document = rule.document as Record<string, unknown> | null;
   const sections = parsePublishedDocumentForCommunityRuleDisplay(rule.document);
   const description =
     typeof rule.summary === "string" && rule.summary.trim().length > 0
@@ -91,15 +95,29 @@ export default async function PublicRuleDetailPage({ params }: PageProps) {
       : undefined;
 
   return (
-    <article className="min-h-screen section-tint [--section-surface:var(--color-surface-invert-brand-teal)]">
-      <div className="page-container flex flex-col gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
-        <HeaderLockup
-          title={rule.title}
-          description={description}
-          justification="left"
-          size="L"
-          palette="inverse"
-        />
+    <article
+      className="section-tint min-h-screen"
+      style={
+        {
+          "--section-surface": ruleSurfaceColor(rule.document),
+        } as CSSProperties
+      }
+    >
+      <div className="page-container flex flex-col gap-[var(--space-800)] md:gap-[var(--space-1200)] py-[var(--space-1200)] md:py-[var(--space-1800)]">
+        <div className="flex flex-col gap-[var(--space-600)]">
+          <CommunityLogo
+            src={communityLogoUrl(document?.communityAvatarUrl)}
+            name={rule.title}
+          />
+          <HeaderLockup
+            title={rule.title}
+            description={description}
+            justification="left"
+            size="L"
+            palette="inverse"
+            className="[&>h1]:text-balance"
+          />
+        </div>
         <CommunityRule sections={sections} />
       </div>
     </article>

@@ -24,8 +24,8 @@ const ZINES = {
   },
   "004": {
     slug: "knowledge-management-and-institutional-amnesia",
-    pdf: null,
-    pages: 0,
+    pdf: "004-the-person-who-knew-to-print.pdf",
+    pages: 20,
   },
   "005": {
     slug: "resolving-active-conflicts",
@@ -34,8 +34,8 @@ const ZINES = {
   },
   "006": {
     slug: "avoiding-burnout-sustainability-in-the-ruins",
-    pdf: null,
-    pages: 0,
+    pdf: "006-nobody-is-the-group-to-print.pdf",
+    pages: 20,
   },
   "007": {
     slug: "how-chaos-concentrates-control",

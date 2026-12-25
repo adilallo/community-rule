@@ -24,6 +24,7 @@ const ChipContainer = memo<ChipProps>(
     hasWarning = false,
     ariaLabel,
     role,
+    isToggle = true,
   }) => {
     const t = useTranslation("controlsChrome");
     const isCustom = type === "custom";
@@ -90,6 +91,7 @@ const ChipContainer = memo<ChipProps>(
         typeToAddPlaceholder={t("chipTypeToAdd")}
         closeAriaLabel={t("chipClose")}
         role={role}
+        isToggle={isToggle}
       />
     );
   },

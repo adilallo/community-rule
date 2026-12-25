@@ -185,6 +185,19 @@ export function checkWorkshopFormValues(
   return fieldErrors;
 }
 
+/** The words under a field with an error, `undefined` for a field without one. */
+export function workshopErrorText(
+  fieldErrors: WorkshopFieldErrors,
+  key: keyof WorkshopFieldErrors,
+  words: Record<keyof WorkshopFieldErrors | "emailInvalid", string>,
+): string | undefined {
+  const code = fieldErrors[key];
+  if (!code) return undefined;
+  return key === "email" && code === "invalid"
+    ? words.emailInvalid
+    : words[key];
+}
+
 export interface WorkshopRouteSuggestion {
   /** True when the organization has 1,000 members or more. Never a price. */
   largeOrganization: boolean;

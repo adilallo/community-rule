@@ -7,5 +7,10 @@ export interface TextBlockProps {
   body?: string;
   /** Figma labeled stacks (14px medium label + 14px body). Overrides plain `body` when non-empty. */
   rows?: CommunityRuleLabeledBlock[];
+  /**
+   * Inter 16px medium, for a block under a section name that is itself 20px.
+   * @default false
+   */
+  hasLabelTitle?: boolean;
   className?: string;
 }

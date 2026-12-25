@@ -2,12 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
-import { CREATE_FLOW_ANONYMOUS_KEY } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import {
+  CREATE_FLOW_ANONYMOUS_KEY,
+  resetAnonymousDraftWriteTracking,
+} from "../../app/(app)/create/utils/anonymousDraftStorage";
 import { fetchAuthSession } from "../../lib/create/api";
 import {
   cleanup,
   renderWithProviders as render,
   screen,
+  waitFor,
 } from "../utils/test-utils";
 import { SetupQuestionsScreen } from "../../app/(app)/create/screens/select/SetupQuestionsScreen";
 import messages from "../../messages/en/index";
@@ -78,5 +82,48 @@ describe("setup-questions footer", () => {
       screen.getByRole("button", { name: "Continue" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
+  });
+});
+
+describe("values footer", () => {
+  const openValues = (draft: Record<string, unknown>) => {
+    nav.pathname = "/create/core-values";
+    window.localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify({
+        title: "Oak Park Commons",
+        selectedCoreValueIds: ["consensus"],
+        ...draft,
+      }),
+    );
+    render(
+      <CreateFlowLayoutClient>
+        <div />
+      </CreateFlowLayoutClient>,
+    );
+    return screen.findByRole("button", { name: "Confirm values" });
+  };
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    resetAnonymousDraftWriteTracking();
+  });
+
+  it("offers Skip on the blank start", async () => {
+    await openValues({});
+    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
+  });
+
+  it("offers no Skip on a template", async () => {
+    await openValues({
+      pendingTemplateAction: { slug: "consensus", mode: "customize" },
+    });
+    // The draft arrives after the first paint.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Skip" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 });

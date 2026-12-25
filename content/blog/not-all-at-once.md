@@ -6,7 +6,7 @@ date: "2027-02-18"
 related:
   - "the-price-of-leaving"
   - "making-decisions-without-hierarchy"
-  - "how-chaos-concentrates-control"
+  - "knowledge-management-and-institutional-amnesia"
 card:
   cover: "zines/010-card.svg"
   coverAlt: "A round slice of a dandelion root seen under a microscope in 1682, ring inside ring. A red pen marks the center."

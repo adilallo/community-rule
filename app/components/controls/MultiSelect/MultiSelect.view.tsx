@@ -132,6 +132,7 @@ function MultiSelectView({
               disabled={chipDisabled || option.state === "disabled"}
               hasWarning={option.hasWarning}
               role={isRadioGroup && !isCustom ? "radio" : undefined}
+              isToggle={chipAriaMode === "toggle"}
               ariaLabel={
                 isCustom || !option.label
                   ? undefined
@@ -184,7 +185,9 @@ function MultiSelectView({
                 className={
                   hasCompactAddButton
                     ? `${COMPACT_ADD_CLASS} ${isSmall ? "p-[var(--space-200)] enabled:[--edge:1.25px]" : "p-[var(--space-300)] enabled:[--edge:2px]"}`
-                    : ""
+                    : addButtonText
+                      ? "px-0"
+                      : ""
                 }
                 leadingIcon={
                   <Icon
