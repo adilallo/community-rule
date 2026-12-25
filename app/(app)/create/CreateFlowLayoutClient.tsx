@@ -107,6 +107,7 @@ import {
   CREATE_FLOW_FOOTER_MESSAGE_ID,
   CREATE_FLOW_NOTICES_ID,
   CREATE_FLOW_SCROLL_REGION_CLASS,
+  CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS,
   CREATE_FLOW_VIEWPORT_FRAME_CLASS,
 } from "./components/createFlowLayoutTokens";
 import {
@@ -1487,7 +1488,7 @@ function CreateFlowLayoutContent({
                   buttonType="ghost"
                   palette="default"
                   size="small"
-                  className="md:button-m"
+                  className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1508,7 +1509,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="small"
-                  className="min-[390px]:button-m"
+                  className={CREATE_FLOW_SMALL_FOOTER_BUTTON_CLASS}
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1614,6 +1615,10 @@ function CreateFlowLayoutContent({
           }
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
+          smallBackOnPhones={
+            currentStep === "confirm-stakeholders" &&
+            !isConfirmStakeholdersManagePublished
+          }
           onBackClick={
             isEditRuleStep
               ? cancelEdit
