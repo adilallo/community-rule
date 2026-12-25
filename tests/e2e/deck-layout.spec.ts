@@ -33,6 +33,19 @@ const PATHS = [
   },
 ];
 
+/**
+ * Opens a step on a draft of its own. The draft is written from a page with no
+ * scripts, since an open step can store the one it read back over it.
+ */
+async function openWithDraft(page: Page, step: string, draft: object) {
+  await page.goto("/robots.txt");
+  await page.evaluate(
+    (stored) => localStorage.setItem("create-flow-anonymous", stored),
+    JSON.stringify(draft),
+  );
+  await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
+}
+
 async function openDeck(page: Page, { step }: Deck, draft: object | null) {
   await page.addInitScript(
     (stored) => {
@@ -732,12 +745,7 @@ for (const { ownRow, ...viewport } of [
     }) => {
       for (const ownCard of [0, 1]) {
         const cases = LONGEST.filter((_one, index) => index % 2 === ownCard);
-        await page.goto("/create/communication-methods");
-        await page.evaluate(
-          (stored) => localStorage.setItem("create-flow-anonymous", stored),
-          JSON.stringify(draftFor(cases)),
-        );
-        await page.goto("/create/final-review", { waitUntil: "networkidle" });
+        await openWithDraft(page, "final-review", draftFor(cases));
         for (const { short } of cases) {
           const note = page
             .getByRole("article")
@@ -783,12 +791,7 @@ for (const width of [320, 390]) {
       page,
     }) => {
       for (const one of LONGEST) {
-        await page.goto(`/create/${STEP[one.deck].step}`);
-        await page.evaluate(
-          (stored) => localStorage.setItem("create-flow-anonymous", stored),
-          JSON.stringify(draftFor([one])),
-        );
-        await page.reload({ waitUntil: "networkidle" });
+        await openWithDraft(page, STEP[one.deck].step, draftFor([one]));
         await doubleText(page, "footer");
         const place = await readSentence(page);
         expect(place.shown.text).toBe(asRead(one.short));
