@@ -50,6 +50,7 @@ function Host({
         onSave={onSave}
         saveBusy={saveBusy}
         saveFailed={saveFailed}
+        nothingToSave={false}
       />
     </>
   );

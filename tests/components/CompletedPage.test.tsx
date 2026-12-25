@@ -9,6 +9,10 @@ import {
 } from "../utils/test-utils";
 import "@testing-library/jest-dom/vitest";
 import { CompletedScreen } from "../../app/(app)/create/screens/completed/CompletedScreen";
+import {
+  CompletedNoticeContext,
+  type CompletedNotice,
+} from "../../app/(app)/create/context/CompletedNoticeContext";
 import { CREATE_FLOW_LAST_PUBLISHED_KEY } from "../../lib/create/lastPublishedRule";
 import {
   CREATE_FLOW_COMPLETED_CELEBRATE_QUERY,
@@ -476,6 +480,116 @@ describe("CompletedScreen", () => {
       date: "25 April 2027",
       how: "Show of hands",
     });
+  });
+
+  const agreementField = (name: "date" | "how") =>
+    screen.getByLabelText(
+      name === "date"
+        ? "Date your community agreed"
+        : "How your community agreed",
+    );
+
+  it("asks for a date or words, and sends nothing, when both are empty", async () => {
+    storeRule();
+    render(<CompletedScreen />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add when you agreed" }),
+    );
+    fireEvent.change(agreementField("how"), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const line = "Add the date or how your community agreed.";
+    expect(screen.getByRole("dialog")).toHaveTextContent(line);
+    expect(patchRuleAgreement).not.toHaveBeenCalled();
+    fireEvent.change(agreementField("how"), { target: { value: "By vote" } });
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByText("Not yet agreed")).toBeInTheDocument();
+  });
+
+  it("opens a saved agreement again, and clearing both takes it back", async () => {
+    storeRule({
+      agreement: { recorded: true, date: "25 April 2027", how: "By vote" },
+    });
+    patchRuleAgreement.mockResolvedValue({
+      ok: true,
+      agreement: { recorded: false, date: null, how: null },
+    });
+    render(<CompletedScreen />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change when you agreed" }),
+    );
+    expect(agreementField("date")).toHaveValue("25 April 2027");
+    expect(agreementField("how")).toHaveValue("By vote");
+    fireEvent.change(agreementField("date"), { target: { value: "" } });
+    fireEvent.change(agreementField("how"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Not yet agreed")).toBeInTheDocument();
+    expect(patchRuleAgreement).toHaveBeenCalledWith("rule-fixture-1", {
+      date: "",
+      how: "",
+    });
+    const stored = JSON.parse(
+      sessionStorage.getItem(CREATE_FLOW_LAST_PUBLISHED_KEY) as string,
+    );
+    expect(stored.agreement.recorded).toBe(false);
+  });
+
+  it("says who sees the date after a save, and nothing after clearing", async () => {
+    storeRule();
+    const showNotice = vi.fn();
+    patchRuleAgreement.mockResolvedValueOnce({
+      ok: true,
+      agreement: { recorded: true, date: "25 April 2027", how: null },
+    });
+    render(
+      <CompletedNoticeContext.Provider value={{ notice: null, showNotice }}>
+        <CompletedScreen />
+      </CompletedNoticeContext.Provider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add when you agreed" }),
+    );
+    fireEvent.change(agreementField("date"), {
+      target: { value: "25 April 2027" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Agreed 25 April 2027");
+    expect(showNotice).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Date saved",
+        description:
+          "Everyone who can read your Rule sees it. Downloads show it too.",
+      }),
+    );
+
+    patchRuleAgreement.mockResolvedValueOnce({
+      ok: true,
+      agreement: { recorded: false, date: null, how: null },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change when you agreed" }),
+    );
+    fireEvent.change(agreementField("date"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Not yet agreed");
+    expect(showNotice).toHaveBeenLastCalledWith(null);
+  });
+
+  it("puts its own notice away once the layout shows a newer one", () => {
+    storeRule();
+    mockSearchParams({ celebrate: "1" });
+    const page = (notice: CompletedNotice | null) => (
+      <CompletedNoticeContext.Provider value={{ notice, showNotice: vi.fn() }}>
+        <CompletedScreen />
+      </CompletedNoticeContext.Provider>
+    );
+    const view = render(page(null));
+    expect(screen.getByText("Your sketch is ready")).toBeInTheDocument();
+    view.rerender(page({ key: "k", status: "positive", title: "Date saved" }));
+    expect(screen.queryByText("Your sketch is ready")).not.toBeInTheDocument();
+    view.rerender(page(null));
+    expect(screen.queryByText("Your sketch is ready")).not.toBeInTheDocument();
   });
 
   it("shows edited words from session without waiting for a reload", async () => {

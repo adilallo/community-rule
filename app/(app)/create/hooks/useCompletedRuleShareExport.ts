@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useTranslation } from "../../../contexts/MessagesContext";
+import type { CompletedNotice } from "../context/CompletedNoticeContext";
 import {
   readLastPublishedRule,
   storedRuleToExportSource,
@@ -23,13 +24,6 @@ import {
   printStoredRule,
   type RuleExportFormat,
 } from "../../../../lib/create/ruleExport";
-
-export type CompletedFlowActionBanner = {
-  key: string;
-  status: "positive" | "danger" | "warning";
-  title: string;
-  description?: string;
-};
 
 function browserNativeShareNavigateDeps(win: Window): NativeNavigateDeps {
   return {
@@ -96,7 +90,7 @@ function resolvePublishedRuleShareContext(windowObj: Window): {
 export function useCompletedRuleShareExport({
   setActionBanner,
 }: {
-  setActionBanner: (_: CompletedFlowActionBanner | null) => void;
+  setActionBanner: (_: CompletedNotice | null) => void;
 }): {
   copyPublishedRuleLink: () => Promise<boolean>;
   mailtoPublishedRule: () => void;

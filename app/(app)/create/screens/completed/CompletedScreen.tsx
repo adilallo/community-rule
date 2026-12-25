@@ -38,6 +38,7 @@ import { emptyRuleAgreement } from "../../../../../lib/ruleAgreement";
 import { ASK_ORGANIZER_HASH } from "../../../../../lib/sharePaths";
 import { useEditFinishedRule } from "../../hooks/useEditFinishedRule";
 import { useLastPublishedRule } from "../../hooks/useLastPublishedRule";
+import { useCompletedNotice } from "../../context/CompletedNoticeContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CREATE_FLOW_SCROLL_REGION_CLASS } from "../../components/createFlowLayoutTokens";
 import { createFlowStepPath } from "../../utils/createFlowPaths";
@@ -91,6 +92,8 @@ export function CompletedScreen() {
   /** Latch: toast copy should survive `router.replace` after we strip `?celebrate=1`. */
   const [showCelebrateToast] = useState(celebrateInUrl);
   const [showCopiedReady] = useState(copiedInUrl);
+  const { notice, showNotice } = useCompletedNotice();
+  if (notice && !toastDismissed) setToastDismissed(true);
 
   const headerTitle = rule?.title ?? "";
   const headerDescription = rule?.summary?.trim() || undefined;
@@ -120,6 +123,7 @@ export function CompletedScreen() {
   const [recordHow, setRecordHow] = useState("");
   const [recordBusy, setRecordBusy] = useState(false);
   const [recordFailed, setRecordFailed] = useState(false);
+  const [recordNothing, setRecordNothing] = useState(false);
 
   useEffect(() => {
     if (!showNoRule || !hasBrowserCreateFlowDraft()) return;
@@ -179,6 +183,10 @@ export function CompletedScreen() {
 
   const handleSaveAgreement = useCallback(async () => {
     if (!rule || recordBusy) return;
+    if (!agreement.recorded && !recordDate.trim() && !recordHow.trim()) {
+      setRecordNothing(true);
+      return;
+    }
     setRecordBusy(true);
     setRecordFailed(false);
     const result = await patchRuleAgreement(rule.id, {
@@ -192,7 +200,25 @@ export function CompletedScreen() {
     }
     writeLastPublishedRule({ ...rule, agreement: result.agreement });
     setRecordOpen(false);
-  }, [rule, recordBusy, recordDate, recordHow]);
+    showNotice(
+      result.agreement.recorded
+        ? {
+            key: "agreementSaved",
+            status: "positive",
+            title: completed.agreementSavedTitle,
+            description: completed.agreementSavedDescription,
+          }
+        : null,
+    );
+  }, [
+    rule,
+    agreement.recorded,
+    recordBusy,
+    recordDate,
+    recordHow,
+    showNotice,
+    completed,
+  ]);
 
   const handleEdit = async () => {
     if (await editFinishedRule()) router.push(createFlowStepPath("edit-rule"));
@@ -368,12 +394,14 @@ export function CompletedScreen() {
                         setRecordDate(agreement.date ?? "");
                         setRecordHow(agreement.how ?? "");
                         setRecordFailed(false);
+                        setRecordNothing(false);
                         setRecordOpen(true);
                       }}
                       copy={{
                         notYetAgreed: completed.notYetAgreed,
                         agreementHelper: completed.agreementHelper,
                         recordAgreement: completed.recordAgreement,
+                        changeAgreement: completed.changeAgreement,
                         agreed: completed.agreed,
                         agreedOn: completed.agreedOn,
                       }}
@@ -410,11 +438,18 @@ export function CompletedScreen() {
         }}
         dateValue={recordDate}
         howValue={recordHow}
-        onDateChange={setRecordDate}
-        onHowChange={setRecordHow}
+        onDateChange={(value) => {
+          setRecordDate(value);
+          setRecordNothing(false);
+        }}
+        onHowChange={(value) => {
+          setRecordHow(value);
+          setRecordNothing(false);
+        }}
         onSave={() => void handleSaveAgreement()}
         saveBusy={recordBusy}
         saveFailed={recordFailed}
+        nothingToSave={recordNothing}
       />
       {confirmDialog}
     </>

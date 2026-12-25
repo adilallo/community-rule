@@ -23,7 +23,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
   onHowChange,
   onSave,
   saveBusy,
-  saveFailed,
+  error,
 }: RecordAgreementViewProps) {
   return (
     <CreateModalFrame
@@ -74,7 +74,7 @@ export const RecordAgreementView = memo(function RecordAgreementView({
         nextButtonText={copy.save}
         cancelButtonDisabled={saveBusy}
         nextButtonDisabled={saveBusy}
-        error={saveFailed ? copy.saveFailed : null}
+        error={error}
         errorPlace="beside"
         onCancel={onClose}
         onNext={onSave}

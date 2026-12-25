@@ -19,6 +19,10 @@ import {
   useTemplateShown,
 } from "./context/TemplateShownContext";
 import { CreateFlowFinishingProvider } from "./context/CreateFlowFinishingContext";
+import {
+  CompletedNoticeContext,
+  type CompletedNotice,
+} from "./context/CompletedNoticeContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import {
   dialogHistoryDropped,
@@ -278,12 +282,15 @@ function CreateFlowLayoutContent({
     hasTransferPendingFlag,
     () => false,
   );
-  const [completedFlowBanner, setCompletedFlowBanner] = useState<{
-    key: string;
-    status: "positive" | "danger" | "warning";
-    title: string;
-    description?: string;
-  } | null>(null);
+  const [completedFlowBanner, setCompletedFlowBanner] =
+    useState<CompletedNotice | null>(null);
+  const completedNotice = useMemo(
+    () => ({
+      notice: completedFlowBanner,
+      showNotice: setCompletedFlowBanner,
+    }),
+    [completedFlowBanner],
+  );
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [tabConflictBanner, setTabConflictBanner] = useState(false);
@@ -1177,7 +1184,9 @@ function CreateFlowLayoutContent({
       >
         <CommunitySaveErrorProvider value={communitySaveErrorValue}>
           <CreateFlowFinishingProvider finishing={isPublishing}>
-            {templatePathRedirect ? null : children}
+            <CompletedNoticeContext.Provider value={completedNotice}>
+              {templatePathRedirect ? null : children}
+            </CompletedNoticeContext.Provider>
           </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
       </main>

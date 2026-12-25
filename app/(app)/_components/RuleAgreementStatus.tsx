@@ -7,6 +7,7 @@ export type RuleAgreementStatusCopy = {
   notYetAgreed: string;
   agreementHelper: string;
   recordAgreement: string;
+  changeAgreement: string;
   agreed: string;
   agreedOn: string;
 };
@@ -48,7 +49,7 @@ export function RuleAgreementStatus({
           {helper}
         </p>
       ) : null}
-      {canRecord && !agreement.recorded && onRecord ? (
+      {canRecord && onRecord ? (
         <Button
           type="button"
           buttonType="outline"
@@ -57,7 +58,7 @@ export function RuleAgreementStatus({
           className="self-start"
           onClick={onRecord}
         >
-          {copy.recordAgreement}
+          {agreement.recorded ? copy.changeAgreement : copy.recordAgreement}
         </Button>
       ) : null}
       <p className="measure-small break-words text-small-paragraph text-[var(--color-content-invert-tertiary)]">

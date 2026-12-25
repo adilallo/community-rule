@@ -267,6 +267,7 @@ export function InvitedRuleView({
                 notYetAgreed: t("notYetAgreed"),
                 agreementHelper,
                 recordAgreement: "",
+                changeAgreement: "",
                 agreed: t("agreed"),
                 agreedOn: t("agreedOn"),
               }}

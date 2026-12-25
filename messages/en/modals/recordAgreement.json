@@ -9,5 +9,6 @@
   "cancel": "Cancel",
   "save": "Save",
   "saveFailed": "That did not save. Check your connection and try again.",
+  "nothingToSave": "Add the date or how your community agreed.",
   "closeDialogAriaLabel": "Close"
 }
