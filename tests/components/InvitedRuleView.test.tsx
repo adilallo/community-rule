@@ -247,7 +247,7 @@ describe("InvitedRuleView", () => {
       ).toBeInTheDocument();
       expect(
         dialog.getByText(
-          "Only you can see your copy until you invite your members. It saves to reader@example.com.",
+          "Only you can see your copy until you invite people or turn on a link. It is in your account, reader@example.com.",
         ),
       ).toBeInTheDocument();
     });

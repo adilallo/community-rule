@@ -9,7 +9,7 @@
   "comesWithBody": "{counts} with all their text",
   "staysWithTitle": "Stays with {name}",
   "staysWithBody": "Their name, description, photo and members",
-  "copyNote": "Only you can see your copy until you invite your members. It saves to {email}.",
+  "copyNote": "Only you can see your copy until you invite people or turn on a link. It is in your account, {email}.",
   "cancel": "Cancel",
   "confirm": "Make a copy",
   "copyFailed": "Could not make a copy. Try again.",
