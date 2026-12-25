@@ -87,7 +87,7 @@ export function CreateFlowProvider({
   const [state, setState] = useState<CreateFlowState>({});
   const [interactionTouched, setInteractionTouched] = useState(false);
   const [draftRead, setDraftRead] = useState(false);
-  const [accountDraftLoading, setAccountDraftLoading] = useState(false);
+  const [accountDraftWaits, setAccountDraftWaits] = useState(0);
   const [currentStep] = useState<CreateFlowStep | null>(initialStep);
   const prevPersistRef = useRef(enableLocalDraftMirroring);
   const persistWriteSkipRef = useRef(true);
@@ -384,6 +384,16 @@ export function CreateFlowProvider({
     // touch `clearCoreValueDetailsLocalStorage()` directly here.
   }, []);
 
+  const waitForAccountDraft = useCallback(() => {
+    let waiting = true;
+    setAccountDraftWaits((n) => n + 1);
+    return () => {
+      if (!waiting) return;
+      waiting = false;
+      setAccountDraftWaits((n) => n - 1);
+    };
+  }, []);
+
   const contextValue: CreateFlowContextValue = {
     state,
     currentStep,
@@ -395,8 +405,8 @@ export function CreateFlowProvider({
     interactionTouched,
     markCreateFlowInteraction,
     readEarlyText,
-    draftRead: draftRead && !accountDraftLoading,
-    setAccountDraftLoading,
+    draftRead: draftRead && accountDraftWaits === 0,
+    waitForAccountDraft,
   };
 
   return (

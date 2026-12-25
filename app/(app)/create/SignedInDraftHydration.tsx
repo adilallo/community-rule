@@ -56,10 +56,11 @@ export function SignedInDraftHydration({
   const router = useRouter();
   const syncDraftParam = searchParams.get("syncDraft");
   const {
+    state,
     replaceState,
     interactionTouched,
     readEarlyText,
-    setAccountDraftLoading,
+    waitForAccountDraft,
   } = useCreateFlow();
   const touchedRef = useRef(interactionTouched);
   touchedRef.current = interactionTouched;
@@ -68,6 +69,11 @@ export function SignedInDraftHydration({
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const finishedUserIdRef = useRef<string | null>(null);
+  const transferSeenRef = useRef(false);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  });
   const [freshEntryPending, setFreshEntryPending] = useState(false);
 
   // Poll the sessionStorage sentinel set by `prepareFreshCreateFlowEntrySync`.
@@ -97,6 +103,16 @@ export function SignedInDraftHydration({
     if (finishedUserIdRef.current === userId) return;
 
     if (syncDraftParam === "1" || hasTransferPendingFlag()) {
+      transferSeenRef.current = true;
+      return;
+    }
+    // The transfer has filled the page, but this browser's copy is written
+    // after this runs. A second load would move the person to the saved step.
+    if (
+      transferSeenRef.current &&
+      createFlowStateHasProgress(stateRef.current)
+    ) {
+      finishedUserIdRef.current = userId;
       return;
     }
 
@@ -141,7 +157,7 @@ export function SignedInDraftHydration({
 
     let cancelled = false;
     setLoadingHydration(true);
-    setAccountDraftLoading(true);
+    const stopWaiting = waitForAccountDraft();
     setLoadFailed(false);
 
     void (async () => {
@@ -177,14 +193,14 @@ export function SignedInDraftHydration({
       } finally {
         if (!cancelled) {
           setLoadingHydration(false);
-          setAccountDraftLoading(false);
+          stopWaiting();
         }
       }
     })();
 
     return () => {
       cancelled = true;
-      setAccountDraftLoading(false);
+      stopWaiting();
     };
   }, [
     sessionResolved,
@@ -196,7 +212,7 @@ export function SignedInDraftHydration({
     router,
     freshEntryPending,
     attempt,
-    setAccountDraftLoading,
+    waitForAccountDraft,
   ]);
 
   if (loadFailed) {

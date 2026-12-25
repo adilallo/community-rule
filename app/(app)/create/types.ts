@@ -325,6 +325,9 @@ export interface CreateFlowContextValue {
    * It waits for the session, and for a draft on its way from the account.
    */
   draftRead: boolean;
-  /** Holds `draftRead` back while the account's own draft is on its way. */
-  setAccountDraftLoading: (_loading: boolean) => void;
+  /**
+   * Holds `draftRead` back until the returned function is called. Each caller
+   * releases only its own wait: two loads can overlap when the address changes.
+   */
+  waitForAccountDraft: () => () => void;
 }
