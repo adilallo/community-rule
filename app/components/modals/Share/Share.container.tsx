@@ -34,7 +34,10 @@ import {
   type SharePerson,
 } from "../../../../lib/ruleShareTypes";
 import { RULE_VISIBILITY } from "../../../../lib/ruleVisibility";
-import { useCreateModalA11y } from "../Create/useCreateModalA11y";
+import {
+  useCreateModalA11y,
+  useHeaderBackFocus,
+} from "../Create/useCreateModalA11y";
 import { ShareView } from "./Share.view";
 import type {
   ShareCopy,
@@ -147,6 +150,7 @@ const ShareContainer = memo<ShareProps>((props) => {
   const [removeFailed, setRemoveFailed] = useState(false);
 
   useCreateModalA11y(isOpen, onClose, dialogRef);
+  useHeaderBackFocus(isOpen, phase === "remove", dialogRef);
 
   useEffect(() => {
     if (!isOpen) {

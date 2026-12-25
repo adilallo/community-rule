@@ -428,6 +428,22 @@ describe("Share modal", () => {
     expect(screen.getByText("a@example.org")).toBeInTheDocument();
   });
 
+  it("moves focus to the Remove question, then back to the row or the title", async () => {
+    const user = userEvent.setup();
+    openShare();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(
+      screen.getByRole("heading", { name: "Remove rosa@example.org?" }),
+    ).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Remove" })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
   it("does not offer Remove on the pen holder row", () => {
     openShare();
     expect(screen.getByText("You")).toBeInTheDocument();

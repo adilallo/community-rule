@@ -156,12 +156,15 @@ function ReaderRow({
   reader,
   roleLabel,
   removeLabel,
+  removeId,
   onRemove,
   disabled,
 }: {
   reader: SharePerson;
   roleLabel: string;
   removeLabel: string;
+  /** Finds this button again when the question is cancelled. */
+  removeId: string;
   onRemove: () => void;
   disabled: boolean;
 }) {
@@ -172,6 +175,7 @@ function ReaderRow({
       roleLabel={roleLabel}
       action={
         <Button
+          id={removeId}
           type="button"
           buttonType="ghost"
           palette="default"
@@ -389,6 +393,7 @@ export const ShareView = memo(function ShareView({
                             : copy.canRead
                         }
                         removeLabel={copy.remove}
+                        removeId={`${titleId}-remove-${reader.email}`}
                         disabled={controlsDisabled}
                         onRemove={() => onRemoveReader(reader)}
                       />
