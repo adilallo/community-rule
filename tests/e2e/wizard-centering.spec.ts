@@ -218,10 +218,12 @@ for (const [width, height] of [
   [1024, 800],
   [1280, 800],
 ]) {
-  test(`a message above the footer moves no value at ${width} by ${height}`, async ({
+  test(`the Undo message moves no value at ${width} by ${height}`, async ({
     page,
   }) => {
-    await open(page, "core-values", width, height);
+    await open(page, "core-values", width, height, {
+      selectedCoreValueIds: ["accessibility"],
+    });
     const read = () =>
       page.evaluate(() => ({
         parts: [
@@ -238,24 +240,68 @@ for (const [width, height] of [
     const before = await read();
     expect(before.extra).toEqual([0, 0]);
 
-    const footerTop = (await edges(page.getByRole("contentinfo"))).top;
-    // No message of this step can be called up here, so one of the usual height.
-    const message = await page.evaluateHandle(() => {
-      const row = document.createElement("div");
-      row.style.height = "60px";
-      document.getElementById("create-flow-notices")!.append(row);
-      return row;
-    });
-    await expect
-      .poll(async () => (await edges(page.getByRole("main"))).middle)
-      .toBeLessThan((footerTop + 72) / 2);
+    await button(page, "Accessibility").click();
+    await button(page, "Deselect").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page.getByText("Accessibility is not in your Rule now."),
+    ).toBeVisible();
+    await expect(page.getByText("0 of 6 picked")).toBeVisible();
+    const message = (await page.locator("#create-flow-notices").boundingBox())!;
+    expect(message.height).toBeGreaterThan(40);
     const during = await read();
     expect(during.parts).toEqual(before.parts);
     // Below 1024 the end of the step can be scrolled out from under it.
-    expect(during.extra).toEqual([0, width < 1024 ? 60 : 0]);
+    expect(during.extra[0]).toBe(0);
+    expect(
+      Math.abs(during.extra[1] - (width < 1024 ? message.height : 0)),
+    ).toBeLessThanOrEqual(1);
 
-    await message.evaluate((row) => row.remove());
+    await button(page, "Undo").click();
+    await expect(page.getByText("1 of 6 picked")).toBeVisible();
+    await expect(button(page, "Accessibility")).toBeFocused();
     await expect.poll(read).toEqual(before);
+  });
+}
+
+for (const [width, height] of [
+  [390, 800],
+  [1024, 640],
+]) {
+  test(`Undo brings its value back into view at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await open(page, "core-values", width, height, {
+      selectedCoreValueIds: ["accessibility"],
+    });
+    const chip = button(page, "Accessibility");
+    const last = values(page).getByRole("listitem").last();
+    const deselect = async () => {
+      await chip.click();
+      await button(page, "Deselect").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    };
+
+    await deselect();
+    const { top } = await edges(chip);
+    await button(page, "Undo").click();
+    await expect(chip).toBeFocused();
+    expect(Math.abs((await edges(chip)).top - top)).toBeLessThan(1);
+
+    await deselect();
+    await last.scrollIntoViewIfNeeded();
+    await expect(chip).not.toBeInViewport();
+    await button(page, "Undo").press("Enter");
+    await expect(chip).toBeFocused();
+    await expect(button(page, "Undo")).toHaveCount(0);
+    const main = (await page.getByRole("main").boundingBox())!;
+    const shown = (await chip.boundingBox())!;
+    // With room for the focus ring.
+    expect(shown.y).toBeGreaterThanOrEqual(main.y + 4);
+    expect(shown.y + shown.height).toBeLessThanOrEqual(
+      main.y + main.height - 4,
+    );
+    await expect(page.getByText("1 of 6 picked")).toBeAttached();
   });
 }
 

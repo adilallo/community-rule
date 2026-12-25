@@ -688,11 +688,12 @@ test("the Undo message has only Undo and goes away when the person moves on", as
     page.locator("#create-flow-notices").getByRole("button"),
   ).toHaveText(["Undo"]);
   await cards.nth(2).click();
-  await expect(message).toHaveCount(0);
   await press("Add to Rule");
+  await expect(message).toBeVisible();
 
   await cards.nth(2).click();
   await press("Deselect");
+  await expect(message).toHaveCount(1);
   await expect(message).toBeVisible();
   await press("Confirm");
   await expect(page).not.toHaveURL(/communication-methods/);
@@ -833,6 +834,54 @@ const scrollToCard = (page: Page, index: number) =>
     .locator("[data-card-id]")
     .nth(index)
     .evaluate((card) => card.scrollIntoView({ block: "center" }));
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`Undo at ${viewport.width} by ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const deck of [DECKS[0], ...DECIDE]) {
+      test(`${deck.step} brings its agreement back into view, and moves nothing when it is there`, async ({
+        page,
+      }) => {
+        await openDeck(page, deck, null);
+        await seeAll(page);
+        const press = (name: string) =>
+          page.getByRole("button", { name, exact: true }).click();
+        const card = page.locator("[data-card-id]").nth(6);
+        const top = async () => (await card.boundingBox())!.y;
+        const undo = async () => {
+          await press("Undo");
+          await expect(card).toHaveAttribute("aria-pressed", "true");
+          await expect(card).toBeFocused();
+        };
+        await card.click();
+        await press("Add to Rule");
+
+        await card.click();
+        await press("Deselect");
+        await scrollToCard(page, 6);
+        const before = await top();
+        await undo();
+        expect(Math.abs((await top()) - before)).toBeLessThan(1);
+
+        for (const away of [30, 0]) {
+          await card.click();
+          await press("Deselect");
+          await scrollToCard(page, away);
+          await undo();
+          const { row, cards } = await readSearch(page);
+          const footer = (await page.getByRole("contentinfo").boundingBox())!;
+          expect(cards[6]!.top).toBeGreaterThanOrEqual(row.bottom);
+          expect(cards[6]!.bottom).toBeLessThanOrEqual(footer.y);
+        }
+      });
+    }
+  });
+}
 
 test.describe("opening Search at 1280 by 800", () => {
   test.use({ viewport: { width: 1280, height: 800 } });

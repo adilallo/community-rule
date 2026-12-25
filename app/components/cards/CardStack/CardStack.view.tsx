@@ -213,7 +213,12 @@ export function CardStackView({
           </div>
         ) : null}
         <div
-          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass}`}
+          // A card scrolled to shows its own edge, and stops under the row.
+          className={`grid auto-rows-fr grid-cols-1 gap-[var(--space-300)] ${columnsClass} ${
+            expanded
+              ? "[&_[data-card-id]]:scroll-mt-[60px]"
+              : "[&_[data-card-id]]:scroll-mt-[var(--space-400)]"
+          }`}
         >
           {shownCards.map((item, index) => {
             const card = (className: string) => (

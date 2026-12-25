@@ -396,12 +396,58 @@ describe("a card in the Rule", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     };
     await opensEmpty();
-    expect(
-      screen.queryByRole("button", { name: "Undo" }),
-    ).not.toBeInTheDocument();
+    // It stays until someone leaves the step.
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
     unmount();
     openDeck(CommunicationMethodsScreen);
     await opensEmpty();
+  });
+
+  it("keeps the newer words when it was opened again before Undo", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Older words");
+    await press("Done");
+    await press("Deselect");
+    await openCard("signal");
+    await press("Core principle and scope");
+    await replaceWords("Newer words");
+    await press("Done");
+    await press("Close");
+    await answer(CHANGED, "Keep");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await openCard("signal");
+    expect(button("Core principle and scope")).toHaveAccessibleDescription(
+      "Finished. Newer words",
+    );
+  });
+
+  it("offers no Undo once it is in the Rule again", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    await openCard("signal");
+    await press("Add to Rule");
+    expect(state.selectedCommunicationMethodIds).toEqual(["signal"]);
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("comes back into view and takes the focus when a search hides it", async () => {
+    openDeck(CommunicationMethodsScreen, SAVED_SIGNAL);
+    await openCard("signal");
+    await press("Deselect");
+    if (!screen.queryByRole("button", { name: "Search" })) {
+      await user.click(screen.getByRole("button", { name: /^See all/ }));
+    }
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(screen.getByRole("searchbox"), "zzz");
+    expect(cardOnDeck("signal")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(cardOnDeck("signal")).toHaveFocus();
   });
 
   it("starts over without the words that Undo brought back", async () => {

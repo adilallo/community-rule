@@ -13,6 +13,7 @@ import { useCreateFlow } from "../../app/(app)/create/context/CreateFlowContext"
 import { CreateFlowToastProvider } from "../../app/(app)/create/context/CreateFlowToastContext";
 import { clearCoreValueDetailsLocalStorage } from "../../app/(app)/create/utils/coreValueDetailsLocalStorage";
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 import earlier from "../fixtures/earlierLibraryWords.json";
 import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 
@@ -1109,6 +1110,135 @@ describe("FinalReviewScreen — chip detail modal", () => {
         name: "Core principle and scope",
       }),
     ).toHaveAccessibleDescription("Finished. Edited principle");
+  });
+
+  describe("a value taken out", () => {
+    const initial: CreateFlowState = {
+      title: "Oak Park Commons",
+      selectedCoreValueIds: ["trust", "own", "agency"],
+      coreValuesChipsSnapshot: [
+        { id: "trust", label: "Trust", state: "selected" },
+        { id: "own", label: "Rest", state: "selected" },
+        { id: "agency", label: "Agency", state: "selected" },
+      ],
+      coreValueDetailsByChipId: {
+        trust: { meaning: "We say so.", signals: "" },
+        own: { meaning: "We stop on Sundays.", signals: "" },
+      },
+      selectedCommunicationMethodIds: ["signal"],
+    };
+    const chip = (label: string) =>
+      screen.queryByRole("button", { name: catalogChipName(label) });
+    const undo = () => screen.queryByRole("button", { name: "Undo" });
+
+    async function openReview(draft = initial) {
+      const latest: { state: CreateFlowState } = { state: {} };
+      render(
+        <CreateFlowToastProvider>
+          <FinalReviewWithStateProbe
+            onState={(s) => {
+              latest.state = s;
+            }}
+            initial={draft}
+          />
+        </CreateFlowToastProvider>,
+      );
+      await screen.findByRole("button", { name: catalogChipName("Trust") });
+      return latest;
+    }
+
+    it.each(["Trust", "Rest"])(
+      "comes back in its place with its words: %s",
+      async (name) => {
+        const latest = await openReview();
+        chip(name)!.focus();
+        fireEvent.click(chip(name)!);
+        openSection("Deselect");
+        expect(latest.state.selectedCoreValueIds).toHaveLength(2);
+        expect(chip(name)).not.toBeInTheDocument();
+        expect(
+          screen.getByText(`${name} is not in your Rule now.`),
+        ).toBeInTheDocument();
+        await waitFor(() => expect(undo()).toHaveFocus());
+
+        fireEvent.click(undo()!);
+        expect(latest.state).toMatchObject(initial);
+        expect(chip(name)).toHaveFocus();
+        expect(undo()).not.toBeInTheDocument();
+      },
+    );
+
+    it("comes back with words that were not saved, and asks nothing first", async () => {
+      const latest = await openReview();
+      fireEvent.click(chip("Rest")!);
+      openSection("What does this value mean to your community?");
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "We stop on Mondays." },
+      });
+      openSection("Save");
+      openSection("Deselect");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      fireEvent.click(undo()!);
+      expect(latest.state).toMatchObject(initial);
+
+      fireEvent.click(chip("Rest")!);
+      expect(
+        within(screen.getByRole("dialog")).getByText("We stop on Mondays."),
+      ).toBeInTheDocument();
+      openSection("Save");
+      expect(latest.state.coreValueDetailsByChipId?.own?.meaning).toBe(
+        "We stop on Mondays.",
+      );
+    });
+
+    it("comes back as the seventh of a copied Rule, which can still be finished", async () => {
+      const seven = ["Trust", "A", "B", "C", "D", "E", "F"];
+      const latest = await openReview({
+        ...initial,
+        selectedCoreValueIds: seven,
+        coreValuesChipsSnapshot: seven.map((label) => ({
+          id: label,
+          label,
+          state: "selected",
+        })),
+      });
+      const before = buildPublishPayload(latest.state);
+      expect(before.ok).toBe(true);
+      fireEvent.click(chip("Trust")!);
+      openSection("Deselect");
+      expect(latest.state.selectedCoreValueIds).toHaveLength(6);
+      fireEvent.click(undo()!);
+      expect(latest.state.selectedCoreValueIds).toEqual(seven);
+      expect(buildPublishPayload(latest.state)).toEqual(before);
+    });
+
+    it("leaves a written value in the list of values", async () => {
+      const latest = await openReview();
+      for (const name of ["Trust", "Rest"]) {
+        fireEvent.click(chip(name)!);
+        openSection("Deselect");
+      }
+      expect(latest.state.coreValuesChipsSnapshot).toEqual([
+        { id: "own", label: "Rest", state: "unselected" },
+        { id: "agency", label: "Agency", state: "selected" },
+      ]);
+    });
+
+    it("takes the place of an agreement's message", async () => {
+      const latest = await openReview();
+      fireEvent.click(chip("Signal")!);
+      openSection("Deselect");
+      fireEvent.click(chip("Trust")!);
+      openSection("Deselect");
+      expect(
+        screen.queryByText("Signal is not in your Rule now."),
+      ).not.toBeInTheDocument();
+      fireEvent.click(undo()!);
+      expect(latest.state.selectedCoreValueIds).toEqual(
+        initial.selectedCoreValueIds,
+      );
+      expect(latest.state.selectedCommunicationMethodIds).toEqual([]);
+    });
   });
 
   it("names what a row's agreements leave open", async () => {

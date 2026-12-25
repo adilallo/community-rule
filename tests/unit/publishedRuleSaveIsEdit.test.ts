@@ -5,6 +5,14 @@ import {
   publishedRuleSaveIsEdit,
 } from "../../lib/create/beginEditingPublishedRule";
 import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
+import {
+  deselectCoreValueInDraft,
+  putBackCoreValueInDraft,
+} from "../../lib/create/coreValueChipFacet";
+import {
+  deselectMethodCard,
+  putBackMethodCard,
+} from "../../lib/create/methodCardWorkingCopy";
 import { stripCopiedRuleDocument } from "../../lib/create/copiedRuleDocument";
 import { normalizePublishedDocumentForEdit } from "../../lib/create/normalizePublishedDocumentForEdit";
 import { keepStoredTypeAndPlace } from "../../lib/create/publishedRuleAnalytics";
@@ -154,6 +162,47 @@ describe.each(copies)("saving a copy made with %s", (_name, copy) => {
     const renamed = save(copy, () => ({ title: "Another name" }));
     expect(renamed.title).toBe("Another name");
     expect(publishedRuleSaveIsEdit(copy, renamed)).toBe(false);
+  });
+
+  it("is not an edit when each value and agreement was taken out and put back", () => {
+    let count = 0;
+    const saved = save(copy, (opened) => {
+      let state = opened;
+      for (const id of opened.selectedCoreValueIds ?? [])
+        for (const staysInList of [true, false]) {
+          const { patch, removed } = deselectCoreValueInDraft(
+            state,
+            id,
+            staysInList,
+          );
+          state = { ...state, ...patch };
+          state = { ...state, ...putBackCoreValueInDraft(state, removed) };
+          count += 1;
+        }
+      for (const id of opened.selectedCommunicationMethodIds ?? []) {
+        const { patch, removed } = deselectMethodCard(
+          state,
+          "communication",
+          id,
+        );
+        state = { ...state, ...patch };
+        state = { ...state, ...putBackMethodCard(state, removed!) };
+        count += 1;
+      }
+      return state;
+    });
+    expect(count).toBeGreaterThan(2);
+    expect(publishedRuleSaveIsEdit(copy, saved)).toBe(false);
+  });
+
+  it("is an edit when a value was taken out", () => {
+    const saved = save(
+      copy,
+      (state) =>
+        deselectCoreValueInDraft(state, state.selectedCoreValueIds![0], false)
+          .patch,
+    );
+    expect(publishedRuleSaveIsEdit(copy, saved)).toBe(true);
   });
 
   it.each<[string, (_state: CreateFlowState) => Partial<CreateFlowState>]>([
