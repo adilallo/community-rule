@@ -81,7 +81,7 @@ export function buildRuleStakeholderInviteMail(
   }`;
   const privacy = `Every Rule starts private. Only the people ${communityName} invites can read it until the person who made it turns on a link that anyone can open. A Rule is public and featured only when a community asks us in writing.`;
   const ownLink =
-    "Your own link. It works once and logs in whoever opens it, so keep this email to yourself. To read the Rule again, log in at communityrule.info with this address.";
+    "This link is only for you. It works once and logs in whoever opens it, so do not forward this email. To read the Rule again, log in at communityrule.info with this address.";
   const copyLead =
     "Writing a Rule for another community? Make a copy of this one and change what does not fit.";
   const why = `You got this email because ${inviterEmail} invited this address to read ${possessive} Rule. If you do not know the community, you can ignore this email.`;
@@ -162,7 +162,7 @@ function inviteHtml(opts: {
   const counts = escapeHtml(opts.countsLabel);
   const suggestHtml = leadInHtml(SUGGEST_LEAD, opts.suggest);
   const privacyHtml = privacyHtmlWithLead(opts.privacy);
-  const ownLinkHtml = leadInHtml("Your own link.", opts.ownLink);
+  const ownLinkHtml = leadInHtml("This link is only for you.", opts.ownLink);
   const copyHtml =
     `<strong style="color:#000000;">Writing a Rule for another community?</strong>` +
     ` <a href="${copyHref}" style="color:#000000;text-decoration:underline;">Make a copy</a>` +
