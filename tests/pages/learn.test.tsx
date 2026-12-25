@@ -112,7 +112,7 @@ describe("LearnPage", () => {
     }
     expect(
       screen.getByRole("heading", {
-        name: "A horizontal group still has a structure",
+        name: "Every group has a structure",
       }),
     ).toBeInTheDocument();
     expect(
@@ -135,16 +135,13 @@ describe("LearnPage", () => {
     expect(screen.getByText("Still have questions?")).toBeInTheDocument();
   });
 
-  it("marks the guide as the place to start, with its date in full", () => {
+  it("gives the guide alone a byline, with its date in full, and no card a chip", () => {
     render(<LearnPage />);
 
     const cards = within(screen.getByTestId("learn-article-grid"));
     const [guide, ...articles] = cards.getAllByRole("link");
-    for (const words of [
-      "Start here",
-      "CommunityRule Creative Team",
-      "18 February 2027",
-    ]) {
+    expect(cards.queryByText("Start here")).not.toBeInTheDocument();
+    for (const words of ["CommunityRule Creative Team", "18 February 2027"]) {
       expect(within(guide).getByText(words)).toBeInTheDocument();
       for (const article of articles) {
         expect(within(article).queryByText(words)).not.toBeInTheDocument();

@@ -17,7 +17,6 @@ function ContentContainerView({
   authorClasses,
   dateClasses,
   formattedDate,
-  badge,
   titleTag: TitleTag,
   titleId,
 }: ContentContainerViewProps) {
@@ -26,18 +25,13 @@ function ContentContainerView({
       {/* Content Container - gap between icon and text */}
       <div className={contentGapClasses}>
         {showLeadingImage ? (
-          <div className="flex h-[30px] items-center gap-[var(--space-100)]">
+          <div className="flex h-[30px] w-[60px] items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={iconImage}
               alt={iconAlt}
-              className="h-[30px] w-[60px] shrink-0 object-contain"
+              className="h-[30px] w-[60px] object-contain"
             />
-            {badge ? (
-              <span className="whitespace-nowrap rounded-full bg-[var(--color-gray-1000)] px-[var(--space-200)] py-[3px] text-x-small-paragraph text-[var(--color-gray-000)]">
-                {badge}
-              </span>
-            ) : null}
           </div>
         ) : null}
 

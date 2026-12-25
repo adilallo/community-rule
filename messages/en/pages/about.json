@@ -178,7 +178,12 @@
     "faq": "Read the FAQ",
     "faqHref": "/learn#faq",
     "or": "or",
-    "askOrganizer": "ask an organizer."
+    "askOrganizer": "ask an organizer.",
+    "art": {
+      "alt": "Whoever set up the group chat decides is crossed out and Members decide is written under it",
+      "crossedOut": ["Whoever set up", "the group chat", "decides"],
+      "answer": "Members decide"
+    }
   },
   "credits": {
     "heading": "Who made this",

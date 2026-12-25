@@ -11,6 +11,10 @@ export interface YourTurnViewProps {
   faqHref: string;
   or: string;
   askOrganizer: string;
+  artAlt: string;
+  /** The rule nobody wrote down, one entry per crossed out line. */
+  artCrossedOut: string[];
+  artAnswer: string;
   createRuleLink: ReturnType<typeof useCreateRuleLink>;
   onAskOrganizer: () => void;
 }

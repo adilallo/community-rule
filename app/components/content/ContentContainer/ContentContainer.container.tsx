@@ -35,7 +35,6 @@ const ContentContainerContainer = memo<ContentContainerProps>(
     showLeadingImage: showLeadingImageProp = true,
     showByline: showBylineProp = true,
     dateLabel,
-    badge,
     titleTag = sizeProp === "useCase" ? "h1" : "h3",
   }) => {
     const size = sizeProp;
@@ -137,7 +136,6 @@ const ContentContainerContainer = memo<ContentContainerProps>(
         authorClasses={authorClasses}
         dateClasses={dateClasses}
         formattedDate={formattedDate}
-        badge={badge}
         titleTag={titleTag}
         titleId={titleTag === "h1" ? "content-banner-title" : undefined}
       />
