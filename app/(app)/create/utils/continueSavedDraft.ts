@@ -5,9 +5,19 @@ import {
   omitEphemeralCreateFlowDraftFields,
   sameCreateFlowDraftSnapshot,
 } from "../../../../lib/create/draftHydrationUtils";
+import {
+  createFlowStateForEditingPublishedRule,
+  publishedRuleEditWouldReplaceDraft,
+} from "../../../../lib/create/beginEditingPublishedRule";
+import {
+  writeLastPublishedRule,
+  type StoredLastPublishedRule,
+} from "../../../../lib/create/lastPublishedRule";
+import { readPendingCommunityAvatarFile } from "../../../../lib/create/pendingCommunityAvatarUpload";
 import { readAnonymousCreateFlowState } from "./anonymousDraftStorage";
 import { readCoreValueDetailsFromLocalStorage } from "./coreValueDetailsLocalStorage";
-import { clearCardWords } from "./openCardStorage";
+import { clearCardWords, hasCardWords } from "./openCardStorage";
+import { readAccountDraft } from "./readAccountDraft";
 import { seedContinuedDraftLocalStorage } from "./seedContinuedDraftLocalStorage";
 
 /**
@@ -69,4 +79,65 @@ export async function continueSavedDraftFromProfile(
   }
   seedContinuedDraftLocalStorage(serverState);
   return serverState;
+}
+
+/** A logo picked before there was a session. When nobody can tell, it counts. */
+async function hasStagedLogo(): Promise<boolean> {
+  try {
+    return (await readPendingCommunityAvatarFile()) !== null;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * True when nothing in the browser's draft is missing from the account, so
+ * replacing it loses nothing. False when the account cannot be read.
+ */
+async function accountHoldsBrowserDraft(): Promise<boolean> {
+  const account = await readAccountDraft();
+  if (!account.ok || !account.draft) return false;
+  return (
+    !continueSavedDraftWouldReplaceBrowserDraft(account.draft) &&
+    !hasCardWords() &&
+    !(await hasStagedLogo())
+  );
+}
+
+/**
+ * Load a finished Rule into the browser for **Invite your members**. Asks first
+ * when that deletes a draft no other copy exists of. The account's draft is
+ * neither deleted nor mixed into the Rule.
+ *
+ * @returns `false` when they kept their draft: nothing has changed.
+ */
+export async function openRuleForInvitesFromProfile(
+  rule: StoredLastPublishedRule,
+  requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>,
+): Promise<boolean> {
+  const details = readCoreValueDetailsFromLocalStorage();
+  const draft: CreateFlowState = {
+    ...readAnonymousCreateFlowState(),
+    ...(Object.keys(details).length > 0
+      ? { coreValueDetailsByChipId: details }
+      : {}),
+  };
+  if (
+    publishedRuleEditWouldReplaceDraft(draft, rule) &&
+    !(await accountHoldsBrowserDraft())
+  ) {
+    const { invite, keep } = messages.draftQuestion;
+    const agreed = await requestConfirm({
+      title: invite.title,
+      description: invite.description,
+      proceedText: invite.proceed,
+      cancelText: keep,
+      keepFirst: true,
+    });
+    if (!agreed) return false;
+    clearCardWords();
+  }
+  writeLastPublishedRule(rule);
+  seedContinuedDraftLocalStorage(createFlowStateForEditingPublishedRule(rule));
+  return true;
 }

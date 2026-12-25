@@ -133,6 +133,16 @@ export function keepCopy(
   writeKeptCards([...readKeptCards(), { ruleId, copy }]);
 }
 
+/** True when a card holds words that are in this browser only. */
+export function hasCardWords(): boolean {
+  if (readKeptCards().length > 0) return true;
+  try {
+    return window.sessionStorage.getItem(OPEN_CARD_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** For when the draft these words belong to is gone. */
 export function clearCardWords(): void {
   clearOpenCard();
