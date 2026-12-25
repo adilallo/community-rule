@@ -259,6 +259,7 @@ function CreateFlowLayoutContent({
     [communitySaveMagicLinkError, communitySaveMagicLinkSubmitting],
   );
   const [saveSentEmail, setSaveSentEmail] = useState<string | null>(null);
+  const [saveResentCount, setSaveResentCount] = useState(0);
   const [connection, setConnection] = useState<"offline" | "restored" | null>(
     null,
   );
@@ -779,6 +780,7 @@ function CreateFlowLayoutContent({
       }
       // The new link replaces the first one, which no longer works.
       setTransferPendingFlag(saveId);
+      setSaveResentCount((count) => count + 1);
     } catch {
       setCommunitySaveMagicLinkError(communitySaveMessages.sendError);
     }
@@ -789,6 +791,15 @@ function CreateFlowLayoutContent({
     communitySaveMessages.sendError,
     saveLinkErrorCopy,
   ]);
+
+  // The save message has no close button, so it goes when the person moves on.
+  useEffect(() => {
+    if (currentStep !== "review") return;
+    return () => {
+      setSaveSentEmail(null);
+      setSaveResentCount(0);
+    };
+  }, [currentStep]);
 
   const isCompletedStep = currentStep === "completed";
   const isFinalReviewLike =
@@ -856,10 +867,11 @@ function CreateFlowLayoutContent({
   /** Toast stack above the footer; order is top → bottom. */
   const toasts: Array<{
     key: string;
-    status: "danger" | "positive" | "warning";
+    status: "default" | "danger" | "positive" | "warning";
+    leadingIconName?: "mail";
     title: string;
     description?: string;
-    onClose: () => void;
+    onClose?: () => void;
     actionLabel?: string;
     onAction?: () => void;
   }> = [
@@ -903,16 +915,20 @@ function CreateFlowLayoutContent({
       : null,
     saveSentEmail
       ? {
-          key: "magicLinkSuccess",
-          status: "positive" as const,
-          title: communitySaveMessages.sentToastTitle,
-          description: communitySaveMessages.sentToastDescription.replace(
-            "{email}",
-            saveSentEmail,
-          ),
+          // A new key makes each send its own message, so it is read out.
+          key: `magicLinkSuccess-${saveResentCount}`,
+          status: "default" as const,
+          leadingIconName: "mail" as const,
+          title:
+            saveResentCount > 0
+              ? communitySaveMessages.sentAgainToastTitle
+              : communitySaveMessages.sentToastTitle,
+          description: (saveResentCount > 0
+            ? communitySaveMessages.sentAgainToastDescription
+            : communitySaveMessages.sentToastDescription
+          ).replace("{email}", saveSentEmail),
           actionLabel: communitySaveMessages.sentToastAction,
           onAction: () => void handleResendSaveLink(),
-          onClose: () => setSaveSentEmail(null),
         }
       : null,
     tabConflictBanner
@@ -1161,6 +1177,7 @@ function CreateFlowLayoutContent({
               key={toast.key}
               type="toast"
               status={toast.status}
+              leadingIconName={toast.leadingIconName}
               title={toast.title}
               description={toast.description}
               onClose={toast.onClose}
