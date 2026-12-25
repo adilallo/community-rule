@@ -279,7 +279,7 @@ describe("Create flow decision-approaches page", () => {
       within(dialogAgain).getByRole("button", { name: "Core principle" }),
     );
     const principleField = within(dialogAgain).getByRole("textbox", {
-      name: "What do we hold to and why?",
+      name: "What do we believe and why?",
     });
     await user.clear(principleField);
     await user.type(principleField, "Edited principle");

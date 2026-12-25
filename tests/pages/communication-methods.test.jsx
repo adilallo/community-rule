@@ -273,7 +273,7 @@ describe("Create flow communication-methods page", () => {
       within(dialog).getByRole("button", { name: "Guidelines" }),
     );
     const textarea = within(dialog).getByRole("textbox", {
-      name: "What does this section say?",
+      name: "What does your community do?",
     });
     expect(textarea).not.toBeDisabled();
     expect(textarea).toHaveValue("Enter norms here");
@@ -361,7 +361,7 @@ describe("Create flow communication-methods page", () => {
       within(dialog).getByRole("button", { name: "Guidelines" }),
     );
     const textarea = within(dialog).getByRole("textbox", {
-      name: "What does this section say?",
+      name: "What does your community do?",
     });
     await user.clear(textarea);
     await user.type(textarea, "Updated norms");

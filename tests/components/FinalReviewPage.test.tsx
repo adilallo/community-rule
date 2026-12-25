@@ -674,7 +674,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
     ).toHaveValue("Accessibility");
     expect(screen.queryByText("Your value’s sections")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("textbox", { name: "How do you want to describe your value?" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "How do you want to describe this value?" })).toHaveValue("");
   });
 
   it("opens an agreement as the deck's list of sections, with Cancel until one changes", async () => {
@@ -1234,7 +1234,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
       screen.getByRole("textbox", { name: "Name this section" }),
     ).toHaveValue("Notes");
     expect(
-      screen.getByRole("textbox", { name: "What does this section say?" }),
+      screen.getByRole("textbox", { name: "What does your community do?" }),
     ).toHaveValue("Detail here");
   });
 
@@ -1275,7 +1275,7 @@ describe("FinalReviewScreen — chip edit modal save semantics", () => {
     const dialog = await screen.findByRole("dialog");
     openSection("Notes");
     fireEvent.change(
-      screen.getByRole("textbox", { name: "What does this section say?" }),
+      screen.getByRole("textbox", { name: "What does your community do?" }),
       { target: { value: "Saved detail" } },
     );
     openSection("Done");

@@ -99,7 +99,12 @@ describe("the sections of an own value", () => {
       }),
       "Sharing",
     );
-    expect(button("Next")).toBeEnabled();
+    await press("Next");
+    const description = within(dialog()).getByRole("textbox", {
+      name: "How do you want to describe your new value?",
+    });
+    expect(description).toHaveAttribute("placeholder", "Value description");
+    expect(description).toHaveAccessibleDescription(/0\/200/);
   });
 
   it("adds a section from the picker and saves it after the others", async () => {

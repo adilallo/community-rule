@@ -139,6 +139,108 @@ for (const { gap, ...viewport } of WINDOWS) {
   }
 }
 
+/** Doubles the text and leaves everything else its size. */
+const doubleText = (page: Page, inside: string) =>
+  page.evaluate((selector) => {
+    const all = [...document.querySelectorAll<HTMLElement>(`${selector} *`)];
+    const sizes = all.map((element) => {
+      const { fontSize, lineHeight } = getComputedStyle(element);
+      return [parseFloat(fontSize), parseFloat(lineHeight)];
+    });
+    all.forEach((element, index) => {
+      element.style.fontSize = `${sizes[index]![0]! * 2}px`;
+      element.style.lineHeight = `${sizes[index]![1]! * 2}px`;
+    });
+  }, inside);
+
+/** The cards of a deck and its tile for writing your own. */
+const readTiles = (page: Page) =>
+  page.evaluate(() => {
+    const type = (element: Element) => {
+      const { fontSize, lineHeight, fontWeight } = getComputedStyle(element);
+      return [fontSize, lineHeight, fontWeight].join(" ");
+    };
+    const grid = document.querySelector(
+      '[data-figma-node="19750:19149"] .grid',
+    )!;
+    const all = [...grid.children].map((tile) => {
+      const isOwn = tile.matches("button");
+      const [name, sentence] = [
+        ...(isOwn ? tile : tile.querySelector("[data-card-id]")!).children,
+      ];
+      const box = tile.getBoundingClientRect();
+      const style = getComputedStyle(tile);
+      const inside = (side: "Top" | "Right" | "Bottom" | "Left") =>
+        parseFloat(style[`padding${side}`]) +
+        parseFloat(style[`border${side}Width`]);
+      const nameBox = name!.getBoundingClientRect();
+      return {
+        isOwn,
+        top: box.top,
+        left: box.left,
+        bottom: box.bottom,
+        look: {
+          height: Math.round(box.height * 10) / 10,
+          padding: [
+            inside("Top"),
+            inside("Right"),
+            inside("Bottom"),
+            inside("Left"),
+          ],
+          words: [nameBox.top - box.top, nameBox.left - box.left].map(
+            Math.round,
+          ),
+          gap: Math.round(
+            sentence!.getBoundingClientRect().top - nameBox.bottom,
+          ),
+          name: type(name!.firstElementChild!),
+          sentence: type(sentence!),
+          runsOver: tile.scrollHeight > tile.clientHeight,
+        },
+      };
+    });
+    const own = all.find(({ isOwn }) => isOwn)!;
+    const above = all.filter(
+      ({ bottom, left }) => bottom < own.top && left === own.left,
+    );
+    return {
+      own: own.look,
+      cards: all.filter(({ isOwn }) => !isOwn).map(({ look }) => look),
+      spaceAbove: own.top - Math.max(...above.map(({ bottom }) => bottom)),
+    };
+  });
+
+for (const { size, ...viewport } of [
+  { width: 390, height: 844, size: 100 },
+  { width: 1024, height: 768, size: 100 },
+  { width: 1280, height: 800, size: 100 },
+  { width: 390, height: 844, size: 200 },
+  { width: 1024, height: 768, size: 200 },
+  { width: 1280, height: 800, size: 200 },
+]) {
+  test.describe(`writing your own at ${viewport.width}, text at ${size} percent`, () => {
+    test.use({ viewport });
+
+    for (const { path, draft } of PATHS) {
+      for (const deck of DECKS) {
+        test(`${deck.step} on ${path} has a tile like its cards`, async ({
+          page,
+        }) => {
+          await openDeck(page, deck, draft);
+          await seeAll(page);
+          if (size === 200) await doubleText(page, "main");
+          const { own, cards, spaceAbove } = await readTiles(page);
+          expect(own.gap).toBe(6);
+          expect(own.padding).toEqual([16, 16, 16, 16]);
+          expect(own.runsOver).toBe(false);
+          for (const card of cards) expect(card).toEqual(own);
+          expect(spaceAbove).toBeCloseTo(12, 0);
+        });
+      }
+    }
+  });
+}
+
 /** Where the title, the agreements and See all sit between the two bars. */
 const readPlace = (page: Page) =>
   page.evaluate(() => {
@@ -602,17 +704,7 @@ for (const width of [320, 390]) {
           JSON.stringify(draftFor([one])),
         );
         await page.reload({ waitUntil: "networkidle" });
-        await page.evaluate(() => {
-          const all = [...document.querySelectorAll<HTMLElement>("footer *")];
-          const sizes = all.map((element) => {
-            const { fontSize, lineHeight } = getComputedStyle(element);
-            return [parseFloat(fontSize), parseFloat(lineHeight)];
-          });
-          all.forEach((element, index) => {
-            element.style.fontSize = `${sizes[index]![0]! * 2}px`;
-            element.style.lineHeight = `${sizes[index]![1]! * 2}px`;
-          });
-        });
+        await doubleText(page, "footer");
         const place = await readSentence(page);
         expect(place.shown.text).toBe(asRead(one.short));
         expect(place.line.bottom).toBeLessThanOrEqual(place.back.top);

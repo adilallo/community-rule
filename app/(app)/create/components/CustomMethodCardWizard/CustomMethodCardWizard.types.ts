@@ -37,7 +37,7 @@ export interface CustomMethodCardWizardViewProps {
   words: CardDialogCopy;
   place: CustomMethodCardWizardPlace;
   wizardStep: 1 | 2 | 3;
-  /** The value already has a name, so step 1 does not call it new. */
+  /** The value already has a name, so no step calls it new. */
   isExisting: boolean;
   title: string;
   description: string;

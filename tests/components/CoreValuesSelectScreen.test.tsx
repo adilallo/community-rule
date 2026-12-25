@@ -9,7 +9,8 @@ const SIGNALS_STEP = "Signals of violation";
 const ADD_TO_RULE = "Add to Rule";
 const CUSTOMIZE_NAME = "What do you call this value?";
 const NEW_NAME = "What do you call your community’s new value?";
-const DESCRIPTION_STEP = "How do you want to describe your value?";
+const CUSTOMIZE_DESCRIPTION = "How do you want to describe this value?";
+const NEW_DESCRIPTION = "How do you want to describe your new value?";
 const SECTIONS_STEP = "Your value’s sections";
 
 describe("CoreValuesSelectScreen", () => {
@@ -349,7 +350,7 @@ describe("CoreValuesSelectScreen", () => {
     ).toHaveValue("Accessibility");
     expect(screen.queryByText(SECTIONS_STEP)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("textbox", { name: DESCRIPTION_STEP })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: CUSTOMIZE_DESCRIPTION })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
       await screen.findByText(SECTIONS_STEP),
@@ -375,7 +376,7 @@ describe("CoreValuesSelectScreen", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Customize" }));
     expect(await screen.findByRole("textbox", { name: CUSTOMIZE_NAME })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("textbox", { name: DESCRIPTION_STEP })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: CUSTOMIZE_DESCRIPTION })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(
       await screen.findByRole("button", {
@@ -462,7 +463,7 @@ describe("CoreValuesSelectScreen", () => {
       fireEvent.change(nameInput, { target: { value: label } });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       const descriptionInput =
-        await screen.findByRole("textbox", { name: DESCRIPTION_STEP });
+        await screen.findByRole("textbox", { name: NEW_DESCRIPTION });
       expect(descriptionInput).toHaveValue("");
       fireEvent.change(descriptionInput, {
         target: { value: "A community-authored value." },
@@ -485,7 +486,7 @@ describe("CoreValuesSelectScreen", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
       fireEvent.change(
-        await screen.findByRole("textbox", { name: DESCRIPTION_STEP }),
+        await screen.findByRole("textbox", { name: NEW_DESCRIPTION }),
         { target: { value: "A community-authored value." } },
       );
       fireEvent.click(screen.getByRole("button", { name: "Next" }));

@@ -20,6 +20,7 @@ import {
 import type { CustomMethodCardWizardViewProps } from "./CustomMethodCardWizard.types";
 
 function StepFields({
+  copy,
   words,
   wizardStep,
   title,
@@ -31,7 +32,7 @@ function StepFields({
   onDescriptionChange,
   onOpenPart,
   onOpenPickKind,
-}: Omit<CustomMethodCardWizardViewProps, "bodyRef" | "copy"> & {
+}: Omit<CustomMethodCardWizardViewProps, "bodyRef"> & {
   stepTitle: string;
 }) {
   switch (wizardStep) {
@@ -51,6 +52,7 @@ function StepFields({
           hasFormHeader={false}
           hasHelpIcon={false}
           label={stepTitle}
+          placeholder={copy.steps[2].placeholder}
           value={description}
           maxLength={CUSTOM_METHOD_CARD_WIZARD_MAX_DESCRIPTION_CHARS}
           onChange={(event) => onDescriptionChange(event.target.value)}
@@ -90,8 +92,8 @@ function CustomMethodCardWizardViewComponent({
   const { copy, words, place, wizardStep, part } = props;
   const step = copy.steps[wizardStep];
   const stepTitle =
-    wizardStep === 1 && props.isExisting
-      ? copy.steps[1].existingTitle
+    props.isExisting && "existingTitle" in step
+      ? step.existingTitle
       : step.title;
   const partTitle = part ? addedPartTitle(part, words.addSection) : "";
   const valueName = props.title.trim();
@@ -144,6 +146,7 @@ function CustomMethodCardWizardViewComponent({
             canMove={props.canMove}
             isUploading={props.isUploading}
             uploadFile={props.onUploadFile}
+            textLabel={copy.fieldModals.text.contentLabel}
             fileHint={copy.fieldModals.upload.uploadHint}
             onPart={props.onPartChange}
             onMove={props.onMovePart}

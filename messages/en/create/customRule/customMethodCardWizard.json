@@ -7,8 +7,10 @@
       "description": "This is the value’s name on your Rule."
     },
     "2": {
-      "title": "How do you want to describe your value?",
-      "description": "One sentence that says what this value covers. It shows under the name."
+      "title": "How do you want to describe your new value?",
+      "existingTitle": "How do you want to describe this value?",
+      "description": "This shows with the name and says what the value means to your community.",
+      "placeholder": "Value description"
     },
     "3": {
       "title": "Your value’s sections",
@@ -35,6 +37,9 @@
     }
   },
   "fieldModals": {
+    "text": {
+      "contentLabel": "What does this section say?"
+    },
     "badges": {
       "addOptionLabel": "Add a choice"
     },

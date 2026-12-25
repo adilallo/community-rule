@@ -47,12 +47,13 @@ const STEPS: CustomMethodCardWizardPlace = { view: "steps" };
 function rowFor(
   block: CustomMethodCardFieldBlock,
   words: CardDialogCopy,
+  textQuestion: string,
   uploadingLine: string,
 ): MethodCardRow {
   const { addSection, rowState } = words;
   const finished = facetBlockHasContent(block);
   const question = {
-    text: addSection.contentLabel,
+    text: textQuestion,
     badges: addSection.choicesLabel,
     upload: "",
     proportion: "",
@@ -214,6 +215,7 @@ function WizardSession({
           rowFor(
             block,
             words,
+            copy.fieldModals.text.contentLabel,
             runningPartIds.includes(block.id) ? tUpload("uploading") : "",
           ),
         )}

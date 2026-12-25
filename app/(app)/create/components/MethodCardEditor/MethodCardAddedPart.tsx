@@ -20,6 +20,11 @@ type AddedPartContentProps = {
   isUploading: boolean;
   uploadFile: UploadSectionFile;
   /**
+   * The question over a text section.
+   * @default The question of an agreement
+   */
+  textLabel?: string;
+  /**
    * What kind of file fits.
    * @default The line for an agreement
    */
@@ -31,6 +36,7 @@ function AddedPartContent({
   part,
   isUploading,
   uploadFile,
+  textLabel,
   fileHint,
   onPart,
 }: AddedPartContentProps) {
@@ -42,7 +48,7 @@ function AddedPartContent({
     case "text":
       return (
         <MethodCardTextField
-          label={words.contentLabel}
+          label={textLabel ?? words.contentLabel}
           value={part.placeholderText}
           placeholder={m.cardDialog.textPlaceholder}
           onChange={(placeholderText) => onPart({ placeholderText })}

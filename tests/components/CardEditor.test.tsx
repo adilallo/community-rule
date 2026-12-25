@@ -553,7 +553,7 @@ describe("a card's own sections and the ones a community added", () => {
       within(dialog()).getByRole("textbox", { name: "Name this section" }),
     ).toHaveValue("Applies to");
     const text = within(dialog()).getByRole("textbox", {
-      name: "What does this section say?",
+      name: "What does your community do?",
     });
     expect(text).toHaveValue(
       added?.[0]?.kind === "text" ? added[0].placeholderText : undefined,
@@ -622,7 +622,7 @@ describe("adding a section", () => {
     await addSection("Text", "Lost phones");
     await user.type(
       within(dialog()).getByRole("textbox", {
-        name: "What does this section say?",
+        name: "What does your community do?",
       }),
       "Tell a keeper the same day.",
     );

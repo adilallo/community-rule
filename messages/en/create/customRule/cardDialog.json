@@ -28,7 +28,7 @@
     "hint": "Text, choices, a file or a percentage",
     "pickTitle": "Pick what the section holds",
     "nameLabel": "Name this section",
-    "contentLabel": "What does this section say?",
+    "contentLabel": "What does your community do?",
     "choicesLabel": "Which choices do people have?",
     "fileLabel": "Which file belongs here?",
     "fileHint": "You can add an image or a PDF to this agreement.",
@@ -85,16 +85,16 @@
     "membership": {
       "eligibility": "Who does this cover and why?",
       "joiningProcess": "Who does what and when?",
-      "expectations": "What do we expect and where does it stop?"
+      "expectations": "What do we ask of members and what are the limits?"
     },
     "decisionApproaches": {
-      "corePrinciple": "What do we hold to and why?",
+      "corePrinciple": "What do we believe and why?",
       "applicableScope": "What does this cover?",
       "stepByStepInstructions": "What happens first and what happens next?",
       "objectionsDeadlocks": "What happens when someone objects or we get stuck?"
     },
     "conflictManagement": {
-      "corePrinciple": "What do we hold to and why?",
+      "corePrinciple": "What do we believe and why?",
       "applicableScope": "What does this cover?",
       "processProtocol": "Who does what and when?",
       "restorationFallbacks": "Who is protected and what do we do if this fails?"
