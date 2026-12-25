@@ -89,4 +89,13 @@ describe("TextBlock", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
+
+  it("sets the title in the heading face and leaves a line between paragraphs", () => {
+    render(<TextBlock title="Trust" body={"First.\n\nSecond."} />);
+    expect(screen.getByRole("heading", { name: "Trust" })).toHaveClass(
+      "font-bricolage-grotesque",
+    );
+    expect(screen.getByText("First.").parentElement).toHaveClass("gap-5");
+    expect(screen.getByText("Second.").tagName).toBe("P");
+  });
 });

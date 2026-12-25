@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PREVIEW_SURFACE_TINTS } from "../../lib/create/previewSurfaceColor";
 import {
   createFlowStateFromPublishedRule,
   isPublishedRuleHydratePatchIncomplete,
@@ -423,5 +424,18 @@ describe("createFlowStateFromPublishedRule", () => {
       },
     });
     expect(partial.sections).toEqual([]);
+  });
+
+  it.each([
+    ["keeps the Rule's own color", "hsl(23, 48%, 82%)", "hsl(23, 48%, 82%)"],
+    ["opens a Rule without a color on teal", undefined, PREVIEW_SURFACE_TINTS[0]],
+  ])("%s", (_name, surfaceColor, expected) => {
+    const partial = createFlowStateFromPublishedRule({
+      id: "rule-3",
+      title: "Elm",
+      summary: "",
+      document: { coreValues: [], surfaceColor },
+    });
+    expect(partial.previewSurfaceColor).toBe(expected);
   });
 });

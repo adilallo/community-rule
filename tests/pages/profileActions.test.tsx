@@ -257,7 +257,7 @@ describe("Profile: making a copy of a Rule", () => {
   });
 
   describe.each([
-    ["an example Rule", () => duplicateUseCaseTemplate("mutual-aid")],
+    ["an example Rule", () => duplicateUseCaseTemplate("mutual-aid", RULE.title)],
     ["an invitation", () => makeCopyPublishedRule("r9", RULE.title)],
     ["Profile", () => duplicatePublishedRule("r9")],
   ])("from %s", (_from, makeCopy) => {

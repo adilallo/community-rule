@@ -100,18 +100,26 @@ describe("Workshop form keeps focus", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("stays on Send and says so when a send fails", async () => {
-    send.mockResolvedValue(new Response("{}", { status: 500 }));
-    show();
-    fillAll();
-    const button = document.querySelector(
-      'button[type="submit"]',
-    ) as HTMLButtonElement;
-    button.focus();
-    submit();
-    expect(await screen.findByText(errors.failed)).toBeVisible();
-    expect(button).toHaveFocus();
-  });
+  it.each(["Send", "a field"])(
+    "puts focus on Send and says so under it when a send from %s fails",
+    async (from) => {
+      send.mockResolvedValue(new Response("{}", { status: 500 }));
+      show();
+      // There before its words, or they would not be read out.
+      const line = screen.getByRole("alert");
+      expect(line).toBeEmptyDOMElement();
+      fillAll();
+      const button = document.querySelector(
+        'button[type="submit"]',
+      ) as HTMLButtonElement;
+      (from === "Send" ? button : field("email")).focus();
+      submit();
+      await waitFor(() => expect(line).toHaveTextContent(errors.failed));
+      expect(button.nextElementSibling).toBe(line);
+      await waitFor(() => expect(button).toHaveFocus());
+      expect(field("organizationName")).toHaveValue("Test Housing Co-op");
+    },
+  );
 
   it("shows the server's reason for a refusal beside Send", async () => {
     const message = "Too many signups. Ask an organizer.";
@@ -124,10 +132,13 @@ describe("Workshop form keeps focus", () => {
     show();
     fillAll();
     submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(message),
+    );
+    // Described by the same words, the button would have them read out twice.
     expect(
       document.querySelector('button[type="submit"]'),
-    ).toHaveAccessibleDescription(message);
+    ).not.toHaveAccessibleDescription();
     expect(screen.queryByText(errors.rateLimited)).toBeNull();
     expect(field("organizationName")).toHaveValue("Test Housing Co-op");
   });
@@ -141,8 +152,8 @@ describe("Workshop form keeps focus", () => {
     show();
     fillAll();
     submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      errors.rateLimited,
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(errors.rateLimited),
     );
   });
 

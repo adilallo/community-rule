@@ -34,6 +34,8 @@ export interface WorkshopSignupViewProps {
   sentTitleRef: RefObject<HTMLHeadingElement | null>;
   /** The answers on their way, `null` when nothing is being sent. */
   sentValues: WorkshopFormValues | null;
+  /** Width of the resting button, kept while its label is the shorter one. */
+  sendWidth: number | undefined;
   onSubmit: (_event: FormEvent<HTMLFormElement>) => void;
   onFormClick: (_event: MouseEvent<HTMLFormElement>) => void;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthModal } from "../../../../../contexts/AuthModalContext";
 import { useTranslation } from "../../../../../contexts/MessagesContext";
@@ -8,6 +8,7 @@ import {
   duplicateUseCaseTemplate,
   fetchAuthSession,
 } from "../../../../../../lib/create/api";
+import { copyReadyPath } from "../../../../../(app)/create/utils/copyReadyPath";
 import type { UseCaseDetailSlug } from "../../../../../../lib/useCaseSyntheticPost";
 import type { UseCaseCompletedRuleFixture } from "../../../../../../lib/useCaseCompletedRule";
 
@@ -31,7 +32,10 @@ export function useUseCaseCompletedRuleActions({
   const pathname = usePathname();
   const { openLogin } = useAuthModal();
   const t = useTranslation("pages.useCasesCompletedRule.topNav");
-  const [duplicateBusy, setDuplicateBusy] = useState(false);
+  const copyBusy = useRef(false);
+  /** Whose account the copy goes to. The dialog is open while this is set. */
+  const [copyEmail, setCopyEmail] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const copyPageLink = useCallback(async () => {
     if (typeof window === "undefined") return false;
@@ -63,60 +67,66 @@ export function useUseCaseCompletedRuleActions({
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   }, [fixture.summary, fixture.title]);
 
-  const handleDuplicate = useCallback(async () => {
-    if (duplicateBusy) return;
+  const askToLogIn = useCallback(() => {
+    openLogin({
+      nextPath:
+        pathname && pathname.length > 0 ? pathname : `/use-cases/${slug}/rule`,
+    });
+  }, [openLogin, pathname, slug]);
 
+  const openCopy = useCallback(async () => {
+    if (copyBusy.current) return;
+    copyBusy.current = true;
     setActionBanner(null);
-    const { user } = await fetchAuthSession();
-    if (!user) {
-      openLogin({
-        nextPath:
-          pathname && pathname.length > 0
-            ? pathname
-            : `/use-cases/${slug}/rule`,
-      });
-      return;
-    }
-
-    setDuplicateBusy(true);
-    const res = await duplicateUseCaseTemplate(slug);
-    setDuplicateBusy(false);
-
-    if (res.ok === false) {
-      if (res.status === 401) {
-        openLogin({
-          nextPath:
-            pathname && pathname.length > 0
-              ? pathname
-              : `/use-cases/${slug}/rule`,
-        });
-        return;
-      }
-
+    const { user, failed } = await fetchAuthSession();
+    copyBusy.current = false;
+    if (user) {
+      setCopyFailed(false);
+      setCopyEmail(user.email);
+    } else if (failed) {
       setActionBanner({
         key: "duplicateFailed",
         status: "danger",
         title: t("duplicateFailedTitle"),
-        description:
-          res.status === 404 ? t("duplicateNotFoundDescription") : res.error,
+        description: t("duplicateFailedDescription"),
       });
-      return;
+    } else {
+      askToLogIn();
     }
+  }, [askToLogIn, setActionBanner, t]);
 
-    router.push("/profile");
-  }, [
-    duplicateBusy,
-    openLogin,
-    pathname,
-    router,
-    setActionBanner,
-    slug,
-    t,
-  ]);
+  const closeCopy = useCallback(() => {
+    if (!copyBusy.current) setCopyEmail(null);
+  }, []);
+
+  const confirmCopy = useCallback(
+    async (communityName: string) => {
+      if (copyBusy.current) return;
+      copyBusy.current = true;
+      setCopyFailed(false);
+      const result = await duplicateUseCaseTemplate(slug, communityName);
+      if (result.ok === true) {
+        router.push(copyReadyPath(result));
+        return;
+      }
+      copyBusy.current = false;
+      if (result.status === 401) {
+        setCopyEmail(null);
+        askToLogIn();
+        return;
+      }
+      setCopyFailed(true);
+    },
+    [askToLogIn, router, slug],
+  );
 
   return {
     copyPageLink,
     mailtoPageLink,
-    handleDuplicate,
+    copyEmail,
+    copyFailed,
+    openCopy,
+    closeCopy,
+    confirmCopy,
   };
 }

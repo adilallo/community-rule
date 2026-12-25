@@ -9,7 +9,10 @@ export type TemplatePath = {
   mode: TemplatePathMode;
 };
 
-export type TemplateChipSet = Record<DeckId | "coreValues", string[]>;
+export type TemplateChipSet = Record<DeckId | "coreValues", string[]> & {
+  /** By card id. A card without an entry covers what its catalog text says. */
+  decisionScopes?: Record<string, string[]>;
+};
 
 /**
  * Persistent template-path pin. Kept for the rest of the wizard so decks skip

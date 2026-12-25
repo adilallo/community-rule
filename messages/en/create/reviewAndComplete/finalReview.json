@@ -1,13 +1,13 @@
 {
   "title": "Review your Rule",
-  "description": "Open a value or card to read it in full or change its words.",
-  "editPublishedTitle": "Edit your CommunityRule",
-  "editPublishedDescription": "Update what others see on your Rule. Save and exit or Finish applies the changes.",
+  "description": "Open a value or agreement to read it in full or change its words.",
+  "editPublishedTitle": "Edit your Rule",
+  "editPublishedDescription": "Open a value or agreement to read it in full or change its words.",
   "ruleCardTitleFallback": "Your community",
   "addValue": "Add value",
-  "addCard": "Add card",
+  "addCard": "Add agreement",
   "addValueAria": "Add a value",
-  "addCardAria": "Add a {section} card",
+  "addCardAria": "Add a {section} agreement",
   "noSignalsFlag": "You have not said what breaking this value looks like. Add it so members can tell when it happens.",
   "flags": {
     "noValues": "No values yet. You can add them any time.",

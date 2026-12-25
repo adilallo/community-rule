@@ -44,6 +44,8 @@ export interface TemplateChipDetail {
   categoryName: string;
   groupKey: TemplateFacetGroupKey | null;
   body: string;
+  /** What the card decides in this template, when that is not its catalog text. */
+  decisionScopes?: string[];
 }
 
 /**
@@ -196,6 +198,10 @@ function templateChipsToReviewData(slug: string): ReviewData | null {
         categoryName: group.categoryName,
         groupKey: group.groupKey,
         body: "",
+        ...(group.groupKey === "decisionApproaches" &&
+        chips.decisionScopes?.[id]
+          ? { decisionScopes: chips.decisionScopes[id] }
+          : {}),
       };
       chipOptions.push({
         id,

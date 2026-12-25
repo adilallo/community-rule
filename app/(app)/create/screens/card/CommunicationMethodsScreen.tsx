@@ -45,7 +45,6 @@ export function CommunicationMethodsScreen() {
     compactCardIds,
     recommendationsReady,
     compactLimit,
-    showsEveryCard,
     adviceFor,
   } = useMethodCardDeckOrdering("communication", mergedMethods, selectedIds);
   const { openCard, openOwnCard, dialogs } = useMethodCardEditor(
@@ -60,7 +59,7 @@ export function CommunicationMethodsScreen() {
   return (
     <>
       <CreateFlowDeckShell
-        startsAtTop={expanded || showsEveryCard}
+        startsAtTop={expanded}
         header={
           <CreateFlowHeaderLockup
             title={comm.page.compactTitle}
@@ -73,7 +72,7 @@ export function CommunicationMethodsScreen() {
           cards={sampleCards}
           selectedIds={selectedIds}
           onCardSelect={(id) => openCard("communication", id)}
-          expanded={expanded || showsEveryCard}
+          expanded={expanded}
           onToggleExpand={() => {
             markCreateFlowInteraction();
             setExpanded((prev) => !prev);

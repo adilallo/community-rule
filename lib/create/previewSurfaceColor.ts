@@ -1,9 +1,29 @@
 const QUANTIZE_SHIFT = 4;
 /** Ignore only fully clear pixels so a translucent logo fill still counts. */
 const MIN_ALPHA = 16;
-/** Black card type needs a light fill. Dark logo colors are lifted to this. */
+/** A photo color too dark for the card's text is lifted to this. */
 const CARD_FILL_LIGHTNESS = 0.82;
 const CARD_FILL_MAX_SATURATION = 0.48;
+/** `--color-content-invert-tertiary`, the palest text drawn on the color. */
+const PALEST_TEXT_CHANNEL = 0x46;
+/** 4.5 to 1, with room for a browser rounding each channel. */
+const MIN_TEXT_CONTRAST = 4.55;
+
+/**
+ * The 50 steps of teal, kiwi, lime, yellow, rust, magenta, lavender and royal
+ * blue in `app/tailwind.css`. Saved drafts accept only whole-number `hsl(...)`,
+ * so each is the nearest one, at most 1 of 255 away from its token.
+ */
+export const PREVIEW_SURFACE_TINTS = [
+  "hsl(174, 97%, 89%)",
+  "hsl(145, 92%, 89%)",
+  "hsl(72, 92%, 89%)",
+  "hsl(58, 94%, 89%)",
+  "hsl(6, 90%, 91%)",
+  "hsl(341, 87%, 93%)",
+  "hsl(259, 86%, 93%)",
+  "hsl(234, 96%, 89%)",
+] as const;
 
 function rgbToHsl(
   r: number,
@@ -50,19 +70,62 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   ];
 }
 
+function luminance(channels: readonly number[]): number {
+  const [r, g, b] = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const PALEST_TEXT_LUMINANCE = luminance([
+  PALEST_TEXT_CHANNEL,
+  PALEST_TEXT_CHANNEL,
+  PALEST_TEXT_CHANNEL,
+]);
+
+const STORED_SURFACE_COLOR = /^hsl\((\d{1,3}), (\d{1,3})%, (\d{1,3})%\)$/;
+
 /**
- * Keep an already-light logo color. Lift a dark one to a pale tint of the
- * same hue so the card’s black type stays readable.
+ * `value` when it is a color this module writes and text on it is readable.
+ * Anything read from a saved Rule goes through here before it reaches a style.
+ */
+export function readableSurfaceColor(value: unknown): string | undefined {
+  const match =
+    typeof value === "string" ? value.match(STORED_SURFACE_COLOR) : null;
+  if (!match) return undefined;
+  const [h, s, l] = match.slice(1).map(Number);
+  if (h > 360 || s > 100 || l > 100) return undefined;
+  const fill = luminance(hslToRgb(h / 360, s / 100, l / 100));
+  const contrast = (fill + 0.05) / (PALEST_TEXT_LUMINANCE + 0.05);
+  return contrast >= MIN_TEXT_CONTRAST ? match[0] : undefined;
+}
+
+/** The color behind a finished Rule. Rules finished before colors were saved keep teal. */
+export function ruleSurfaceColor(document: unknown): string {
+  const stored =
+    document && typeof document === "object" && "surfaceColor" in document
+      ? document.surfaceColor
+      : undefined;
+  return (
+    readableSurfaceColor(stored) ?? "var(--color-surface-invert-brand-teal)"
+  );
+}
+
+function storedHsl(h: number, s: number, l: number): string {
+  return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+}
+
+/**
+ * Keep a photo color the card's text can be read on. Lift any other to a pale
+ * tint of the same hue.
  */
 export function readableCardFill(r: number, g: number, b: number): string {
   const { h, s, l } = rgbToHsl(r, g, b);
-  if (l >= 0.7) return `rgb(${r}, ${g}, ${b})`;
-  const [rr, gg, bb] = hslToRgb(
-    h,
-    Math.min(s, CARD_FILL_MAX_SATURATION),
-    CARD_FILL_LIGHTNESS,
+  return (
+    readableSurfaceColor(storedHsl(h, s, l)) ??
+    storedHsl(h, Math.min(s, CARD_FILL_MAX_SATURATION), CARD_FILL_LIGHTNESS)
   );
-  return `rgb(${rr}, ${gg}, ${bb})`;
 }
 
 /**
@@ -109,25 +172,21 @@ export function mostCommonOpaqueColor(data: Uint8ClampedArray): string | null {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-/**
- * Light random fill. Hue is free; lightness stays high so the card’s black
- * type remains readable.
- */
+/** One of the eight tints, for a Rule with no photo. */
 export function randomPreviewSurfaceColor(
   random: () => number = Math.random,
 ): string {
-  const hue = Math.floor(random() * 360);
-  const saturation = 50 + Math.floor(random() * 35);
-  const lightness = 76 + Math.floor(random() * 12);
-  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+  return PREVIEW_SURFACE_TINTS[
+    Math.floor(random() * PREVIEW_SURFACE_TINTS.length)
+  ];
 }
 
-const STORED_PREVIEW_SURFACE_COLOR =
-  /^hsl\(\d{1,3}, \d{1,3}%, \d{1,3}%\)$/;
-
-/** True when `value` is a draft-stored review-card fallback fill. */
+/**
+ * True for one of the eight tints. False for a photo's color, and for the
+ * free random color older drafts hold, so both are picked again without a photo.
+ */
 export function isPreviewSurfaceColor(value: string): boolean {
-  return STORED_PREVIEW_SURFACE_COLOR.test(value);
+  return (PREVIEW_SURFACE_TINTS as readonly string[]).includes(value);
 }
 
 function imageNeedsCors(url: string): boolean {

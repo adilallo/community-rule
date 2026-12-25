@@ -1,9 +1,8 @@
 {
   "_comment": "Print, PDF and RULE.md copy. Figma Print / Notes for the build (25035:48180) and Print / Rule pages 1–4.",
-  "takeaway": "Has your Rule changed how your community works? Tell an organizer what changed at",
+  "takeaway": "Has your Rule changed how your community works?",
+  "takeawayLink": "Tell an organizer what changed.",
   "credit": "Written with CommunityRule. communityrule.info",
-  "signalsLead": "Signals of violation.",
-  "sharedTermsHeading": "Shared terms",
   "ruleMdFilename": "RULE.md",
   "agreementHeading": "Agreement",
   "agreementNotYet": "Not yet agreed",

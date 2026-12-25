@@ -8,12 +8,23 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreateFlowProvider, useCreateFlow } from "./context/CreateFlowContext";
 import { CreateFlowUploadBusyProvider, useCreateFlowUploadBusy } from "./context/CreateFlowUploadBusyContext";
+import {
+  TemplateShownProvider,
+  useTemplateShown,
+} from "./context/TemplateShownContext";
 import { CreateFlowFinishingProvider } from "./context/CreateFlowFinishingContext";
+import {
+  CompletedNoticeContext,
+  type CompletedNotice,
+  type CompletedNoticeAbout,
+  type ShowCompletedNotice,
+} from "./context/CompletedNoticeContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import { useKeepPlaceOnLayoutSwitch } from "./hooks/useKeepPlaceOnLayoutSwitch";
 import { useCommunityCardStep } from "./hooks/useCommunityCardStep";
@@ -28,7 +39,6 @@ import CreateFlowTopNav from "../../components/navigation/CreateFlowTopNav";
 import {
   CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY,
   CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
-  CREATE_FLOW_REVIEW_RETURN_QUERY_KEY,
   getNextStep,
   parseReviewReturnSearchParam,
   templatePathSkippedCommunityRedirect,
@@ -53,7 +63,7 @@ import {
 } from "./utils/createFlowPaths";
 import { getProportionBarProgressForCreateFlowStep } from "./utils/createFlowProportionProgress";
 import Button from "../../components/buttons/Button";
-import type { CreateFlowStep } from "./types";
+import type { CreateFlowState, CreateFlowStep } from "./types";
 import { isValidCreateFlowSaveEmail } from "../../../lib/create/isValidCreateFlowSaveEmail";
 import { buildCreateFlowDraftPayload } from "../../../lib/create/buildCreateFlowDraftPayload";
 import {
@@ -77,15 +87,16 @@ import {
 } from "../../../lib/create/publishedDocumentToCreateFlowState";
 import { METHOD_FACET_API_SECTION_IDS } from "../../../lib/create/customRuleFacets";
 import { readLastPublishedRule } from "../../../lib/create/lastPublishedRule";
-import {
-  createFlowStateForEditingPublishedRule,
-  publishedRuleEditWouldReplaceDraft,
-} from "../../../lib/create/beginEditingPublishedRule";
+import { forgetFlushedCommunityAvatarUrl } from "../../../lib/create/flushPendingCommunityAvatar";
+import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
+import { ruleSurfaceColor } from "../../../lib/create/previewSurfaceColor";
 import { useAsyncConfirm } from "../../hooks/useAsyncConfirm";
 import {
   CREATE_FLOW_COPIED_QUERY,
   CREATE_FLOW_COPIED_VALUE,
 } from "../../../lib/create/invitePaths";
+import { useEditFinishedRule } from "./hooks/useEditFinishedRule";
+import { useLastPublishedRule } from "./hooks/useLastPublishedRule";
 import { createFlowStateHasAnswers } from "../../../lib/create/finishedAnswers";
 import { saveLinkSentMessage } from "../../../lib/create/exitMessages";
 import { isCreateDialogOpen } from "./utils/isCreateDialogOpen";
@@ -128,7 +139,7 @@ import { PostLoginDraftTransfer } from "./PostLoginDraftTransfer";
 import { SignedInDraftHydration } from "./SignedInDraftHydration";
 import { CreateFlowPendingAvatarFlush } from "./components/CreateFlowPendingAvatarFlush";
 import { CreateFlowSaveLinkAlert } from "./components/CreateFlowSaveLinkAlert";
-import Share from "../../components/modals/Share";
+import Share, { ShareGuest } from "../../components/modals/Share";
 import {
   CreateFlowDraftSaveBannerProvider,
   useCreateFlowDraftSaveBanner,
@@ -144,6 +155,16 @@ import {
 } from "./context/CreateFlowToastContext";
 
 const DRAFT_TOO_LONG = /must contain at most|too_big|String must contain/i;
+
+/**
+ * For a finished Rule filled in over another draft. A Rule without a logo has
+ * no field for it, so the other draft's logo would stay and be saved with it.
+ */
+function dropLogoOfOtherDraft(): Partial<CreateFlowState> {
+  void clearPendingCommunityAvatarFile();
+  forgetFlushedCommunityAvatarUrl();
+  return { communityAvatarUrl: undefined, communityAvatarFileName: undefined };
+}
 
 function CreateFlowSessionShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<
@@ -175,6 +196,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
       <CreateFlowDraftSaveBannerProvider>
         <CreateFlowContinueAttemptProvider>
         <CreateFlowUploadBusyProvider>
+        <TemplateShownProvider>
         <CreateFlowToastProvider>
         {/* No Suspense here and no loading.tsx for the steps. The step's scripts
             can arrive after the layout's; React would then replace the
@@ -194,6 +216,7 @@ function CreateFlowSessionShell({ children }: { children: ReactNode }) {
           {children}
         </CreateFlowLayoutContent>
         </CreateFlowToastProvider>
+        </TemplateShownProvider>
         </CreateFlowUploadBusyProvider>
         </CreateFlowContinueAttemptProvider>
       </CreateFlowDraftSaveBannerProvider>
@@ -253,6 +276,7 @@ function CreateFlowLayoutContent({
     useCreateFlowDraftSaveBanner();
   const { markAttempted, clearAttempted } = useCreateFlowContinueAttempt();
   const { busy: uploadBusy, failure: uploadFailure } = useCreateFlowUploadBusy();
+  const { shown: templateShown } = useTemplateShown();
   const [communitySaveMagicLinkSubmitting, setCommunitySaveMagicLinkSubmitting] =
     useState(false);
   const [communitySaveMagicLinkError, setCommunitySaveMagicLinkError] = useState<
@@ -269,26 +293,38 @@ function CreateFlowLayoutContent({
   const [connection, setConnection] = useState<"offline" | "restored" | null>(
     null,
   );
-  const [completedFlowBanner, setCompletedFlowBanner] = useState<{
-    key: string;
-    status: "positive" | "danger" | "warning";
-    title: string;
-    description?: string;
-  } | null>(null);
+  const [completedNotices, setCompletedNotices] = useState<
+    Partial<Record<CompletedNoticeAbout, CompletedNotice & { shown: number }>>
+  >({});
+  const noticesShown = useRef(0);
+  // Numbered, since one that another toast replaced comes back only as a new one.
+  const showCompletedNotice = useCallback<ShowCompletedNotice>(
+    (about, notice) => {
+      const shown = (noticesShown.current += 1);
+      setCompletedNotices((notices) => ({
+        ...notices,
+        [about]: notice ? { ...notice, shown } : undefined,
+      }));
+    },
+    [],
+  );
+  const completedNotice = useMemo(
+    () => ({ showNotice: showCompletedNotice }),
+    [showCompletedNotice],
+  );
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [tabConflictBanner, setTabConflictBanner] = useState(0);
   const { requestConfirm, confirmDialog } = useAsyncConfirm();
-  const [completedHasPublishedRule, setCompletedHasPublishedRule] =
-    useState(false);
-  const [completedCopiedReady, setCompletedCopiedReady] = useState(false);
+  const editFinishedRule = useEditFinishedRule(requestConfirm);
+  const storedFinishedRule = useLastPublishedRule();
   const { onSelectExportFormat: onCompletedExportFormat } =
     useCompletedRuleShareExport({
-      setActionBanner: setCompletedFlowBanner,
+      setActionBanner: showCompletedNotice,
     });
 
   const handleOpenCompletedShareModal = () => {
     if (!readLastPublishedRule()) {
-      setCompletedFlowBanner({
+      showCompletedNotice("share", {
         key: "completedShareNoRule",
         status: "danger",
         title: create.reviewAndComplete.completed.shareNoRuleTitle,
@@ -329,6 +365,12 @@ function CreateFlowLayoutContent({
   useEffect(() => {
     if (publishBannerMessage) publishAlertRef.current?.focus();
   }, [publishBannerMessage]);
+
+  const cancelEdit = () => {
+    finishedRef.current = true;
+    clearState();
+    router.push(createFlowStepPath("completed"));
+  };
 
   const fromCreateWizard =
     searchParams.get(TEMPLATE_REVIEW_FROM_CREATE_FLOW_QUERY) ===
@@ -652,6 +694,13 @@ function CreateFlowLayoutContent({
     }
   }, [currentStep]);
 
+  // An address can load the finished Rule over a draft. The page is empty until
+  // the stored draft is read, and then the logo may be the edit's own.
+  const isOtherDraftOnScreen =
+    !state.editingPublishedRuleId?.trim() &&
+    // These come from a key of their own, before the draft.
+    createFlowStateHasAnswers({ ...state, coreValueDetailsByChipId: undefined });
+
   useEffect(() => {
     const editingFromCompleted =
       currentStep === "final-review" &&
@@ -711,6 +760,7 @@ function CreateFlowLayoutContent({
       return;
     }
     updateState({
+      ...(isOtherDraftOnScreen ? dropLogoOfOtherDraft() : {}),
       ...patch,
       methodSectionsPinCommitted: {
         ...state.methodSectionsPinCommitted,
@@ -719,6 +769,7 @@ function CreateFlowLayoutContent({
     });
   }, [
     currentStep,
+    isOtherDraftOnScreen,
     router,
     updateState,
     state.editingPublishedRuleId,
@@ -740,6 +791,7 @@ function CreateFlowLayoutContent({
     const patch = createFlowStateFromPublishedRule(last);
     const pinPatch = methodSectionsPinsFromPublishedHydratePatch(patch);
     updateState({
+      ...(isOtherDraftOnScreen ? dropLogoOfOtherDraft() : {}),
       ...patch,
       // Typed for the draft this Rule replaces, so nobody is invited to it.
       stakeholderEmails: undefined,
@@ -752,6 +804,7 @@ function CreateFlowLayoutContent({
     });
   }, [
     currentStep,
+    isOtherDraftOnScreen,
     manageStakeholdersIntent,
     editingPublishedRuleIdTrimmed.length,
     router,
@@ -760,15 +813,7 @@ function CreateFlowLayoutContent({
   ]);
 
   useEffect(() => {
-    if (currentStep !== "completed") {
-      setCompletedFlowBanner(null);
-      setCompletedHasPublishedRule(false);
-      setCompletedCopiedReady(false);
-      return;
-    }
-    const last = readLastPublishedRule();
-    setCompletedHasPublishedRule(Boolean(last));
-    setCompletedCopiedReady(Boolean(last?.copiedFromTitle));
+    if (currentStep !== "completed") setCompletedNotices({});
   }, [currentStep]);
 
   // The step shows its own failure, which must not follow the person as a toast.
@@ -885,12 +930,29 @@ function CreateFlowLayoutContent({
     ? "max-md:flex-col max-md:items-stretch"
     : "max-md:flex-col max-md:items-center";
   const mainResponsiveLayout = `${mainMaxMdCross} max-md:justify-start md:flex-row md:justify-center`;
-  const completedSurfaceClass = !isCompletedStep
-    ? ""
-    : completedCopiedReady ||
-        searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE
-      ? "bg-[var(--color-surface-invert-brand-lavender)]"
-      : "bg-[var(--color-surface-invert-brand-teal)]";
+  /** Null while `?ruleId=` is still loading another Rule. */
+  const finishedRuleIdParam = searchParams.get("ruleId");
+  const finishedRule =
+    isCompletedStep &&
+    storedFinishedRule &&
+    (!finishedRuleIdParam || finishedRuleIdParam === storedFinishedRule.id)
+      ? storedFinishedRule
+      : null;
+  const isCopyReady =
+    isCompletedStep &&
+    (Boolean(finishedRule?.copiedFromTitle) ||
+      searchParams.get(CREATE_FLOW_COPIED_QUERY) === CREATE_FLOW_COPIED_VALUE);
+  const canShareFinishedRule = finishedRule !== null && !isCopyReady;
+  const completedSurfaceClass = isCompletedStep
+    ? "bg-[var(--section-surface)]"
+    : "";
+  const completedSurfaceStyle = isCompletedStep
+    ? ({
+        "--section-surface": isCopyReady
+          ? "var(--color-surface-invert-brand-lavender)"
+          : ruleSurfaceColor(finishedRule?.document),
+      } as CSSProperties)
+    : undefined;
   const hasProgressBar =
     !isCompletedStep &&
     !isTemplateReviewRoute &&
@@ -997,35 +1059,58 @@ function CreateFlowLayoutContent({
           onClose: () => setConnection(null),
         }
       : null,
-    completedFlowBanner
-      ? {
-          key: `completedFlow-${completedFlowBanner.key}`,
-          status: completedFlowBanner.status,
-          title: completedFlowBanner.title,
-          description: completedFlowBanner.description,
-          onClose: () => setCompletedFlowBanner(null),
-        }
-      : null,
+    ...(["share", "export", "agreement"] as const).map((about) => {
+      const notice = completedNotices[about];
+      return notice
+        ? {
+            key: `completedFlow-${notice.key}-${notice.shown}`,
+            status: notice.status,
+            title: notice.title,
+            description: notice.description,
+            onClose: () => showCompletedNotice(about, null),
+          }
+        : null;
+    }),
   ].filter((b): b is NonNullable<typeof b> => b !== null);
 
+  const lastPublishedRuleId = readLastPublishedRule()?.id ?? null;
+
   return (
-    <div className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}>
+    <div
+      className={`${CREATE_FLOW_VIEWPORT_FRAME_CLASS} bg-black`}
+      style={completedSurfaceStyle}
+    >
       <Suspense fallback={null}>
         <CreateFlowPendingAvatarFlush
           sessionUser={sessionUser}
           sessionResolved={sessionResolved}
         />
       </Suspense>
-      <Share
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        ruleId={readLastPublishedRule()?.id ?? null}
-        onRequestLogin={() =>
-          openLogin({
-            nextPath: pathname,
-          })
-        }
-      />
+      {shareModalOpen && sessionUser === null && lastPublishedRuleId ? (
+        <ShareGuest
+          onClose={() => setShareModalOpen(false)}
+          ruleId={lastPublishedRuleId}
+          onRequestLogin={() => openLogin({ nextPath: pathname })}
+          onLogInToInvite={() =>
+            // Profile asks whether to keep the Rule, whichever browser opens the mail.
+            openLogin({ variant: "invite", nextPath: "/profile" })
+          }
+          onLogInToKeep={() =>
+            openLogin({ variant: "keepRule", nextPath: "/profile" })
+          }
+        />
+      ) : (
+        <Share
+          isOpen={shareModalOpen}
+          onClose={() => setShareModalOpen(false)}
+          ruleId={lastPublishedRuleId}
+          onRequestLogin={() =>
+            openLogin({
+              nextPath: pathname,
+            })
+          }
+        />
+      )}
       {confirmDialog}
       <TemplateCustomizeDialog
         isOpen={customizeDialog !== null}
@@ -1047,13 +1132,10 @@ function CreateFlowLayoutContent({
         onContinue={confirmCustomizeDialog}
       />
       <CreateFlowTopNav
-        hasShare={isCompletedStep}
-        hasExport={isCompletedStep}
-        hasEdit={
-          isCompletedStep &&
-          (Boolean(sessionUser) || completedHasPublishedRule)
-        }
-        hasManageStakeholders={isEditRuleStep}
+        hasShare={canShareFinishedRule}
+        hasExport={canShareFinishedRule}
+        hasEdit={finishedRule !== null}
+        hasExit={!isEditRuleStep && !isTemplateReviewRoute}
         saveDraftOnExit={hasSomethingToSave || isLeaving}
         onShare={
           isCompletedStep ? () => void handleOpenCompletedShareModal() : undefined
@@ -1065,40 +1147,20 @@ function CreateFlowLayoutContent({
           isCompletedStep
             ? () => {
                 void (async () => {
-                  const last = readLastPublishedRule();
-                  if (!last) return;
-                  if (publishedRuleEditWouldReplaceDraft(state, last)) {
-                    const { edit, keep } = messages.draftQuestion;
-                    const agreed = await requestConfirm({
-                      title: edit.title,
-                      description: edit.description,
-                      proceedText: edit.proceed,
-                      cancelText: keep,
-                      keepFirst: true,
-                    });
-                    if (!agreed) return;
-                  }
-                  replaceState(createFlowStateForEditingPublishedRule(last));
-                  router.push(createFlowStepPath("final-review"));
+                  if (!(await editFinishedRule())) return;
+                  router.push(createFlowStepPath("edit-rule"));
                 })();
               }
             : undefined
         }
-        onManageStakeholders={
-          isEditRuleStep
-            ? () => {
-                markCreateFlowInteraction();
-                router.push(
-                  createFlowStepPath("confirm-stakeholders", {
-                    [CREATE_FLOW_REVIEW_RETURN_QUERY_KEY]: "edit-rule",
-                    [CREATE_FLOW_MANAGE_STAKEHOLDERS_QUERY]:
-                      CREATE_FLOW_MANAGE_STAKEHOLDERS_VALUE,
-                  }),
-                );
-              }
-            : undefined
-        }
         onExit={handleExit}
+        exitLabel={
+          !isCompletedStep
+            ? undefined
+            : isCopyReady
+              ? messages.create.topNav.saveAndExit
+              : create.reviewAndComplete.completed.done
+        }
         palette={isCompletedStep ? "inverse" : undefined}
         className={`relative z-[210] shrink-0 ${completedSurfaceClass}`.trim()}
       />
@@ -1147,11 +1209,13 @@ function CreateFlowLayoutContent({
         ref={mainRef}
         tabIndex={-1}
         data-create-flow-main
-        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-hidden outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
+        className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-clip outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         <CommunitySaveErrorProvider value={communitySaveErrorValue}>
           <CreateFlowFinishingProvider finishing={isPublishing}>
-            {templatePathRedirect ? null : children}
+            <CompletedNoticeContext.Provider value={completedNotice}>
+              {templatePathRedirect ? null : children}
+            </CompletedNoticeContext.Provider>
           </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
       </main>
@@ -1218,7 +1282,7 @@ function CreateFlowLayoutContent({
                   buttonType="ghost"
                   palette="default"
                   size="medium"
-                  disabled={isApplyingTemplate}
+                  disabled={isApplyingTemplate || !templateShown}
                   onClick={() => void handleUseTemplateWithoutChanges()}
                 >
                   {messages.create.templateReview.footer.useWithoutChanges}
@@ -1227,7 +1291,7 @@ function CreateFlowLayoutContent({
                   buttonType="filled"
                   palette="default"
                   size="medium"
-                  disabled={isApplyingTemplate}
+                  disabled={isApplyingTemplate || !templateShown}
                   onClick={() => void handleCustomizeTemplate()}
                 >
                   {messages.create.templateReview.footer.customize}
@@ -1351,7 +1415,8 @@ function CreateFlowLayoutContent({
               customRuleConfirmFooter ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
                 {customRuleConfirmFooter.step === "core-values" &&
-                !reviewReturnTarget ? (
+                !reviewReturnTarget &&
+                !templatePathFromState(state) ? (
                   <Button
                     buttonType="outline"
                     palette="default"
@@ -1540,16 +1605,19 @@ function CreateFlowLayoutContent({
                     ? isPublishing
                       ? messages.create.reviewAndComplete.publish
                           .publishButtonPublishing
-                      : footer.publishCommunityRule
+                      : footer.saveEdit
                     : returnToCard && currentStep === "community-structure"
                       ? footer.confirm
                       : getDefaultFooterLabel(currentStep, footer)}
               </Button>
             ) : null
           }
+          backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
           backDisabled={isPublishing}
           onBackClick={
-            isCreateTemplatesPickerRoute
+            isEditRuleStep
+              ? cancelEdit
+              : isCreateTemplatesPickerRoute
               ? () => {
                   router.push(CREATE_ROUTES.review);
                 }
