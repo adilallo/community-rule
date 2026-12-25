@@ -26,8 +26,6 @@ export interface ContentContainerProps {
   showByline?: boolean;
   /** Exact date text. Without it the byline shows the post's month and year. */
   dateLabel?: string;
-  /** Short pill beside the icon, such as "Start here". */
-  badge?: string;
   /** Heading level of the title. Default `h1` for `useCase`, otherwise `h3`. */
   titleTag?: "h1" | "h3";
 }
@@ -49,7 +47,6 @@ export interface ContentContainerViewProps {
   authorClasses: string;
   dateClasses: string;
   formattedDate: string;
-  badge?: string;
   titleTag: "h1" | "h3";
   titleId?: string;
 }

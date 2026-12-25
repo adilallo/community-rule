@@ -28,8 +28,6 @@ export interface ContentThumbnailTemplateProps {
   showByline?: boolean;
   /** Exact date text for the byline, in place of month and year. */
   dateLabel?: string;
-  /** Short pill beside the tag mark, such as "Start here". */
-  badge?: string;
   /** Tag mark above the title. Decorative on catalog cards. */
   showLeadingImage?: boolean;
   /** Alt for the tag mark. Empty when the mark repeats the title. */
@@ -51,7 +49,6 @@ export interface ContentThumbnailTemplateViewProps {
   showByline: boolean;
   showLeadingImage: boolean;
   dateLabel?: string;
-  badge?: string;
   leadingImageAlt?: string;
   leadingImageSrc?: string;
 }

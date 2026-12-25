@@ -213,7 +213,6 @@ export default function LearnPage() {
           variant="responsive"
           href={page.guideCard.href}
           dateLabel={page.guideCard.date}
-          badge={page.guideCard.badge}
           leadingImageSrc={GUIDE_TAG_SRC}
           leadingImageAlt=""
         />

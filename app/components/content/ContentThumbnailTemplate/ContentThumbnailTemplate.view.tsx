@@ -32,7 +32,6 @@ function ContentThumbnailTemplateView({
   showByline,
   showLeadingImage,
   dateLabel,
-  badge,
   leadingImageAlt,
   leadingImageSrc,
 }: ContentThumbnailTemplateViewProps) {
@@ -64,7 +63,6 @@ function ContentThumbnailTemplateView({
               showByline={showByline}
               showLeadingImage={showLeadingImage}
               dateLabel={dateLabel}
-              badge={badge}
               leadingImageAlt={leadingImageAlt}
               leadingImageSrc={leadingImageSrc}
             />
@@ -95,7 +93,6 @@ function ContentThumbnailTemplateView({
                 showByline={showByline}
                 showLeadingImage={showLeadingImage}
                 dateLabel={dateLabel}
-                badge={badge}
                 leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
               />
@@ -123,7 +120,6 @@ function ContentThumbnailTemplateView({
               showByline={showByline}
               showLeadingImage={showLeadingImage}
               dateLabel={dateLabel}
-              badge={badge}
               leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
             />
@@ -153,7 +149,6 @@ function ContentThumbnailTemplateView({
               showByline={showByline}
               showLeadingImage={showLeadingImage}
               dateLabel={dateLabel}
-              badge={badge}
               leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
             />
@@ -181,7 +176,6 @@ function ContentThumbnailTemplateView({
             showByline={showByline}
             showLeadingImage={showLeadingImage}
             dateLabel={dateLabel}
-            badge={badge}
             leadingImageAlt={leadingImageAlt}
                 leadingImageSrc={leadingImageSrc}
           />
