@@ -1,22 +1,49 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** What is centered beside what on the community steps. */
-async function open(page: Page, step: string, width: number, height: number) {
+async function open(
+  page: Page,
+  step: string,
+  width: number,
+  height: number,
+  answers: object = {},
+) {
   await page.setViewportSize({ width, height });
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "create-flow-anonymous",
-      JSON.stringify({
-        title: "Fern Street Garden",
-        communityContext: "We grow food together.",
-        communityLocation: "Boulder, Colorado",
-      }),
-    ),
+  await page.addInitScript(
+    (more) =>
+      localStorage.setItem(
+        "create-flow-anonymous",
+        JSON.stringify({
+          title: "Fern Street Garden",
+          communityContext: "We grow food together.",
+          communityLocation: "Boulder, Colorado",
+          ...more,
+        }),
+      ),
+    answers,
   );
   await page.goto(`/create/${step}`, { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
+
+const FULL_CARD = {
+  communityContext: "We grow food for our street and share it. "
+    .repeat(5)
+    .slice(0, 200),
+  selectedOrganizationTypeIds: ["nonprofit"],
+  selectedScaleIds: ["local"],
+  selectedCommunitySizeIds: ["thirteenToOneHundred"],
+  selectedMaturityIds: ["growing"],
+  setupTraits: {
+    network: true,
+    nonvoters: true,
+    employer: true,
+    sponsor: true,
+    records: true,
+    risky: true,
+  },
+};
 
 async function edges(locator: Locator) {
   const box = (await locator.boundingBox())!;
@@ -51,6 +78,27 @@ for (const height of [540, 460]) {
       expect(Math.round((await edges(part)).top - top)).toBe(18);
   });
 }
+
+test("a card with every answer fits at 1280 by 800", async ({ page }) => {
+  await open(page, "review", 1280, 800, FULL_CARD);
+  await expect(
+    page.getByRole("button", { name: /^Change Good to know, / }),
+  ).toHaveCount(6);
+  const { height } = (await page.getByRole("main").boundingBox())!;
+  const box = (await card(page).boundingBox())!;
+  expect(box.height).toBeLessThanOrEqual(height);
+  expect(
+    await page
+      .getByRole("main")
+      .evaluate((el) =>
+        [el, ...el.querySelectorAll("*")].some(
+          (part) =>
+            part.scrollHeight > part.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(part).overflowY),
+        ),
+      ),
+  ).toBe(false);
+});
 
 const values = (page: Page) =>
   page.locator("main [data-create-flow-keep-place-scroll]");
