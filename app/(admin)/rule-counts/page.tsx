@@ -5,9 +5,8 @@ import messages from "../../../messages/en/index";
 import communityStructure from "../../../messages/en/create/community/communityStructure.json";
 import { routeMetadata } from "../../../lib/siteMetadata";
 import { getRuleAdminEmails, isDatabaseConfigured } from "../../../lib/server/env";
-import { prisma } from "../../../lib/server/db";
 import { isRuleAdmin } from "../../../lib/server/ruleAdmins";
-import { aggregateRuleLaunchCounts } from "../../../lib/server/ruleLaunchCounts";
+import { loadRuleLaunchCounts } from "../../../lib/server/ruleLaunchCounts";
 import { getSessionUser } from "../../../lib/server/session";
 
 export const metadata: Metadata = routeMetadata("/rule-counts", {
@@ -38,7 +37,7 @@ export default async function RuleCountsPage() {
   const user = await getSessionUser();
   if (!user) {
     return (
-      <section className="page-container section-space flex flex-col gap-4">
+      <section className="page-container section-space flex flex-col gap-4 text-[var(--color-content-default-primary)]">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
           {copy.title}
         </h1>
@@ -51,7 +50,7 @@ export default async function RuleCountsPage() {
   }
   if (!isRuleAdmin(user)) {
     return (
-      <section className="page-container section-space flex flex-col gap-4">
+      <section className="page-container section-space flex flex-col gap-4 text-[var(--color-content-default-primary)]">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
           {copy.title}
         </h1>
@@ -60,20 +59,12 @@ export default async function RuleCountsPage() {
     );
   }
 
-  const rows = isDatabaseConfigured()
-    ? await prisma.publishedRule.findMany({
-        select: { orgType: true, communityLocation: true },
-      })
-    : [];
-  const counts = aggregateRuleLaunchCounts(
-    rows.map((row) => ({
-      orgType: row.orgType,
-      place: row.communityLocation,
-    })),
-  );
+  const counts = isDatabaseConfigured()
+    ? await loadRuleLaunchCounts()
+    : { finished: 0, cells: [] };
 
   return (
-    <section className="page-container section-space flex flex-col gap-6">
+    <section className="page-container section-space flex flex-col gap-6 text-[var(--color-content-default-primary)]">
       <h1 className="x-large-heading text-[var(--color-content-default-primary)]">
         {copy.title}
       </h1>

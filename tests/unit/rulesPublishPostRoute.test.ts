@@ -297,6 +297,7 @@ describe("POST /api/rules", () => {
             orgType: "mutualAid",
             communityLocation: "Boulder",
           },
+          draft: { revision: "2026-01-01T00:00:00.000Z", answers: "v1" },
         }),
       }),
       undefined,
@@ -306,11 +307,15 @@ describe("POST /api/rules", () => {
     expect(publishedRuleCreateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          document: { orgType: "mutualAid", communityLocation: "Boulder" },
           orgType: "mutualAid",
           communityLocation: "Boulder",
         }),
       }),
     );
+    const { data } = publishedRuleCreateMock.mock.calls[0][0];
+    expect(data).not.toHaveProperty("uneditedCopy");
+    expect(data).not.toHaveProperty("draft");
   });
 
   it("uses a transaction and sends stakeholder invites", async () => {
