@@ -31,12 +31,26 @@ const rule = (names: string[]) => ({
   },
 });
 
-const PAGES = [
+const RULE_SECTIONS = [
+  "Values",
+  "Communication",
+  "Membership",
+  "Decision-making",
+  "Conflict management",
+];
+
+const PAGES: {
+  path: string;
+  first: string | null;
+  last: string | null;
+  all?: string[];
+}[] = [
   { path: "/create/completed", first: NAMES[0], last: NAMES.at(-1)! },
   ...USE_CASE_DETAIL_SLUGS.map((slug) => ({
     path: `/use-cases/${slug}/rule`,
-    first: "Values",
-    last: null,
+    first: RULE_SECTIONS[0],
+    last: RULE_SECTIONS.at(-1)!,
+    all: RULE_SECTIONS,
   })),
   // These two need ENABLE_PRESS=true and ENABLE_KIT=true on the server.
   {
@@ -91,7 +105,7 @@ async function scrollPast(page: Page, name: string, past: number) {
 }
 
 test.describe("Section name menu", () => {
-  for (const { path, first, last } of PAGES) {
+  for (const { path, first, last, all } of PAGES) {
     for (const [width, height] of [
       [1280, 800],
       [390, 800],
@@ -124,6 +138,7 @@ test.describe("Section name menu", () => {
         const rows = menu.getByRole("menuitemradio");
         await expect(rows.first()).toBeChecked();
         await expect(rows.first()).toBeFocused();
+        if (all) await expect(rows).toHaveText(all);
         for (const row of await rows.all()) {
           expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
         }

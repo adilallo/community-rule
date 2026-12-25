@@ -134,6 +134,15 @@ test.describe("Profile cards", () => {
     expect(writes).toEqual([]);
   });
 
+  test("keeps a link dark enough to read under the pointer", async ({
+    page,
+  }) => {
+    await openProfile(page, 1440);
+    const link = cardOf(page, DRAFT).getByRole("button").first();
+    await link.hover();
+    await expect(link).toHaveCSS("color", "rgb(70, 70, 70)");
+  });
+
   test("opens a Rule from its name and from nowhere else", async ({ page }) => {
     await openProfile(page, 1440);
     for (const title of [DRAFT, OWNED, INVITED]) {

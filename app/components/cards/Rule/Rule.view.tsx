@@ -291,7 +291,8 @@ export function RuleView({
             </Tag>
           ) : null}
           <div
-            className="flex min-w-0 flex-wrap items-center justify-end gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
+            // The links' own gray is too light on a colored card.
+            className="flex min-w-0 flex-wrap items-center justify-end [--color-link-primary-active:var(--color-content-invert-tertiary)] [--color-link-primary-focus:var(--color-content-invert-tertiary)] [--color-link-primary-hover:var(--color-content-invert-tertiary)] gap-x-[var(--rule-links-gap)] gap-y-[var(--space-250)]"
             data-figma-node="21867:46099"
           >
             {bottomLinks.map(renderBottomLink)}
