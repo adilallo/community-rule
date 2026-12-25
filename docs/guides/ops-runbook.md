@@ -150,9 +150,17 @@ Use the [smoke checklist](ops-backend-deploy.md#smoke-checklist)
 for the approved target. Obtain explicit permission for test mail and
 writes. Never use the live smoke procedure on a restored copy.
 
-## 4. Roll back (code-only)
+## 4. Roll back to an earlier image
 
-To revert application code without touching the database:
+**Before rollback**, follow the [pre-start safeguards in §3](#3-deploy-a-new-version).
+Obtain operator approval, verify a current backup and confirm ownership,
+content and visibility of every matching team Rule. Check the target image's
+startup migrations and team Rule writes against the current database. Stop
+if schema compatibility or any of these checks is unresolved.
+
+Older images may ignore `RULE_FOLLOW_UP_ENABLED`. If follow-ups must stay
+paused, have the operator verify that outbound mail is blocked or captured
+before restarting an image that may ignore the switch.
 
 ```bash
 cloudron update --app staging.communityrule.info \
