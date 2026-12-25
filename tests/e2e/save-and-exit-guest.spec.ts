@@ -147,11 +147,8 @@ test.describe("a guest who gave an email on Save your progress", () => {
       answer: {
         status: 429,
         json: {
-          error: {
-            code: "rate_limited",
-            message: "Too many requests",
-            details: { retryAfterMs: 20_000 },
-          },
+          error: { code: "rate_limited", message: "Too many requests" },
+          details: { retryAfterMs: 20_000 },
         },
       },
     },

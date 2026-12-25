@@ -68,7 +68,12 @@ function LegalInlineText({ text }: { text: string }) {
       key += 1;
     } else if (href === CREATE_ROUTES.createFirstStep) {
       nodes.push(
-        <LegalCreateRuleLink key={key} label={label} className={LINK_CLASS} />,
+        <LegalCreateRuleLink
+          key={key}
+          label={label}
+          href={href}
+          className={LINK_CLASS}
+        />,
       );
       key += 1;
     } else if (isSafeHref(href)) {

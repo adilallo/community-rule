@@ -473,9 +473,15 @@ test.describe("Emailed links to Profile", () => {
         for (const width of [320, 390, 639, 640, 1280]) {
           const height = 800;
           await second.setViewportSize({ width, height });
+          const fillsScreen = async () => {
+            const card = (await dialog.boundingBox())!;
+            return card.width === width && card.height === height;
+          };
+          // The card follows the new window size a moment later.
+          await expect
+            .poll(fillsScreen, { message: `full screen at ${width}` })
+            .toBe(width < 640);
           const card = (await dialog.boundingBox())!;
-          const isSheet = Math.abs(card.y + card.height - height) <= 1;
-          expect.soft(isSheet, `a bottom sheet at ${width}`).toBe(width < 640);
           for (const button of await buttons.all()) {
             const box = (await button.boundingBox())!;
             expect.soft(box.height).toBeGreaterThanOrEqual(24);

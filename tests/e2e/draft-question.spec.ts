@@ -107,8 +107,8 @@ for (const view of [
         const kept = await browserDraft(page);
         expect(kept).toMatchObject(answers);
         expect(kept.selectedCommunicationMethodIds).not.toEqual(picked);
-        await page.goto("/create/community-name");
-        await expect(page.getByRole("textbox")).toHaveValue(DRAFT.title);
+        await page.goto("/create/final-review");
+        await expect(page.getByText(DRAFT.title).first()).toBeVisible();
       });
     }
   });

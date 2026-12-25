@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import Home from "../../app/(marketing)/page";
@@ -7,6 +7,19 @@ import { SaveLinkSentMessage } from "../../app/(marketing)/_components/SaveLinkS
 import { saveLinkSentMessage } from "../../lib/create/exitMessages";
 import messages from "../../messages/en/index";
 import { act, renderWithProviders, screen } from "../utils/test-utils";
+
+// Home reads its templates and the team's Rule. A database engine still
+// starting when this file ends takes the whole test run down with it.
+vi.mock("../../lib/server/ruleTemplates", () => ({
+  listRuleTemplatesFromDb: async () => [],
+}));
+vi.mock("../../lib/server/teamRule", () => ({
+  loadStoredTeamRuleSections: async () => null,
+}));
+
+// Home's lazy sections. The stand-in in vitest.setup.ts finishes loading them
+// after this file is torn down, which fails the run.
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
 const copy = messages.create.community.communitySave.message;
 /** `$&` is a pattern to String.replace, and fine in an address. */

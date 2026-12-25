@@ -68,7 +68,7 @@ describe('Top "Create rule" link', () => {
     window.localStorage.clear();
   });
 
-  it("keeps the browser draft and resumes the step it was left on", async () => {
+  it("asks before it deletes the browser draft, and Keep my draft keeps all of it", async () => {
     window.localStorage.setItem(
       CREATE_FLOW_ANONYMOUS_KEY,
       JSON.stringify({
@@ -88,9 +88,17 @@ describe('Top "Create rule" link', () => {
     });
     await userEvent.click(btn);
 
-    await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/create/community-name");
+    await screen.findByRole("dialog", {
+      name: "Delete your draft and start a new Rule?",
     });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Keep my draft" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(pushMock).not.toHaveBeenCalled();
     expect(window.localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toContain(
       "Stale community",
     );
