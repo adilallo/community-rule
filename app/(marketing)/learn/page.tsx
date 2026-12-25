@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import messages from "../../../messages/en/index";
 import { getAllBlogPosts, type BlogPost } from "../../../lib/content";
+import { isPageEnabled } from "../../../lib/pageSwitches";
 import { routeMetadata } from "../../../lib/siteMetadata";
 import PageHeader from "../../components/type/PageHeader";
 import CaseStudy from "../../components/cards/CaseStudy";
@@ -184,7 +185,14 @@ export default function LearnPage() {
 
       <TripleStep
         heading={page.tripleStep.heading}
-        steps={asArray<{ title: string; body: string }>(page.tripleStep.steps)}
+        steps={asArray<{
+          title: string;
+          body: string;
+          bodyWithoutKit?: string;
+        }>(page.tripleStep.steps).map(({ title, body, bodyWithoutKit }) => ({
+          title,
+          body: isPageEnabled("kit") ? body : (bodyWithoutKit ?? body),
+        }))}
         ctaText={page.tripleStep.ctaText}
         ctaHref={page.tripleStep.ctaHref}
       />

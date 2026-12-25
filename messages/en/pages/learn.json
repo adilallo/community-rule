@@ -56,7 +56,8 @@
       },
       {
         "title": "Talk it through",
-        "body": "Read the sketch in a meeting with every member who can come and change what does not fit. The kit shows you how to do this in five short meetings."
+        "body": "Read the sketch in a meeting with every member who can come and change what does not fit. The kit shows you how to do this in five short meetings.",
+        "bodyWithoutKit": "Read the sketch in a meeting with every member who can come and change what does not fit."
       },
       {
         "title": "Agree on it",

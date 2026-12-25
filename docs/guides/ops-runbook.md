@@ -261,6 +261,8 @@ persist across image updates unless changed:
 | `SMTP_FROM` | Visible From on sign-in emails (e.g. `CommunityRule <hello@communityrule.info>`). The app rewrites a leftover `Community Rule` display name to one word. |
 | `RULE_FOLLOW_UP_FROM` | From and Reply-To on the 48-hour print mail. Unset: `SMTP_FROM` with no Reply-To. Set it only once the mailbox exists, or replies bounce. |
 | `ENABLE_PRIVACY_POLICY` | `true` on staging so `/privacy` is reachable. Unset in production until counsel has read the policy (404, no public links). |
+| `ENABLE_TERMS`, `ENABLE_KIT`, `ENABLE_PRESS` | The same for `/terms`, `/kit` and `/press`. `true` on staging. In production, set each one the day its words are approved (§7.1). |
+| `PRIVACY_POLICY_LIVE_DATE`, `TERMS_LIVE_DATE`, `KIT_LIVE_DATE` | The day the page went live, as `YYYY-MM-DD`, for its "Last updated" line. Unset or not a day: no date is shown (§7.1). |
 | `NEXT_PUBLIC_ENABLE_BACKEND_SYNC` | `true` in staging/production — Postgres draft persistence. |
 | `UPLOAD_ROOT` | `/app/data/uploads` on Cloudron — required for file uploads. |
 | `OPS_PRUNE_TOKEN` | Bearer token for `POST /api/ops/prune` and `GET /api/ops/rule-counts`. Unset hides prune. Optional for the daily scheduler, which runs prune inside the container without it. |
@@ -270,6 +272,33 @@ persist across image updates unless changed:
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami website id for this hostname. |
 
 Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-variables).
+
+### 7.1 Pages with a switch
+
+`/privacy`, `/terms`, `/kit` and `/press` are off until their switch is
+`true`. Off means a 404 and no link in the footer, the site map, the login
+dialogs, the emails or any other page.
+
+> **Before the next staging deploy:** set `ENABLE_TERMS`, `ENABLE_KIT` and
+> `ENABLE_PRESS` there. Without them all three pages, which are up today,
+> disappear with that deploy.
+
+To put a page up, set its switch and the day together:
+
+```bash
+cloudron env set --app <app> ENABLE_TERMS=true TERMS_LIVE_DATE=2027-02-18
+```
+
+- The app cannot know the day by itself. A missing or mistyped date shows no
+  date instead of a wrong one. When the words change later, set the date to
+  that day. `/press` shows no date.
+- `/press` stays out of search and `sitemap.xml` while it is on.
+- **Square brackets are blanks.** A page that is switched on but still has
+  text such as `[day]` stays off, and the log has one line that starts with
+  `/terms is switched on (ENABLE_TERMS=true) but still has text in square
+  brackets`. The server starts as usual. The Cloudron image is built without
+  these settings, so its build does not catch it. A build with the switch set
+  fails.
 
 ## 8. Troubleshooting
 
@@ -282,6 +311,7 @@ Full detail: [`ops-backend-deploy.md` §3](ops-backend-deploy.md#3-environment-v
 | Upload `server_misconfigured` | `UPLOAD_ROOT` unset | `cloudron env set --app <app> UPLOAD_ROOT=/app/data/uploads` |
 | `/api/ops/rule-counts` is 404 | Neither `RULE_ADMIN_EMAILS` nor `OPS_PRUNE_TOKEN` is set | Set at least one. Strangers then get 401; a named admin or the bearer token gets 200. |
 | No Umami script in the HTML | Tracker env unset, or cookies still on in Umami | Install Umami with `--no-sso` (§9.3), turn cookies off, set both `NEXT_PUBLIC_UMAMI_*` vars |
+| `/privacy`, `/terms`, `/kit` or `/press` is 404 | Its switch is not `true`, or its text still has square brackets | Check the setting, then the log (§7.1) |
 | No “Recommended” on method cards | Seed not run | §3.4 — `node prisma/seed.bundle.cjs` |
 | Rate limit too aggressive after deploy | Expected per §6.1 | Single instance only; limits reset on container restart |
 

@@ -1,7 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 
-// Tests exercise the policy as staging will: on. Production leaves this unset.
+// Tests exercise these pages as staging will: on. Production leaves them unset.
 process.env.ENABLE_PRIVACY_POLICY ??= "true";
+process.env.ENABLE_TERMS ??= "true";
+process.env.ENABLE_KIT ??= "true";
+process.env.ENABLE_PRESS ??= "true";
 import "./tests/mocks/navigation";
 import React from "react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";

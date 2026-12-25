@@ -1,6 +1,6 @@
 import React from "react";
 import { renderWithProviders as render, screen, within } from "../utils/test-utils";
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import Footer from "../../app/components/navigation/Footer";
 import {
   componentTestSuite,
@@ -28,6 +28,8 @@ const config: ComponentTestSuiteConfig<FooterProps> = {
 componentTestSuite<FooterProps>(config);
 
 describe("Footer (behavioral tests)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("renders organization schema markup", () => {
     render(<Footer />);
     const script = document.querySelector('script[type="application/ld+json"]');
@@ -147,7 +149,7 @@ describe("Footer (behavioral tests)", () => {
   });
 
   it("renders legal links to privacy and terms pages", () => {
-    render(<Footer privacyEnabled />);
+    render(<Footer />);
     expect(
       screen.getAllByRole("link", { name: "Privacy policy" })[0],
     ).toHaveAttribute("href", "/privacy");
@@ -171,12 +173,26 @@ describe("Footer (behavioral tests)", () => {
   });
 
   it("omits the privacy link when the policy is off", () => {
-    render(<Footer privacyEnabled={false} />);
+    vi.stubEnv("ENABLE_PRIVACY_POLICY", "");
+    render(<Footer />);
     expect(
       screen.queryByRole("link", { name: "Privacy policy" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: "Terms of service" })[0],
     ).toHaveAttribute("href", "/terms");
+  });
+
+  it("omits the terms, kit and press links while those pages are off", () => {
+    for (const name of ["TERMS", "KIT", "PRESS"]) {
+      vi.stubEnv(`ENABLE_${name}`, "");
+    }
+    render(<Footer />);
+    for (const name of ["Terms of service", "The kit", "Press"]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    }
+    for (const name of ["Privacy policy", "Cookies", "Site map", "About"]) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
   });
 });

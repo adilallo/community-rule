@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import messages from "../messages/en/index";
 import { NO_INDEX_ROBOTS, routeMetadata } from "../lib/siteMetadata";
 import { MAIN_CONTENT_ID } from "../lib/mainContent";
-import { isPrivacyPolicyEnabled } from "../lib/privacyPolicyEnabled";
 import marketingMessages from "../messages/en/marketing";
 import ConditionalNavigation from "./components/navigation/ConditionalNavigation";
 import SkipToContent from "./components/navigation/SkipToContent";
@@ -24,7 +23,7 @@ export const metadata: Metadata = routeMetadata("/404", {
 export default function NotFound() {
   return (
     <MessagesProvider messages={marketingMessages}>
-      <AuthModalProvider privacyEnabled={isPrivacyPolicyEnabled()}>
+      <AuthModalProvider>
         <SkipToContent />
         <Suspense fallback={null}>
           <ConditionalNavigation />

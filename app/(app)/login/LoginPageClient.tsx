@@ -23,15 +23,11 @@ function LoginLoadingFallback() {
 }
 
 type LoginPageClientProps = {
-  privacyEnabled: boolean;
   /** Set when an invitation for someone else was opened while logged in. */
   wrongAccount: WrongInviteAccount | null;
 };
 
-function LoginWithSearchParams({
-  privacyEnabled,
-  wrongAccount,
-}: LoginPageClientProps) {
+function LoginWithSearchParams({ wrongAccount }: LoginPageClientProps) {
   const router = useRouter();
   const t = useTranslation("pages.login");
   const headingId = useId();
@@ -54,7 +50,6 @@ function LoginWithSearchParams({
         }
       >
         <LoginForm
-          privacyEnabled={privacyEnabled}
           wrongAccount={wrongAccount}
           onClose={closeToHome}
           headingId={headingId}
@@ -69,15 +64,11 @@ function LoginWithSearchParams({
  * Header **Log in** uses `AuthModalProvider` instead; this route stays for verify failures and bookmarks.
  */
 export default function LoginPageClient({
-  privacyEnabled,
   wrongAccount,
 }: LoginPageClientProps) {
   return (
     <Suspense fallback={<LoginLoadingFallback />}>
-      <LoginWithSearchParams
-        privacyEnabled={privacyEnabled}
-        wrongAccount={wrongAccount}
-      />
+      <LoginWithSearchParams wrongAccount={wrongAccount} />
     </Suspense>
   );
 }

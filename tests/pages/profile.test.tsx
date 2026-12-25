@@ -24,6 +24,7 @@ function viewProps(
   return {
     greeting: "return",
     hadRule: false,
+    hasKit: true,
     profileLgUp: true,
     profileListSize: "l",
     rules: [],
@@ -207,6 +208,28 @@ describe("ProfilePageView", () => {
     ]) {
       expect(screen.queryByText(words)).not.toBeInTheDocument();
     }
+  });
+
+  test("the No Rules card does not name the kit while that page is off", () => {
+    const { rerender } = render(
+      <ProfilePageView {...viewProps({ hasKit: false })} />,
+    );
+    expect(
+      screen.getByText(
+        "Start from a template. Or write your first Rule over five short meetings.",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/\bkit\b/i);
+
+    rerender(
+      <ProfilePageView {...viewProps({ hasKit: false, hadRule: true })} />,
+    );
+    expect(
+      screen.getByText(
+        "Start from a template. Or write one over five short meetings.",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/\bkit\b/i);
   });
 
   test("keeps the No Rules card hidden when a failed load warning is dismissed", () => {

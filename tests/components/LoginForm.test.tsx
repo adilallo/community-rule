@@ -102,6 +102,7 @@ describe("LoginForm", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     window.sessionStorage.clear();
   });
 
@@ -118,29 +119,40 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("links terms and privacy to the legal pages", () => {
-    renderWithProviders(
-      <Suspense fallback={null}>
-        <LoginForm privacyEnabled />
-      </Suspense>,
-    );
-    expect(
-      screen.getByRole("link", { name: "Terms of service" }),
-    ).toHaveAttribute("href", "/terms");
-    expect(
-      screen.getByRole("link", { name: "Privacy policy" }),
-    ).toHaveAttribute("href", "/privacy");
-  });
-
-  it("links terms only when the privacy policy is off", () => {
-    renderLoginForm();
-    expect(
-      screen.getByRole("link", { name: "Terms of service" }),
-    ).toHaveAttribute("href", "/terms");
-    expect(
-      screen.queryByRole("link", { name: "Privacy policy" }),
-    ).not.toBeInTheDocument();
-  });
+  it.each([
+    {
+      terms: "true",
+      privacy: "true",
+      line: "By continuing, you agree to our Terms of service and Privacy policy.",
+      links: ["/terms", "/privacy"],
+    },
+    {
+      terms: "true",
+      privacy: "",
+      line: "By continuing, you agree to our Terms of service.",
+      links: ["/terms"],
+    },
+    {
+      terms: "",
+      privacy: "true",
+      line: "By continuing, you agree to our Privacy policy.",
+      links: ["/privacy"],
+    },
+    { terms: "", privacy: "", line: null, links: [] },
+  ])(
+    "ends with what is agreed to, terms $terms, privacy $privacy",
+    ({ terms, privacy, line, links }) => {
+      vi.stubEnv("ENABLE_TERMS", terms);
+      vi.stubEnv("ENABLE_PRIVACY_POLICY", privacy);
+      renderLoginForm();
+      expect(
+        screen.queryByText(/By continuing/)?.textContent?.trim() ?? null,
+      ).toBe(line);
+      expect(
+        screen.queryAllByRole("link").map((link) => link.getAttribute("href")),
+      ).toEqual(links);
+    },
+  );
 
   it("shows validation error when email is invalid", async () => {
     const user = userEvent.setup();

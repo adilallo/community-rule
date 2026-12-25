@@ -2,6 +2,7 @@
 
 import Link from "../../../../components/navigation/Link";
 import NumberedList from "../../../../components/type/NumberedList";
+import { useEnabledPages } from "../../../../contexts/EnabledPagesContext";
 import { useMessages } from "../../../../contexts/MessagesContext";
 import { CreateFlowHeaderLockup } from "../../components/CreateFlowHeaderLockup";
 import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
@@ -12,6 +13,7 @@ import { CreateFlowStepShell } from "../../components/CreateFlowStepShell";
  */
 export function InformationalScreen() {
   const copy = useMessages().create.community.informational;
+  const { kit } = useEnabledPages();
 
   const items = [
     {
@@ -40,25 +42,27 @@ export function InformationalScreen() {
         <div className="mt-auto w-full">
           <NumberedList items={items} />
         </div>
-        <div
-          className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-medium-paragraph--line-height)] [--link-text:var(--text-medium-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
-          data-figma-node="25849:15228"
-        >
-          <p className="w-full measure-medium text-medium-paragraph text-[var(--color-content-default-tertiary)]">
-            {copy.kitLine}
-          </p>
-          <Link
-            href="/kit"
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="paragraph"
-            type="primary"
-            palette="inverse"
-            aria-label={copy.kitLinkAriaLabel}
+        {kit ? (
+          <div
+            className="flex w-full flex-col items-start gap-3 [--link-line:var(--text-medium-paragraph--line-height)] [--link-text:var(--text-medium-paragraph)] border-t border-[var(--color-border-default-tertiary)] pt-5 md:pt-6"
+            data-figma-node="25849:15228"
           >
-            {copy.kitLink}
-          </Link>
-        </div>
+            <p className="w-full measure-medium text-medium-paragraph text-[var(--color-content-default-tertiary)]">
+              {copy.kitLine}
+            </p>
+            <Link
+              href="/kit"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="paragraph"
+              type="primary"
+              palette="inverse"
+              aria-label={copy.kitLinkAriaLabel}
+            >
+              {copy.kitLink}
+            </Link>
+          </div>
+        ) : null}
       </div>
     </CreateFlowStepShell>
   );

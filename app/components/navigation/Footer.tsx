@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { useEnabledPages } from "../../contexts/EnabledPagesContext";
 import { useTranslation } from "../../contexts/MessagesContext";
 import Link from "next/link";
 import Logo from "../asset/Logo";
@@ -23,11 +24,10 @@ const PRIMARY_LINKS = [
  */
 const Footer = memo(({
   siteOrigin = PRODUCTION_SITE_ORIGIN,
-  privacyEnabled = false,
 }: {
   siteOrigin?: string;
-  privacyEnabled?: boolean;
 }) => {
+  const enabledPages = useEnabledPages();
   const t = useTranslation("footer");
   const tChrome = useTranslation("controlsChrome");
 
@@ -176,7 +176,9 @@ const Footer = memo(({
                 md:col-span-3 md:ml-auto md:w-auto md:items-end md:text-right
                 md:gap-[var(--space-500)]"
               >
-                {PRIMARY_LINKS.map(({ href, labelKey }) => (
+                {PRIMARY_LINKS.filter(
+                  ({ href }) => href !== "/kit" || enabledPages.kit,
+                ).map(({ href, labelKey }) => (
                   <Link key={href} href={href} className={primaryLinkClass}>
                     {t(labelKey)}
                   </Link>
@@ -225,20 +227,24 @@ const Footer = memo(({
               lg:w-auto lg:justify-end
               lg:text-small-paragraph"
             >
-              {privacyEnabled ? (
+              {enabledPages.privacy ? (
                 <Link href={t("legal.privacyPolicyHref")} className={legalLinkClass}>
                   {t("legal.privacyPolicy")}
                 </Link>
               ) : null}
-              <Link href={t("legal.termsOfServiceHref")} className={legalLinkClass}>
-                {t("legal.termsOfService")}
-              </Link>
+              {enabledPages.terms ? (
+                <Link href={t("legal.termsOfServiceHref")} className={legalLinkClass}>
+                  {t("legal.termsOfService")}
+                </Link>
+              ) : null}
               <Link href={t("legal.cookiesHref")} className={legalLinkClass}>
                 {t("legal.cookies")}
               </Link>
-              <Link href={t("legal.pressHref")} className={legalLinkClass}>
-                {t("legal.press")}
-              </Link>
+              {enabledPages.press ? (
+                <Link href={t("legal.pressHref")} className={legalLinkClass}>
+                  {t("legal.press")}
+                </Link>
+              ) : null}
               <Link href={t("legal.siteMapHref")} className={legalLinkClass}>
                 {t("legal.siteMap")}
               </Link>
