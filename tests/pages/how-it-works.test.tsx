@@ -12,6 +12,7 @@ import HowItWorksPage, {
 } from "../../app/(marketing)/how-it-works/page";
 import HashScroll from "../../app/(marketing)/_components/HashScroll";
 import type RelatedArticles from "../../app/components/sections/RelatedArticles";
+import { TEAM_RULE_SECTIONS, TEAM_RULE_TITLE } from "../../lib/create/teamRule";
 import messages from "../../messages/en/index";
 
 vi.mock("next/dynamic", () => ({
@@ -116,16 +117,49 @@ describe("HowItWorksPage", () => {
     ].forEach((color, index) => expect(colors[index]).toContain(color));
   });
 
-  it("shows four pictures of the product, each with one sentence of alt text", async () => {
+  it("fills one sheet of paper over the four steps, each with one sentence of alt text", async () => {
     await renderPage();
-    const pictures = screen
+    const sheets = within(sectionOf("1 Sketch it"))
       .getAllByRole("img")
-      .filter((img) => img.getAttribute("alt"));
-    expect(pictures).toHaveLength(4);
-    for (const picture of pictures) {
-      expect(picture.getAttribute("alt")).toMatch(/^[^.?!]+\.$/);
-      expect(picture.closest("a, button")).toBeNull();
+      .filter((img) => img.getAttribute("aria-label"));
+    expect(sheets).toHaveLength(4);
+    for (const sheet of sheets) {
+      expect(sheet.getAttribute("aria-label")).toMatch(/^[^.?!]+\.$/);
+      expect(sheet.closest("a, button")).toBeNull();
+      expect(sheet.querySelector("a, button, [tabindex]")).toBeNull();
     }
+    const { values, questions } = messages.pages.howItWorks.sketch.sheet;
+    const holds = (words: string[]) =>
+      sheets.map((sheet) =>
+        words.every((word) => sheet.textContent?.includes(word)),
+      );
+    expect(holds(["CommunityRule", "Creative Team"])).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(holds(values)).toEqual([false, true, true, true]);
+    expect(holds(questions.map(({ question }) => question))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(holds(questions.map(({ answer }) => answer))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("writes the team's own name and values on the sheet", () => {
+    const { name, values } = messages.pages.howItWorks.sketch.sheet;
+    expect(name.join(" ")).toBe(TEAM_RULE_TITLE);
+    expect(values).toEqual(
+      TEAM_RULE_SECTIONS[0].entries.map(({ title }) => title),
+    );
   });
 
   it("opens the first of the six rows only, and opens others from the keyboard", async () => {
