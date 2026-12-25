@@ -1,8 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { zineHref, type ZineNumber } from "../../../../lib/zines";
+import { zineHref, zinePdfHref, type ZineNumber } from "../../../../lib/zines";
 
-/** The title of another zine, in the type of the words around it. */
+/**
+ * The title of another zine, in the type of the words around it. A zine that is
+ * held back stays plain words, because its address opens an older article on
+ * another subject.
+ */
 export default function ZineLink({
   number,
   className = "",
@@ -12,6 +16,8 @@ export default function ZineLink({
   className?: string;
   children: ReactNode;
 }) {
+  if (!zinePdfHref(number)) return <>{children}</>;
+
   return (
     <Link
       href={zineHref(number)}

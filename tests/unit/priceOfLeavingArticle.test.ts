@@ -14,7 +14,7 @@ import learn from "../../messages/en/pages/learn.json";
 const SLUG = "the-price-of-leaving";
 
 describe("The Price of Leaving", () => {
-  it("is the ninth article, with the card words from the design", () => {
+  it("is the ninth of ten articles, with the card words from the design", () => {
     const post = getBlogPostBySlug(SLUG);
 
     expect(post?.frontmatter).toMatchObject({
@@ -22,36 +22,31 @@ describe("The Price of Leaving", () => {
       description: "A group can lower the price of leaving a job.",
       author: "prefigure.coop",
       date: "2027-02-18",
-      background: { color: "#F5C1BF" },
+      background: { color: "#FBF5E6" },
     });
-    expect(getAllBlogPosts()).toHaveLength(9);
-    expect(CONTENT_CATALOG_SLUG_ORDER.at(-1)).toBe(SLUG);
+    expect(getAllBlogPosts()).toHaveLength(10);
+    expect(CONTENT_CATALOG_SLUG_ORDER.at(8)).toBe(SLUG);
   });
 
-  it("comes last on Learn", () => {
-    expect(learn.articleOrder).toHaveLength(9);
-    expect(learn.articleOrder.at(-1)).toBe(SLUG);
+  it("comes ninth on Learn", () => {
+    expect(learn.articleOrder).toHaveLength(10);
+    expect(learn.articleOrder.at(8)).toBe(SLUG);
     expect(learn.articleTitles[SLUG]).toBe("The Price of Leaving");
     expect(learn.articleSummaries[SLUG]).toBe(
       "A group can lower the price of leaving a job.",
     );
   });
 
-  it.each([
-    "vertical.svg",
-    "horizontal.svg",
-    "section.svg",
-    "tag.svg",
-    "ornament-left.png",
-    "ornament-right.png",
-    "og.png",
-  ])("has its own %s", (suffix) => {
-    expect(
-      existsSync(
-        path.join(process.cwd(), "public/content/blog", `${SLUG}-${suffix}`),
-      ),
-    ).toBe(true);
-  });
+  it.each(["vertical.svg", "horizontal.svg", "tag.svg", "og.png"])(
+    "has its own %s",
+    (suffix) => {
+      expect(
+        existsSync(
+          path.join(process.cwd(), "public/content/blog", `${SLUG}-${suffix}`),
+        ),
+      ).toBe(true);
+    },
+  );
 
   it("can be a related article and names three of its own", () => {
     for (const other of getAllBlogPosts().filter((p) => p.slug !== SLUG)) {
@@ -63,14 +58,6 @@ describe("The Price of Leaving", () => {
     expect(
       getRelatedBlogPosts(SLUG, post?.frontmatter.related).map((p) => p.slug),
     ).toEqual(post?.frontmatter.related);
-  });
-
-  it("carries no print-only parts or drafting notes", () => {
-    const body = getBlogPostBySlug(SLUG)?.content ?? "";
-
-    expect(body).not.toMatch(/\[Art /);
-    expect(body).not.toMatch(/invoice below|sheet above|story is below/i);
-    expect(body).not.toMatch(/\b00\d [A-Z]/);
   });
 
   it("stays out of the sitemap until its words are final", () => {

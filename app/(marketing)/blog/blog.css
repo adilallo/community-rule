@@ -62,3 +62,41 @@
 .post-body ul:not([class]) li + li {
   margin-block-start: 0.4em;
 }
+.post-body ol:not([class]) {
+  list-style: decimal;
+  margin-block: 1em;
+  padding-inline-start: 1.75em;
+}
+.post-body ol:not([class]) > li + li {
+  margin-block-start: 0.4em;
+}
+.post-body h1:not([class]) {
+  font-family: var(--font-bricolage-grotesque), sans-serif;
+  font-size: 2.2em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.post-body h4:not([class]),
+.post-body dt:not([class]) {
+  font-weight: 700;
+}
+.post-body dl:not([class]),
+.post-body blockquote:not([class]) {
+  margin-block: 1em;
+  padding-inline-start: 1.25em;
+}
+.post-body table:not([class]) {
+  inline-size: 100%;
+  margin-block: 1em;
+  table-layout: fixed;
+  font-size: 0.75em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.post-body table:not([class]) :is(th, td) {
+  block-size: 2.5em;
+  border: 1px solid currentcolor;
+  padding: 0.35em;
+  text-align: start;
+  vertical-align: top;
+}

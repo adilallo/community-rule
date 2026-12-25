@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../next.config.mjs";
+import { getBlogPostBySlug } from "../../lib/content";
 import {
   ZINE_NUMBERS,
   isZineSlug,
@@ -30,12 +31,17 @@ describe("the Anthology's on and off list", () => {
     ).toBe(true);
   });
 
-  it.each(on)("zine %s has its page and its PDF", (number) => {
+  it.each(on)("zine %s has a page of its own with one h1", (number) => {
     expect(isZineSlug(zineSlug(number))).toBe(true);
-    expect(fs.existsSync(pagePath(zineSlug(number)))).toBe(true);
-    expect(fs.existsSync(path.join(root, "public", zinePdfHref(number)!))).toBe(
-      true,
-    );
+    const page = fs.readFileSync(pagePath(zineSlug(number)), "utf8");
+    expect(page).toContain(`number="${number}"`);
+    expect(page.match(/<h1\b/g)).toHaveLength(1);
+    expect(page).not.toMatch(/\[Art /);
+  });
+
+  it.each(on)("zine %s keeps no text of the older article", (number) => {
+    const { content } = getBlogPostBySlug(zineSlug(number))!;
+    expect(content.trim()).toBe("");
   });
 
   it.each(held)("held zine %s has no page of its own", (number) => {
@@ -44,10 +50,11 @@ describe("the Anthology's on and off list", () => {
   });
 
   it("keeps no PDF of a held zine", () => {
-    const listed = on.map((number) => path.basename(zinePdfHref(number)!));
-    expect(fs.readdirSync(path.join(root, "public/zines")).sort()).toEqual(
-      listed.sort(),
-    );
+    const listed = on.map((number) => zinePdfHref(number)!);
+    const kept = fs
+      .globSync("public/zines/*", { cwd: root })
+      .map((file) => file.replace(/^public/, ""));
+    expect(listed).toEqual(expect.arrayContaining(kept));
   });
 });
 

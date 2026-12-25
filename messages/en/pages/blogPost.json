@@ -4,6 +4,11 @@
     "label": "Print this zine",
     "ariaLabel": "Print this zine, opens in a new tab"
   },
+  "alsoInAnthology": "Also in the CommunityRule Anthology.",
+  "writeIn": {
+    "blank": "blank",
+    "blankDate": "blank for a date"
+  },
   "writeItDown": {
     "heading": "Write it down",
     "line": "Put what your community settles into its Rule, so the next person can read it on day one.",
