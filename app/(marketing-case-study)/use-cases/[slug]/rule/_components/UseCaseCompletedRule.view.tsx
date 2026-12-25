@@ -63,7 +63,7 @@ export function UseCaseCompletedRuleView({
           </div>
           <RuleDocumentScrollRegion
             label={`${communityPossessive(fixture.title)} Rule`}
-            className="scrollbar-hide relative flex min-w-0 shrink-0 flex-col overflow-x-hidden tall:lg:min-h-0 tall:lg:overflow-y-auto"
+            className="scrollbar-hide relative flex min-w-0 shrink-0 flex-col tall:lg:min-h-0 tall:lg:overflow-x-hidden tall:lg:overflow-y-auto"
           >
             <div
               className="pointer-events-none sticky top-0 z-10 hidden h-5 shrink-0 tall:lg:block"
@@ -73,7 +73,7 @@ export function UseCaseCompletedRuleView({
               aria-hidden
             />
             <div className="w-full min-w-0 lg:pb-[var(--space-2400)]">
-              <CommunityRule sections={sections} />
+              <CommunityRule sections={sections} hasSectionMenu />
             </div>
           </RuleDocumentScrollRegion>
         </div>

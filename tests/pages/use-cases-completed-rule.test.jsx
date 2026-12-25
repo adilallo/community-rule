@@ -125,8 +125,16 @@ describe("UseCaseCompletedRulePage", () => {
   );
 
   test.each(["mutual-aid-colorado", "food-not-bombs"])(
-    "%s reads from values to conflict management",
+    "%s reads from values to conflict management, and its menu goes to each",
     async (slug) => {
+      const names = [
+        "Values",
+        "Communication",
+        "Membership",
+        "Decision-making",
+        "Conflict management",
+      ];
+      Element.prototype.scrollIntoView = vi.fn();
       render(
         await UseCaseCompletedRulePage({ params: Promise.resolve({ slug }) }),
       );
@@ -134,13 +142,18 @@ describe("UseCaseCompletedRulePage", () => {
         screen
           .getAllByRole("heading", { level: 2 })
           .map((heading) => heading.textContent),
-      ).toEqual([
-        "Values",
-        "Communication",
-        "Membership",
-        "Decision-making",
-        "Conflict management",
-      ]);
+      ).toEqual(names);
+
+      const user = userEvent.setup();
+      for (const name of names) {
+        await user.click(screen.getByRole("button", { name: "Values" }));
+        const rows = screen.getAllByRole("menuitemradio");
+        expect(rows.map((row) => row.textContent)).toEqual(names);
+        await user.click(rows[names.indexOf(name)]);
+        expect(
+          screen.getByRole("heading", { level: 2, name }),
+        ).toHaveFocus();
+      }
     },
   );
 

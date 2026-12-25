@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { USE_CASE_DETAIL_SLUGS } from "../../lib/useCaseSyntheticPost";
 import { stubDestructiveApis } from "./helpers";
 
 const BODY = "We look after one another. ".repeat(14).trim();
@@ -32,6 +33,11 @@ const rule = (names: string[]) => ({
 
 const PAGES = [
   { path: "/create/completed", first: NAMES[0], last: NAMES.at(-1)! },
+  ...USE_CASE_DETAIL_SLUGS.map((slug) => ({
+    path: `/use-cases/${slug}/rule`,
+    first: "Values",
+    last: null,
+  })),
   // These two need ENABLE_PRESS=true and ENABLE_KIT=true on the server.
   {
     path: "/press",
@@ -55,7 +61,7 @@ async function openPage(page: Page, path: string, names = NAMES) {
   );
   const response = await page.goto(path);
   test.skip(
-    path !== "/create/completed" && response?.status() === 404,
+    ["/press", "/kit"].includes(path) && response?.status() === 404,
     `${path} is switched off on this server`,
   );
   await page.locator("h1:visible").first().waitFor();
