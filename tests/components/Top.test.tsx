@@ -231,6 +231,37 @@ describe("Top header chrome", () => {
     expect(plain.defaultPrevented).toBe(true);
   });
 
+  it("asks for a login link that opens Profile, whatever page it is on", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true })));
+    try {
+      renderWithProviders(<Top folderTop={false} />);
+      await user.click(
+        screen.getByRole("link", { name: /log in to your account/i }),
+      );
+      await user.type(
+        await screen.findByRole("textbox", { name: /email address/i }),
+        "pat@example.com",
+      );
+      await user.click(
+        screen.getByRole("button", { name: /send login link/i }),
+      );
+      await waitFor(() => {
+        const sent = fetchMock.mock.calls.find(([url]) =>
+          String(url).endsWith("/api/auth/magic-link/request"),
+        );
+        expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+          email: "pat@example.com",
+          next: "/profile",
+        });
+      });
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it("is a list of links with no menu roles", () => {
     for (const folderTop of [false, true]) {
       const { unmount } = renderWithProviders(<Top folderTop={folderTop} />);

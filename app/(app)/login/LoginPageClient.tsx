@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "../../contexts/MessagesContext";
 import Login from "../../components/modals/Login";
 import LoginForm from "../../components/modals/Login/LoginForm";
+import type { WrongInviteAccount } from "../../../lib/create/confirmLinkPaths";
 
 const loginPageBgClass =
   "flex min-h-[100dvh] min-h-0 flex-col overflow-y-auto bg-[var(--color-surface-invert-brand-primary)]";
@@ -21,11 +22,16 @@ function LoginLoadingFallback() {
   );
 }
 
+type LoginPageClientProps = {
+  privacyEnabled: boolean;
+  /** Set when an invitation for someone else was opened while logged in. */
+  wrongAccount: WrongInviteAccount | null;
+};
+
 function LoginWithSearchParams({
   privacyEnabled,
-}: {
-  privacyEnabled: boolean;
-}) {
+  wrongAccount,
+}: LoginPageClientProps) {
   const router = useRouter();
   const t = useTranslation("pages.login");
   const headingId = useId();
@@ -49,6 +55,7 @@ function LoginWithSearchParams({
       >
         <LoginForm
           privacyEnabled={privacyEnabled}
+          wrongAccount={wrongAccount}
           onClose={closeToHome}
           headingId={headingId}
         />
@@ -63,12 +70,14 @@ function LoginWithSearchParams({
  */
 export default function LoginPageClient({
   privacyEnabled,
-}: {
-  privacyEnabled: boolean;
-}) {
+  wrongAccount,
+}: LoginPageClientProps) {
   return (
     <Suspense fallback={<LoginLoadingFallback />}>
-      <LoginWithSearchParams privacyEnabled={privacyEnabled} />
+      <LoginWithSearchParams
+        privacyEnabled={privacyEnabled}
+        wrongAccount={wrongAccount}
+      />
     </Suspense>
   );
 }
