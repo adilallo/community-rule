@@ -83,7 +83,7 @@ export interface MultiSelectProps {
    * fill and no extra height.
    */
   flag?: string;
-  /** A quiet line in the place of `flag`, without the warning icon. */
+  /** A quiet line in its own row under the chips, without the warning icon. */
   note?: string;
   /**
    * Whether to show form header (label and help icon) above multi-select (Figma prop).

@@ -155,12 +155,8 @@ function MultiSelectView({
           );
         })}
 
-        {(showAddButton || flag || note) && (
-          <span
-            className={`inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)] ${
-              note ? "max-md:flex-wrap" : ""
-            }`}
-          >
+        {(showAddButton || flag) && (
+          <span className="inline-flex max-w-full min-w-0 flex-nowrap items-center gap-[var(--space-200)]">
             {showAddButton ? (
               <Button
                 id={addButtonId}
@@ -207,20 +203,20 @@ function MultiSelectView({
                 {flag}
               </span>
             ) : null}
-            {note ? (
-              <span
-                className={`min-w-0 text-x-small-paragraph wrap-break-word ${
-                  isInverse
-                    ? "text-[color:var(--color-content-invert-primary)]"
-                    : "text-[color:var(--color-content-default-primary)]"
-                }`}
-              >
-                <SentenceWithList text={note} />
-              </span>
-            ) : null}
           </span>
         )}
       </div>
+      {note ? (
+        <p
+          className={`w-full text-small-paragraph wrap-break-word ${
+            isInverse
+              ? "text-[color:var(--color-content-default-brand-accent)]"
+              : "text-[color:var(--color-content-default-tertiary)]"
+          }`}
+        >
+          <SentenceWithList text={note} />
+        </p>
+      ) : null}
       {errorMessage ? (
         <p
           className="w-full text-x-small-paragraph text-[color:var(--color-content-default-negative-primary)]"

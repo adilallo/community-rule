@@ -321,7 +321,7 @@ describe("MultiSelect – behaviour specifics", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows a note after the add chip without the warning mark", () => {
+  it("shows a note in its own row under the add chip without the warning mark", () => {
     const { container } = render(
       <MultiSelect
         options={[{ id: "1", label: "Signal", state: "selected" }]}
@@ -336,7 +336,9 @@ describe("MultiSelect – behaviour specifics", () => {
         .getByRole("button", { name: "Add card" })
         .compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(note.parentElement).toHaveClass("max-md:flex-wrap");
+    expect(
+      screen.getByRole("button", { name: "Add card" }).parentElement,
+    ).not.toContainElement(note);
     expect(note.querySelector("svg, img")).toBeNull();
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
