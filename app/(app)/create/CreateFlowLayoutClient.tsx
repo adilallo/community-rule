@@ -1418,11 +1418,14 @@ function CreateFlowLayoutContent({
                 }
               </Button>
             ) : currentStep === "confirm-stakeholders" ? (
-              <div className="flex flex-wrap items-center justify-end gap-3">
+              // One row with Back from 360 up. The margin takes back the footer's
+              // gap, which "Finish without inviting" needs for its own padding.
+              <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-3 max-md:-ml-[var(--space-300)] min-[390px]:gap-x-3">
                 <Button
                   buttonType="ghost"
                   palette="default"
-                  size="medium"
+                  size="small"
+                  className="md:button-m"
                   disabled={
                     !sessionResolved ||
                     !draftRead ||
@@ -1442,7 +1445,8 @@ function CreateFlowLayoutContent({
                 <Button
                   buttonType="filled"
                   palette="default"
-                  size="medium"
+                  size="small"
+                  className="min-[390px]:button-m"
                   disabled={
                     !sessionResolved ||
                     !draftRead ||

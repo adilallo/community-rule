@@ -452,6 +452,44 @@ describe("POST /api/rules", () => {
     });
   });
 
+  it.each([
+    [["ana@example.org", "<Dev@example.org>", "rosa@example.org"], 2],
+    [["<Dev@example.org>"], 0],
+  ])(
+    "saves the Rule and names only the refused address in %j",
+    async (list, sent) => {
+      publishedRuleCreateMock.mockResolvedValueOnce({
+        id: "rule-new",
+        title: "Published title",
+        summary: null,
+        createdAt: new Date("2026-01-02T00:00:00.000Z"),
+      });
+      sendInviteMock.mockResolvedValue(undefined);
+
+      const res = await POST(
+        new NextRequest("https://x.test/api/rules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "Published title",
+            summary: null,
+            document: {},
+            stakeholderEmails: list,
+          }),
+        }),
+        undefined,
+      );
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        rule: { id: "rule-new" },
+        failedEmails: ["<dev@example.org>"],
+      });
+      expect(sendInviteMock).toHaveBeenCalledTimes(sent);
+      expect(stakeholderCreateMock).toHaveBeenCalledTimes(sent);
+    },
+  );
+
   describe("pressing Finish again after the answer was lost", () => {
     const savedRule = {
       id: "rule-saved",
@@ -675,7 +713,7 @@ describe("POST /api/rules", () => {
           title: "Guest rule",
           summary: null,
           document: {},
-          stakeholderEmails: ["invitee@example.com"],
+          stakeholderEmails: ["invitee@example.com", "not an address"],
         }),
       }),
       undefined,

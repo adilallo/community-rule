@@ -613,6 +613,41 @@ describe("getAcceptedStakeholderInviteView", () => {
   });
 });
 
+describe("how to suggest changes", () => {
+  const document = { sections: [], howToSuggestChanges: "Email Maya" };
+
+  beforeEach(() => isDatabaseConfiguredMock.mockReturnValue(true));
+
+  it.each([
+    ["user-1", document],
+    ["user-2", { sections: [] }],
+    [null, { sections: [] }],
+  ])("reaches the owner and no public reader: %s", async (id, expected) => {
+    findUniqueMock.mockResolvedValueOnce(
+      row({ document, visibility: RULE_VISIBILITY.public_and_featured }),
+    );
+    const resolved = await getReadablePublishedRule({
+      idOrSlug: "owned-1",
+      user: id ? ({ id, email: `${id}@example.com` } as never) : null,
+      viaShareSlug: false,
+      requestPath: "/api/rules/owned-1",
+    });
+    expect(resolved?.rule.document).toEqual(expected);
+  });
+
+  it("reaches an invited reader", async () => {
+    stakeholderFindFirstMock.mockResolvedValueOnce({
+      invitedBy: null,
+      rule: row({ document }),
+    });
+    const view = await getAcceptedStakeholderInviteView({
+      userId: "user-2",
+      ruleId: "owned-1",
+    });
+    expect(view?.document).toEqual(document);
+  });
+});
+
 describe("the record of which steps came from the library", () => {
   const document = {
     sections: [],

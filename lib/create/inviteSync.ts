@@ -4,6 +4,7 @@ import {
   fetchRuleStakeholders,
   type RuleStakeholderMutationResult,
 } from "./api";
+import { isInviteEmail } from "./parseInviteEmails";
 import { finishTimeLimitMs, MAX_STAKEHOLDER_EMAILS } from "./stakeholderLimits";
 
 /** A longer wait than this goes back to the person instead of a frozen button. */
@@ -172,7 +173,8 @@ export async function syncRuleInvites({
     const status = byEmail.get(email)?.status;
     if (status === "sending") unsettled.push(email);
     if (status !== undefined && status !== "unsent") continue;
-    if (stopped) {
+    // Asked with a full Rule, the server's refusal would read as the limit.
+    if (stopped || !isInviteEmail(email)) {
       failedEmails.push(email);
       continue;
     }

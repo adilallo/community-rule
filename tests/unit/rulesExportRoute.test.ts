@@ -122,6 +122,26 @@ describe("GET /api/rules/[id]/export/[format]", () => {
     expect(text).not.toContain("## Shared terms");
   });
 
+  it("leaves how to suggest changes out of a download", async () => {
+    getSessionUserMock.mockResolvedValue({
+      id: "user-1",
+      email: "owner@example.com",
+    });
+    const download = async () => {
+      const res = await GET(
+        new NextRequest("https://x.test/api/rules/rule-1/export/md"),
+        makeContext("rule-1", "md"),
+      );
+      return res.text();
+    };
+    const without = await download();
+    findUniqueMock.mockResolvedValue({
+      ...row(),
+      document: { ...row().document, howToSuggestChanges: "Email Maya" },
+    });
+    expect(await download()).toBe(without);
+  });
+
   it("rejects a mailed token after the share link is turned off", async () => {
     const token = ruleExportToken("rule-1", PEPPER, 0);
     findUniqueMock.mockResolvedValueOnce({

@@ -8,6 +8,7 @@ const IDENTITY_KEYS = [
   "communityLocation",
   "orgType",
   "communitySaveEmail",
+  "howToSuggestChanges",
   "title",
 ] as const;
 

@@ -24,6 +24,10 @@ import {
   rateLimited,
   serverMisconfigured,
 } from "../../../../../lib/server/responses";
+import {
+  overReaderCap,
+  readerCapReached,
+} from "../../../../../lib/server/accountCaps";
 import { logRouteError } from "../../../../../lib/server/requestId";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { safeInternalPath } from "../../../../../lib/safeInternalPath";
@@ -91,6 +95,9 @@ export const POST = apiRoute(SCOPE, async (request: NextRequest, _ctx, { request
   const email = normalizeEmail(parsed.data.email);
   if (!email) {
     return errorJson("validation_error", "Valid email required", 400);
+  }
+  if (overReaderCap(parsed.data.draft?.stakeholderEmails, email)) {
+    return readerCapReached();
   }
 
   const nextPath = parsed.data.next

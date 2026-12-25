@@ -92,7 +92,7 @@ function invitedVersion(
         "A Rule works when people can find it. Put it in the doc new members read, pin it in the group chat or print it for the wall where you meet.",
       ],
       [
-        "Bring it to office hours if you want a second read. You do not need to sign up. The next one is listed at ",
+        "Bring it to office hours if you want someone to read it with you. You do not need to sign up. The next one is listed at ",
         { label: `${host}/kit`, url: `${origin}/kit` },
         ".",
       ],

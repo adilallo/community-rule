@@ -330,11 +330,9 @@ const ShareContainer = memo<ShareProps>((props) => {
     // refuses a second mail.
     const { added, invalid, overLimit, skippedDuplicate } = parseInvitePaste(
       inviteValue,
-      [
-        settings.ownerEmail,
-        ...settings.readers.filter((r) => !r.invite).map((r) => r.email),
-      ],
-      MAX_STAKEHOLDER_EMAILS + 1,
+      settings.readers.filter((r) => !r.invite).map((r) => r.email),
+      MAX_STAKEHOLDER_EMAILS,
+      settings.ownerEmail,
     );
     const isList =
       added.length + invalid.length + overLimit.length + skippedDuplicate > 1;
