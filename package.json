@@ -4,7 +4,8 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.24.0",
+    "npm": "10.9.9"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -15,7 +16,7 @@
     "start": "next start",
     "start:e2e": "PORT=3010 HOSTNAME=127.0.0.1 node .next/standalone/server.js",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings 9999",
-    "postinstall": "npm rebuild lightningcss && prisma generate",
+    "postinstall": "prisma generate",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
     "knip": "knip --include files,exports --exclude duplicates",
