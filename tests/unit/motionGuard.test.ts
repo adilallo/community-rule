@@ -10,17 +10,14 @@ const read = (file: string) => readFileSync(resolve(root, file), "utf8");
  * `lib/motion` and the `motion-*` classes. Never add one.
  */
 const NOT_YET_SWITCHED = [
-  "app/(app)/create/screens/review/CommunityCard.tsx",
   "app/(app)/create/screens/select/CommunityStructureSelectScreen.tsx",
-  "app/components/asset/Logo/Logo.tsx",
-  "app/components/controls/Chip/Chip.view.tsx",
 ];
 
 const OWN_MOTION = [
   /\btransition-(all|colors|opacity|shadow|transform|\[)/,
   /\b(duration|delay)-(\d|\[|\()/,
   /\bease-(in|out|linear|initial|\[|\()/,
-  /\banimate-(?!pulse\b|spin\b)/,
+  /\banimate-(?!pulse\b|spin\b|none\b)/,
   /\b(active|hover|focus|focus-visible):scale-/,
   /\bbehavior:\s*["']smooth["']|\bscroll-smooth\b/,
   /\b(transition|animation)(Duration|Delay|TimingFunction)?:\s*["'`]/,

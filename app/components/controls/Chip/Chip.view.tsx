@@ -129,7 +129,7 @@ function ChipView(props: ChipViewProps) {
       {...(role === "radio"
         ? { role, "aria-checked": selected }
         : { "aria-pressed": isToggle ? selected : undefined })}
-      className={`inline-flex max-w-full items-center justify-center rounded-[var(--radius-full)] ${EDGE_CLASS} transition-[background-color,outline-color,color,box-shadow] duration-200 ease-in-out ${
+      className={`inline-flex max-w-full items-center justify-center rounded-[var(--radius-full)] ${EDGE_CLASS} motion-change ${
         disabled ? "pointer-events-none" : "cursor-pointer"
       } ${SIZE_CLASS[size]} ${paletteClass[look]} ${paletteClass.focus} ${
         selected ? "forced-colors:forced-selected" : ""
