@@ -1,3 +1,4 @@
+import type { ReactNode, RefObject } from "react";
 import Image from "next/image";
 import {
   getAssetPath,
@@ -7,24 +8,36 @@ import {
 import Button from "../../buttons/Button";
 
 export const FAILURE_WORDS =
-  "text-x-small-paragraph text-[var(--color-content-default-negative-primary)]";
+  "text-small-paragraph text-[var(--color-content-default-negative-primary)]";
 
-export function ShareGlyph(props: {
-  name: ShareIconName;
-  size?: number;
-  className?: string;
+/** Who can read the Rule now, with the one button that changes it. */
+export function WhoCanReadRow(props: {
+  icon: ShareIconName;
+  words: string;
+  /** Takes focus when the button that was pressed leaves the page. */
+  wordsRef: RefObject<HTMLParagraphElement | null>;
+  children?: ReactNode;
 }) {
-  const size = props.size ?? 24;
   return (
-    <Image
-      src={getAssetPath(shareIconPath(props.name))}
-      alt=""
-      width={size}
-      height={size}
-      className={`forced-mark shrink-0 ${props.className ?? ""}`}
-      unoptimized
-      aria-hidden
-    />
+    <div className="flex min-h-[38px] w-full items-center gap-3">
+      <Image
+        src={getAssetPath(shareIconPath(props.icon))}
+        alt=""
+        width={24}
+        height={24}
+        className="forced-mark shrink-0"
+        unoptimized
+        aria-hidden
+      />
+      <p
+        ref={props.wordsRef}
+        tabIndex={-1}
+        className="min-w-0 flex-1 text-medium-paragraph text-[var(--color-content-default-primary)] outline-none"
+      >
+        {props.words}
+      </p>
+      {props.children}
+    </div>
   );
 }
 
@@ -38,7 +51,7 @@ export function HintOrFailure(props: {
     <div className="grid w-full">
       {props.hint ? (
         <p
-          className={`col-start-1 row-start-1 text-x-small-paragraph text-[var(--color-content-default-tertiary)] ${
+          className={`col-start-1 row-start-1 text-small-paragraph text-[var(--color-content-default-tertiary)] ${
             props.failure ? "invisible" : ""
           }`}
         >
@@ -71,13 +84,6 @@ export function CopyLinkButton(props: {
       size="large"
       className="shrink-0"
       aria-describedby={props.describedBy}
-      leadingIcon={
-        <ShareGlyph
-          name={props.copied ? "check" : "link"}
-          size={20}
-          className="brightness-0"
-        />
-      }
       onClick={props.onClick}
     >
       {/* Both labels stay, so the button is as wide as the longer one. */}

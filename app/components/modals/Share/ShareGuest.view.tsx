@@ -10,7 +10,7 @@ import {
   CopyLinkButton,
   FAILURE_WORDS,
   HintOrFailure,
-  ShareGlyph,
+  WhoCanReadRow,
 } from "./ShareParts";
 import type { ShareGuestViewProps } from "./ShareGuest.types";
 
@@ -29,7 +29,6 @@ export function ShareGuestView({
   worksUntil,
   communityAgreed,
   onCommunityAgreedChange,
-  turnOnBusy,
   turnOnError,
   onTurnOnLink,
   linkAddress,
@@ -42,7 +41,6 @@ export function ShareGuestView({
   onLogInToInvite,
   onLogInToKeep,
 }: ShareGuestViewProps) {
-  const turnOnErrorId = `${titleId}-turn-on-error`;
   const turnOffErrorId = `${titleId}-turn-off-error`;
   const copyErrorId = `${titleId}-copy-error`;
 
@@ -81,23 +79,19 @@ export function ShareGuestView({
         {communityName !== null ? (
           <>
             <div className="relative flex w-full flex-col gap-2">
-              <p className="text-small-label text-[var(--color-content-default-secondary)]">
+              <p className="text-medium-label text-[var(--color-content-default-secondary)]">
                 {copy.whoCanRead}
               </p>
-              <div className="flex min-h-[30px] items-center gap-3">
-                <ShareGlyph name={linkOn ? "language" : "lock"} />
-                <p
-                  ref={whoCanReadRef}
-                  tabIndex={-1}
-                  className="min-w-0 flex-1 text-small-label text-[var(--color-content-default-primary)] outline-none"
-                >
-                  {linkOn ? copy.anyoneWithLink : copy.onlyYou}
-                </p>
+              <WhoCanReadRow
+                icon={linkOn ? "language" : "lock"}
+                words={linkOn ? copy.anyoneWithLink : copy.onlyYou}
+                wordsRef={whoCanReadRef}
+              >
                 {linkOn ? (
                   <Button
                     buttonType="ghost"
-                    size="small"
-                    className="-mr-[var(--space-250)]"
+                    size="medium"
+                    className="-mr-[var(--space-250)] shrink-0"
                     loading={turnOffBusy}
                     aria-describedby={
                       turnOffFailed ? turnOffErrorId : undefined
@@ -107,7 +101,7 @@ export function ShareGuestView({
                     {copy.turnOffLink}
                   </Button>
                 ) : null}
-              </div>
+              </WhoCanReadRow>
               {/* Sits in the gap below the row, so nothing moves. */}
               <div role="alert" className="absolute inset-x-0 top-full pt-0.5">
                 {turnOffFailed ? (
@@ -146,9 +140,9 @@ export function ShareGuestView({
                   </span>
                 </div>
                 {worksUntil ? (
-                  <div className="flex w-full flex-col items-start gap-4 rounded-[8px] bg-[var(--color-surface-default-secondary)] px-3 py-4">
+                  <div className="flex w-full flex-col items-start gap-4">
                     <div className="flex w-full flex-col gap-1">
-                      <p className="text-small-label text-[var(--color-content-default-primary)]">
+                      <p className="text-medium-label text-[var(--color-content-default-primary)]">
                         {worksUntil}
                       </p>
                       <p className="text-small-paragraph text-[var(--color-content-default-tertiary)]">
@@ -157,7 +151,7 @@ export function ShareGuestView({
                     </div>
                     <Button
                       buttonType="outline"
-                      size="small"
+                      size="medium"
                       onClick={onLogInToKeep}
                     >
                       {copy.logInToKeep}
@@ -166,7 +160,7 @@ export function ShareGuestView({
                 ) : null}
               </>
             ) : (
-              <div className="flex w-full flex-col items-start gap-4 rounded-[8px] bg-[var(--color-surface-default-secondary)] px-3 py-4">
+              <div className="flex w-full flex-col items-start gap-4">
                 <p className="text-small-paragraph text-[var(--color-content-default-primary)]">
                   {copy.confirmBody}
                   {stopsOnSentence ? ` ${stopsOnSentence}` : null}
@@ -174,33 +168,17 @@ export function ShareGuestView({
                 <Checkbox
                   checked={communityAgreed}
                   label={copy.communityAgreed}
-                  className="!gap-3 [&>span.min-w-0>span]:font-medium [&>span.min-w-0>span]:!leading-[18px]"
+                  size="m"
+                  className="!gap-3"
                   onChange={(data) => onCommunityAgreedChange(data.checked)}
                 />
-                <div className="flex min-h-8 w-full items-center gap-3">
-                  <Button
-                    size="small"
-                    loading={turnOnBusy}
-                    aria-describedby={turnOnError ? turnOnErrorId : undefined}
-                    onClick={onTurnOnLink}
-                  >
-                    {copy.turnOnLink}
-                  </Button>
-                  <div role="alert" className="min-w-0 flex-1">
-                    {turnOnError ? (
-                      <p id={turnOnErrorId} className={FAILURE_WORDS}>
-                        {turnOnError}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
               </div>
             )}
 
             {linkOn && worksUntil ? null : (
               <Button
                 buttonType="ghost"
-                size="small"
+                size="medium"
                 className="-ml-[var(--space-250)] self-start"
                 onClick={onLogInToInvite}
               >
@@ -211,16 +189,26 @@ export function ShareGuestView({
         ) : null}
       </CreateModalBody>
 
-      <ModalFooter
-        showCancelButton
-        cancelButtonText={copy.done}
-        onCancel={onClose}
-        showNextButton={loadFailed}
-        nextButtonText={copy.retry}
-        onNext={onRetryLoad}
-        error={loadFailed ? copy.loadFailed : undefined}
-        errorPlace="beside"
-      />
+      {communityName !== null && !linkOn ? (
+        <ModalFooter
+          showNextButton
+          nextButtonText={copy.turnOnLink}
+          onNext={onTurnOnLink}
+          error={turnOnError}
+          errorPlace="beside"
+        />
+      ) : (
+        <ModalFooter
+          showCancelButton
+          cancelButtonText={copy.done}
+          onCancel={onClose}
+          showNextButton={loadFailed}
+          nextButtonText={copy.retry}
+          onNext={onRetryLoad}
+          error={loadFailed ? copy.loadFailed : undefined}
+          errorPlace="beside"
+        />
+      )}
     </CreateModalFrame>
   );
 }

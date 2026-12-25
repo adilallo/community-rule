@@ -56,15 +56,6 @@ const COPIED_MS = 3000;
 /** An email field drops line breaks, which would run pasted addresses together. */
 const LINE_BREAKS = /\s*[\r\n\t]+\s*/g;
 
-function selectValueFor(
-  visibility: RuleShareSettings["visibility"],
-  phase: SharePhase,
-): "private" | "shared_by_link" {
-  if (phase === "confirm") return "shared_by_link";
-  if (visibility === RULE_VISIBILITY.private) return "private";
-  return "shared_by_link";
-}
-
 function titleCountWord(n: number): string {
   const word = formatInviteCountWord(n);
   return word.charAt(0).toUpperCase() + word.slice(1);
@@ -128,9 +119,12 @@ const ShareContainer = memo<ShareProps>((props) => {
   const isWide = useMediaQuery("md");
   const inviteFieldRef = useRef<HTMLInputElement>(null);
   const peopleLabelRef = useRef<HTMLParagraphElement>(null);
+  const whoCanReadRef = useRef<HTMLParagraphElement>(null);
   /** Counts closings, so an answer that comes after one is dropped. */
   const closingsRef = useRef(0);
   const retriedLoadRef = useRef(false);
+  /** Turn on link leaves the page once it worked, and takes focus with it. */
+  const turnedOnRef = useRef(false);
   /** Sent from here, but nobody could say whether the mail went out. */
   const unansweredRef = useRef(new Set<string>());
 
@@ -226,7 +220,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     return () => clearTimeout(timer);
   }, [linkCopied]);
 
-  // The count line leaves the page when it is pressed, and takes focus with it.
+  // Show more people leaves the page when it is pressed, and takes focus with it.
   useEffect(() => {
     if (everyoneOpen) peopleLabelRef.current?.focus();
   }, [everyoneOpen]);
@@ -238,6 +232,12 @@ const ShareContainer = memo<ShareProps>((props) => {
     inviteFieldRef.current?.focus();
   }, [settings]);
 
+  useEffect(() => {
+    if (!settings || !turnedOnRef.current) return;
+    turnedOnRef.current = false;
+    whoCanReadRef.current?.focus();
+  }, [settings]);
+
   const applySettings = useCallback((next: RuleShareSettings) => {
     setSettings(next);
     setPhase("idle");
@@ -247,34 +247,17 @@ const ShareContainer = memo<ShareProps>((props) => {
     setCopyFailed(false);
   }, []);
 
-  const handleSelectValue = useCallback(
-    (value: string) => {
-      if (!settings) return;
-      if (value === "private") {
-        if (settings.visibility === RULE_VISIBILITY.private) {
-          setPhase("idle");
-          setCommunityAgreed(false);
-          setTurnOnError(null);
-          return;
-        }
-        setSaveFailed(false);
-        setPhase("turnOff");
-        return;
-      }
-      if (value === "shared_by_link") {
-        if (
-          settings.visibility === RULE_VISIBILITY.shared_by_link ||
-          settings.visibility === RULE_VISIBILITY.public_and_featured
-        ) {
-          setPhase("idle");
-          return;
-        }
-        setPhase("confirm");
-        setCommunityAgreed(false);
-      }
-    },
-    [settings],
-  );
+  const handleChangeLink = useCallback(() => {
+    if (!settings || turnOnBusy) return;
+    if (settings.visibility !== RULE_VISIBILITY.private) {
+      setSaveFailed(false);
+      setPhase("turnOff");
+      return;
+    }
+    setPhase((now) => (now === "confirm" ? "idle" : "confirm"));
+    setCommunityAgreed(false);
+    setTurnOnError(null);
+  }, [settings, turnOnBusy]);
 
   const handleTurnOnLink = useCallback(async () => {
     if (!settings || turnOnBusy) return;
@@ -284,6 +267,7 @@ const ShareContainer = memo<ShareProps>((props) => {
     }
     setTurnOnError(null);
     if (!ruleId) {
+      turnedOnRef.current = true;
       applySettings({
         ...settings,
         visibility: RULE_VISIBILITY.shared_by_link,
@@ -300,6 +284,7 @@ const ShareContainer = memo<ShareProps>((props) => {
       setTurnOnError(copy.turnOnFailed);
       return;
     }
+    turnedOnRef.current = true;
     applySettings(res.share);
   }, [
     applySettings,
@@ -310,11 +295,6 @@ const ShareContainer = memo<ShareProps>((props) => {
     shareGuest,
     turnOnBusy,
   ]);
-
-  const handleTurnOffLink = useCallback(() => {
-    setSaveFailed(false);
-    setPhase("turnOff");
-  }, []);
 
   const handleConfirmTurnOff = useCallback(async () => {
     if (!settings || turnOffBusy) return;
@@ -590,12 +570,11 @@ const ShareContainer = memo<ShareProps>((props) => {
         shownReaders={[]}
         overflowLabel={null}
         onOpenEveryone={() => undefined}
-        selectValue="private"
-        onSelectValue={() => undefined}
-        showLinkField={false}
-        showTurnOffLink={false}
+        whoCanReadRef={whoCanReadRef}
+        linkOn={false}
+        linkCanChange
+        onChangeLink={() => undefined}
         shareUrlDisplay=""
-        onTurnOffLink={() => undefined}
         onKeepLink={() => undefined}
         onConfirmTurnOff={() => undefined}
         turnOffBusy={false}
@@ -624,10 +603,9 @@ const ShareContainer = memo<ShareProps>((props) => {
     );
   }
 
-  const selectValue = selectValueFor(settings.visibility, phase);
   const isJustInvited = (reader: SharePerson) =>
     justInvited.includes(reader.email);
-  // Only the first reader has a row until the count line is pressed, so the person just invited goes first,
+  // Only the first reader has a row until the rest are shown, so the person just invited goes first,
   // then anyone whose invitation still needs the owner.
   const isUnsent = (reader: SharePerson) =>
     !isJustInvited(reader) && reader.invite === "unsent";
@@ -643,15 +621,13 @@ const ShareContainer = memo<ShareProps>((props) => {
     : visibleShareReaders(readers);
   const overflowLabel =
     overflowCount === 1
-      ? copy.overflowReadersOne
+      ? copy.showOneMorePerson
       : overflowCount > 0
-        ? copy.overflowReaders.replace(
-            "{{count}}",
-            titleCountWord(overflowCount),
+        ? copy.showMorePeople.replace(
+            "{count}",
+            formatInviteCountWord(overflowCount),
           )
         : null;
-  const showLinkField =
-    settings.visibility !== RULE_VISIBILITY.private && phase === "idle";
 
   return (
     <ShareView
@@ -682,17 +658,16 @@ const ShareContainer = memo<ShareProps>((props) => {
       shownReaders={shown}
       overflowLabel={overflowLabel}
       onOpenEveryone={() => setEveryoneOpen(true)}
-      selectValue={selectValue}
-      onSelectValue={handleSelectValue}
-      showLinkField={showLinkField}
-      showTurnOffLink={
-        showLinkField && settings.visibility === RULE_VISIBILITY.shared_by_link
+      whoCanReadRef={whoCanReadRef}
+      linkOn={settings.visibility !== RULE_VISIBILITY.private}
+      linkCanChange={
+        settings.visibility !== RULE_VISIBILITY.public_and_featured
       }
+      onChangeLink={handleChangeLink}
       shareUrlDisplay={
         settings.shareUrlDisplay ??
         settings.shareUrl.replace(/^https?:\/\//, "")
       }
-      onTurnOffLink={handleTurnOffLink}
       onKeepLink={() => setPhase("idle")}
       onConfirmTurnOff={() => void handleConfirmTurnOff()}
       turnOffBusy={turnOffBusy}

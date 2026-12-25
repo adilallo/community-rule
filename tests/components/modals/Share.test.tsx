@@ -122,9 +122,9 @@ describe("Share modal", () => {
       screen.queryByRole("button", { name: /Copy link/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Five more people can read it" }),
+      screen.getByRole("button", { name: "Show five more people" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Only the people you invite can read it.")).toBeInTheDocument();
+    expect(screen.getByText("Only people you invite")).toBeInTheDocument();
   });
 
   it("confirms a copy when the clipboard API is denied", async () => {
@@ -173,10 +173,7 @@ describe("Share modal", () => {
   it("asks for community agreement before turning a link on", async () => {
     const user = userEvent.setup();
     openShare();
-    await user.click(screen.getByRole("button", { name: /Only people you invite/i }));
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
     expect(
       screen.getByText(
         "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
@@ -205,10 +202,7 @@ describe("Share modal", () => {
   it("turns the preview link on after community agreement", async () => {
     const user = userEvent.setup();
     openShare();
-    await user.click(screen.getByRole("button", { name: /Only people you invite/i }));
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
     await user.click(
       screen.getByRole("checkbox", {
         name: "Our community agreed to share this Rule",
@@ -224,39 +218,6 @@ describe("Share modal", () => {
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy link/i })).toBeInTheDocument();
-  });
-
-  it("keeps the link on and says so when turning the Rule private does not save", async () => {
-    vi.mocked(patchRuleShare).mockResolvedValueOnce({
-      ok: false,
-      status: 500,
-      error: "nope",
-    });
-    const user = userEvent.setup();
-    render(
-      <Share
-        isOpen
-        onClose={vi.fn()}
-        ruleId="rule-1"
-        previewSettings={sharedSettings}
-      />,
-    );
-    await user.click(
-      screen.getByRole("button", { name: /Anyone with the link/i }),
-    );
-    await user.click(
-      await screen.findByRole("option", { name: "Only people you invite" }),
-    );
-    expect(patchRuleShare).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Turn off link" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(SAVE_FAILED);
-    expect(
-      screen.getByRole("heading", { name: "Turn off the link?" }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep the link on" }));
-    expect(
-      screen.getByDisplayValue("communityrule.info/r/k7f2-9qxm"),
-    ).toBeInTheDocument();
   });
 
   it("keeps the link on and says so when turning the link off does not save", async () => {
@@ -321,37 +282,34 @@ describe("Share modal", () => {
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
     await user.click(screen.getByRole("button", { name: "Turn off link" }));
     expect(
-      await screen.findByText("Only the people you invite can read it."),
+      await screen.findByText("Only people you invite"),
     ).toBeInTheDocument();
     expect(patchRuleShare).toHaveBeenCalledExactlyOnceWith("rule-1", "private");
-    expect(
-      screen.getByRole("heading", { name: "Share this Rule" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Share by link" })).toHaveFocus();
   });
 
-  it("shows both access options and picks one with arrow keys", async () => {
+  it("has one button beside who can read the Rule, which keeps focus", async () => {
     const user = userEvent.setup();
     openShare();
-    const trigger = screen.getByRole("button", {
-      name: /Only people you invite/i,
-    });
-    trigger.focus();
-    await user.keyboard("{ArrowDown}");
-    const inviteOnly = await screen.findByRole("option", {
-      name: "Only people you invite",
-    });
-    const anyone = screen.getByRole("option", { name: "Anyone with the link" });
-    expect(inviteOnly).toBeVisible();
-    expect(anyone).toBeVisible();
-    expect(screen.getByRole("dialog").contains(inviteOnly)).toBe(true);
+    const button = screen.getByRole("button", { name: "Share by link" });
+    await user.click(button);
+    expect(button).toHaveAccessibleName("Cancel");
+    expect(button).toHaveFocus();
+    expect(screen.getByText("Only people you invite")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox"));
+
+    await user.click(button);
+    expect(button).toHaveAccessibleName("Share by link");
+    expect(button).toHaveFocus();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Turn on link" }));
+    expect(screen.getByText("Anyone with the link")).toHaveFocus();
     expect(
-      trigger.getAttribute("aria-labelledby")?.split(" ").length,
-    ).toBeGreaterThan(1);
-    await user.keyboard("{ArrowDown}{Enter}");
-    expect(
-      screen.getByText(
-        "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
-      ),
+      screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
   });
 
@@ -434,14 +392,11 @@ describe("Share modal", () => {
     const done = () => screen.getByRole("button", { name: "Done" });
     openShare();
     expect(done()).toHaveClass(filled);
-    await user.click(
-      screen.getByRole("button", { name: /Only people you invite/i }),
-    );
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
-    expect(screen.getByRole("button", { name: "Turn on link" })).toBeInTheDocument();
-    expect(done()).not.toHaveClass(filled);
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
+    expect(screen.getByRole("button", { name: "Turn on link" })).toHaveClass(filled);
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
     cleanup();
 
     openShare(sharedSettings);
@@ -449,21 +404,11 @@ describe("Share modal", () => {
     expect(done()).not.toHaveClass(filled);
   });
 
-  it("leaves out the line under the select while the link is on", () => {
-    openShare(sharedSettings);
-    expect(
-      screen.queryByText(/Anyone with the link can read it/),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Only the people you invite can read it."),
-    ).not.toBeInTheDocument();
-  });
-
-  it("puts what a person can do on the line of their name", () => {
+  it("puts You after the owner's address, and Remove before what a person can do", () => {
     openShare();
-    const row = screen.getByText("Can edit").parentElement;
-    expect(row).toHaveClass("items-baseline");
-    expect(row).toContainElement(screen.getByText("You"));
+    const [owner, reader] = screen.getAllByRole("listitem");
+    expect(owner).toHaveTextContent(/name@example\.org YouCan edit$/);
+    expect(reader).toHaveTextContent(/rosa@example\.orgRemoveCan read$/);
   });
 
   it("asks before removing a reader and drops the row", async () => {
@@ -510,11 +455,11 @@ describe("Share modal", () => {
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
   });
 
-  it("lists everyone in place from the count line, and Remove comes back to the list", async () => {
+  it("lists everyone in place from Show five more people, and Remove comes back to the list", async () => {
     const user = userEvent.setup();
     openShare();
     await user.click(
-      screen.getByRole("button", { name: "Five more people can read it" }),
+      screen.getByRole("button", { name: "Show five more people" }),
     );
     expect(screen.getByText("People with access")).toHaveFocus();
     expect(
@@ -526,7 +471,7 @@ describe("Share modal", () => {
         .querySelectorAll("li"),
     ).toHaveLength(7);
     expect(
-      screen.queryByRole("button", { name: /more people can read it/ }),
+      screen.queryByRole("button", { name: /^Show/ }),
     ).not.toBeInTheDocument();
 
     const removes = () => screen.getAllByRole("button", { name: "Remove" });
@@ -554,7 +499,7 @@ describe("Share modal", () => {
       <Share isOpen onClose={onClose} previewSettings={previewSettings} />,
     );
     await user.click(
-      screen.getByRole("button", { name: "Five more people can read it" }),
+      screen.getByRole("button", { name: "Show five more people" }),
     );
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -605,7 +550,7 @@ describe("Share modal", () => {
     expect(retry).toHaveAccessibleDescription(LOAD_FAILED);
     expect(screen.getByRole("button", { name: "Send invitations" })).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: /Only people you invite/i }),
+      screen.getByRole("button", { name: "Share by link" }),
     ).toBeDisabled();
     vi.mocked(fetchRuleShare).mockResolvedValueOnce({
       ok: true,
@@ -627,7 +572,7 @@ describe("Share modal", () => {
     expect(dialog).toHaveClass("h-full", "md:h-auto", "md:w-[560px]");
   });
 
-  it("lists people and uses the singular leftover line", () => {
+  it("lists people and offers the one more person", () => {
     openShare({
       readers: previewSettings.readers.slice(0, 2),
     });
@@ -636,10 +581,9 @@ describe("Share modal", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("rosa@example.org")).toBeInTheDocument();
-    expect(screen.getByText("One more person can read it")).toBeInTheDocument();
     expect(
-      screen.queryByText("One more people can read it"),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Show one more person" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a loading state until access is known", async () => {
@@ -670,31 +614,8 @@ describe("Share modal", () => {
       await screen.findByText("Juniper Street Food Share"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Only people you invite/i }),
+      screen.getByRole("button", { name: "Share by link" }),
     ).toBeInTheDocument();
-  });
-
-  it("names the access list from the visible heading and keeps Escape on the menu", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(
-      <Share isOpen onClose={onClose} previewSettings={previewSettings} />,
-    );
-    const trigger = screen.getByRole("button", {
-      name: /Only people you invite/i,
-    });
-    expect(trigger).not.toHaveAttribute("aria-activedescendant");
-    await user.click(trigger);
-    const listbox = await screen.findByRole("listbox", {
-      name: "Who can read this Rule",
-    });
-    expect(listbox).toBeVisible();
-    expect(listbox).toHaveAttribute("aria-activedescendant");
-    expect(trigger).not.toHaveAttribute("aria-activedescendant");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("draws a visible focus ring on the share link field", () => {
@@ -788,7 +709,7 @@ describe("Share modal", () => {
       screen.getByRole("button", { name: "Copy link" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Turn off link" }),
+      screen.queryByRole("button", { name: /Turn off link|Share by link/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -807,12 +728,7 @@ describe("Share modal", () => {
         previewSettings={previewSettings}
       />,
     );
-    await user.click(
-      screen.getByRole("button", { name: /Only people you invite/i }),
-    );
-    await user.click(
-      await screen.findByRole("option", { name: "Anyone with the link" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Share by link" }));
     await user.click(screen.getByRole("checkbox"));
     const turnOn = screen.getByRole("button", { name: "Turn on link" });
     await user.click(turnOn);

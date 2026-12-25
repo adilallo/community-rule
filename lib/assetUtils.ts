@@ -73,10 +73,8 @@ export function partnerLogoPath(slug: string): string {
 
 /** Share modal glyphs in `public/assets/share/`. */
 export type ShareIconName =
-  | "check"
   | "discord"
   | "language"
-  | "link"
   | "lock"
   | "mail"
   | "signal"

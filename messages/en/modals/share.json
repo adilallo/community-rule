@@ -28,13 +28,14 @@
   "canRead": "Can read",
   "inviteUnsent": "Not sent",
   "inviteSending": "Sending",
-  "overflowReaders": "{{count}} more people can read it",
-  "overflowReadersOne": "One more person can read it",
+  "showMorePeople": "Show {count} more people",
+  "showOneMorePerson": "Show one more person",
   "loading": "Loading sharing details",
   "whoCanRead": "Who can read this Rule",
   "inviteOnly": "Only people you invite",
-  "inviteOnlyHint": "Only the people you invite can read it.",
   "anyoneWithLink": "Anyone with the link",
+  "shareByLink": "Share by link",
+  "shareByLinkCancel": "Cancel",
   "confirmBody": "Anyone with the link can read it without logging in and pass it on. Check with your community first.",
   "communityAgreed": "Our community agreed to share this Rule",
   "turnOnLink": "Turn on link",
@@ -57,6 +58,5 @@
   "removeBody": "They can no longer read this Rule unless you have a link turned on. You can invite them again later.",
   "removeCancel": "Cancel",
   "removeFailed": "That person was not removed. Check your connection and try again.",
-  "closeDialogAriaLabel": "Close",
-  "accessSelectAriaLabel": "Who can read this Rule"
+  "closeDialogAriaLabel": "Close"
 }

@@ -57,13 +57,14 @@ export type ShareCopy = {
   canRead: string;
   inviteUnsent: string;
   inviteSending: string;
-  overflowReaders: string;
-  overflowReadersOne: string;
+  showMorePeople: string;
+  showOneMorePerson: string;
   loading: string;
   whoCanRead: string;
   inviteOnly: string;
-  inviteOnlyHint: string;
   anyoneWithLink: string;
+  shareByLink: string;
+  shareByLinkCancel: string;
   confirmBody: string;
   communityAgreed: string;
   turnOnLink: string;
@@ -87,7 +88,6 @@ export type ShareCopy = {
   removeCancel: string;
   removeFailed: string;
   closeDialogAriaLabel: string;
-  accessSelectAriaLabel: string;
 };
 
 export type ShareViewProps = {
@@ -113,16 +113,17 @@ export type ShareViewProps = {
   ownerEmail: string;
   ownerInitials: string;
   peopleLabelRef: RefObject<HTMLParagraphElement | null>;
-  /** The first few until the count line is pressed, then everyone. */
+  /** The first few until the button below them is pressed, then everyone. */
   shownReaders: SharePerson[];
   overflowLabel: string | null;
   onOpenEveryone: () => void;
-  selectValue: "private" | "shared_by_link";
-  onSelectValue: (_value: string) => void;
-  showLinkField: boolean;
-  showTurnOffLink: boolean;
+  whoCanReadRef: RefObject<HTMLParagraphElement | null>;
+  linkOn: boolean;
+  /** False for a featured Rule, whose link stays on. */
+  linkCanChange: boolean;
+  /** The one button in the row: Share by link, Cancel or Turn off link. */
+  onChangeLink: () => void;
   shareUrlDisplay: string;
-  onTurnOffLink: () => void;
   onKeepLink: () => void;
   onConfirmTurnOff: () => void;
   turnOffBusy: boolean;
