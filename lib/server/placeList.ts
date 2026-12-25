@@ -38,9 +38,12 @@ type Unlabelled = Omit<PlaceRow, "label" | "search"> & {
   inUnitedStates: boolean;
 };
 
-/** A piece of a line keeps the whole line in memory, and 290,000 of them would. */
+/**
+ * A piece of a line keeps the whole line in memory, and 290,000 of them would.
+ * Single spaces only: a Rule's place is saved that way, and must equal its label.
+ */
 function ownCopy(text: string): string {
-  return Buffer.from(text).toString();
+  return Buffer.from(text.replace(/\s+/g, " ").trim()).toString();
 }
 
 async function* linesOf(file: AsyncIterable<Uint8Array>) {

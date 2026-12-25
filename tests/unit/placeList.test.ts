@@ -112,6 +112,15 @@ describe("readPlaceList", () => {
     });
   });
 
+  it("puts single spaces between the words of a name", async () => {
+    const all = await readPlaceList(
+      files([place(1001, "North  Fernhill ", ["SG"], 900)]),
+    );
+    expect(all.map((each) => each.label)).toContain(
+      "North Fernhill, Singapore",
+    );
+  });
+
   it("keeps a place with no recorded number of people", async () => {
     expect((await labels([place(1001, "Fernhill", ["GB"], 0)])).get(1001)).toBe(
       "Fernhill, United Kingdom",

@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { PlaceRow } from "./placeList";
 
-const ROWS_PER_INSERT = 5000;
+const ROWS_PER_INSERT = 1000;
 const LONGEST_LOAD_MS = 10 * 60 * 1000;
 /** A list much shorter than the last one is more likely a broken file. */
 const SMALLEST_SHARE = 0.8;

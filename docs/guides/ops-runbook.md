@@ -212,11 +212,11 @@ answers 503 and people can keep the place as they typed it.
 
 ```bash
 cloudron exec --app staging.communityrule.info -- \
-  node --max-old-space-size=256 load-places.bundle.cjs
+  node --max-old-space-size=160 load-places.bundle.cjs
 ```
 
 It downloads four files from `download.geonames.org` and prints how many places
-are new or changed. It needs about 320 MB of memory beside the running site, so
+are new or changed. It needs about 340 MB of memory beside the running site, so
 choose a quiet hour.
 
 The new list replaces the old one in one step. After any error, a lost
