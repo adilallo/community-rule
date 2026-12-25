@@ -97,6 +97,7 @@ export const POST = apiRoute<RouteContext>(
         title: parsed.data.title,
         summary: null,
         document: documentParsed.data as Prisma.InputJsonValue,
+        uneditedCopy: true,
       },
     });
     let document: unknown;

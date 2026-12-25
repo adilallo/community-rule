@@ -88,6 +88,7 @@ describe("sendDueRuleFollowUpEmails", () => {
           followUpEmailSentAt: null,
           userId: { not: null },
           createdAt: { lte: new Date("2026-11-08T12:00:00.000Z") },
+          uneditedCopy: false,
         },
       }),
     );

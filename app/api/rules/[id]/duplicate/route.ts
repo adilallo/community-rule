@@ -66,6 +66,7 @@ export const POST = apiRoute<RouteContext>(
         title: `${source.title} (Copy)`,
         summary: source.summary,
         document: source.document,
+        uneditedCopy: true,
       },
     });
     try {

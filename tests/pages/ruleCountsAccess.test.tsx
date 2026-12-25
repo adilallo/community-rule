@@ -54,6 +54,9 @@ describe("who can open the Rule counts page", () => {
     signIn("login");
     render(await RuleCountsPage());
     expect(screen.getByText(copy.intro)).toBeInTheDocument();
-    expect(findManyMock).toHaveBeenCalledTimes(1);
+    expect(findManyMock).toHaveBeenCalled();
+    for (const [query] of findManyMock.mock.calls) {
+      expect(query.where).toMatchObject({ seeded: false, uneditedCopy: false });
+    }
   });
 });

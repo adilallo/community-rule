@@ -43,6 +43,7 @@ export async function sendDueRuleFollowUpEmails(
       followUpEmailSentAt: null,
       userId: { not: null },
       createdAt: { lte: dueBy },
+      uneditedCopy: false,
     },
     select: {
       id: true,
