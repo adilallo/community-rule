@@ -28,7 +28,6 @@ const TEXT = "flex flex-col gap-[1.1em] [&_h3+*]:mt-0.5";
 const CAPTION = "text-[17px] leading-[1.4]";
 const QUOTE = "text-[22px] leading-[1.3] tracking-[-0.01em] lg:text-[30px]";
 const COUNT = `text-[43.7px] leading-10 tracking-[-0.044em] italic lg:text-[52.8px] lg:leading-[50px] ${DIGITS}`;
-const EM = "not-italic underline decoration-[2.4px] underline-offset-[0.15em]";
 // The paper runs on to the edge of the window.
 const STRIP =
   "relative before:absolute before:inset-y-0 before:-z-10 before:w-screen before:bg-[#e2efff]";
@@ -36,6 +35,33 @@ const TO_LEFT = `${STRIP} before:right-0`;
 const TO_RIGHT = `${STRIP} before:left-0`;
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
+
+/** Words with a red pen line under them, drawn as wide as they are. */
+function Pen({
+  className = "stroke-[2.6]",
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className="relative inline-block whitespace-nowrap">
+      {children}
+      <svg
+        viewBox="0 0 100 10"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className={`absolute top-full left-0 h-[2.4px] w-full overflow-visible fill-none stroke-[#f15060] ${className}`}
+      >
+        <path
+          d="M0 10C28 2 62 16.6 100 0"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </span>
+  );
+}
 
 /** The figures of the words' own typeface hang below the line. */
 function Digits({ children }: { children: ReactNode }) {
@@ -215,9 +241,9 @@ export default function TheSmallestRoom() {
           <ZineArt
             name="005-ring"
             alt=""
-            size={[590, 263]}
-            phone={[270, 120]}
-            className="pointer-events-none absolute top-[calc(61.5*var(--px))] left-[calc(58.7*var(--px))] w-[calc(270*var(--px))]! lg:top-[calc(134.4*var(--px))] lg:left-[calc(128.4*var(--px))] lg:w-[calc(590*var(--px))]!"
+            size={[598, 271]}
+            phone={[274, 124]}
+            className="pointer-events-none absolute top-[calc(59.5*var(--px))] left-[calc(56.7*var(--px))] w-[calc(274*var(--px))]! lg:top-[calc(130.4*var(--px))] lg:left-[calc(124.4*var(--px))] lg:w-[calc(598*var(--px))]!"
           />
         </h2>
         <div
@@ -285,11 +311,25 @@ export default function TheSmallestRoom() {
 
         <h2
           id="skip-ahead"
-          className="mt-11 w-fit text-[length:calc(50.7*var(--px))] leading-none tracking-[-0.035em] whitespace-nowrap lg:col-span-full lg:mt-18 lg:border-b-[4.2px] lg:border-current lg:pb-[10.7px] lg:text-[length:calc(89.6*var(--px))]"
+          className="mt-11 w-fit text-[length:calc(50.7*var(--px))] leading-none tracking-[-0.035em] whitespace-nowrap lg:col-span-full lg:mt-18 lg:pb-[14.9px] lg:text-[length:calc(89.6*var(--px))]"
         >
-          Some conflicts <br className="lg:hidden" />
-          <span className="max-lg:inline-block max-lg:border-b-[4.2px] max-lg:border-current max-lg:pb-[5.6px]">
-            skip ahead.
+          <span className="relative inline-block">
+            Some conflicts <br className="lg:hidden" />
+            <span className="max-lg:relative max-lg:inline-block max-lg:pb-[9.8px]">
+              skip ahead.
+              <svg
+                viewBox="0 0 100 10"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 h-[4.2px] w-full overflow-visible fill-none stroke-[#f15060] stroke-[13] lg:top-[calc(100%+10.7px)] lg:stroke-[21.3]"
+              >
+                <path
+                  d="M0 10C28 2 62 16.6 100 0"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </span>
           </span>
         </h2>
         <p className="mt-[11px] text-[23px] leading-[1.36] tracking-[-0.012em] lg:col-span-full lg:mt-[22px] lg:text-[32px] lg:leading-[1.34]">
@@ -402,7 +442,7 @@ export default function TheSmallestRoom() {
         <ZineArt
           name="005-side-one"
           alt=""
-          size={[132, 1975.8]}
+          size={[132, 204]}
           className="absolute top-0 left-6 -z-20 hidden w-33! lg:block"
         />
         <div className="relative mx-8 max-w-[448px] sm2:mx-auto">
@@ -414,7 +454,7 @@ export default function TheSmallestRoom() {
             <em>Room I · </em>Talk directly first
           </RoomLabel>
           <div
-            className={`mt-4 px-[18px] pt-7 lg:mt-6 lg:h-[1908px] lg:px-10 lg:pt-11 ${PAPER} ${TEXT} [&_h3]:w-fit [&_h3]:border-b-[2.4px] [&_h3]:border-current max-lg:[&_h3]:text-[17.5px] max-lg:[&_h3+*]:-mt-px`}
+            className={`mt-4 px-[18px] pt-7 lg:mt-6 lg:h-[1908px] lg:px-10 lg:pt-11 ${PAPER} ${TEXT} [&_h3]:pb-[2.4px] max-lg:[&_h3]:text-[17.5px] max-lg:[&_h3+*]:-mt-px`}
           >
             <p>
               In the first room the two people talk. It is the room people most
@@ -427,16 +467,17 @@ export default function TheSmallestRoom() {
               for an arrangement both of you can live with from next week on.
             </p>
             <p className={`py-[22px] lg:-ml-49 ${TO_LEFT}`}>
-              If you are afraid of the other person,{" "}
-              <em className={EM}>skip this room</em> and go to the people your
-              group named, as{" "}
+              If you are afraid of the other person, <Pen>skip this room</Pen>{" "}
+              and go to the people your group named, as{" "}
               <a href="#upkeep" className={LINK}>
                 Conflict is upkeep
               </a>{" "}
               says.
             </p>
             <div>
-              <h3 className={HEAD}>Ask when to talk.</h3>
+              <h3 className={HEAD}>
+                <Pen>Ask when to talk.</Pen>
+              </h3>
               <p>
                 “Can we talk about the Tuesday shift? When works for you?” Agree
                 on the time and place together. Meet in person or call, or write
@@ -445,21 +486,27 @@ export default function TheSmallestRoom() {
               </p>
             </div>
             <div>
-              <h3 className={HEAD}>Start with the work.</h3>
+              <h3 className={HEAD}>
+                <Pen>Start with the work.</Pen>
+              </h3>
               <p>
                 Open with the job you both want done, which might be keeping the
                 Saturday distribution open or getting the invoices out on time.
               </p>
             </div>
             <div>
-              <h3 className={HEAD}>Stick to what happened.</h3>
+              <h3 className={HEAD}>
+                <Pen>Stick to what happened.</Pen>
+              </h3>
               <p>
                 Give dates, amounts and who did what. Leave out guesses about
                 what the other person feels.
               </p>
             </div>
             <div>
-              <h3 className={HEAD}>Get their account right.</h3>
+              <h3 className={HEAD}>
+                <Pen>Get their account right.</Pen>
+              </h3>
               <p>
                 State their version of events before you reply and ask whether
                 you have it right, because you cannot answer a claim you have
@@ -467,7 +514,9 @@ export default function TheSmallestRoom() {
               </p>
             </div>
             <div>
-              <h3 className={HEAD}>Ask for one change and set a date.</h3>
+              <h3 className={HEAD}>
+                <Pen>Ask for one change and set a date.</Pen>
+              </h3>
               <p>
                 Make the change small enough to try next week, and put a time on
                 the calendar two or three weeks out to see how it went.
@@ -529,7 +578,7 @@ export default function TheSmallestRoom() {
         <ZineArt
           name="005-side-two"
           alt=""
-          size={[132, 1769.2]}
+          size={[132, 204]}
           className="absolute top-0 left-6 -z-20 hidden w-33! lg:block"
         />
         <div className="mx-[18px] max-w-[644px] md:mx-auto">
@@ -659,7 +708,7 @@ export default function TheSmallestRoom() {
         <ZineArt
           name="005-side-three"
           alt=""
-          size={[132, 1900]}
+          size={[132, 204]}
           className="absolute top-16 left-6 -z-20 hidden w-33! lg2:block"
         />
         <div className="mx-3.5 max-w-[662px] md:mx-auto">
@@ -699,7 +748,7 @@ export default function TheSmallestRoom() {
             <div>
               <h3 className={HEAD}>When safety is at risk.</h3>
               <p>
-                <em className={EM}>Nobody owes anyone</em> a direct
+                <Pen className="stroke-[3.8]">Nobody owes anyone</Pen> a direct
                 conversation. The named people meet each of you alone, hear both
                 accounts and arrange for the two of you to work apart until the
                 named people decide. The one who spoke up keeps their shifts and
@@ -913,8 +962,8 @@ export default function TheSmallestRoom() {
             check in.
           </p>
           <p className="mt-3 text-[20px] leading-[1.3] font-semibold lg:text-[22px]">
-            <em className={EM}>If someone is in danger now,</em> call for
-            outside help first.
+            <Pen className="stroke-[4.7]">If someone is in danger now,</Pen>{" "}
+            call for outside help first.
           </p>
           <p className="mt-2 flex">
             <Blank className="min-h-9 w-full border-b-2" />

@@ -631,12 +631,14 @@ export default function IntegratingNewMembersWithoutDilution() {
             {COUNTER_WORDS.map((word) => (
               <li key={word}>
                 {word}
-                <ZineArt
-                  name="003-tally"
-                  alt=""
-                  size={[466, 54]}
-                  phone={[350, 42]}
-                />
+                <div
+                  aria-hidden="true"
+                  className="mt-1 mb-[3px] grid h-[35px] grid-cols-10 divide-x-2 divide-current border-2 border-current lg:mt-[5.6px] lg:mb-[1.2px] lg:h-[47.2px]"
+                >
+                  {Array.from({ length: 10 }, (_, box) => (
+                    <span key={box} />
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

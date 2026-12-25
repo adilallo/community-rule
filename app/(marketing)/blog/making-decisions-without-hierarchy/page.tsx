@@ -78,8 +78,8 @@ function Method({
         <DrawnButton
           className={`absolute bottom-5 left-5 w-[104px] gap-2 bg-black text-[22px] text-white lg:top-full lg:bottom-auto lg:left-[5%] lg:-mt-1.5 ${CASLON}`}
         >
-          <svg viewBox="0 0 12 14" className="h-3.5 w-3 fill-current">
-            <path d="M0 0l12 7-12 7z" />
+          <svg viewBox="0 0 18 16" className="h-4 w-[18px] fill-current">
+            <path d="M18 0v16H0z" />
           </svg>
           Play
         </DrawnButton>

@@ -35,11 +35,12 @@ const CAPTION = `text-[16px] leading-5 ${MONO}`;
 const BAND = "bg-[#12110e] text-[#f8e45c]";
 const TWO = "grid gap-x-6 gap-y-3.5 lg:col-span-full lg:grid-cols-2 lg:gap-y-0";
 const NARROW = `${TWO} lg:[&>*]:max-w-[466px]`;
-const WIDE = `${TWO} lg:text-[24px] lg:leading-[34px]`;
+const WIDE = `${TWO} lg:text-[24px] lg:leading-[34px] [&>div>p+p]:indent-[1.5em]`;
 const BUTTON = `w-fit bg-[#12110e] px-[18px] text-[17px] text-[#f8e45c] ${SANS}`;
 const RING =
   "size-[18px] shrink-0 rounded-full border-2 border-current lg:size-[22px]";
 const HEAD = `text-[17px] leading-[26px] ${SANS}`;
+const INDENT = "[&>p+p]:indent-[1.5em]";
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
@@ -257,7 +258,7 @@ export default function NotAllAtOnce() {
           phone={[300, 214.3]}
           className="mt-9 max-w-[300px] lg:col-span-6 lg:col-start-7 lg:max-w-[334px]"
         />
-        <div className="mt-18 lg:col-span-5 lg:mt-32">
+        <div className={`mt-18 lg:col-span-5 lg:mt-32 ${INDENT}`}>
           <h2 className={H3}>A strategy of time</h2>
           <p className="mt-[22px]">
             Gaps are small. A gap might be a church basement on Tuesdays with
@@ -287,7 +288,9 @@ export default function NotAllAtOnce() {
             ))}
           </dl>
         </div>
-        <div className="mt-14 lg:col-span-5 lg:col-start-7 lg:mt-32">
+        <div
+          className={`mt-14 lg:col-span-5 lg:col-start-7 lg:mt-32 ${INDENT}`}
+        >
           <h2 className={H3}>The slow way</h2>
           <p className="mt-[22px]">
             In 1844 the Rochdale Pioneers opened a store that sold flour and
@@ -319,7 +322,7 @@ export default function NotAllAtOnce() {
           phone={[390, 645]}
           className="-mx-5 mt-14 w-auto! lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:-mb-32 lg:-ml-10 lg:max-w-[660px] lg2:-ml-16"
         />
-        <div className="relative -mt-[70px] flex flex-col lg:col-span-5 lg:col-start-7 lg:row-start-2 lg:mt-14 lg:text-[24px] lg:leading-[35px]">
+        <div className="relative -mt-[70px] flex flex-col lg:col-span-5 lg:col-start-7 lg:row-start-2 lg:mt-14 lg:text-[24px] lg:leading-[35px] [&>p~p~p]:indent-[1.5em]">
           <p className={`max-lg:mb-[18px] lg:order-last lg:mt-auto ${CAPTION}`}>
             fig. 3
           </p>
@@ -459,7 +462,14 @@ export default function NotAllAtOnce() {
                     majority at any meeting, decides spending under $200 and
                     posts each receipt
                   </p>
-                  <p className="mt-3 border-l-3 border-[#ee3f27] py-[5px] pl-[17px] text-[24px] leading-[29px] font-bold text-[#ee3f27] italic lg:mt-0 lg:py-0 lg:pl-9">
+                  <p className="mt-3 border-l-3 border-[#ee3f27] py-[5px] pl-[17px] text-[24px] leading-[29px] font-bold text-[#ee3f27] italic lg:relative lg:mt-0 lg:border-0 lg:py-0 lg:pl-[39px]">
+                    <svg
+                      viewBox="0 0 19.4 99"
+                      aria-hidden="true"
+                      className="absolute -top-0.5 left-0 hidden h-[99px] w-[19.4px] fill-current lg:block"
+                    >
+                      <path d="M18.2 0L16.6 1L14.7 2.3L12.4 4L10 6L7.8 8.3L6.2 10.9L4.9 13.9L4.4 15.9L4.5 18.1L4.7 20.4L4.8 22.9L5.4 25.4L6.1 27.9L6.5 30.4L7.1 32.8L7.8 35L8 37L8.1 38.9L8.2 40.3L7 43L5.1 44.4L3.1 45.8L1 47.3L0 49.6L1.4 51.6L3.7 52.8L5.8 54.2L7.5 56L8.7 58.7V60.2L8.3 62L8.1 64.1L7.7 66.4L6.8 68.7L6.2 71.2L5.8 73.8L5.1 76.3L4.6 78.7L4.7 81L4.6 83.1L4.9 85.2L6.3 88L8.2 90.7L10.3 93L12.8 94.9L15.2 96.5L17 98L18.3 99L19.3 98.5L18.1 97.4L16.5 95.8L14.7 94L12.5 92L11 89.7L9.5 87.3L8.5 84.7L8.6 83.1L8.5 81.1L8.7 78.9L9.2 76.6L9.3 74.1L9.9 71.6L10.3 69.2L10.4 66.7L11 64.3L11.1 62.2V58.4L9.6 55.3L7.4 53.2L5.2 51.7L3.6 50.7V49.6L4.2 48.8L5.6 47.7L8.1 46.3L10.3 44L11.5 40.8L11.7 38.9L11.4 37L11.2 34.7L11 32.4L10.4 30L10.2 27.4L9.7 24.9L9.2 22.5L9.1 20.1L8.6 18L8.5 16.1L8.9 14.5L9.5 11.9L11.1 9.5L13.1 7.4L15 5.4L17 3.6L18.5 1.9L19.4 0.6Z" />
+                    </svg>
                     Lower the limit to $100 and name a treasurer beside the
                     coordinator by spring
                   </p>
@@ -675,7 +685,9 @@ export default function NotAllAtOnce() {
             To anyone <br />
             in a hurry
           </h2>
-          <div className="mt-16 max-w-[320px] text-[22px] leading-[30px] tracking-[-0.01em] sm:max-w-none lg:col-span-11 lg:text-[31px] lg:leading-[41px] [&_strong]:text-[18px]! lg:[&_strong]:text-[24px]!">
+          <div
+            className={`mt-16 max-w-[320px] text-[22px] leading-[30px] tracking-[-0.01em] sm:max-w-none lg:col-span-11 lg:text-[31px] lg:leading-[41px] [&_strong]:text-[18px]! lg:[&_strong]:text-[24px]! ${INDENT}`}
+          >
             <p>
               This page is for anyone who read The sentence that ends groups and
               agreed. You have the ends right and the timing wrong.

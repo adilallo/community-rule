@@ -29,6 +29,11 @@ const BUTTON = `h-12! border-2 border-current text-[16px] font-semibold ${SANS}`
 const LINK =
   "underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-current";
 
+/** Lines that run on from the bottom of a picture to the text it leads to. */
+const LEAD = "pointer-events-none absolute top-full hidden";
+const RED_LEAD = `${LEAD} bg-[#c94355] after:absolute after:-bottom-[6.5px] after:left-1/2 after:-translate-x-1/2 after:bg-[#c94355]`;
+const BLACK_LEAD = `${LEAD} bg-[#121212] lg:block`;
+
 const PRINCIPLES = [
   {
     word: "NAME",
@@ -164,6 +169,9 @@ export default function HowChaosConcentratesControl() {
           <br className="max-lg:hidden" />
           bosses, and nobody can check them.
         </p>
+        <span
+          className={`left-[calc(265.8*var(--u))] h-[70px] w-[4.5px] after:size-[13px] lg:block ${RED_LEAD}`}
+        />
       </div>
 
       <ZineGrid className="mt-11 gap-y-8 lg:mt-20">
@@ -264,7 +272,11 @@ export default function HowChaosConcentratesControl() {
             ].map((label) => (
               <DrawnButton
                 key={label}
-                className={`px-[14.75px] lg:px-[18px] ${BUTTON}`}
+                className={`px-[14.75px] lg:px-[18px] ${BUTTON} ${
+                  label === "Two weeks away" || label === "Remove"
+                    ? "border-dashed"
+                    : ""
+                }`}
               >
                 {label}
               </DrawnButton>
@@ -299,6 +311,9 @@ export default function HowChaosConcentratesControl() {
           Hidden structures grow out of friendship and out of who happened to be
           standing in the room first when a job needed doing.
         </p>
+        <span
+          className={`left-[calc(68*var(--u))] h-[253px] w-2 after:size-[18px] lg2:block ${RED_LEAD}`}
+        />
       </div>
       <ZineGrid className={ROW}>
         <p className="lg:col-span-5">
@@ -326,7 +341,15 @@ export default function HowChaosConcentratesControl() {
         </figure>
       </ZineGrid>
       <ZineGrid className="mt-11 lg:mt-20">
-        <div className="pl-[26px] lg:col-span-7 lg:col-start-3 lg:pl-11 [&>p+p]:mt-7 lg:[&>p+p]:mt-12">
+        <div className="relative pl-[26px] lg:col-span-7 lg:col-start-3 lg:pl-11 [&>p]:relative lg:[&>p]:after:absolute lg:[&>p]:after:top-2 lg:[&>p]:after:-left-[18.5px] lg:[&>p]:after:size-[13px] lg:[&>p]:after:bg-[#c94355] [&>p+p]:mt-7 lg:[&>p+p]:mt-12 lg:[&>p+p]:before:absolute lg:[&>p+p]:before:top-[12.5px] lg:[&>p+p]:before:-left-9.5 lg:[&>p+p]:before:h-[4.5px] lg:[&>p+p]:before:w-7 lg:[&>p+p]:before:bg-[#c94355]">
+          <svg
+            viewBox="0 0 30 14"
+            aria-hidden="true"
+            className="absolute top-[12.5px] left-[3.75px] hidden h-3.5 w-[30px] fill-none stroke-[#c94355] stroke-[4.5] lg:block"
+          >
+            <path d="M30 2.25H12.25L2.25 12.25V14" />
+          </svg>
+          <span className="absolute top-[26px] -bottom-24 left-[3.75px] hidden w-[4.5px] bg-[#c94355] lg:block" />
           <p>
             Friends will always talk about the group. A clump of friends that
             settles the group’s business between meetings has become a
@@ -477,6 +500,15 @@ export default function HowChaosConcentratesControl() {
           A hidden structure sends a bill to the group, to the few who run it
           and to the neighbors and customers who count on it.
         </p>
+        <span
+          className={`left-[calc(64.5*var(--u))] h-[26px] w-[calc(5*var(--u))] ${BLACK_LEAD}`}
+        />
+        <span
+          className={`left-[calc(456*var(--u))] h-[136px] w-[calc(16*var(--u))] ${BLACK_LEAD}`}
+        />
+        <span
+          className={`left-[calc(848*var(--u))] h-[246px] w-[calc(44*var(--u))] ${BLACK_LEAD}`}
+        />
       </div>
       <ZineGrid className="gap-y-10">
         <div className={`pl-[38px] lg:col-span-4 lg:mt-10 lg:pl-0 ${COST}`}>
@@ -595,8 +627,15 @@ export default function HowChaosConcentratesControl() {
             >
               <span
                 aria-hidden="true"
-                className={`flex h-11 items-center pl-[38px] text-[18.5px] font-bold lg:-mt-1.5 lg:pl-[47px] lg:text-[22.9px] ${SANS}`}
+                className={`relative flex h-11 items-center pl-[38px] text-[18.5px] font-bold lg:-mt-1.5 lg:pl-[47px] lg:text-[22.9px] ${SANS}`}
               >
+                <svg
+                  viewBox="-2 -2 188.6 50.8"
+                  className="absolute left-0 h-[41px] w-[152.4px] fill-none stroke-current stroke-[3.1] lg:left-px lg:h-[50.8px] lg:w-[188.6px]"
+                >
+                  <path d="M0 23.4 20.8 0h163.8v46.8H20.8z" />
+                  <circle cx="26" cy="23.4" r="5.2" strokeWidth="2.6" />
+                </svg>
                 {index + 1} {word}
               </span>
               <p>{rule}</p>
@@ -628,7 +667,7 @@ export default function HowChaosConcentratesControl() {
         id="draw-it"
         className={`mt-11 py-11 font-medium lg:mt-20 lg:py-18 ${BAND}`}
       >
-        <ZineGrid className="gap-y-7 lg:min-h-[616px]">
+        <ZineGrid className="relative gap-y-7 lg:min-h-[616px]">
           <div className="lg:col-span-5">
             <h2 className={`-ml-[3px] lg:-ml-[7px] ${H2}`}>
               Draw <br />
@@ -652,9 +691,21 @@ export default function HowChaosConcentratesControl() {
             phone={[350, 400]}
             className="lg:col-span-6 lg:col-start-7"
           />
+          <span className="absolute top-full left-[calc(50%+215.7px)] hidden h-18 w-[5px] bg-[#deded8] lg2:block" />
         </ZineGrid>
       </div>
-      <ZineGrid className="mt-11 gap-y-[26px] lg:mt-20 lg:gap-y-11 lg:[&>div]:col-span-6 lg:[&>div]:max-w-[520px] [&_h3]:mb-0.5 lg:[&_h3]:mb-1.5">
+      <ZineGrid className="relative mt-11 gap-y-[26px] lg:mt-20 lg:gap-y-11 lg:[&>div]:col-span-6 lg:[&>div]:max-w-[520px] [&_h3]:mb-0.5 lg:[&_h3]:mb-1.5">
+        <svg
+          viewBox="0 0 215.7 77.5"
+          aria-hidden="true"
+          className="absolute -top-20 left-[calc(50%+5.5px)] hidden h-[77.5px] w-[215.7px] lg:block"
+        >
+          <path
+            d="M212.7 0v16l-14 14H20.5l-14 14v26"
+            className="fill-none stroke-[#c94355] stroke-5"
+          />
+          <path d="M0 64.5h13v13H0z" className="fill-[#c94355]" />
+        </svg>
         <div>
           <h3 className={TEST}>The keyring.</h3>
           <p>

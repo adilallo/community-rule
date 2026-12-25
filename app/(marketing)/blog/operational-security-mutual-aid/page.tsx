@@ -372,7 +372,7 @@ export default function WhoHoldsTheKeys() {
         <ZineArt
           name="002-request-form"
           alt="A request form. First name, a way to reach you, what you need and the deletion date are open. Six other fields are covered by the printed tint."
-          size={[956, 832]}
+          size={[958, 832]}
           phone={[350, 634]}
         />
       </Figure>
@@ -711,11 +711,12 @@ export default function WhoHoldsTheKeys() {
       <ZineArt
         name="002-torn-envelope"
         alt="An envelope torn open across the top, its seal in two pieces."
-        size={[1280, 337.2]}
+        size={[1280, 296]}
         phone={[390, 234]}
+        className="lg:mt-[108px]"
       />
-      <div className="bg-[#3f4544] pb-18 text-[#efddb5] lg:pb-32">
-        <ZineGrid>
+      <div className="flow-root bg-[#3f4544] pb-18 text-[#efddb5] lg:pb-32">
+        <ZineGrid className="relative lg:-mt-[5.22cqw]">
           <h2
             id="when-something-goes-wrong"
             className={`text-[length:calc(51.2*var(--px))] lg:col-span-full lg:text-[length:calc(132*var(--px))] ${H2}`}
