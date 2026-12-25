@@ -69,6 +69,16 @@ E2E_SERVER_LOG=/tmp/dev.log BASE_URL=http://127.0.0.1:3140 \
   npx playwright test tests/e2e/save-progress-to-profile.spec.ts --project=chromium
 ```
 
+**An invitation in the browser** (`tests/e2e/opened-invitation.spec.ts`): what
+someone can do with an opened invitation and no login. The tests add their own
+Rules, invitations and login links, so they need the server's throwaway
+database and `SESSION_SECRET`, and are skipped without both.
+
+```bash
+TEST_DATABASE_URL=postgresql://… SESSION_SECRET=… BASE_URL=http://127.0.0.1:3140 \
+  npx playwright test tests/e2e/opened-invitation.spec.ts --project=chromium
+```
+
 Safari's engine turns `http://127.0.0.1` into `https` because of the site's
 security header, so `webkit` and `mobile` need an `https` address.
 
