@@ -11,29 +11,31 @@ import {
 } from "react";
 import Alert, { type AlertProps } from "../../../components/modals/Alert";
 
-type Toast = { id: string; isError: boolean };
+type Toast = { id: string; isError: boolean; isReplaced?: boolean };
 type ToastAction =
   | { type: "arrive"; toast: Toast }
   | { type: "leave"; id: string };
 
 /**
- * The last toast is the one on screen. An error stays in the list until it is
- * closed or solved, and anything newer that is not an error waits before it.
+ * The last toast that was not replaced is the one on screen. An error is never
+ * replaced, and anything newer that is not an error waits before it.
  */
 function toastReducer(toasts: Toast[], action: ToastAction): Toast[] {
   if (action.type === "leave") {
     return toasts.filter((toast) => toast.id !== action.id);
   }
-  const errors = toasts.filter(
-    (toast) => toast.isError && toast.id !== action.toast.id,
-  );
+  const others = toasts.filter((toast) => toast.id !== action.toast.id);
+  const errors = others.filter((toast) => toast.isError);
+  const replaced = others
+    .filter((toast) => !toast.isError)
+    .map((toast) => ({ ...toast, isReplaced: true }));
   return action.toast.isError
-    ? [...errors, action.toast]
-    : [action.toast, ...errors];
+    ? [...replaced, ...errors, action.toast]
+    : [...replaced, action.toast, ...errors];
 }
 
 type CreateFlowToastContextValue = {
-  shownId: string | undefined;
+  toasts: Toast[];
   dispatch: (_action: ToastAction) => void;
 };
 
@@ -42,8 +44,7 @@ const CreateFlowToastContext =
 
 export function CreateFlowToastProvider({ children }: { children: ReactNode }) {
   const [toasts, dispatch] = useReducer(toastReducer, []);
-  const shownId = toasts.at(-1)?.id;
-  const value = useMemo(() => ({ shownId, dispatch }), [shownId]);
+  const value = useMemo(() => ({ toasts, dispatch }), [toasts]);
 
   return (
     <CreateFlowToastContext.Provider value={value}>
@@ -67,6 +68,13 @@ export function CreateFlowToast(props: Omit<AlertProps, "type">) {
     return () => dispatch?.({ type: "leave", id });
   }, [dispatch, id, isError]);
 
-  if (slot && slot.shownId !== id) return null;
+  if (slot) {
+    const front = slot.toasts.findLast((toast) => !toast.isReplaced);
+    const isListed = slot.toasts.some((toast) => toast.id === id);
+    // Drawn before it is in the list: a step measures the row above the footer
+    // in the same render, and would move when the toast came one later.
+    const isShown = isListed ? front?.id === id : isError || !front?.isError;
+    if (!isShown) return null;
+  }
   return <Alert type="toast" {...props} />;
 }

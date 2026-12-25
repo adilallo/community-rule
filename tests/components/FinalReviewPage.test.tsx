@@ -1009,7 +1009,7 @@ describe("FinalReviewScreen — chip detail modal", () => {
       screen.getByText("Signal is not in your Rule now."),
     ).toBeInTheDocument();
     const undo = screen.getByRole("button", { name: "Undo" });
-    await waitFor(() => expect(undo).toHaveFocus());
+    expect(undo).toHaveFocus();
 
     fireEvent.click(undo);
     expect(latest.selectedCommunicationMethodIds).toEqual([

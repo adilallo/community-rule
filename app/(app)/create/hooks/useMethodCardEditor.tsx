@@ -288,18 +288,17 @@ export function useMethodCardEditor(
   };
 
   // Final review no longer shows the button that opened the card, so nothing
-  // would hold the focus. The notice only has its button a moment later, or
-  // not at all while an error is in front of it.
+  // would hold the focus. While an error is in front, the notice has no button.
   useEffect(() => {
-    if (!removed) return;
-    const frame = requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
+    if (removed && document.activeElement === document.body) {
       const undo = noticeRef.current?.querySelector("button");
-      (undo ?? document.getElementById(MAIN_CONTENT_ID))?.focus({
-        preventScroll: true,
-      });
-    });
-    return () => cancelAnimationFrame(frame);
+      if (undo) undo.focus();
+      else {
+        document
+          .getElementById(MAIN_CONTENT_ID)
+          ?.focus({ preventScroll: true });
+      }
+    }
   }, [removed]);
 
   // A card that a reload opened again has no button to give the focus back to,
