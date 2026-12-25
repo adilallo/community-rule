@@ -515,7 +515,11 @@ export default function TheSmallestRoom() {
             </div>
             <div>
               <h3 className={HEAD}>
-                <Pen>Ask for one change and set a date.</Pen>
+                <Pen>
+                  <span className="max-lg:text-[length:max(15.5px,calc(19*var(--px)))]">
+                    Ask for one change and set a date.
+                  </span>
+                </Pen>
               </h3>
               <p>
                 Make the change small enough to try next week, and put a time on
@@ -543,7 +547,7 @@ export default function TheSmallestRoom() {
             className={`pt-[26px] pb-[7px] pl-[18px] lg:absolute lg:bottom-0 lg:left-full lg:h-[295px] lg:w-[318px] lg:pt-[37.6px] lg:pl-9 ${DARK}`}
           >
             <p className={`italic ${CAPTION}`}>Cannot</p>
-            <p className="mt-2.5 text-[56.2px] leading-[0.98] tracking-[-0.03em] lg:text-[length:calc(60.2*var(--px))]">
+            <p className="mt-2.5 text-[length:calc(56.2*var(--px))] leading-[0.98] tracking-[-0.03em] lg:text-[length:calc(60.2*var(--px))]">
               “You don’t
               <br />
               care about
@@ -934,7 +938,7 @@ export default function TheSmallestRoom() {
           <div className={`mt-2.5 p-2.5 lg:p-3.5 ${DARK}`}>
             <div className={`p-2.5 lg:w-[84%] lg:p-3.5 ${PAPER}`}>
               <p
-                className={`w-[90%] px-5 pt-4 pb-5 text-[length:calc(38*var(--px))] leading-none tracking-[-0.02em] whitespace-nowrap lg:w-[84%] lg:text-[length:calc(60*var(--px))] ${DARK}`}
+                className={`w-[90%] px-[calc(20*var(--px))] pt-4 pb-5 text-[length:calc(38*var(--px))] lg:px-5 leading-none tracking-[-0.02em] whitespace-nowrap lg:w-[84%] lg:text-[length:calc(60*var(--px))] ${DARK}`}
               >
                 <Digits>1</Digits>. Talk directly <br />
                 first.
