@@ -473,8 +473,8 @@ describe("listProfileRulesForUser", () => {
       }),
     );
     expect(listed).toEqual([
-      { ...invited, role: "stakeholder", logoUrl: null },
-      { ...owned, role: "owner", logoUrl: null },
+      { ...invited, role: "stakeholder", logoUrl: null, surfaceColor: null },
+      { ...owned, role: "owner", logoUrl: null, surfaceColor: null },
     ]);
   });
 
@@ -513,10 +513,10 @@ describe("listProfileRulesForUser", () => {
     stakeholderFindManyMock.mockResolvedValueOnce([{ rule: owned }]);
 
     const listed = await listProfileRulesForUser("user-1", 50);
-    expect(listed).toEqual([{ ...owned, role: "owner", logoUrl: null }]);
+    expect(listed).toEqual([{ ...owned, role: "owner", logoUrl: null, surfaceColor: null }]);
   });
 
-  it("hands over the logo address and nothing else from the document", async () => {
+  it("hands over the logo address and color and nothing else from the document", async () => {
     isDatabaseConfiguredMock.mockReturnValue(true);
     const rule = (id: string, document: unknown) => ({
       id,
@@ -529,9 +529,13 @@ describe("listProfileRulesForUser", () => {
     findManyMock.mockResolvedValueOnce([
       rule("owned-logo", {
         communityAvatarUrl: " /api/uploads/owned ",
+        surfaceColor: "hsl(72, 92%, 89%)",
         sections: [{ categoryName: "Private wording" }],
       }),
-      rule("owned-blank", { communityAvatarUrl: "  " }),
+      rule("owned-blank", {
+        communityAvatarUrl: "  ",
+        surfaceColor: "url(https://example.org/x)",
+      }),
       rule("owned-not-text", { communityAvatarUrl: 7 }),
       rule("owned-no-document", null),
     ]);
@@ -555,6 +559,9 @@ describe("listProfileRulesForUser", () => {
       "owned-no-document": null,
       "invited-logo": "/api/uploads/invited",
     });
+    expect((listed ?? []).map((r) => r.surfaceColor).filter(Boolean)).toEqual([
+      "hsl(72, 92%, 89%)",
+    ]);
     for (const item of listed ?? []) {
       expect(Object.keys(item).sort()).toEqual([
         "createdAt",
@@ -562,6 +569,7 @@ describe("listProfileRulesForUser", () => {
         "logoUrl",
         "role",
         "summary",
+        "surfaceColor",
         "title",
         "updatedAt",
       ]);

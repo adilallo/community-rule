@@ -13,6 +13,7 @@ import type { StoredLastPublishedRule } from "./lastPublishedRule";
 import { normalizePublishedDocumentForEdit } from "./normalizePublishedDocumentForEdit";
 import { methodLabelFor, methodSupportTextFor } from "./finalReviewChipPresets";
 import { migrateSavedDeckIds, resolveMethodId } from "./idAliases";
+import { PREVIEW_SURFACE_TINTS, readableSurfaceColor } from "./previewSurfaceColor";
 import type { DeckId } from "./deckTypes";
 
 function customMethodCardMetaFromPublishedSelections(
@@ -196,6 +197,8 @@ export function createFlowStateFromPublishedRule(
   if (avatarUrl.length > 0) {
     out.communityAvatarUrl = avatarUrl;
   }
+  out.previewSurfaceColor =
+    readableSurfaceColor(doc.surfaceColor) ?? PREVIEW_SURFACE_TINTS[0];
 
   // Written even when empty: this is laid over a draft that may have its own.
   out.howToSuggestChanges =

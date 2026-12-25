@@ -35,13 +35,14 @@ import { CreateFlowToast } from "./context/CreateFlowToastContext";
 
 import { isBackendSyncEnabled } from "../../../lib/create/backendSyncEnabled";
 import { flushPendingCommunityAvatar } from "../../../lib/create/flushPendingCommunityAvatar";
+import { readLogoDraft } from "../../../lib/create/logoDraft";
+import { clearPendingCommunityAvatarFile } from "../../../lib/create/pendingCommunityAvatarUpload";
 
 function buildPayloadWithStep(
   base: CreateFlowState,
   pathname: string | null,
 ): CreateFlowState {
-  const step =
-    parseCreateFlowScreenFromPathname(pathname ?? null) ?? undefined;
+  const step = parseCreateFlowScreenFromPathname(pathname ?? null) ?? undefined;
   return {
     ...base,
     ...(step ? { currentStep: step } : {}),
@@ -191,6 +192,14 @@ export function PostLoginDraftTransfer({
       if (local) {
         // The step already shows this draft, so it need not wait for the save.
         stopWaiting();
+        const logoDraft = readLogoDraft();
+        // Another Rule was opened meanwhile. Neither this draft, its logo nor
+        // the revision it replaces may go onto that Rule.
+        const hasMovedOn = () => {
+          if (readLogoDraft() === logoDraft) return false;
+          stripSyncDraft();
+          return true;
+        };
         const flushed = await flushPendingCommunityAvatar();
         if (!mountedRef.current) return;
         hasStagedAvatar = flushed.status === "failed";
@@ -207,7 +216,7 @@ export function PostLoginDraftTransfer({
             ...transferred,
             serverDraftRevision: replaces,
           });
-          if (!mountedRef.current) return;
+          if (!mountedRef.current || hasMovedOn()) return;
           if (saveResult.ok === false) {
             if (saveResult.anotherDraft) {
               keepBoth();
@@ -222,13 +231,16 @@ export function PostLoginDraftTransfer({
           }
           serverDraftRevision = saveResult.revision;
         }
+        if (hasMovedOn()) return;
       }
 
       setHasSaveFailed(false);
       clearAnonymousCreateFlowStorage({
-        preservePendingAvatar: hasStagedAvatar,
+        // The same draft goes on, maybe with a logo still on its way up.
+        preservePendingAvatar: true,
         preserveCardWords: Boolean(local),
       });
+      if (!hasStagedAvatar) void clearPendingCommunityAvatarFile();
       const hasNewAnswers = latestRef.current.interactionTouched;
       // The storage above held the flag for a draft nobody has read. A press
       // before the page has the draft would save over it.

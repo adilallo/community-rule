@@ -15,6 +15,7 @@ import { loadServerDraft, saveDraftToServer } from "../../lib/create/api";
 import type { MethodCardWorkingCopy } from "../../lib/create/methodCardWorkingCopy";
 import messages from "../../messages/en/index";
 import { flushPendingCommunityAvatar } from "../../lib/create/flushPendingCommunityAvatar";
+import { startNextLogoDraft } from "../../lib/create/logoDraft";
 import { clearPendingCommunityAvatarFile } from "../../lib/create/pendingCommunityAvatarUpload";
 import type { CreateFlowState } from "../../app/(app)/create/types";
 import {
@@ -153,6 +154,31 @@ describe("PostLoginDraftTransfer", () => {
     expect(screen.getByTestId("avatar")).toHaveTextContent("");
   });
 
+  it("leaves a Rule another tab opened during the upload alone", async () => {
+    const opened = JSON.stringify({ title: "Oak Street Garden" });
+    vi.mocked(flushPendingCommunityAvatar).mockImplementation(async () => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, opened);
+      startNextLogoDraft();
+      return { status: "none" };
+    });
+    render(
+      <>
+        <PostLoginDraftTransfer sessionUser={sessionUser} />
+        <StateProbe />
+      </>,
+    );
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/create/community-save"),
+    );
+    expect(saveDraftToServer).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Garden Club" }),
+    );
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY)).toBe(opened);
+    expect(clearPendingCommunityAvatarFile).not.toHaveBeenCalled();
+    expect(screen.getByTestId("title")).not.toHaveTextContent("Garden Club");
+  });
+
   describe("which draft wins", () => {
     const storedDraft = () =>
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null");
@@ -184,9 +210,9 @@ describe("PostLoginDraftTransfer", () => {
         expect(replace).toHaveBeenCalledWith("/create/community-save"),
       );
       expect(saveDraftToServer).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(saveDraftToServer).mock.calls[0]?.[0]).not.toHaveProperty(
-        "summary",
-      );
+      expect(
+        vi.mocked(saveDraftToServer).mock.calls[0]?.[0],
+      ).not.toHaveProperty("summary");
       expect(screen.getByTestId("summary")).toHaveTextContent("");
       expect(hasFlag()).toBe(false);
     });
@@ -309,7 +335,11 @@ describe("PostLoginDraftTransfer", () => {
     it.each([
       ["no link of its own", null, "syncDraft=1&draftSave=save-1"],
       ["a link for another draft", "save-2", "syncDraft=1&draftSave=save-1"],
-      ["a flag from before links had an id", "1", "syncDraft=1&draftSave=save-1"],
+      [
+        "a flag from before links had an id",
+        "1",
+        "syncDraft=1&draftSave=save-1",
+      ],
       ["an old flag and an old link", "1", "syncDraft=1"],
       ["an old flag and a link that copies it", "1", "syncDraft=1&draftSave=1"],
       ["its own link and an old one opened", "save-1", "syncDraft=1"],
@@ -402,6 +432,28 @@ describe("PostLoginDraftTransfer", () => {
           expect(screen.getByTestId("revision")).toHaveTextContent(LINK_SAVE),
         );
       });
+
+      it.each([
+        ["failed", {}],
+        ["met another draft", { anotherDraft: "2026-01-03T00:00:00.000Z" }],
+      ])(
+        "stays off a Rule opened during a save that %s",
+        async (_case, answer) => {
+          vi.mocked(saveDraftToServer).mockImplementation(async () => {
+            startNextLogoDraft();
+            return { ok: false, message: "Not saved", ...answer };
+          });
+          renderTransfer();
+          await waitFor(() =>
+            expect(replace).toHaveBeenCalledWith("/create/community-save"),
+          );
+          expect(replace).not.toHaveBeenCalledWith("/profile");
+          expect(screen.getByTestId("revision")).toBeEmptyDOMElement();
+          expect(
+            screen.queryByText(messages.create.topNav.draftSaveBannerTitle),
+          ).not.toBeInTheDocument();
+        },
+      );
 
       it("keeps both drafts when another device saved since", async () => {
         vi.mocked(saveDraftToServer).mockResolvedValue({

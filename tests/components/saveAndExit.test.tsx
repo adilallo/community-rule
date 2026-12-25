@@ -190,11 +190,14 @@ describe("the way out before anything is written", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps a draft this browser holds when a template opened on its own is left", async () => {
+  it("leaves a template opened on its own to Back, and keeps the draft this browser holds", async () => {
     nav.path = "/create/review-template/mutual-aid";
     const user = openStep();
-    await user.click(await screen.findByRole("button", { name: copy.exit }));
+    await user.click(await screen.findByRole("button", { name: "Back" }));
     expect(router.push).toHaveBeenCalledWith("/");
+    for (const name of [copy.exit, copy.saveAndExit]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
     expect(storedDraft().title).toBe(DRAFT.title);
   });
 });

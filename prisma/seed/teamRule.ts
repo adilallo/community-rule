@@ -8,21 +8,27 @@ import {
 } from "../../lib/create/teamRule";
 import { RULE_VISIBILITY } from "../../lib/ruleVisibility";
 
+/**
+ * Rows the seed may write. Someone can claim a Rule between the seed's read and
+ * its write, so every write repeats this as well as the read.
+ */
+const SEED_MAY_WRITE = {
+  userId: null,
+  OR: [{ seeded: true }, { claimTokenHash: null }],
+} satisfies Prisma.PublishedRuleWhereInput;
+
+const MAX_WRITE_TRIES = 3;
+
 export type SeedTeamRuleResult = {
   action: "created" | "updated" | "unchanged";
   id: string;
   title: string;
 };
 
-/**
- * Replaces the old "The CommunityRule Project" draft with the adopted Rule,
- * or inserts it when the environment has neither row.
- * Any other featured row with either title is taken out of the catalog so
- * a second copy cannot stay public with a stale document.
- */
-export async function seedTeamRule(
+/** Null when the chosen row stopped being the seed's to write. */
+async function trySeedTeamRule(
   prisma: PrismaClient,
-): Promise<SeedTeamRuleResult> {
+): Promise<SeedTeamRuleResult | null> {
   const adopted = buildAdoptedTeamRule();
   const document = adopted.document as Prisma.InputJsonValue;
   const analytics = publishedRuleAnalyticsFromDocument(adopted.document);
@@ -34,13 +40,15 @@ export async function seedTeamRule(
     communityLocation: analytics.communityLocation,
     orgType: analytics.orgType,
     seeded: true,
+    claimTokenHash: null,
   };
 
   const rows = await prisma.publishedRule.findMany({
     where: {
       title: { in: [TEAM_RULE_DRAFT_TITLE, TEAM_RULE_TITLE] },
+      ...SEED_MAY_WRITE,
     },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ seeded: "desc" }, { createdAt: "asc" }],
     select: {
       id: true,
       title: true,
@@ -50,11 +58,14 @@ export async function seedTeamRule(
       communityLocation: true,
       orgType: true,
       seeded: true,
+      claimTokenHash: true,
     },
   });
 
   const canonical =
-    rows.find((row) => row.title === TEAM_RULE_DRAFT_TITLE) ?? rows[0];
+    rows.find((row) => row.seeded) ??
+    rows.find((row) => row.title === TEAM_RULE_DRAFT_TITLE) ??
+    rows[0];
 
   if (!canonical) {
     const row = await prisma.publishedRule.create({
@@ -74,14 +85,16 @@ export async function seedTeamRule(
     canonical.communityLocation === data.communityLocation &&
     canonical.orgType === data.orgType &&
     canonical.seeded === true &&
+    canonical.claimTokenHash === null &&
     isDeepStrictEqual(canonical.document, data.document);
 
   let action: SeedTeamRuleResult["action"] = "unchanged";
   if (!matches) {
-    await prisma.publishedRule.update({
-      where: { id: canonical.id },
+    const { count } = await prisma.publishedRule.updateMany({
+      where: { id: canonical.id, ...SEED_MAY_WRITE },
       data,
     });
+    if (count === 0) return null;
     action = "updated";
   }
 
@@ -93,12 +106,34 @@ export async function seedTeamRule(
     )
     .map((row) => row.id);
   if (extraIds.length > 0) {
-    await prisma.publishedRule.updateMany({
-      where: { id: { in: extraIds } },
+    const { count } = await prisma.publishedRule.updateMany({
+      where: { id: { in: extraIds }, ...SEED_MAY_WRITE },
       data: { visibility: RULE_VISIBILITY.private },
     });
-    action = "updated";
+    if (count > 0) action = "updated";
   }
 
   return { action, id: canonical.id, title: data.title };
+}
+
+/**
+ * Replaces the old "The CommunityRule Project" draft with the adopted Rule,
+ * or inserts it when the environment has neither row.
+ * Every container start runs this, so only catalog rows (userId null) are
+ * matched: a member's Rule with either title is never overwritten or hidden, nor
+ * is one a guest's browser can still claim. A claim left on the seeded row is
+ * cleared, or the browser that made it could edit, delete or keep the team's Rule.
+ * Any other featured catalog row with either title is taken out of the catalog
+ * so a second copy cannot stay public with a stale document.
+ */
+export async function seedTeamRule(
+  prisma: PrismaClient,
+): Promise<SeedTeamRuleResult> {
+  for (let attempt = 0; attempt < MAX_WRITE_TRIES; attempt += 1) {
+    const result = await trySeedTeamRule(prisma);
+    if (result) return result;
+  }
+  throw new Error(
+    `The team Rule was not written: its row changed hands ${MAX_WRITE_TRIES} times while the seed ran. Run the seed again.`,
+  );
 }

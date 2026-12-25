@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { templateChipsForSlug } from "../../lib/create/templatePath";
 import { missingPartsCases, OWN_CARD } from "../fixtures/missingPartsCases";
 
 /**
@@ -33,6 +34,8 @@ const PATHS = [
   },
 ];
 
+const templateChips = templateChipsForSlug("consensus")!;
+
 /**
  * Opens a step on a draft of its own. The draft is written from a page with no
  * scripts, since an open step can store the one it read back over it.
@@ -59,10 +62,8 @@ async function openDeck(page: Page, { step }: Deck, draft: object | null) {
   await expect(page.locator("[data-card-id]").first()).toBeVisible();
 }
 
-/** Some decks show every agreement at once on a template, with no See all. */
 async function seeAll(page: Page) {
-  const button = page.getByRole("button", { name: /^See all/ });
-  if (await button.isVisible()) await button.click();
+  await page.getByRole("button", { name: /^See all/ }).click();
   await expect(
     page.getByRole("button", { name: "Search", exact: true }),
   ).toBeVisible();
@@ -497,18 +498,50 @@ for (const viewport of [
   });
 }
 
-test.describe("a template that shows every agreement", () => {
+test.describe("a template's deck", () => {
   test.use({ viewport: { width: 1440, height: 1200 } });
 
-  test("starts at the top, under its search box", async ({ page }) => {
-    await openDeck(page, DECKS[0], PATHS[1]!.draft);
-    await expect(
-      page.getByRole("button", { name: "Search", exact: true }),
-    ).toBeVisible();
-    const { title, above } = await readPlace(page);
-    expect(title).toBeCloseTo(115, 0);
-    expect(above).toBeCloseTo(48, 0);
-  });
+  for (const { deck, own } of [
+    { deck: DECKS[0], own: templateChips.communication },
+    { deck: DECKS[1], own: templateChips.membership },
+    { deck: DECKS[2], own: templateChips.decisionApproaches },
+    { deck: DECKS[3], own: templateChips.conflictManagement },
+  ]) {
+    test(`${deck.step} shows only the template's agreements until See all`, async ({
+      page,
+    }) => {
+      await openDeck(page, deck, {
+        ...PATHS[1]!.draft,
+        selectedCommunicationMethodIds: templateChips.communication,
+        selectedMembershipMethodIds: templateChips.membership,
+        selectedDecisionApproachIds: templateChips.decisionApproaches,
+        selectedConflictManagementIds: templateChips.conflictManagement,
+      });
+      const cards = page.locator("[data-card-id]");
+      const shownIds = () =>
+        cards.evaluateAll((all) =>
+          all.map((card) => card.getAttribute("data-card-id")),
+        );
+      await expect(cards).toHaveCount(own.length);
+      expect(await shownIds()).toEqual(own);
+      for (const card of await cards.all()) {
+        await expect(card).toHaveAttribute("aria-pressed", "true");
+        await expect(card.getByText("SELECTED", { exact: true })).toBeVisible();
+      }
+      await expect(
+        page.getByRole("button", { name: /^Write your own agreement/ }),
+      ).toBeVisible();
+
+      await seeAll(page);
+      expect((await shownIds()).slice(0, own.length)).toEqual(own);
+      expect(await cards.count()).toBeGreaterThan(own.length);
+      // Decisions keeps its title in the middle, beside the agreements.
+      if (deck === DECKS[2]) return;
+      const { title, above } = await readPlace(page);
+      expect(title).toBeCloseTo(115, 0);
+      expect(above).toBeCloseTo(48, 0);
+    });
+  }
 });
 
 test.describe("a window too short to keep the footer in view", () => {

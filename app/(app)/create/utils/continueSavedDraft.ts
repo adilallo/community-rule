@@ -15,7 +15,7 @@ import {
   writeLastPublishedRule,
   type StoredLastPublishedRule,
 } from "../../../../lib/create/lastPublishedRule";
-import { readAnonymousCreateFlowState } from "./anonymousDraftStorage";
+import { readAnonymousCreateFlowStateUntracked } from "./anonymousDraftStorage";
 import { readCoreValueDetailsFromLocalStorage } from "./coreValueDetailsLocalStorage";
 import { clearCardWords, readCardWords } from "./openCardStorage";
 import { readAccountDraft } from "./readAccountDraft";
@@ -25,15 +25,22 @@ import { seedContinuedDraftLocalStorage } from "./seedContinuedDraftLocalStorage
 /** Everything that goes when a draft in this browser is replaced. */
 type BrowserDraft = {
   answers: CreateFlowState;
+  /** Can be newer than `answers`, or not stored at all. Empty on Profile. */
+  onScreen: CreateFlowState;
   valueDetails: Record<string, CoreValueDetailEntry>;
   cardWords: string;
   stagedLogo: string | null;
 };
 
 /** The logo is the one part that takes a wait, so the caller reads it first. */
-function browserDraftWith(stagedLogo: string | null): BrowserDraft {
+function browserDraftWith(
+  stagedLogo: string | null,
+  onScreen: CreateFlowState = {},
+): BrowserDraft {
   return {
-    answers: readAnonymousCreateFlowState(),
+    // Untracked: after a no, this tab must not write over another tab's draft.
+    answers: readAnonymousCreateFlowStateUntracked(),
+    onScreen,
     valueDetails: readCoreValueDetailsFromLocalStorage(),
     cardWords: readCardWords(),
     stagedLogo,
@@ -43,6 +50,7 @@ function browserDraftWith(stagedLogo: string | null): BrowserDraft {
 function isSameBrowserDraft(a: BrowserDraft, b: BrowserDraft): boolean {
   return (
     sameCreateFlowDraftSnapshot(a.answers, b.answers) &&
+    sameCreateFlowDraftSnapshot(a.onScreen, b.onScreen) &&
     canonicalJson(a.valueDetails) === canonicalJson(b.valueDetails) &&
     a.cardWords === b.cardWords &&
     a.stagedLogo === b.stagedLogo
@@ -55,26 +63,33 @@ function isSameBrowserDraft(a: BrowserDraft, b: BrowserDraft): boolean {
  * the draft it was asked about, so a changed draft is decided on anew. Nothing
  * may wait between the last look and `write`.
  *
- * @returns `false` when the draft stays as it is.
+ * @returns `false` when the draft stays as it is, also when `write` says so.
  */
-async function replaceBrowserDraft({
+export async function replaceBrowserDraft({
+  onScreen,
   losesDraft,
   ask,
   write,
 }: {
+  /** Reads the answers on this page, where there are any. */
+  onScreen?: () => CreateFlowState;
   losesDraft: (_found: BrowserDraft) => boolean | Promise<boolean>;
   ask: () => Promise<boolean>;
-  write: () => void;
+  write: () => boolean;
 }): Promise<boolean> {
-  let found = browserDraftWith(await readStagedLogo());
+  const look = async () => {
+    const stagedLogo = await readStagedLogo();
+    return browserDraftWith(stagedLogo, onScreen?.());
+  };
+  let found = await look();
   for (;;) {
     const mustAsk = await losesDraft(found);
     if (mustAsk && !(await ask())) return false;
-    const now = browserDraftWith(await readStagedLogo());
+    const now = await look();
     if (isSameBrowserDraft(found, now)) {
-      if (mustAsk) clearCardWords();
-      write();
-      return true;
+      const isWritten = write();
+      if (isWritten && mustAsk) clearCardWords();
+      return isWritten;
     }
     found = now;
   }
@@ -144,7 +159,9 @@ export async function continueSavedDraftFromProfile(
       return serverState !== null;
     },
     write: () => {
-      if (serverState) seedContinuedDraftLocalStorage(serverState);
+      if (!serverState) return false;
+      seedContinuedDraftLocalStorage(serverState);
+      return true;
     },
   });
   return replaced ? serverState : null;
@@ -164,6 +181,26 @@ async function accountHoldsBrowserDraft(found: BrowserDraft): Promise<boolean> {
   );
 }
 
+/** True when opening `rule` loses a draft or a logo in this browser. */
+export function finishedRuleWouldReplaceDraft(
+  rule: StoredLastPublishedRule,
+  { answers, onScreen, valueDetails, stagedLogo }: BrowserDraft,
+): boolean {
+  const stored: CreateFlowState = {
+    ...answers,
+    ...(Object.keys(valueDetails).length > 0
+      ? { coreValueDetailsByChipId: valueDetails }
+      : {}),
+  };
+  const drafts = [stored, onScreen].filter(createFlowStateHasAnswers);
+  // A logo leaves its name in the draft, so without a draft there is none.
+  if (drafts.length === 0) return false;
+  return (
+    stagedLogo !== null ||
+    drafts.some((draft) => publishedRuleEditWouldReplaceDraft(draft, rule))
+  );
+}
+
 /**
  * Load a finished Rule into the browser for **Invite your members**. Asks first
  * when that deletes a draft no other copy exists of. The account's draft is
@@ -176,23 +213,9 @@ export async function openRuleForInvitesFromProfile(
   requestConfirm: (_opts: AsyncConfirmOptions) => Promise<boolean>,
 ): Promise<boolean> {
   return replaceBrowserDraft({
-    losesDraft: async (found) => {
-      const draft: CreateFlowState = {
-        ...found.answers,
-        ...(Object.keys(found.valueDetails).length > 0
-          ? { coreValueDetailsByChipId: found.valueDetails }
-          : {}),
-      };
-      // A logo leaves its name in the draft, so without a draft there is none.
-      if (!createFlowStateHasAnswers(draft)) return false;
-      if (
-        !found.stagedLogo &&
-        !publishedRuleEditWouldReplaceDraft(draft, rule)
-      ) {
-        return false;
-      }
-      return !(await accountHoldsBrowserDraft(found));
-    },
+    losesDraft: async (found) =>
+      finishedRuleWouldReplaceDraft(rule, found) &&
+      !(await accountHoldsBrowserDraft(found)),
     ask: () => {
       const { invite, keep } = messages.draftQuestion;
       return requestConfirm({
@@ -208,6 +231,7 @@ export async function openRuleForInvitesFromProfile(
       seedContinuedDraftLocalStorage(
         createFlowStateForEditingPublishedRule(rule),
       );
+      return true;
     },
   });
 }

@@ -37,12 +37,33 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       "Communication",
     ]);
     expect(out[0].entries[0].title).toBe("Ecology");
-    expect(out[0].entries[0].body).toBe(
-      "We protect water.\n\nLitter = violation.",
-    );
-    expect(out[0].entries[0].blocks).toBeUndefined();
+    expect(out[0].entries[0].body).toBe("We protect water.");
+    expect(out[0].entries[0].blocks).toEqual([
+      { label: "Signals of violation", body: "Litter = violation." },
+    ]);
     expect(out[1].entries[0].title).toBe("Signal");
     expect(out[1].entries[0].blocks?.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("prints no Shared terms, even when a stored document holds them", () => {
+    const out = parsePublishedDocumentForCommunityRuleDisplay({
+      sections: [
+        {
+          categoryName: "Conflict management",
+          entries: [
+            {
+              title: "Binding arbitration",
+              body: "For a dispute on our list for binding arbitration, we follow it.",
+            },
+          ],
+        },
+        {
+          categoryName: "Shared terms",
+          entries: [{ title: "our list for binding arbitration", body: "x" }],
+        },
+      ],
+    });
+    expect(out.map((s) => s.categoryName)).toEqual(["Conflict management"]);
   });
 
   it("strips Overview but keeps other categories when both exist", () => {
@@ -71,7 +92,10 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
     expect(out.map((section) => section.categoryName)).toEqual(["Values"]);
     expect(out[0].entries[0].title).toBe("Should not duplicate");
-    expect(out[0].entries[0].body).toBe("x\n\ny");
+    expect(out[0].entries[0].body).toBe("x");
+    expect(out[0].entries[0].blocks).toEqual([
+      { label: "Signals of violation", body: "y" },
+    ]);
   });
 
   it("keeps empty core value copy blank instead of filling library text", () => {
@@ -102,9 +126,7 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
       ],
     };
     const out = parsePublishedDocumentForCommunityRuleDisplay(doc);
-    expect(
-      out.map((s) => s.categoryName).filter((name) => name !== "Shared terms"),
-    ).toEqual(["Values", "Communication"]);
+    expect(out.map((s) => s.categoryName)).toEqual(["Values", "Communication"]);
     expect(out[0].entries[0].body).not.toContain("Suggested focus");
     expect(out[0].entries[0].body.length).toBeGreaterThan(20);
     expect(out[1].entries[0].blocks?.length).toBeGreaterThanOrEqual(1);
@@ -282,23 +304,6 @@ describe("parsePublishedDocumentForCommunityRuleDisplay", () => {
         title: "Forum proposals",
         body: "Anyone can start a thread.",
       },
-    ]);
-  });
-
-  it("adds Shared terms unless the document says to omit them", () => {
-    const sections = [
-      {
-        categoryName: "Communication",
-        entries: [{ title: "Meetings", body: "Notes go into our records." }],
-      },
-    ];
-    const names = (document: unknown) =>
-      parsePublishedDocumentForCommunityRuleDisplay(document).map(
-        (section) => section.categoryName,
-      );
-    expect(names({ sections })).toEqual(["Communication", "Shared terms"]);
-    expect(names({ sections, omitSharedTerms: true })).toEqual([
-      "Communication",
     ]);
   });
 });
