@@ -11,7 +11,7 @@
   "noSignalsFlag": "No signals of violation yet. Add them so your community knows when this value is at risk.",
   "flags": {
     "noValues": "No values yet. You can add them any time.",
-    "noCard": "No card yet. Add one before you finish.",
+    "noAgreement": "No agreement yet. Add one to finish.",
     "missingJobs": "Some kinds of decision have no card yet."
   },
   "chipEditModal": {

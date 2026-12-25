@@ -156,10 +156,10 @@ export function FinalReviewScreen({
       const flag =
         isEmpty && effectiveGroupKey === "coreValues"
           ? copy.flags.noValues
-          : missingDecisionJobs
-            ? copy.flags.missingJobs
-            : isEmpty && effectiveGroupKey != null
-              ? copy.flags.noCard
+          : isEmpty && effectiveGroupKey != null
+            ? copy.flags.noAgreement
+            : missingDecisionJobs
+              ? copy.flags.missingJobs
               : undefined;
       const addButtonText =
         effectiveGroupKey === "coreValues" ? copy.addValue : copy.addCard;

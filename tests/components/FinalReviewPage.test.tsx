@@ -188,9 +188,11 @@ describe("FinalReviewScreen", () => {
       screen.getByText("No values yet. You can add them any time."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("No card yet. Add one before you finish.").length,
-    ).toBe(3);
-    expect(screen.getByText("Some kinds of decision have no card yet.")).toBeInTheDocument();
+      screen.getAllByText("No agreement yet. Add one to finish.").length,
+    ).toBe(4);
+    expect(
+      screen.queryByText("Some kinds of decision have no card yet."),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
@@ -255,6 +257,16 @@ describe("FinalReviewScreen — prefilled selections", () => {
     expect(
       screen.getByRole("button", { name: "Add a value" }),
     ).toBeInTheDocument();
+  });
+
+  it("says a kind of decision is missing only in a row that has cards", async () => {
+    render(<FinalReviewWithCustomizeSelections />);
+    expect(
+      await screen.findByText("Some kinds of decision have no card yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No agreement yet. Add one to finish."),
+    ).not.toBeInTheDocument();
   });
 
   it("names a value with meaning and no signals for missing signals", async () => {
