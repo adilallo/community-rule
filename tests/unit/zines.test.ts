@@ -87,12 +87,11 @@ describe("the Anthology's on and off list", () => {
     expect(fs.existsSync(pagePath(zineSlug(number)))).toBe(false);
   });
 
-  it("keeps no PDF of a held zine", () => {
-    const listed = on.map((number) => zinePdfHref(number)!);
+  it("keeps the PDF of every zine that is on, and of no other", () => {
     const kept = fs
       .globSync("public/zines/*", { cwd: root })
       .map((file) => file.replace(/^public/, ""));
-    expect(listed).toEqual(expect.arrayContaining(kept));
+    expect(kept.sort()).toEqual(on.map((number) => zinePdfHref(number)));
   });
 });
 
