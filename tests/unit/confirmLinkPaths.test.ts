@@ -13,6 +13,9 @@ import {
 describe("confirmLinkPaths", () => {
   it("encodes tokens on confirm and verify URLs", () => {
     expect(magicLinkConfirmPath("a+b")).toBe("/login/confirm?token=a%2Bb");
+    expect(magicLinkConfirmPath("a+b", { draftGone: true })).toBe(
+      "/login/confirm?token=a%2Bb&draft=gone",
+    );
     expect(magicLinkVerifyPath("a+b")).toBe(
       "/api/auth/magic-link/verify?token=a%2Bb",
     );

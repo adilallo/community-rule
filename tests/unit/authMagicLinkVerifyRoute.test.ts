@@ -45,6 +45,7 @@ vi.mock("../../lib/server/db", () => {
       findUnique: (...args: unknown[]) => draftFindUniqueMock(...args),
       upsert: (...args: unknown[]) => draftUpsertMock(...args),
     },
+    $executeRaw: async () => 1,
   };
   return {
     prisma: {
@@ -241,10 +242,15 @@ describe("POST /api/auth/magic-link/verify", () => {
 describe("POST /api/auth/magic-link/verify with a guest draft", () => {
   const draftPayload = { title: "Oak Street", currentStep: "review" };
 
-  function spend() {
+  function spend(choice?: { draft: string; revision: string }) {
+    const body = new FormData();
+    for (const [name, value] of Object.entries(choice ?? {})) {
+      body.set(name, value);
+    }
     return POST(
       new NextRequest(getWithToken("a-token-value-long-enough").url, {
         method: "POST",
+        body,
       }),
     );
   }
@@ -291,6 +297,7 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
     draftFindUniqueMock.mockResolvedValue({
       id: "d1",
       payload: { title: "Kept" },
+      updatedAt: new Date(),
     });
     const res = await spend();
     expect(res.status).toBe(303);
@@ -304,5 +311,76 @@ describe("POST /api/auth/magic-link/verify with a guest draft", () => {
     expect(res.headers.get("location")).toContain("error=invalid_link");
     expect(upsertMock).not.toHaveBeenCalled();
     expect(createSessionForUserMock).not.toHaveBeenCalled();
+  });
+
+  describe("when the account has another draft", () => {
+    const revision = "2026-12-20T10:00:00.000Z";
+    const keep = { draft: "keep", revision };
+    const replace = { draft: "replace", revision };
+
+    beforeEach(() => {
+      draftFindUniqueMock.mockResolvedValue({
+        id: "d1",
+        payload: { title: "Mill Lane" },
+        updatedAt: new Date(revision),
+      });
+    });
+
+    it.each([
+      ["nothing was chosen", undefined],
+      ["the choice is not one of the two", { ...keep, draft: "both" }],
+      [
+        "the draft was saved again before Keep",
+        { ...keep, revision: "2026-12-19T10:00:00.000Z" },
+      ],
+      [
+        "the draft was saved again before the other button",
+        { ...replace, revision: "2026-12-19T10:00:00.000Z" },
+      ],
+    ])("asks and logs nobody in when %s", async (_, choice) => {
+      const res = await spend(choice);
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe(
+        "https://x.test/login/confirm?token=a-token-value-long-enough",
+      );
+      expect(draftUpsertMock).not.toHaveBeenCalled();
+      expect(createSessionForUserMock).not.toHaveBeenCalled();
+      expect(setSessionCookieMock).not.toHaveBeenCalled();
+    });
+
+    it.each([keep, replace])(
+      "writes and spends nothing when the draft it was asked about is gone ($draft)",
+      async (choice) => {
+        draftFindUniqueMock.mockResolvedValue(null);
+        const res = await spend(choice);
+        expect(res.status).toBe(303);
+        expect(res.headers.get("location")).toBe(
+          "https://x.test/login/confirm?token=a-token-value-long-enough&draft=gone",
+        );
+        expect(draftUpsertMock).not.toHaveBeenCalled();
+        expect(createSessionForUserMock).not.toHaveBeenCalled();
+        expect(setSessionCookieMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it("keeps the account's draft and opens Profile", async () => {
+      const res = await spend(keep);
+      expect(res.headers.get("location")).toBe("https://x.test/profile");
+      expect(draftUpsertMock).not.toHaveBeenCalled();
+      expect(setSessionCookieMock).toHaveBeenCalled();
+    });
+
+    it("puts the link's draft in its place", async () => {
+      const res = await spend(replace);
+      expect(res.headers.get("location")).toBe(
+        "https://x.test/create/review?syncDraft=1",
+      );
+      expect(draftUpsertMock).toHaveBeenCalledWith({
+        where: { userId: "u1" },
+        create: { userId: "u1", payload: draftPayload },
+        update: { payload: draftPayload },
+      });
+      expect(setSessionCookieMock).toHaveBeenCalled();
+    });
   });
 });

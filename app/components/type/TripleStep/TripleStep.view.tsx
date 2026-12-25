@@ -4,7 +4,7 @@ import Image from "next/image";
 import { memo } from "react";
 import { getAssetPath, tripleStepShapePath } from "../../../../lib/assetUtils";
 import AssetIcon from "../../asset/icon";
-import Button from "../../buttons/Button";
+import CreateRuleButton from "../../buttons/CreateRuleButton";
 import type { TripleStepViewProps } from "./TripleStep.types";
 
 const TRIPLE_STEP_NUMERIC_ICONS = [
@@ -63,7 +63,7 @@ function TripleStepView({
           ))}
           </ol>
           <div className="flex justify-start">
-            <Button
+            <CreateRuleButton
               href={ctaHref}
               buttonType="outline"
               palette="default"
@@ -71,7 +71,7 @@ function TripleStepView({
               className="md:button-l"
             >
               {ctaText}
-            </Button>
+            </CreateRuleButton>
           </div>
         </div>
         <div

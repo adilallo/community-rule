@@ -255,6 +255,43 @@ describe("LoginForm", () => {
     expect(setTransferPendingFlag).toHaveBeenCalledWith(sentSaveId());
   });
 
+  it("saveProgress puts the typed address on the draft it sends, and a failed send leaves none behind", async () => {
+    const user = userEvent.setup();
+    const stored = { title: "Guest draft", communitySaveEmail: "old@b.co" };
+    window.localStorage.setItem(
+      "create-flow-anonymous",
+      JSON.stringify(stored),
+    );
+    const onSent = vi.fn();
+    vi.mocked(requestMagicLink)
+      .mockResolvedValueOnce({ ok: false, error: "mail_failed", status: 502 })
+      .mockResolvedValue({ ok: true });
+    renderLoginForm({
+      variant: "saveProgress",
+      magicLinkNextPath: "/create/review?syncDraft=1",
+      onSent,
+    });
+    const send = { name: /send login link/i };
+    await user.type(
+      screen.getByRole("textbox", { name: /email address/i }),
+      "New@b.co",
+    );
+    await user.click(screen.getByRole("button", send));
+    await waitFor(() => expect(requestMagicLink).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("button", send)).toBeVisible();
+    expect(onSent).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", send));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith("new@b.co"));
+    for (const [address, , draft] of vi.mocked(requestMagicLink).mock.calls) {
+      expect(address).toBe("new@b.co");
+      expect(draft).toEqual({ ...stored, communitySaveEmail: "new@b.co" });
+    }
+    expect(
+      JSON.parse(window.localStorage.getItem("create-flow-anonymous") ?? "{}"),
+    ).toEqual(stored);
+  });
+
   it("keepRule variant claims without attaching a create-flow draft", async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(
@@ -352,6 +389,26 @@ describe("LoginForm", () => {
     expect(requestMagicLink).not.toHaveBeenCalled();
   });
 
+  it("saveProgress offers to leave without an email only when there is somewhere to go", async () => {
+    const onDismiss = vi.fn();
+    const onSent = vi.fn();
+    const leave = { name: messages.pages.login.leaveWithoutEmail };
+    const { rerender } = renderLoginForm({ variant: "saveProgress" });
+    expect(screen.queryByRole("button", leave)).not.toBeInTheDocument();
+    rerender(
+      <Suspense fallback={null}>
+        <LoginForm
+          variant="saveProgress"
+          onDismiss={onDismiss}
+          onSent={onSent}
+        />
+      </Suspense>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", leave));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
   it("default variant has no continue without saving action", () => {
     renderLoginForm();
     expect(
@@ -440,7 +497,7 @@ describe("LoginForm", () => {
     ).toHaveAttribute("href", "/profile");
     expect(
       screen.getByRole("link", { name: "Create rule" }),
-    ).toHaveAttribute("href", "/create/informational");
+    ).toHaveAttribute("href", "/create");
     expect(
       screen.queryByRole("textbox", { name: /email address/i }),
     ).not.toBeInTheDocument();

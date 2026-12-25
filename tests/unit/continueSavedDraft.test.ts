@@ -106,11 +106,11 @@ describe("continueSavedDraftFromProfile", () => {
   it("writes the saved draft when the browser is empty", async () => {
     const requestConfirm = vi.fn();
     const applied = await continueSavedDraftFromProfile(
-      savedDraft,
+      async () => savedDraft,
       requestConfirm,
     );
 
-    expect(applied).toBe(true);
+    expect(applied).toEqual(savedDraft);
     expect(requestConfirm).not.toHaveBeenCalled();
     expect(
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
@@ -130,11 +130,11 @@ describe("continueSavedDraftFromProfile", () => {
     const requestConfirm = vi.fn(async (_opts: AsyncConfirmOptions) => false);
 
     const applied = await continueSavedDraftFromProfile(
-      savedDraft,
+      async () => savedDraft,
       requestConfirm,
     );
 
-    expect(applied).toBe(false);
+    expect(applied).toBeNull();
     expect(requestConfirm).toHaveBeenCalledWith({
       title: messages.pages.profile.replaceDraft.title,
       description: messages.pages.profile.replaceDraft.description,
@@ -158,16 +158,53 @@ describe("continueSavedDraftFromProfile", () => {
     const requestConfirm = vi.fn(async () => true);
 
     const applied = await continueSavedDraftFromProfile(
-      savedDraft,
+      async () => savedDraft,
       requestConfirm,
     );
 
-    expect(applied).toBe(true);
+    expect(applied).toEqual(savedDraft);
     expect(
       JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
     ).toEqual(savedDraft);
     expect(
       JSON.parse(localStorage.getItem(CORE_VALUE_DETAILS_STORAGE_KEY) ?? "{}"),
     ).toEqual(savedDraft.coreValueDetailsByChipId);
+  });
+
+  it("writes the draft as it is once the question is answered", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(browserDraft),
+    );
+    const newer = { ...savedDraft, title: "Saved on the phone meanwhile" };
+    const readSaved = vi
+      .fn<() => Promise<CreateFlowState | null>>()
+      .mockResolvedValueOnce(savedDraft)
+      .mockResolvedValueOnce(newer);
+
+    expect(
+      await continueSavedDraftFromProfile(readSaved, async () => true),
+    ).toEqual(newer);
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(newer);
+  });
+
+  it("keeps the browser draft when the saved one is gone by then", async () => {
+    localStorage.setItem(
+      CREATE_FLOW_ANONYMOUS_KEY,
+      JSON.stringify(browserDraft),
+    );
+    const readSaved = vi
+      .fn<() => Promise<CreateFlowState | null>>()
+      .mockResolvedValueOnce(savedDraft)
+      .mockResolvedValueOnce(null);
+
+    expect(
+      await continueSavedDraftFromProfile(readSaved, async () => true),
+    ).toBeNull();
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual(browserDraft);
   });
 });

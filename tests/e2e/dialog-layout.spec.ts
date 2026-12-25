@@ -188,12 +188,13 @@ const dialogs: Dialogs[] = [
     },
   },
   {
-    name: "Leave",
-    heading: "Leave for now?",
-    sheet: true,
+    name: "Save and exit",
+    heading: "Save your progress?",
     open: async (page) => {
       await review(page);
-      await page.getByRole("button", { name: "Exit", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Save and exit", exact: true })
+        .click();
     },
   },
   {
@@ -236,6 +237,20 @@ const dialogs: Dialogs[] = [
     open: async (page) => {
       await finished(page);
       await page.getByRole("button", { name: "Record agreement" }).click();
+    },
+  },
+  {
+    name: "The question about a draft",
+    heading: "Delete your draft and start a new Rule?",
+    sheet: true,
+    open: async (page) => {
+      await saveDraft(page);
+      await page.goto("/about", { waitUntil: "networkidle" });
+      await page
+        .getByRole("link", { name: "Create rule", exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
     },
   },
 ];

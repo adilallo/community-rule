@@ -29,6 +29,7 @@ import webVitalsDashboard from "./components/webVitalsDashboard.json";
 import controlsChrome from "./components/controlsChrome.json";
 import logoWall from "./components/logoWall.json";
 import topNav from "./components/topNav.json";
+import draftQuestion from "./components/draftQuestion.json";
 import home from "./pages/home.json";
 import templates from "./pages/templates.json";
 import learn from "./pages/learn.json";
@@ -76,6 +77,7 @@ const marketingMessages = {
   controlsChrome,
   logoWall,
   topNav,
+  draftQuestion,
   pages: {
     home,
     templates,

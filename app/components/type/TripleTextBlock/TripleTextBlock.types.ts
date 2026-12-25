@@ -10,6 +10,7 @@ export interface TripleTextBlockProps {
   title?: string;
   columns: TripleTextBlockColumn[];
   ctaText?: string;
+  /** The button is Create rule. This serves until the page's scripts run. */
   ctaHref?: string;
   className?: string;
 }

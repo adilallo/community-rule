@@ -48,4 +48,32 @@ describe("useAsyncConfirm", () => {
     );
     await expect(first).resolves.toBe(true);
   });
+
+  test("keepFirst puts the button that keeps things first, on screen and in Tab order", async () => {
+    const user = userEvent.setup();
+    const apiRef: { current: ReturnType<typeof useAsyncConfirm> | null } = {
+      current: null,
+    };
+    render(<ConfirmHarness apiRef={apiRef} />);
+
+    const answer = apiRef.current!.requestConfirm({
+      ...confirmCopy,
+      keepFirst: true,
+    });
+    const keep = await screen.findByRole("button", {
+      name: confirmCopy.cancelText,
+    });
+    const proceed = screen.getByRole("button", {
+      name: confirmCopy.proceedText,
+    });
+    expect(
+      keep.compareDocumentPosition(proceed) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    keep.focus();
+    await user.tab();
+    expect(proceed).toHaveFocus();
+
+    await user.click(keep);
+    await expect(answer).resolves.toBe(false);
+  });
 });

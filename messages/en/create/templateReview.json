@@ -12,12 +12,6 @@
     "notFound": "This template was not found.",
     "applyFailed": "Something went wrong. Please try again."
   },
-  "replaceDraft": {
-    "title": "Replace the draft in progress?",
-    "description": "Starting this template replaces the draft you have been working on.",
-    "proceed": "Use this template",
-    "cancel": "Keep my draft"
-  },
   "loading": "Loading template…",
   "chipDetailModal": {
     "closeButton": "Close",

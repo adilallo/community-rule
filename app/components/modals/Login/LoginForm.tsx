@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEnabledPages } from "../../../contexts/EnabledPagesContext";
 import { useTranslation } from "../../../contexts/MessagesContext";
 import Button from "../../buttons/Button";
+import CreateRuleButton from "../../buttons/CreateRuleButton";
 import TextInput from "../../controls/TextInput";
 import CreateModalBody from "../Create/CreateModalBody.container";
 import ModalFooter from "../ModalFooter";
@@ -120,8 +121,10 @@ export type LoginFormProps = {
   magicLinkNextPath?: string;
   /** Without it the wrong account page gives general advice and names nobody. */
   wrongAccount?: WrongInviteAccount | null;
-  /** `keepRule`: Continue without saving. */
+  /** The way on without an email. Its button shows only when this is given. */
   onDismiss?: () => void;
+  /** A link went to this address. */
+  onSent?: (_email: string) => void;
   /** Sent-state Close, and the dialog chrome close. */
   onClose?: () => void;
   /** Unique heading id shared with the dialog `aria-labelledby`. */
@@ -133,6 +136,7 @@ export default function LoginForm({
   magicLinkNextPath,
   wrongAccount = null,
   onDismiss,
+  onSent,
   onClose,
   headingId,
 }: LoginFormProps) {
@@ -218,7 +222,14 @@ export default function LoginForm({
       const localDraft = readAnonymousCreateFlowState();
       const draft =
         shouldAttachDraft && Object.keys(localDraft).length > 0
-          ? buildCreateFlowDraftPayload(localDraft)
+          ? {
+              ...buildCreateFlowDraftPayload(localDraft),
+              // The address on the draft is what makes this request a save, so
+              // the email says "Open your draft" and may be sent again sooner.
+              ...(variant === "saveProgress"
+                ? { communitySaveEmail: trimmed }
+                : {}),
+            }
           : undefined;
       const result = await requestMagicLink(trimmed, nextPath, draft);
       if (result.ok === false) {
@@ -244,6 +255,7 @@ export default function LoginForm({
       writeLastLoginEmail(trimmed);
       setLinkExpired(false);
       setSent(true);
+      onSent?.(trimmed);
       startResendWait();
     } catch {
       setSent(false);
@@ -256,6 +268,7 @@ export default function LoginForm({
     email,
     magicLinkNextPath,
     nextParam,
+    onSent,
     startResendWait,
     stripErrorQuery,
     t,
@@ -446,13 +459,9 @@ export default function LoginForm({
         <ModalFooter
           footerContent={
             <>
-              <Button
-                href="/create/informational"
-                size="medium"
-                buttonType="outline"
-              >
+              <CreateRuleButton size="medium" buttonType="outline">
                 {t("spentLoggedInCreate")}
-              </Button>
+              </CreateRuleButton>
               <Button href="/profile" size="medium">
                 {t("spentLoggedInProfile")}
               </Button>
@@ -473,7 +482,11 @@ export default function LoginForm({
                 onClick={onDismiss}
                 className={LEFT_LINK_CLASS}
               >
-                {t("continueWithoutSaving")}
+                {t(
+                  variant === "saveProgress"
+                    ? "leaveWithoutEmail"
+                    : "continueWithoutSaving",
+                )}
               </Button>
             ) : undefined
           }
