@@ -5,6 +5,13 @@ import type {
 } from "../ruleShareTypes";
 import { isRuleVisibility } from "../ruleVisibility";
 import { migrateLegacyCreateFlowState } from "./migrateLegacyCreateFlowState";
+import { finishTimeLimitMs } from "./stakeholderLimits";
+import { timeLimit } from "./timeLimit";
+
+/** A page keeps its buttons locked until these answer. */
+const REQUEST_TIMEOUT_MS = 30_000;
+/** Tried several times in a row after a finish, with the page still locked. */
+const DRAFT_DELETE_TIMEOUT_MS = 10_000;
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
@@ -120,18 +127,14 @@ async function postEmailedLinkRequest(
   path: string,
   body: Record<string, unknown>,
 ): Promise<EmailedLinkResult> {
-  const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    EMAILED_LINK_TIMEOUT_MS,
-  );
+  const limit = timeLimit(EMAILED_LINK_TIMEOUT_MS);
   try {
     const res = await fetch(path, {
       method: "POST",
       credentials: "include",
       headers: jsonHeaders,
       body: JSON.stringify(body),
-      signal: controller.signal,
+      signal: limit.signal,
     });
     if (res.ok) return { ok: true };
     const data = await safeParseJsonResponse(res);
@@ -144,7 +147,7 @@ async function postEmailedLinkRequest(
   } catch {
     return { ok: false, error: DRAFT_SAVE_NETWORK_ERROR };
   } finally {
-    clearTimeout(timeout);
+    limit.clear();
   }
 }
 
@@ -186,31 +189,52 @@ export type LoadServerDraftResult =
 /** Review stays blank until the draft is in, so a silent server needs a limit. */
 const DRAFT_LOAD_TIMEOUT_MS = 20_000;
 
+/** The version travels with the answers, so a finish can say which save it used. */
+function draftWithRevision(
+  payload: Record<string, unknown>,
+  updatedAt: unknown,
+): CreateFlowState {
+  const { serverDraftRevision: _older, ...answers } =
+    migrateLegacyCreateFlowState(payload);
+  const isEmpty = Object.values(answers).every((value) => value === undefined);
+  return typeof updatedAt === "string" && !isEmpty
+    ? { ...answers, serverDraftRevision: updatedAt }
+    : answers;
+}
+
+/** One unreadable time must not make the server refuse the whole request. */
+function validRevision(revision: string | undefined): string | undefined {
+  const time = new Date(revision ?? NaN);
+  return Number.isNaN(time.getTime()) ? undefined : time.toISOString();
+}
+
 /** Tells "this account has no draft" apart from "the draft could not be read". */
 export async function loadServerDraft(): Promise<LoadServerDraftResult> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), DRAFT_LOAD_TIMEOUT_MS);
+  const limit = timeLimit(DRAFT_LOAD_TIMEOUT_MS);
   try {
     const res = await fetch("/api/drafts/me", {
       credentials: "include",
-      signal: controller.signal,
+      signal: limit.signal,
     });
     if (res.status === 401) return { ok: true, draft: null };
     if (!res.ok) return { ok: false };
-    const data = await parseJson<{ draft: { payload: unknown } | null }>(res);
+    const data = await parseJson<{
+      draft: { payload: unknown; updatedAt?: unknown } | null;
+    }>(res);
     if (!data.draft?.payload || typeof data.draft.payload !== "object") {
       return { ok: true, draft: null };
     }
     return {
       ok: true,
-      draft: migrateLegacyCreateFlowState(
+      draft: draftWithRevision(
         data.draft.payload as Record<string, unknown>,
+        data.draft.updatedAt,
       ),
     };
   } catch {
     return { ok: false };
   } finally {
-    clearTimeout(timeout);
+    limit.clear();
   }
 }
 
@@ -235,7 +259,11 @@ async function safeParseJsonResponse(res: Response): Promise<unknown> {
 }
 
 export type SaveDraftResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** Missing when nothing was stored: these answers are a finished Rule. */
+      revision?: string;
+    }
   | { ok: false; message: string; status?: number };
 
 async function errorBodyMessage(res: Response): Promise<string> {
@@ -252,20 +280,26 @@ async function errorBodyMessage(res: Response): Promise<string> {
 }
 
 /**
- * Wipe the signed-in user's saved draft.
+ * Wipe the signed-in user's saved draft. With `revision`, only that save: a
+ * newer one stays, and that also counts as done.
  * Returns true when the server confirms the draft is gone.
  * Callers that only need a best-effort wipe can ignore a false result
  * (`503` when sync is off, `401` when signed out, or a network error).
  */
-export async function deleteServerDraft(): Promise<boolean> {
+export async function deleteServerDraft(revision?: string): Promise<boolean> {
+  const query = revision ? `?revision=${encodeURIComponent(revision)}` : "";
+  const limit = timeLimit(DRAFT_DELETE_TIMEOUT_MS);
   try {
-    const res = await fetch("/api/drafts/me", {
+    const res = await fetch(`/api/drafts/me${query}`, {
       method: "DELETE",
       credentials: "include",
+      signal: limit.signal,
     });
     return res.ok;
   } catch {
     return false;
+  } finally {
+    limit.clear();
   }
 }
 
@@ -280,7 +314,11 @@ export async function saveDraftToServer(
       body: JSON.stringify({ payload: state }),
     });
     if (res.ok) {
-      return { ok: true as const };
+      const data = (await safeParseJsonResponse(res)) as {
+        draft?: { updatedAt?: string } | null;
+      } | null;
+      const revision = data?.draft?.updatedAt;
+      return { ok: true as const, ...(revision ? { revision } : {}) };
     }
     const message = await errorBodyMessage(res);
     return {
@@ -301,6 +339,8 @@ export async function publishRule(input: {
   summary?: string;
   document: Record<string, unknown>;
   stakeholderEmails?: string[];
+  /** The saved draft and the answers this Rule was made from. */
+  draft?: { revision?: string; answers: string };
 }): Promise<
   | {
       ok: true;
@@ -308,14 +348,26 @@ export async function publishRule(input: {
       title: string;
       createdAt?: string;
       failedEmails?: string[];
+      /** An earlier press saved this Rule; the server did not mail anyone now. */
+      alreadySaved?: boolean;
     }
-  | { ok: false; error: string; status?: number; retryAfterMs?: number }
+  | {
+      ok: false;
+      error: string;
+      /** Missing when no readable answer came, so the Rule may be saved. */
+      status?: number;
+      retryAfterMs?: number;
+    }
 > {
+  const limit = timeLimit(
+    finishTimeLimitMs(input.stakeholderEmails?.length ?? 0),
+  );
   try {
     const res = await fetch("/api/rules", {
       method: "POST",
       credentials: "include",
       headers: jsonHeaders,
+      signal: limit.signal,
       body: JSON.stringify({
         title: input.title,
         summary: input.summary,
@@ -323,12 +375,21 @@ export async function publishRule(input: {
         ...(input.stakeholderEmails?.length
           ? { stakeholderEmails: input.stakeholderEmails }
           : {}),
+        ...(input.draft
+          ? {
+              draft: {
+                revision: validRevision(input.draft.revision),
+                answers: input.draft.answers,
+              },
+            }
+          : {}),
       }),
     });
     const data = (await safeParseJsonResponse(res)) as {
       error?: string | { message?: string };
       rule?: { id: string; title: string; createdAt?: string };
       failedEmails?: unknown;
+      alreadySaved?: unknown;
     } | null;
     const rule = data && typeof data === "object" ? data.rule : undefined;
     if (!res.ok || !rule) {
@@ -341,7 +402,7 @@ export async function publishRule(input: {
       return {
         ok: false as const,
         error: msg,
-        status: res.status,
+        ...(res.ok ? {} : { status: res.status }),
         retryAfterMs: retryAfterFromResponse(res, data),
       };
     }
@@ -359,12 +420,15 @@ export async function publishRule(input: {
         ? { createdAt: rule.createdAt }
         : {}),
       ...(failedEmails.length > 0 ? { failedEmails } : {}),
+      ...(data?.alreadySaved === true ? { alreadySaved: true } : {}),
     };
   } catch {
     return {
       ok: false as const,
       error: DRAFT_SAVE_NETWORK_ERROR,
     };
+  } finally {
+    limit.clear();
   }
 }
 
@@ -376,11 +440,13 @@ export async function updatePublishedRule(
     document: Record<string, unknown>;
   },
 ): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`/api/rules/${encodeURIComponent(id)}`, {
       method: "PATCH",
       credentials: "include",
       headers: jsonHeaders,
+      signal: limit.signal,
       body: JSON.stringify({
         title: input.title,
         summary: input.summary ?? null,
@@ -407,6 +473,8 @@ export async function updatePublishedRule(
       ok: false as const,
       error: DRAFT_SAVE_NETWORK_ERROR,
     };
+  } finally {
+    limit.clear();
   }
 }
 
@@ -534,12 +602,22 @@ export async function fetchPublishedRuleDetail(
   }
 }
 
+/** `unsent`: the server stopped before the mail went out. */
+const STAKEHOLDER_STATUSES = [
+  "pending",
+  "accepted",
+  "sending",
+  "unsent",
+] as const;
+
+export type RuleStakeholderStatus = (typeof STAKEHOLDER_STATUSES)[number];
+
 export type RuleStakeholderListItem = {
   id: string;
   email: string;
   invitedAt: string;
   acceptedAt: string | null;
-  status: "pending" | "accepted";
+  status: RuleStakeholderStatus;
 };
 
 function parseStakeholdersPayload(data: unknown): RuleStakeholderListItem[] | null {
@@ -556,8 +634,9 @@ function parseStakeholdersPayload(data: unknown): RuleStakeholderListItem[] | nu
       typeof (x as { id?: unknown }).id !== "string" ||
       typeof (x as { email?: unknown }).email !== "string" ||
       typeof (x as { invitedAt?: unknown }).invitedAt !== "string" ||
-      ((x as { status?: unknown }).status !== "pending" &&
-        (x as { status?: unknown }).status !== "accepted")
+      !STAKEHOLDER_STATUSES.includes(
+        (x as { status?: unknown }).status as RuleStakeholderStatus,
+      )
     ) {
       continue;
     }
@@ -573,7 +652,7 @@ function parseStakeholdersPayload(data: unknown): RuleStakeholderListItem[] | nu
       email: (x as { email: string }).email,
       invitedAt: (x as { invitedAt: string }).invitedAt,
       acceptedAt,
-      status: (x as { status: "pending" | "accepted" }).status,
+      status: (x as { status: RuleStakeholderStatus }).status,
     });
   }
   return out;
@@ -582,27 +661,45 @@ function parseStakeholdersPayload(data: unknown): RuleStakeholderListItem[] | nu
 export async function fetchRuleStakeholders(
   ruleId: string,
 ): Promise<RuleStakeholderListItem[] | null> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/stakeholders`,
-      { credentials: "include" },
+      { credentials: "include", signal: limit.signal },
     );
     if (!res.ok) return null;
     const data = await safeParseJsonResponse(res);
     return parseStakeholdersPayload(data);
   } catch {
     return null;
+  } finally {
+    limit.clear();
   }
 }
 
 export type RuleStakeholderMutationResult =
   | { ok: true }
-  | { ok: false; error: string; status: number; retryAfterMs?: number };
+  | {
+      ok: false;
+      error: string;
+      /** 0 when no answer came: the server may have done the work. */
+      status: number;
+      retryAfterMs?: number;
+      /** The mail itself was refused, so nobody got anything. */
+      mailFailed?: true;
+    };
+
+/** Tells our own "the mail was refused" from a gateway's 502. */
+function mailFailedFrom(data: unknown): { mailFailed?: true } {
+  const error = (data as { error?: { code?: unknown } } | null)?.error;
+  return error?.code === "mail_failed" ? { mailFailed: true } : {};
+}
 
 export async function addRuleStakeholder(
   ruleId: string,
   email: string,
 ): Promise<RuleStakeholderMutationResult> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/stakeholders`,
@@ -610,6 +707,7 @@ export async function addRuleStakeholder(
         method: "POST",
         credentials: "include",
         headers: jsonHeaders,
+        signal: limit.signal,
         body: JSON.stringify({ email }),
       },
     );
@@ -620,6 +718,7 @@ export async function addRuleStakeholder(
       error: readApiErrorMessage(data),
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
+      ...mailFailedFrom(data),
     };
   } catch {
     return {
@@ -627,6 +726,8 @@ export async function addRuleStakeholder(
       error: DRAFT_SAVE_NETWORK_ERROR,
       status: 0,
     };
+  } finally {
+    limit.clear();
   }
 }
 
@@ -634,10 +735,11 @@ export async function deleteRuleStakeholder(
   ruleId: string,
   stakeholderId: string,
 ): Promise<RuleStakeholderMutationResult> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/stakeholders/${encodeURIComponent(stakeholderId)}`,
-      { method: "DELETE", credentials: "include" },
+      { method: "DELETE", credentials: "include", signal: limit.signal },
     );
     if (res.ok) return { ok: true };
     const data = await safeParseJsonResponse(res);
@@ -652,6 +754,8 @@ export async function deleteRuleStakeholder(
       error: DRAFT_SAVE_NETWORK_ERROR,
       status: 0,
     };
+  } finally {
+    limit.clear();
   }
 }
 
@@ -659,10 +763,11 @@ export async function resendRuleStakeholderInvite(
   ruleId: string,
   stakeholderId: string,
 ): Promise<RuleStakeholderMutationResult> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/stakeholders/${encodeURIComponent(stakeholderId)}/resend`,
-      { method: "POST", credentials: "include" },
+      { method: "POST", credentials: "include", signal: limit.signal },
     );
     if (res.ok) return { ok: true };
     const data = await safeParseJsonResponse(res);
@@ -671,6 +776,7 @@ export async function resendRuleStakeholderInvite(
       error: readApiErrorMessage(data),
       status: res.status,
       retryAfterMs: retryAfterFromResponse(res, data),
+      ...mailFailedFrom(data),
     };
   } catch {
     return {
@@ -678,6 +784,8 @@ export async function resendRuleStakeholderInvite(
       error: DRAFT_SAVE_NETWORK_ERROR,
       status: 0,
     };
+  } finally {
+    limit.clear();
   }
 }
 
@@ -935,10 +1043,11 @@ async function requestRuleShare<T>(
   isShare: (_value: unknown) => _value is T,
   init?: RequestInit,
 ): Promise<RuleShareResult<T>> {
+  const limit = timeLimit(REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(
       `/api/rules/${encodeURIComponent(ruleId)}/share`,
-      { credentials: "include", ...init },
+      { credentials: "include", signal: limit.signal, ...init },
     );
     const data = await safeParseJsonResponse(res);
     if (!res.ok) {
@@ -966,6 +1075,8 @@ async function requestRuleShare<T>(
       status: 0,
       error: DRAFT_SAVE_NETWORK_ERROR,
     };
+  } finally {
+    limit.clear();
   }
 }
 
@@ -1142,8 +1253,9 @@ export async function fetchServerDraftForProfile(): Promise<
     const payload = data.draft.payload;
     const state: CreateFlowState =
       payload && typeof payload === "object"
-        ? migrateLegacyCreateFlowState(
+        ? draftWithRevision(
             payload as Record<string, unknown>,
+            data.draft.updatedAt,
           )
         : {};
     const rawUpdated = data.draft.updatedAt;

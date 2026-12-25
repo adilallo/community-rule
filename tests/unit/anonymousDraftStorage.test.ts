@@ -180,6 +180,22 @@ describe("writeAnonymousCreateFlowState", () => {
     });
   });
 
+  it("stores which save and which finish the same answers belong to", () => {
+    writeAnonymousCreateFlowState({ title: "Garden", lastFinish: "v1" });
+    const rev = localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY);
+    const serverDraftRevision = "2026-01-02T00:00:00.000Z";
+    writeAnonymousCreateFlowState({
+      title: "Garden",
+      serverDraftRevision,
+      lastFinish: "v2",
+    });
+
+    expect(localStorage.getItem(CREATE_FLOW_ANONYMOUS_REV_KEY)).toBe(rev);
+    expect(
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "{}"),
+    ).toEqual({ title: "Garden", serverDraftRevision, lastFinish: "v2" });
+  });
+
   it("skips a write when the draft already matches storage", () => {
     expect(
       writeAnonymousCreateFlowState({

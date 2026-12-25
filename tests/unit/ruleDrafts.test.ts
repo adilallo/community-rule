@@ -1,58 +1,96 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+/** What the module did, in order. The database's part has its own test file. */
+let steps: string[] = [];
+const transactionMock = vi.fn();
+const queryRawMock = vi.fn();
+const deleteDiskFilesMock = vi.fn();
 const findUniqueMock = vi.fn();
-const deleteManyMock = vi.fn();
-const deleteUploadsForDraftMock = vi.fn();
+const deleteMock = vi.fn();
+
+const tx = {
+  $executeRaw: vi.fn(async () => {
+    steps.push("lock");
+    return 0;
+  }),
+  $queryRaw: (...args: unknown[]) => queryRawMock(...args),
+  ruleDraft: {
+    findUnique: (...args: unknown[]) => findUniqueMock(...args),
+    delete: (...args: unknown[]) => deleteMock(...args),
+  },
+  upload: {
+    findMany: vi.fn(async () => [{ id: "file-1" }]),
+    updateMany: vi.fn(async () => ({ count: 1 })),
+  },
+};
 
 vi.mock("../../lib/server/db", () => ({
-  prisma: {
-    ruleDraft: {
-      findUnique: (...args: unknown[]) => findUniqueMock(...args),
-      deleteMany: (...args: unknown[]) => deleteManyMock(...args),
-    },
-  },
+  prisma: { $transaction: (...args: unknown[]) => transactionMock(...args) },
 }));
 
 vi.mock("../../lib/server/uploads/deleteUploadedFiles", () => ({
-  deleteUploadsForDraft: (...args: unknown[]) =>
-    deleteUploadsForDraftMock(...args),
+  deleteDiskFilesForUploadIds: (...args: unknown[]) =>
+    deleteDiskFilesMock(...args),
 }));
 
 import { deleteRuleDraftForUser } from "../../lib/server/ruleDrafts";
 
+const savedAt = new Date("2026-01-02T00:00:00.000Z");
+
 describe("deleteRuleDraftForUser", () => {
   beforeEach(() => {
+    steps = [];
+    transactionMock.mockReset();
+    transactionMock.mockImplementation(
+      async (run: (_client: typeof tx) => Promise<unknown>) => {
+        const result = await run(tx);
+        steps.push("commit");
+        return result;
+      },
+    );
     findUniqueMock.mockReset();
-    deleteManyMock.mockReset();
-    deleteUploadsForDraftMock.mockReset();
+    findUniqueMock
+      .mockResolvedValue(null)
+      .mockResolvedValueOnce({ id: "draft-1", payload: {}, updatedAt: savedAt });
+    queryRawMock.mockReset();
+    queryRawMock.mockImplementation(async (sql: TemplateStringsArray) =>
+      sql.join("").includes("DELETE") ? [{ id: "file-1" }] : [],
+    );
+    deleteMock.mockReset();
+    deleteMock.mockImplementation(async () => void steps.push("draft deleted"));
+    deleteDiskFilesMock.mockReset();
+    deleteDiskFilesMock.mockImplementation(async () => void steps.push("disk"));
   });
 
-  it("removes the draft and files still tied to it", async () => {
-    findUniqueMock.mockResolvedValueOnce({ id: "draft-1" });
-    deleteUploadsForDraftMock.mockResolvedValueOnce(undefined);
-    deleteManyMock.mockResolvedValueOnce({ count: 1 });
+  it("touches the disk only after the draft and its file rows are gone", async () => {
+    await deleteRuleDraftForUser("user-1", { revision: savedAt });
 
-    await deleteRuleDraftForUser("user-1");
-
-    expect(findUniqueMock).toHaveBeenCalledWith({
-      where: { userId: "user-1" },
-      select: { id: true },
-    });
-    expect(deleteUploadsForDraftMock).toHaveBeenCalledWith("draft-1");
-    expect(deleteManyMock).toHaveBeenCalledWith({
-      where: { userId: "user-1" },
-    });
+    expect(steps).toEqual([
+      "lock",
+      "draft deleted",
+      "commit",
+      "lock",
+      "commit",
+      "disk",
+    ]);
+    expect(deleteDiskFilesMock).toHaveBeenCalledWith(["file-1"]);
   });
 
-  it("still deletes when there is no draft row", async () => {
-    findUniqueMock.mockResolvedValueOnce(null);
-    deleteManyMock.mockResolvedValueOnce({ count: 0 });
+  it("leaves the disk alone when the draft could not be deleted", async () => {
+    deleteMock.mockRejectedValue(new Error("no"));
 
-    await deleteRuleDraftForUser("user-1");
+    await expect(deleteRuleDraftForUser("user-1")).rejects.toThrow("no");
 
-    expect(deleteUploadsForDraftMock).not.toHaveBeenCalled();
-    expect(deleteManyMock).toHaveBeenCalledWith({
-      where: { userId: "user-1" },
+    expect(deleteDiskFilesMock).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing when the draft is another save", async () => {
+    await deleteRuleDraftForUser("user-1", {
+      revision: new Date("2026-01-01T00:00:00.000Z"),
+      answers: "other",
     });
+
+    expect(deleteMock).not.toHaveBeenCalled();
+    expect(deleteDiskFilesMock).not.toHaveBeenCalled();
   });
 });

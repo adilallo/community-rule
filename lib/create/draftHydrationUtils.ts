@@ -1,4 +1,5 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { canonicalJson } from "./canonicalJson";
 
 /**
  * Viewing / chrome writes that must not count as a draft in progress.
@@ -8,22 +9,9 @@ import type { CreateFlowState } from "../../app/(app)/create/types";
 export const EPHEMERAL_CREATE_FLOW_DRAFT_KEYS = new Set([
   "currentStep",
   "previewSurfaceColor",
+  "serverDraftRevision",
+  "lastFinish",
 ]);
-
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) {
-      const child = record[key];
-      if (child === undefined) continue;
-      out[key] = canonical(child);
-    }
-    return out;
-  }
-  return value;
-}
 
 /** Drop step/fill keys so conflict and hydrate checks look at real progress. */
 export function omitEphemeralCreateFlowDraftFields(
@@ -54,8 +42,8 @@ export function sameCreateFlowDraftSnapshot(
   b: CreateFlowState,
 ): boolean {
   return (
-    JSON.stringify(canonical(omitEphemeralCreateFlowDraftFields(a))) ===
-    JSON.stringify(canonical(omitEphemeralCreateFlowDraftFields(b)))
+    canonicalJson(omitEphemeralCreateFlowDraftFields(a)) ===
+    canonicalJson(omitEphemeralCreateFlowDraftFields(b))
   );
 }
 

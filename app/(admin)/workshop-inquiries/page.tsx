@@ -34,7 +34,7 @@ export default async function WorkshopInquiriesPage({
 
   if (!allowed) {
     return (
-      <section className="page-container section-space flex flex-col gap-4">
+      <section className="page-container section-space flex flex-col gap-4 text-[var(--color-content-default-primary)]">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">{copy.title}</h1>
         <form action={unlock} className="flex max-w-md flex-col gap-3">
           <label className="medium-label" htmlFor="workshop-inquiry-token">
@@ -68,7 +68,7 @@ export default async function WorkshopInquiriesPage({
     : [];
 
   return (
-    <section className="page-container section-space flex flex-col gap-6">
+    <section className="page-container section-space flex flex-col gap-6 text-[var(--color-content-default-primary)]">
       <div className="flex items-center justify-between gap-4">
         <h1 className="x-large-heading text-[var(--color-content-default-primary)]">{copy.title}</h1>
         <a href="/api/workshop-inquiries/export" className="medium-label underline">

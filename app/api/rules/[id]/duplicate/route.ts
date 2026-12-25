@@ -67,6 +67,7 @@ export const POST = apiRoute<RouteContext>(
         title: duplicateRuleTitle(source.title),
         summary: source.summary,
         document: source.document,
+        uneditedCopy: true,
       },
     });
     try {

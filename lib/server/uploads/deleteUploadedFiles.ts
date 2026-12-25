@@ -30,14 +30,6 @@ export async function deleteUploadsForRule(ruleId: string): Promise<void> {
   await deleteDiskFilesForUploadIds(rows.map((r) => r.id));
 }
 
-export async function deleteUploadsForDraft(draftId: string): Promise<void> {
-  const rows = await prisma.upload.findMany({
-    where: { draftId },
-    select: { id: true },
-  });
-  await deleteDiskFilesForUploadIds(rows.map((r) => r.id));
-}
-
 export async function deleteUploadsForUser(userId: string): Promise<void> {
   const [ownedRules, draft, ownedUploads] = await Promise.all([
     prisma.publishedRule.findMany({

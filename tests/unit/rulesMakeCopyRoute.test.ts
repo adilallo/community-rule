@@ -142,6 +142,7 @@ describe("POST /api/rules/[id]/make-copy", () => {
         userId: viewer.id,
         title: "New group",
         summary: null,
+        uneditedCopy: true,
         document: expect.not.objectContaining({
           title: "Juniper Street Food Share",
           communityContext: "A neighborhood share.",

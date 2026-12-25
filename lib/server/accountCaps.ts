@@ -1,6 +1,10 @@
 import { MAX_STAKEHOLDER_EMAILS } from "../create/stakeholderLimits";
 import { prisma } from "./db";
-import { rateLimitHits, rateLimitHitsConsume } from "./rateLimit";
+import {
+  rateLimitHits,
+  rateLimitHitsCheck,
+  rateLimitHitsConsume,
+} from "./rateLimit";
 import { errorJson, type ApiErrorCode } from "./responses";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -54,6 +58,16 @@ export async function accountInviteCountToday(userId: string): Promise<number> {
 
 export async function accountReachedNewRuleCap(userId: string): Promise<boolean> {
   return (await accountNewRuleCount(userId)) >= ACCOUNT_NEW_RULES_PER_DAY;
+}
+
+/** Looks without spending. The rows alone forget Rules deleted today. */
+export async function accountMayStartRule(userId: string): Promise<boolean> {
+  if (await accountReachedNewRuleCap(userId)) return false;
+  return rateLimitHitsCheck(
+    `account-rules:${userId}`,
+    ACCOUNT_NEW_RULES_PER_DAY,
+    DAY_MS,
+  ).ok;
 }
 
 export async function consumeAccountNewRule(userId: string): Promise<boolean> {

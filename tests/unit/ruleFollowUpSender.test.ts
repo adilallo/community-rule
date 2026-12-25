@@ -13,6 +13,9 @@ const mail = {
   communityName: "Juniper Street Food Share",
   pdfUrl: "https://communityrule.example/api/rules/r1/export/pdf?t=tok",
   markdownUrl: "https://communityrule.example/api/rules/r1/export/md?t=tok",
+  invited: true,
+  linkOn: false,
+  late: false,
 };
 
 describe("sendRuleFollowUpEmail sender", () => {

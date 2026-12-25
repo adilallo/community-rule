@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ClipboardEvent, RefObject } from "react";
 import type {
   RuleShareSettings,
   SharePerson,
@@ -16,17 +16,44 @@ export type ShareProps = {
   className?: string;
 };
 
+/**
+ * What came of the last press of Send invitations. "field" is about the words
+ * typed in, "send" is a limit or a lost connection, "sent" is good news.
+ */
+export type ShareInviteMessage = {
+  kind: "field" | "send" | "sent";
+  text: string;
+};
+
 export type ShareCopy = {
   title: string;
   addPeoplePlaceholder: string;
   invite: string;
+  inviteShort: string;
   inviteInvalid: string;
+  inviteInvalidOne: string;
+  inviteInvalidMany: string;
+  inviteDuplicate: string;
+  inviteRepeatOne: string;
+  inviteRepeatMany: string;
+  inviteSent: string;
+  inviteSentOne: string;
+  inviteSentMany: string;
+  inviteFailed: string;
+  inviteRestFailed: string;
+  inviteUnknown: string;
+  inviteRestUnknown: string;
+  inviteRuleLimit: string;
+  inviteDayLimit: string;
+  inviteAskOrganizer: string;
   inviteRateLimited: string;
   inviteRateLimitedOne: string;
   peopleWithAccess: string;
   you: string;
   canEdit: string;
   canRead: string;
+  inviteUnsent: string;
+  inviteSending: string;
   overflowReaders: string;
   overflowReadersOne: string;
   loading: string;
@@ -34,7 +61,6 @@ export type ShareCopy = {
   inviteOnly: string;
   inviteOnlyHint: string;
   anyoneWithLink: string;
-  anyoneWithLinkHint: string;
   confirmBody: string;
   communityAgreed: string;
   turnOnLink: string;
@@ -43,20 +69,17 @@ export type ShareCopy = {
   copyLink: string;
   copied: string;
   copiedLive: string;
+  copyFailed: string;
   done: string;
-  errorTitle: string;
-  errorDescription: string;
-  saveErrorTitle: string;
-  saveErrorDescription: string;
-  loadErrorTitle: string;
-  loadErrorDescription: string;
+  turnOnFailed: string;
+  saveFailed: string;
+  loadFailed: string;
   retry: string;
   remove: string;
   removeTitle: string;
   removeBody: string;
   removeCancel: string;
-  removeFailedTitle: string;
-  removeFailedDescription: string;
+  removeFailed: string;
   closeDialogAriaLabel: string;
   accessSelectAriaLabel: string;
 };
@@ -70,11 +93,16 @@ export type ShareViewProps = {
   titleId: string;
   copy: ShareCopy;
   communityName: string;
+  inviteFieldRef: RefObject<HTMLInputElement | null>;
+  inviteLabel: string;
   inviteValue: string;
   onInviteValueChange: (_value: string) => void;
+  onInvitePaste: (_event: ClipboardEvent<HTMLElement>) => void;
   onInvite: () => void;
   inviteBusy: boolean;
-  inviteError: string | null;
+  inviteMessage: ShareInviteMessage | null;
+  /** Addresses invited by the last press, whose rows say so. */
+  justInvited: string[];
   ownerEmail: string;
   ownerInitials: string;
   shownReaders: SharePerson[];
@@ -82,6 +110,7 @@ export type ShareViewProps = {
   selectValue: "private" | "shared_by_link";
   onSelectValue: (_value: string) => void;
   showLinkField: boolean;
+  showTurnOffLink: boolean;
   shareUrlDisplay: string;
   onTurnOffLink: () => void;
   showConfirm: boolean;
@@ -92,13 +121,13 @@ export type ShareViewProps = {
   turnOnBusy: boolean;
   showError: boolean;
   showSaveError: boolean;
-  copyEnabled: boolean;
-  showCopyLink: boolean;
   linkCopied: boolean;
+  copyFailed: boolean;
   onCopyLink: () => void;
   controlsDisabled: boolean;
   isLoading: boolean;
   showLoadError: boolean;
+  showRetryLoad: boolean;
   onRetryLoad: () => void;
   onRemoveReader: (_reader: SharePerson) => void;
   removingReader: SharePerson | null;

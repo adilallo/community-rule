@@ -73,7 +73,6 @@
   "guideCard": {
     "title": "How your community writes its Rule",
     "summary": "Sketch your Rule in CommunityRule, then make it your community’s own over five short meetings.",
-    "badge": "Start here",
     "author": "CommunityRule Creative Team",
     "date": "18 February 2027",
     "href": "/how-it-works"
@@ -105,14 +104,14 @@
     "operational-security-mutual-aid": "Your group has an unwritten security policy. It says whoever set up the account owns it.",
     "making-decisions-without-hierarchy": "Somebody in your group already decides. Write down who.",
     "integrating-new-members-without-dilution": "If new people can water your group down, what was it made of?",
-    "avoiding-burnout-sustainability-in-the-ruins": "When a group has no boss, the boss moves into your head.",
+    "avoiding-burnout-sustainability-in-the-ruins": "The same few people carry the work when nobody has a written role.",
     "how-chaos-concentrates-control": "Tell people nobody is in charge and somebody still ends up holding the keys.",
     "digital-mediation-and-the-death-of-nuance": "Ask one question about every tool your group runs on.",
     "knowledge-management-and-institutional-amnesia": "When one person leaves, how much of your group goes with them?",
-    "the-price-of-leaving": "Capitalism holds people by making it cost too much to leave."
+    "the-price-of-leaving": "A group can lower the price of leaving a job."
   },
   "tripleTextBlock": {
-    "title": "A horizontal group still has a structure",
+    "title": "Every group has a structure",
     "ctaText": "Set up your community",
     "ctaHref": "/create/informational",
     "columns": [

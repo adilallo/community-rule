@@ -30,6 +30,11 @@ export interface CreateFlowFooterProps {
    */
   backLabel?: string;
   /**
+   * Keeps Back in its place, turned off.
+   * @default false
+   */
+  backDisabled?: boolean;
+  /**
    * Additional CSS classes
    */
   className?: string;

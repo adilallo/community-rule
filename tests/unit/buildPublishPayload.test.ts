@@ -32,6 +32,23 @@ describe("buildPublishPayload", () => {
     expect(JSON.stringify(r)).not.toContain("setupTraits");
   });
 
+  it("leaves out what the page writes down for itself about a draft", () => {
+    const answers: CreateFlowState = {
+      title: "Oak Park Commons",
+      communityLocation: "Boulder",
+      selectedOrganizationTypeIds: ["mutualAid"],
+    };
+    expect(
+      buildPublishPayload({
+        ...answers,
+        serverDraftRevision: "2026-12-24T12:00:00.000Z",
+        lastFinish: "1x2y3z",
+        inviteAttempt: { emails: ["rosa@example.org"], newRule: true },
+        failedInviteEmails: ["rosa@example.org"],
+      }),
+    ).toEqual(buildPublishPayload(answers));
+  });
+
   it("stores place and the main group type on the document for launch counts", () => {
     const r = buildPublishPayload({
       title: "Oak Park Commons",

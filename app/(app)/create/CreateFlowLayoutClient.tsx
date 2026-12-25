@@ -18,6 +18,7 @@ import {
   TemplateShownProvider,
   useTemplateShown,
 } from "./context/TemplateShownContext";
+import { CreateFlowFinishingProvider } from "./context/CreateFlowFinishingContext";
 import { useCreateFlowNavigation } from "./hooks/useCreateFlowNavigation";
 import {
   dialogHistoryDropped,
@@ -238,6 +239,7 @@ function CreateFlowLayoutContent({
     setMethodSectionsPinCommitted,
     replaceState,
     markCreateFlowInteraction,
+    draftRead,
   } = useCreateFlow();
   usePrefetchMethodFacetRecommendations();
   const manageStakeholdersIntent =
@@ -361,6 +363,11 @@ function CreateFlowLayoutContent({
       clearState();
     },
   });
+  const [skippingInvites, setSkippingInvites] = useState(false);
+  const publishAlertRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (publishBannerMessage) publishAlertRef.current?.focus();
+  }, [publishBannerMessage]);
 
   const cancelEdit = () => {
     finishedRef.current = true;
@@ -662,6 +669,10 @@ function CreateFlowLayoutContent({
     const pinPatch = methodSectionsPinsFromPublishedHydratePatch(patch);
     updateState({
       ...patch,
+      // Typed for the draft this Rule replaces, so nobody is invited to it.
+      stakeholderEmails: undefined,
+      failedInviteEmails: undefined,
+      inviteAttempt: undefined,
       methodSectionsPinCommitted: {
         ...state.methodSectionsPinCommitted,
         ...pinPatch,
@@ -1165,7 +1176,9 @@ function CreateFlowLayoutContent({
         className={`flex min-w-0 flex-1 w-full tall:min-h-0 max-w-full overflow-x-clip outline-none ${CREATE_FLOW_SCROLL_REGION_CLASS} ${mainContentClass} ${mainResponsiveLayout}`}
       >
         <CommunitySaveErrorProvider value={communitySaveErrorValue}>
-          {templatePathRedirect ? null : children}
+          <CreateFlowFinishingProvider finishing={isPublishing}>
+            {templatePathRedirect ? null : children}
+          </CreateFlowFinishingProvider>
         </CommunitySaveErrorProvider>
       </main>
       <div className={`relative z-[2] shrink-0 ${completedSurfaceClass}`.trim()}>
@@ -1186,18 +1199,29 @@ function CreateFlowLayoutContent({
               sessionResolved={sessionResolved}
             />
           </Suspense>
+          <p role="status" className="sr-only">
+            {isPublishing
+              ? messages.create.reviewAndComplete.publish.publishButtonPublishing
+              : ""}
+          </p>
           {toasts.map((toast) => (
-            <Alert
+            <div
               key={toast.key}
-              type="toast"
-              status={toast.status}
-              leadingIconName={toast.leadingIconName}
-              title={toast.title}
-              description={toast.description}
-              onClose={toast.onClose}
-              actionLabel={toast.actionLabel}
-              onAction={toast.onAction}
-            />
+              ref={toast.key === "publish" ? publishAlertRef : undefined}
+              tabIndex={toast.key === "publish" ? -1 : undefined}
+              className="outline-none"
+            >
+              <Alert
+                type="toast"
+                status={toast.status}
+                leadingIconName={toast.leadingIconName}
+                title={toast.title}
+                description={toast.description}
+                onClose={toast.onClose}
+                actionLabel={toast.actionLabel}
+                onAction={toast.onAction}
+              />
+            </div>
           ))}
         </div>
       </div>
@@ -1394,21 +1418,32 @@ function CreateFlowLayoutContent({
                   buttonType="ghost"
                   palette="default"
                   size="medium"
-                  disabled={isPublishing || !sessionResolved}
+                  disabled={
+                    !sessionResolved ||
+                    !draftRead ||
+                    (isPublishing && !skippingInvites)
+                  }
+                  loading={isPublishing && skippingInvites}
                   onClick={() => {
+                    setSkippingInvites(true);
                     void handleFinalize({ skipInvites: true });
                   }}
                 >
-                  {
-                    create.reviewAndComplete.confirmStakeholders
-                      .finishWithoutInviting
-                  }
+                  {isPublishing && skippingInvites
+                    ? create.reviewAndComplete.publish.publishButtonPublishing
+                    : create.reviewAndComplete.confirmStakeholders
+                        .finishWithoutInviting}
                 </Button>
                 <Button
                   buttonType="filled"
                   palette="default"
                   size="medium"
-                  disabled={isPublishing || !sessionResolved}
+                  disabled={
+                    !sessionResolved ||
+                    !draftRead ||
+                    (isPublishing && skippingInvites)
+                  }
+                  loading={isPublishing && !skippingInvites}
                   onClick={() => {
                     if (!sessionResolved) return;
                     if (sessionUser === null) {
@@ -1421,13 +1456,14 @@ function CreateFlowLayoutContent({
                       });
                       return;
                     }
+                    setSkippingInvites(false);
                     void handleFinalize({ skipInvites: false });
                   }}
                 >
-                  {
-                    create.reviewAndComplete.confirmStakeholders
-                      .sendInvitations
-                  }
+                  {isPublishing && !skippingInvites
+                    ? create.reviewAndComplete.publish.publishButtonPublishing
+                    : create.reviewAndComplete.confirmStakeholders
+                        .sendInvitations}
                 </Button>
               </div>
             ) : nextStep || isFinalReviewLike ? (
@@ -1499,11 +1535,10 @@ function CreateFlowLayoutContent({
             ) : null
           }
           backLabel={isEditRuleStep ? footer.cancelEdit : undefined}
+          backDisabled={isPublishing}
           onBackClick={
             isEditRuleStep
-              ? isPublishing
-                ? undefined
-                : cancelEdit
+              ? cancelEdit
               : isCreateTemplatesPickerRoute
               ? () => {
                   router.push(CREATE_ROUTES.review);

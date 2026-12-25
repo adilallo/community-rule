@@ -16,6 +16,7 @@ import {
   ruleReadAccess,
   type RuleReaderRow,
 } from "./ruleAccess";
+import { inviteStatus } from "./inviteSending";
 import { isRuleAdmin } from "./ruleAdmins";
 import type { SessionUser } from "./session";
 import { allocateShareSlug } from "./shareSlug";
@@ -103,7 +104,13 @@ export async function getOwnedRuleShareSettings(opts: {
       shareSlug: true,
       user: { select: { email: true } },
       stakeholders: {
-        select: { id: true, email: true, userId: true },
+        select: {
+          id: true,
+          email: true,
+          userId: true,
+          acceptedAt: true,
+          sendingAt: true,
+        },
         orderBy: [{ invitedAt: "asc" }, { id: "asc" }],
       },
     },
@@ -126,6 +133,7 @@ export async function getOwnedRuleShareSettings(opts: {
     .map((s) => ({
       id: s.id,
       email: s.email.trim().toLowerCase(),
+      status: inviteStatus(s),
     }))
     .filter((s) => s.email.length > 0 && s.email !== ownerEmail)
     .map((s) => ({
@@ -133,6 +141,9 @@ export async function getOwnedRuleShareSettings(opts: {
       email: s.email,
       initials: emailInitials(s.email),
       role: "reader" as const,
+      ...(s.status === "sending" || s.status === "unsent"
+        ? { invite: s.status }
+        : {}),
     }));
   return toShareSettings({
     visibility: row.visibility,

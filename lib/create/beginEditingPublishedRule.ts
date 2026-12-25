@@ -1,4 +1,5 @@
 import type { CreateFlowState } from "../../app/(app)/create/types";
+import { buildPublishPayload } from "./buildPublishPayload";
 import { createFlowStateHasProgress } from "./draftHydrationUtils";
 import {
   CUSTOM_RULE_FACETS,
@@ -9,6 +10,7 @@ import {
   createFlowStateFromPublishedRule,
   methodSectionsPinsFromPublishedHydratePatch,
 } from "./publishedDocumentToCreateFlowState";
+import { keepStoredTypeAndPlace } from "./publishedRuleAnalytics";
 
 function sortedIds(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -131,4 +133,50 @@ export function createFlowStateForEditingPublishedRule(
     methodSectionsPinCommitted:
       methodSectionsPinsFromPublishedHydratePatch(patch),
   };
+}
+
+type SavedRuleContent = {
+  summary?: string | null;
+  document: unknown;
+};
+
+/**
+ * False when a save changes nothing, or only the title. The edit flow rewrites
+ * the document even when nobody touched it, so the save is also compared with
+ * what that flow sends for the stored Rule. The color is left out, because a
+ * photo gives a slightly different one in each browser. Anything that cannot be
+ * compared is an edit.
+ */
+export function publishedRuleSaveIsEdit(
+  stored: SavedRuleContent,
+  saved: SavedRuleContent & { title: string },
+): boolean {
+  const content = ({ summary, document }: SavedRuleContent) => ({
+    summary: trimmedText(summary),
+    document:
+      document && typeof document === "object"
+        ? { ...document, surfaceColor: undefined }
+        : document,
+  });
+  if (sameCopy(content(stored), content(saved))) return false;
+  try {
+    const untouched = buildPublishPayload(
+      createFlowStateFromPublishedRule({
+        id: "",
+        title: saved.title,
+        summary: stored.summary,
+        document: stored.document as StoredLastPublishedRule["document"],
+      }),
+    );
+    if (untouched.ok === false) return true;
+    return !sameCopy(
+      content({
+        ...untouched,
+        document: keepStoredTypeAndPlace(untouched.document, stored.document),
+      }),
+      content(saved),
+    );
+  } catch {
+    return true;
+  }
 }
