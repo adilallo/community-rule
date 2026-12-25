@@ -4,9 +4,13 @@ import {
   getSessionPepper,
   isDatabaseConfigured,
 } from "../../../../../lib/server/env";
-import { rateLimitKey } from "../../../../../lib/server/rateLimit";
+import { rateLimitHits } from "../../../../../lib/server/rateLimit";
 import { apiRoute } from "../../../../../lib/server/apiRoute";
 import { logRouteError } from "../../../../../lib/server/requestId";
+import {
+  inviteStatus,
+  sendingStoppedBefore,
+} from "../../../../../lib/server/inviteSending";
 import { createRuleStakeholderInviteAndSendMail } from "../../../../../lib/server/ruleStakeholderInviteOps";
 import {
   conflict,
@@ -34,7 +38,11 @@ import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-const STAKEHOLDER_ADD_MIN_INTERVAL_MS = 1_000;
+/** One a second on average, so a corrected list goes out without waiting. */
+const STAKEHOLDER_ADDS_PER_WINDOW = 60;
+const STAKEHOLDER_ADD_WINDOW_MS = 60_000;
+
+const ALREADY_LISTED_MESSAGE = "That email is already on the list.";
 
 async function ownedRuleMeta(ruleId: string, userId: string) {
   return prisma.publishedRule.findFirst({
@@ -69,6 +77,7 @@ export const GET = apiRoute<RouteContext>(
         email: true,
         invitedAt: true,
         acceptedAt: true,
+        sendingAt: true,
       },
     });
 
@@ -78,8 +87,7 @@ export const GET = apiRoute<RouteContext>(
         email: r.email,
         invitedAt: r.invitedAt.toISOString(),
         acceptedAt: r.acceptedAt?.toISOString() ?? null,
-        status:
-          r.acceptedAt != null ? ("accepted" as const) : ("pending" as const),
+        status: inviteStatus(r),
       })),
     });
   },
@@ -125,27 +133,31 @@ export const POST = apiRoute<RouteContext>(
     const existing = await prisma.ruleStakeholder.findFirst({
       where: { ruleId: rule.id, email },
     });
-    if (existing) {
-      return conflict("That email is already invited for this rule");
+    if (existing && inviteStatus(existing) !== "unsent") {
+      return conflict(ALREADY_LISTED_MESSAGE);
     }
 
     const count = await prisma.ruleStakeholder.count({
-      where: { ruleId: rule.id },
+      where: {
+        ruleId: rule.id,
+        ...(existing ? { id: { not: existing.id } } : {}),
+      },
     });
     if (count >= MAX_STAKEHOLDER_EMAILS) {
       return readerCapReached();
     }
 
-    if (!(await consumeAccountInvites(user.id, 1))) {
-      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
-    }
-
-    const rl = rateLimitKey(
+    const rl = rateLimitHits(
       `rule-stakeholders-add:${user.id}`,
-      STAKEHOLDER_ADD_MIN_INTERVAL_MS,
+      STAKEHOLDER_ADDS_PER_WINDOW,
+      STAKEHOLDER_ADD_WINDOW_MS,
     );
     if (rl.ok === false) {
       return rateLimited(rl.retryAfterMs);
+    }
+
+    if (!(await consumeAccountInvites(user.id, 1))) {
+      return capReached(ACCOUNT_INVITE_CAP_MESSAGE);
     }
 
     let pepper: string;
@@ -156,6 +168,19 @@ export const POST = apiRoute<RouteContext>(
         phase: "getSessionPepper",
       });
       return serverMisconfigured();
+    }
+
+    if (existing) {
+      const cleared = await prisma.ruleStakeholder.deleteMany({
+        where: {
+          id: existing.id,
+          acceptedAt: null,
+          sendingAt: { lt: sendingStoppedBefore() },
+        },
+      });
+      if (cleared.count === 0) {
+        return conflict(ALREADY_LISTED_MESSAGE);
+      }
     }
 
     const origin = getPublicOrigin(request);
@@ -173,10 +198,13 @@ export const POST = apiRoute<RouteContext>(
       pepper,
     });
 
-    if (!sent.ok) {
+    if (sent.ok === false) {
+      if (sent.reason === "taken") {
+        return conflict(ALREADY_LISTED_MESSAGE);
+      }
       return errorJson(
         "mail_failed",
-        "Could not send stakeholder invite",
+        "Invitations were not sent",
         502,
       );
     }

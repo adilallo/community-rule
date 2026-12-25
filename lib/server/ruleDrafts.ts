@@ -1,14 +1,189 @@
+import type { Prisma, RuleDraft } from "@prisma/client";
+import type { CreateFlowState } from "../../app/(app)/create/types";
+import { buildPublishPayload } from "../create/buildPublishPayload";
+import { wouldEmptyCreateFlowDraft } from "../create/draftHydrationUtils";
+import { answersVersion } from "../create/finishedAnswers";
+import { migrateLegacyCreateFlowState } from "../create/migrateLegacyCreateFlowState";
 import { prisma } from "./db";
-import { deleteUploadsForDraft } from "./uploads/deleteUploadedFiles";
+import { savedRuleWithContent } from "./savedRules";
+import { deleteDiskFilesForUploadIds } from "./uploads/deleteUploadedFiles";
+import { extractUploadIdsFromUnknown } from "./uploads/extractUploadIds";
+import { publishRuleBodySchema } from "./validation/createFlowSchemas";
 
-/** Remove the signed-in user's in-progress draft and any files still tied to it. */
-export async function deleteRuleDraftForUser(userId: string): Promise<void> {
-  const draft = await prisma.ruleDraft.findUnique({
-    where: { userId },
+/**
+ * One version of an account's draft. The draft keeps its id from save to save,
+ * so only the time of the save or the answers tell two versions apart.
+ */
+export type DraftVersion = { revision?: Date; answers?: string };
+
+/** A save can wait behind a cleanup, and a cleanup behind a save. */
+const DRAFT_TRANSACTION_TIMEOUT_MS = 15_000;
+
+/**
+ * Everything that decides about a draft holds this lock. The row lock is for
+ * the login link, which saves a draft without asking for the first one.
+ */
+async function lockedDraft(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<RuleDraft | null> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 1))`;
+  await tx.$queryRaw`SELECT "id" FROM "RuleDraft" WHERE "userId" = ${userId} FOR UPDATE`;
+  return tx.ruleDraft.findUnique({ where: { userId } });
+}
+
+function storedAnswers(draft: RuleDraft | null): CreateFlowState | null {
+  const payload = draft?.payload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+  return migrateLegacyCreateFlowState(payload as Record<string, unknown>);
+}
+
+function isVersion(draft: RuleDraft, version: DraftVersion): boolean {
+  if (version.revision?.getTime() === draft.updatedAt.getTime()) return true;
+  const stored = storedAnswers(draft);
+  return (
+    stored !== null &&
+    version.answers !== undefined &&
+    answersVersion(stored) === version.answers
+  );
+}
+
+/**
+ * Removes the row and lets go of its files, which would otherwise be deleted
+ * along with it. Returns their ids for `deleteUnusedFiles`.
+ */
+async function removeDraft(
+  tx: Prisma.TransactionClient,
+  draft: RuleDraft,
+): Promise<string[]> {
+  const files = await tx.upload.findMany({
+    where: { draftId: draft.id },
     select: { id: true },
   });
-  if (draft) {
-    await deleteUploadsForDraft(draft.id);
+  if (files.length > 0) {
+    await tx.upload.updateMany({
+      where: { draftId: draft.id },
+      data: { draftId: null },
+    });
   }
-  await prisma.ruleDraft.deleteMany({ where: { userId } });
+  await tx.ruleDraft.delete({ where: { id: draft.id } });
+  return files.map((file) => file.id);
+}
+
+/**
+ * Runs after the draft is gone for certain. A save that was waiting for the
+ * lock goes first, so its files are looked up here and not before.
+ */
+async function deleteUnusedFiles(
+  userId: string,
+  ids: string[],
+  published: unknown,
+): Promise<void> {
+  if (ids.length === 0) return;
+  const unused = await prisma.$transaction(
+    async (tx) => {
+      const current = await lockedDraft(tx, userId);
+      const used = new Set(
+        extractUploadIdsFromUnknown([current?.payload, published]),
+      );
+      const candidates = ids.filter((id) => !used.has(id.toLowerCase()));
+      if (candidates.length === 0) return [];
+      return tx.$queryRaw<{ id: string }[]>`
+        DELETE FROM "Upload"
+        WHERE "id" = ANY(${candidates}) AND "draftId" IS NULL AND "ruleId" IS NULL
+        RETURNING "id"`;
+    },
+    { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+  );
+  await deleteDiskFilesForUploadIds(unused.map((row) => row.id));
+}
+
+/**
+ * Remove the account's in-progress draft and the files only it uses. With
+ * `only`, a draft that is neither that save nor those answers stays.
+ */
+export async function deleteRuleDraftForUser(
+  userId: string,
+  only?: DraftVersion,
+  published?: unknown,
+): Promise<void> {
+  const files = await prisma.$transaction(
+    async (tx) => {
+      const draft = await lockedDraft(tx, userId);
+      if (!draft || (only && !isVersion(draft, only))) return [];
+      return removeDraft(tx, draft);
+    },
+    { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+  );
+  await deleteUnusedFiles(userId, files, published);
+}
+
+/** True when Finish already made a Rule of exactly these answers. */
+async function isAlreadyFinished(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  payload: CreateFlowState,
+  answers: string,
+): Promise<boolean> {
+  if (payload.editingPublishedRuleId || payload.lastFinish !== answers) {
+    return false;
+  }
+  const built = buildPublishPayload(payload);
+  if (built.ok === false) return false;
+  const { title, summary, document } = built;
+  const rule = publishRuleBodySchema.safeParse(
+    JSON.parse(JSON.stringify({ title, summary, document })),
+  );
+  if (!rule.success) return false;
+  const saved = await savedRuleWithContent(tx, userId, {
+    title: rule.data.title,
+    summary: rule.data.summary,
+    document: rule.data.document,
+  });
+  return saved !== undefined;
+}
+
+export type SaveRuleDraftResult =
+  | { status: "saved"; draft: RuleDraft }
+  | { status: "alreadyFinished" }
+  | { status: "wouldEmpty" };
+
+/**
+ * Save the account's draft. Answers that Finish already saved as a Rule are
+ * not put back, or Profile would show that Rule as in progress.
+ */
+export async function saveRuleDraftForUser(
+  userId: string,
+  payload: CreateFlowState,
+): Promise<SaveRuleDraftResult> {
+  const answers = answersVersion(payload);
+  const { result, files } = await prisma.$transaction(
+    async (tx): Promise<{ result: SaveRuleDraftResult; files: string[] }> => {
+      const existing = await lockedDraft(tx, userId);
+      const stored = storedAnswers(existing);
+      if (stored && wouldEmptyCreateFlowDraft(payload, stored)) {
+        return { result: { status: "wouldEmpty" }, files: [] };
+      }
+      if (await isAlreadyFinished(tx, userId, payload, answers)) {
+        const revision = new Date(payload.serverDraftRevision ?? NaN);
+        const isSource = existing && isVersion(existing, { revision, answers });
+        return {
+          result: { status: "alreadyFinished" },
+          files: isSource ? await removeDraft(tx, existing) : [],
+        };
+      }
+      const json = payload as Prisma.InputJsonValue;
+      const draft = await tx.ruleDraft.upsert({
+        where: { userId },
+        create: { userId, payload: json },
+        update: { payload: json },
+      });
+      return { result: { status: "saved", draft }, files: [] };
+    },
+    { timeout: DRAFT_TRANSACTION_TIMEOUT_MS },
+  );
+  await deleteUnusedFiles(userId, files, payload);
+  return result;
 }

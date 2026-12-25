@@ -41,7 +41,6 @@ vi.mock("../../lib/server/rateLimit", () => ({
     rateLimitKeyMock(key, minIntervalMs),
 }));
 
-import { RULE_STAKEHOLDER_INVITER_FALLBACK } from "../../lib/server/ruleStakeholderInviteMail";
 import { POST } from "../../app/api/invites/rule-stakeholder/resend/route";
 
 beforeEach(() => {
@@ -108,6 +107,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         inviteTokenHash: "hash-new-token",
         inviteExpiresAt: expect.any(Date),
         acceptedAt: null,
+        sendingAt: null,
       },
     });
     expect(sendInviteMock).toHaveBeenCalledWith(
@@ -195,7 +195,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     });
   });
 
-  it("does not use a fake mailbox when the inviter and owner have no email", async () => {
+  it("sends nothing and keeps the old link when nobody is left to name as the inviter", async () => {
     findUniqueMock.mockResolvedValueOnce({
       id: "st-1",
       email: "inv@example.com",
@@ -206,7 +206,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
         title: "Juniper Street Food Share",
         summary: null,
         document: {},
-        user: { email: null },
+        user: null,
       },
     });
 
@@ -223,10 +223,7 @@ describe("POST /api/invites/rule-stakeholder/resend", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(sendInviteMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        inviterEmail: RULE_STAKEHOLDER_INVITER_FALLBACK,
-      }),
-    );
+    expect(sendInviteMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });

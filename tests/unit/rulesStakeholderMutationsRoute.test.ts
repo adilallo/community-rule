@@ -6,7 +6,8 @@ const publishedRuleUpdateMock = vi.fn();
 const findFirstStakeholderMock = vi.fn();
 const countMock = vi.fn();
 const deleteMock = vi.fn();
-const updateMock = vi.fn();
+const updateManyMock = vi.fn();
+const deleteManyMock = vi.fn();
 const createInviteMock = vi.fn();
 const getSessionUserMock = vi.fn();
 const getSessionPepperMock = vi.fn();
@@ -29,7 +30,8 @@ vi.mock("../../lib/server/db", () => ({
       findFirst: (...args: unknown[]) => findFirstStakeholderMock(...args),
       count: (...args: unknown[]) => countMock(...args),
       delete: (...args: unknown[]) => deleteMock(...args),
-      update: (...args: unknown[]) => updateMock(...args),
+      updateMany: (...args: unknown[]) => updateManyMock(...args),
+      deleteMany: (...args: unknown[]) => deleteManyMock(...args),
     },
   },
 }));
@@ -62,11 +64,24 @@ const rateLimitKeyMock = vi.fn(
   ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
 );
 
+const rateLimitHitsMock = vi.fn(
+  (
+    _key: string,
+    _maxHits: number,
+    _windowMs: number,
+  ): { ok: true } | { ok: false; retryAfterMs: number } => ({ ok: true }),
+);
+const rateLimitHitsConsumeMock = vi.fn((..._args: unknown[]) => ({
+  ok: true as const,
+}));
+
 vi.mock("../../lib/server/rateLimit", () => ({
   rateLimitKey: (key: string, minIntervalMs: number) =>
     rateLimitKeyMock(key, minIntervalMs),
-  rateLimitHits: () => ({ ok: true as const }),
-  rateLimitHitsConsume: () => ({ ok: true as const }),
+  rateLimitHits: (key: string, maxHits: number, windowMs: number) =>
+    rateLimitHitsMock(key, maxHits, windowMs),
+  rateLimitHitsConsume: (...args: unknown[]) =>
+    rateLimitHitsConsumeMock(...args),
 }));
 
 import { DELETE } from "../../app/api/rules/[id]/stakeholders/[stakeholderId]/route";
@@ -85,7 +100,8 @@ beforeEach(() => {
   findFirstStakeholderMock.mockReset();
   countMock.mockReset();
   deleteMock.mockReset();
-  updateMock.mockReset();
+  updateManyMock.mockReset();
+  deleteManyMock.mockReset();
   createInviteMock.mockReset();
   getSessionUserMock.mockReset();
   getSessionPepperMock.mockReset();
@@ -95,11 +111,15 @@ beforeEach(() => {
   findFirstRuleMock.mockResolvedValue({ id: "rule-1", title: "My rule" });
   createInviteMock.mockResolvedValue({ ok: true });
   sendInviteEmailMock.mockResolvedValue(undefined);
-  updateMock.mockResolvedValue(undefined);
+  updateManyMock.mockResolvedValue({ count: 1 });
+  deleteManyMock.mockResolvedValue({ count: 1 });
   deleteMock.mockResolvedValue(undefined);
   countMock.mockResolvedValue(0);
   rateLimitKeyMock.mockReset();
   rateLimitKeyMock.mockReturnValue({ ok: true });
+  rateLimitHitsMock.mockReset();
+  rateLimitHitsMock.mockReturnValue({ ok: true });
+  rateLimitHitsConsumeMock.mockClear();
 });
 
 describe("POST /api/rules/[id]/stakeholders", () => {
@@ -159,9 +179,10 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     };
     expect(body.stakeholder.email).toBe("inv@example.com");
     expect(body.stakeholder.status).toBe("pending");
-    expect(rateLimitKeyMock).toHaveBeenCalledWith(
+    expect(rateLimitHitsMock).toHaveBeenCalledWith(
       "rule-stakeholders-add:owner-1",
-      1_000,
+      60,
+      60_000,
     );
   });
 
@@ -183,8 +204,8 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     expect(createInviteMock).not.toHaveBeenCalled();
   });
 
-  it("returns 429 when a second invite arrives too soon", async () => {
-    rateLimitKeyMock.mockReturnValueOnce({
+  it("returns 429 after too many invites in a minute, without using up the day's allowance", async () => {
+    rateLimitHitsMock.mockReturnValueOnce({
       ok: false as const,
       retryAfterMs: 12_000,
     });
@@ -198,12 +219,58 @@ describe("POST /api/rules/[id]/stakeholders", () => {
     );
     expect(res.status).toBe(429);
     expect(createInviteMock).not.toHaveBeenCalled();
+    expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
     const body = (await res.json()) as {
       error: { code: string };
       details?: { retryAfterMs: number };
     };
     expect(body.error.code).toBe("rate_limited");
     expect(body.details?.retryAfterMs).toBe(12_000);
+  });
+});
+
+describe("adding someone who already has a row", () => {
+  const add = () =>
+    POST(
+      new NextRequest("https://x.test/api/rules/rule-1/stakeholders", {
+        method: "POST",
+        body: JSON.stringify({ email: "inv@example.com" }),
+        headers: { "content-type": "application/json" },
+      }),
+      routeCtx,
+    );
+  const row = { id: "st-1", email: "inv@example.com", acceptedAt: null };
+
+  it.each([
+    ["was mailed", null],
+    ["is being mailed", new Date()],
+  ])("refuses when the person %s", async (_state, sendingAt) => {
+    findFirstStakeholderMock.mockResolvedValueOnce({ ...row, sendingAt });
+
+    expect((await add()).status).toBe(409);
+    expect(deleteManyMock).not.toHaveBeenCalled();
+    expect(createInviteMock).not.toHaveBeenCalled();
+  });
+
+  it("replaces a row whose sending stopped, without counting it as a reader", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      ...row,
+      sendingAt: new Date(Date.now() - 10 * 60_000),
+    });
+
+    expect((await add()).status).toBe(201);
+    expect(countMock).toHaveBeenCalledWith({
+      where: { ruleId: "rule-1", id: { not: "st-1" } },
+    });
+    expect(deleteManyMock).toHaveBeenCalledTimes(1);
+    expect(createInviteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses when another request added the person first", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce(null);
+    createInviteMock.mockResolvedValueOnce({ ok: false, reason: "taken" });
+
+    expect((await add()).status).toBe(409);
   });
 });
 
@@ -291,12 +358,17 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(updateMock).toHaveBeenCalledWith({
-      where: { id: "st-1" },
+    expect(updateManyMock).toHaveBeenNthCalledWith(1, {
+      where: expect.objectContaining({ id: "st-1", acceptedAt: null }),
       data: expect.objectContaining({
         inviteTokenHash: "hash-invite-token",
         invitedAt: expect.any(Date),
+        sendingAt: expect.any(Date),
       }),
+    });
+    expect(updateManyMock).toHaveBeenLastCalledWith({
+      where: { id: "st-1", sendingAt: { not: null } },
+      data: { sendingAt: null },
     });
     expect(sendInviteEmailMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -308,5 +380,56 @@ describe("POST /api/rules/[id]/stakeholders/[stakeholderId]/resend", () => {
         ),
       }),
     );
+  });
+
+  it("sends nothing while the first invitation is still going out", async () => {
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      acceptedAt: null,
+      sendingAt: new Date(),
+      rule: { userId: owner.id, title: "My rule" },
+    });
+    const res = await POST_RESEND(
+      new NextRequest(
+        "https://x.test/api/rules/rule-1/stakeholders/st-1/resend",
+        { method: "POST" },
+      ),
+      memberCtx,
+    );
+    expect(res.status).toBe(409);
+    expect(updateManyMock).not.toHaveBeenCalled();
+    expect(sendInviteEmailMock).not.toHaveBeenCalled();
+    expect(rateLimitKeyMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the first link when the new mail could not be sent", async () => {
+    const before = {
+      inviteTokenHash: "old-hash",
+      inviteExpiresAt: new Date("2026-01-08T00:00:00Z"),
+      invitedAt: new Date("2026-01-01T00:00:00Z"),
+      sendingAt: null,
+    };
+    findFirstStakeholderMock.mockResolvedValueOnce({
+      id: "st-1",
+      email: "inv@example.com",
+      acceptedAt: null,
+      ...before,
+      rule: { userId: owner.id, title: "My rule" },
+    });
+    sendInviteEmailMock.mockRejectedValueOnce(new Error("smtp down"));
+
+    const res = await POST_RESEND(
+      new NextRequest(
+        "https://x.test/api/rules/rule-1/stakeholders/st-1/resend",
+        { method: "POST" },
+      ),
+      memberCtx,
+    );
+    expect(res.status).toBe(502);
+    expect(updateManyMock).toHaveBeenLastCalledWith({
+      where: { id: "st-1", inviteTokenHash: "hash-invite-token" },
+      data: before,
+    });
   });
 });

@@ -6,19 +6,38 @@ const getSessionUserMock = vi.fn();
 const findUniqueMock = vi.fn();
 const upsertMock = vi.fn();
 const linkUploadsToDraftMock = vi.fn();
+const findRulesMock = vi.fn();
+const deleteRuleDraftForUserMock = vi.fn();
 
 vi.mock("../../lib/server/env", () => ({
   isDatabaseConfigured: () => isDatabaseConfiguredMock(),
 }));
 
-vi.mock("../../lib/server/db", () => ({
-  prisma: {
+vi.mock("../../lib/server/db", () => {
+  const client = {
+    $executeRaw: async () => 0,
+    $queryRaw: async () => [],
     ruleDraft: {
       findUnique: (...args: unknown[]) => findUniqueMock(...args),
       upsert: (...args: unknown[]) => upsertMock(...args),
-      deleteMany: vi.fn(),
     },
-  },
+    publishedRule: {
+      findMany: (...args: unknown[]) => findRulesMock(...args),
+    },
+  };
+  return {
+    prisma: {
+      ...client,
+      $transaction: (run: (_tx: typeof client) => Promise<unknown>) =>
+        run(client),
+    },
+  };
+});
+
+vi.mock("../../lib/server/ruleDrafts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/server/ruleDrafts")>()),
+  deleteRuleDraftForUser: (...args: unknown[]) =>
+    deleteRuleDraftForUserMock(...args),
 }));
 
 vi.mock("../../lib/server/session", () => ({
@@ -29,7 +48,9 @@ vi.mock("../../lib/server/uploads/linkUploads", () => ({
   linkUploadsToDraft: (...args: unknown[]) => linkUploadsToDraftMock(...args),
 }));
 
-import { GET, PUT } from "../../app/api/drafts/me/route";
+import { DELETE, GET, PUT } from "../../app/api/drafts/me/route";
+import { answersVersion } from "../../lib/create/finishedAnswers";
+import { buildPublishPayload } from "../../lib/create/buildPublishPayload";
 
 beforeEach(() => {
   isDatabaseConfiguredMock.mockReset();
@@ -38,6 +59,10 @@ beforeEach(() => {
   upsertMock.mockReset();
   linkUploadsToDraftMock.mockReset();
   linkUploadsToDraftMock.mockResolvedValue(undefined);
+  findRulesMock.mockReset();
+  findRulesMock.mockResolvedValue([]);
+  deleteRuleDraftForUserMock.mockReset();
+  deleteRuleDraftForUserMock.mockResolvedValue(undefined);
 });
 
 describe("GET /api/drafts/me", () => {
@@ -175,5 +200,81 @@ describe("PUT /api/drafts/me", () => {
 
     expect(res.status).toBe(200);
     expect(upsertMock).toHaveBeenCalled();
+  });
+
+  it("does not store answers that Finish already made a Rule of", async () => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "x@y.test" });
+    findUniqueMock.mockResolvedValue(null);
+    upsertMock.mockResolvedValue({
+      id: "draft-1",
+      payload: {},
+      updatedAt: new Date("2026-01-02T00:00:00Z"),
+    });
+    const answers = { title: "Garden coop", communityContext: "We grow food." };
+    const built = buildPublishPayload(answers);
+    if (built.ok === false) throw new Error(built.error);
+    findRulesMock.mockResolvedValue([
+      { id: "rule-1", summary: built.summary ?? null, document: built.document },
+    ]);
+    const save = (payload: unknown) =>
+      PUT(
+        new NextRequest("https://x.test/api/drafts/me", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload }),
+        }),
+        undefined,
+      );
+
+    const finished = { ...answers, lastFinish: answersVersion(answers) };
+    expect(await (await save(finished)).json()).toEqual({
+      draft: null,
+      alreadyFinished: true,
+    });
+    expect(upsertMock).not.toHaveBeenCalled();
+    expect(linkUploadsToDraftMock).not.toHaveBeenCalled();
+
+    // Changed since Finish, not finished yet, or an edit of the Rule itself.
+    await save({ ...finished, communityContext: "We grow flowers." });
+    await save(answers);
+    await save({ ...finished, editingPublishedRuleId: "rule-1" });
+    expect(upsertMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("DELETE /api/drafts/me", () => {
+  const remove = (query: string) =>
+    DELETE(
+      new NextRequest(`https://x.test/api/drafts/me${query}`, {
+        method: "DELETE",
+      }),
+      undefined,
+    );
+
+  beforeEach(() => {
+    isDatabaseConfiguredMock.mockReturnValue(true);
+    getSessionUserMock.mockResolvedValue({ id: "u1", email: "x@y.test" });
+  });
+
+  it("deletes whatever is there without a revision", async () => {
+    expect((await remove("")).status).toBe(200);
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("u1", undefined);
+  });
+
+  it("deletes only the revision it was given", async () => {
+    const at = "2026-01-02T00:00:00.000Z";
+    expect((await remove(`?revision=${encodeURIComponent(at)}`)).status).toBe(
+      200,
+    );
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("u1", {
+      revision: new Date(at),
+    });
+  });
+
+  it("refuses a revision it cannot read instead of deleting everything", async () => {
+    expect((await remove("?revision=yesterday")).status).toBe(400);
+    expect((await remove("?revision=")).status).toBe(400);
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 });

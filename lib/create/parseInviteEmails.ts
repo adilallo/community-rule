@@ -1,4 +1,13 @@
-/** Shared invite-field email check (create-flow Invite your members). */
+import { z } from "zod";
+
+const inviteEmailSchema = z.string().max(320).trim().toLowerCase().email();
+
+/** Same rule as the server, which refuses the whole send over one bad address. */
+export function isInviteEmail(value: string): boolean {
+  return inviteEmailSchema.safeParse(value).success;
+}
+
+/** Looser than {@link isInviteEmail}: catches typing slips only. */
 export const INVITE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const COUNT_WORDS = [
@@ -23,32 +32,47 @@ export function formatInviteCountWord(n: number): string {
   return String(n);
 }
 
-export function splitInvitePasteTokens(raw: string): string[] {
-  return raw
-    .split(/[\s,;]+/)
-    .map((token) => token.trim())
-    .filter((token) => token.length > 0);
+/** `Ana Test <ana@example.org>`, once or several times in a row. */
+const NAMED_ADDRESSES = /^(?:[^<>]*<[^<>\s]+>)+\s*$/;
+
+/**
+ * An entry with a space in it stays whole unless every part looks like an
+ * address: `jo smith@example.org` must not invite `smith@example.org`.
+ */
+function splitInviteEntries(raw: string): string[] {
+  const pieces = raw.match(/(?:"[^"\n]*"|[^,;\r\n\t])+/g) ?? [];
+  return pieces.flatMap((piece) => {
+    const entry = piece.trim();
+    if (!entry) return [];
+    if (NAMED_ADDRESSES.test(entry)) {
+      const addresses = [...entry.matchAll(/<([^<>]+)>/g)].map(
+        ([, address]) => address,
+      );
+      return addresses.every(isInviteEmail) ? addresses : [entry];
+    }
+    const parts = entry.split(/\s+/);
+    return parts.every((part) => part.includes("@")) ? parts : [entry];
+  });
 }
 
 export type ParseInvitePasteResult = {
   added: string[];
-  invalidRemainder: string;
+  /** Not email addresses, as typed. */
+  invalid: string[];
+  /** Good addresses that did not fit under `max`. */
+  overLimit: string[];
   skippedDuplicate: number;
 };
 
-/**
- * Split a pasted list into valid new addresses and leftovers that stay in the
- * field. Tokens that are not emails, duplicates, or that would exceed `max`
- * remain in {@link ParseInvitePasteResult.invalidRemainder}.
- */
+/** Split a typed or pasted list into new addresses and what was left out. */
 export function parseInvitePaste(
   raw: string,
   existing: readonly string[],
   max: number,
 ): ParseInvitePasteResult {
-  const tokens = splitInvitePasteTokens(raw);
   const added: string[] = [];
   const invalid: string[] = [];
+  const overLimit: string[] = [];
   const seen = new Set(
     existing
       .map((email) => email.trim().toLowerCase())
@@ -56,27 +80,20 @@ export function parseInvitePaste(
   );
   let skippedDuplicate = 0;
 
-  for (const token of tokens) {
-    const lower = token.toLowerCase();
-    if (!INVITE_EMAIL_PATTERN.test(lower)) {
-      invalid.push(token);
+  for (const entry of splitInviteEntries(raw)) {
+    if (!isInviteEmail(entry)) {
+      invalid.push(entry);
       continue;
     }
-    if (seen.has(lower)) {
+    const email = entry.toLowerCase();
+    if (seen.has(email)) {
       skippedDuplicate += 1;
       continue;
     }
-    if (existing.length + added.length >= max) {
-      invalid.push(token);
-      continue;
-    }
-    seen.add(lower);
-    added.push(lower);
+    seen.add(email);
+    if (existing.length + added.length >= max) overLimit.push(email);
+    else added.push(email);
   }
 
-  return {
-    added,
-    invalidRemainder: invalid.join(", "),
-    skippedDuplicate,
-  };
+  return { added, invalid, overLimit, skippedDuplicate };
 }

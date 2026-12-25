@@ -165,6 +165,7 @@ export function PostLoginDraftTransfer({
         latestRef.current.pathname,
       );
       let hasStagedAvatar = false;
+      let serverDraftRevision = account?.serverDraftRevision;
 
       if (local) {
         // The step already shows this draft, so it need not wait for the save.
@@ -184,6 +185,7 @@ export function PostLoginDraftTransfer({
             attemptedRef.current = false;
             return;
           }
+          serverDraftRevision = saveResult.revision;
         }
       }
 
@@ -194,9 +196,9 @@ export function PostLoginDraftTransfer({
       const keepsScreenAnswers =
         local != null || latestRef.current.interactionTouched;
       replaceState((prev) => {
-        if (!keepsScreenAnswers) return transferred;
+        if (!keepsScreenAnswers) return { ...transferred, serverDraftRevision };
         // Answers given while the draft was on its way are newer than it.
-        const next = { ...transferred, ...prev };
+        const next = { ...transferred, ...prev, serverDraftRevision };
         const communityAvatarUrl =
           transferred.communityAvatarUrl?.trim() ||
           prev.communityAvatarUrl?.trim();
