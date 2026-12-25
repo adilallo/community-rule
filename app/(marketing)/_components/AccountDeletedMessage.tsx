@@ -18,14 +18,13 @@ export function AccountDeletedMessage() {
   if (!open) return null;
 
   return (
-    <div className="page-container z-10 tall:sticky tall:bottom-0">
+    <div className="z-10 tall:sticky tall:bottom-0">
       <Alert
         type="toast"
         status="positive"
         title={t("accountDeletedTitle")}
         description={t("accountDeletedDescription")}
         onClose={() => setOpen(false)}
-        className="w-full"
       />
     </div>
   );
