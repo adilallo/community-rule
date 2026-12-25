@@ -96,8 +96,8 @@ export default function LearnPage() {
       author: page.guideCard.author,
       date: "2027-02-18",
       thumbnail: {
-        vertical: "how-communityrule-works-vertical.webp",
-        horizontal: "how-communityrule-works-horizontal.webp",
+        vertical: "how-communityrule-works-team-rule-vertical.webp",
+        horizontal: "how-communityrule-works-team-rule-horizontal.webp",
       },
     },
     content: "",

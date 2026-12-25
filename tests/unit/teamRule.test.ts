@@ -8,13 +8,18 @@ import {
   buildAdoptedTeamRule,
 } from "../../lib/create/teamRule";
 import heroBanner from "../../messages/en/components/heroBanner.json";
+import communication from "../../messages/en/create/customRule/communication.json";
+import conflictManagement from "../../messages/en/create/customRule/conflictManagement.json";
+import coreValues from "../../messages/en/create/customRule/coreValues.json";
+import decisionApproaches from "../../messages/en/create/customRule/decisionApproaches.json";
+import membership from "../../messages/en/create/customRule/membership.json";
 
 /** The adopted wording, kept apart from the code so a changed word fails. */
 const ADOPTED_PARTS = [
   [
     "Values",
-    "Transparency",
-    "Our decisions, money and meeting notes are open to anyone. We keep private only what would put a person at risk and security problems we have not fixed yet.",
+    "Craft",
+    "We take care over every word, every screen and every line of code. When something looks off we go back and fix it.",
   ],
   [
     "Values",
@@ -28,28 +33,23 @@ const ADOPTED_PARTS = [
   ],
   [
     "Values",
-    "Maintenance",
-    "Keeping what we built working comes before building something new. Half of every release cycle goes to repair.",
+    "Invention",
+    "We make things we have not seen anywhere else. Any of us can build a rough version of an odd idea and show it before asking.",
   ],
   [
     "Values",
-    "Voluntarism",
-    "Everyone here chose to be here. Nobody is on call and stepping back needs no explanation.",
+    "Choice",
+    "We only take on work we have said yes to. Any of us can hand work back without giving a reason. Tell the others where you left it.",
   ],
   [
     "Communication",
-    "GitHub / GitLab",
-    "Our code and our decisions live in issues on our own Gitea. A decision that is not in an issue did not happen.",
+    "Linear",
+    "Our open work lives in Linear. Each ticket says what needs doing and who is doing it.",
   ],
   [
     "Communication",
     "Matrix / Element",
     "Day-to-day work happens in a public Matrix room. Anything decided there goes into an issue the same day.",
-  ],
-  [
-    "Communication",
-    "Email distribution list",
-    "An announce list tells the organizers who use CommunityRule about every change to the cards before it goes live.",
   ],
   [
     "Communication",
@@ -59,48 +59,51 @@ const ADOPTED_PARTS = [
   [
     "Membership",
     "Join by contributing",
-    "Anyone whose work is merged is a contributor. No application is needed.",
+    "Anyone whose work is merged is a contributor. A contributor joins the team when none of us objects.",
   ],
   [
     "Membership",
-    "Companions",
-    "Each newcomer is paired with a team member for their first term. The companion offers support and does not assess.",
-  ],
-  [
-    "Decision-making",
-    "Consensus decision-making",
-    "The team makes final decisions by consensus. A proposal passes when every member agrees or stands aside.",
+    "Who does what",
+    "Dani Shipley decides on research, design, words and testing. Andy DiLallo decides on code and servers. Nathan Schneider decides on money and our work with the university lab.",
   ],
   [
     "Decision-making",
     "Lazy consensus",
-    "A proposal posted as an issue passes after seventy-two hours with no objection. One reasoned objection sends it to the team.",
+    "This is how we make every big decision. A proposal goes to all three of us and passes after three working days if none of us objects. If one of us is away we wait up to ten. An objection stops it even if it comes late and we talk it through.",
   ],
   [
     "Decision-making",
     "Do-ocracy",
-    "Whoever does the work decides how it gets done when a change is small and easy to undo.",
+    "Whoever does the work decides how it gets done when a change is small and easy to undo. If one of us disagrees we talk on a call and then whoever has that job decides.",
   ],
   [
     "Decision-making",
     "Changing this Rule",
-    "Anyone on the team or any contributor can propose a change in an issue. After fourteen days for comment the team decides by consensus.",
+    "Anyone on the team or any contributor can propose a change in an issue. It passes after fourteen days if nobody on the team objects.",
   ],
   [
     "Conflict management",
     "Conflict ladder",
-    "Talk to each other first. If that fails each of you brings a friend and you try again.",
-  ],
-  [
-    "Conflict management",
-    "Hearing panel",
-    "Three people hear serious cases. One is from the team, one is an organizer who uses CommunityRule and one has no tie to the university.",
+    "Talk to each other first. If that fails ask the third person on the team to sit in. If that does not settle it we agree on someone outside the team to help.",
   ],
   [
     "Conflict management",
     "Restorative practices",
-    "Repair comes first. The person who was harmed decides whether a joint conversation happens.",
+    "Anyone who was harmed can tell whichever of us they trust. They never have to meet the person who harmed them. They say what would help put it right.",
   ],
+];
+
+/** No longer in the team's Rule. The library still offers them to everyone. */
+const DROPPED_PARTS = [
+  "Email distribution list",
+  "Consensus decision-making",
+  "Hearing panel",
+  "GitHub / GitLab",
+  "Transparency",
+  "Maintenance",
+  "Voluntarism",
+  "Companions",
+  "Consent",
 ];
 
 function displayedSections() {
@@ -117,12 +120,6 @@ function displayedParts(): string[][] {
       entry.body,
     ]),
   );
-}
-
-function chipTitles(categoryName: string): string[] {
-  return displayedParts()
-    .filter(([category]) => category === categoryName)
-    .map(([, title]) => title);
 }
 
 describe("adopted team Rule", () => {
@@ -197,18 +194,59 @@ describe("adopted team Rule", () => {
     ).toEqual(ADOPTED_PARTS);
   });
 
-  it("displays the Home hero chip labels, using the deck name for Consensus", () => {
-    const groups = heroBanner.ruleCard.categories;
-    expect(chipTitles("Values")).toEqual(groups.values.chips);
-    expect(chipTitles("Communication")).toEqual(groups.communication.chips);
-    expect(chipTitles("Membership")).toEqual(groups.membership.chips);
-    expect(chipTitles("Decision-making")).toEqual(
-      groups.decisionMaking.chips.map((label) =>
-        label === "Consensus" ? "Consensus decision-making" : label,
-      ),
+  it("names its parts exactly as the Home card's chips do", () => {
+    const chips = Object.values(heroBanner.ruleCard.categories).map(
+      ({ name, chips: labels }) => ({ name, labels }),
     );
-    expect(chipTitles("Conflict management")).toEqual(
-      groups.conflictManagement.chips,
+    const parts = displayedSections().map(({ categoryName, entries }) => ({
+      name: categoryName,
+      labels: entries.map(({ title }) => title),
+    }));
+    expect(chips).toEqual(parts);
+  });
+});
+
+describe("the team's Rule and the library", () => {
+  const library = new Map(
+    [
+      ...coreValues.values.map(({ label, meaning }) => ({
+        label,
+        text: meaning,
+      })),
+      ...[communication, membership, decisionApproaches, conflictManagement]
+        .flatMap(
+          ({ methods }): { label: string; supportText: string }[] => methods,
+        )
+        .map(({ label, supportText }) => ({ label, text: supportText })),
+    ].map(({ label, text }) => [label, text]),
+  );
+
+  it("keeps the parts the team made for itself out of the library", () => {
+    const ownParts = ADOPTED_PARTS.map(([, title]) => title).filter(
+      (title) => !library.has(title),
     );
+    expect(ownParts).toEqual([
+      "Craft",
+      "Invention",
+      "Choice",
+      "Linear",
+      "Who does what",
+    ]);
+  });
+
+  it("leaves the parts the team dropped in the library", () => {
+    const titles = ADOPTED_PARTS.map(([, title]) => title);
+    for (const dropped of DROPPED_PARTS) {
+      expect(titles).not.toContain(dropped);
+      expect(library.has(dropped)).toBe(true);
+    }
+  });
+
+  it("shows the team's words where the library has a part of the same name", () => {
+    const shared = displayedParts().filter(([, title]) => library.has(title));
+    expect(shared).toHaveLength(10);
+    for (const [, title, body] of shared) {
+      expect(body).not.toBe(library.get(title));
+    }
   });
 });

@@ -1,5 +1,5 @@
 {
-  "_comment": "HeroBanner defaults and the Home Rule card. Chip names follow the current deck and may change when redesigned decks are approved.",
+  "_comment": "HeroBanner defaults and the Home Rule card. Chip names are the parts of the team's own Rule in lib/create/teamRule.ts and must match them.",
   "facilitatorCta": "Talk to a facilitator",
   "facilitatorHref": "/workshops",
   "createRuleCta": "Create rule",
@@ -15,38 +15,28 @@
       "values": {
         "name": "Values",
         "chips": [
-          "Transparency",
+          "Craft",
           "Forkability",
           "Documentation",
-          "Maintenance",
-          "Voluntarism"
+          "Invention",
+          "Choice"
         ]
       },
       "communication": {
         "name": "Communication",
-        "chips": [
-          "GitHub / GitLab",
-          "Matrix / Element",
-          "Email distribution list",
-          "How we run meetings"
-        ]
+        "chips": ["Linear", "Matrix / Element", "How we run meetings"]
       },
       "membership": {
         "name": "Membership",
-        "chips": ["Join by contributing", "Companions"]
+        "chips": ["Join by contributing", "Who does what"]
       },
       "decisionMaking": {
         "name": "Decision-making",
-        "chips": [
-          "Consensus decision-making",
-          "Lazy consensus",
-          "Do-ocracy",
-          "Changing this Rule"
-        ]
+        "chips": ["Lazy consensus", "Do-ocracy", "Changing this Rule"]
       },
       "conflictManagement": {
         "name": "Conflict management",
-        "chips": ["Conflict ladder", "Hearing panel", "Restorative practices"]
+        "chips": ["Conflict ladder", "Restorative practices"]
       }
     }
   }
