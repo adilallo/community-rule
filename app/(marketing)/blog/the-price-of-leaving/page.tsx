@@ -11,9 +11,9 @@ export default function ThePriceOfLeaving() {
   return (
     <ZinePage number="009">
       <div className="post-body page-container page-measure text-medium-paragraph md:text-large-paragraph">
-        <p className="text-small-paragraph">D E F A U L T</p>
+        <p className="text-small-paragraph tracking-[0.3em]">DEFAULT</p>
         <p className="text-small-paragraph">what runs when nobody chooses</p>
-        <h1>THE PRICE OF LEAVING</h1>
+        <h1>The Price of Leaving</h1>
         <p>
           <strong>
             Capitalism holds people by making it cost too much to leave.
@@ -74,31 +74,40 @@ export default function ThePriceOfLeaving() {
         <nav aria-label="Contents">
           <ul>
             <li>
-              <a href="#the-price">The price</a> What would it cost you to quit
-              your job this month?
+              <a href="#the-price">The price</a>
+              <br />
+              What would it cost you to quit your job this month?
             </li>
             <li>
-              <a href="#already-out">Already out</a> One meets a need outside
-              the market. The other puts its workers in charge of the business.
+              <a href="#already-out">Already out</a>
+              <br />
+              One meets a need outside the market. The other puts its workers in
+              charge of the business.
             </li>
             <li>
-              <a href="#peering">Peering</a> Nobody bills. Both sides log what
-              they give.
+              <a href="#peering">Peering</a>
+              <br />
+              Nobody bills. Both sides log what they give.
             </li>
             <li>
-              <a href="#open-books">Open books</a> No column on the sheet says
-              who owes whom.
+              <a href="#open-books">Open books</a>
+              <br />
+              No column on the sheet says who owes whom.
             </li>
             <li>
-              <a href="#plug-in">Plug in</a> The co-ops open their own bank
+              <a href="#plug-in">Plug in</a>
+              <br />
+              The co-ops open their own bank
             </li>
             <li>
-              <a href="#early-days">Early days</a> Default will not fall this
-              year.
+              <a href="#early-days">Early days</a>
+              <br />
+              Default will not fall this year.
             </li>
             <li>
-              <a href="#the-wall">The wall</a> Nobody has to use their own
-              numbers.
+              <a href="#the-wall">The wall</a>
+              <br />
+              Nobody has to use their own numbers.
             </li>
           </ul>
         </nav>

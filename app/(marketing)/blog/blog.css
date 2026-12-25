@@ -100,3 +100,7 @@
   text-align: start;
   vertical-align: top;
 }
+.post-body nav a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
