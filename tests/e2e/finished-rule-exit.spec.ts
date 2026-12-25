@@ -148,7 +148,7 @@ test("leaving a finished Rule still clears the edit of that Rule", async ({
 }) => {
   await openFinishedRule(page);
   await press(page, topNav.edit);
-  await expect(page).toHaveURL(/final-review/);
+  await expect(page).toHaveURL(/edit-rule/);
   await expect
     .poll(() => browserDraft(page))
     .toMatchObject({ editingPublishedRuleId: FINISHED.id });

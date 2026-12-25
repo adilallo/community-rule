@@ -264,6 +264,7 @@ const dialogs: Dialogs[] = [
   {
     name: "Turn off the link",
     heading: "Turn off the link?",
+    sheet: true,
     open: async (page) => {
       await finished(page);
       await share(page);
@@ -720,14 +721,29 @@ for (const view of [
     before = await dialog.boundingBox();
     await dialog.getByRole("button", { name: "Turn off link" }).click();
     const question = page.getByRole("dialog", { name: "Turn off the link?" });
-    const asked = await question.boundingBox();
+    const asked = (await question.boundingBox())!;
+    const places = async () => [
+      await question
+        .getByRole("button", { name: "Turn off link" })
+        .boundingBox(),
+      await question
+        .getByRole("button", { name: "Keep the link on" })
+        .boundingBox(),
+    ];
+    const buttons = await places();
     await question.getByRole("button", { name: "Turn off link" }).click();
     await expect(
       question.getByText(
         "That change did not save. Check your connection and try again.",
       ),
     ).toBeInViewport({ ratio: 1 });
-    expect(await question.boundingBox()).toEqual(asked);
+    const failed = (await question.boundingBox())!;
+    if (phone) {
+      // The sheet grows upward, so nothing moves under the finger.
+      expect(failed.y + failed.height).toBe(asked.y + asked.height);
+      await expect(question.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    } else expect(failed).toEqual(asked);
+    expect(await places()).toEqual(buttons);
     await question.getByRole("button", { name: "Keep the link on" }).click();
     expect(await dialog.boundingBox()).toEqual(before);
   });
