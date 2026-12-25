@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   getAllBlogPosts,
   getBlogPostBySlug,
   getRelatedBlogPosts,
 } from "../../lib/content";
-import { CONTENT_CATALOG_SLUG_ORDER } from "../../lib/assetUtils";
 import { buildPublicSitemap } from "../../lib/publicSitemap";
 import { sitemapUrl } from "../../lib/siteMetadata";
 import learn from "../../messages/en/pages/learn.json";
@@ -25,7 +22,6 @@ describe("The Price of Leaving", () => {
       background: { color: "#FBF5E6" },
     });
     expect(getAllBlogPosts()).toHaveLength(10);
-    expect(CONTENT_CATALOG_SLUG_ORDER.at(8)).toBe(SLUG);
   });
 
   it("comes ninth on Learn", () => {
@@ -36,17 +32,6 @@ describe("The Price of Leaving", () => {
       "A group can lower the price of leaving a job.",
     );
   });
-
-  it.each(["vertical.svg", "horizontal.svg", "tag.svg", "og.png"])(
-    "has its own %s",
-    (suffix) => {
-      expect(
-        existsSync(
-          path.join(process.cwd(), "public/content/blog", `${SLUG}-${suffix}`),
-        ),
-      ).toBe(true);
-    },
-  );
 
   it("can be a related article and names three of its own", () => {
     for (const other of getAllBlogPosts().filter((p) => p.slug !== SLUG)) {

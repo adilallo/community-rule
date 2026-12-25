@@ -133,9 +133,24 @@ To turn one on:
    printed and shared links point to it.
 2. Add the page as `app/(marketing)/blog/{slug}/page.tsx`, inside `ZinePage`. It
    loads the zine's typefaces itself, so no other page downloads them.
-3. In `content/blog/{slug}.md`, keep the frontmatter with the zine's title,
-   description, colors and cover, and remove the older article's text.
-4. Name the PDF in `lib/zines.ts`.
+3. Put the zine's pictures and its cover (`{number}-card.svg`, 368×460) in
+   `public/content/blog/zines/`.
+4. In `content/blog/{slug}.md`, keep the frontmatter with the zine's title,
+   description and colors, and remove the older article's text and `thumbnail`.
+   `related` names other zines that are on. Add the card:
+
+   ```yaml
+   card:
+     cover: "zines/001-card.svg"
+     coverAlt: "What the cover shows"
+     color: "#FFE800" # the cover's own background; it also lies behind the words
+     lightWords: true # only on a dark cover
+     minutes: 12 # reading time
+   ```
+
+5. Run `npm run generate:og-images` for the share picture. PNG files are in
+   `.gitignore`, so add a new one with `git add -f`.
+6. Name the PDF and the number of pages in `lib/zines.ts`.
 
 `tests/unit/zines.test.ts` fails when these do not agree.
 

@@ -2,14 +2,17 @@
 title: "The Smallest Room"
 description: "A group can manage a conflict it cannot end."
 author: "prefigure.coop"
-date: "2025-04-15"
+date: "2027-02-18"
 related:
-  - "operational-security-mutual-aid"
   - "making-decisions-without-hierarchy"
-  - "avoiding-burnout-sustainability-in-the-ruins"
-thumbnail:
-  vertical: "resolving-active-conflicts-vertical.svg"
-  horizontal: "resolving-active-conflicts-horizontal.svg"
+  - "integrating-new-members-without-dilution"
+  - "operational-security-mutual-aid"
+card:
+  cover: "zines/005-card.svg"
+  coverAlt: "Two chairs face each other on a red circle with a fan of blue rays above them. Four arcs rise from the left and two arrows point away to the right."
+  color: "#435060"
+  lightWords: true
+  minutes: 12
 background:
   color: "#E2EFFF"
 ---

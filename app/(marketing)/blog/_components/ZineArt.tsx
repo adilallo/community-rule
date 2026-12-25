@@ -34,7 +34,6 @@ export default function ZineArt({
           height={size[1]}
         />
       ) : null}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`${FOLDER}/${name}${phone ? "-phone" : ""}.svg`}
         alt={alt}

@@ -3,6 +3,7 @@ import path from "path";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../next.config.mjs";
 import { getBlogPostBySlug } from "../../lib/content";
+import { articleShareImages } from "../../lib/siteMetadata";
 import {
   ZINE_NUMBERS,
   isZineSlug,
@@ -42,6 +43,43 @@ describe("the Anthology's on and off list", () => {
   it.each(on)("zine %s keeps no text of the older article", (number) => {
     const { content } = getBlogPostBySlug(zineSlug(number))!;
     expect(content.trim()).toBe("");
+  });
+
+  it.each(on)("zine %s has a cover card and a share picture", (number) => {
+    const slug = zineSlug(number);
+    const { card, thumbnail, related } = getBlogPostBySlug(slug)!.frontmatter;
+    const art = path.join(root, "public/content/blog");
+    expect(card!.cover).toBe(`zines/${number}-card.svg`);
+    expect(fs.existsSync(path.join(art, card!.cover))).toBe(true);
+    expect(card!.minutes).toBeGreaterThan(0);
+    expect(thumbnail).toBeFalsy();
+    expect(fs.existsSync(path.join(art, `${slug}-og.png`))).toBe(true);
+    expect(articleShareImages(slug, "")).toHaveLength(1);
+
+    expect(related).toHaveLength(3);
+    for (const other of related!) {
+      expect(isZineSlug(other)).toBe(true);
+      expect(other).not.toBe(slug);
+    }
+  });
+
+  it.each(on)("zine %s has the cover's color behind its words", (number) => {
+    const { card } = getBlogPostBySlug(zineSlug(number))!.frontmatter;
+    const cover = fs.readFileSync(
+      path.join(root, "public/content/blog", card!.cover),
+      "utf8",
+    );
+    const background = cover.match(/\bfill="#([0-9a-f]{3,6})"/i)![1];
+    const color = background.length === 3 ? background.repeat(2) : background;
+    expect(`#${color.toUpperCase()}`).toBe(card!.color);
+  });
+
+  it.each(held)("held zine %s keeps the older article's card", (number) => {
+    const { card, thumbnail } = getBlogPostBySlug(
+      zineSlug(number),
+    )!.frontmatter;
+    expect(card).toBeUndefined();
+    expect(thumbnail?.vertical).toBeTruthy();
   });
 
   it.each(held)("held zine %s has no page of its own", (number) => {

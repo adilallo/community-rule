@@ -4,12 +4,13 @@ description: "A group can lower the price of leaving a job."
 author: "prefigure.coop"
 date: "2027-02-18"
 related:
+  - "not-all-at-once"
   - "making-decisions-without-hierarchy"
-  - "digital-mediation-and-the-death-of-nuance"
   - "integrating-new-members-without-dilution"
-thumbnail:
-  vertical: "the-price-of-leaving-vertical.svg"
-  horizontal: "the-price-of-leaving-horizontal.svg"
+card:
+  cover: "zines/009-card.svg"
+  color: "#60A1CF"
+  minutes: 14
 background:
   color: "#FBF5E6"
 ---

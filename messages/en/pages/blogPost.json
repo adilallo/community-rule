@@ -6,6 +6,9 @@
     "pages": "PDF, {pages} pages on {sheets} sheets of letter paper",
     "fold": "Print on both sides and flip on the short edge. Fold in half and staple."
   },
+  "card": {
+    "dateLine": "{date}. {minutes}\u00a0minute\u00a0read"
+  },
   "alsoInAnthology": "Also in the CommunityRule Anthology.",
   "writeIn": {
     "blank": "blank",
