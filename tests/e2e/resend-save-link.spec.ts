@@ -1,39 +1,123 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
-/** Answers every request here, so no mail goes out. */
-test("Resend says a new link was sent, in one message", async ({ page }) => {
-  let sent = 0;
+const EMAIL = "ana@example.org";
+
+/** Every request is answered here, so no mail goes out. */
+async function openMessage(page: Page) {
+  const server: { sent: number; answer: Parameters<Route["fulfill"]>[0] } = {
+    sent: 0,
+    answer: { json: { ok: true } },
+  };
+  await page.clock.install();
   await page.route("**/api/auth/magic-link/request", async (route) => {
-    sent += 1;
-    await route.fulfill({ json: { ok: true } });
+    server.sent += 1;
+    await route.fulfill(server.answer);
   });
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "create-flow-anonymous",
-      JSON.stringify({ title: "Fern Street Garden" }),
-    ),
-  );
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("create-flow-anonymous"))
+      localStorage.setItem(
+        "create-flow-anonymous",
+        JSON.stringify({ title: "Fern Street Garden" }),
+      );
+  });
   await page.goto("/create/community-save", { waitUntil: "networkidle" });
-  await page.getByRole("textbox").first().fill("ana@example.org");
+  await page.getByRole("textbox").first().fill(EMAIL);
   await page.getByRole("textbox").first().press("Enter");
-  await expect(page.getByText("Check your email")).toBeVisible();
-  await page.getByRole("button", { name: "Resend" }).click();
-  await expect(page.getByText("New link sent")).toBeVisible();
-  await expect(page.getByText("Check your email")).toHaveCount(0);
-  expect(sent).toBe(2);
+  const toast = page
+    .getByRole("alert")
+    .filter({ has: page.getByRole("button", { name: "Close" }) });
+  await expect(toast).toContainText("Check your email");
+  return { server, toast };
+}
+
+test("offers the link after half a minute and sends once", async ({ page }) => {
+  const { server, toast } = await openMessage(page);
+  const again = toast.getByRole("button", { name: "send it again" });
+  const close = toast.getByRole("button", { name: "Close" });
+  const height = async () => (await toast.boundingBox())!.height;
+  const first = await height();
+  await expect(toast).toHaveCSS("background-color", "rgb(48, 48, 48)");
+
+  await page.clock.runFor(25_000);
+  await expect(again).toHaveCount(0);
+  await page.clock.runFor(6_000);
+  await expect(again).toBeVisible();
+  expect(await height()).toBe(first);
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/auth/magic-link/request", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await again.focus();
+  await again.evaluate((link: HTMLElement) => {
+    link.click();
+    link.click();
+  });
+  await expect(toast).toContainText("Sending it again to");
+  await expect(again).toHaveCount(0);
+  await expect(close).toBeFocused();
+  expect(await height()).toBe(first);
+
+  answer();
+  await expect(toast).toContainText("Sent again");
+  expect(server.sent).toBe(2);
+  expect(await height()).toBe(first);
+
+  await page.clock.runFor(30_500);
+  await expect(toast).toContainText("Still nothing at");
+  await expect(again).toHaveCount(0);
+  expect(await height()).toBe(first);
 
   // Two live regions around one message read it out twice.
-  const live = await page.getByText("New link sent").evaluate((el) => {
-    let count = 0;
-    for (let at: Element | null = el; at; at = at.parentElement)
-      if (at.matches("[aria-live], [role=status], [role=alert]")) count += 1;
-    return count;
-  });
-  expect.soft(live).toBe(1);
+  expect(
+    await toast.evaluate((el) => {
+      let count = 0;
+      for (let at: Element | null = el; at; at = at.parentElement)
+        if (at.matches("[aria-live], [role=status], [role=alert]")) count += 1;
+      return count;
+    }),
+  ).toBe(1);
 
-  const toast = page.getByRole("alert").filter({ hasText: "New link sent" });
-  await expect(toast.getByRole("button")).toHaveText(["Resend"]);
-  await expect(toast).toHaveCSS("background-color", "rgb(48, 48, 48)");
+  await close.click();
+  await expect(toast).toHaveCount(0);
+});
+
+test("says when it did not send, and offers it again when it was too soon", async ({
+  page,
+}) => {
+  const { server, toast } = await openMessage(page);
+  const height = async () => (await toast.boundingBox())!.height;
+  const first = await height();
+  await page.clock.runFor(30_500);
+
+  server.answer = {
+    status: 429,
+    json: {
+      error: { code: "rate_limited", message: "Too many requests" },
+      details: { retryAfterMs: 12_000 },
+    },
+  };
+  const again = toast.getByRole("button", { name: "send it again" });
+  await again.click();
+  await expect(toast).toContainText("is on its way to");
+  await expect(toast).not.toContainText("The email did not send");
+  await page.clock.runFor(12_500);
+  await expect(again).toBeVisible();
+
+  server.answer = { status: 502, json: { error: { code: "mail_failed" } } };
+  await again.click();
+  await expect(toast).toContainText("The email did not send");
+  expect(await height()).toBe(first);
+  server.answer = { json: { ok: true } };
+  await toast.getByRole("button", { name: "try again" }).click();
+  await expect(toast).toContainText("Sent again");
+});
+
+test("is gone once the person leaves the card", async ({ page }) => {
+  const { toast } = await openMessage(page);
   await page.goBack();
+  await expect(page).toHaveURL(/community-save/);
   await expect(toast).toHaveCount(0);
 });

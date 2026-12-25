@@ -16,6 +16,10 @@ import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
   writeLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
+import {
+  clearAccountDraftUnread,
+  markAccountDraftUnread,
+} from "../../../app/(app)/create/utils/unreadAccountDraft";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
@@ -185,6 +189,33 @@ describe("useCreateFlowFinalize", () => {
 
     expect(deleteServerDraft).not.toHaveBeenCalled();
     expect(onPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a saved draft that was never shown here on the account", async () => {
+    markAccountDraftUnread(signedIn.id);
+    vi.mocked(publishRule).mockResolvedValue({
+      ok: true,
+      id: "new-rule-id",
+      title: "Published title",
+    });
+    const { result } = renderHook(() =>
+      useCreateFlowFinalize({
+        state: emptyState,
+        router,
+        openLogin,
+        updateState,
+        loginReturnPath: "/create/final-review",
+        sessionUser: signedIn,
+        onPublished,
+      }),
+    );
+    await act(async () => {
+      await result.current.finalize();
+    });
+    clearAccountDraftUnread();
+
+    expect(onPublished).toHaveBeenCalledTimes(1);
+    expect(deleteServerDraft).not.toHaveBeenCalled();
   });
 
   it("retries clearing the server draft when the first delete fails", async () => {

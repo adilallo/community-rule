@@ -4,11 +4,18 @@ import { useCallback } from "react";
 import type { CreateFlowState, CreateFlowStep } from "../types";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
-import { saveDraftToServer, updatePublishedRule } from "../../../../lib/create/api";
+import {
+  loadServerDraft,
+  saveDraftToServer,
+  updatePublishedRule,
+} from "../../../../lib/create/api";
 import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
 import messages from "../../../../messages/en/index";
+import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
+import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 import { dialogHistoryDropped } from "./useCreateFlowDialogHistory";
 
 export type CreateFlowExitClearState = () => void;
@@ -96,8 +103,17 @@ export function useCreateFlowExit({
           document,
         });
       } else if (createFlowStateHasProgress(draftState)) {
+        let answers = draftState;
+        if (isAccountDraftUnread(user.id)) {
+          const account = await loadServerDraft();
+          if (account.ok === false) {
+            setDraftSaveBannerMessage?.(saveFailed);
+            return;
+          }
+          answers = mergeIntoAccountDraft(account.draft ?? {}, draftState);
+        }
         const result = await saveDraftToServer({
-          ...draftState,
+          ...answers,
           ...(currentStep ? { currentStep } : {}),
         });
         if (result.ok === false) {
@@ -109,6 +125,8 @@ export function useCreateFlowExit({
       setDraftSaveBannerMessage?.(null);
       await dialogHistoryDropped();
       clearState();
+      // The new answers are saved, so Back must not bring the earlier ones.
+      forgetCommunityCardVisit();
       router.push("/");
     },
     [

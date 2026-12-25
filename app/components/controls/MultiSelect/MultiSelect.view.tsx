@@ -7,9 +7,9 @@ import Button from "../../buttons/Button";
 import InputLabel from "../../type/InputLabel";
 import type { MultiSelectViewProps } from "./MultiSelect.types";
 
-/** A filled button that becomes the round outline one from 640. */
+/** A filled button that becomes a round one from 640, edged like the chips. */
 const COMPACT_ADD_CLASS =
-  "max-md:bg-[var(--color-surface-default-secondary)] max-md:text-[var(--color-content-default-tertiary)] md:px-[var(--space-200)] md:outline-[var(--color-border-invert-primary)] md:hover:outline-[var(--color-border-default-brand-primary)]";
+  "max-md:bg-[var(--color-surface-default-secondary)] max-md:text-[var(--color-content-default-tertiary)] md:px-[var(--space-200)] md:outline-solid md:outline-[length:var(--edge)] md:outline-offset-[calc(var(--edge)*-1)] md:outline-[var(--color-border-default-control)] md:hover:outline-[var(--color-border-default-brand-primary)] md:hover:[--edge:1.5px]";
 
 function MultiSelectView({
   label,
@@ -57,7 +57,9 @@ function MultiSelectView({
   const atLimit =
     maxSelections != null && selectedCount >= maxSelections;
   const countCaption = selectionCountText?.trim() ?? "";
-  const headerHelper = helperTextProp?.trim() || countCaption || undefined;
+  const hint = helperTextProp?.trim();
+  const headerHelper = hint || countCaption || undefined;
+  const chipLabelClass = isSmall ? "text-x-small-label" : "text-medium-label";
   const legendText = groupName?.trim();
   const Root = legendText ? "fieldset" : "div";
   const isRadioGroup = selectionMode === "single";
@@ -72,14 +74,24 @@ function MultiSelectView({
       ) : null}
       {/* Label using InputLabel component */}
       {hasFormHeader && label && (
-        <InputLabel
-          label={label}
-          hasHelpIcon={hasHelpIcon}
-          helperText={headerHelper}
-          size={labelSize}
-          palette={palette}
-          tone="primary"
-        />
+        <div className="flex w-full min-w-0 flex-col gap-x-[var(--space-200)] gap-y-[var(--space-050)] md:flex-row md:items-baseline">
+          <InputLabel
+            label={label}
+            hasHelpIcon={hasHelpIcon}
+            helperText={hint ? undefined : headerHelper}
+            size={labelSize}
+            palette={palette}
+            tone="primary"
+            className={hint ? "md:w-auto" : ""}
+          />
+          {hint ? (
+            <p
+              className={`${chipLabelClass} shrink-0 text-[color:var(--color-content-default-tertiary)]`}
+            >
+              {hint}
+            </p>
+          ) : null}
+        </div>
       )}
 
       {!hasFormHeader || !label ? (
@@ -164,7 +176,11 @@ function MultiSelectView({
                 ariaLabel={addButtonAriaLabel}
                 disabled={atLimit}
                 hasText={Boolean(addButtonText)}
-                className={hasCompactAddButton ? COMPACT_ADD_CLASS : ""}
+                className={
+                  hasCompactAddButton
+                    ? `${COMPACT_ADD_CLASS} ${isSmall ? "[--edge:1.25px]" : "[--edge:2px]"}`
+                    : ""
+                }
                 leadingIcon={
                   <Icon
                     name="add"
@@ -206,7 +222,7 @@ function MultiSelectView({
       </div>
       {errorMessage ? (
         <p
-          className="w-full text-x-small-paragraph text-[color:var(--color-content-default-negative-primary)]"
+          className={`w-full ${chipLabelClass} text-[color:var(--color-content-default-negative-primary)]`}
           role="alert"
         >
           {errorMessage}

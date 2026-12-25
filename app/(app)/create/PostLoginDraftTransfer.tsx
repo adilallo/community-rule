@@ -21,6 +21,12 @@ import {
   createFlowStateHasProgress,
   sameCreateFlowDraftSnapshot,
 } from "../../../lib/create/draftHydrationUtils";
+import { mergeIntoAccountDraft } from "../../../lib/create/mergeIntoAccountDraft";
+import {
+  clearAccountDraftUnread,
+  isAccountDraftUnread,
+  markAccountDraftUnread,
+} from "./utils/unreadAccountDraft";
 import type { CreateFlowState } from "./types";
 import messages from "../../../messages/en/index";
 import Alert from "../../components/modals/Alert";
@@ -98,6 +104,7 @@ export function PostLoginDraftTransfer({
     if (!isFromLink && !hasTransferPendingFlag()) return;
     if (attemptedRef.current) return;
 
+    const userId = sessionUser.id;
     attemptedRef.current = true;
     const releaseWait = waitForAccountDraft();
     const stopWaiting = () => {
@@ -128,10 +135,18 @@ export function PostLoginDraftTransfer({
       const local = createFlowStateHasProgress(stored) ? stored : null;
       let account: CreateFlowState | null = null;
 
-      if (!local || !isFromLink || !isPendingTransfer(saveId)) {
+      if (
+        !local ||
+        !isFromLink ||
+        !isPendingTransfer(saveId) ||
+        isAccountDraftUnread(userId)
+      ) {
         setIsLoadingAccount(true);
+        if (!local) markAccountDraftUnread(userId);
         const loaded = await loadServerDraft();
         if (!mountedRef.current) return;
+        // Saved, or started over, while this was on its way: it is out of date.
+        if (!local && !isAccountDraftUnread(userId)) return;
         if (loaded.ok === false) {
           attemptedRef.current = false;
           // Profile says the load failed. An empty step here would invite
@@ -155,6 +170,7 @@ export function PostLoginDraftTransfer({
       const source = local ?? account;
       if (!source) {
         clearTransferPendingFlag();
+        clearAccountDraftUnread();
         stripSyncDraft();
         attemptedRef.current = false;
         return;
@@ -191,11 +207,14 @@ export function PostLoginDraftTransfer({
       clearAnonymousCreateFlowStorage({
         preservePendingAvatar: hasStagedAvatar,
       });
-      const keepsScreenAnswers =
-        local != null || latestRef.current.interactionTouched;
+      const hasNewAnswers = latestRef.current.interactionTouched;
       replaceState((prev) => {
-        if (!keepsScreenAnswers) return transferred;
         // Answers given while the draft was on its way are newer than it.
+        if (!local) {
+          return hasNewAnswers
+            ? mergeIntoAccountDraft(transferred, prev)
+            : transferred;
+        }
         const next = { ...transferred, ...prev };
         const communityAvatarUrl =
           transferred.communityAvatarUrl?.trim() ||

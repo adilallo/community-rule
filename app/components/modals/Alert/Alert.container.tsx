@@ -164,6 +164,15 @@ const AlertContainer = memo<AlertProps>(
         surfaceClasses={`${surfaceClasses} outline-transparent outline-solid outline-1 -outline-offset-1 ${colors.surface} ${colors.title}`}
         contentClasses={`flex items-center gap-[var(--space-300)] ${paddingClasses}`}
         actionBesideText={type === "toast"}
+        actionClasses={
+          type === "toast"
+            ? `relative shrink-0 self-start before:absolute before:-inset-3 md:self-center ${
+                status === "default"
+                  ? "focus-visible:shadow-[var(--shadow-focus-default)]"
+                  : "focus-visible:shadow-[var(--shadow-focus-invert)]"
+              } ${(hasBodyText && description ? DESCRIPTION_CLASS : TITLE_CLASS).toast[sizeKey]}`
+            : "mt-[var(--space-100)] text-small-label focus-visible:shadow-[var(--shadow-focus-invert)]"
+        }
         titleClasses={`${TITLE_CLASS[type][sizeKey]} w-full`}
         descriptionClasses={`${DESCRIPTION_CLASS[type][sizeKey]} ${colors.description} w-full`}
         iconName={iconName}

@@ -25,11 +25,16 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../utils/flowSteps";
 import { createFlowStepPath } from "../utils/createFlowPaths";
+import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
 
 const DRAFT_DELETE_ATTEMPTS = 3;
 
 /** The rule is saved. Keep trying until the source draft is actually gone. */
-async function deleteServerDraftAfterPublish(): Promise<void> {
+async function deleteServerDraftAfterPublish(
+  userId: string | undefined,
+): Promise<void> {
+  // It never reached this page, so it is not the draft that was finished.
+  if (userId && isAccountDraftUnread(userId)) return;
   for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
     if (await deleteServerDraft()) return;
   }
@@ -205,7 +210,7 @@ export function useCreateFlowFinalize({
           return;
         }
         if (sessionUser !== null) {
-          await deleteServerDraftAfterPublish();
+          await deleteServerDraftAfterPublish(sessionUser?.id);
         }
         if (onPublished) {
           onPublished();
@@ -338,7 +343,7 @@ export function useCreateFlowFinalize({
         if (isGuest) {
           onGuestPublished?.({ skippedInvites: skippedGuestInvites });
         } else {
-          await deleteServerDraftAfterPublish();
+          await deleteServerDraftAfterPublish(sessionUser?.id);
         }
         if (onPublished) {
           onPublished();

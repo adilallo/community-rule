@@ -6,6 +6,7 @@ import {
   CREATE_FLOW_ANONYMOUS_KEY,
   CREATE_FLOW_TRANSFER_PENDING_KEY,
 } from "../../app/(app)/create/utils/anonymousDraftStorage";
+import { markAccountDraftUnread } from "../../app/(app)/create/utils/unreadAccountDraft";
 import { loadServerDraft, saveDraftToServer } from "../../lib/create/api";
 import messages from "../../messages/en/index";
 import { flushPendingCommunityAvatar } from "../../lib/create/flushPendingCommunityAvatar";
@@ -363,6 +364,38 @@ describe("PostLoginDraftTransfer", () => {
       expect(saveDraftToServer).not.toHaveBeenCalled();
       expect(flushPendingCommunityAvatar).not.toHaveBeenCalled();
       expect(replace).toHaveBeenCalledWith("/create/community-save");
+    });
+
+    it("keeps the account's picks under those made while it was on its way", async () => {
+      localStorage.clear();
+      let arrive = (_draft: CreateFlowState) => {};
+      vi.mocked(loadServerDraft).mockReturnValue(
+        new Promise((resolve) => {
+          arrive = (draft) => resolve({ ok: true, draft });
+        }),
+      );
+      renderTransfer();
+      await waitFor(() => expect(loadServerDraft).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole("button", { name: "type" }));
+      arrive({ title: "Tenants Union", summary: "Saved before" });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("title")).toHaveTextContent("Tenants Union"),
+      );
+      expect(screen.getByTestId("summary")).toHaveTextContent(
+        "Typed meanwhile",
+      );
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+    });
+
+    it("does not save words typed before the account's draft was read over it", async () => {
+      markAccountDraftUnread(sessionUser.id);
+      accountHolds({ title: "Tenants Union" });
+      renderTransfer();
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
+      expect(saveDraftToServer).not.toHaveBeenCalled();
+      expect(storedDraft()).toEqual({ title: "Garden Club" });
     });
 
     it("goes to Profile, which reports the failure, when the account draft cannot be read", async () => {

@@ -21,10 +21,10 @@ Do **not** recreate the same job with ad-hoc UI: bordered `<p>`, free-standing `
 
 | Concern | Prop | Notes |
 | --- | --- | --- |
-| Layout | `type` | `toast` — edge to edge, bottom accent bar, top rounded corners, action at the right (Undo is `actionLabel` and `onAction`); `banner` — full rounded block, inline or stacked. |
+| Layout | `type` | `toast` — edge to edge, bottom accent bar, top rounded corners, one underlined action at the right, the size of the message (Undo is `actionLabel` and `onAction`); `banner` — full rounded block, inline or stacked. |
 | Intent | `status` | `default` \| `positive` \| `warning` \| `danger` \| `neutral`. `neutral` is a banner only: a thin black edge with no fill, for messages on light surfaces. |
 | Density | `size` | `s` \| `m` (Figma S/M). Leave it out on pages: the alert is S on phones and M from 640. Pass `s` in narrow columns. Typography and padding are implemented inside `Alert.container.tsx` — do not fork spacing per call site. |
-| Copy | `title`, `description?` | Required title; optional description when `hasBodyText` is true. |
+| Copy | `title`, `description?` | Required title; optional description when `hasBodyText` is true. It takes a node, for a link inside the sentence (`CreateFlowSaveLinkAlert`). |
 | Icon | `hasLeadingIcon?` | Default `true`. |
 | Body | `hasBodyText?` | Default `true`; set `false` for title-only. |
 | Dismiss | `onClose?`, `hasTrailingIcon?` | Close control shows only when `onClose` is provided **and** `hasTrailingIcon` is not `false`. Omit `onClose` for non-dismissible messages. |

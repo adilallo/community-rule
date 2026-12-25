@@ -4,6 +4,7 @@ import type { CreateFlowState } from "../../../app/(app)/create/types";
 import messages from "../../../messages/en/index";
 
 const deleteServerDraft = vi.fn();
+const loadServerDraft = vi.fn();
 const saveDraftToServer = vi.fn();
 const updatePublishedRule = vi.fn();
 
@@ -18,6 +19,7 @@ vi.mock("../../../lib/create/buildPublishPayload", () => ({
 
 vi.mock("../../../lib/create/api", () => ({
   deleteServerDraft: (...args: unknown[]) => deleteServerDraft(...args),
+  loadServerDraft: (...args: unknown[]) => loadServerDraft(...args),
   saveDraftToServer: (...args: unknown[]) => saveDraftToServer(...args),
   updatePublishedRule: (...args: unknown[]) => updatePublishedRule(...args),
 }));
@@ -39,7 +41,9 @@ describe("useCreateFlowExit", () => {
     vi.resetModules();
     vi.unstubAllEnvs();
     vi.stubEnv("NEXT_PUBLIC_ENABLE_BACKEND_SYNC", "true");
+    localStorage.clear();
     deleteServerDraft.mockReset();
+    loadServerDraft.mockReset();
     saveDraftToServer.mockReset();
     updatePublishedRule.mockReset();
     router.push.mockReset();
@@ -137,6 +141,20 @@ describe("useCreateFlowExit", () => {
       return setDraftSaveBannerMessage;
     }
 
+    it("forgets the answers from before once the new ones are saved, and not when that fails", async () => {
+      const visit = await import(
+        "../../../app/(app)/create/utils/communityCardVisit"
+      );
+      visit.startCommunityCardVisit("community-name", { title: "Oak Court" });
+      saveDraftToServer.mockResolvedValue({ ok: false as const });
+      await exitWith(draft, { saveDraft: true });
+      expect(visit.readCommunityCardVisit()?.before.title).toBe("Oak Court");
+
+      saveDraftToServer.mockResolvedValue({ ok: true as const });
+      await exitWith(draft, { saveDraft: true });
+      expect(visit.readCommunityCardVisit()).toBeNull();
+    });
+
     it("saves to the account with the current step, then empties the browser copy", async () => {
       saveDraftToServer.mockResolvedValue({ ok: true as const });
       await exitWith(draft, { saveDraft: true });
@@ -147,6 +165,50 @@ describe("useCreateFlowExit", () => {
       });
       expect(clearState).toHaveBeenCalledTimes(1);
       expect(router.push).toHaveBeenCalledWith("/");
+    });
+
+    describe("before the account's draft has been read", () => {
+      const markUnread = async (userId: string) =>
+        (
+          await import("../../../app/(app)/create/utils/unreadAccountDraft")
+        ).markAccountDraftUnread(userId);
+
+      it("saves the answers on top of what the account holds", async () => {
+        await markUnread(user.id);
+        loadServerDraft.mockResolvedValue({
+          ok: true,
+          draft: { title: "Oak Court", communityLocation: "Leeds" },
+        });
+        saveDraftToServer.mockResolvedValue({ ok: true as const });
+        await exitWith(draft, { saveDraft: true });
+
+        expect(saveDraftToServer).toHaveBeenCalledWith({
+          ...draft,
+          communityLocation: "Leeds",
+          currentStep: "community-structure",
+        });
+        expect(clearState).toHaveBeenCalledTimes(1);
+      });
+
+      it("saves nothing, and stays, when the account's draft cannot be read", async () => {
+        await markUnread(user.id);
+        loadServerDraft.mockResolvedValue({ ok: false });
+        const setBanner = await exitWith(draft, { saveDraft: true });
+
+        expect(setBanner).toHaveBeenLastCalledWith(saveFailed);
+        expect(saveDraftToServer).not.toHaveBeenCalled();
+        expect(clearState).not.toHaveBeenCalled();
+        expect(router.push).not.toHaveBeenCalled();
+      });
+
+      it("asks the account for nothing when another person's was unread", async () => {
+        await markUnread("u2");
+        saveDraftToServer.mockResolvedValue({ ok: true as const });
+        await exitWith(draft, { saveDraft: true });
+
+        expect(loadServerDraft).not.toHaveBeenCalled();
+        expect(saveDraftToServer).toHaveBeenCalledTimes(1);
+      });
     });
 
     it("leaves the draft in the browser when a logged-in person leaves without saving", async () => {

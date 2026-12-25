@@ -9,7 +9,6 @@
     "place": "Place",
     "people": "People",
     "goodToKnow": "Good to know",
-    "done": "Done",
     "editName": "Edit name",
     "editDescription": "Edit description",
     "editPlace": "Edit place",
@@ -20,7 +19,6 @@
     "changeSize": "Change size, {answer}",
     "changeStage": "Change stage, {answer}",
     "changeGoodToKnow": "Change Good to know, {answer}",
-    "remove": "Remove {answer}",
     "addDescription": "Add what you do",
     "addKind": "Add a kind",
     "addAnotherKind": "Add another",
@@ -31,12 +29,7 @@
     "addStage": "Add a stage",
     "addGoodToKnow": "Add",
     "addGoodToKnowFull": "Add to Good to know",
-    "oneIsTrue": "1 is true",
-    "areTrue": "{count} are true",
-    "logoTitle": "Your logo",
-    "uploadLogo": "Upload a new logo",
-    "removeLogo": "Remove logo",
-    "goodToKnowTitle": "Choose any that are true"
+    "chosen": "{count} chosen"
   },
   "sizePeople": "{label} members",
   "scaleChips": {

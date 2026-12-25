@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CreateFlowState } from "../../app/(app)/create/types";
-import {
-  communityAnswersPatch,
-  communityCardAnswers,
-} from "../../lib/create/communityCardAnswers";
+import { communityCardAnswers } from "../../lib/create/communityCardAnswers";
 import {
   KINDS,
   SCALES,
@@ -119,78 +115,5 @@ describe("communityCardAnswers", () => {
       copy,
     );
     expect(labels(one.setup)).toEqual(["Physical risk"]);
-  });
-});
-
-describe("communityAnswersPatch", () => {
-  const state: CreateFlowState = {
-    selectedOrganizationTypeIds: ["mutualAid", "nonprofit"],
-    selectedScaleIds: ["local"],
-    selectedMaturityIds: ["earlyStage"],
-    communityStructureChipSnapshots: {
-      organizationTypes: [
-        { id: "mutualAid", label: "Mutual aid", state: "selected" },
-        { id: "nonprofit", label: "Nonprofit", state: "unselected" },
-      ],
-      otherOrganizationTypes: [
-        { id: "mutualAid", label: "Mutual aid", state: "unselected" },
-        { id: "nonprofit", label: "Nonprofit", state: "selected" },
-      ],
-      scale: [
-        { id: "local", label: "Local", state: "selected" },
-        { id: "regional", label: "Regional", state: "unselected" },
-      ],
-      maturity: [
-        { id: "earlyStage", label: "Just starting", state: "selected" },
-        { id: "established", label: "Established", state: "unselected" },
-      ],
-    },
-  };
-
-  function pickedRows(
-    patch: Partial<CreateFlowState>,
-    group: "organizationTypes" | "otherOrganizationTypes" | "scale" | "maturity",
-  ) {
-    return patch.communityStructureChipSnapshots?.[group]
-      ?.filter((row) => row.state === "selected")
-      .map((row) => row.id);
-  }
-
-  it("moves an other kind to the main kind without keeping it twice", () => {
-    const patch = communityAnswersPatch(state, {
-      kinds: ["nonprofit", "nonprofit"],
-    });
-    expect(patch.selectedOrganizationTypeIds).toEqual(["nonprofit"]);
-    expect(pickedRows(patch, "organizationTypes")).toEqual(["nonprofit"]);
-    expect(pickedRows(patch, "otherOrganizationTypes")).toEqual([]);
-  });
-
-  it("changes scale and maturity in the ids and the saved chip rows", () => {
-    const patch = communityAnswersPatch(state, {
-      scales: ["regional"],
-      maturity: "established",
-    });
-    expect(patch.selectedScaleIds).toEqual(["regional"]);
-    expect(patch.selectedMaturityIds).toEqual(["established"]);
-    expect(pickedRows(patch, "scale")).toEqual(["regional"]);
-    expect(pickedRows(patch, "maturity")).toEqual(["established"]);
-    expect(patch).not.toHaveProperty("selectedOrganizationTypeIds");
-  });
-
-  it("leaves a kind the person is still typing as it is", () => {
-    const typing = { id: "own", label: "", state: "custom" };
-    const patch = communityAnswersPatch(
-      { communityStructureChipSnapshots: { otherOrganizationTypes: [typing] } },
-      { kinds: ["mutualAid"] },
-    );
-    expect(
-      patch.communityStructureChipSnapshots?.otherOrganizationTypes,
-    ).toEqual([typing]);
-  });
-
-  it("writes only the ids when the draft holds no chip rows", () => {
-    expect(communityAnswersPatch({}, { scales: ["global"] })).toEqual({
-      selectedScaleIds: ["global"],
-    });
   });
 });

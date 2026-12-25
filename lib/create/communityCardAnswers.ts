@@ -1,7 +1,4 @@
-import type {
-  CommunityStructureChipSnapshotRow,
-  CreateFlowState,
-} from "../../app/(app)/create/types";
+import type { CreateFlowState } from "../../app/(app)/create/types";
 import type messages from "../../messages/en/index";
 import { tickedSetupTraitIds } from "./setupTraits";
 
@@ -40,7 +37,7 @@ function labelledAnswers(
 }
 
 /** The kinds a person can pick, with the ones they typed at the end. */
-export function communityKindChoices(
+function communityKindChoices(
   state: CreateFlowState,
   copy: CommunityCopy,
   row: "organizationTypes" | "otherOrganizationTypes",
@@ -55,7 +52,7 @@ export function communityKindChoices(
   return [...presets, ...typed].map(({ id, label }) => ({ id, label }));
 }
 
-export function communityScaleChoices(
+function communityScaleChoices(
   copy: CommunityCopy,
 ): CommunityCardAnswer[] {
   return Object.entries(copy.review.scaleChips).map(([id, label]) => ({
@@ -64,7 +61,7 @@ export function communityScaleChoices(
   }));
 }
 
-export function communitySizeChoices(
+function communitySizeChoices(
   copy: CommunityCopy,
 ): CommunityCardAnswer[] {
   return copy.communitySize.communitySizes.map(({ id, label }) => ({
@@ -103,70 +100,4 @@ export function communityCardAnswers(
       .filter((question) => ticked.has(question.id))
       .map(({ id, shortLabel }) => ({ id, label: shortLabel })),
   };
-}
-
-function withPicked(
-  rows: CommunityStructureChipSnapshotRow[],
-  pickedIds: readonly string[],
-): CommunityStructureChipSnapshotRow[] {
-  return rows.map((row) =>
-    row.state === "custom"
-      ? row
-      : {
-          ...row,
-          state: pickedIds.includes(row.id) ? "selected" : "unselected",
-        },
-  );
-}
-
-/**
- * Draft fields for kinds, scale or maturity changed outside the community type
- * step. That step reads its saved chip rows before the picked ids, so writing
- * only the ids would bring the old answer back when the person returns to it.
- */
-export function communityAnswersPatch(
-  state: CreateFlowState,
-  answers: {
-    /** Main kind first. */
-    kinds?: readonly string[];
-    scales?: readonly string[];
-    maturity?: string;
-  },
-): Partial<CreateFlowState> {
-  const saved = state.communityStructureChipSnapshots ?? {};
-  const snapshots: NonNullable<
-    CreateFlowState["communityStructureChipSnapshots"]
-  > = { ...saved };
-  const patch: Partial<CreateFlowState> = {};
-
-  if (answers.kinds) {
-    const kinds = [...new Set(answers.kinds)];
-    patch.selectedOrganizationTypeIds = kinds;
-    if (saved.organizationTypes) {
-      snapshots.organizationTypes = withPicked(
-        saved.organizationTypes,
-        kinds.slice(0, 1),
-      );
-    }
-    if (saved.otherOrganizationTypes) {
-      snapshots.otherOrganizationTypes = withPicked(
-        saved.otherOrganizationTypes,
-        kinds.slice(1),
-      );
-    }
-  }
-  if (answers.scales) {
-    patch.selectedScaleIds = [...answers.scales];
-    if (saved.scale) snapshots.scale = withPicked(saved.scale, answers.scales);
-  }
-  if (answers.maturity) {
-    patch.selectedMaturityIds = [answers.maturity];
-    if (saved.maturity) {
-      snapshots.maturity = withPicked(saved.maturity, [answers.maturity]);
-    }
-  }
-  if (state.communityStructureChipSnapshots) {
-    patch.communityStructureChipSnapshots = snapshots;
-  }
-  return patch;
 }
