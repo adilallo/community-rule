@@ -27,7 +27,6 @@ const AVATAR_SOURCES = [
 const NAV_LINKS = [
   { href: "/workshops", labelKey: "navigation.workshops" },
   { href: "/learn", labelKey: "navigation.learn" },
-  { href: "/templates", labelKey: "navigation.templates", fromTablet: true },
   { href: "/about", labelKey: "navigation.about" },
 ] as const;
 
@@ -72,15 +71,13 @@ const TopContainer = memo<TopProps>(
       if (isPlainClick(event)) setPressed({ href, from: pathname });
     };
 
-    const links: TopLink[] = NAV_LINKS.map((link) => {
-      const { href, labelKey } = link;
+    const links: TopLink[] = NAV_LINKS.map(({ href, labelKey }) => {
       const label = t(labelKey);
       return {
         href,
         label,
         ariaLabel: t("ariaLabels.navigateToPage").replace("{text}", label),
         selected: selectedHref === href,
-        fromTablet: "fromTablet" in link,
         onClick: markPressed(href),
       };
     });
