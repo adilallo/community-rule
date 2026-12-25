@@ -212,26 +212,17 @@ export function getStepIndex(step: CreateFlowStep | null | undefined): number {
   return FLOW_STEP_ORDER.indexOf(step);
 }
 
-/** First wizard step that offers Save and exit once progress can actually be saved. */
-const SAVE_EXIT_FROM_STEP_INDEX = getStepIndex("community-save");
-
 /**
- * Top-nav Save and exit (vs Exit). The header stays Exit until Save your
- * progress is done — a signed-in session. Guests (and session-in-flight)
- * keep Exit, including on completed and edit-rule.
- *
- * @param sessionUser `null` is a guest. `undefined` (session in flight) is
- * treated like a guest so the label does not flash Save and exit.
+ * Top-nav Save and exit (vs Exit). There is something to save once the first
+ * answer is written, on every step and for guests too. A finished Rule is saved
+ * already, and a Rule being edited always has answers.
  */
 export function shouldOfferCreateFlowSaveAndExit(
   currentStep: CreateFlowStep | null | undefined,
-  sessionUser?: { id: string } | null,
+  hasAnswers: boolean,
 ): boolean {
-  if (currentStep == null) return false;
-  if (!sessionUser) return false;
   if (currentStep === "completed") return false;
-  if (currentStep === "edit-rule") return true;
-  return getStepIndex(currentStep) >= SAVE_EXIT_FROM_STEP_INDEX;
+  return currentStep === "edit-rule" || hasAnswers;
 }
 
 /**

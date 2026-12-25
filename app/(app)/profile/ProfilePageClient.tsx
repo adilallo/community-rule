@@ -58,6 +58,7 @@ import {
   type ProfileMessage,
 } from "./_components/ProfilePage.view";
 import { leaveAccountDeletedMessage } from "../../../lib/accountDeletedMessage";
+import { draftSavedMessage } from "../../../lib/create/exitMessages";
 import {
   clearLastProfileVisit,
   profileGreeting,
@@ -149,6 +150,11 @@ export default function ProfilePageClient() {
   const [profileSuccessMessage, setProfileSuccessMessage] = useState<
     (ProfileMessage & { ruleId?: string }) | null
   >(null);
+  useEffect(() => {
+    if (draftSavedMessage.take() === null) return;
+    setProfileSuccessMessage({ title: t("draftSavedTitle") });
+  }, [t]);
+
   /** State, so focus moves after the render that puts its target on the page. */
   const [focusRequest, setFocusRequest] = useState<{
     id: string;

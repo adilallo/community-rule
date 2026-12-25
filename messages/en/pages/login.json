@@ -15,6 +15,7 @@
   "backToYourRule": "← Back to your Rule",
   "keepWriting": "Keep writing",
   "continueWithoutSaving": "Continue without saving",
+  "leaveWithoutEmail": "Leave without an email",
   "emailLabel": "Email address",
   "emailPlaceholder": "name@example.org",
   "sendMagicLink": "Send login link",

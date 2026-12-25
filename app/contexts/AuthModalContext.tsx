@@ -24,10 +24,13 @@ export type OpenLoginOptions = {
   /** Passed to `requestMagicLink` as `next` (internal path). */
   nextPath?: string;
   /**
-   * `keepRule` only: **Continue without saving**. Default is close the overlay.
-   * Guest completed Save & Exit passes leave-the-flow.
+   * The way on without an email. `keepRule` always offers it, and without this
+   * it only closes. `saveProgress` offers it only when this is given, and then
+   * closing the dialog after a link was sent goes there too.
    */
   onDismiss?: () => void;
+  /** A link went to this address. */
+  onSent?: (_email: string) => void;
 };
 
 type AuthModalContextValue = {
@@ -48,9 +51,11 @@ export function AuthModalProvider({
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const [opts, setOpts] = useState<OpenLoginOptions>({});
+  const [linkSent, setLinkSent] = useState(false);
 
   const openLogin = useCallback((o?: OpenLoginOptions) => {
     setOpts(o ?? {});
+    setLinkSent(false);
     setOpen(true);
   }, []);
 
@@ -64,21 +69,25 @@ export function AuthModalProvider({
     [openLogin, closeLogin],
   );
 
-  const keepRuleDismiss =
-    opts.variant === "keepRule"
+  const isLeavingFlow =
+    opts.variant === "saveProgress" && opts.onDismiss !== undefined;
+  const dismiss =
+    opts.variant === "keepRule" || isLeavingFlow
       ? () => {
           const extra = opts.onDismiss;
           closeLogin();
           extra?.();
         }
       : undefined;
+  const handleClose =
+    isLeavingFlow && linkSent && dismiss ? dismiss : closeLogin;
 
   return (
     <AuthModalContext.Provider value={value}>
       {children}
       <Login
         isOpen={open}
-        onClose={closeLogin}
+        onClose={handleClose}
         usePortal
         ariaLabelledBy={headingId}
         belowCard={
@@ -99,8 +108,12 @@ export function AuthModalProvider({
           variant={opts.variant ?? "default"}
           magicLinkNextPath={opts.nextPath}
           privacyEnabled={privacyEnabled}
-          onDismiss={keepRuleDismiss}
-          onClose={closeLogin}
+          onDismiss={dismiss}
+          onSent={(email) => {
+            setLinkSent(true);
+            opts.onSent?.(email);
+          }}
+          onClose={handleClose}
           headingId={headingId}
         />
       </Login>

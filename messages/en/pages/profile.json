@@ -29,6 +29,7 @@
   "emptyCardKit": "Get the kit",
   "draftHeading": "Saved in progress",
   "draftInProgressBadge": "Draft",
+  "draftSavedTitle": "Your draft is saved",
   "finishedBadge": "Finished",
   "inviteMembers": "Invite your members",
   "inviteMembersNamed": "Invite your members to {{title}}",

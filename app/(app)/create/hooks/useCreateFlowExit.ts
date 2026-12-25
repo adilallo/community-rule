@@ -9,21 +9,35 @@ import {
   saveDraftToServer,
   updatePublishedRule,
 } from "../../../../lib/create/api";
-import { writeLastPublishedRule } from "../../../../lib/create/lastPublishedRule";
+import {
+  readLastPublishedRule,
+  writeLastPublishedRule,
+} from "../../../../lib/create/lastPublishedRule";
 import { isBackendSyncEnabled } from "../../../../lib/create/backendSyncEnabled";
 import { createFlowStateHasProgress } from "../../../../lib/create/draftHydrationUtils";
+import { draftSavedMessage } from "../../../../lib/create/exitMessages";
 import { mergeIntoAccountDraft } from "../../../../lib/create/mergeIntoAccountDraft";
 import messages from "../../../../messages/en/index";
 import { forgetCommunityCardVisit } from "../utils/communityCardVisit";
+import { CREATE_ROUTES } from "../utils/createFlowPaths";
 import { isAccountDraftUnread } from "../utils/unreadAccountDraft";
-import { dialogHistoryDropped } from "./useCreateFlowDialogHistory";
 
 export type CreateFlowExitClearState = () => void;
 
 type AppRouterLike = { push: (_href: string) => void };
 
+/** The statuses that say this browser may not change the Rule. */
+const NOT_THEIR_RULE = new Set([401, 403, 404]);
+
 /**
- * Leave the create flow for a **signed-in** user. Caller must not invoke for anonymous users.
+ * `failed` stays on the step with a message. `refused` is a guest whose answers
+ * have no account to go to, or a Rule this browser may no longer change.
+ */
+export type CreateFlowExitOutcome = "left" | "failed" | "refused";
+
+/**
+ * Save and exit, for someone logged in and for a guest's changes to a finished
+ * Rule. A saved draft opens Profile, a saved Rule opens Home.
  */
 export function useCreateFlowExit({
   state,
@@ -32,7 +46,6 @@ export function useCreateFlowExit({
   router,
   user,
   setDraftSaveBannerMessage,
-  confirmLeave,
 }: {
   state: CreateFlowState;
   currentStep: CreateFlowStep | null;
@@ -41,111 +54,102 @@ export function useCreateFlowExit({
   user: { id: string; email: string } | null;
   /** Shown when a save fails. The person stays on the step and the browser copy is kept. */
   setDraftSaveBannerMessage?: (_message: string | null) => void;
-  /** When exit would discard unsaved work, return true to proceed. Defaults to denying leave. */
-  confirmLeave?: () => Promise<boolean>;
-}): (_options?: { saveDraft?: boolean; skipConfirm?: boolean }) => Promise<void> {
+}): () => Promise<CreateFlowExitOutcome> {
   const latestRef = useRef({ state, currentStep });
   useLayoutEffect(() => {
     latestRef.current = { state, currentStep };
   });
 
-  return useCallback(
-    async (options?: { saveDraft?: boolean; skipConfirm?: boolean }) => {
-      if (!user) return;
+  return useCallback(async () => {
+    // The account's draft can arrive while a press waits for the session,
+    // after this function was made. Answers from before it and a flag from
+    // after it would save the page's answers over the account's.
+    const { state, currentStep } = latestRef.current;
+    const editingId = state.editingPublishedRuleId?.trim() ?? "";
+    if (!user && editingId === "") return "refused";
+    const accountDraftUnread = user !== null && isAccountDraftUnread(user.id);
 
-      const saveDraft = options?.saveDraft ?? false;
+    // Nowhere to save it, so the browser copy stays.
+    if (editingId === "" && !isBackendSyncEnabled()) {
+      router.push(CREATE_ROUTES.root);
+      return "left";
+    }
 
-      if (!saveDraft && !options?.skipConfirm) {
-        const confirmFn = confirmLeave ?? (async () => false);
-        const confirmed = await confirmFn();
-        if (!confirmed) return;
+    const prepared = await stateWithPendingCommunityAvatar(state);
+    if (prepared.ok === false) {
+      setDraftSaveBannerMessage?.(messages.create.upload.errors.generic);
+      return "failed";
+    }
+    const draftState = prepared.state;
+    const saveFailed = messages.create.topNav.draftSaveBannerDescription;
+    let savedDraft = false;
+
+    if (editingId !== "") {
+      const payloadResult = buildPublishPayload(draftState);
+      if (payloadResult.ok === false) {
+        setDraftSaveBannerMessage?.(
+          payloadResult.error === "missingCommunityName"
+            ? messages.create.reviewAndComplete.publish.missingCommunityName
+            : saveFailed,
+        );
+        return "failed";
       }
-
-      // The account's draft can arrive while a question is open, after this
-      // function was made. Answers from before it and a flag from after it
-      // would save the page's answers over the account's.
-      const { state, currentStep } = latestRef.current;
-      const accountDraftUnread = isAccountDraftUnread(user.id);
-
-      const editingId = state.editingPublishedRuleId?.trim() ?? "";
-
-      // The Leave dialog says the answers stay in this browser. Changes to a
-      // finished Rule are the exception: the next Create rule would open them
-      // as if they were a new draft.
-      if (!saveDraft || (editingId === "" && !isBackendSyncEnabled())) {
-        await dialogHistoryDropped();
-        if (editingId !== "") clearState();
-        router.push("/");
-        return;
-      }
-
-      const prepared = await stateWithPendingCommunityAvatar(state);
-      if (prepared.ok === false) {
-        setDraftSaveBannerMessage?.(messages.create.upload.errors.generic);
-        return;
-      }
-      const draftState = prepared.state;
-      const saveFailed = messages.create.topNav.draftSaveBannerDescription;
-
-      if (editingId !== "") {
-        const payloadResult = buildPublishPayload(draftState);
-        if (payloadResult.ok === false) {
-          setDraftSaveBannerMessage?.(
-            payloadResult.error === "missingCommunityName"
-              ? messages.create.reviewAndComplete.publish.missingCommunityName
-              : saveFailed,
-          );
-          return;
+      const { title, summary, document } = payloadResult;
+      const updateResult = await updatePublishedRule(editingId, {
+        title,
+        summary: summary ?? null,
+        document,
+      });
+      if (updateResult.ok === false) {
+        if (
+          !user &&
+          updateResult.status !== undefined &&
+          NOT_THEIR_RULE.has(updateResult.status)
+        ) {
+          return "refused";
         }
-        const { title, summary, document } = payloadResult;
-        const updateResult = await updatePublishedRule(editingId, {
-          title,
-          summary: summary ?? null,
-          document,
-        });
-        if (updateResult.ok === false) {
+        setDraftSaveBannerMessage?.(saveFailed);
+        return "failed";
+      }
+      const stored = readLastPublishedRule();
+      const kept = stored?.id === editingId ? stored : null;
+      writeLastPublishedRule({
+        ...(kept?.finishedAt ? { finishedAt: kept.finishedAt } : {}),
+        ...(kept?.agreement ? { agreement: kept.agreement } : {}),
+        ...(kept?.ownerEmail ? { ownerEmail: kept.ownerEmail } : {}),
+        ...(kept?.guestBanner ? { guestBanner: kept.guestBanner } : {}),
+        id: editingId,
+        title,
+        summary: summary ?? null,
+        document,
+      });
+    } else if (createFlowStateHasProgress(draftState)) {
+      let answers = draftState;
+      if (accountDraftUnread) {
+        const account = await loadServerDraft();
+        if (account.ok === false) {
           setDraftSaveBannerMessage?.(saveFailed);
-          return;
+          return "failed";
         }
-        writeLastPublishedRule({
-          id: editingId,
-          title,
-          summary: summary ?? null,
-          document,
-        });
-      } else if (createFlowStateHasProgress(draftState)) {
-        let answers = draftState;
-        if (accountDraftUnread) {
-          const account = await loadServerDraft();
-          if (account.ok === false) {
-            setDraftSaveBannerMessage?.(saveFailed);
-            return;
-          }
-          answers = mergeIntoAccountDraft(account.draft ?? {}, draftState);
-        }
-        const result = await saveDraftToServer({
-          ...answers,
-          ...(currentStep ? { currentStep } : {}),
-        });
-        if (result.ok === false) {
-          setDraftSaveBannerMessage?.(saveFailed);
-          return;
-        }
+        answers = mergeIntoAccountDraft(account.draft ?? {}, draftState);
       }
+      const result = await saveDraftToServer({
+        ...answers,
+        ...(currentStep ? { currentStep } : {}),
+      });
+      if (result.ok === false) {
+        setDraftSaveBannerMessage?.(saveFailed);
+        return "failed";
+      }
+      savedDraft = true;
+    }
 
-      setDraftSaveBannerMessage?.(null);
-      await dialogHistoryDropped();
-      clearState();
-      // The new answers are saved, so Back must not bring the earlier ones.
-      forgetCommunityCardVisit();
-      router.push("/");
-    },
-    [
-      clearState,
-      router,
-      user,
-      setDraftSaveBannerMessage,
-      confirmLeave,
-    ],
-  );
+    setDraftSaveBannerMessage?.(null);
+    clearState();
+    // The new answers are saved, so Back must not bring the earlier ones.
+    forgetCommunityCardVisit();
+    if (savedDraft) draftSavedMessage.leave();
+    router.push(savedDraft ? "/profile" : CREATE_ROUTES.root);
+    return "left";
+  }, [clearState, router, user, setDraftSaveBannerMessage]);
 }

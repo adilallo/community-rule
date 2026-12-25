@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import communitySave from "../../messages/en/create/community/communitySave.json";
 import topNav from "../../messages/en/create/topNav.json";
 import loginCopy from "../../messages/en/pages/login.json";
+import profileCopy from "../../messages/en/pages/profile.json";
 
 const DRAFT = {
   title: "Oak Street Garden",
@@ -76,19 +77,6 @@ async function openLoginFromHeader(page: Page) {
   const dialog = page.getByRole("dialog", { name: loginCopy.title });
   await expect(dialog).toBeVisible();
   return dialog;
-}
-
-async function openProfileFromHeader(page: Page): Promise<void> {
-  await page
-    .getByRole("link", { name: /profile/i })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/profile$/);
-  // The address changes before Profile is drawn.
-  await expect(
-    page.getByRole("main").getByRole("heading", { level: 1 }),
-  ).toBeVisible();
 }
 
 async function goHomeByLogo(page: Page): Promise<void> {
@@ -210,11 +198,10 @@ test.describe("Emailed links to Profile", () => {
   }
 
   async function saveAndOpenProfile(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Save and exit" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: topNav.saveAndExit }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
     await expectSameDocumentWithUniqueIds(page);
-
-    await openProfileFromHeader(page);
     await expect(page.getByText(DRAFT.title)).toHaveCount(1);
     await expectUniqueIds(page);
     await expectOneDraftInAccount(page);
@@ -280,7 +267,7 @@ test.describe("Emailed links to Profile", () => {
     await saveAndOpenProfile(page);
   });
 
-  test("Leave takes a logged-in person home and keeps their answers in the browser", async ({
+  test("Save and exit takes a logged-in person to Profile with their latest answers", async ({
     page,
   }, testInfo) => {
     const email = `leave-${testInfo.project.name}-${Date.now()}@example.org`;
@@ -295,14 +282,19 @@ test.describe("Emailed links to Profile", () => {
 
     await page.goto("/create/community-name");
     await expect(page.getByRole("textbox").first()).toHaveValue(DRAFT.title);
-    await page.getByRole("button", { name: topNav.exit, exact: true }).click();
-    await page
-      .getByRole("dialog", { name: topNav.leaveConfirmTitle })
-      .getByRole("button", { name: topNav.leaveConfirmProceed, exact: true })
-      .click();
+    const later = "Oak Street Garden and Orchard";
+    await page.getByRole("textbox").first().fill(later);
+    await page.getByRole("button", { name: topNav.saveAndExit }).click();
 
-    await expect(page).toHaveURL(/\/$/);
-    expect(await browserDraftTitle(page)).toBe(DRAFT.title);
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toBeVisible();
+    await expect(page.getByText(later)).toHaveCount(1);
+    await expectOneDraftInAccount(page, later);
+    expect(await browserDraftTitle(page)).toBeUndefined();
+
+    await page.reload();
+    await expect(page.getByText(later)).toHaveCount(1);
+    await expect(page.getByText(profileCopy.draftSavedTitle)).toHaveCount(0);
   });
 
   for (const { name, status, opens } of [

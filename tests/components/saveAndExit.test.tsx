@@ -1,0 +1,392 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
+import CreateFlowLayoutClient from "../../app/(app)/create/CreateFlowLayoutClient";
+import { CreateFlowTextFieldScreen } from "../../app/(app)/create/screens/text/CreateFlowTextFieldScreen";
+import {
+  draftSavedMessage,
+  saveLinkSentMessage,
+} from "../../lib/create/exitMessages";
+import messages from "../../messages/en/index";
+import {
+  act,
+  renderWithProviders,
+  screen,
+  waitFor,
+  within,
+} from "../utils/test-utils";
+
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+  prefetch: vi.fn(),
+  back: vi.fn(),
+}));
+const nav = vi.hoisted(() => ({ path: "/create/community-name", query: "" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => nav.path,
+  useSearchParams: () => new URLSearchParams(nav.query),
+}));
+
+const copy = messages.create.topNav;
+const login = messages.pages.login;
+const DRAFT_KEY = "create-flow-anonymous";
+const PENDING_KEY = "create-flow-transfer-pending";
+const EMAIL = "ana@example.org";
+const ANA = { id: "u1", email: EMAIL };
+const DRAFT = { title: "Oak Street Garden" };
+/** What opening the kinds step stores before anyone presses a chip. */
+const UNTOUCHED = {
+  currentStep: "community-structure",
+  communityStructureChipSnapshots: {
+    organizationTypes: [
+      { id: "1", label: "Worker cooperative", state: "unselected" },
+    ],
+  },
+};
+
+let sessionUser: typeof ANA | null;
+let sendLink: () => Response | Promise<Response>;
+let patchRule: () => Response;
+
+const calls = (path: string, method?: string) =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([url, init]) =>
+        String(url).includes(path) &&
+        (method === undefined || init?.method === method),
+    )
+    .map(([, init]) => JSON.parse(String(init?.body ?? "{}")));
+const linksAsked = () => calls("magic-link");
+
+const storedDraft = () =>
+  JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Record<
+    string,
+    unknown
+  >;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  nav.path = "/create/community-name";
+  nav.query = "";
+  sessionUser = null;
+  sendLink = () => Response.json({ ok: true });
+  patchRule = () => Response.json({ rule: { id: "rule-1" } });
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.includes("session"))
+        return Response.json({ user: sessionUser });
+      if (input.includes("magic-link")) return sendLink();
+      if (input.includes("/api/rules/")) return patchRule();
+      if (input.includes("/api/drafts/me")) {
+        return Response.json({
+          draft:
+            init?.method === "PUT"
+              ? { payload: {}, updatedAt: "2026-01-01T00:00:00.000Z" }
+              : null,
+        });
+      }
+      return Response.json({});
+    }),
+  );
+});
+
+function openStep(draft: Record<string, unknown> | null = DRAFT) {
+  if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  const user = userEvent.setup();
+  renderWithProviders(
+    <CreateFlowLayoutClient>
+      <CreateFlowTextFieldScreen
+        messageNamespace="create.community.communityName"
+        stateField="title"
+        maxLength={48}
+      />
+    </CreateFlowLayoutClient>,
+  );
+  return user;
+}
+
+const saveButton = () =>
+  screen.findByRole("button", { name: copy.saveAndExit });
+
+async function openDialog() {
+  const user = openStep();
+  const button = await saveButton();
+  await user.click(button);
+  const dialog = await screen.findByRole("dialog", {
+    name: login.saveProgressTitle,
+  });
+  return { user, dialog, button };
+}
+
+describe("the way out before anything is written", () => {
+  it.each([
+    ["nothing", null],
+    ["only what the page writes itself", UNTOUCHED],
+  ])("reads Exit and leaves at once with %s", async (_what, draft) => {
+    const user = openStep(draft);
+    await user.click(await screen.findByRole("button", { name: copy.exit }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("turns into Save and exit with the first answer, and back when it is taken away", async () => {
+    const user = openStep(null);
+    await screen.findByRole("button", { name: copy.exit });
+    await user.type(await screen.findByRole("textbox"), "Oak");
+    expect(await saveButton()).toBeInTheDocument();
+    await user.clear(screen.getByRole("textbox"));
+    expect(
+      await screen.findByRole("button", { name: copy.exit }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a draft this browser holds when a template opened on its own is left", async () => {
+    nav.path = "/create/review-template/mutual-aid";
+    const user = openStep();
+    await user.click(await screen.findByRole("button", { name: copy.exit }));
+    expect(router.push).toHaveBeenCalledWith("/");
+    expect(storedDraft().title).toBe(DRAFT.title);
+  });
+});
+
+describe("Save and exit for a guest without an email", () => {
+  it("offers a link, and a way out that keeps the draft in the browser", async () => {
+    const { user, dialog } = await openDialog();
+    await user.click(
+      within(dialog).getByRole("button", { name: login.leaveWithoutEmail }),
+    );
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith("/");
+    expect(storedDraft().title).toBe(DRAFT.title);
+    expect(linksAsked()).toHaveLength(0);
+    expect(saveLinkSentMessage.take()).toBeNull();
+  });
+
+  it("goes nowhere and gives focus back when it is closed with Escape", async () => {
+    const { user, button } = await openDialog();
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(router.push).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("leaves when it is closed after the link is sent, but not with Keep writing", async () => {
+    const { user, dialog, button } = await openDialog();
+    await user.type(within(dialog).getByRole("textbox"), EMAIL);
+    await user.click(
+      within(dialog).getByRole("button", { name: login.sendMagicLink }),
+    );
+    await waitFor(() => expect(linksAsked()).toHaveLength(1));
+    expect(linksAsked()[0]).toMatchObject({
+      email: EMAIL,
+      draft: { ...DRAFT, communitySaveEmail: EMAIL },
+    });
+    await waitFor(() => expect(storedDraft().communitySaveEmail).toBe(EMAIL));
+    // One is below the card and one inside it. The styles show one at a time.
+    const [keepWriting] = screen.getAllByRole("button", {
+      name: login.keepWriting,
+    });
+    await user.click(keepWriting);
+    expect(router.push).not.toHaveBeenCalled();
+
+    // The address is known now, so the next press asks for nothing.
+    await user.click(button);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps no address after a failed send, and saves to the one that got the link", async () => {
+    sendLink = () =>
+      Response.json(
+        { error: { code: "mail_failed", message: "Could not send email" } },
+        { status: 502 },
+      );
+    const { user, dialog } = await openDialog();
+    const field = within(dialog).getByRole("textbox");
+    const send = { name: login.sendMagicLink };
+    await user.type(field, "wrong@example.org");
+    await user.click(within(dialog).getByRole("button", send));
+    await within(dialog).findByText(login.errors.sendFailed);
+    expect(storedDraft().communitySaveEmail).toBeUndefined();
+
+    sendLink = () => Response.json({ ok: true });
+    await user.clear(field);
+    await user.type(field, EMAIL);
+    await user.click(within(dialog).getByRole("button", send));
+    await waitFor(() => expect(storedDraft().communitySaveEmail).toBe(EMAIL));
+    expect(linksAsked().at(-1)).toMatchObject({
+      email: EMAIL,
+      draft: { ...DRAFT, communitySaveEmail: EMAIL },
+    });
+  });
+
+  it("goes Home when the sent message is closed", async () => {
+    const { user, dialog } = await openDialog();
+    await user.type(within(dialog).getByRole("textbox"), EMAIL);
+    await user.click(
+      within(dialog).getByRole("button", { name: login.sendMagicLink }),
+    );
+    await screen.findByRole("dialog", { name: login.successTitle });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+  });
+});
+
+describe("Save and exit for a guest who gave an email", () => {
+  const withEmail = { ...DRAFT, communitySaveEmail: EMAIL };
+
+  beforeEach(() => localStorage.setItem(PENDING_KEY, "save-1"));
+
+  it("sends the newest answers there without asking, and Home names the address", async () => {
+    const user = openStep(withEmail);
+    await screen.findByDisplayValue(DRAFT.title);
+    await user.type(screen.getByRole("textbox"), " North");
+    await user.click(await saveButton());
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const [asked] = linksAsked();
+    expect(asked).toMatchObject({
+      email: EMAIL,
+      draft: { title: "Oak Street Garden North", communitySaveEmail: EMAIL },
+    });
+    const next = new URL(asked.next, "https://x.test");
+    expect(next.pathname).toBe("/create/community-name");
+    expect(next.searchParams.get("syncDraft")).toBe("1");
+    expect(localStorage.getItem(PENDING_KEY)).toBe(
+      next.searchParams.get("draftSave"),
+    );
+    expect(saveLinkSentMessage.take()).toBe(EMAIL);
+    expect(storedDraft().title).toBe("Oak Street Garden North");
+  });
+
+  it("asks for one link however often it is pressed", async () => {
+    let answer = (_response: Response) => {};
+    sendLink = () => new Promise((resolve) => (answer = resolve));
+    const user = openStep(withEmail);
+    const button = await saveButton();
+    await user.click(button);
+    await user.click(button);
+    await waitFor(() => expect(linksAsked()).toHaveLength(1));
+    await act(async () => answer(Response.json({ ok: true })));
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(linksAsked()).toHaveLength(1);
+  });
+
+  it("counts a link asked for moments ago as sent", async () => {
+    sendLink = () =>
+      Response.json(
+        {
+          error: { code: "rate_limited", message: "Too many requests" },
+          details: { retryAfterMs: 20_000 },
+        },
+        { status: 429 },
+      );
+    const user = openStep(withEmail);
+    await user.click(await saveButton());
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    expect(saveLinkSentMessage.take()).toBe(EMAIL);
+    expect(localStorage.getItem(PENDING_KEY)).toBe("save-1");
+  });
+
+  it("stays on the step and says so when the link cannot be sent", async () => {
+    sendLink = () =>
+      Response.json(
+        { error: { code: "internal_error", message: "ECONNREFUSED" } },
+        { status: 500 },
+      );
+    const user = openStep(withEmail);
+    await user.click(await saveButton());
+    expect(
+      await screen.findByText(
+        messages.create.community.communitySave.sendError,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/ECONNREFUSED/)).not.toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(saveLinkSentMessage.take()).toBeNull();
+    expect(await saveButton()).toBeEnabled();
+  });
+
+  it("asks for the address when one was typed but no link was sent", async () => {
+    localStorage.removeItem(PENDING_KEY);
+    const user = openStep(withEmail);
+    await user.click(await saveButton());
+    expect(
+      await screen.findByRole("dialog", { name: login.saveProgressTitle }),
+    ).toBeVisible();
+    expect(linksAsked()).toHaveLength(0);
+  });
+});
+
+describe("Save and exit for a guest's finished Rule", () => {
+  const edited = { ...DRAFT, editingPublishedRuleId: "rule-1" };
+
+  it("saves the Rule while this browser may still change it", async () => {
+    const user = openStep(edited);
+    await user.click(await saveButton());
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    expect(calls("/api/rules/rule-1", "PATCH")).toHaveLength(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("offers a link when it may not", async () => {
+    patchRule = () =>
+      Response.json({ error: { code: "forbidden" } }, { status: 403 });
+    const user = openStep(edited);
+    await user.click(await saveButton());
+    expect(
+      await screen.findByRole("dialog", { name: login.saveProgressTitle }),
+    ).toBeVisible();
+    expect(storedDraft().title).toBe(DRAFT.title);
+  });
+});
+
+describe("Save and exit for someone logged in", () => {
+  beforeEach(() => {
+    sessionUser = ANA;
+  });
+
+  it.each(["", "reviewReturn=review"])(
+    "saves the draft to the account and opens Profile, which says so (%s)",
+    async (query) => {
+      nav.query = query;
+      const user = openStep();
+      await user.click(await saveButton());
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+      expect(calls("/api/drafts/me", "PUT")).toHaveLength(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(draftSavedMessage.take()).not.toBeNull();
+    },
+  );
+
+  it("waits for the session when it is pressed before that answers", async () => {
+    let answer = () => {};
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (!String(input).includes("session")) return respond(input, init);
+      await new Promise<void>((resolve) => (answer = resolve));
+      return respond(input, init);
+    });
+    const user = openStep();
+    await user.click(
+      await screen.findByRole("button", {
+        name: new RegExp(`^(${copy.exit}|${copy.saveAndExit})$`),
+      }),
+    );
+    expect(router.push).not.toHaveBeenCalled();
+    await act(async () => answer());
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/profile"));
+    expect(calls("/api/drafts/me", "PUT")).toHaveLength(1);
+  });
+});

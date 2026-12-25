@@ -33,10 +33,7 @@ import { readLimitedJson } from "../../../../../lib/server/validation/requestBod
 import { jsonFromZodError } from "../../../../../lib/server/validation/zodHttp";
 import { MAGIC_LINK_TTL_MS } from "../../../../../lib/privacyRetention";
 import { snapshotGuestClaimHashesFromCookie } from "../../../../../lib/server/guestRuleClaim";
-import {
-  createFlowStepPathWithSyncDraft,
-  withoutDraftSaveId,
-} from "../../../../(app)/create/utils/createFlowPaths";
+import { isDraftReturnPath } from "../../../../(app)/create/utils/createFlowPaths";
 
 const EMAIL_MIN_INTERVAL_MS = 60 * 1000;
 /** Save your progress offers to send again this long after its email. */
@@ -57,8 +54,8 @@ function normalizeEmail(raw: unknown): string | null {
 }
 
 /**
- * Save your progress and the Log in dialog share this route. Only the first
- * returns to the review step with the same address kept on the draft.
+ * Save your progress and the Log in dialog share this route. A draft that keeps
+ * this same address was saved to it before, or is being saved to it now.
  */
 function isSaveProgressRequest(
   email: string,
@@ -67,8 +64,7 @@ function isSaveProgressRequest(
 ): boolean {
   return (
     nextPath != null &&
-    withoutDraftSaveId(nextPath) ===
-      createFlowStepPathWithSyncDraft("review") &&
+    isDraftReturnPath(nextPath) &&
     normalizeEmail(draft?.communitySaveEmail) === email
   );
 }

@@ -74,10 +74,13 @@ export function withDraftSaveId(path: string, saveId: string): string {
   return isDraftReturn ? named : path;
 }
 
-export function withoutDraftSaveId(path: string): string {
-  if (!path.includes(CREATE_FLOW_DRAFT_SAVE_QUERY)) return path;
-  return rewriteReturnPathQuery(path, (params) =>
-    params.delete(CREATE_FLOW_DRAFT_SAVE_QUERY),
+/** True for a page of the create flow that a login link brings a draft back to. */
+export function isDraftReturnPath(path: string): boolean {
+  if (!path.startsWith(`${CREATE_ROUTES.createRoot}/`)) return false;
+  const query = path.split("#")[0].split("?")[1];
+  return (
+    new URLSearchParams(query).get(CREATE_FLOW_SYNC_DRAFT_QUERY) ===
+    CREATE_FLOW_SYNC_DRAFT_VALUE
   );
 }
 

@@ -192,6 +192,16 @@ describe("POST /api/auth/magic-link/request", () => {
       expect(sendMagicLinkEmailMock).not.toHaveBeenCalled();
     });
 
+    it("sends the saved-draft mail from any step Save and exit is pressed on", async () => {
+      const res = await post({
+        ...saveRequest,
+        next: "/create/core-values?syncDraft=1&draftSave=save-1",
+      });
+      expect(res.status).toBe(200);
+      expect(sendSaveProgressEmailMock).toHaveBeenCalledTimes(1);
+      expect(sendMagicLinkEmailMock).not.toHaveBeenCalled();
+    });
+
     it("sends the saved-draft mail for a path that names the save, and keeps the name on the link", async () => {
       const next = `${saveRequest.next}&draftSave=save-1`;
       const res = await post({ ...saveRequest, next });
@@ -204,7 +214,7 @@ describe("POST /api/auth/magic-link/request", () => {
 
     it.each([
       ["a different address", { ...saveRequest, email: "other@example.com" }],
-      ["another step", { ...saveRequest, next: "/create/final-review" }],
+      ["a page that takes no draft back", { ...saveRequest, next: "/create/final-review" }],
       ["no draft", { email: saveRequest.email, next: saveRequest.next }],
     ])("sends the login mail for %s", async (_label, body) => {
       const res = await post(body);

@@ -130,17 +130,14 @@ describe("guest finish without an account", () => {
     sessionStorage.clear();
   });
 
-  it("keeps Exit on final review and continues to Invite your members without login", async () => {
+  it("offers Save and exit on final review and continues to Invite your members without login", async () => {
     const user = userEvent.setup();
     seedDraft();
     renderFlow();
 
     expect(
-      await screen.findByRole("button", { name: "Exit" }),
+      await screen.findByRole("button", { name: "Save and exit" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Save and exit" }),
-    ).not.toBeInTheDocument();
 
     const continueButton = await screen.findByRole("button", {
       name: "Continue",
