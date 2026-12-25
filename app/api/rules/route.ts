@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../lib/server/db";
@@ -43,7 +42,11 @@ import {
 import { readLimitedJson } from "../../../lib/server/validation/requestBody";
 import { jsonFromZodError } from "../../../lib/server/validation/zodHttp";
 import { publishedRuleAnalyticsColumns } from "../../../lib/server/publishedRulePersist";
-import { deleteRuleDraftForUser } from "../../../lib/server/ruleDrafts";
+import {
+  deleteRuleDraftForUser,
+  type DraftVersion,
+} from "../../../lib/server/ruleDrafts";
+import { savedRuleWithContent } from "../../../lib/server/savedRules";
 import {
   ACCOUNT_INVITE_CAP_MESSAGE,
   ACCOUNT_RULE_CAP_MESSAGE,
@@ -74,45 +77,36 @@ const REPEATED_PUBLISH_WINDOW_MS = 24 * 60 * 60 * 1000;
  * the first answer never arrived. Saving it again would leave two Rules and
  * invite everyone twice.
  */
-async function ruleAlreadySaved(
+function ruleAlreadySaved(
   db: Prisma.TransactionClient,
   userId: string,
   body: { title: string; summary: string | null; document: unknown },
 ) {
-  const candidates = await db.publishedRule.findMany({
-    where: {
-      userId,
-      title: body.title,
-      summary: body.summary,
-      createdAt: { gte: new Date(Date.now() - REPEATED_PUBLISH_WINDOW_MS) },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      summary: true,
-      createdAt: true,
-      document: true,
-    },
-  });
-  return candidates.find((rule) =>
-    isDeepStrictEqual(rule.document, body.document),
+  return savedRuleWithContent(
+    db,
+    userId,
+    body,
+    new Date(Date.now() - REPEATED_PUBLISH_WINDOW_MS),
   );
 }
 
 /**
  * The rule is already saved. Retry clearing the source draft so Profile does
  * not keep showing it as in progress. A leftover draft is logged, not a
- * failed publish.
+ * failed publish. The mails take minutes, so the person may have saved a newer
+ * draft by now: that one stays, and so does any draft the page did not name.
  */
 async function deleteDraftAfterPublish(
   userId: string,
   requestId: string,
+  source: DraftVersion | undefined,
+  document: unknown,
 ): Promise<void> {
+  if (!source) return;
   let lastError: unknown;
   for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
     try {
-      await deleteRuleDraftForUser(userId);
+      await deleteRuleDraftForUser(userId, source, document);
       return;
     } catch (err) {
       lastError = err;
@@ -166,7 +160,8 @@ export const POST = apiRoute(
       return jsonFromZodError(validated.error);
     }
 
-    const { title, summary, document, stakeholderEmails } = validated.data;
+    const { title, summary, document, stakeholderEmails, draft } =
+      validated.data;
 
     if (!user) {
       const browserId = await anonymousPublishBrowserId();
@@ -241,7 +236,9 @@ export const POST = apiRoute(
       summary: string | null;
       createdAt: Date;
     }) => {
-      await deleteDraftAfterPublish(user.id, requestId);
+      // The first request may have stopped before it did this.
+      await linkUploadsToRule({ ruleId: saved.id, document, userId: user.id });
+      await deleteDraftAfterPublish(user.id, requestId, draft, document);
       return NextResponse.json({
         rule: {
           id: saved.id,
@@ -384,7 +381,7 @@ export const POST = apiRoute(
       .filter((inv) => failedIds.has(inv.id))
       .map((inv) => inv.email);
 
-    await deleteDraftAfterPublish(user.id, requestId);
+    await deleteDraftAfterPublish(user.id, requestId, draft, document);
 
     return NextResponse.json({
       rule: {

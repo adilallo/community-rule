@@ -173,6 +173,7 @@ describe("POST /api/rules", () => {
           title: "T",
           summary: null,
           document: {},
+          draft: { answers: "v1" },
         }),
       }),
       undefined,
@@ -191,7 +192,32 @@ describe("POST /api/rules", () => {
     ).toBeUndefined();
     expect(issueGuestRuleClaimCookieMock).not.toHaveBeenCalled();
     expect(sendInviteMock).not.toHaveBeenCalled();
-    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith(
+      "user-1",
+      { answers: "v1" },
+      {},
+    );
+  });
+
+  it("deletes no draft when the page does not say which one it finished", async () => {
+    publishedRuleCreateMock.mockResolvedValueOnce({
+      id: "rule-solo",
+      title: "T",
+      summary: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    const res = await POST(
+      new NextRequest("https://x.test/api/rules", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "T", summary: null, document: {} }),
+      }),
+      undefined,
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteRuleDraftForUserMock).not.toHaveBeenCalled();
   });
 
   it("retries draft deletion after publish and still returns the rule", async () => {
@@ -213,6 +239,7 @@ describe("POST /api/rules", () => {
           title: "T",
           summary: null,
           document: {},
+          draft: { answers: "v1" },
         }),
       }),
       undefined,
@@ -241,6 +268,7 @@ describe("POST /api/rules", () => {
           title: "T",
           summary: null,
           document: {},
+          draft: { answers: "v1" },
         }),
       }),
       undefined,
@@ -303,6 +331,7 @@ describe("POST /api/rules", () => {
           title: "Published title",
           summary: null,
           document: {},
+          draft: { answers: "v1" },
           stakeholderEmails: ["stakeholder@example.com"],
         }),
       }),
@@ -329,7 +358,11 @@ describe("POST /api/rules", () => {
       where: { id: "row-stakeholder@example.com", sendingAt: { not: null } },
       data: { sendingAt: null },
     });
-    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith(
+      "user-1",
+      { answers: "v1" },
+      {},
+    );
   });
 
   it("keeps the Rule and names everyone when no mail could be sent", async () => {
@@ -350,6 +383,7 @@ describe("POST /api/rules", () => {
           title: "Published title",
           summary: null,
           document: {},
+          draft: { answers: "v1" },
           stakeholderEmails: ["stakeholder@example.com"],
         }),
       }),
@@ -365,7 +399,11 @@ describe("POST /api/rules", () => {
     expect(stakeholderDeleteManyMock).toHaveBeenCalledWith({
       where: { id: "row-stakeholder@example.com", sendingAt: { not: null } },
     });
-    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
+    expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith(
+      "user-1",
+      { answers: "v1" },
+      {},
+    );
   });
 
   it("keeps the rule when a later invite send fails after one succeeded", async () => {
@@ -428,6 +466,7 @@ describe("POST /api/rules", () => {
             summary: null,
             document,
             stakeholderEmails: ["rosa@example.org"],
+            draft: { revision: "2026-01-01T00:00:00.000Z", answers: "v1" },
           }),
         }),
         undefined,
@@ -450,7 +489,11 @@ describe("POST /api/rules", () => {
       expect(rateLimitKeyMock).not.toHaveBeenCalled();
       expect(rateLimitHitsMock).not.toHaveBeenCalled();
       expect(rateLimitHitsConsumeMock).not.toHaveBeenCalled();
-      expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith("user-1");
+      expect(deleteRuleDraftForUserMock).toHaveBeenCalledWith(
+        "user-1",
+        { revision: new Date("2026-01-01T00:00:00.000Z"), answers: "v1" },
+        savedRule.document,
+      );
       expect(publishedRuleFindManyMock.mock.calls[0]?.[0]).toMatchObject({
         where: { userId: "user-1", title: "Juniper Street Food Share" },
       });

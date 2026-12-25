@@ -18,6 +18,8 @@ import {
   CREATE_FLOW_LAST_PUBLISHED_KEY,
   writeLastPublishedRule,
 } from "../../../lib/create/lastPublishedRule";
+import { answersVersion } from "../../../lib/create/finishedAnswers";
+import { CREATE_FLOW_ANONYMOUS_KEY } from "../../../app/(app)/create/utils/anonymousDraftStorage";
 import { emptyRuleAgreement } from "../../../lib/ruleAgreement";
 import { CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY } from "../../../lib/create/pendingKeepRuleLogin";
 import {
@@ -49,6 +51,7 @@ vi.mock("../../../lib/create/flushPendingCommunityAvatar", () => ({
     ok: true as const,
     state,
   })),
+  forgetFlushedCommunityAvatarUrl: vi.fn(),
 }));
 
 vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
@@ -61,6 +64,7 @@ vi.mock("../../../lib/create/lastPublishedRule", async (importOriginal) => {
 });
 
 const emptyState = {} as CreateFlowState;
+const savedAt = "2026-01-01T00:00:00.000Z";
 const signedIn = { id: "user-1", email: "owner@example.com" };
 const MAIL_REFUSED = {
   ok: false,
@@ -113,7 +117,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
-        state: emptyState,
+        state: { serverDraftRevision: savedAt },
         router,
         openLogin,
         updateState,
@@ -141,7 +145,7 @@ describe("useCreateFlowFinalize", () => {
     expect(
       sessionStorage.getItem(CREATE_FLOW_PENDING_KEEP_RULE_LOGIN_KEY),
     ).toBeNull();
-    expect(deleteServerDraft).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
     expect(updateState).toHaveBeenCalledWith({
       editingPublishedRuleId: undefined,
     });
@@ -157,7 +161,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
-        state: emptyState,
+        state: { serverDraftRevision: savedAt },
         router,
         openLogin,
         updateState,
@@ -213,7 +217,7 @@ describe("useCreateFlowFinalize", () => {
 
     const { result } = renderHook(() =>
       useCreateFlowFinalize({
-        state: emptyState,
+        state: { serverDraftRevision: savedAt },
         router,
         openLogin,
         updateState,
@@ -460,6 +464,7 @@ describe("useCreateFlowFinalize", () => {
         state: {
           ...emptyState,
           stakeholderEmails: ["invitee@example.com"],
+          serverDraftRevision: savedAt,
         },
         router,
         openLogin,
@@ -477,6 +482,10 @@ describe("useCreateFlowFinalize", () => {
       title: "Published title",
       summary: "Published summary",
       document: {},
+      draft: {
+        revision: savedAt,
+        answers: answersVersion({ stakeholderEmails: ["invitee@example.com"] }),
+      },
     });
   });
 
@@ -1054,13 +1063,14 @@ describe("useCreateFlowFinalize", () => {
 
     it("invites the corrected address when every address was corrected", async () => {
       vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
-      const result = renderFinalize(
-        partlySent(
+      const result = renderFinalize({
+        ...partlySent(
           ["rosa@example.org", "dev@example.org"],
           [],
           ["rosa@exmaple.org", "dev@exmaple.org"],
         ),
-      );
+        serverDraftRevision: savedAt,
+      });
       await act(async () => {
         await result.current.finalize({ skipInvites: false });
       });
@@ -1483,7 +1493,9 @@ describe("useCreateFlowFinalize", () => {
       const shown = await finishWith({ ok: false, status: 429, error });
       expect(shown.publishBannerTitle).toBe(publishCopy.notSavedTitle);
       expect(shown.publishBannerMessage).toBe(error);
-      expect(updateState).not.toHaveBeenCalled();
+      expect(updateState).not.toHaveBeenCalledWith(
+        expect.objectContaining({ inviteAttempt: expect.anything() }),
+      );
     });
 
     it("names no button when invitations have to wait a minute", async () => {
@@ -1511,6 +1523,170 @@ describe("useCreateFlowFinalize", () => {
         error: "Database unavailable",
       });
       expect(shown.publishBannerMessage).toBe(publishCopy[key]);
+    });
+  });
+
+  describe("when the answer comes after the person went on", () => {
+    const copy = messages.create.reviewAndComplete.publish;
+    const pressed: CreateFlowState = {
+      title: "Juniper Street Food Share",
+      communityContext: "We share meals.",
+      stakeholderEmails: ["rosa@example.org"],
+      serverDraftRevision: savedAt,
+    };
+    const changed = { ...pressed, communityContext: "We share tools." };
+    const saved = {
+      ok: true,
+      id: "new-rule-id",
+      title: "Juniper Street Food Share",
+    } as const;
+
+    function press() {
+      let answer!: (_result: Awaited<ReturnType<typeof publishRule>>) => void;
+      vi.mocked(publishRule).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const view = renderHook(
+        ({ state }) =>
+          useCreateFlowFinalize({
+            state,
+            router,
+            openLogin,
+            updateState,
+            loginReturnPath: "/create/final-review",
+            sessionUser: signedIn,
+            onPublished,
+          }),
+        { initialProps: { state: pressed } },
+      );
+      let done!: Promise<void>;
+      act(() => {
+        done = view.result.current.finalize({ skipInvites: false });
+      });
+      return {
+        ...view,
+        answerWith: async (result: Awaited<ReturnType<typeof publishRule>>) => {
+          await act(async () => {
+            answer(result);
+            await done;
+          });
+        },
+      };
+    }
+
+    const inBrowser = () =>
+      JSON.parse(localStorage.getItem(CREATE_FLOW_ANONYMOUS_KEY) ?? "null");
+
+    beforeEach(() => localStorage.clear());
+
+    it("tells the server which answers it finishes before asking it to", async () => {
+      const { answerWith } = press();
+      await vi.waitFor(() => expect(publishRule).toHaveBeenCalled());
+      const answers = answersVersion(pressed);
+      expect(updateState).toHaveBeenCalledWith({ lastFinish: answers });
+      expect(vi.mocked(publishRule).mock.calls[0]?.[0].draft).toEqual({
+        revision: savedAt,
+        answers,
+      });
+      await answerWith(saved);
+      expect(onPublished).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps answers changed in the meantime on the page and says so", async () => {
+      const { result, rerender, answerWith } = press();
+      rerender({ state: changed });
+      await answerWith(saved);
+
+      expect(vi.mocked(deleteServerDraft).mock.calls).toEqual([[savedAt]]);
+      expect(onPublished).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(result.current.isPublishing).toBe(false);
+      expect(result.current.publishBannerTitle).toBe(
+        copy.savedWithoutChangesTitle,
+      );
+      expect(result.current.publishBannerMessage).toBe(
+        copy.savedWithoutChanges,
+      );
+    });
+
+    it("does not call another step or another save a change", async () => {
+      const { rerender, answerWith } = press();
+      rerender({
+        state: {
+          ...pressed,
+          currentStep: "final-review",
+          serverDraftRevision: "2026-01-03T00:00:00.000Z",
+          lastFinish: answersVersion(pressed),
+        },
+      });
+      await answerWith(saved);
+
+      expect(onPublished).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["the first answer", { ...saved, failedEmails: ["rosa@example.org"] }],
+      ["an answer that it was saved already", { ...saved, alreadySaved: true }],
+    ])(
+      "does not tie changed answers to the saved Rule after failed mails: %s",
+      async (_name, answer) => {
+        vi.mocked(fetchRuleStakeholders).mockResolvedValue([]);
+        vi.mocked(addRuleStakeholder).mockResolvedValue(MAIL_REFUSED);
+        const { result, rerender, answerWith } = press();
+        rerender({ state: changed });
+        await answerWith(answer);
+
+        expect(updateState).not.toHaveBeenCalledWith(
+          expect.objectContaining({ editingPublishedRuleId: "new-rule-id" }),
+        );
+        expect(result.current.isPublishing).toBe(false);
+        expect(result.current.publishBannerMessage).toBe(
+          copy.savedWithoutChangesInvites,
+        );
+      },
+    );
+
+    it("records no invitations for changed answers when nobody knows if it saved", async () => {
+      const { result, rerender, answerWith } = press();
+      rerender({ state: changed });
+      await answerWith({ ok: false, error: "No connection" });
+
+      expect(updateState).not.toHaveBeenCalledWith(
+        expect.objectContaining({ inviteAttempt: expect.anything() }),
+      );
+      expect(result.current.publishBannerMessage).toBe(copy.saveUnanswered);
+    });
+
+    it("clears the finished answers from the browser after the person left", async () => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(pressed));
+      const { unmount, answerWith } = press();
+      unmount();
+      await answerWith(saved);
+
+      expect(inBrowser()).toBeNull();
+      expect(onPublished).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("leaves newer answers in the browser after the person left", async () => {
+      localStorage.setItem(CREATE_FLOW_ANONYMOUS_KEY, JSON.stringify(changed));
+      const { unmount, answerWith } = press();
+      unmount();
+      await answerWith(saved);
+
+      expect(inBrowser()).toMatchObject({ communityContext: "We share tools." });
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("opens no login after the person left", async () => {
+      const { unmount, answerWith } = press();
+      unmount();
+      await answerWith({ ok: false, status: 401, error: "Unauthorized" });
+
+      expect(openLogin).not.toHaveBeenCalled();
     });
   });
 });

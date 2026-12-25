@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buildPublishPayload } from "../../../../lib/create/buildPublishPayload";
+import { canonicalJson } from "../../../../lib/create/canonicalJson";
+import { answersVersion } from "../../../../lib/create/finishedAnswers";
 import { stateWithPendingCommunityAvatar } from "../../../../lib/create/flushPendingCommunityAvatar";
 import {
   deleteServerDraft,
@@ -27,29 +29,28 @@ import {
   CREATE_FLOW_COMPLETED_CELEBRATE_VALUE,
 } from "../utils/flowSteps";
 import { createFlowStepPath } from "../utils/createFlowPaths";
+import {
+  clearAnonymousCreateFlowStorage,
+  readAnonymousCreateFlowStateUntracked,
+} from "../utils/anonymousDraftStorage";
+import { clearCoreValueDetailsLocalStorage } from "../utils/coreValueDetailsLocalStorage";
 
 const DRAFT_DELETE_ATTEMPTS = 3;
 
 /** The rule is saved. Keep trying until the source draft is actually gone. */
-async function deleteServerDraftAfterPublish(): Promise<void> {
+async function deleteServerDraftAfterPublish(revision: string): Promise<void> {
   for (let attempt = 0; attempt < DRAFT_DELETE_ATTEMPTS; attempt += 1) {
-    if (await deleteServerDraft()) return;
+    if (await deleteServerDraft(revision)) return;
   }
 }
 
-/** Key order does not matter: a stored Rule may have been through the database. */
-function sameJson(a: unknown, b: unknown): boolean {
-  return JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
-}
-
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (value === null || typeof value !== "object") return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([key, entry]) => [key, sortKeys(entry)]),
-  );
+/** A draft started or changed since then may be here by now, and it stays. */
+function clearFinishedAnswersFromBrowser(finished: string): void {
+  if (answersVersion(readAnonymousCreateFlowStateUntracked()) !== finished) {
+    return;
+  }
+  clearAnonymousCreateFlowStorage();
+  clearCoreValueDetailsLocalStorage();
 }
 
 type SaveRefusal = { error: string; status?: number; retryAfterMs?: number };
@@ -144,6 +145,19 @@ export function useCreateFlowFinalize({
     string | null
   >(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  // An answer can take minutes. By then the person may be on another step with
+  // changed answers, or no longer in the create flow at all.
+  const latestStateRef = useRef(state);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    latestStateRef.current = state;
+  }, [state]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const showBanner = useCallback((title: string, message: string) => {
     setPublishBannerTitle(title);
@@ -196,6 +210,22 @@ export function useCreateFlowFinalize({
         return;
       }
       const { title, summary, document: ruleDocument } = payloadResult;
+      const finished = answersVersion(prepared.state);
+      const pressed = answersVersion(state);
+      const answersChangedSince = () => {
+        const latest = answersVersion(latestStateRef.current);
+        return latest !== finished && latest !== pressed;
+      };
+      /** The Rule is saved, but it is not what is on the screen any more. */
+      const keepChangedAnswers = (failedInvites: boolean) => {
+        setIsPublishing(false);
+        showBanner(
+          publishCopy.savedWithoutChangesTitle,
+          failedInvites
+            ? publishCopy.savedWithoutChangesInvites
+            : publishCopy.savedWithoutChanges,
+        );
+      };
 
       const editingId =
         typeof state.editingPublishedRuleId === "string"
@@ -218,8 +248,16 @@ export function useCreateFlowFinalize({
       const finish = async (landing: { newRule: boolean; ruleId: string }) => {
         // Saving an edit leaves /api/drafts/me alone: it is not a publish of
         // the account's in-progress draft.
-        if (landing.newRule && !isGuest) {
-          await deleteServerDraftAfterPublish();
+        if (landing.newRule && !isGuest && state.serverDraftRevision) {
+          await deleteServerDraftAfterPublish(state.serverDraftRevision);
+        }
+        if (!mountedRef.current) {
+          clearFinishedAnswersFromBrowser(finished);
+          return;
+        }
+        if (answersChangedSince()) {
+          keepChangedAnswers(false);
+          return;
         }
         setIsPublishing(false);
         if (onPublished) {
@@ -255,6 +293,9 @@ export function useCreateFlowFinalize({
           editingPublishedRuleId: saved.ruleId,
           inviteAttempt: { emails, newRule: saved.newRule },
         });
+        // Tied to the Rule, these answers would be replaced by what it holds.
+        const mustStayApart = () =>
+          !mountedRef.current || (!editingId && answersChangedSince());
         const attempted = uniqueInviteEmails([
           ...attemptedBefore,
           ...(saved.send ? listedEmails : []),
@@ -269,6 +310,10 @@ export function useCreateFlowFinalize({
           listed: saved.send ? listedEmails : [],
         });
         if (result.ok === false) {
+          if (mustStayApart()) {
+            keepChangedAnswers(saved.send && listedEmails.length > 0);
+            return;
+          }
           setIsPublishing(false);
           if (unmailedRows.length === 0) updateState(attempt(attempted));
           if (result.reason === "loggedOut") {
@@ -286,6 +331,10 @@ export function useCreateFlowFinalize({
         const settled =
           result.failedEmails.length === 0 && result.unknownEmails.length === 0;
         if (!settled) {
+          if (mustStayApart()) {
+            keepChangedAnswers(true);
+            return;
+          }
           setIsPublishing(false);
           updateState({
             ...attempt(
@@ -316,7 +365,7 @@ export function useCreateFlowFinalize({
           sameRule !== null &&
           sameRule.title === title &&
           (sameRule.summary ?? null) === (summary ?? null) &&
-          sameJson(sameRule.document, ruleDocument);
+          canonicalJson(sameRule.document) === canonicalJson(ruleDocument);
         const updateResult = alreadyStored
           ? ({ ok: true } as const)
           : await updatePublishedRule(editingId, {
@@ -378,11 +427,20 @@ export function useCreateFlowFinalize({
       const stakeholderEmails = isGuest ? [] : wantedEmails;
       const skippedGuestInvites = isGuest && wantedEmails.length > 0;
 
+      if (!isGuest) updateState({ lastFinish: finished });
       const publishResult = await publishRule({
         title,
         summary,
         document: ruleDocument,
         ...(stakeholderEmails.length > 0 ? { stakeholderEmails } : {}),
+        ...(isGuest
+          ? {}
+          : {
+              draft: {
+                revision: state.serverDraftRevision,
+                answers: finished,
+              },
+            }),
       });
       if (publishResult.ok === true) {
         const failedEmails = publishResult.failedEmails ?? [];
@@ -409,6 +467,10 @@ export function useCreateFlowFinalize({
           return;
         }
         if (failedEmails.length > 0) {
+          if (!mountedRef.current || answersChangedSince()) {
+            keepChangedAnswers(true);
+            return;
+          }
           setIsPublishing(false);
           updateState({
             editingPublishedRuleId: publishResult.id,
@@ -425,6 +487,7 @@ export function useCreateFlowFinalize({
         return;
       }
       setIsPublishing(false);
+      if (!mountedRef.current) return;
       if (publishResult.status === 401) {
         openLogin({
           variant: isGuest ? "keepRule" : "default",
@@ -432,7 +495,11 @@ export function useCreateFlowFinalize({
         });
         return;
       }
-      if (stakeholderEmails.length > 0 && saveOutcomeUnknown(publishResult)) {
+      if (
+        stakeholderEmails.length > 0 &&
+        saveOutcomeUnknown(publishResult) &&
+        !answersChangedSince()
+      ) {
         updateState({
           inviteAttempt: {
             emails: uniqueInviteEmails([

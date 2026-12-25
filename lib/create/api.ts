@@ -186,6 +186,25 @@ export type LoadServerDraftResult =
 /** Review stays blank until the draft is in, so a silent server needs a limit. */
 const DRAFT_LOAD_TIMEOUT_MS = 20_000;
 
+/** The version travels with the answers, so a finish can say which save it used. */
+function draftWithRevision(
+  payload: Record<string, unknown>,
+  updatedAt: unknown,
+): CreateFlowState {
+  const { serverDraftRevision: _older, ...answers } =
+    migrateLegacyCreateFlowState(payload);
+  const isEmpty = Object.values(answers).every((value) => value === undefined);
+  return typeof updatedAt === "string" && !isEmpty
+    ? { ...answers, serverDraftRevision: updatedAt }
+    : answers;
+}
+
+/** One unreadable time must not make the server refuse the whole request. */
+function validRevision(revision: string | undefined): string | undefined {
+  const time = new Date(revision ?? NaN);
+  return Number.isNaN(time.getTime()) ? undefined : time.toISOString();
+}
+
 /** Tells "this account has no draft" apart from "the draft could not be read". */
 export async function loadServerDraft(): Promise<LoadServerDraftResult> {
   const limit = timeLimit(DRAFT_LOAD_TIMEOUT_MS);
@@ -196,14 +215,17 @@ export async function loadServerDraft(): Promise<LoadServerDraftResult> {
     });
     if (res.status === 401) return { ok: true, draft: null };
     if (!res.ok) return { ok: false };
-    const data = await parseJson<{ draft: { payload: unknown } | null }>(res);
+    const data = await parseJson<{
+      draft: { payload: unknown; updatedAt?: unknown } | null;
+    }>(res);
     if (!data.draft?.payload || typeof data.draft.payload !== "object") {
       return { ok: true, draft: null };
     }
     return {
       ok: true,
-      draft: migrateLegacyCreateFlowState(
+      draft: draftWithRevision(
         data.draft.payload as Record<string, unknown>,
+        data.draft.updatedAt,
       ),
     };
   } catch {
@@ -234,7 +256,11 @@ async function safeParseJsonResponse(res: Response): Promise<unknown> {
 }
 
 export type SaveDraftResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** Missing when nothing was stored: these answers are a finished Rule. */
+      revision?: string;
+    }
   | { ok: false; message: string; status?: number };
 
 async function errorBodyMessage(res: Response): Promise<string> {
@@ -251,15 +277,17 @@ async function errorBodyMessage(res: Response): Promise<string> {
 }
 
 /**
- * Wipe the signed-in user's saved draft.
+ * Wipe the signed-in user's saved draft. With `revision`, only that save: a
+ * newer one stays, and that also counts as done.
  * Returns true when the server confirms the draft is gone.
  * Callers that only need a best-effort wipe can ignore a false result
  * (`503` when sync is off, `401` when signed out, or a network error).
  */
-export async function deleteServerDraft(): Promise<boolean> {
+export async function deleteServerDraft(revision?: string): Promise<boolean> {
+  const query = revision ? `?revision=${encodeURIComponent(revision)}` : "";
   const limit = timeLimit(DRAFT_DELETE_TIMEOUT_MS);
   try {
-    const res = await fetch("/api/drafts/me", {
+    const res = await fetch(`/api/drafts/me${query}`, {
       method: "DELETE",
       credentials: "include",
       signal: limit.signal,
@@ -283,7 +311,11 @@ export async function saveDraftToServer(
       body: JSON.stringify({ payload: state }),
     });
     if (res.ok) {
-      return { ok: true as const };
+      const data = (await safeParseJsonResponse(res)) as {
+        draft?: { updatedAt?: string } | null;
+      } | null;
+      const revision = data?.draft?.updatedAt;
+      return { ok: true as const, ...(revision ? { revision } : {}) };
     }
     const message = await errorBodyMessage(res);
     return {
@@ -304,6 +336,8 @@ export async function publishRule(input: {
   summary?: string;
   document: Record<string, unknown>;
   stakeholderEmails?: string[];
+  /** The saved draft and the answers this Rule was made from. */
+  draft?: { revision?: string; answers: string };
 }): Promise<
   | {
       ok: true;
@@ -337,6 +371,14 @@ export async function publishRule(input: {
         document: input.document,
         ...(input.stakeholderEmails?.length
           ? { stakeholderEmails: input.stakeholderEmails }
+          : {}),
+        ...(input.draft
+          ? {
+              draft: {
+                revision: validRevision(input.draft.revision),
+                answers: input.draft.answers,
+              },
+            }
           : {}),
       }),
     });
@@ -1199,8 +1241,9 @@ export async function fetchServerDraftForProfile(): Promise<
     const payload = data.draft.payload;
     const state: CreateFlowState =
       payload && typeof payload === "object"
-        ? migrateLegacyCreateFlowState(
+        ? draftWithRevision(
             payload as Record<string, unknown>,
+            data.draft.updatedAt,
           )
         : {};
     const rawUpdated = data.draft.updatedAt;

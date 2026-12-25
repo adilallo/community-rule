@@ -262,6 +262,10 @@ export interface CreateFlowState {
    * `newRule` is false when the send followed an edit of a finished Rule.
    */
   inviteAttempt?: { emails: string[]; newRule: boolean };
+  /** `updatedAt` of the saved draft these answers came from or went into. */
+  serverDraftRevision?: string;
+  /** `answersVersion` when Finish was last pressed for a new Rule. */
+  lastFinish?: string;
   /** Extra step-specific fields (must be JSON-serializable for server draft sync). */
   [key: string]: unknown;
 }
