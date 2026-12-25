@@ -14,7 +14,7 @@
     },
     "3": {
       "title": "Your value’s sections",
-      "description": "Add the sections your value needs. A section can hold text, choices, a file or a percentage."
+      "description": "Add the sections your value needs. A section can hold text, a percentage, a list of choices or a file."
     }
   },
   "footer": {
