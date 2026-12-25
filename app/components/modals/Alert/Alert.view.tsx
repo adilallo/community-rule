@@ -12,6 +12,8 @@ export function AlertView({
   surfaceClasses,
   contentClasses,
   actionBesideText,
+  actionLook,
+  isActionWrapping,
   titleClasses,
   descriptionClasses,
   iconName,
@@ -27,12 +29,9 @@ export function AlertView({
     actionLabel && onAction ? (
       actionBesideText ? (
         <Button
-          buttonType="ghost"
+          {...actionLook}
           palette={closePalette}
-          size="small"
           onClick={onAction}
-          // The negative margin centers it on the first line on phones.
-          className="-mt-[6px] self-start md:mt-0 md:self-center md:button-l"
         >
           {actionLabel}
         </Button>
@@ -60,7 +59,7 @@ export function AlertView({
         <div
           className={`flex min-w-0 flex-1 ${
             actionBesideText
-              ? "flex-wrap items-center justify-between gap-x-[var(--space-300)] gap-y-[var(--space-100)]"
+              ? `${isActionWrapping ? "flex-wrap" : ""} items-center justify-between gap-x-[var(--space-300)] gap-y-[var(--space-100)]`
               : "flex-col items-start justify-center"
           }`}
         >

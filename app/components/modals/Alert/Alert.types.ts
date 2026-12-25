@@ -2,6 +2,8 @@ import type {
   AlertSizeValue,
   AlertStatusValue,
   AlertTypeValue,
+  ButtonTypeValue,
+  SizeValue,
 } from "../../../../lib/propNormalization";
 import type { IconName } from "../../asset/icon/Icon";
 
@@ -56,6 +58,13 @@ export interface AlertViewProps {
   surfaceClasses: string;
   contentClasses: string;
   actionBesideText: boolean;
+  actionLook: {
+    buttonType: ButtonTypeValue;
+    size: SizeValue;
+    className?: string;
+  };
+  /** Whether an action beside the text may drop under it when space is short. */
+  isActionWrapping: boolean;
   titleClasses: string;
   descriptionClasses: string;
   iconName: IconName;
